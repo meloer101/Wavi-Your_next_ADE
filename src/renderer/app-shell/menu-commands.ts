@@ -10,7 +10,7 @@ import { openSchedules } from '../schedules/store'
 import { jumpToNextAttention } from '../sidebar/shortcuts-runtime'
 import { isKeyEcho, noteKeyCommand } from '../state/key-commands'
 import { closeActiveSession, openProjectInNewWindowInteractive, openProjectInteractive, quickNewSession } from '../state/session-actions'
-import { useWorkspace, windowEffects } from '../state/workspace'
+import { focusMainWindow, useWorkspace } from '../state/workspace'
 import { openTerminalSearch } from '../terminal/search-store'
 import { mergeShortcut } from '../pull-requests/chain-actions'
 import { openSettings } from '../settings/SettingsDialog'
@@ -20,11 +20,7 @@ import { everyWindow } from './windows-runtime'
 /** Runs `run` in the main window: from a secondary window that window comes forward and takes the keyboard first. */
 function inMainWindow(run: () => void): () => void {
   return () => {
-    const state = useWorkspace.getState()
-    if (state.keyWindow !== MAIN_WINDOW) {
-      state.focusWindow(MAIN_WINDOW)
-      windowEffects.reveal(MAIN_WINDOW)
-    }
+    focusMainWindow()
     run()
   }
 }

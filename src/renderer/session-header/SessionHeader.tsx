@@ -12,7 +12,7 @@ import { PANEL_VIEW_LABEL } from '../state/workspace-model'
 import { pressRun, runAction, runSessionOf, useRepoScripts, useRunRunning, type RunAction } from '../scripts/run-script'
 import { openSessionHeaderMenu, renameSession } from '../state/session-actions'
 import { MAIN_WINDOW } from '@shared/window-layout'
-import { useSessionView, useWorkspace, windowEffects, type PanelView } from '../state/workspace'
+import { mainRightPanel, useSessionView, useWorkspace, windowEffects, type PanelView } from '../state/workspace'
 import { openSchedules } from '../schedules/store'
 import { LoopBadge } from '../schedules/LoopBadge'
 import { useRecordForSession } from '../issue-watch/store'
@@ -142,7 +142,7 @@ export function SessionHeader({ sessionId, pane, part: asked = 'full' }: { sessi
     }
     useWorkspace.getState().setMainView('overview')
   }
-  const rightPanel = useWorkspace((s) => s.rightPanel)
+  const rightPanel = useWorkspace(mainRightPanel)
   const overview = useWorkspace((s) => s.mainView === 'overview')
   const togglePanelView = useWorkspace((s) => s.togglePanelView)
   const part: SessionHeaderPart = asked === 'full' && focused && active && windowKey === MAIN_WINDOW && rightPanel !== null && !overview ? 'title' : asked

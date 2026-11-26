@@ -50,6 +50,7 @@ import {
   syncWorktreeBranches,
   persistedStateChanged,
   projectOfSession,
+  pruneRightPanels,
   randomId,
   reconcileSplit,
   rememberRecentProject,
@@ -58,13 +59,15 @@ import {
   restoreWorkspace,
   retargetSession,
   serializeWorkspace,
+  withRightPanel,
   type MakeId,
+  type RightPanels,
   type WorkspaceData
 } from './workspace-model'
 import { drafts, initialWorkspaceFile, requestSave, setSnapshotProvider } from './persistence'
 import { reviewCommentsSnapshot } from './review-comments'
 import { attemptGroupsSnapshot, pruneGroups } from './attempt-groups'
-import { clampPanelWidth, clampSidebarWidth, PANEL_WIDTH_DEFAULT, SIDEBAR_WIDTH_DEFAULT, type DiffLayout, type PersistedRightPanel, type SidebarGroupBy } from '@shared/workspace-file'
+import { clampPanelWidth, clampSidebarWidth, restoredRightPanels, PANEL_WIDTH_DEFAULT, SIDEBAR_WIDTH_DEFAULT, type DiffLayout, type PersistedRightPanel, type SidebarGroupBy } from '@shared/workspace-file'
 
 /** The right panel's views (PRD F17), switched by the icons in the session header. */
 export type PanelView = PersistedRightPanel
@@ -87,8 +90,8 @@ interface WorkspaceState extends WorkspaceData {
   sidebarCollapsed: boolean
   /** Sidebar width in px (dragged by its right edge). */
   sidebarWidth: number
-  /** null = right panel closed */
-  rightPanel: PanelView | null
+  /** Each session's open right panel (PRD F17); not listed = closed. Read the shown one with `mainRightPanel`. */
+  rightPanelBySession: RightPanels
   /** The view ⇧⌘B reopens. */
   lastRightPanel: PanelView
   /** Card width in px (dragged by its left edge). */
@@ -142,10 +145,11 @@ interface WorkspaceState extends WorkspaceData {
   setMainView(view: MainView): void
   toggleSidebar(): void
   setSidebarWidth(width: number): void
-  setRightPanel(view: PanelView | null): void
+  /** Opens (or with null closes) a session's right panel: `sessionId`, else the active session's. */
+  setRightPanel(view: PanelView | null, sessionId?: SessionId): void
   /** Header icon: opens that view, or closes the panel when it is the one showing. */
-  togglePanelView(view: PanelView): void
-  /** ⇧⌘B: closes the panel, or reopens the last view. */
+  togglePanelView(view: PanelView, sessionId?: SessionId): void
+  /** ⇧⌘B: closes the active session's panel, or reopens the last view in it. */
   toggleRightPanel(): void
   setRightPanelWidth(width: number): void
   setDiffLayout(layout: DiffLayout): void
@@ -276,6 +280,20 @@ export function paneViewOf(s: Pick<WorkspaceState, 'keyWindow' | 'windowViews' |
 
 export type { WindowsLayout }
 
+/** The right panel on screen (PRD F17): only the main window has one, and it is its active session's. */
+export function mainRightPanel(s: Pick<WorkspaceState, 'keyWindow' | 'windowViews' | 'split' | 'activeSessionId' | 'rightPanelBySession'>): PanelView | null {
+  const id = paneViewOf(s, MAIN_WINDOW).activeSessionId
+  return id === null ? null : (s.rightPanelBySession[id] ?? null)
+}
+
+/** What lives only in the main window (the right panel) brings it forward first when the keyboard is elsewhere. */
+export function focusMainWindow(): void {
+  const state = useWorkspace.getState()
+  if (state.keyWindow === MAIN_WINDOW) return
+  state.focusWindow(MAIN_WINDOW)
+  windowEffects.reveal(MAIN_WINDOW)
+}
+
 const pick = (s: WorkspaceState): WorkspaceData => ({
   projects: s.projects,
   worktrees: s.worktrees,
@@ -304,7 +322,7 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => {
       (id) => listed.has(id),
       (id) => projects.has(id)
     )
-    set({ ...next, ...unwindowed(settled), ...extra })
+    set({ ...next, ...unwindowed(settled), rightPanelBySession: pruneRightPanels(state.rightPanelBySession, listed), ...extra })
   }
   /** Takes a session out of every window but the key one: it is about to be shown there. */
   const claim = (id: SessionId): void => {
@@ -321,8 +339,8 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => {
     ...initialData(),
     sidebarCollapsed: saved?.sidebarCollapsed ?? false,
     sidebarWidth: saved?.sidebarWidth ?? SIDEBAR_WIDTH_DEFAULT,
-    rightPanel: saved?.rightPanel ?? null,
-    lastRightPanel: saved?.rightPanel ?? saved?.lastRightPanel ?? 'files',
+    rightPanelBySession: saved ? restoredRightPanels(saved) : {},
+    lastRightPanel: saved?.lastRightPanel ?? saved?.rightPanel ?? 'files',
     rightPanelWidth: saved?.rightPanelWidth ?? PANEL_WIDTH_DEFAULT,
     diffLayout: saved?.diffLayout ?? 'unified',
     collapsedProjectIds: saved?.collapsedProjectIds ?? [],
@@ -396,9 +414,20 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => {
         return { windows: patchWindow({ windows: s.windows, keyWindow: s.keyWindow, views: s.windowViews }, window.key, { sidebarCollapsed: !window.sidebarCollapsed }).windows }
       }),
     setSidebarWidth: (width) => set({ sidebarWidth: clampSidebarWidth(width) }),
-    setRightPanel: (view) => set((s) => ({ rightPanel: view, lastRightPanel: view ?? s.lastRightPanel })),
-    togglePanelView: (view) => get().setRightPanel(get().rightPanel === view ? null : view),
-    toggleRightPanel: () => get().setRightPanel(get().rightPanel ? null : get().lastRightPanel),
+    setRightPanel: (view, sessionId) =>
+      set((s) => {
+        const id = sessionId ?? s.activeSessionId
+        if (id === null || !s.sessions.some((x) => x.id === id)) return s
+        return { rightPanelBySession: withRightPanel(s.rightPanelBySession, id, view), lastRightPanel: view ?? s.lastRightPanel }
+      }),
+    togglePanelView: (view, sessionId) => {
+      const id = sessionId ?? get().activeSessionId
+      if (id !== null) get().setRightPanel(get().rightPanelBySession[id] === view ? null : view, id)
+    },
+    toggleRightPanel: () => {
+      const { activeSessionId: id, rightPanelBySession, lastRightPanel } = get()
+      if (id !== null) get().setRightPanel(rightPanelBySession[id] ? null : lastRightPanel, id)
+    },
     setRightPanelWidth: (width) => set({ rightPanelWidth: clampPanelWidth(width) }),
     setDiffLayout: (layout) => set({ diffLayout: layout }),
     toggleProjectCollapsed: (id) =>
@@ -562,7 +591,7 @@ setSnapshotProvider(() => {
       secondaryWindows: windows,
       sidebarCollapsed: state.sidebarCollapsed,
       sidebarWidth: state.sidebarWidth,
-      rightPanel: state.rightPanel,
+      rightPanelBySession: state.rightPanelBySession,
       lastRightPanel: state.lastRightPanel,
       rightPanelWidth: state.rightPanelWidth,
       diffLayout: state.diffLayout,

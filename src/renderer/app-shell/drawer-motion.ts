@@ -55,18 +55,23 @@ export function onTerminalFitReleased(listener: () => void): () => void {
 /**
  * Keeps a drawer mounted through its closing motion. `value` is what it shows (null = closed); `shown` is the last
  * non-null value, so a closing panel keeps its view until it is gone. A drawer that starts open does not animate.
- * `ref` is the drawer's element (the one whose width moves).
+ * `ref` is the drawer's element (the one whose width moves). `owner` is whose drawer it is (the right panel's
+ * session): another owner's drawer is shown as it is, without motion, so a closing panel never draws the new session's
+ * content (its 终端 view would start a shell there).
  */
-export function useDrawer<T>(value: T | null, ref: RefObject<HTMLElement | null>): { shown: T | null; phase: DrawerPhase } {
-  const [state, setState] = useState<{ shown: T | null; phase: DrawerPhase }>(() => ({ shown: value, phase: value === null ? 'closed' : 'open' }))
+export function useDrawer<T>(value: T | null, ref: RefObject<HTMLElement | null>, owner: string | null = null): { shown: T | null; phase: DrawerPhase } {
+  const at = (): { shown: T | null; phase: DrawerPhase; owner: string | null } => ({ shown: value, phase: value === null ? 'closed' : 'open', owner })
+  const [state, setState] = useState(at)
 
   // Render-phase update (React's "adjusting state when a prop changes"): no frame shows the stale phase.
   const next = drawerPhaseFor(state.phase, value !== null)
-  if (next) {
+  if (owner !== state.owner) {
+    setState(at())
+  } else if (next) {
     holdTerminalFit()
-    setState({ shown: value ?? state.shown, phase: next })
+    setState({ shown: value ?? state.shown, phase: next, owner })
   } else if (value !== null && value !== state.shown) {
-    setState({ shown: value, phase: state.phase })
+    setState({ shown: value, phase: state.phase, owner })
   }
 
   useLayoutEffect(() => {
@@ -79,7 +84,7 @@ export function useDrawer<T>(value: T | null, ref: RefObject<HTMLElement | null>
     }
     if (state.phase !== 'opening' && state.phase !== 'closing') return
     const timer = window.setTimeout(
-      () => setState((s) => (s.phase === 'opening' ? { ...s, phase: 'open' } : s.phase === 'closing' ? { shown: null, phase: 'closed' } : s)),
+      () => setState((s) => (s.phase === 'opening' ? { ...s, phase: 'open' } : s.phase === 'closing' ? { ...s, shown: null, phase: 'closed' } : s)),
       drawerMs()
     )
     return () => window.clearTimeout(timer)

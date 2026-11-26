@@ -245,6 +245,9 @@ test.describe('F13 review block · F16 exit A', () => {
     await page.locator(`[data-region="sidebar"] [data-session-id="s-conflict"]`).click()
     await expect(page.locator('header h1')).toHaveText('改 README')
     await expect.poll(() => repo.agents.conflict.pid(), WITHIN).not.toBeNull()
+    // The panel is each session's own (PRD F17): this one opens Git itself.
+    await expect(panel()).toHaveCount(0)
+    await page.getByRole('group', { name: '右侧栏' }).getByRole('button', { name: 'Git' }).click()
     const before = repo.git(repo.project, 'rev-parse', 'main').trim()
     const head = repo.git(repo.conflict, 'rev-parse', 'HEAD').trim()
     await panel().getByRole('tab', { name: /^变更/ }).click()

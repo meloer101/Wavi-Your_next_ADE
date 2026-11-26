@@ -120,7 +120,10 @@ export interface WorkspaceFile {
   sidebarCollapsed: boolean
   /** Sidebar width in px. Absent = SIDEBAR_WIDTH_DEFAULT. */
   sidebarWidth?: number
+  /** The panel of `activeSessionId`; read only from files without `rightPanelBySession` (and by older builds). */
   rightPanel: PersistedRightPanel | null
+  /** The open right panel of each session (PRD F17); a session not listed has it closed. Absent when none is open. */
+  rightPanelBySession?: Record<string, PersistedRightPanel>
   /** The view ⇧⌘B reopens. Absent = files. */
   lastRightPanel?: PersistedRightPanel
   /** Card width in px. Absent = PANEL_WIDTH_DEFAULT. */
@@ -337,6 +340,14 @@ function sanitizeBody(value: Record<string, unknown>, now: number): WorkspaceFil
   const reviewMarks = sanitizeReviewMarks(value.reviewMarks, worktreePaths)
   const dispatch = sanitizeSavedDispatch(value.dispatch, sessionIds)
 
+  const rightPanelBySession: Record<string, PersistedRightPanel> = {}
+  if (isRecord(value.rightPanelBySession)) {
+    for (const [id, choice] of Object.entries(value.rightPanelBySession)) {
+      const view = sanitizeRightPanel(choice)
+      if (sessionIds.has(id) && view) rightPanelBySession[id] = view
+    }
+  }
+
   const active = isString(value.activeSessionId) && sessionIds.has(value.activeSessionId)
   const lastRightPanel = sanitizeRightPanel(value.lastRightPanel)
   // Only sessions the sidebar lists can be shown: an archived worktree's are folded away until restored (PRD F15).
@@ -368,6 +379,7 @@ function sanitizeBody(value: Record<string, unknown>, now: number): WorkspaceFil
       ? { sidebarWidth: clampSidebarWidth(value.sidebarWidth) }
       : {}),
     rightPanel: sanitizeRightPanel(value.rightPanel),
+    ...(Object.keys(rightPanelBySession).length > 0 ? { rightPanelBySession } : {}),
     ...(lastRightPanel ? { lastRightPanel } : {}),
     ...(typeof value.rightPanelWidth === 'number' && Number.isFinite(value.rightPanelWidth)
       ? { rightPanelWidth: clampPanelWidth(value.rightPanelWidth) }
@@ -420,6 +432,15 @@ export function sanitizeLeaders(
     out[projectId] = sessionId
   }
   return out
+}
+
+/**
+ * Each session's open right panel in a sanitized file. A file without the map (written before it, or with every panel
+ * closed, when `rightPanel` is null too) puts `rightPanel` on the session it was saved with.
+ */
+export function restoredRightPanels(file: Pick<WorkspaceFile, 'rightPanel' | 'rightPanelBySession' | 'activeSessionId'>): Record<string, PersistedRightPanel> {
+  if (file.rightPanelBySession) return { ...file.rightPanelBySession }
+  return file.rightPanel && file.activeSessionId ? { [file.activeSessionId]: file.rightPanel } : {}
 }
 
 function parseJson(raw: string | null): unknown {

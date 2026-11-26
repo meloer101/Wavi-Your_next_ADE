@@ -171,7 +171,10 @@ test.describe('F17 right panel · 终端', () => {
   })
 
   test("another worktree's session shows that worktree's shells; one in the same worktree shares them", async () => {
+    // The panel is each session's own (PRD F17): these two open 终端 themselves.
     await showSession('s-b')
+    await expect(panel()).toHaveCount(0)
+    await openTerminalFromMenu()
     await expect(panel()).toContainText('main')
     await expect(host('panel-w2-1').locator('.xterm')).toBeVisible({ timeout: 20_000 })
     await expect(host('panel-w1-1')).toHaveCount(0)
@@ -179,6 +182,8 @@ test.describe('F17 right panel · 终端', () => {
     await expect.poll(fileText('pwd-b.txt'), { timeout: 15_000 }).toBe(`${folderB}\n`)
 
     await showSession('s-a2')
+    await expect(panel()).toHaveCount(0)
+    await openTerminalFromMenu()
     await expect(panel()).toContainText('session-cookie')
     await expect(host('panel-w1-1')).toBeVisible()
     await expect(host('panel-w2-1')).toHaveCount(0)

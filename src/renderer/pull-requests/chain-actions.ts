@@ -294,7 +294,8 @@ async function shortcutFromAnywhere(worktree: Worktree, project: Project, sessio
   const next = chain?.next ?? null
   if (!chain || !next || next.id === 'main' || chain.stage === 'stuck') return openMergeSheet(targetFor(project.rootPath, worktree))
   if (next.id !== 'merge-pr' && next.id !== 'archive') {
-    useWorkspace.getState().setRightPanel('git')
+    // The session asked about, even if another one was selected during the check above.
+    useWorkspace.getState().setRightPanel('git', sessionId ?? undefined)
     setTab(worktree.path, 'changes')
   }
   await runChainCommand(worktree.path, next.id, sessionId)

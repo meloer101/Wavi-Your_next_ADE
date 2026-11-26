@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { migrateLegacyWorkspace, sanitizeWorkspaceFile, WORKSPACE_FILE_VERSION, type WorkspaceFile } from './workspace-file'
+import { migrateLegacyWorkspace, restoredRightPanels, sanitizeWorkspaceFile, WORKSPACE_FILE_VERSION, type WorkspaceFile } from './workspace-file'
 
 const valid = {
   version: 2,
@@ -307,6 +307,24 @@ describe('sanitizeWorkspaceFile', () => {
     expect(sanitizeWorkspaceFile({ ...valid, sidebarWidth: 40 }, 0)!.sidebarWidth).toBe(200)
     expect(sanitizeWorkspaceFile({ ...valid, sidebarWidth: 9000 }, 0)!.sidebarWidth).toBe(480)
     expect(sanitizeWorkspaceFile({ ...valid, sidebarWidth: 'wide' }, 0)).not.toHaveProperty('sidebarWidth')
+  })
+
+  it("keeps each session's right panel, dropping unknown views and sessions (PRD F17)", () => {
+    const rightPanelBySession = { s1: 'browser', s2: 'files' }
+    const file = sanitizeWorkspaceFile({ ...valid, rightPanelBySession }, 0)!
+    expect(file.rightPanelBySession).toEqual(rightPanelBySession)
+    expect(sanitizeWorkspaceFile(JSON.parse(JSON.stringify(file)), 0)).toEqual(file)
+    expect(restoredRightPanels(file)).toEqual(rightPanelBySession)
+    const junk = sanitizeWorkspaceFile({ ...valid, rightPanelBySession: { s1: 'bogus', s2: 'changes', gone: 'git' } }, 0)!
+    expect(junk.rightPanelBySession).toEqual({ s2: 'git' })
+    expect(sanitizeWorkspaceFile({ ...valid, rightPanelBySession: 'git' }, 0)).not.toHaveProperty('rightPanelBySession')
+  })
+
+  it('restores the right panel of a file without the map on its active session', () => {
+    const old = sanitizeWorkspaceFile(valid, 0)!
+    expect(old).not.toHaveProperty('rightPanelBySession')
+    expect(restoredRightPanels(old)).toEqual({ s2: 'git' })
+    expect(restoredRightPanels(sanitizeWorkspaceFile({ ...valid, rightPanel: null }, 0)!)).toEqual({})
   })
 
   it('reads the pre-F17 panel names as the Git view and keeps the last view and width', () => {
