@@ -545,6 +545,16 @@ describe('合并 PR (PRD F16 v1.63)', () => {
     unwatch(w)
   })
 
+  it('takes a queued PR out of the merge queue instead of disabling auto-merge', async () => {
+    const { root, wt, w } = pushedWithPr({ autoMergeAllowed: true, inMergeQueue: true })
+    await checkWorktree(wt)
+    const merges = ghCalls('pr merge').length
+    expect(await cancelMerge({ root, worktree: wt })).toMatchObject({ ok: true, outcome: 'cancelled' })
+    expect(ghCalls('api graphql').some((call) => call.includes('id=PR_kw7') && call.some((a) => a.includes('dequeuePullRequest')))).toBe(true)
+    expect(ghCalls('pr merge')).toHaveLength(merges)
+    unwatch(w)
+  })
+
   it('classifies a failed auto-merge cancel with the worktree\'s real base', async () => {
     const { root, wt, w } = pushedWithPr({ autoMergeAllowed: true })
     git(root, 'branch', 'release', 'main')

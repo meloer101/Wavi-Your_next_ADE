@@ -25,6 +25,7 @@ import {
   repoFromRemoteUrl,
   summarizeChecks,
   mergeArgs,
+  dequeueArgs,
   evidenceBlock,
   withEvidence,
   reviewEvidence,
@@ -419,6 +420,18 @@ describe('merging (PRD F16 v1.63)', () => {
   it('pins the merge to the checked head and never adds --admin', () => {
     const args = mergeArgs({ host: 'github.com', owner: 'a', name: 'b' }, 7, 'squash', 'f'.repeat(40), true)
     expect(args).toEqual(['pr', 'merge', '7', '--repo=github.com/a/b', '--squash', `--match-head-commit=${'f'.repeat(40)}`, '--auto'])
+  })
+
+  it('takes a queued PR out of the merge queue by its node id', () => {
+    expect(dequeueArgs({ host: 'github.com', owner: 'a', name: 'b' }, 'PR_kw7')).toEqual([
+      'api',
+      'graphql',
+      '--hostname=github.com',
+      '-f',
+      'query=mutation($id:ID!){dequeuePullRequest(input:{id:$id}){clientMutationId}}',
+      '-f',
+      'id=PR_kw7'
+    ])
   })
 
   it('validates what the window asks for', () => {

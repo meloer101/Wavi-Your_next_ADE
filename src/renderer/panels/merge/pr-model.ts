@@ -2,17 +2,14 @@
 // what stops a merge now, and whether 合并 becomes 检查通过后合并. GitHub's branch protection still has the last word.
 import { AUTO_MERGE_OFF, type MergeMethod, type PrStatus } from '@shared/pull-requests'
 import { defineMessages, pick } from '@shared/i18n'
+import { prChecksText } from '../../pull-requests/auto-fix-model'
 import type { CheckLine } from './model'
 
 const M = defineMessages({
   zh: {
     requiredFailing: (names: readonly string[]) => `必需的检查没通过：${names.join('、')}`,
     requiredFailingBlocker: '必需的检查没通过',
-    requiredPending: '必需的检查还在跑',
-    requiredPassed: '必需的检查通过',
     optionalFailing: (count: number) => `${count} 项检查失败（不是必需的）`,
-    pending: '检查还在跑',
-    passed: '检查通过',
     noChecks: '这个 PR 没有检查',
     noCompare: '没能对比本地分支和 PR',
     remoteAhead: 'PR 上有本地没有的提交：先拉取，看过再合并',
@@ -33,11 +30,7 @@ const M = defineMessages({
   en: {
     requiredFailing: (names: readonly string[]) => `Required checks failed: ${names.join(', ')}`,
     requiredFailingBlocker: 'Required checks failed',
-    requiredPending: 'Required checks still running',
-    requiredPassed: 'Required checks passed',
     optionalFailing: (count: number) => `${count} ${count === 1 ? 'check' : 'checks'} failed (not required)`,
-    pending: 'Checks still running',
-    passed: 'Checks passed',
     noChecks: 'This PR has no checks',
     noCompare: "Couldn't compare the local branch with the PR",
     remoteAhead: "The PR has commits you don't have locally: pull first, and merge once you've looked",
@@ -77,17 +70,15 @@ export function prMergeView(status: PrStatus, agent = 'agent'): PrMergeView | nu
   const m = pick(M)
   const lines: CheckLine[] = []
   const blockers: string[] = []
-  // Checks: the required ones when branch protection names some, else every check.
+  // Checks: only the required ones block (and decide the wait below). Else the line is what the PR row says of every
+  // check, its tone from the same state, so a ✓ never sits beside a running or failed count.
   const required = details.required
-  if (required.total > 0) {
-    if (required.failing.length > 0) {
-      lines.push({ tone: 'error', text: m.requiredFailing(required.failing.slice(0, 3)) })
-      blockers.push(m.requiredFailingBlocker)
-    } else if (required.pending > 0) lines.push({ tone: 'working', text: m.requiredPending, meta: `${required.total - required.pending}/${required.total}` })
-    else lines.push({ tone: 'ok', text: m.requiredPassed, meta: `${required.total}/${required.total}` })
+  if (required.total > 0 && required.failing.length > 0) {
+    lines.push({ tone: 'error', text: m.requiredFailing(required.failing.slice(0, 3)) })
+    blockers.push(m.requiredFailingBlocker)
   } else if (pr.checks.state === 'failing') lines.push({ tone: 'warn', text: m.optionalFailing(pr.checks.failing.length), meta: pr.checks.failing[0]?.name })
-  else if (pr.checks.state === 'pending') lines.push({ tone: 'working', text: m.pending, meta: `${pr.checks.passed}/${pr.checks.total}` })
-  else if (pr.checks.state === 'passing') lines.push({ tone: 'ok', text: m.passed, meta: `${pr.checks.total}/${pr.checks.total}` })
+  else if (pr.checks.state === 'pending') lines.push({ tone: 'working', text: prChecksText(pr.checks) })
+  else if (pr.checks.state === 'passing') lines.push({ tone: 'ok', text: prChecksText(pr.checks) })
   else lines.push({ tone: 'warn', text: m.noChecks })
 
   // Is the PR the code the user has here?

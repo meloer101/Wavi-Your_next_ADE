@@ -75,6 +75,7 @@ const pr = (patch: Partial<NonNullable<ChainInput['pr']>> = {}): NonNullable<Cha
   remoteAhead: false,
   details: true,
   conflicting: false,
+  autoMerge: false,
   ...patch
 })
 
@@ -414,6 +415,16 @@ describe('shipChain · c. an open PR', () => {
     expect(action(state, 'pr').blocker).toBe('没有要推送的提交')
   })
 
+  it('offers no exit while GitHub will merge the PR itself; 合并 PR #N… stays in the actions', () => {
+    const state = shipChain(input({ pr: pr({ autoMerge: true }) }))
+    expect(state).toMatchObject({ stage: 'pr', next: null, second: null, headline: null })
+    expect(action(state, 'merge-pr')).toEqual({ id: 'merge-pr', label: '合并 PR #5…', blocker: null })
+  })
+
+  it('still pushes unpushed commits of an armed PR', () => {
+    expect(shipChain(input({ pr: pr({ autoMerge: true, unpushed: true }) })).next).toMatchObject({ id: 'pr', label: '推送', blocker: null })
+  })
+
   it('says a draft cannot be merged yet, as the headline', () => {
     const state = shipChain(input({ pr: pr({ draft: true }) }))
     expect(state.next?.blocker).toBe('PR 还是草稿：先在 GitHub 上标记为可审阅')
@@ -654,19 +665,26 @@ describe('chainInputFrom', () => {
   })
 
   it('reads the open PR from the poll: unpushed, remote ahead, draft', () => {
-    const read = { details: true, conflicting: false }
+    const read = { details: true, conflicting: false, autoMerge: false }
     expect(from({ prStatus: status({ local: { head: 'bbb', remoteAhead: false } }) }).pr).toEqual({ number: 7, draft: false, unpushed: true, remoteAhead: false, ...read })
     expect(from({ prStatus: status({ local: { head: 'aaa', remoteAhead: true } }) }).pr).toEqual({ number: 7, draft: false, unpushed: false, remoteAhead: true, ...read })
     expect(from({ prStatus: status({ pr: { ...live, state: 'draft' } }) }).pr?.draft).toBe(true)
   })
 
   it('falls back on the preflight’s PR number', () => {
-    expect(from({ preflight: ok({ openPr: 9 }) }).pr).toEqual({ number: 9, draft: false, unpushed: false, remoteAhead: false, details: false, conflicting: false })
+    expect(from({ preflight: ok({ openPr: 9 }) }).pr).toEqual({ number: 9, draft: false, unpushed: false, remoteAhead: false, details: false, conflicting: false, autoMerge: false })
   })
 
   it('knows whether the PR\'s details were read and whether GitHub says it conflicts', () => {
     expect(from({ prStatus: status({ pr: { ...live, details: undefined } }) }).pr).toMatchObject({ details: false, conflicting: false })
     expect(from({ prStatus: status({ pr: { ...live, details: { headOid: 'aaa', mergeState: 'dirty' } as never } }) }).pr).toMatchObject({ details: true, conflicting: true })
+  })
+
+  it('reads auto-merge and the merge queue as armed', () => {
+    const armed = (over: object) => from({ prStatus: status({ pr: { ...live, details: { headOid: 'aaa', mergeState: 'clean', autoMerge: null, inMergeQueue: false, ...over } as never } }) }).pr?.autoMerge
+    expect(armed({})).toBe(false)
+    expect(armed({ autoMerge: 'squash' })).toBe(true)
+    expect(armed({ inMergeQueue: true })).toBe(true)
   })
 
   it('passes the number of ticked files on', () => {
