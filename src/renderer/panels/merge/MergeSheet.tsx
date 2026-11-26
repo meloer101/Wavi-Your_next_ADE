@@ -13,7 +13,7 @@ import { useMessages } from '../../ui/i18n'
 import { ensureAgentUp } from '../../lifecycle/agent-up'
 import { useRepoScripts } from '../../scripts/run-script'
 import { insertIntoTerminal } from '../../session-io'
-import { useWorkspace } from '../../state/workspace'
+import { useWorkspace, showSessionKeepingPanel } from '../../state/workspace'
 import { Segmented } from '../../ui/Segmented'
 import { useTurnCheckView } from '../../turn-checks/TurnChecksTag'
 import { Line, TestResult, TurnChecks } from './parts'
@@ -269,7 +269,7 @@ function Sheet({ target, targetSwitch }: { target: MergeTarget; targetSwitch: Re
     setFailure(null)
     setHanding(true)
     const prompt = conflictPrompt(ready)
-    useWorkspace.getState().setActiveSession(agent.id)
+    showSessionKeepingPanel(agent.id)
     try {
       await ensureAgentUp(agent.id)
       // Into the input line only: resolving conflicts can cost a lot of tokens, so the user sends it (PRD §2).

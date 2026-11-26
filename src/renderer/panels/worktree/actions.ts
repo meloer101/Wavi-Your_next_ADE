@@ -9,7 +9,7 @@ import { openArchiveSheet } from '../../archive/store'
 import { hereChoice, hereMenu } from '../../new-session/model'
 import { installedAgents } from '../../new-session/sheet-store'
 import { openSettings } from '../../settings/SettingsDialog'
-import { useWorkspace } from '../../state/workspace'
+import { useWorkspace, showSessionKeepingPanel } from '../../state/workspace'
 import { disposeTerminal } from '../../terminal/registry'
 import { closeWorktreeTabs } from '../terminal/actions'
 import { popupMenu, type MenuAnchor } from '../../ui/menu'
@@ -141,7 +141,7 @@ export function selectRow(root: string, row: WorktreeRow, expanded: boolean): vo
   const state = useWorkspace.getState()
   const active = state.sessions.find((s) => s.id === state.activeSessionId)
   const target = row.sessions[0]
-  if (target && !(active && row.worktreeIds.includes(active.worktreeId))) state.setActiveSession(target.id)
+  if (target && !(active && row.worktreeIds.includes(active.worktreeId))) showSessionKeepingPanel(target.id)
 }
 
 /**

@@ -43,6 +43,7 @@ import {
 import { StatusGlyph } from '../ui/StatusGlyph'
 import { useMessages } from '../ui/i18n'
 import styles from './ShipBlock.module.css'
+import { showSessionKeepingPanel } from '../state/workspace'
 
 const M = defineMessages({
   zh: {
@@ -268,7 +269,7 @@ export function ShipBlock({ worktree, base }: { worktree: string; base: string }
                 className={canRetry ? styles.ghost : styles.primary}
                 disabled={!hasSession}
                 title={hasSession ? undefined : CHAIN_TEXT.noAgent}
-                onClick={() => void handConflictsToAgent(worktree)}
+                onClick={() => void handConflictsToAgent(worktree, showSessionKeepingPanel)}
               >
                 {CHAIN_LABEL.handoff(handoffAgent)}
               </button>

@@ -10,7 +10,8 @@ vi.hoisted(() => {
   vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} })
 })
 
-const { mainRightPanel, useWorkspace } = await import('./workspace')
+const { mainRightPanel, showSessionKeepingPanel, useWorkspace } = await import('./workspace')
+const { openLink } = await import('./link-actions')
 
 const project: Project = { id: 'p1', name: 'demo', rootPath: '/code/demo' }
 const worktree: Worktree = { id: 'w1', projectId: 'p1', branch: 'main', path: '/code/demo', isMain: true }
@@ -85,6 +86,37 @@ describe('right panel per session', () => {
     state().archiveWorktrees(['w2'], { id: 'x', at: 1, commit: 'a'.repeat(40), dirty: false })
     expect(state().rightPanelBySession).toEqual({ b: 'git' })
     state().closeSession('b')
+    expect(state().rightPanelBySession).toEqual({})
+  })
+
+  it('carries the view on screen along a switch made from inside the panel, replacing the target\'s', () => {
+    state().setActiveSession('b')
+    state().setRightPanel('files')
+    state().setActiveSession('a')
+    state().setRightPanel('git')
+    showSessionKeepingPanel('b')
+    expect(state().activeSessionId).toBe('b')
+    expect(state().rightPanelBySession).toEqual({ a: 'git', b: 'git' })
+  })
+
+  it('is a plain switch with no panel on screen', () => {
+    state().setRightPanel('files', 'b')
+    showSessionKeepingPanel('b')
+    expect(shown()).toBe('files')
+    state().setActiveSession('a')
+    state().setRightPanel('git')
+    // The overview covers the panel.
+    useWorkspace.setState({ mainView: 'overview' })
+    showSessionKeepingPanel('b')
+    expect(shown()).toBe('files')
+  })
+
+  it('opens a link from a secondary window in the system browser, leaving every panel as it was', () => {
+    const open = vi.fn()
+    Object.assign(window, { open })
+    state().openWindow({ projectId: null, sessionId: 'b' })
+    openLink('b', 'http://example.com/', 'internal')
+    expect(open).toHaveBeenCalledWith('http://example.com/', '_blank')
     expect(state().rightPanelBySession).toEqual({})
   })
 

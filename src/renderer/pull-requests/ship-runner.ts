@@ -26,7 +26,7 @@ import { cancelBackgroundReview, startBackgroundReview, useBackgroundReview } fr
 import { insertIntoTerminal, submitPrompt } from '../session-io'
 import { addSnapshotPart, initialWorkspaceFile, requestSave } from '../state/persistence'
 import { commentsOf, removeComments } from '../state/review-comments'
-import { useWorkspace } from '../state/workspace'
+import { useWorkspace, showSessionKeepingPanel } from '../state/workspace'
 import { openPullRequest } from './actions'
 import { noteBasePush } from './base-ci'
 import {
@@ -415,15 +415,15 @@ export function handoffText(error: ShipError | null | undefined, base: string, b
 }
 
 /** 交给 agent 解: the conflicting files, or a failure the agent can fix, go into the agent's input line (no Enter) and
- *  the run ends. */
-export async function handConflictsToAgent(worktree: string): Promise<void> {
+ *  the run ends. `show`: how the agent's session is selected (the Ship block carries its right panel along). */
+export async function handConflictsToAgent(worktree: string, show: (id: SessionId) => void = (id) => useWorkspace.getState().setActiveSession(id)): Promise<void> {
   const run = runs.get(worktree)
   const text = run ? handoffText(current(worktree)?.error, run.ctx.base, run.ctx.branch) : null
   const session = shipHandoffSession(worktree)
   if (!run || !text || !session) return
   const sessionId = session.id
   try {
-    useWorkspace.getState().setActiveSession(sessionId)
+    show(sessionId)
     await ensureAgentUp(sessionId)
     await insertIntoTerminal(sessionId, text)
     useWorkspace.getState().requestTerminalFocus()
@@ -567,7 +567,7 @@ export async function handFindingsToAgent(worktree: string): Promise<void> {
   // Sent from the review block meanwhile: nothing left to hand over, and still nothing pushed.
   if (findings.length === 0) return cancelShip(worktree)
   try {
-    useWorkspace.getState().setActiveSession(session.id)
+    showSessionKeepingPanel(session.id)
     await ensureAgentUp(session.id)
     await insertIntoTerminal(session.id, findingsPrompt(findings))
     removeComments(run.ctx.worktree, new Set(findings.map((c) => c.id)))

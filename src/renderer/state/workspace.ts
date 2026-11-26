@@ -286,6 +286,24 @@ export function mainRightPanel(s: Pick<WorkspaceState, 'keyWindow' | 'windowView
   return id === null ? null : (s.rightPanelBySession[id] ?? null)
 }
 
+/**
+ * A switch made from inside the right panel, or a sheet opened from it (PRD F17): the view on screen goes with it,
+ * replacing the target's. With no panel on screen it is a plain switch. Every other switch uses `setActiveSession`.
+ */
+export function showSessionKeepingPanel(id: SessionId): void {
+  const state = useWorkspace.getState()
+  const view = state.mainView === 'overview' ? null : mainRightPanel(state)
+  // The view first, so the target is never drawn with its panel closed in between.
+  if (view) state.setRightPanel(view, id)
+  state.setActiveSession(id)
+}
+
+/** The session is on screen in a secondary window, which has no right panel (PRD F20). */
+export function inSecondaryWindow(id: SessionId): boolean {
+  const where = windowShowing(windowed(useWorkspace.getState()), id)
+  return where !== null && where !== MAIN_WINDOW
+}
+
 /** What lives only in the main window (the right panel) brings it forward first when the keyboard is elsewhere. */
 export function focusMainWindow(): void {
   const state = useWorkspace.getState()
