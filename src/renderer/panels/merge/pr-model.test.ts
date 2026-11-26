@@ -67,9 +67,27 @@ describe('合并到 GitHub PR (Figma 22C / 22D)', () => {
     const failing = status()
     failing.pr = { ...failing.pr!, checks: { state: 'failing', total: 3, passed: 2, pending: 0, failing: [{ name: 'e2e' }] as never } }
     const view = prMergeView(failing)!
-    expect(view.lines[0]).toEqual({ tone: 'warn', text: '1 项检查失败（不是必需的）', meta: 'e2e' })
+    expect(view.lines[0]).toStrictEqual({ tone: 'warn', text: '1 项检查失败：e2e' })
     expect(view.blockers).toEqual([])
     expect(view.waitForChecks).toBe(false)
+  })
+
+  it('says a failure and what still runs as the PR row does, and waits while a required check runs', () => {
+    const auto = { autoMergeAllowed: true, deleteBranchOnMerge: false, methods: ['squash'] as PrDetails['repo']['methods'], defaultMethod: 'squash' as const }
+    const checks = { state: 'failing' as const, total: 3, passed: 1, pending: 1, failing: [{ name: 'e2e', url: null }] }
+    const running = status({ required: { total: 2, failing: [], pending: 1 }, repo: auto })
+    running.pr = { ...running.pr!, checks: checks as never }
+    const view = prMergeView(running)!
+    expect(view.lines[0]).toStrictEqual({ tone: 'warn', text: prChecksText(running.pr.checks) })
+    expect(view).toMatchObject({ waitForChecks: true, blockers: [] })
+  })
+
+  it('marks a failed required check as an error, in the PR row’s words, and blocks', () => {
+    const failed = status({ required: { total: 3, failing: ['test'], pending: 0 } })
+    failed.pr = { ...failed.pr!, checks: { state: 'failing', total: 3, passed: 2, pending: 0, failing: [{ name: 'test' }] as never } }
+    const view = prMergeView(failed)!
+    expect(view.lines[0]).toStrictEqual({ tone: 'error', text: prChecksText(failed.pr.checks) })
+    expect(view.blockers).toEqual(['必需的检查没通过'])
   })
 
   it('blocks 检查通过后合并 when the repository has auto-merge off: Wavi does not wait itself', () => {

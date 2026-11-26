@@ -530,12 +530,92 @@ test.describe('F16 PR / CI status', () => {
     const sheet = page.getByTestId('merge-sheet')
     await expect(sheet).toHaveAttribute('data-target', 'pr', WITHIN)
     await expect(sheet.getByRole('radio', { name: 'GitHub PR #12' })).toHaveAttribute('aria-checked', 'true')
-    await expect(sheet).toContainText('必需的检查没通过：test')
+    // The checks line says what the PR row says; the footer says why it is blocked.
+    await expect(sheet).toContainText('1 项检查失败：test')
+    await expect(sheet).toContainText('必需的检查没通过')
     await expect(sheet).toContainText('需要审批 · 2 条评论没解决')
     await expect(sheet.getByRole('button', { name: /^合并 PR #12/ })).toBeDisabled()
     await shoot('merge-pr')
     await page.keyboard.press('Escape')
     await expect(sheet).toHaveCount(0)
+  })
+
+  /** PR #7 with GitHub set to merge it: auto-merge on, or in the merge queue; one of its checks still runs. */
+  const arm = (armed: { autoMergeRequest: { mergeMethod: string } | null; isInMergeQueue: boolean }) => {
+    repo.gh.setPrs('jacob/nav', [
+      {
+        number: 7,
+        state: 'OPEN',
+        checks: [
+          { name: 'test', status: 'COMPLETED', conclusion: 'SUCCESS' },
+          { name: 'lint', status: 'COMPLETED', conclusion: 'SUCCESS' },
+          { name: 'e2e', status: 'IN_PROGRESS', conclusion: null }
+        ]
+      }
+    ])
+    repo.gh.setDetails(7, {
+      viewer: { login: 'jacob' },
+      repository: {
+        autoMergeAllowed: true,
+        deleteBranchOnMerge: false,
+        squashMergeAllowed: true,
+        mergeCommitAllowed: true,
+        rebaseMergeAllowed: false,
+        viewerDefaultMergeMethod: 'SQUASH',
+        pullRequest: {
+          id: 'PR_7',
+          headRefOid: repo.git(repo.paths['jacob/nav']!, 'rev-parse', 'HEAD').trim(),
+          reviewDecision: null,
+          mergeStateStatus: 'BLOCKED',
+          ...armed,
+          commits: { nodes: [{ commit: { statusCheckRollup: { contexts: { nodes: [] } } } }] },
+          reviewThreads: { nodes: [] },
+          comments: { nodes: [] },
+          reviews: { nodes: [] }
+        }
+      }
+    })
+  }
+  /** The facts line once main has read the new answer: a refresh is dropped within 10 s of the last check, so ask again. */
+  const expectFact = (text: string) =>
+    expect(async () => {
+      await page.evaluate((path) => (globalThis as unknown as { tr: { pr: { refresh(p: string): void } } }).tr.pr.refresh(path), repo.paths['jacob/nav']!)
+      await expect(panel().getByTestId('facts')).toContainText(text, { timeout: 1_000 })
+    }).toPass(WITHIN)
+  /** No exit of its own: ⋯ ends the switch row, and its menu still merges the PR (Figma R1-A / R1-B). */
+  const expectNoExit = async () => {
+    const automation = panel().getByTestId('pr-automation')
+    await expect(automation.getByRole('switch', { name: '通过后合并' })).toHaveAttribute('aria-checked', 'true', WITHIN)
+    await expect(automation.getByTestId('chain-menu')).toBeVisible(WITHIN)
+    await expect(panel().getByTestId('chain-menu')).toHaveCount(1)
+    await expect(panel().getByRole('button', { name: /^合并 PR #7/ })).toHaveCount(0)
+    await expect(panel().locator('[data-move]')).toHaveCount(0)
+    await automation.getByTestId('chain-menu').click()
+    await expect(page.getByRole('menu').getByRole('menuitem', { name: /^合并 PR #7/ })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    // Focus went back to ⋯: the screenshots show the row at rest.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  }
+
+  test('R1-A: with auto-merge on and nothing unpushed there is no exit button; ⋯ ends the switch row', async () => {
+    await row('s-nav').click()
+    await showChanges()
+    arm({ autoMergeRequest: { mergeMethod: 'SQUASH' }, isInMergeQueue: false })
+    await expectFact('检查通过后由 GitHub 合并')
+    // 创建 PR's review is already shown for this branch, so no 审阅全部改动 keeps a bottom row.
+    await expect(panel().getByRole('region', { name: '审阅' })).toBeVisible()
+    await expectNoExit()
+    await shoot('changes-auto-merge')
+  })
+
+  test('R1-B: a queued PR has no exit button either; turning 通过后合并 off takes it out of the queue', async () => {
+    arm({ autoMergeRequest: null, isInMergeQueue: true })
+    await expectFact('排队中')
+    await expectNoExit()
+    await shoot('changes-queued')
+    await panel().getByTestId('pr-automation').getByRole('switch', { name: '通过后合并' }).click()
+    await expect.poll(() => repo.gh.calls().some((c) => c.includes('id=PR_7') && c.some((a) => a.includes('dequeuePullRequest'))), WITHIN).toBe(true)
   })
 })
 
