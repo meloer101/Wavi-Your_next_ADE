@@ -7,9 +7,7 @@ import type { CheckLine } from './model'
 
 const M = defineMessages({
   zh: {
-    requiredFailing: (names: readonly string[]) => `必需的检查没通过：${names.join('、')}`,
     requiredFailingBlocker: '必需的检查没通过',
-    optionalFailing: (count: number) => `${count} 项检查失败（不是必需的）`,
     noChecks: '这个 PR 没有检查',
     noCompare: '没能对比本地分支和 PR',
     remoteAhead: 'PR 上有本地没有的提交：先拉取，看过再合并',
@@ -28,9 +26,7 @@ const M = defineMessages({
     inQueue: '已经在合并队列里'
   },
   en: {
-    requiredFailing: (names: readonly string[]) => `Required checks failed: ${names.join(', ')}`,
     requiredFailingBlocker: 'Required checks failed',
-    optionalFailing: (count: number) => `${count} ${count === 1 ? 'check' : 'checks'} failed (not required)`,
     noChecks: 'This PR has no checks',
     noCompare: "Couldn't compare the local branch with the PR",
     remoteAhead: "The PR has commits you don't have locally: pull first, and merge once you've looked",
@@ -70,16 +66,15 @@ export function prMergeView(status: PrStatus, agent = 'agent'): PrMergeView | nu
   const m = pick(M)
   const lines: CheckLine[] = []
   const blockers: string[] = []
-  // Checks: only the required ones block (and decide the wait below). Else the line is what the PR row says of every
-  // check, its tone from the same state, so a ✓ never sits beside a running or failed count.
-  const required = details.required
-  if (required.total > 0 && required.failing.length > 0) {
-    lines.push({ tone: 'error', text: m.requiredFailing(required.failing.slice(0, 3)) })
-    blockers.push(m.requiredFailingBlocker)
-  } else if (pr.checks.state === 'failing') lines.push({ tone: 'warn', text: m.optionalFailing(pr.checks.failing.length), meta: pr.checks.failing[0]?.name })
-  else if (pr.checks.state === 'pending') lines.push({ tone: 'working', text: prChecksText(pr.checks) })
-  else if (pr.checks.state === 'passing') lines.push({ tone: 'ok', text: prChecksText(pr.checks) })
-  else lines.push({ tone: 'warn', text: m.noChecks })
+  // Checks: the line is always what the PR row says of every check. Only the required ones block (and decide the wait
+  // below); a failed required one is an error, else the tone follows the state the words describe.
+  const requiredFailing = details.required.total > 0 && details.required.failing.length > 0
+  if (requiredFailing) blockers.push(m.requiredFailingBlocker)
+  if (!requiredFailing && pr.checks.state === 'none') lines.push({ tone: 'warn', text: m.noChecks })
+  else {
+    const tone = requiredFailing ? 'error' : pr.checks.state === 'failing' ? 'warn' : pr.checks.state === 'pending' ? 'working' : 'ok'
+    lines.push({ tone, text: prChecksText(pr.checks) })
+  }
 
   // Is the PR the code the user has here?
   const local = status.local
@@ -107,6 +102,7 @@ export function prMergeView(status: PrStatus, agent = 'agent'): PrMergeView | nu
 
   if (pr.state === 'draft') blockers.push(m.draft)
   if (details.inMergeQueue) blockers.push(m.inQueue)
+  const { required } = details
   const waitForChecks = !blockers.length && (unpushed || (required.total > 0 ? required.pending > 0 : pr.checks.state === 'pending'))
   // 检查通过后合并 is GitHub auto-merge only; Wavi does not wait for the checks itself.
   if (waitForChecks && !details.repo.autoMergeAllowed) blockers.push(AUTO_MERGE_OFF)
