@@ -87,7 +87,7 @@ describe('zonePrFacts', () => {
 
   it('drops the PR line\'s conflict while the state line says it', () => {
     expect(facts).toEqual(['需要审批', '和基线冲突'])
-    const chain = shipChain(input({ pr: { number: 5, draft: false, unpushed: false, remoteAhead: false, details: true, conflicting: true }, local: { branch: 'jacoy/tidy-owl', base: 'main', ahead: 2, uncommitted: 0, trackedUncommitted: 0 } }))
+    const chain = shipChain(input({ pr: { number: 5, draft: false, unpushed: false, remoteAhead: false, details: true, conflicting: true, autoMerge: false }, local: { branch: 'jacoy/tidy-owl', base: 'main', ahead: 2, uncommitted: 0, trackedUncommitted: 0 } }))
     expect(chain.stage).toBe('conflicts')
     const line = zoneHeadline(chain)
     expect(line?.strong).toBe('和 main 冲突')
@@ -95,10 +95,10 @@ describe('zonePrFacts', () => {
   })
 
   it('keeps it when the state line does not show or says something else', () => {
-    const chain = shipChain(input({ pr: { number: 5, draft: false, unpushed: true, remoteAhead: false, details: true, conflicting: true } }))
+    const chain = shipChain(input({ pr: { number: 5, draft: false, unpushed: true, remoteAhead: false, details: true, conflicting: true, autoMerge: false } }))
     expect(chain.stage).toBe('pr')
     expect(zonePrFacts(facts, chain, zoneHeadline(chain))).toEqual(facts)
-    const conflicts = shipChain(input({ pr: { number: 5, draft: false, unpushed: false, remoteAhead: false, details: true, conflicting: true }, local: { branch: 'jacoy/tidy-owl', base: 'main', ahead: 2, uncommitted: 0, trackedUncommitted: 0 } }))
+    const conflicts = shipChain(input({ pr: { number: 5, draft: false, unpushed: false, remoteAhead: false, details: true, conflicting: true, autoMerge: false }, local: { branch: 'jacoy/tidy-owl', base: 'main', ahead: 2, uncommitted: 0, trackedUncommitted: 0 } }))
     // A run holds the zone: no state line, the PR line keeps the fact.
     expect(zonePrFacts(facts, conflicts, null)).toEqual(facts)
     expect(zonePrFacts(facts, null, null)).toEqual(facts)
@@ -153,7 +153,7 @@ describe('zoneMenu (73B)', () => {
 
   it('while a PR is open: 推送到 PR #N and 合并 PR #N…, no 合并到 <base>…', () => {
     const pf = preflight({ openPr: 12, upstream: { ahead: 1, behind: 0 }, pushed: true })
-    const chain = shipChain(input({ pr: { number: 12, draft: false, unpushed: true, remoteAhead: false, details: true, conflicting: false } }, pf))
+    const chain = shipChain(input({ pr: { number: 12, draft: false, unpushed: true, remoteAhead: false, details: true, conflicting: false, autoMerge: false } }, pf))
     const labels = zoneMenu(chain).map((m) => m.label)
     expect(labels).toContain('推送到 PR #12')
     expect(labels).toContain('合并 PR #12…')
@@ -201,7 +201,7 @@ describe('paletteGitActions (73H)', () => {
     expect(paletteGitActions(chain, facts).filter((r) => r.primary).map((r) => r.command)).toEqual(['pr'])
     const archive = shipChain(input({ local: { branch: 'b', base: 'main', ahead: 2, uncommitted: 0, trackedUncommitted: 0 } }, preflight({ merged: true, uncommitted: 0 })))
     expect(paletteGitActions(archive, facts).filter((r) => r.primary).map((r) => r.command)).toEqual(['archive'])
-    const pr = { number: 5, draft: false, unpushed: false, remoteAhead: false, details: true, conflicting: false }
+    const pr = { number: 5, draft: false, unpushed: false, remoteAhead: false, details: true, conflicting: false, autoMerge: false }
     const merge = shipChain(input({ pr, local: { branch: 'b', base: 'main', ahead: 2, uncommitted: 0, trackedUncommitted: 0 } }, preflight({ uncommitted: 0, openPr: 5 })))
     expect(merge.next?.id).toBe('merge-pr')
     expect(paletteGitActions(merge, facts).find((r) => r.command === 'merge-pr')?.primary).toBe(true)
@@ -240,7 +240,7 @@ describe('paletteGitActions (73H)', () => {
 // L7 / R13 / R61: ⇧⌘M in Git · 变更 goes through the chain for 合并 PR #N… too (its reason, never the local merge sheet),
 // and its hint shows only on a primary that can run.
 describe('zoneShortcut', () => {
-  const pr = (patch: Partial<NonNullable<ChainInput['pr']>> = {}) => ({ number: 5, draft: false, unpushed: false, remoteAhead: false, details: false, conflicting: false, ...patch })
+  const pr = (patch: Partial<NonNullable<ChainInput['pr']>> = {}) => ({ number: 5, draft: false, unpushed: false, remoteAhead: false, details: false, conflicting: false, autoMerge: false, ...patch })
   const clean = { branch: 'b', base: 'main', ahead: 2, uncommitted: 0, trackedUncommitted: 0 }
   it('runs 合并 PR #N… through the chain even while it waits for the PR\'s details', () => {
     const waiting = shipChain(input({ pr: pr(), local: clean }, preflight({ uncommitted: 0, openPr: 5 })))
@@ -281,7 +281,7 @@ describe('zoneShortcut', () => {
 // it, never starts 创建 PR beside it.
 describe('prRunKind', () => {
   it('pushes to the chain’s open PR, also one only the preflight knows', () => {
-    const chain = shipChain(input({ gh: 'signed-out', pr: { number: 5, draft: false, unpushed: false, remoteAhead: false, details: false, conflicting: false } }, preflight({ openPr: 5 })))
+    const chain = shipChain(input({ gh: 'signed-out', pr: { number: 5, draft: false, unpushed: false, remoteAhead: false, details: false, conflicting: false, autoMerge: false } }, preflight({ openPr: 5 })))
     expect(chain.actions.find((a) => a.id === 'pr')?.label).toBe('推送到 PR #5')
     expect(prRunKind(chain)).toBe('push-pr')
     expect(prRunKind(shipChain(input()))).toBe('pr')

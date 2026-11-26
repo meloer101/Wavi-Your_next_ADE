@@ -25,6 +25,7 @@ import { useLang, useMessages } from '../../ui/i18n'
 import { loadSavedReview } from '../../review/background'
 import { ReviewBlock, useReviewShown } from '../../review/ReviewBlock'
 import { ReviewButton } from '../../review/ReviewButton'
+import { headlessAgent } from '@shared/agents'
 import { ReviewMarker } from '../../review/ReviewMarker'
 import { markKey, useReviewMarks } from '../../review/marks'
 import { chainPlace, chainPlanOf, runChainCommand } from '../../pull-requests/chain-actions'
@@ -255,6 +256,28 @@ export function ChangesView({ root, git, worktree, layout }: { root: string; git
     approveShortcut ?? (shortcut === null ? null : shortcut === 'nothing' ? () => undefined : () => void runChainCommand(worktree.path, shortcut, sessionId))
   const approve = approveShortcut ? { label: m.approve, onClick: approveShortcut } : null
 
+  // 审阅全部改动 would repeat the block's 重审; the agent's own command (让 agent 审阅) is another action. Once the branch's
+  // work is in the base (merged, or only waiting for 推送 of the base) it has nothing of its own to read.
+  const reviewOffered =
+    reviewer !== null &&
+    headlessAgent(active?.session.kind) !== null &&
+    chain?.stage !== 'merged' &&
+    chain?.stage !== 'unpushed' &&
+    (!reviewShown || settings.review.mode === 'agent-command')
+  const exits = chain && (
+    <ChainButtons
+      chain={chain}
+      worktreePath={worktree.path}
+      openIn={sessionId}
+      shortcut={approve ? true : zoneShortcutShown(chain)}
+      idle={idle}
+      approve={approve}
+    />
+  )
+  // With no button to show, the footer goes and ⋯ ends the PR's switch row (Figma R1-A / R1-B).
+  const menuOnSwitches =
+    prLive !== null && idle && !approvalFlow && !approve && chain !== null && chain.next === null && chain.second === null && count === 0 && !reviewOffered
+
   return (
     <>
       <PrimaryExitShortcut worktreePath={worktree.path} run={shortcutExit} />
@@ -283,7 +306,7 @@ export function ChangesView({ root, git, worktree, layout }: { root: string; git
           more={[...zonePrFacts(prLines?.facts ?? [], chain, headline), ...(prWords?.text ? [prWords.text] : [])]}
           note={prWords?.note ?? null}
         />
-        {prStatus && <PrAutomationRow worktreePath={worktree.path} status={prStatus} />}
+        {prStatus && <PrAutomationRow worktreePath={worktree.path} status={prStatus} trailing={menuOnSwitches ? exits : null} />}
         {shipping ? (
           issueReport && shipState?.error === null ? (
             <IssueApproval record={issueReport} run={shipState} onArchive={archiveIssue} />
@@ -292,7 +315,7 @@ export function ChangesView({ root, git, worktree, layout }: { root: string; git
           )
         ) : stopped ? (
           <FixStopFooter scope={stopped.scope} worktreePath={worktree.path} run={stopped.run} agent={fixAgent} note={stopped.note} attempts={stopped.attempts} />
-        ) : approvalFlow ? null : (
+        ) : approvalFlow || menuOnSwitches ? null : (
           (count > 0 || !nothing || runnable) && (
             <div className={styles.footer}>
               {count > 0 ? (
@@ -324,24 +347,10 @@ export function ChangesView({ root, git, worktree, layout }: { root: string; git
               ) : chain?.second?.id === 'abort' ? (
                 <ChainAbort chain={chain} worktreePath={worktree.path} idle={idle} />
               ) : (
-                // 审阅全部改动 would repeat the block's 重审; the agent's own command (让 agent 审阅) is another action. Once the
-                // branch's work is in the base (merged, or only waiting for 推送 of the base) it has nothing of its own to read.
-                reviewer &&
-                chain?.stage !== 'merged' &&
-                chain?.stage !== 'unpushed' &&
-                (!reviewShown || settings.review.mode === 'agent-command') && <ReviewButton sessionId={reviewer} className={styles.ghostButton} />
+                reviewOffered && <ReviewButton sessionId={reviewer} className={styles.ghostButton} />
               )}
               <span className={styles.spacer} />
-              {chain && (
-                <ChainButtons
-                  chain={chain}
-                  worktreePath={worktree.path}
-                  openIn={sessionId}
-                  shortcut={approve ? true : chain ? zoneShortcutShown(chain) : false}
-                  idle={idle}
-                  approve={approve}
-                />
-              )}
+              {exits}
             </div>
           )
         )}

@@ -78,6 +78,8 @@ export interface ChainPr {
   details: boolean
   /** GitHub says the PR conflicts with its base (merge state `dirty`). */
   conflicting: boolean
+  /** GitHub will merge it by itself: auto-merge is on, or the PR is in the merge queue. */
+  autoMerge: boolean
   /** The PR poll failed while the details are missing (what gh said, in words): 合并 PR #N… says it instead of 正在检查…. */
   error?: string
 }
@@ -319,10 +321,11 @@ export function chainInputFrom(sources: {
         remoteAhead: prStatus?.local?.remoteAhead === true,
         details: live.details !== undefined,
         conflicting: live.details?.mergeState === 'dirty',
+        autoMerge: Boolean(live.details?.autoMerge || live.details?.inMergeQueue),
         ...(live.details === undefined && prStatus?.error ? { error: prStatus.error.message } : {})
       }
     : openPr !== null
-      ? { number: openPr, draft: false, unpushed: false, remoteAhead: false, details: false, conflicting: false }
+      ? { number: openPr, draft: false, unpushed: false, remoteAhead: false, details: false, conflicting: false, autoMerge: false }
       : null
   return {
     preflight,
@@ -600,6 +603,8 @@ export function shipChain(input: ChainInput): ChainState {
       const next = local.trackedUncommitted > 0 ? move('commit') : move('sync')
       return state('conflicts', { tone: 'blocked', text: prConflictText }, next)
     }
+    // GitHub merges it by itself and nothing is left to send: no exit button (合并 PR #N… stays in ⋯ and ⌘K).
+    if (!unpushed && pr.autoMerge) return state('pr', null, null)
     // A commit the PR lacks: 推送到 PR #N.
     const next = unpushed ? move('pr') : move('merge-pr')
     // A failed poll is said by the PR line (查询失败 and why): the state line does not repeat it.
