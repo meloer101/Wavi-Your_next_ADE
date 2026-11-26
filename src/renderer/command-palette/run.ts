@@ -85,7 +85,7 @@ function runAction(action: ActionId): void {
 function runChain(worktreePath: string, sessionId: string, command: ChainCommand): void {
   const state = useWorkspace.getState()
   state.setActiveSession(sessionId)
-  state.setRightPanel('git')
+  state.setRightPanel('git', sessionId)
   setTab(worktreePath, 'changes')
   void runChainCommand(worktreePath, command, sessionId, (id) => useWorkspace.getState().setActiveSession(id))
 }

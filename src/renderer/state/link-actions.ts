@@ -9,7 +9,7 @@ import { runFileAction, type FileTarget } from '../panels/files/actions'
 import { showPreview } from '../panels/files/store'
 import { linkTarget, openableUrl, type LinkTarget, type TerminalLink } from '../terminal/links'
 import { popupMenu, type MenuEntry } from '../ui/menu'
-import { inSecondaryWindow, useWorkspace } from './workspace'
+import { focusMainWindow, inSecondaryWindow, mainSessionId, useWorkspace } from './workspace'
 
 const M = defineMessages({
   zh: {
@@ -65,7 +65,10 @@ function showSession(sessionId: SessionId): void {
   // A link in the right panel's 终端 view: the panel already follows the active session's worktree, and the shell is no session.
   if (isPanelTerminalId(sessionId)) return
   const state = useWorkspace.getState()
-  if (state.activeSessionId !== sessionId || state.mainView !== 'session') state.setActiveSession(sessionId)
+  if (mainSessionId(state) === sessionId && state.mainView === 'session') return
+  // Into the main window, where the panel is: with the keyboard elsewhere an unshown session would open over there.
+  focusMainWindow()
+  useWorkspace.getState().setActiveSession(sessionId)
 }
 
 /** Opens `url` in the session's page in the right panel, or in the system browser (also when it has no worktree). */

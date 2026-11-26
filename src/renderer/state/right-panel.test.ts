@@ -6,7 +6,7 @@ import type { Project, Session, Worktree } from '@shared/types'
 
 // The store reads `window` when it loads.
 vi.hoisted(() => {
-  vi.stubGlobal('window', { tr: {}, addEventListener: () => {}, removeEventListener: () => {} })
+  vi.stubGlobal('window', { tr: { browser: { navigate: () => {} } }, addEventListener: () => {}, removeEventListener: () => {} })
   vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} })
 })
 
@@ -77,6 +77,32 @@ describe('right panel per session', () => {
     expect(state().activeSessionId).toBe('b')
     expect(state().keyWindow).not.toBe(MAIN_WINDOW)
     expect(shown()).toBe('git')
+  })
+
+  it("writes the main window's session while a secondary window has the keyboard", () => {
+    state().openWindow({ projectId: null, sessionId: 'b' })
+    expect(state().activeSessionId).toBe('b')
+    state().togglePanelView('browser')
+    expect(state().rightPanelBySession).toEqual({ a: 'browser' })
+    expect(shown()).toBe('browser')
+    state().toggleRightPanel()
+    expect(state().rightPanelBySession).toEqual({})
+    state().toggleRightPanel()
+    state().setRightPanel('git')
+    expect(state().rightPanelBySession).toEqual({ a: 'git' })
+  })
+
+  it("opens a main window link in the clicked session's panel while a secondary window has the keyboard", () => {
+    state().openWindow({ projectId: null, sessionId: 'b' })
+    openLink('a', 'http://example.com/', 'internal')
+    expect(state().rightPanelBySession).toEqual({ a: 'browser' })
+    // A session no window shows goes to the main window, not to the one with the keyboard.
+    const other = state().addBackgroundSession('p1', { path: '/code/demo', branch: 'main' }, 'shell')!
+    state().focusWindow(state().windows[0]!.key)
+    openLink(other, 'http://example.com/', 'internal')
+    expect(state().keyWindow).toBe(MAIN_WINDOW)
+    expect(state().activeSessionId).toBe(other)
+    expect(state().rightPanelBySession).toEqual({ a: 'browser', [other]: 'browser' })
   })
 
   it('drops the entry of an archived or closed session', () => {

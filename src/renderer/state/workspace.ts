@@ -145,11 +145,11 @@ interface WorkspaceState extends WorkspaceData {
   setMainView(view: MainView): void
   toggleSidebar(): void
   setSidebarWidth(width: number): void
-  /** Opens (or with null closes) a session's right panel: `sessionId`, else the active session's. */
+  /** Opens (or with null closes) a session's right panel: `sessionId`, else the one on screen (`mainSessionId`). */
   setRightPanel(view: PanelView | null, sessionId?: SessionId): void
   /** Header icon: opens that view, or closes the panel when it is the one showing. */
   togglePanelView(view: PanelView, sessionId?: SessionId): void
-  /** ⇧⌘B: closes the active session's panel, or reopens the last view in it. */
+  /** ⇧⌘B: closes the panel on screen, or reopens the last view in it. */
   toggleRightPanel(): void
   setRightPanelWidth(width: number): void
   setDiffLayout(layout: DiffLayout): void
@@ -280,9 +280,14 @@ export function paneViewOf(s: Pick<WorkspaceState, 'keyWindow' | 'windowViews' |
 
 export type { WindowsLayout }
 
+/** The main window's active session, whichever window has the keyboard: the right panel is read and written for it. */
+export function mainSessionId(s: Pick<WorkspaceState, 'keyWindow' | 'windowViews' | 'split' | 'activeSessionId'>): SessionId | null {
+  return paneViewOf(s, MAIN_WINDOW).activeSessionId
+}
+
 /** The right panel on screen (PRD F17): only the main window has one, and it is its active session's. */
 export function mainRightPanel(s: Pick<WorkspaceState, 'keyWindow' | 'windowViews' | 'split' | 'activeSessionId' | 'rightPanelBySession'>): PanelView | null {
-  const id = paneViewOf(s, MAIN_WINDOW).activeSessionId
+  const id = mainSessionId(s)
   return id === null ? null : (s.rightPanelBySession[id] ?? null)
 }
 
@@ -434,16 +439,17 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => {
     setSidebarWidth: (width) => set({ sidebarWidth: clampSidebarWidth(width) }),
     setRightPanel: (view, sessionId) =>
       set((s) => {
-        const id = sessionId ?? s.activeSessionId
+        const id = sessionId ?? mainSessionId(s)
         if (id === null || !s.sessions.some((x) => x.id === id)) return s
         return { rightPanelBySession: withRightPanel(s.rightPanelBySession, id, view), lastRightPanel: view ?? s.lastRightPanel }
       }),
     togglePanelView: (view, sessionId) => {
-      const id = sessionId ?? get().activeSessionId
+      const id = sessionId ?? mainSessionId(get())
       if (id !== null) get().setRightPanel(get().rightPanelBySession[id] === view ? null : view, id)
     },
     toggleRightPanel: () => {
-      const { activeSessionId: id, rightPanelBySession, lastRightPanel } = get()
+      const id = mainSessionId(get())
+      const { rightPanelBySession, lastRightPanel } = get()
       if (id !== null) get().setRightPanel(rightPanelBySession[id] ? null : lastRightPanel, id)
     },
     setRightPanelWidth: (width) => set({ rightPanelWidth: clampPanelWidth(width) }),
