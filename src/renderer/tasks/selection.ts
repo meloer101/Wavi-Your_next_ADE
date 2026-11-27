@@ -57,6 +57,18 @@ export function topmost(tasks: readonly Pick<Task, 'id' | 'parentId'>[], ids: re
   })
 }
 
+/**
+ * The cards bound to sessions that are gone, topmost only (PRD F9 v1.255): what a closed session takes off the board,
+ * the cards below them going along as with ⌫.
+ */
+export function cardsOfSessions(tasks: readonly Pick<Task, 'id' | 'parentId' | 'sessionId'>[], sessionIds: readonly string[]): TaskId[] {
+  const gone = new Set(sessionIds)
+  return topmost(
+    tasks,
+    tasks.filter((t) => t.sessionId !== undefined && gone.has(t.sessionId)).map((t) => t.id)
+  )
+}
+
 export interface DeletedSummary {
   /** The one card deleted from the top, when there was only one. */
   seq?: number

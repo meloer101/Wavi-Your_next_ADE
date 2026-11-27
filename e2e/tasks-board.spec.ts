@@ -832,6 +832,23 @@ test('a two-finger pan during the marquee keeps its start on the canvas', async 
   await expect(selected()).toHaveCount(2)
 })
 
+test('closing a session takes its card and the cards below it off the board; 撤销 brings them back (PRD v1.255)', async () => {
+  await openTasks({ x: 24, y: 24, zoom: 1 })
+  const root = await make('p-acme', '主理人的卡', { sessionId: 's-perf' })
+  const child = await make('p-acme', '主理人拆的子卡', { parent: root, sessionId: 's-nav' })
+  const kept = await make('p-acme', '别的会话的卡', { sessionId: 's-sidebar' })
+  for (const card of [root, child, kept]) await expect(note(card)).toBeVisible(WITHIN)
+
+  await page.evaluate(() => (globalThis as unknown as { __trWorkspace: { getState(): { closeSession(id: string): void } } }).__trWorkspace.getState().closeSession('s-perf'))
+  for (const card of [root, child]) await expect(note(card)).toHaveCount(0, WITHIN)
+  await expect(note(kept)).toBeVisible()
+  expect(await listTasks()).toHaveLength(1)
+  const undo = page.getByTestId('task-undo')
+  await expect(undo).toContainText(`已删除 #${root.seq} 和 1 张子任务`)
+  await undo.getByRole('button', { name: '撤销' }).click()
+  for (const card of [root, child]) await expect(note(card)).toBeVisible(WITHIN)
+})
+
 // Last: it breaks agent detection for the rest of the app's life.
 test('派发 says why when the installed CLIs cannot be detected', async () => {
   const card = await make('p-acme', '检测不到')
