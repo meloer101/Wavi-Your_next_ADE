@@ -420,15 +420,24 @@ test.describe('F17 right panel · 浏览器', () => {
     await page.keyboard.up('Meta')
     await expect.poll(opened).toContain(link)
 
+    // The right button opens the menu only: nothing loads until an entry is picked, so the pane starts closed.
+    await page.locator('header').getByRole('group', { name: '右侧栏' }).getByRole('button', { name: '浏览器' }).click()
+    await expect(panel()).toHaveCount(0)
     const before = (await opened()).length
     const right = await linkPoint(10)
     await page.mouse.move(right.x, right.y)
+    await expect(page.locator('[data-region="terminal"] .xterm').first()).toHaveAttribute('title', new RegExp(`^${link}`))
     await page.mouse.click(right.x, right.y, { button: 'right' })
     const menu = page.getByRole('menu')
     await expect(menu.getByRole('menuitem', { name: '在内置浏览器打开' })).toBeVisible()
     await expect(menu.getByRole('menuitem', { name: '复制链接' })).toBeVisible()
+    await expect(panel()).toHaveCount(0)
     await menu.getByRole('menuitem', { name: '用系统浏览器打开' }).click()
     await expect.poll(async () => (await opened()).length).toBe(before + 1)
+    await expect(panel()).toHaveCount(0)
+    // The next tests start with the pane open.
+    await page.locator('header').getByRole('group', { name: '右侧栏' }).getByRole('button', { name: '浏览器' }).click()
+    await expect(panel()).toHaveCount(1)
   })
 
   test('other sites share one cookie jar and a plain UA; crossing to this machine swaps back to the worktree jar', async () => {
