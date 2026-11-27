@@ -89,6 +89,14 @@ const atlasResets = { recreated: 0, overflowed: 0 }
 /** A soft-wrapped line is searched for paths at most this many rows above (and twice this many in all). */
 const WRAPPED_ROWS_MAX = 16
 
+/**
+ * xterm.js activates a link on the release of any mouse button. Only the primary one opens it: a right-click (or
+ * Ctrl-click) is for the link menu alone.
+ */
+function isOpenClick(event: MouseEvent): boolean {
+  return event.button === 0 && !event.ctrlKey
+}
+
 /** xterm.js implementation of TerminalSurface (docs/PRD.md §6.3). */
 export class XtermSurface implements TerminalSurface {
   private readonly term: Terminal
@@ -726,6 +734,7 @@ export class XtermSurface implements TerminalSurface {
   }
 
   private activateUrl(event: MouseEvent, url: string): void {
+    if (!isOpenClick(event)) return
     // Without a listener (the settings preview) window.open goes to main, which hands http(s) to the system browser.
     if (this.linkListeners.size === 0) return void window.open(url, '_blank')
     this.emitLink({ kind: 'url', url, action: 'open', metaKey: event.metaKey, x: event.clientX, y: event.clientY })
@@ -767,7 +776,9 @@ export class XtermSurface implements TerminalSurface {
           return {
             range: this.cellRange(firstRow, cells[candidate.start]!, cells[candidate.end]! - 1),
             text: text.slice(candidate.start, candidate.end),
-            activate: (event) => this.emitLink({ ...ref, action: 'open', metaKey: event.metaKey, x: event.clientX, y: event.clientY }),
+            activate: (event) => {
+              if (isOpenClick(event)) this.emitLink({ ...ref, action: 'open', metaKey: event.metaKey, x: event.clientX, y: event.clientY })
+            },
             hover: () => this.hoverLink(ref),
             leave: () => this.leaveLink()
           }
