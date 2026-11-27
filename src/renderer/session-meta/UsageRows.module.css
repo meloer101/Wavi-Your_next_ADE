@@ -90,13 +90,15 @@
   color: var(--text-secondary);
 }
 
-/* 40 ticks, 3 wide, spread over the full width and centred on one line; the tall one gives the gauge its height. */
+/* 40 ticks, 3 wide, spread over the full width and centred on one line; the gauge is as high as the tall tick, drawn or
+   not, so every row of a block has one rhythm. */
 .gauge {
   --tick-height: 12px;
   --mark-height: 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  height: var(--mark-height);
 }
 
 .gauge[data-kind='context'] {

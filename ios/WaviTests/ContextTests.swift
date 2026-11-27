@@ -100,6 +100,8 @@ private let now = at(23, 10, 0)
     #expect(tick(14, resetsAt: now - hour) == 39)
     #expect(tick(100, resetsAt: now + 3 * hour) == nil)
     #expect(tick(14, resetsAt: nil) == nil)
+    // A window without a length has no share of time (0 / 0 would be NaN, which Int() traps on).
+    #expect(paceTick(.init(minutes: 0, scope: nil, percent: 14, resetsAt: now), now: now) == nil)
   }
 
   /// The desktop's `windowLabel` in Chinese (the scheme runs the tests in Chinese, as the Mac's tests do).

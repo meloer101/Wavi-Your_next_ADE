@@ -92,9 +92,9 @@ func tickMarks(percent: Double, mark: Double?, count: Int = 40) -> (filled: Int,
 }
 
 /// The tick of a plan window's gauge that says how much of the window's time has passed (the desktop's `windowPace`):
-/// none when the window is used up or its reset is not known.
+/// none when the window is used up, its reset is not known or it has no length.
 func paceTick(_ window: RemoteVendorUsage.Window, now: Double) -> Int? {
-  guard window.percent < 100, let resetsAt = window.resetsAt else { return nil }
+  guard window.percent < 100, window.minutes > 0, let resetsAt = window.resetsAt else { return nil }
   let length = Double(window.minutes) * 60_000
   let elapsed = min(1, max(0, (now - (resetsAt - length)) / length))
   return tickMarks(percent: window.percent, mark: elapsed * 100).mark
@@ -262,7 +262,7 @@ struct ContextSheetContent: View {
 
 /// 40 ticks, 3 wide, spread over the full width: `filled` of them in the text colour, the rest in fill/strong. The compaction
 /// point or the share of a window's time passed (`mark`, a tick index) stands `markHeight` high in the text colour, in
-/// place of the tick that would be there.
+/// place of the tick that would be there. The gauge is `markHeight` high with or without it, so rows keep one rhythm.
 private struct TickGauge: View {
   static let count = 40
   let filled: Int
@@ -279,7 +279,7 @@ private struct TickGauge: View {
         if index < Self.count - 1 { Spacer(minLength: 0) }
       }
     }
-    .frame(height: mark == nil ? tickHeight : markHeight)
+    .frame(height: markHeight)
     .accessibilityHidden(true)
   }
 }

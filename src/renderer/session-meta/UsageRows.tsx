@@ -5,6 +5,7 @@
 import type { CliAgent } from '@shared/agents'
 import {
   contextHigh,
+  contextMark,
   formatClock,
   formatReset,
   formatTokens,
@@ -94,7 +95,7 @@ export function UsageVendorBlock({
 
 /**
  * Figma 118A′: `context` and the used %, the token figures (the % alone without them), and the gauge with a tall tick
- * where the agent compacts by itself. Heavier where the agent warns.
+ * where the agent compacts by itself (80 % when that is unknown). Heavier where the agent warns.
  */
 export function UsageContext({ context }: { context: ContextUsage }) {
   const { usedTokens, windowTokens } = context
@@ -102,14 +103,14 @@ export function UsageContext({ context }: { context: ContextUsage }) {
   return (
     <div className={styles.context} data-level={contextHigh(context) ? 'high' : 'normal'} data-testid="usage-context-row">
       <div className={styles.contextHead}>
-        <span className={styles.contextTitle}>context</span>
+        <span>context</span>
         <span>{context.percent}%</span>
       </div>
       <div className={styles.figures}>
         <span className={styles.figureUsed}>{counted ? formatTokens(usedTokens) : `${context.percent}%`}</span>
         {counted && <span className={styles.figureWindow}>/ {formatTokens(windowTokens)}</span>}
       </div>
-      <TickGauge percent={context.percent} mark={context.compactPercent} kind="context" />
+      <TickGauge percent={context.percent} mark={contextMark(context)} kind="context" />
     </div>
   )
 }

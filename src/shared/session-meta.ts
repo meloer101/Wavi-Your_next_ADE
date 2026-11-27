@@ -881,7 +881,7 @@ export function usageChipText(w: UsageWindow, now: number): string {
   return `${name} ${w.percent}%`
 }
 
-/** UsageWindowBlock's last line. */
+/** A window's pace in words. Nothing in the app shows it now (only its tests call it). */
 export function paceNote(w: UsageWindow, now: number): string {
   const pace = windowPace(w, now)
   const m = pick(M)
