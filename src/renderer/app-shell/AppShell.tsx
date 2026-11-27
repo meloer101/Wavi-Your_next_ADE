@@ -29,6 +29,7 @@ import { startScheduleRunner } from '../schedules/runner'
 import { startIssueWatchRunner } from '../issue-watch/runner'
 import { SameTaskSheet } from '../attempts/SameTaskSheet'
 import { startTaskSources } from '../attempts/sources'
+import { startSessionCardCleanup } from '../tasks/actions'
 import { ArchiveSheet } from '../archive/ArchiveSheet'
 import { RightPanel } from '../panels/RightPanel'
 import { Overview } from '../overview/Overview'
@@ -110,6 +111,7 @@ export function AppShell() {
   useEffect(() => startScheduleRunner(), [])
   useEffect(() => startIssueWatchRunner(), [])
   useEffect(() => startTaskSources(), [])
+  useEffect(() => startSessionCardCleanup(), [])
   useEffect(() => startConflictRadarBridge(), [])
   useEffect(() => startBranchSync(), [])
   // A pty-host crash marks the sessions it took down; their panes offer the recovery (lifecycle/EngineRestartedCard).

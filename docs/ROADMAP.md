@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- 2026-11-27：关闭会话时它在任务看板上的便利贴一起删除（PRD v1.255，`startSessionCardCleanup`，`src/renderer/tasks/actions.ts`）：关闭会话、删除 worktree、移除项目都会删掉绑定的卡和子卡，可 ⌘Z 撤销；归档保留。
 - 2026-11-26：修复终端里右键（双指点按）链接时，菜单弹出的同时网页已在内置浏览器打开（PRD F17 要求右键只出菜单）：xterm.js 任意鼠标键松开都会激活链接，现在只有主键单击打开；文件路径链接同样修复。`xterm-surface.ts` `isOpenClick`；e2e `browser-panel.spec.ts`（面板关着时右键，修复前失败）。
 - 2026-11-27：右侧栏按会话记住（PRD v1.254，`rightPanelBySession`，`src/renderer/state/workspace.ts`）已做完，2026-11-27 合进 main（分支 `jacoy/brisk-yak`）。右侧栏里发起的切换带着当前视图走（`showSessionKeepingPanel`），副窗口里点链接和路径改为外部打开。真实 app 里还没手动看过。`e2e/browser-panel.spec.ts` 的「the sidebar row and the overview show the port」在改动前的提交上就失败（v1.247 起侧栏不再画端口标签），还没改。
 - 2026-11-26：[x] auto-merge / 合并队列时的出口区（PRD v1.253，Figma R1 `2018:1895`）：没有出口按钮、「⋯」在开关行末尾；关掉「通过后合并」可移出合并队列（`dequeuePullRequest`，真实仓库上未验证）；PR 合并面板检查行和 PR 行同一个数。分支 `jacoy/pr-auto-merge-exit-zone`，未合进 main。

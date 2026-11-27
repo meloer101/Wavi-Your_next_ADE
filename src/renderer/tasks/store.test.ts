@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Task, TaskApi } from '@shared/task-board'
 import { joinCards } from './model'
-import { deleteCards, undoDelete } from './actions'
+import { deleteCards, startSessionCardCleanup, undoDelete } from './actions'
 import { ACTIVITY_KEY, activityShown, defaultProject, startTaskSync, UNDO_DEPTH, useTaskBoard } from './store'
 
 let n = 0
@@ -37,6 +37,11 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 vi.mock('../dispatch/task-deliver', () => ({ startCardLeader: vi.fn() }))
+// The workspace store needs a window; the cleanup only reads its sessions.
+vi.mock('../state/workspace', async () => {
+  const { create } = await import('zustand')
+  return { useWorkspace: create(() => ({ projects: [], worktrees: [], sessions: [] as Array<{ id: string }>, activeSessionId: null })) }
+})
 
 describe('startTaskSync', () => {
   it('loads the list main holds', async () => {
@@ -181,5 +186,34 @@ describe('delete and undo (PRD F9 v1.252)', () => {
   it(`walks back at most ${UNDO_DEPTH} deletes`, () => {
     for (let i = 0; i < UNDO_DEPTH + 3; i++) useTaskBoard.getState().pushDeleted([task()])
     expect(undo().stack).toHaveLength(UNDO_DEPTH)
+  })
+})
+
+describe('a session that leaves the workspace (PRD F9 v1.255)', () => {
+  it('takes its card and the cards below it off the board, undoably; other cards stay', async () => {
+    const { useWorkspace } = await import('../state/workspace')
+    const root = task({ sessionId: 's1' })
+    const child = task({ parentId: root.id, sessionId: 's2' })
+    const other = task({ sessionId: 's3' })
+    const unbound = task()
+    const api = {
+      list: vi.fn(async () => [root, child, other, unbound]),
+      remove: vi.fn(async (id: string) => (id === root.id ? [root, child] : []))
+    }
+    vi.stubGlobal('window', { tr: { tasks: api } })
+    useTaskBoard.setState({ undo: { stack: [], bar: false, failed: false } })
+    const set = (ids: string[]) => useWorkspace.setState({ sessions: ids.map((id) => ({ id })) } as never)
+    set(['s1', 's2', 's3'])
+    const stop = startSessionCardCleanup()
+    // Closing the leader and one of its children together removes the root once.
+    set(['s3'])
+    await vi.waitFor(() => expect(useTaskBoard.getState().undo.stack).toEqual([[root, child]]))
+    expect(api.remove.mock.calls).toEqual([[root.id]])
+    // A change that removes no session touches nothing.
+    set(['s3', 's4'])
+    stop()
+    set([])
+    await deleteCards([])
+    expect(api.list).toHaveBeenCalledTimes(1)
   })
 })

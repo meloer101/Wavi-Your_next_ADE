@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Task } from '@shared/task-board'
-import { cardsTouching, deletedSummary, marqueeBox, rectBetween, toggleId, topmost, toWorld } from './selection'
+import { cardsOfSessions, cardsTouching, deletedSummary, marqueeBox, rectBetween, toggleId, topmost, toWorld } from './selection'
 
 const task = (id: string, seq: number, parentId?: string): Task => ({ id, seq, projectId: 'p', title: id, body: '', createdBy: 'user', manual: 'todo', createdAt: seq, updatedAt: seq, ...(parentId ? { parentId } : {}) })
 
@@ -47,6 +47,13 @@ describe('the selection', () => {
     expect(topmost(tasks, ['c', 'a', 'd'])).toEqual(['a', 'd'])
     expect(topmost(tasks, ['b', 'c'])).toEqual(['b'])
     expect(topmost(tasks, ['gone'])).toEqual([])
+  })
+  it('finds the cards of closed sessions, topmost only', () => {
+    const bound = [{ ...tasks[0]!, sessionId: 's1' }, { ...tasks[1]!, sessionId: 's2' }, tasks[2]!, { ...tasks[3]!, sessionId: 's4' }]
+    expect(cardsOfSessions(bound, ['s2'])).toEqual(['b'])
+    expect(cardsOfSessions(bound, ['s2', 's1'])).toEqual(['a'])
+    expect(cardsOfSessions(bound, ['s4', 'other'])).toEqual(['d'])
+    expect(cardsOfSessions(bound, ['other'])).toEqual([])
   })
   it('says what a delete took away', () => {
     expect(deletedSummary(tasks.slice(0, 3))).toEqual({ seq: 1, count: 3 })

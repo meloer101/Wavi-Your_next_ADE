@@ -3,8 +3,10 @@
 import type { DispatchAgent } from '@shared/dispatch'
 import type { Task, TaskId } from '@shared/task-board'
 import { startCardLeader, type LeaderFailure, type LeaderOptions } from '../dispatch/task-deliver'
+import { removedSessionIds } from '../state/workspace-model'
+import { useWorkspace } from '../state/workspace'
 import { isLeaderFailureNote, leaderFailureNote } from './model'
-import { topmost } from './selection'
+import { cardsOfSessions, topmost } from './selection'
 import { useTaskBoard } from './store'
 
 /**
@@ -46,6 +48,24 @@ export function deleteCards(ids: readonly TaskId[]): Promise<void> {
     const removed: Task[] = []
     for (const id of topmost(useTaskBoard.getState().tasks, ids)) removed.push(...(await window.tr.tasks.remove(id)))
     if (removed.length > 0) useTaskBoard.getState().pushDeleted(removed)
+  })
+}
+
+/**
+ * A session that leaves the workspace (closed, its worktree or project removed) takes its cards off the board, with the
+ * cards below them, as ⌫ does, ⌘Z included (PRD F9 v1.255). An archived session stays in the workspace, so its cards
+ * stay. Main's list, not the board's: the board only follows main while its tab is open.
+ */
+export function startSessionCardCleanup(): () => void {
+  return useWorkspace.subscribe((state, prev) => {
+    if (state.sessions === prev.sessions) return
+    const gone = removedSessionIds(state, prev)
+    if (gone.length === 0) return
+    void inTurn(async () => {
+      const removed: Task[] = []
+      for (const id of cardsOfSessions(await window.tr.tasks.list(), gone)) removed.push(...(await window.tr.tasks.remove(id)))
+      if (removed.length > 0) useTaskBoard.getState().pushDeleted(removed)
+    })
   })
 }
 
