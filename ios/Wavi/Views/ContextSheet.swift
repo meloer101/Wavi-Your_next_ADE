@@ -80,15 +80,24 @@ func planUsage(for session: RemoteSession, in list: RemoteSessionList) -> Remote
   return list.usage?.first { $0.vendor == vendor }
 }
 
-/// The plan windows the phone shows: those for the whole plan (5 小时, 7 天). The ones that belong to one model
-/// (`scope`, such as 7 天 · Sonnet) stay on the Mac (PRD v1.232).
-func shownWindows(_ usage: RemoteVendorUsage) -> [RemoteVendorUsage.Window] { usage.windows.filter { $0.scope == nil } }
+/// The plan windows the phone shows: all of them, those of one model (`scope`, such as 7 天 · Fable) included
+/// (PRD v1.256).
+func shownWindows(_ usage: RemoteVendorUsage) -> [RemoteVendorUsage.Window] { usage.windows }
 
 /// How many ticks of a 40-tick gauge are filled for `percent`, and which tick is the compaction point (`mark`, a percent;
 /// nil when the agent's is not known). Both are clamped to the gauge: the mark is at most the last tick.
 func tickMarks(percent: Double, mark: Double?, count: Int = 40) -> (filled: Int, mark: Int?) {
   func tick(_ value: Double) -> Int { Int((min(100, max(0, value)) / 100 * Double(count)).rounded()) }
   return (tick(percent), mark.map { min(count - 1, tick($0)) })
+}
+
+/// The tick of a plan window's gauge that says how much of the window's time has passed (the desktop's `windowPace`):
+/// none when the window is used up or its reset is not known.
+func paceTick(_ window: RemoteVendorUsage.Window, now: Double) -> Int? {
+  guard window.percent < 100, let resetsAt = window.resetsAt else { return nil }
+  let length = Double(window.minutes) * 60_000
+  let elapsed = min(1, max(0, (now - (resetsAt - length)) / length))
+  return tickMarks(percent: window.percent, mark: elapsed * 100).mark
 }
 
 /// What the composer's text becomes when something is put into it: replaces an empty draft, goes on a new line under a
@@ -215,7 +224,7 @@ struct ContextSheetContent: View {
           }
         }
         .monospacedDigit()
-        TickGauge(filled: ticks.filled, mark: ticks.mark, tickHeight: 18)
+        TickGauge(filled: ticks.filled, mark: ticks.mark, tickHeight: 18, markHeight: 28)
       }
     }
     .accessibilityElement(children: .ignore)
@@ -237,7 +246,9 @@ struct ContextSheetContent: View {
                 .font(.ui(.callout)).foregroundStyle(Color.textPrimary).frame(maxWidth: .infinity, alignment: .leading)
               Text(percentText(window.percent)).font(.ui(.callout, medium: true)).monospacedDigit().foregroundStyle(Color.textPrimary)
             }
-            TickGauge(filled: tickMarks(percent: window.percent, mark: nil).filled, mark: nil, tickHeight: 12)
+            TickGauge(
+              filled: tickMarks(percent: window.percent, mark: nil).filled, mark: paceTick(window, now: now),
+              tickHeight: 12, markHeight: 20)
             if let resetsAt = window.resetsAt {
               Text(resetText(resetsAt, now: now)).font(.fixed(12)).foregroundStyle(Color.textSecondary)
             }
@@ -250,23 +261,25 @@ struct ContextSheetContent: View {
 }
 
 /// 40 ticks, 3 wide, spread over the full width: `filled` of them in the text colour, the rest in fill/strong. The compaction
-/// point (`mark`, a tick index) stands out at 28 high in the text colour, in place of the tick that would be there.
+/// point or the share of a window's time passed (`mark`, a tick index) stands `markHeight` high in the text colour, in
+/// place of the tick that would be there.
 private struct TickGauge: View {
   static let count = 40
   let filled: Int
   let mark: Int?
   let tickHeight: CGFloat
+  let markHeight: CGFloat
 
   var body: some View {
     HStack(spacing: 0) {
       ForEach(0..<Self.count, id: \.self) { index in
         RoundedRectangle(cornerRadius: 1.5)
           .fill(index == mark || index < filled ? Color.textPrimary : Color.fillStrong)
-          .frame(width: 3, height: index == mark ? 28 : tickHeight)
+          .frame(width: 3, height: index == mark ? markHeight : tickHeight)
         if index < Self.count - 1 { Spacer(minLength: 0) }
       }
     }
-    .frame(height: mark == nil ? tickHeight : 28)
+    .frame(height: mark == nil ? tickHeight : markHeight)
     .accessibilityHidden(true)
   }
 }

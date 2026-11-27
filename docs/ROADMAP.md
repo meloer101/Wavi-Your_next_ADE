@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- 2026-11-27：额度和 context 改成 40 根刻度条，桌面和手机一样（PRD v1.256，Figma 118 `2022:89107`，`src/renderer/session-meta/UsageRows.tsx`、`ios/Wavi/Views/ContextSheet.swift`）：GUI context 浮层、CLI 会话头的两个浮层、设置 · 额度；套餐窗口带「时间过了多少」的粗刻度；手机显示按模型的窗口。分支 `jacoy/usage-tick-gauges`，未合进 main；真实 app 和真机里还没看过。
 - 2026-11-27：关闭会话时它在任务看板上的便利贴一起删除（PRD v1.255，`startSessionCardCleanup`，`src/renderer/tasks/actions.ts`）：关闭会话、删除 worktree、移除项目都会删掉绑定的卡和子卡，可 ⌘Z 撤销；归档保留。
 - 2026-11-26：修复终端里右键（双指点按）链接时，菜单弹出的同时网页已在内置浏览器打开（PRD F17 要求右键只出菜单）：xterm.js 任意鼠标键松开都会激活链接，现在只有主键单击打开；文件路径链接同样修复。`xterm-surface.ts` `isOpenClick`；e2e `browser-panel.spec.ts`（面板关着时右键，修复前失败）。
 - 2026-11-27：右侧栏按会话记住（PRD v1.254，`rightPanelBySession`，`src/renderer/state/workspace.ts`）已做完，2026-11-27 合进 main（分支 `jacoy/brisk-yak`）。右侧栏里发起的切换带着当前视图走（`showSessionKeepingPanel`），副窗口里点链接和路径改为外部打开。真实 app 里还没手动看过。`e2e/browser-panel.spec.ts` 的「the sidebar row and the overview show the port」在改动前的提交上就失败（v1.247 起侧栏不再画端口标签），还没改。

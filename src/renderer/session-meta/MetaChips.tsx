@@ -1,24 +1,19 @@
 // Session metrics in the session header and the overview (PRD F11 / F12, Figma 17 + 18 + 27): TodoChip 261:9961 +
 // TodoPopover, ContextChip v2 274:10418 + ContextPopover (27B), UsageChip v2 274:10443 + UsagePopover (27B). The two
-// popovers show only the figures — no captions, no trend. Neutral meters and numbers only — no status colors; near
+// popovers show only the figures (as UsageRows' tick gauges, Figma 118) — no captions, no trend. Neutral meters and numbers only — no status colors; near
 // the limit is drawn heavier. No data, no chip.
 import { Check } from '../ui/icons'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
   contextHigh,
-  contextMark,
-  formatClock,
-  formatReset,
-  formatTokens,
   isHigh,
-  liveWindows,
   orderVendors,
   paceBar,
   topWindow,
   usageChipText,
   VENDOR_LABEL,
-  windowKey,
   windowLabel,
+  vendorStatus,
   windowPace,
   type ContextUsage,
   type UsageVendor,
@@ -34,6 +29,7 @@ import { subscribeClock } from '../sidebar/clock'
 import { StatusGlyph } from '../ui/StatusGlyph'
 import { Popover } from './Popover'
 import { useSessionMeta } from './store'
+import { UsageContext, UsageVendorBlock } from './UsageRows'
 import styles from './SessionMeta.module.css'
 
 const M = defineMessages({
@@ -47,8 +43,7 @@ const M = defineMessages({
     compactTitle: '把 /compact 放进输入行（不回车）',
     usageAria: (vendor: string, window: string, exhausted: boolean, percent: number) =>
       `${vendor} 额度 ${window}${exhausted ? '已用完' : `已用 ${percent}%`}`,
-    usage: '额度',
-    resetsAt: (clock: string) => `${clock} 恢复`
+    usage: '额度'
   },
   en: {
     todoAria: (done: number, total: number, current: string) => `Tasks ${done}/${total}: ${current}`,
@@ -60,8 +55,7 @@ const M = defineMessages({
     compactTitle: 'Put /compact into the input line (without Enter)',
     usageAria: (vendor: string, window: string, exhausted: boolean, percent: number) =>
       `${vendor} usage ${window} ${exhausted ? 'used up' : `${percent}% used`}`,
-    usage: 'Usage',
-    resetsAt: (clock: string) => `resets ${clock}`
+    usage: 'Usage'
   }
 })
 
@@ -169,7 +163,7 @@ export function TodoLine({ sessionId }: { sessionId: SessionId }) {
 // Meter
 // ---------------------------------------------------------------------------------------------
 
-/** Figma 18 MiniMeter 274:10397: how much is used (the context chip; plan windows use PaceMeter). */
+/** Figma 18 MiniMeter 274:10397: how much is used (the context chip; plan windows use PaceMeter below). */
 function MiniMeter({ percent }: { percent: number }) {
   return (
     <span className={styles.meter} aria-hidden>
@@ -179,13 +173,13 @@ function MiniMeter({ percent }: { percent: number }) {
 }
 
 /**
- * A plan window's bar (Figma 33F · A): under the used part, how much of the window's time has passed; the used part
- * past that is heavier. Used up, the whole bar is heavy. `mini` is the chip's 28 × 4.
+ * The usage chip's 28 × 4 bar (Figma 33F · A): under the used part, how much of the window's time has passed; the used
+ * part past that is heavier. Used up, the whole bar is heavy.
  */
-export function PaceMeter({ w, now, mini = false }: { w: UsageWindow; now: number; mini?: boolean }) {
+function PaceMeter({ w, now }: { w: UsageWindow; now: number }) {
   const bar = paceBar(w, now)
   return (
-    <span className={mini ? `${styles.paceMeter} ${styles.paceMini}` : styles.paceMeter} data-ahead={bar.ahead} data-exhausted={bar.exhausted} aria-hidden>
+    <span className={styles.paceMeter} data-ahead={bar.ahead} data-exhausted={bar.exhausted} aria-hidden>
       {bar.pace !== undefined && <span className={styles.pacePace} style={{ width: `${bar.pace}%` }} />}
       <span className={styles.paceUsed} style={{ width: `${bar.used}%` }} />
       {bar.over > 0 && <span className={styles.paceOver} style={{ left: `${bar.used}%`, width: `${bar.over}%` }} />}
@@ -262,25 +256,11 @@ export function ContextChip({ sessionId, context, compact = true }: { sessionId:
   )
 }
 
-/** Figma 27B: how full the window is, nothing else. */
+/** Figma 118A′'s context block, alone. */
 function ContextPanel({ context }: { context: ContextUsage }) {
-  const mark = contextMark(context)
-  const high = contextHigh(context)
   return (
     <div className={styles.contextPanel}>
-      <div className={styles.figureRow}>
-        <span className={styles.figureUsed}>{context.usedTokens !== undefined ? formatTokens(context.usedTokens) : `${context.percent}%`}</span>
-        {context.usedTokens !== undefined && context.windowTokens !== undefined && (
-          <span className={styles.figureWindow}>/ {formatTokens(context.windowTokens)}</span>
-        )}
-        <span className={styles.figurePercent} data-level={high ? 'high' : 'normal'}>
-          {context.percent}%
-        </span>
-      </div>
-      <span className={styles.bigBar} data-level={high ? 'high' : 'normal'} aria-hidden>
-        <span className={styles.bigBarUsed} style={{ width: `${context.percent}%` }} />
-        <span className={styles.bigBarMark} style={{ left: `${mark}%` }} />
-      </span>
+      <UsageContext context={context} />
     </div>
   )
 }
@@ -335,7 +315,7 @@ export function UsageChip({ usage, current, all, opensOnRequest = false }: { usa
         <span className={styles.usageVendor} data-part="usage-vendor">
           {label}
         </span>
-        {!pace.exhausted && <PaceMeter w={top} now={now} mini />}
+        {!pace.exhausted && <PaceMeter w={top} now={now} />}
         <span className={styles.usageValue}>{usageChipText(top, now)}</span>
       </button>
       {open && (
@@ -347,40 +327,20 @@ export function UsageChip({ usage, current, all, opensOnRequest = false }: { usa
   )
 }
 
-/** Figma 27B: every vendor's windows, current session's vendor first. */
+/** Figma 118D: every vendor's windows, current session's vendor first. */
 function UsageList({ all, current, now }: { all: VendorUsage[]; current: UsageVendor | null; now: number }) {
   const vendors = orderVendors(all, current, now)
+  const accounts = useSessionMeta((s) => s.accounts)
   // Opening the list asks the accounts for fresh figures (main keeps its own minimum gap per vendor).
   useEffect(() => window.tr.agent.refreshUsage(), [])
   return (
     <div className={styles.usagePanel}>
-      {vendors.map((usage) => (
-        <section key={usage.vendor} className={styles.vendor} aria-label={VENDOR_LABEL[usage.vendor]}>
-          <div className={styles.vendorName}>{VENDOR_LABEL[usage.vendor]}</div>
-          {liveWindows(usage, now).map((w) => (
-            <WindowBlock key={windowKey(w)} vendor={usage.vendor} w={w} now={now} />
-          ))}
-        </section>
-      ))}
-    </div>
-  )
-}
-
-/** Figma 27B: name · % · reset and the PaceMeter; used past the window's time (or high) reads heavier. */
-function WindowBlock({ vendor, w, now }: { vendor: UsageVendor; w: UsageWindow; now: number }) {
-  const m = useMessages(M)
-  const pace = windowPace(w, now)
-  const level = pace.exhausted ? 'exhausted' : paceBar(w, now).ahead || isHigh(w.percent) ? 'ahead' : 'normal'
-  return (
-    <div className={styles.windowBlock} data-level={level} data-testid={`usage-window-${vendor}-${windowKey(w).replace(':', '-')}`}>
-      <div className={styles.windowHead}>
-        <span className={styles.windowLabel}>{windowLabel(vendor, w.minutes, w.scope)}</span>
-        <span className={styles.windowValue}>{w.percent}%</span>
-        <span className={styles.windowReset}>
-          {w.resetsAt !== undefined ? (pace.exhausted ? m.resetsAt(formatClock(w.resetsAt, now)) : formatReset(w.resetsAt, now)) : ''}
-        </span>
-      </div>
-      <PaceMeter w={w} now={now} />
+      {vendors.map((usage) => {
+        const { text, windows } = vendorStatus(usage, accounts[usage.vendor], now)
+        return (
+          <UsageVendorBlock key={usage.vendor} vendor={usage.vendor} name={VENDOR_LABEL[usage.vendor]} status={text} windows={windows} now={now} testIdPrefix="usage-window" />
+        )
+      })}
     </div>
   )
 }

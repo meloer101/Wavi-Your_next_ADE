@@ -76,18 +76,30 @@ private let now = at(23, 10, 0)
     #expect(marks(31, 95).mark == 38)
   }
 
-  @Test func windowsOfOneModelStayOnTheMac() {
+  @Test func windowsOfOneModelAreShownToo() {
     let all = RemoteVendorUsage(vendor: "claude", plan: "Max", windows: [
       .init(minutes: 300, scope: nil, percent: 7, resetsAt: nil),
       .init(minutes: 10_080, scope: nil, percent: 2, resetsAt: nil),
-      .init(minutes: 10_080, scope: "Sonnet", percent: 30, resetsAt: nil)
+      .init(minutes: 10_080, scope: "Fable", percent: 30, resetsAt: nil)
     ])
-    #expect(shownWindows(all).map(\.minutes) == [300, 10_080])
-    #expect(shownWindows(all).allSatisfy { $0.scope == nil })
-    // Only a model's window left: nothing to show, so the sheet draws no plan block.
-    let scoped = RemoteVendorUsage(vendor: "claude", plan: nil, windows: [.init(minutes: 10_080, scope: "Opus", percent: 5, resetsAt: nil)])
-    #expect(shownWindows(scoped).isEmpty)
+    #expect(shownWindows(all).map(\.scope) == [nil, nil, "Fable"])
     #expect(shownWindows(RemoteVendorUsage(vendor: "codex", plan: nil, windows: [])).isEmpty)
+  }
+
+  @Test func thePaceTickIsTheShareOfTheWindowsTimePassed() {
+    func tick(_ percent: Double, resetsAt: Double?) -> Int? {
+      paceTick(.init(minutes: 300, scope: nil, percent: percent, resetsAt: resetsAt), now: now)
+    }
+    let hour = 3_600_000.0
+    // 2 of 5 hours gone: 40 % of the time, tick 16.
+    #expect(tick(14, resetsAt: now + 3 * hour) == 16)
+    // Just opened, and a reading from before the window's start.
+    #expect(tick(14, resetsAt: now + 5 * hour) == 0)
+    #expect(tick(14, resetsAt: now + 9 * hour) == 0)
+    // The reset has passed: the last tick.
+    #expect(tick(14, resetsAt: now - hour) == 39)
+    #expect(tick(100, resetsAt: now + 3 * hour) == nil)
+    #expect(tick(14, resetsAt: nil) == nil)
   }
 
   /// The desktop's `windowLabel` in Chinese (the scheme runs the tests in Chinese, as the Mac's tests do).

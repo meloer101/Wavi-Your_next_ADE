@@ -90,14 +90,13 @@ private func shot<V: View>(_ view: V, _ style: UIUserInterfaceStyle, named name:
     func at(_ day: Int, _ hour: Int, _ minute: Int) -> Double {
       calendar.date(from: DateComponents(year: 2026, month: 11, day: day, hour: hour, minute: minute))!.timeIntervalSince1970 * 1000
     }
-    // A Saturday noon: 23:30 is today, Tuesday 10:00 reads 周二.
+    // A Saturday noon: 15:30 is today (30 % of its 5 hours gone), Tuesday 10:00 reads 周二.
     let now = at(21, 12, 0)
     let usage = { (five: Double, seven: Double) in
       RemoteVendorUsage(vendor: "claude", plan: "Max", windows: [
-        .init(minutes: 300, scope: nil, percent: five, resetsAt: at(21, 23, 30)),
+        .init(minutes: 300, scope: nil, percent: five, resetsAt: at(21, 15, 30)),
         .init(minutes: 10_080, scope: nil, percent: seven, resetsAt: at(24, 10, 0)),
-        // Never drawn on the phone (PRD v1.232).
-        .init(minutes: 10_080, scope: "Sonnet", percent: 55, resetsAt: at(24, 10, 0))
+        .init(minutes: 10_080, scope: "Fable", percent: 1, resetsAt: at(24, 10, 0))
       ])
     }
     let states: [(String, RemoteContext, RemoteVendorUsage?)] = [

@@ -2057,24 +2057,17 @@ button.thumbButton:focus-visible {
   stroke: var(--text-primary);
 }
 
-/* Its popover (Figma 52G): the 设置 · 额度 rows (Figma 33I) on narrower columns — name 96 · bar · value 40 · reset 100,
-   12 apart. [role] outweighs the session-meta popover's own width. */
+/* Its popover (Figma 118A′): 440 wide, 16 padding, 24 between context and plan. [role] outweighs the session-meta
+   popover's own width. */
 .contextPopover[role='dialog'] {
   width: 440px;
 }
 
 .contextPanel {
-  --usage-columns: 96px minmax(0, 1fr) 40px 100px;
-  --usage-gap: var(--space-12);
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
-  padding: var(--space-12) var(--space-16);
-}
-
-.contextVendor {
-  display: flex;
-  flex-direction: column;
+  gap: var(--space-24);
+  padding: var(--space-16);
 }
 
 /* Figma 54A / 54B: a message's actions, 24 high, shown while the pointer is on the message (or the keyboard in them);

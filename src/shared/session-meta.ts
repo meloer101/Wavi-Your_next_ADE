@@ -840,6 +840,18 @@ export function paceBar(w: UsageWindow, now: number): PaceBar {
   return ahead ? { used: pace, over: used - pace, pace, ahead, exhausted } : { used, over: 0, pace, ahead, exhausted }
 }
 
+/** How many ticks a usage or context gauge has (Figma 118; the phone's `tickMarks`, Figma 108). */
+export const GAUGE_TICKS = 40
+
+/**
+ * A tick gauge for `percent`: how many ticks are filled, and which tick is the tall one (`mark`, a percent: how much of a
+ * window's time has passed, or where the agent compacts; absent when not known). Both are clamped to the gauge.
+ */
+export function tickGauge(percent: number, mark?: number): { filled: number; mark?: number } {
+  const tick = (value: number) => Math.round((Math.min(100, Math.max(0, value)) / 100) * GAUGE_TICKS)
+  return { filled: tick(percent), ...(mark !== undefined ? { mark: Math.min(GAUGE_TICKS - 1, tick(mark)) } : {}) }
+}
+
 /** The 额度 page's order: the fullest vendor first (a used-up window counts as 100), Claude before Codex on a tie. */
 export function orderByTightest<T extends { vendor: UsageVendor }>(rows: readonly T[], usage: Partial<Record<UsageVendor, VendorUsage>>, now: number): T[] {
   const top = (v: UsageVendor) => {
