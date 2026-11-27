@@ -7,7 +7,7 @@ import type { Session, SessionId } from '@shared/types'
 import { ensureAgentUp } from '../lifecycle/agent-up'
 import { insertIntoTerminal } from '../session-io'
 import { openLink } from '../state/link-actions'
-import { useWorkspace } from '../state/workspace'
+import { useWorkspace, showSessionKeepingPanel } from '../state/workspace'
 import { setPrBusy, setPrNotice, usePullRequests } from './store'
 
 const M = defineMessages({
@@ -33,7 +33,7 @@ export async function fixWithAgent(worktreePath: string, target: Session): Promi
       setPrNotice(worktreePath, { tone: 'muted', text: pick(M).noFailing })
       return
     }
-    useWorkspace.getState().setActiveSession(target.id)
+    showSessionKeepingPanel(target.id)
     await ensureAgentUp(target.id)
     await insertIntoTerminal(target.id, ciFixPrompt(failure))
     useWorkspace.getState().requestTerminalFocus()

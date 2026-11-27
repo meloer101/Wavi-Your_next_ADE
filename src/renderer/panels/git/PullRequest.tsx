@@ -14,7 +14,7 @@ import { baseBrokenChecks, prHeadline } from '../../pull-requests/auto-fix-model
 import { prQueryFailed, setPrNotice, usePr, usePrStatus, usePullRequests } from '../../pull-requests/store'
 import { ensureAgentUp } from '../../lifecycle/agent-up'
 import { insertIntoTerminal } from '../../session-io'
-import { useWorkspace } from '../../state/workspace'
+import { useWorkspace, showSessionKeepingPanel } from '../../state/workspace'
 import { agentLabel } from '../merge/model'
 import ci from './CiRows.module.css'
 import styles from './GitView.module.css'
@@ -169,7 +169,7 @@ export function PrStatusLine({
  *  The agent pushes its fix to the PR's branch and replies on the threads itself (PRD F16 v1.192). */
 async function handleComments(worktreePath: string, target: Session, number: number, threads: PrThread[]): Promise<void> {
   try {
-    useWorkspace.getState().setActiveSession(target.id)
+    showSessionKeepingPanel(target.id)
     await ensureAgentUp(target.id)
     await insertIntoTerminal(target.id, prThreadsPrompt(number, threads, { kind: 'push', agent: agentLabel(target.kind) }))
     useWorkspace.getState().requestTerminalFocus()

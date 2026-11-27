@@ -21,7 +21,7 @@ import { popupMenu, type MenuAnchor, type MenuEntry } from '../ui/menu'
 import { everyWindow, windowOf } from '../app-shell/windows-runtime'
 import { moveSessionToNewWindow } from '../split/commands'
 import { noteKeyCommand } from './key-commands'
-import { useWorkspace, windowEffects } from './workspace'
+import { mainRightPanel, useWorkspace, windowEffects } from './workspace'
 import { PANEL_VIEW_LABEL, leaderOf, newProjectAgent, projectOfSession } from './workspace-model'
 
 const M = defineMessages({
@@ -265,7 +265,7 @@ export async function openSessionHeaderMenu(sessionId: SessionId, anchor: MenuAn
   if (!session) return null
   const path = state.worktrees.find((w) => w.id === session.worktreeId)?.path
   const m = pick(M)
-  const open = useWorkspace.getState().rightPanel
+  const open = mainRightPanel(useWorkspace.getState())
   const entries: MenuEntry[] = [
     ...(panels
       ? ([
@@ -282,7 +282,7 @@ export async function openSessionHeaderMenu(sessionId: SessionId, anchor: MenuAn
   ]
   const choice = await popupMenu(entries, anchor)
   if (choice === 'rename') return 'rename'
-  if (choice === 'panel:terminal' || choice === 'panel:simulator') useWorkspace.getState().togglePanelView(choice === 'panel:terminal' ? 'terminal' : 'simulator')
+  if (choice === 'panel:terminal' || choice === 'panel:simulator') useWorkspace.getState().togglePanelView(choice === 'panel:terminal' ? 'terminal' : 'simulator', sessionId)
   if (choice === 'same-task') openSameTask(sessionId)
   if (choice === 'window') moveSessionToNewWindow(sessionId)
   if (choice === 'reveal' && path) window.tr.ui.revealInFinder(path)

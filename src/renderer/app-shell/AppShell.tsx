@@ -6,7 +6,7 @@ import { startConflictRadarBridge } from '../conflict-radar/store'
 import { startBranchSync } from '../state/branch-sync'
 import { startSessionMetaBridge } from '../session-meta/store'
 import { startLimitResumeBridge } from '../limit-resume/bridge'
-import { useWorkspace, type PanelView } from '../state/workspace'
+import { mainRightPanel, useWorkspace, type PanelView } from '../state/workspace'
 import { useIsKeyWindow, usePaneView } from '../state/window-scope'
 import { startSecondaryWindows } from './secondary-windows'
 import { startActivityReporting } from '../state/activity'
@@ -77,8 +77,8 @@ export function AppShell() {
     s.mainView !== 'overview' && s.sessions.find((x) => x.id === mainActive)?.ui === 'gui' ? 'gui' : 'cli'
   )
   const isKey = useIsKeyWindow()
-  // The panel follows the active session's worktree, so it shows beside a session (not the overview or welcome page).
-  const savedPanel = useWorkspace((s) => s.rightPanel)
+  // Each session has its own panel (PRD F17); it shows beside a session (not the overview or welcome page).
+  const savedPanel = useWorkspace(mainRightPanel)
   const rightPanel = hasSession && !overview ? savedPanel : null
   const savedPanelWidth = useWorkspace((s) => s.rightPanelWidth)
   const width = useSyncExternalStore(subscribeResize, windowWidth)
@@ -90,7 +90,7 @@ export function AppShell() {
   // Every session id, so a new or removed session resubscribes. The string compares by value.
   const sessionPortKey = useWorkspace((s) => s.sessions.map((session) => session.id).join('\n'))
   const panelRef = useRef<HTMLElement>(null)
-  const panel = useDrawer<PanelView>(rightPanel, panelRef)
+  const panel = useDrawer<PanelView>(rightPanel, panelRef, mainActive)
   // The boot screen (public/boot.js): with a session on screen its dots scatter; the welcome page takes its mark itself.
   const sessionAtStart = useRef(hasSession)
   useEffect(() => {

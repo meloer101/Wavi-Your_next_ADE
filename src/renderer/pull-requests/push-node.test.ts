@@ -48,6 +48,7 @@ vi.mock('../session-io', () => ({
 }))
 const workspace: { sessions: Array<{ id: string; kind: string; status: string; worktreeId: string }>; activeSessionId: string | null } = { sessions: [], activeSessionId: null }
 vi.mock('../state/workspace', () => ({
+  showSessionKeepingPanel: () => {},
   useWorkspace: {
     getState: () => ({ ...workspace, setActiveSession: () => {}, requestTerminalFocus: () => {} }),
     subscribe: () => () => {}

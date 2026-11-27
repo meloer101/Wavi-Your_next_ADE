@@ -36,6 +36,7 @@ import {
   parsePrMergeRequest,
   parsePrTarget,
   PR_TEMPLATE_PATHS,
+  dequeueArgs,
   mergeArgs,
   mergeBlockers,
   AUTO_MERGE_OFF,
@@ -1139,7 +1140,8 @@ export async function cancelMerge(raw: unknown): Promise<PrWriteResult> {
   if (!entry || entry.target.root !== where.root) return writeBlocked(pick(M).notShown)
   const pr = entry.status?.pr
   if (!pr || !entry.repo) return writeBlocked(pick(M).noOpenPr)
-  const ran = await gh(['pr', 'merge', String(pr.number), `--repo=${repoArg(entry.repo)}`, '--disable-auto'])
+  // A queued PR has left auto-merge behind: it is taken out of the queue instead.
+  const ran = await gh(pr.details?.inMergeQueue ? dequeueArgs(entry.repo, pr.details.id) : ['pr', 'merge', String(pr.number), `--repo=${repoArg(entry.repo)}`, '--disable-auto'])
   if (ran.code !== 0) {
     const info = await branchInfo(entry.target)
     return writeFailed(pick(M).cancelFailed, ran, 'pr-merge', { base: info?.base ?? pick(M).base, remote: info?.remote ?? null })

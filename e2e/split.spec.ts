@@ -193,7 +193,7 @@ test('the hairline between panes drags to resize, and double-click evens them ou
   await expect.poll(async () => Math.round((await terminalOf('s-nav').boundingBox())?.width ?? 0)).toBe(Math.round(before.width))
 })
 
-test('typing reaches only the focused pane, and the right panel follows the focused pane', async () => {
+test('typing reaches only the focused pane, and the right panel is the focused pane\'s own', async () => {
   await run('s-graph', 'echo only-in-graph')
   await expect.poll(() => screen('s-graph'), { timeout: 10_000 }).toMatch(/^only-in-graph$/m)
   await expect.poll(activeId).toBe('s-graph')
@@ -211,17 +211,28 @@ test('typing reaches only the focused pane, and the right panel follows the focu
   expect(bar.y).toBeGreaterThanOrEqual(graph.y)
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('terminal-search')).toHaveCount(0)
-  // Right panel: open Files from the focused header; clicking another pane switches it to that worktree.
+  // Right panel: it belongs to the session (PRD F17). Another pane shows its own, closed until opened there.
   await headerOf('s-graph').getByRole('button', { name: '文件', exact: true }).click()
   const panel = page.locator('[data-region="panel"]')
   await expect(panel).toBeVisible()
   await expect(panel).toContainText('graph-layout')
   await terminalOf('s-perf').click()
   await expect.poll(activeId).toBe('s-perf')
+  await expect(panel).toHaveCount(0)
+  await headerOf('s-perf').getByRole('button', { name: '文件', exact: true }).click()
+  await expect(panel).toContainText('checkout-perf', { timeout: 2_000 })
+  await terminalOf('s-graph').click()
+  await expect(panel).toContainText('graph-layout', { timeout: 2_000 })
+  await terminalOf('s-perf').click()
   await expect(panel).toContainText('checkout-perf', { timeout: 2_000 })
   await shoot('21H-right-panel')
+  // Closed in both, so the tests after this one have the whole area.
   await page.keyboard.press('Meta+Shift+KeyB')
-  await expect(panel).toBeHidden()
+  await expect(panel).toHaveCount(0)
+  await terminalOf('s-graph').click()
+  await expect(panel).toBeVisible()
+  await page.keyboard.press('Meta+Shift+KeyB')
+  await expect(panel).toHaveCount(0)
 })
 
 test('⌥⌘ arrows move the keyboard between panes', async () => {

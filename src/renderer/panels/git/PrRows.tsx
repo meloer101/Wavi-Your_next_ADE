@@ -2,6 +2,7 @@
 // first, then the switch — and what they are doing (said in the zone's facts line), and, when 自动修复 stopped — a
 // brake, or the base failing already — the decision surface: the question or the brake's reason with its answers in
 // place of the exits (29G / 29J; shared with the base rows in BaseCiRow.tsx).
+import type { ReactNode } from 'react'
 import type { PrStatus } from '@shared/pull-requests'
 import { defineMessages } from '@shared/i18n'
 import { useMessages } from '../../ui/i18n'
@@ -150,8 +151,9 @@ export function usePrAutomationWords(worktreePath: string, status: PrStatus | nu
   return { text: words.text || null, note }
 }
 
-/** 自动修复 · 通过后合并 (PRD F16 · L3, Figma 29R): the label, then its switch; 停下 at the end while a fix runs. Open PRs only. */
-export function PrAutomationRow({ worktreePath, status }: { worktreePath: string; status: PrStatus }) {
+/** 自动修复 · 通过后合并 (PRD F16 · L3, Figma 29R): the label, then its switch; 停下 at the end while a fix runs. Open PRs only.
+ *  `trailing`: the exit zone's ⋯ while it has no button of its own (Figma R1-A / R1-B). */
+export function PrAutomationRow({ worktreePath, status, trailing = null }: { worktreePath: string; status: PrStatus; trailing?: ReactNode }) {
   const m = useMessages(M)
   const stored = usePullRequests((s) => s.automation[worktreePath])
   const session = useAgentOf(worktreePath)
@@ -179,6 +181,7 @@ export function PrAutomationRow({ worktreePath, status }: { worktreePath: string
       />
       <span className={ci.spacer} />
       <FixStopButton scope="pr" worktreePath={worktreePath} run={state?.run} />
+      {trailing}
     </div>
   )
 }

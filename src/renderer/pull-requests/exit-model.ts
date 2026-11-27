@@ -65,7 +65,7 @@ export function shipExits(state: ExitState): Exits {
     preflight,
     remembered,
     local: { branch: ok?.branch ?? null, base: ok?.base ?? null, ahead: ok?.ahead ?? 0, uncommitted: ok?.uncommitted ?? 0, trackedUncommitted: ok?.uncommitted ?? 0 },
-    pr: ok?.openPr != null ? { number: ok.openPr, draft: false, unpushed, remoteAhead: false, details: true, conflicting: false } : null,
+    pr: ok?.openPr != null ? { number: ok.openPr, draft: false, unpushed, remoteAhead: false, details: true, conflicting: false, autoMerge: false } : null,
     prMerged: false,
     isMain: false,
     // shipExits has no worktree to place: the plan (exitPlan) adds the project and base blockers.

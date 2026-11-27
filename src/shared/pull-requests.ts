@@ -1118,6 +1118,14 @@ export function mergeArgs(repo: GitHubRepo, number: number, method: MergeMethod,
   return ['pr', 'merge', String(number), `--repo=${repoArg(repo)}`, `--${method}`, `--match-head-commit=${headOid}`, ...(auto ? ['--auto'] : [])]
 }
 
+const DEQUEUE_MUTATION = 'mutation($id:ID!){dequeuePullRequest(input:{id:$id}){clientMutationId}}'
+
+/** `gh api graphql` arguments that take a PR (its node id, PrDetails.id) out of the merge queue; `gh pr merge
+ * --disable-auto` does not. */
+export function dequeueArgs(repo: GitHubRepo, id: string): string[] {
+  return ['api', 'graphql', `--hostname=${repo.host}`, '-f', `query=${DEQUEUE_MUTATION}`, '-f', `id=${id}`]
+}
+
 /** A reply on a review thread and resolving it, by the thread's node id (PrThread.id), with the user's own gh. */
 // The reply goes in on stdin (heredoc): a ' in it (don't) cannot break the command.
 export const THREAD_REPLY_COMMAND = `gh api graphql -f query='mutation($id:ID!,$body:String!){addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$id,body:$body}){comment{url}}}' -f id=<thread id> -F body=@- <<'EOF'\n<reply>\nEOF`

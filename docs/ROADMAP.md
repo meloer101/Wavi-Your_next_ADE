@@ -1,6 +1,6 @@
 # Wavi 路线图与进度
 
-> 最后更新：2026-11-26
+> 最后更新：2026-11-27
 > 本文只记**做到哪了**：已完成什么、正在做什么、还没做什么。产品最终长什么样写在 [PRD](PRD.md)。
 > 维护规则：完成、新增、取消一项时直接改这里（勾选、移动或划掉），更新顶部日期；不要另建任务单、验收记录或计划文档。验收结论写进对应里程碑下面，几行即可。
 
@@ -9,6 +9,8 @@
 ## 当前位置
 
 - 2026-11-26：修复终端里右键（双指点按）链接时，菜单弹出的同时网页已在内置浏览器打开（PRD F17 要求右键只出菜单）：xterm.js 任意鼠标键松开都会激活链接，现在只有主键单击打开；文件路径链接同样修复。`xterm-surface.ts` `isOpenClick`；e2e `browser-panel.spec.ts`（面板关着时右键，修复前失败）。
+- 2026-11-27：右侧栏按会话记住（PRD v1.254，`rightPanelBySession`，`src/renderer/state/workspace.ts`）已做完，2026-11-27 合进 main（分支 `jacoy/brisk-yak`）。右侧栏里发起的切换带着当前视图走（`showSessionKeepingPanel`），副窗口里点链接和路径改为外部打开。真实 app 里还没手动看过。`e2e/browser-panel.spec.ts` 的「the sidebar row and the overview show the port」在改动前的提交上就失败（v1.247 起侧栏不再画端口标签），还没改。
+- 2026-11-26：[x] auto-merge / 合并队列时的出口区（PRD v1.253，Figma R1 `2018:1895`）：没有出口按钮、「⋯」在开关行末尾；关掉「通过后合并」可移出合并队列（`dequeuePullRequest`，真实仓库上未验证）；PR 合并面板检查行和 PR 行同一个数。分支 `jacoy/pr-auto-merge-exit-zone`，未合进 main。
 - 2026-11-26：任务看板补全（PRD v1.252，Figma 117 `2005:544`）已做完，2026-11-26 合进 main（`34f653e`，合并后 `npm run check` 通过）：卡片和画布右键菜单与快捷键、框选和多选（整组拖动、删除）、新建框 厂商 · 模型 · effort（任何装了的 CLI agent 都能当主理人；effort 参数 Claude / Codex / Pi / Grok）、右键或详情「派给主理人…」和失败原因写在卡上、详情里改标题正文与取消 / 恢复、删除后 ⌘Z 撤销（`tasks.restore`）、手动加子卡。同日第二轮：撤销用 main 返回的被删卡、最多依次撤销 20 次、恢复失败可重试；打字送卡片失败写「主理人没收到卡片」，绑定失败不启动会话；出错行折两行、厂商菜单「装了的 · 暂不派发 · 没装的」且不出窗口。相关单测和 `tasks-board` / `tasks-dispatch` / `new-session` / `schedules` e2e 通过（假 agent）。未做：真实 agent 带 `--effort` 等参数实跑；Codex 的 effort 档位是固定的 低–更高（探测到的模型列表不带每个模型的档位）。
 - 2026-11-25：任务看板（PRD v1.249，Figma 115A4）开工：设计定稿；共享契约 `src/shared/task-board.ts`、`TrApi.tasks`（`TaskApi`，preload 已接）已提交，纯逻辑 19 个单测通过；基线 `npm run check` 改动前通过（304 个测试文件、4089 个用例）。下面「进行中：任务看板」是剩下的步骤。
 - 2026-11-25：GUI 对话显示 agent 回传的图片、所有缩略图点开预览（PRD v1.246，Figma 112F–112H）已做完：Claude / Codex（app-server 与 rollout）/ Pi / ACP 的工具结果和消息里的图片存成 `sent-<哈希>` 文件，`tool` / `text` 条目多 `images`（`src/shared/transcript-chat.ts`，手机不发）；工具行下方 120 高缩略图（折叠时也显示）、正文 markdown 本地图片；预览层 `src/renderer/gui/ImagePreview.tsx`（本会话图片一组，缩放平移、在 Finder 中显示、复制图片 `ui.copyImage`，⎋ 只关预览）。已验证：单测、typecheck、lint、`e2e/gui-session.spec.ts` 新增用例；未验证：真机按 ⌘= 时 View 菜单的字号加速键是否抢先于预览。

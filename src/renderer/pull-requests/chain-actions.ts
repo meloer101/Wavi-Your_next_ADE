@@ -21,7 +21,7 @@ import { agentLabel } from '../panels/merge/model'
 import { startBackgroundReview } from '../review/background'
 import { useSessionMeta } from '../session-meta/store'
 import { insertIntoTerminal } from '../session-io'
-import { useWorkspace } from '../state/workspace'
+import { useWorkspace, showSessionKeepingPanel } from '../state/workspace'
 import { openPullRequest } from './actions'
 import { bumpChain, loadPreflight } from './chain-store'
 import { mergePrBlocker, prRunKind, runOperation, type ChainCommand } from './chain-zone'
@@ -132,11 +132,11 @@ async function freshSources(place: ChainPlace): Promise<ChainSources | null> {
 }
 
 /** Puts `text` into the agent's input line (never sent) and hands it the keyboard. */
-async function handTo(place: ChainPlace, text: string): Promise<void> {
+async function handTo(place: ChainPlace, text: string, show: (id: string) => void): Promise<void> {
   const agent = place.agent
   if (!agent) return say(place.worktree.path, CHAIN_TEXT.noAgent)
   try {
-    useWorkspace.getState().setActiveSession(agent.id)
+    show(agent.id)
     await ensureAgentUp(agent.id)
     await insertIntoTerminal(agent.id, text)
     useWorkspace.getState().requestTerminalFocus()
@@ -168,8 +168,14 @@ function blockerOf(chain: ChainState, command: ChainCommand): string | null {
 /**
  * Runs a chain command for the worktree at `worktreePath`. `openIn`: the session whose built-in browser opens a PR.
  * Resolves when the run started (or the sheet opened, the text went in); what went wrong is said in the zone.
+ * `show`: how a hand-off selects the agent's session. The zone's controls carry the right panel along; ⌘K does not.
  */
-export async function runChainCommand(worktreePath: string, command: ChainCommand, openIn: string | null = null): Promise<void> {
+export async function runChainCommand(
+  worktreePath: string,
+  command: ChainCommand,
+  openIn: string | null = null,
+  show: (id: string) => void = showSessionKeepingPanel
+): Promise<void> {
   const place = chainPlace(worktreePath)
   if (!place) return
   const { worktree, project } = place
@@ -218,7 +224,7 @@ export async function runChainCommand(worktreePath: string, command: ChainComman
   }
   if (command === 'handoff') {
     const text = stuckHandoff(chain, preflight, worktree.branch)
-    if (text) await handTo(place, text)
+    if (text) await handTo(place, text, show)
     return
   }
   // 提交 runs without a preflight that answers (the main checkout on its base); the rest need one.
@@ -294,7 +300,8 @@ async function shortcutFromAnywhere(worktree: Worktree, project: Project, sessio
   const next = chain?.next ?? null
   if (!chain || !next || next.id === 'main' || chain.stage === 'stuck') return openMergeSheet(targetFor(project.rootPath, worktree))
   if (next.id !== 'merge-pr' && next.id !== 'archive') {
-    useWorkspace.getState().setRightPanel('git')
+    // The session asked about, even if another one was selected during the check above.
+    useWorkspace.getState().setRightPanel('git', sessionId ?? undefined)
     setTab(worktree.path, 'changes')
   }
   await runChainCommand(worktree.path, next.id, sessionId)

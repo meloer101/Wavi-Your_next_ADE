@@ -369,3 +369,67 @@ test.describe('F17 right panel · 文件', () => {
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('src/app.ts')
   })
 })
+
+test.describe('F17 right panel · per session', () => {
+  const profile = mkdtempSync(join(tmpdir(), 'tr-e2e-panel-session-'))
+  const project = makeRepo()
+  let app: ElectronApplication
+  let page: Page
+
+  const panel = () => page.locator('[data-region="panel"]')
+  const sidebarRow = (id: string) => page.locator(`[data-region="sidebar"] [data-session-id="${id}"]`)
+
+  test.beforeAll(async () => {
+    writeFileSync(
+      join(profile, 'workspace.json'),
+      JSON.stringify({
+        version: 2,
+        projects: [{ id: 'p1', name: 'demo', rootPath: project }],
+        worktrees: [{ id: 'w1', projectId: 'p1', branch: 'main', path: project, isMain: true }],
+        sessions: [
+          { id: 's-a', worktreeId: 'w1', kind: 'shell', title: 'A', startedAt: 1, lastActivityAt: 1 },
+          { id: 's-b', worktreeId: 'w1', kind: 'shell', title: 'B', startedAt: 2, lastActivityAt: 2 }
+        ],
+        activeSessionId: 's-a',
+        sidebarCollapsed: false,
+        rightPanel: null,
+        drafts: {}
+      })
+    )
+    app = await launchApp({}, { userDataDir: profile })
+    page = await app.firstWindow()
+    await setWindowSize(app, page, 1440, 900)
+    await expect(page.locator('[data-region="terminal"] .xterm').first()).toBeVisible({ timeout: 20_000 })
+  })
+
+  test.afterAll(async () => {
+    await app?.close().catch(() => {})
+  })
+
+  test('a view opened in one session stays with it; other and new sessions show only their main area', async () => {
+    const browserButton = page.getByRole('group', { name: '右侧栏' }).getByRole('button', { name: '浏览器' })
+    await browserButton.click()
+    await expect(panel().getByTestId('browser-empty')).toBeVisible()
+
+    await sidebarRow('s-b').click()
+    await expect(sidebarRow('s-b')).toHaveAttribute('data-selected', 'true')
+    await expect(panel()).toHaveCount(0)
+    await expect(browserButton).toHaveAttribute('aria-pressed', 'false')
+
+    await sidebarRow('s-a').click()
+    await expect(panel().getByTestId('browser-empty')).toBeVisible()
+    await expect(browserButton).toHaveAttribute('aria-pressed', 'true')
+
+    await page.keyboard.press('Meta+n')
+    const sheet = page.getByTestId('new-session-sheet')
+    await sheet.getByRole('button', { name: '智能体' }).click()
+    await page.getByRole('listbox', { name: '智能体' }).getByRole('option', { name: '终端', exact: true }).click()
+    await sheet.getByRole('radio', { name: '当前目录', exact: true }).click()
+    await page.keyboard.press('Meta+Enter')
+    await expect(page.locator('[data-region="sidebar"] [data-session-id]')).toHaveCount(3)
+    await expect(panel()).toHaveCount(0)
+
+    await sidebarRow('s-a').click()
+    await expect(panel().getByTestId('browser-empty')).toBeVisible()
+  })
+})
