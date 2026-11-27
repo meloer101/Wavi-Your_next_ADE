@@ -132,7 +132,7 @@ export function openMemberDiff(id: SessionId): void {
   if (!worktree) return
   enterSession(id)
   setTab(worktree.path, 'changes')
-  useWorkspace.getState().setRightPanel('git')
+  useWorkspace.getState().setRightPanel('git', id)
 }
 
 /** 合并这个: the merge sheet for the member's worktree (PRD F4); the overlay gives its terminals back first. */

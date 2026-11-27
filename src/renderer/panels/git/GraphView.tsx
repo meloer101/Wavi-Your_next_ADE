@@ -7,7 +7,7 @@ import type { GitCommit } from '@shared/git-graph/log'
 import { defineMessages } from '@shared/i18n'
 import { useMessages } from '../../ui/i18n'
 import { subscribeClock } from '../../sidebar/clock'
-import { useWorkspace } from '../../state/workspace'
+import { showSessionKeepingPanel } from '../../state/workspace'
 import { pointerAnchor, popupMenu } from '../../ui/menu'
 import { StatusGlyph } from '../../ui/StatusGlyph'
 import {
@@ -163,7 +163,6 @@ interface RowProps {
 
 const CommitRow = memo(function CommitRow({ index, commit, row, head, pills, age, graphWidth, textLeft }: RowProps) {
   const m = useMessages(M)
-  const setActiveSession = useWorkspace((s) => s.setActiveSession)
   const color = laneColor(row.color)
   const sessionPill = pills?.find((p) => p.kind === 'worktree' && p.sessionId)
 
@@ -177,7 +176,7 @@ const CommitRow = memo(function CommitRow({ index, commit, row, head, pills, age
       ],
       pointerAnchor(e)
     ).then((choice) => {
-      if (choice === 'session' && sessionPill?.sessionId) setActiveSession(sessionPill.sessionId)
+      if (choice === 'session' && sessionPill?.sessionId) showSessionKeepingPanel(sessionPill.sessionId)
       else if (choice === 'sha') void navigator.clipboard.writeText(commit.hash).catch(() => {})
       else if (choice === 'subject') void navigator.clipboard.writeText(commit.subject).catch(() => {})
     })
@@ -196,7 +195,7 @@ const CommitRow = memo(function CommitRow({ index, commit, row, head, pills, age
       <Lanes row={row} head={head} width={graphWidth} />
       <div className={styles.commitText} style={{ left: textLeft }}>
         {head && <Check size={16} strokeWidth={1.75} className={styles.headCheck} aria-label={m.head} />}
-        {pills && <Pills pills={pills} color={color} onOpen={setActiveSession} />}
+        {pills && <Pills pills={pills} color={color} onOpen={showSessionKeepingPanel} />}
         <span className={styles.subject} data-head={head || undefined}>
           {commit.subject}
         </span>

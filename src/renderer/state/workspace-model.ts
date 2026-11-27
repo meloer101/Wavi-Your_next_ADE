@@ -347,11 +347,29 @@ export function reconcileSplit(next: WorkspaceData, prev: WorkspaceData): Worksp
 // Persistence (the file format and its sanitizer live in @shared/workspace-file)
 // ---------------------------------------------------------------------------------------------
 
+/** The open right panel of each session (PRD F17); a session not listed has it closed. */
+export type RightPanels = Readonly<Record<SessionId, PersistedRightPanel>>
+
+/** `panels` with the session's panel set, or closed (null). The same object when nothing changes. */
+export function withRightPanel(panels: RightPanels, sessionId: SessionId, view: PersistedRightPanel | null): RightPanels {
+  if ((panels[sessionId] ?? null) === view) return panels
+  if (view) return { ...panels, [sessionId]: view }
+  const { [sessionId]: _closed, ...rest } = panels
+  return rest
+}
+
+/** Drops the entries of sessions not in `listed` (closed or archived). The same object when all stay. */
+export function pruneRightPanels(panels: RightPanels, listed: ReadonlySet<SessionId>): RightPanels {
+  const entries = Object.entries(panels)
+  const kept = entries.filter(([id]) => listed.has(id))
+  return kept.length === entries.length ? panels : Object.fromEntries(kept)
+}
+
 /** UI state saved next to the workspace. */
 export interface WorkspaceUi {
   sidebarCollapsed: boolean
   sidebarWidth: number
-  rightPanel: PersistedRightPanel | null
+  rightPanelBySession: RightPanels
   lastRightPanel: PersistedRightPanel
   rightPanelWidth: number
   diffLayout: DiffLayout
@@ -386,6 +404,7 @@ export function serializeWorkspace(
 ): WorkspaceFile {
   const comments = Object.entries(reviewComments).filter(([path, list]) => list.length > 0 && data.worktrees.some((w) => w.path === path))
   const split = persistedSplit(data.split)
+  const panels = pruneRightPanels(ui.rightPanelBySession, new Set(data.sessions.map((s) => s.id)))
   const attemptGroups = pruneAttemptGroups(ui.attemptGroups ?? [], new Set(data.sessions.map((s) => s.id)))
   return {
     version: WORKSPACE_FILE_VERSION,
@@ -423,7 +442,9 @@ export function serializeWorkspace(
     activeSessionId: data.activeSessionId,
     sidebarCollapsed: ui.sidebarCollapsed,
     sidebarWidth: ui.sidebarWidth,
-    rightPanel: ui.rightPanel,
+    // Also the shown session's panel alone, which is what older builds read.
+    rightPanel: (data.activeSessionId && panels[data.activeSessionId]) || null,
+    ...(Object.keys(panels).length > 0 ? { rightPanelBySession: { ...panels } } : {}),
     lastRightPanel: ui.lastRightPanel,
     rightPanelWidth: ui.rightPanelWidth,
     ...(ui.diffLayout === 'split' ? { diffLayout: 'split' as const } : {}),
@@ -513,7 +534,7 @@ export function persistedStateChanged(next: PersistedView, prev: PersistedView):
     (next.split ?? null) !== (prev.split ?? null) ||
     next.sidebarCollapsed !== prev.sidebarCollapsed ||
     next.sidebarWidth !== prev.sidebarWidth ||
-    next.rightPanel !== prev.rightPanel ||
+    next.rightPanelBySession !== prev.rightPanelBySession ||
     next.lastRightPanel !== prev.lastRightPanel ||
     next.rightPanelWidth !== prev.rightPanelWidth ||
     next.diffLayout !== prev.diffLayout ||

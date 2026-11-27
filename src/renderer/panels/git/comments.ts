@@ -6,7 +6,7 @@ import { defineMessages, pick } from '@shared/i18n'
 import { ensureAgentUp } from '../../lifecycle/agent-up'
 import { insertIntoTerminal } from '../../session-io'
 import { commentsOf, removeComments } from '../../state/review-comments'
-import { useWorkspace } from '../../state/workspace'
+import { useWorkspace, showSessionKeepingPanel } from '../../state/workspace'
 import { agentSessionFor } from '../merge/model'
 
 const M = defineMessages({
@@ -41,8 +41,7 @@ export const pickedComments = (root: string) => userComments(root).filter(commen
 export async function sendComments(root: string, target: Session): Promise<void> {
   const comments = pickedComments(root)
   if (comments.length === 0) return
-  const state = useWorkspace.getState()
-  state.setActiveSession(target.id)
+  showSessionKeepingPanel(target.id)
   await ensureAgentUp(target.id)
   await insertIntoTerminal(target.id, reviewPrompt(comments))
   // Review comments that were not ticked stay for later.

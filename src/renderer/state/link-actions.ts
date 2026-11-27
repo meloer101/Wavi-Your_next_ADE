@@ -1,5 +1,6 @@
 // Links clicked in a session's terminal (PRD F17), like Claude's desktop app: a URL opens in the built-in browser
-// (the page of the session's worktree), a file path in the 文件 view's read-only preview.
+// (the page of the session's worktree), a file path in the 文件 view's read-only preview. A secondary window has no
+// right panel: there both open outside Wavi, as ⌘-click does.
 import { defineMessages, pick } from '@shared/i18n'
 import { isPanelTerminalId, parsePanelTerminalId } from '@shared/panel-terminal'
 import type { SessionId } from '@shared/types'
@@ -8,7 +9,7 @@ import { runFileAction, type FileTarget } from '../panels/files/actions'
 import { showPreview } from '../panels/files/store'
 import { linkTarget, openableUrl, type LinkTarget, type TerminalLink } from '../terminal/links'
 import { popupMenu, type MenuEntry } from '../ui/menu'
-import { useWorkspace } from './workspace'
+import { focusMainWindow, inSecondaryWindow, mainSessionId, useWorkspace } from './workspace'
 
 const M = defineMessages({
   zh: {
@@ -64,13 +65,16 @@ function showSession(sessionId: SessionId): void {
   // A link in the right panel's 终端 view: the panel already follows the active session's worktree, and the shell is no session.
   if (isPanelTerminalId(sessionId)) return
   const state = useWorkspace.getState()
-  if (state.activeSessionId !== sessionId || state.mainView !== 'session') state.setActiveSession(sessionId)
+  if (mainSessionId(state) === sessionId && state.mainView === 'session') return
+  // Into the main window, where the panel is: with the keyboard elsewhere an unshown session would open over there.
+  focusMainWindow()
+  useWorkspace.getState().setActiveSession(sessionId)
 }
 
 /** Opens `url` in the session's page in the right panel, or in the system browser (also when it has no worktree). */
 export function openLink(sessionId: SessionId, url: string, target: LinkTarget): void {
   const worktree = worktreeOf(sessionId)
-  if (target === 'external' || !worktree) {
+  if (target === 'external' || !worktree || inSecondaryWindow(sessionId)) {
     // main hands http(s) from window.open to the system browser.
     window.open(url, '_blank')
     return
@@ -109,7 +113,7 @@ const fileTarget = (file: FileLink): FileTarget => ({ root: file.root, path: fil
 
 /** The 文件 view's preview, scrolled to the line; or the default editor (`shell.openPath`). */
 export function openFile(file: FileLink, target: LinkTarget): void {
-  if (target === 'external') {
+  if (target === 'external' || inSecondaryWindow(file.sessionId)) {
     runFileAction('open', fileTarget(file))
     return
   }

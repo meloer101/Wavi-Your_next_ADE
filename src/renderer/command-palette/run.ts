@@ -7,7 +7,7 @@ import { openSchedules } from '../schedules/store'
 import { openSameTaskForActive } from '../attempts/same-task-store'
 import { openNewSessionSheet } from '../new-session/sheet-store'
 import { openProjectInteractive } from '../state/session-actions'
-import { useWorkspace } from '../state/workspace'
+import { focusMainWindow, useWorkspace } from '../state/workspace'
 import { applyTheme, type ThemePreference } from '../theme'
 import { setTab } from '../panels/git/store'
 import { runChainCommand } from '../pull-requests/chain-actions'
@@ -72,7 +72,8 @@ function runAction(action: ActionId): void {
       state.setMainView(state.mainView === 'overview' ? 'session' : 'overview')
       break
     case 'toggle-right-panel':
-      state.toggleRightPanel()
+      focusMainWindow()
+      useWorkspace.getState().toggleRightPanel()
       break
   }
 }
@@ -84,9 +85,9 @@ function runAction(action: ActionId): void {
 function runChain(worktreePath: string, sessionId: string, command: ChainCommand): void {
   const state = useWorkspace.getState()
   state.setActiveSession(sessionId)
-  state.setRightPanel('git')
+  state.setRightPanel('git', sessionId)
   setTab(worktreePath, 'changes')
-  void runChainCommand(worktreePath, command, sessionId)
+  void runChainCommand(worktreePath, command, sessionId, (id) => useWorkspace.getState().setActiveSession(id))
 }
 
 export function runEntry(entry: PaletteEntry): void {

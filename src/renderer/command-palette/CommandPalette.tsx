@@ -27,7 +27,7 @@ import {
 import { useShallow } from 'zustand/react/shallow'
 import { defineMessages } from '@shared/i18n'
 import { useMessages } from '../ui/i18n'
-import { useWorkspace } from '../state/workspace'
+import { mainRightPanel, useWorkspace } from '../state/workspace'
 import { formatAccelerator } from '../ui/menu-model'
 import { StatusGlyph } from '../ui/StatusGlyph'
 import styles from './CommandPalette.module.css'
@@ -128,7 +128,7 @@ function Sheet() {
       worktrees: s.worktrees,
       sessions: s.sessions,
       activeSessionId: s.activeSessionId,
-      rightPanel: s.rightPanel,
+      rightPanel: mainRightPanel(s),
       mainView: s.mainView,
       collapsedProjectIds: s.collapsedProjectIds,
       groupBy: s.sidebarGroupBy,
