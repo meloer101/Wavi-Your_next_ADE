@@ -1,6 +1,6 @@
-/* 设置 · 额度 (Figma 69″ / 69′A): an 868 column centred right of the nav (Figma 36E). Plan windows in two columns on the
-   UsageRows column lines, narrowed (Figma 69′A: name 84 · bar · used % · reset); then the statistics
-   (usage/UsageStats); hairlines set the plans, the statistics and 提醒 apart. */
+/* 设置 · 额度 (Figma 69″ / 69′A): an 868 column centred right of the nav (Figma 36E). Plan windows one vendor under
+   the other, 400 wide (Figma 118C); then the statistics (usage/UsageStats); hairlines set the plans, the statistics and
+   提醒 apart. */
 .page {
   display: flex;
   justify-content: center;
@@ -30,17 +30,11 @@
 }
 
 .plans {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-16) var(--space-40);
-  --usage-columns: 84px minmax(60px, 1fr) 40px 104px;
-  --usage-gap: var(--space-12);
-}
-
-.group {
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  gap: var(--space-32);
+  width: 400px;
+  max-width: 100%;
 }
 
 .rule {

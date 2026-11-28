@@ -1,21 +1,22 @@
-/* Usage rows (Figma 33I): every row is 32 high on one set of column lines — by default name 120 · bar 280 · value 48 ·
-   reset 144, 16 apart (设置 · 额度). A narrower host sets --usage-columns and --usage-gap. */
-.agentRow,
-.windowRow {
-  --usage-indent: calc(14px + var(--space-8));
-  display: grid;
-  grid-template-columns: var(--usage-columns, 120px minmax(80px, 280px) 48px minmax(0, 144px));
-  column-gap: var(--usage-gap, var(--space-16));
-  align-items: center;
-  height: 32px;
+/* Plan usage and context (Figma 118): stacked rows over the host's full width. */
+.vendor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  min-width: 0;
 }
 
-/* Mark (14) + 8, so the name lands where the window labels start. */
-.lead {
+.agent,
+.head,
+.contextHead,
+.figures {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--space-8);
-  min-width: 0;
+}
+
+.agent {
+  align-items: center;
 }
 
 .icon {
@@ -24,53 +25,101 @@
 }
 
 .name {
-  overflow: hidden;
-  font: var(--text-body-strong);
+  font: var(--text-caption-strong);
   color: var(--text-primary);
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 .status {
-  grid-column: 2 / -1;
-  font: var(--text-caption);
-  color: var(--text-tertiary);
-}
-
-.windowLabel {
-  padding-left: var(--usage-indent);
+  min-width: 0;
   overflow: hidden;
-  font: var(--text-body);
+  font: var(--text-caption);
   color: var(--text-secondary);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.contextLabel {
+.window,
+.context {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.head,
+.contextHead {
+  justify-content: space-between;
+}
+
+.label {
+  min-width: 0;
   overflow: hidden;
-  font: var(--text-body);
+  font: var(--text-caption);
   color: var(--text-primary);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .value {
-  font: var(--text-mono-s-medium);
-  color: var(--text-secondary);
-  text-align: right;
+  font: var(--text-caption-strong);
+  color: var(--text-primary);
 }
 
 .reset {
-  overflow: hidden;
   font: var(--text-caption);
-  color: var(--text-tertiary);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  color: var(--text-secondary);
 }
 
-/* Used past the window's time, high, or used up: the figure in text/primary (the bar does the same). */
-.windowRow[data-level='ahead'] .value,
-.windowRow[data-level='exhausted'] .value,
-.windowRow[data-level='exhausted'] .reset {
+.contextHead {
+  font: var(--text-caption);
+  color: var(--text-secondary);
+}
+
+.context[data-level='high'] .contextHead {
+  font: var(--text-caption-strong);
   color: var(--text-primary);
+}
+
+.figureUsed {
+  font: var(--text-display);
+  letter-spacing: var(--tracking-display);
+  color: var(--text-primary);
+}
+
+.figureWindow {
+  font: var(--text-body);
+  color: var(--text-secondary);
+}
+
+/* 40 ticks, 3 wide, spread over the full width and centred on one line; the gauge is as high as the tall tick, drawn or
+   not, so every row of a block has one rhythm. */
+.gauge {
+  --tick-height: 12px;
+  --mark-height: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: var(--mark-height);
+}
+
+.gauge[data-kind='context'] {
+  --tick-height: 18px;
+  --mark-height: 28px;
+}
+
+.tick {
+  flex: none;
+  width: 3px;
+  height: var(--tick-height);
+  /* Half the 3 width: the browser scales the radius down to fit. */
+  border-radius: var(--radius-xs);
+  background: var(--border-default);
+}
+
+.tick[data-filled='true'],
+.tick[data-mark] {
+  background: var(--text-primary);
+}
+
+.tick[data-mark] {
+  height: var(--mark-height);
 }

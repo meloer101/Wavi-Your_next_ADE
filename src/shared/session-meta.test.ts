@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   orderByTightest,
   paceBar,
+  tickGauge,
   planLabel,
   vendorStatus,
   autoCompactRuleFromEnv,
@@ -499,6 +500,16 @@ describe('Figma 33 · 额度页', () => {
     expect(paceBar(fiveHour(84), AT)).toEqual({ used: 40, over: 44, pace: 40, ahead: true, exhausted: false })
     expect(paceBar(fiveHour(100), AT)).toEqual({ used: 100, over: 0, ahead: false, exhausted: true })
     expect(paceBar({ minutes: 300, percent: 50 }, AT)).toEqual({ used: 50, over: 0, ahead: false, exhausted: false })
+  })
+
+  it('counts the filled ticks of a 40-tick gauge and places the tall one (as the phone does)', () => {
+    expect(tickGauge(0)).toEqual({ filled: 0 })
+    expect(tickGauge(11)).toEqual({ filled: 4 })
+    expect(tickGauge(86, 90)).toEqual({ filled: 34, mark: 36 })
+    expect(tickGauge(31, 95)).toEqual({ filled: 12, mark: 38 })
+    expect(tickGauge(100, 100)).toEqual({ filled: 40, mark: 39 })
+    expect(tickGauge(140, 120)).toEqual({ filled: 40, mark: 39 })
+    expect(tickGauge(-5, -5)).toEqual({ filled: 0, mark: 0 })
   })
 
   it('lists the fullest vendor first, Claude first on a tie and before a vendor without figures', () => {

@@ -1,15 +1,15 @@
 // The GUI composer's context ring (PRD F23, Figma 52F / 52G): under the send button, filled as far as the session's
-// context window is used. A click opens, above it, the context row and the current agent's plan windows in the 设置 ·
-// 额度 rows (Figma 33I) — what the session header's context and usage chips show for a CLI session. No figures, no ring.
+// context window is used. A click opens, above it, the context block and the current agent's plan windows as tick gauges
+// (Figma 118A′) — what the session header's context and usage chips show for a CLI session. No figures, no ring.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { usageVendor } from '@shared/agents'
-import { contextHigh, VENDOR_LABEL, vendorStatus, windowKey, type ContextUsage } from '@shared/session-meta'
+import { contextHigh, VENDOR_LABEL, vendorStatus, type ContextUsage } from '@shared/session-meta'
 import { defineMessages } from '@shared/i18n'
 import type { AgentKind, SessionId } from '@shared/types'
 import { useMetaNow } from '../session-meta/MetaChips'
 import { Popover } from '../session-meta/Popover'
 import { useSessionMeta } from '../session-meta/store'
-import { UsageAgentRow, UsageContextRow, UsageWindowRow } from '../session-meta/UsageRows'
+import { UsageContext, UsageVendorBlock } from '../session-meta/UsageRows'
 import { useMessages } from '../ui/i18n'
 import styles from './Chat.module.css'
 
@@ -69,15 +69,8 @@ function ContextPanel({ context, vendor }: { context: ContextUsage | undefined; 
   const status = vendor ? vendorStatus(usage, account, now) : null
   return (
     <div className={styles.contextPanel}>
-      {context && <UsageContextRow context={context} />}
-      {vendor && status && (
-        <section className={styles.contextVendor} aria-label={VENDOR_LABEL[vendor]}>
-          <UsageAgentRow agent={vendor} name={VENDOR_LABEL[vendor]} status={status.text} />
-          {status.windows.map((w) => (
-            <UsageWindowRow key={windowKey(w)} vendor={vendor} w={w} now={now} testIdPrefix="gui-usage-window" />
-          ))}
-        </section>
-      )}
+      {context && <UsageContext context={context} />}
+      {vendor && status && <UsageVendorBlock vendor={vendor} name={VENDOR_LABEL[vendor]} status={status.text} windows={status.windows} now={now} testIdPrefix="gui-usage-window" />}
     </div>
   )
 }

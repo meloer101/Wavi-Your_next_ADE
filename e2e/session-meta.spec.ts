@@ -399,12 +399,12 @@ test.describe('session metrics: todo · context · usage', () => {
     expect(repo.typed()).not.toContain('<ENTER>')
   })
 
-  test('clicking context opens its popover: the figure and the bar with its mark, nothing else', async () => {
+  test('clicking context opens its popover: the figures and the gauge with its mark, nothing else', async () => {
     const chip = header().getByTestId('context-chip')
     await chip.getByRole('button', { name: 'context 已用 86%' }).click()
     const popover = page.getByTestId('context-popover')
     await expect(popover).toBeVisible()
-    await expect(popover).toContainText('172k/ 200k86%')
+    await expect(popover).toContainText('context86%172k/ 200k')
     // No model line, no mark note, no trend: the popover is only the number and the bar.
     await expect(popover).not.toContainText('Opus')
     await expect(popover).not.toContainText('刻度')
@@ -579,7 +579,7 @@ test.describe('session metrics: todo · context · usage', () => {
     await expect(dialog.locator('section[data-testid^="usage-page-"]')).toHaveText([/^CodexPlus5 小时100%(?:\d+ 月 \d+ 日 )?\d\d:\d\d 恢复每周30%/, /^ClaudeMax5 小时\d+%.*7 天\d+%/])
     await expect(dialog.getByTestId('usage-page-window-codex-300')).toHaveAttribute('data-level', 'exhausted')
     await expect(dialog.getByRole('switch', { name: '用到 75%、90% 和用完时发通知' })).toHaveAttribute('aria-checked', 'true')
-    // Figma 33I: the agent's mark on the title's left edge; window labels start where the agent's name does.
+    // Figma 118C: the agent's mark and the window labels on the title's left edge, the name after the mark.
     // Measured once the sheet has grown in (it opens at 0.97 scale, which moves every left edge).
     await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
     const textLeft = (l: Locator) =>
@@ -595,8 +595,10 @@ test.describe('session metrics: todo · context · usage', () => {
     expect(await textLeft(dialog.getByRole('heading', { name: '提醒' }))).toBe(edge)
     const nameLeft = await textLeft(codex.getByText('Codex', { exact: true }))
     expect(nameLeft).toBe(edge + 22)
-    expect(await textLeft(dialog.getByTestId('usage-page-window-codex-300').locator('span').first())).toBe(nameLeft)
-    await shoot('33I-usage-page')
+    const window300 = dialog.getByTestId('usage-page-window-codex-300')
+    expect(await textLeft(window300.locator('span').first())).toBe(edge)
+    expect(Math.round((await window300.boundingBox())!.width)).toBe(400)
+    await shoot('118C-usage-page')
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
   })

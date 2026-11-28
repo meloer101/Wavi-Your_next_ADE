@@ -110,22 +110,17 @@ button.chip:hover {
 }
 
 /*
- * PaceMeter (Figma 33F · A): a 6-high track; under the used part, how much of the window's time has passed (pace);
- * the used part past it (over) and a used-up window in text/primary. The chip's is 28 × 4.
+ * PaceMeter (Figma 33F · A), the usage chip's 28 × 4 track; under the used part, how much of the window's time has
+ * passed (pace); the used part past it (over) and a used-up window in text/primary.
  */
 .paceMeter {
   position: relative;
   display: block;
   flex: none;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--border-subtle);
-}
-
-.paceMini {
   width: 28px;
   height: 4px;
   border-radius: 2px;
+  background: var(--border-subtle);
 }
 
 .pacePace,
@@ -331,24 +326,13 @@ button.chip:hover {
   background: var(--text-secondary);
 }
 
-/* UsagePopover and ContextPopover (Figma 27B: 340 wide, 16 padding). */
+/* UsagePopover (Figma 118D: 360 wide) and ContextPopover, 16 padding. */
 .popover:has(.usagePanel) {
-  width: 340px;
+  width: 360px;
 }
 
 .popover:has(.contextPanel) {
   width: 340px;
-}
-
-/* UsagePopover (Figma 27B): one section per vendor, set apart by space alone. */
-.vendor {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.vendorName {
-  font: var(--text-body-strong);
 }
 
 /* Overview top bar: one UsageChip per vendor (Figma 17C PlanUsage), 28 before the filter. */
@@ -361,118 +345,13 @@ button.chip:hover {
   -webkit-app-region: no-drag;
 }
 
-/* ---- Figma 27B · ContextPopover ---- */
 .contextPanel {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
   padding: var(--space-16);
 }
 
-.figureRow {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-4);
-}
-
-.figureUsed {
-  font: var(--text-title-m);
-  color: var(--text-primary);
-}
-
-.figureWindow {
-  flex: 1;
-  font: var(--text-body);
-  color: var(--text-tertiary);
-}
-
-.figurePercent {
-  font: var(--text-mono-s);
-  color: var(--text-secondary);
-}
-
-.figurePercent[data-level='high'] {
-  font: var(--text-mono-s-medium);
-  color: var(--text-primary);
-}
-
-/* ContextPopover: a 6-high bar inside a 12-high box, so the compaction mark can stand out above and below. */
-.bigBar {
-  position: relative;
-  display: block;
-  height: 12px;
-}
-
-.bigBar::before {
-  content: '';
-  position: absolute;
-  inset: 3px 0;
-  border-radius: 3px;
-  background: var(--border-default);
-}
-
-.bigBarUsed {
-  position: absolute;
-  top: 3px;
-  left: 0;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--text-secondary);
-}
-
-.bigBar[data-level='high'] .bigBarUsed {
-  background: var(--text-primary);
-}
-
-/* The 80 % mark is a gap cut through the bar in the popover's own color. */
-.bigBarMark {
-  position: absolute;
-  top: 0;
-  width: 1px;
-  height: 12px;
-  background: var(--float-bg);
-}
-
-
-/* ---- Figma 27B · UsagePopover ---- */
 .usagePanel {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-24);
   padding: var(--space-16);
-}
-
-/* UsageWindowBlock (Figma 27B): name · % · reset and the bar; ahead of its time tick the figure is heavier. */
-.windowBlock {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.windowHead {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-}
-
-.windowLabel {
-  flex: 1;
-  font: var(--text-caption-strong);
-  color: var(--text-secondary);
-}
-
-.windowValue {
-  font: var(--text-mono-s-medium);
-  color: var(--text-secondary);
-}
-
-.windowBlock[data-level='ahead'] .windowValue,
-.windowBlock[data-level='exhausted'] .windowValue {
-  color: var(--text-primary);
-}
-
-.windowReset {
-  font: var(--text-caption);
-  color: var(--text-tertiary);
-  white-space: nowrap;
 }

@@ -1,4 +1,4 @@
-// 设置 · 额度 (PRD F11 · 额度页, Figma 69″ / 69′A–D): the plan windows of Claude and Codex side by side, then what the
+// 设置 · 额度 (PRD F11 · 额度页, Figma 69″ / 69′A–D, 118C): the plan windows of Claude and Codex one under the other, then what the
 // agents' own logs on this Mac say about token use by week / month / year / all. Opening the page asks every account once
 // (main keeps its own limits) and scans the logs (main's worker, cached while the app runs). The sidebar's 额度 and ⇧⌘U
 // open settings here. 额度提醒 lives here too.
@@ -6,13 +6,13 @@ import { USAGE_VENDORS } from '@shared/agents'
 import { useEffect, useMemo, useState } from 'react'
 import { CLI_AGENTS, type CliAgent } from '@shared/agents'
 import type { AgentAvailability } from '@shared/ipc'
-import { orderByTightest, vendorStatus, VENDOR_LABEL, windowKey } from '@shared/session-meta'
+import { orderByTightest, vendorStatus, VENDOR_LABEL } from '@shared/session-meta'
 import type { AlertSettings } from '@shared/settings'
 import { defineMessages } from '@shared/i18n'
 import { heatmap, isStatsAgent, usageView, type StatsPeriod, type UsageDataset } from '@shared/usage-stats'
 import { useMetaNow } from '../session-meta/MetaChips'
 import { useSessionMeta } from '../session-meta/store'
-import { UsageAgentRow, UsageWindowRow } from '../session-meta/UsageRows'
+import { UsageVendorBlock } from '../session-meta/UsageRows'
 import { Segmented } from '../ui/Segmented'
 import { useMessages } from '../ui/i18n'
 import { Row, Section, Toggle } from './controls'
@@ -93,12 +93,16 @@ export function UsagePane({ alerts, updateAlerts }: { alerts: AlertSettings | nu
           {planRows.map(({ vendor }) => {
             const { text, windows } = vendorStatus(usage[vendor], accounts[vendor], now)
             return (
-              <section key={vendor} className={styles.group} aria-label={VENDOR_LABEL[vendor]} data-testid={`usage-page-${vendor}`}>
-                <UsageAgentRow agent={vendor} name={VENDOR_LABEL[vendor]} status={text} />
-                {windows.map((w) => (
-                  <UsageWindowRow key={windowKey(w)} vendor={vendor} w={w} now={now} testIdPrefix="usage-page-window" />
-                ))}
-              </section>
+              <UsageVendorBlock
+                key={vendor}
+                vendor={vendor}
+                name={VENDOR_LABEL[vendor]}
+                status={text}
+                windows={windows}
+                now={now}
+                testIdPrefix="usage-page-window"
+                testId={`usage-page-${vendor}`}
+              />
             )
           })}
         </div>

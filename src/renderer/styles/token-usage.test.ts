@@ -49,7 +49,7 @@ const BASELINE: Record<string, number> = {
   'panels/merge/MergeSheet.module.css': 1,
   'review/ReviewBlock.module.css': 1,
   'session-header/SessionHeader.module.css': 1,
-  'session-meta/SessionMeta.module.css': 10,
+  'session-meta/SessionMeta.module.css': 3,
   'settings/AppearancePane.module.css': 1,
   'settings/PhonePane.module.css': 2,
   'settings/PreviewTerminal.module.css': 2,

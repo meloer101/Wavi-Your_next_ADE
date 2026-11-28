@@ -962,7 +962,7 @@ test.describe('F23 GUI session (Claude)', () => {
     await expect(composer().getByRole('list', { name: '附件' })).toHaveCount(0)
   })
 
-  test('context and usage sit under the composer, not in the header (Figma 52F / 52G)', async () => {
+  test('context and usage sit under the composer, not in the header (Figma 52F / 118A′)', async () => {
     const fromMain = (channel: string, payload: unknown) =>
       app.evaluate(({ BrowserWindow }, [c, p]) => BrowserWindow.getAllWindows()[0]?.webContents.send(c as string, p), [channel, payload] as const)
     await fromMain('agent:event', { sessionId: 's1', agent: 'claude', at: Date.now(), event: { type: 'context', context: { percent: 48, usedTokens: 96000, windowTokens: 200000 } } })
@@ -986,7 +986,7 @@ test.describe('F23 GUI session (Claude)', () => {
     expect(ringBox!.x + ringBox!.width).toBeLessThanOrEqual(sendBox!.x)
     await ring.click()
     const popover = page.getByTestId('gui-context-popover')
-    await expect(popover.getByTestId('usage-context-row')).toHaveText('context48%96k / 200k')
+    await expect(popover.getByTestId('usage-context-row')).toHaveText('context48%96k/ 200k')
     await expect(popover.getByRole('region', { name: 'Claude' })).toHaveText(/^ClaudeMax5 小时28%.*7 天41%/)
     // Above the ring, right edges aligned.
     const popBox = (await popover.boundingBox())!
