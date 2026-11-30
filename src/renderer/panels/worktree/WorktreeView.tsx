@@ -7,7 +7,6 @@
 import { Ellipsis, Plus } from '../../ui/icons'
 import { useCallback, useEffect, useMemo, useRef, type KeyboardEvent } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { SHORTCUTS } from '@shared/shortcuts'
 import type { ProjectId, Session, WorktreeId } from '@shared/types'
 import { defineMessages } from '@shared/i18n'
 import { pointerAnchor, type MenuAnchor } from '../../ui/menu'
@@ -15,7 +14,6 @@ import { useLang, useMessages } from '../../ui/i18n'
 import { newSessionInProject } from '../../state/session-actions'
 import { useWorkspace } from '../../state/workspace'
 import { IconButton } from '../../ui/IconButton'
-import { formatAccelerator } from '../../ui/menu-model'
 import { StatusGlyph } from '../../ui/StatusGlyph'
 import { openMergeSheet } from '../merge/store'
 import { agentLabel, agentSessionFor } from '../merge/model'
@@ -349,7 +347,7 @@ function Row({ row, selected, picked, onPick, onPickedMenu, cleanable = false, p
                   openMergeSheet({ projectId, root, worktreePath: info.path, worktreeIds: row.worktreeIds, isMain: info.isMain })
                 }
               >
-                {m.mergeInto(info.base)}<span data-shortcut-hint className={styles.shortcut}>{formatAccelerator(SHORTCUTS['merge-worktree'])}</span>
+                {m.mergeInto(info.base)}
               </button>
             )}
             <button

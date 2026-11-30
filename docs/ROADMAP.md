@@ -8,7 +8,7 @@
 
 ## 当前位置
 
-- 2026-11-30：git 操作改成会话头的一个按钮（PRD v1.257，Figma 页「Git 操作 · 会话头一个按钮」120′ `2047:2308`）：[x] 桌面实现（分支 `claude/git-header-button-5223c5`，未合进 main）：一张表 `src/shared/git-button.ts`、按钮 `session-header/GitButton.tsx`、每次点击一件 git 操作 `src/renderer/git-actions/`；Git · 变更 去掉出口区，Ship 块、扫一眼、基线 CI 和基线的自动修复删除。还没在真实 app 里看过。[ ] 手机的按钮和菜单另开一轮 Figma（这一版界面不改，出口文字和挡住的原因从同一张表读）。
+- 2026-11-30：git 操作改成会话头的一个按钮（PRD v1.257，Figma 页「Git 操作 · 会话头一个按钮」120′ `2047:2308`）：桌面实现做完，在分支 `claude/git-header-button-5223c5`，未合进 main；真实 app 里还没看过。一张表 `src/shared/git-button.ts`、按钮 `session-header/GitButton.tsx`、每次点击一件 git 操作 `src/renderer/git-actions/`；Git · 变更 去掉出口区，Ship 块、扫一眼、基线 CI 和基线的自动修复删除。手机的按钮和菜单另开一轮 Figma（这一版界面不改，出口文字和挡住的原因从同一张表读）。
 - 2026-11-27：额度和 context 改成 40 根刻度条，桌面和手机一样（PRD v1.256，Figma 118 `2022:89107`，`src/renderer/session-meta/UsageRows.tsx`、`ios/Wavi/Views/ContextSheet.swift`）：GUI context 浮层、CLI 会话头的两个浮层、设置 · 额度；套餐窗口带「时间过了多少」的粗刻度；手机显示按模型的窗口。分支 `jacoy/usage-tick-gauges`，未合进 main；真实 app 和真机里还没看过。
 - 2026-11-27：关闭会话时它在任务看板上的便利贴一起删除（PRD v1.255，`startSessionCardCleanup`，`src/renderer/tasks/actions.ts`）：关闭会话、删除 worktree、移除项目都会删掉绑定的卡和子卡，可 ⌘Z 撤销；归档保留。
 - 2026-11-26：修复终端里右键（双指点按）链接时，菜单弹出的同时网页已在内置浏览器打开（PRD F17 要求右键只出菜单）：xterm.js 任意鼠标键松开都会激活链接，现在只有主键单击打开；文件路径链接同样修复。`xterm-surface.ts` `isOpenClick`；e2e `browser-panel.spec.ts`（面板关着时右键，修复前失败）。
@@ -517,13 +517,13 @@ iPhone 上用 GUI 操作 Mac 上 Wavi 里的会话（PRD F22 v1.112）。作者 
 
 - [x] 调研：Paseo / T3 Code / Orca 源码，GitHub Desktop、VS Code、Zed、Conductor、Claude Code 桌面版、Codex app、Cursor、Superset 的做法（结论在 PRD v1.257 变更记录）
 - [x] 设计：Figma 120（第一稿）、120′（去掉分割线、B9 写「让 <agent> 解决冲突」，作者选写法 ①）
-- [ ] 主按钮和菜单的纯函数（B1–B12、菜单各项的置灰原因），取代 `src/shared/ship-chain.ts` 的规则 a–g；单测
-- [ ] 会话头按钮、⌄ 菜单、悬停提示、结果提示（`src/renderer/session-header/`），两种主题
-- [ ] 每步只做一件事：推送不先拉取、不变基；拉取 <base> 单独一步；推送基线后不盯 CI；合并 PR 不弹面板；创建 PR 直接建
-- [ ] 提交和创建 PR 的文字改由 headless 小模型写（去掉「会话里的 agent」写 commit.md / pr.md 和「扫一眼」），提交后可撤销
-- [ ] 去掉 Git · 变更 的出口区、Ship 块和存盘的运行（`saved-runs` 的 ship 部分）；⇧⌘M、⌘K Git 组、F26「批准」、自动归档改接新函数
+- [x] 主按钮和菜单的纯函数（B1–B12、菜单各项的置灰原因），`src/shared/git-button.ts`，取代原来 `ship-chain.ts` 的规则 a–g；单测
+- [x] 会话头按钮、⌄ 菜单、悬停提示、结果提示（`src/renderer/session-header/`），两种主题
+- [x] 每步只做一件事：推送不先拉取、不变基；拉取 <base> 单独一步；推送基线后不盯 CI；合并 PR 不弹面板；创建 PR 直接建
+- [x] 提交和创建 PR 的文字改由 headless 小模型写（去掉「会话里的 agent」写 commit.md / pr.md 和「扫一眼」），提交后可撤销
+- [x] 去掉 Git · 变更 的出口区、Ship 块和存盘的运行（`saved-runs` 的 ship 部分）；⇧⌘M、⌘K Git 组、F26「批准」、自动归档改接新函数
 - [ ] 手机：这一版界面不改，出口文字从新函数读；手机的按钮和菜单另开一轮 Figma
-- [ ] e2e：会话头按钮的提交 → 推送（被拒 → 拉取）→ 创建 PR、本地合并 → 推送 <base> → 归档、冲突交给 agent；两种主题截图
+- [x] e2e：会话头按钮的提交 → 推送（被拒 → 拉取）→ 创建 PR、本地合并 → 推送 <base> → 归档、冲突交给 agent；两种主题截图
 
 ## 进行中：任务看板（2026-11-25 定，PRD v1.249）
 

@@ -107,8 +107,8 @@ const M = defineMessages({
 /** Items rendered beyond each edge of the viewport. */
 const OVERSCAN = 20
 
-/** The exits' preflight (Figma 29A): asked on mount and again whenever `key` (the git state and the PR's) changes or the
- *  chain is bumped (继续 / 中止); kept per worktree (chain-store.ts) so ⌘K reads the same. */
+/** The ship preflight (Figma 29A): asked on mount and again whenever `key` (the git state and the PR's) changes or a step
+ *  bumps it; kept per worktree (git-actions/preflight.ts) so ⌘K reads the same. */
 function usePreflight(target: PrTarget | null, key: string): ShipPreflight | null {
   const root = target?.root
   const worktree = target?.worktree

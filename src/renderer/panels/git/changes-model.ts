@@ -356,7 +356,7 @@ export function pruneUnticked(unticked: ReadonlySet<string>, uncommitted: readon
   return kept.length === unticked.size ? unticked : new Set(kept)
 }
 
-/** Moved to the merge chain (src/shared/ship-chain.ts); kept here for the panel's imports. */
+/** Lives with the git button (src/shared/git-button.ts); kept here for the panel's imports. */
 export { onOwnBase } from '@shared/git-button'
 
 export const itemHeight = (item: ChangeItem): number => ITEM_HEIGHT[item.kind]

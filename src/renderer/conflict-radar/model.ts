@@ -30,7 +30,7 @@ const M = defineMessages({
   }
 })
 
-/** 让 agent rebase: the shared instruction (src/shared/ship-chain.ts), which the merge chain's 同步 hand-off builds on. */
+/** 让 agent rebase: the shared instruction (src/shared/git-button.ts), which the hand-off of 从 <base> 更新 builds on. */
 export function rebasePrompt(self: Pick<RadarWorktree, 'base' | 'branch' | 'behind' | 'baseConflicts' | 'uncommitted'>): string {
   return rebaseInstruction({ base: self.base, branch: self.branch, behind: self.behind, conflicts: self.baseConflicts, uncommitted: self.uncommitted })
 }

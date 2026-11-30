@@ -36,21 +36,6 @@ export function closeMergeSheet(refocus: boolean): void {
 
 export const isMergeSheetOpen = (): boolean => useMergeSheet.getState().target !== null
 
-/** The exit Git · 变更 shows as primary for a worktree it is open on (合并 / 创建 PR); ⇧⌘M runs it. */
-const primaryExits = new Map<string, () => void>()
-
-/** Git · 变更 registers (and on unmount drops) what its primary exit button does; returns the unregister function. */
-export function registerPrimaryExit(worktreePath: string, run: () => void): () => void {
-  primaryExits.set(worktreePath, run)
-  return () => {
-    if (primaryExits.get(worktreePath) === run) primaryExits.delete(worktreePath)
-  }
-}
-
-/** What ⇧⌘M runs for the worktree while Git · 变更 is open on it (pull-requests/chain-actions.ts mergeShortcut), or
- *  undefined. */
-export const primaryExitOf = (worktreePath: string): (() => void) | undefined => primaryExits.get(worktreePath)
-
 /** The target for a workspace worktree record (every record at the same path goes with it). */
 export function targetFor(root: string, worktree: { projectId: ProjectId; path: string; isMain: boolean }): MergeTarget {
   const ids = useWorkspace
