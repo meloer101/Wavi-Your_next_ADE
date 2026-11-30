@@ -132,6 +132,8 @@ export type ShipMainResult =
       pushRefused?: true
       /** pushed false after a failed push: what git said, classified (src/shared/git-failures.ts). */
       failure?: GitFailure
+      /** A push refused because the remote moved: how many commits the local ref lacks, fetched just now. */
+      behind?: number
     }
   | {
       ok: false
@@ -198,6 +200,20 @@ export type ShipPrepushResult =
   | { ok: false; reason: 'conflicts'; files: string[]; from: string; message: string; checkout: string }
 
 /** The diff of the worktree's branch from `since` to HEAD (a fix the agent committed, before Wavi pushes it). */
+export interface ShipUncommitRequest extends PrTarget {
+  commit: string
+}
+
+export type ShipUncommitResult = { ok: true } | { ok: false; message: string }
+
+/** 拉取 <base>: the base's upstream commits come in, its unpushed ones rebased onto them (never a push). `conflicts`:
+ *  the rebase stopped in `checkout`, to resolve there. */
+export type ShipPullBaseResult =
+  | { ok: true; pulled: { from: string; commits: number } | null }
+  | { ok: false; reason: 'blocked'; message: string; from?: string }
+  | { ok: false; reason: 'failed'; failure: GitFailure; from?: string }
+  | { ok: false; reason: 'conflicts'; files: string[]; from: string; message: string; checkout: string }
+
 export interface DiffSinceRequest extends PrTarget {
   since: string
 }
@@ -256,6 +272,10 @@ export interface ShipApi {
   sync(request: ShipSyncRequest): Promise<ShipSyncResult>
   /** 拉取: fast-forward the branch to its upstream. */
   pull(request: ShipPullRequest): Promise<ShipPullResult>
+  /** 拉取 <base> (the git button after the remote moved under the base). */
+  pullBase(request: PrTarget): Promise<ShipPullBaseResult>
+  /** 撤销 of a commit: `git reset --soft HEAD~1`, only while HEAD is `commit` and no remote has it. */
+  uncommit(request: ShipUncommitRequest): Promise<ShipUncommitResult>
   /** 继续 / 中止 the merge, rebase or cherry-pick stopped in the worktree. */
   operation(request: ShipOperationRequest): Promise<ShipOperationResult>
 }
@@ -293,6 +313,10 @@ export const SHIP_IPC = {
   sync: 'ship:sync',
   /** invoke(ShipPullRequest) → ShipPullResult (合入链路 v2) */
   pull: 'ship:pull',
+  /** invoke(PrTarget) → ShipPullBaseResult */
+  pullBase: 'ship:pull-base',
+  /** invoke(ShipUncommitRequest) → ShipUncommitResult */
+  uncommit: 'ship:uncommit',
   /** invoke(ShipOperationRequest) → ShipOperationResult (合入链路 v2) */
   operation: 'ship:operation'
 } as const

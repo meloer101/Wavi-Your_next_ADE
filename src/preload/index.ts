@@ -320,6 +320,8 @@ const api: TrApi = {
     onBaseCi: (listener) => listen(SHIP_IPC.baseCiChanged, listener),
     sync: (request) => ipcRenderer.invoke(SHIP_IPC.sync, request),
     pull: (request) => ipcRenderer.invoke(SHIP_IPC.pull, request),
+    pullBase: (request) => ipcRenderer.invoke(SHIP_IPC.pullBase, request),
+    uncommit: (request) => ipcRenderer.invoke(SHIP_IPC.uncommit, request),
     operation: (request) => ipcRenderer.invoke(SHIP_IPC.operation, request)
   },
   radar: {

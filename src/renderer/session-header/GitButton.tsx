@@ -6,7 +6,7 @@ import { gitStepOf, type GitStep } from '@shared/git-button'
 import { defineMessages } from '@shared/i18n'
 import { SHORTCUTS } from '@shared/shortcuts'
 import { useGitButton } from '../git-actions/facts'
-import { runGitStep } from '../git-actions/run'
+import { runGitStep, undoCommit } from '../git-actions/run'
 import { dismissToast, useGitRuns, type GitToast } from '../git-actions/runs'
 import { popupMenu } from '../ui/menu'
 import { formatAccelerator, type MenuEntry } from '../ui/menu-model'
@@ -100,6 +100,7 @@ const TOAST_MS = 4_000
 const UNDO_TOAST_MS = 8_000
 
 function Toast({ worktreePath, toast }: { worktreePath: string; toast: GitToast }) {
+  const m = useMessages(M)
   const [held, setHeld] = useState(false)
   useEffect(() => {
     if (held) return
@@ -125,6 +126,11 @@ function Toast({ worktreePath, toast }: { worktreePath: string; toast: GitToast 
         <span className={styles.toastDetail} title={toast.detail}>
           {toast.detail}
         </span>
+      )}
+      {toast.undo && (
+        <button type="button" className={styles.undo} data-testid="git-undo" onClick={() => void undoCommit(worktreePath, toast.undo!.commit)}>
+          {m.undo}
+        </button>
       )}
     </div>
   )

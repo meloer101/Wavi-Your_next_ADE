@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_SETTINGS } from './settings'
-import { clipDiff, commitConventions, parseWriteRequest, parseWriterOutput, writerArgv, writerFor, writerPrompt, writerTooltip } from './ship-writer'
+import { clipDiff, commitConventions, commitMessageOr, parseWriteRequest, parseWriterOutput, writerArgv, writerFor, writerPrompt, writerTooltip } from './ship-writer'
 
 describe('writerFor / writerTooltip', () => {
   it("uses the session's own agent by default, Claude for a shell session, or the one the settings name", () => {
@@ -9,6 +9,23 @@ describe('writerFor / writerTooltip', () => {
     expect(writerFor({ ...DEFAULT_SETTINGS.pr, writer: 'claude' }, 'codex')).toEqual({ agent: 'claude', model: 'haiku' })
     expect(writerTooltip('claude', 'haiku')).toBe('用 Claude（haiku） 写 · 用你的 Claude 额度 · 在设置 · 自动化 · PR 里换模型')
     expect(writerTooltip('codex', '')).toBe('用 Codex 写 · 用你的 Codex 额度 · 在设置 · 自动化 · PR 里换模型')
+  })
+})
+
+describe('commitMessageOr', () => {
+  const paths = ['src/a.ts', 'src/deep/b.ts', 'c.md', 'd.md']
+
+  it('takes what the CLI wrote', () => {
+    expect(commitMessageOr({ ok: true, kind: 'commit', message: 'fix: a', agent: 'claude', model: 'haiku' }, paths)).toBe('fix: a')
+  })
+
+  it.each([
+    ['not installed', '没有找到 claude 或 codex：装好其中一个后再试'],
+    ['failed', 'Claude 没写出来：回答的格式不对'],
+    ['timed out', 'Claude 没写出来：没有拿到回答（超过 30 秒没有结束，已停止）']
+  ])('names the changed files when the CLI is %s', (_why, message) => {
+    expect(commitMessageOr({ ok: false, message }, paths)).toBe('更新 a.ts、b.ts、c.md 等 4 个文件')
+    expect(commitMessageOr({ ok: false, message }, ['a.ts'])).toBe('更新 a.ts')
   })
 })
 

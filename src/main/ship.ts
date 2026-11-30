@@ -41,12 +41,14 @@ import {
   type CommitRange,
   type ShipPreflight,
   type ShipPrepushResult,
+  type ShipPullBaseResult,
   type ShipPullResult,
-  type ShipSyncResult
+  type ShipSyncResult,
+  type ShipUncommitResult
 } from '@shared/ship'
 import { CHAIN_TEXT } from '@shared/ship-chain'
 import { HANDOFF_FILES } from '@shared/ship-handoff'
-import { parseDiffSinceRequest, parseHandoffRequest, parsePrepushRequest, parsePushRequest, parseShipMainRequest, parseShipOperationRequest } from '@shared/ship-requests'
+import { parseDiffSinceRequest, parseHandoffRequest, parsePrepushRequest, parsePushRequest, parseShipMainRequest, parseShipOperationRequest, parseUncommitRequest } from '@shared/ship-requests'
 import { baseMergeCheck, mergePrecheck, mergeTreeConflicts, mergeWorktree, pushBase } from './git-merge'
 import { baseCompareRef } from './git-graph'
 import { checkoutOf, fastForwardBase, fetchBase, withBase } from './git/base'
@@ -108,6 +110,8 @@ const M = defineMessages({
     movedDuringRebase: (base: string) => `${base} 在变基时又变了：再试一次`,
     detachedPush: '处于分离 HEAD，没有分支可以推送',
     isBasePush: '这是基线分支本身，没有可以推送的分支',
+    headMoved: '这次提交之后又有了别的提交，没有撤销',
+    alreadyPushed: '这次提交已经推送过，没有撤销',
     noOperation: '没有进行中的合并、rebase 或 cherry-pick',
     base: '基线',
     notOnBranch: (since: string) => `${since} 不是这个分支上的提交`,
@@ -167,6 +171,8 @@ const M = defineMessages({
     movedDuringRebase: (base: string) => `${base} changed during the rebase: try again`,
     detachedPush: 'Detached HEAD: no branch to push',
     isBasePush: 'This is the base branch itself: no branch to push',
+    headMoved: 'There are newer commits, so nothing was undone',
+    alreadyPushed: 'The commit was already pushed, so nothing was undone',
     noOperation: 'No merge, rebase or cherry-pick in progress',
     base: 'base',
     notOnBranch: (since: string) => `${since} isn't a commit on this branch`,
@@ -740,13 +746,11 @@ async function mergeSteps(request: ShipMainRequest, checked: MergePrecheck, root
 }
 
 /**
- * 推送 of the base (the push node): after a local 合并, from the main checkout on its base, or the retry of a push that
- * failed. Pull first — the upstream's commits the local base lacks come in (pullBaseFirst) — then only the base is
- * pushed (running 合并 again would find the branch merged and stop there). Given `expect` (the tip the review read),
- * exactly that commit is pushed, and the push is refused as `stale` when the base is elsewhere before or after pulling
- * first (a commit landed during the review, or the pull rebased the reviewed commits): the push node reviews again. A
- * base the remote already has goes through as pushed (git has nothing to send) and its CI is watched, keyed by the
- * worktree that pushed. Holds the base (withBase).
+ * 推送 of the base: after a local 合并, from the main checkout on its base, or the retry of a push that failed. Only the
+ * push (nothing is fetched or rebased first, never a force-push); a push the remote refused because it moved fetches
+ * the base's upstream, so the app can offer 拉取. Given `expect` (the tip the review read), exactly that commit is
+ * pushed, and the push is refused as `stale` when the base is elsewhere. A base the remote already has goes through as
+ * pushed and its CI is watched, keyed by the worktree that pushed. Holds the base (withBase).
  */
 export async function pushBaseAgain(raw: unknown): Promise<ShipMainResult> {
   const target = parsePushRequest(raw)
@@ -769,17 +773,11 @@ export async function pushBaseAgain(raw: unknown): Promise<ShipMainResult> {
       if (!remote) return { ok: true, commit: before, pushed: false }
       const stale = (): ShipMainResult => stepFailure('push', 'failed', pick(M).staleBase(base), { stale: true })
       if (target.expect && before !== target.expect) return stale()
-      const pulled = await pullBaseFirst(root, base)
-      if (!pulled.ok) {
-        if (pulled.reason === 'failed') return stepFailure('push', 'failed', pulled.failure.message, { failure: pulled.failure })
-        return stepFailure('push', 'blocked', pulled.message, pulled.reason === 'conflicts' ? { conflicts: pulled.files } : {})
-      }
-      const head = (await tipOf()) || before
-      if (target.expect && head !== target.expect) return stale()
+      const head = before
       const remoteRef = `refs/remotes/${remote}/${base}`
       const remoteTip = (await git(root, ['rev-parse', '--verify', '--quiet', remoteRef])).stdout.trim()
       const push = await pushBase(root, base, remote, target.expect)
-      if (push !== '') return pushFailure(head, base, push, remote)
+      if (push !== '') return withBaseBehind(root, base, pushFailure(head, base, push, remote))
       // What "was it already failing" compares with: the remote's base before this push, else the commit before it.
       const previous = remoteTip && remoteTip !== head ? remoteTip : (await git(root, ['rev-parse', '--verify', '--quiet', `${head}^`])).stdout.trim()
       await startBaseCi({ root: target.root, worktree: target.worktree, cwd: root, remote, base, sha: head, previous: previous || head })
@@ -790,6 +788,16 @@ export async function pushBaseAgain(raw: unknown): Promise<ShipMainResult> {
   } finally {
     shipping.delete(target.worktree)
   }
+}
+
+/** A push refused as behind: the base's upstream is fetched, and the answer says how many commits it has. */
+async function withBaseBehind(root: string, base: string, result: ShipMainResult): Promise<ShipMainResult> {
+  if (!result.ok || result.failure?.kind !== 'non-fast-forward') return result
+  const up = await baseUpstream(root, base)
+  if (!up) return result
+  await fetchBase(root, up.remote, up.remoteRef, up.ref)
+  const counts = await aheadBehind(root, up.ref, `refs/heads/${base}`)
+  return counts && counts.behind > 0 ? { ...result, behind: counts.behind } : result
 }
 
 // ── 同步 / 拉取 / 继续 · 中止 (合入链路 v2) ──────────────────────────────────────────────────────────────────────
@@ -971,7 +979,7 @@ export async function pullWorktree(raw: unknown): Promise<ShipPullResult> {
 type PullFirst = { ok: true; pulled: { from: string; commits: number } | null } | Extract<ShipPrepushResult, { ok: false }>
 
 /**
- * The base's pull first: fetch its upstream (only that ref; a failed fetch leaves what was known); when the upstream has
+ * The base's pull: fetch its upstream (only that ref; a failed fetch is the answer); when the upstream has
  * commits the local base lacks, bring them in. Nothing unpushed: a fast-forward (fastForwardBase). Unpushed commits: a
  * rebase of those onto the upstream, never a force-push, never a dropped commit — in the checkout that has the base out
  * (refused while tracked files there are uncommitted; on conflicts the rebase is left stopped there to resolve), else
@@ -982,8 +990,8 @@ async function pullBaseFirst(root: string, base: string): Promise<PullFirst> {
   if (!up) return { ok: true, pulled: null }
   const from = remoteName(up)
   const context = { base, remote: up.remote }
-  // A failed fetch leaves what was last fetched (the push says it when the remote moved meanwhile), as 合并's catch-up.
-  await fetchBase(root, up.remote, up.remoteRef, up.ref)
+  const fetched = await fetchBase(root, up.remote, up.remoteRef, up.ref)
+  if (fetched.code !== 0) return { ok: false, reason: 'failed', failure: classifyGitFailure('fetch', printed(fetched), context), from }
   const counts = await aheadBehind(root, up.ref, `refs/heads/${base}`)
   if (!counts || counts.behind === 0) return { ok: true, pulled: null }
   const pulled = { ok: true as const, pulled: { from, commits: counts.behind } }
@@ -1060,67 +1068,88 @@ async function rangeOf(cwd: string, from: string, to: string): Promise<{ range: 
 }
 
 /**
- * The push node's first step (ShipApi.prepush): pull first, then say what the push will send that the remote lacks —
- * the pre-push review's range. `base`: the local base against its upstream (pullBaseFirst); `branch`: the branch against
- * its remote branch, fast-forwarded first (a pushed branch is never rebased; diverged fails as such and the agent takes
- * it); `new-pr`: the branch as a PR proposes it, `<base>...<branch>`. `tip`: the ref once pulled, which the push sends
- * exactly. A base whose remote has none to compare with says so (`remoteMissing`). Holds the base while pulling it
- * (withBase). Never pushes.
+ * What a push is about to send that the remote lacks, as last fetched (the pre-push review's range): `base` the local
+ * base against its upstream; `branch` the branch against its remote branch; `new-pr` the branch as a PR proposes it,
+ * `<base>...<branch>`. `tip`: the ref as read, which the push sends exactly. A base whose remote has none to compare
+ * with says so (`remoteMissing`). Reads only.
  */
 export async function shipPrepush(raw: unknown): Promise<ShipPrepushResult> {
   const request = parsePrepushRequest(raw)
   if (!request || !isProjectRoot(request.root)) return blockedResult(pick(M).invalid)
-  return exclusive<ShipPrepushResult>(request.worktree, 'pull', async () => {
-    const info = await branchInfo(request)
+  const info = await branchInfo(request)
+  if (!info) return blockedResult(pick(M).notWorktree)
+  const { cwd, branch, base } = info
+  const operation = await operationOf(cwd)
+  if (operation) return blockedResult(CHAIN_TEXT.operation(operation.kind))
+  if (!branch) return blockedResult(pick(M).detachedPush)
+  if (!base) return blockedResult(pick(M).noTarget)
+  const root = await realOrSelf(request.root)
+  const nothing = { range: null, commits: 0 }
+  const tipOf = async (at: string, ref: string): Promise<string> => (await gitOut(at, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`])).trim()
+  if (request.push === 'base') {
+    if (!(await refExists(root, `refs/heads/${base}`))) return blockedResult(pick(M).noBase(base))
+    const up = await baseUpstream(root, base)
+    const remote = up ? null : await baseRemoteFor(root, branch, base)
+    const against = up?.ref ?? (remote && (await refExists(root, `refs/remotes/${remote}/${base}`)) ? `refs/remotes/${remote}/${base}` : null)
+    const sent = against ? await rangeOf(root, against, `refs/heads/${base}`) : null
+    // A remote without the base: what the push sends cannot be told (the whole base goes), not "nothing new".
+    const missing = !against && remote !== null ? { remoteMissing: true as const } : {}
+    return { ok: true, pulled: null, ...(sent ?? nothing), tip: await tipOf(root, `refs/heads/${base}`), ...missing }
+  }
+  if (base === branch) return blockedResult(pick(M).isBasePush)
+  const remote = await remoteFor(cwd, branch, base)
+  const pushed = remote ? await pushedTo(cwd, info, remote) : null
+  // 创建 PR proposes everything since the base (as gh pr create compares); a branch never pushed sends the same.
+  let against = request.push === 'new-pr' ? null : (pushed?.tracking ?? null)
+  if (!against) {
+    const from = remote && (await refExists(cwd, `refs/remotes/${remote}/${base}`)) ? `refs/remotes/${remote}/${base}` : `refs/heads/${base}`
+    against = (await gitOut(cwd, ['merge-base', from, `refs/heads/${branch}`])).trim() || from
+  }
+  const sent = await rangeOf(cwd, against, `refs/heads/${branch}`)
+  return { ok: true, pulled: null, ...(sent ?? nothing), tip: await tipOf(cwd, `refs/heads/${branch}`) }
+}
+
+/** 拉取 <base> (the git button after the remote moved under the base): the upstream's commits come in, the unpushed ones
+ *  rebased onto them. Never pushes. Holds the base (withBase). */
+export async function pullBaseWorktree(raw: unknown): Promise<ShipPullBaseResult> {
+  const target = parsePrTarget(raw)
+  if (!target || !isProjectRoot(target.root)) return blockedResult(pick(M).invalid)
+  return exclusive<ShipPullBaseResult>(target.worktree, 'pull', async () => {
+    const info = await branchInfo(target)
     if (!info) return blockedResult(pick(M).notWorktree)
+    const { base } = info
+    if (!base) return blockedResult(pick(M).noTarget)
+    const root = await realOrSelf(target.root)
+    if (!(await refExists(root, `refs/heads/${base}`))) return blockedResult(pick(M).noBase(base))
+    return withBase<ShipPullBaseResult>(root, base, blockedResult, () => pullBaseFirst(root, base))
+  })
+}
+
+/** 撤销 of a commit the git button just made: `git reset --soft HEAD~1`, only while HEAD is still that commit and no
+ *  remote-tracking ref contains it. The changes come back as uncommitted. */
+export async function uncommit(raw: unknown): Promise<ShipUncommitResult> {
+  const request = parseUncommitRequest(raw)
+  const no = (message: string): ShipUncommitResult => ({ ok: false, message })
+  if (!request || !isProjectRoot(request.root)) return no(pick(M).invalid)
+  const result = await exclusive<ShipUncommitResult>(request.worktree, 'commit', async () => {
+    const info = await branchInfo(request)
+    if (!info) return no(pick(M).notWorktree)
     const { cwd, branch, base } = info
     const operation = await operationOf(cwd)
-    if (operation) return blockedResult(CHAIN_TEXT.operation(operation.kind))
-    if (!branch) return blockedResult(pick(M).detachedPush)
-    if (!base) return blockedResult(pick(M).noTarget)
-    const root = await realOrSelf(request.root)
-    const nothing = { range: null, commits: 0 }
-    const tipOf = async (cwd: string, ref: string): Promise<string> => (await gitOut(cwd, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`])).trim()
-    if (request.push === 'base') {
-      if (!(await refExists(root, `refs/heads/${base}`))) return blockedResult(pick(M).noBase(base))
-      return withBase<ShipPrepushResult>(root, base, blockedResult, async () => {
-        const pulled = await pullBaseFirst(root, base)
-        if (!pulled.ok) return pulled
-        // Against the upstream as just fetched, else the base on the remote it is pushed to.
-        const up = await baseUpstream(root, base)
-        const remote = up ? null : await baseRemoteFor(root, branch, base)
-        const against = up?.ref ?? (remote && (await refExists(root, `refs/remotes/${remote}/${base}`)) ? `refs/remotes/${remote}/${base}` : null)
-        const sent = against ? await rangeOf(root, against, `refs/heads/${base}`) : null
-        // A remote without the base: what the push sends cannot be told (the whole base goes), not "nothing new".
-        const missing = !against && remote !== null ? { remoteMissing: true as const } : {}
-        return { ok: true, pulled: pulled.pulled, ...(sent ?? nothing), tip: await tipOf(root, `refs/heads/${base}`), ...missing }
-      })
+    if (operation) return no(CHAIN_TEXT.operation(operation.kind))
+    const reset = async (): Promise<ShipUncommitResult> => {
+      const head = (await gitOut(cwd, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}'])).trim()
+      if (!head.startsWith(request.commit)) return no(pick(M).headMoved)
+      if ((await gitOut(cwd, ['for-each-ref', '--count=1', `--contains=${head}`, 'refs/remotes'])).trim()) return no(pick(M).alreadyPushed)
+      const ran = await git(cwd, ['reset', '--soft', '--quiet', `${head}^`])
+      return ran.code === 0 ? { ok: true } : no(lastLines(printed(ran)))
     }
-    if (base === branch) return blockedResult(pick(M).isBasePush)
-    const remote = await remoteFor(cwd, branch, base)
-    const pushed = remote ? await pushedTo(cwd, info, remote) : null
-    let pulled: { from: string; commits: number } | null = null
-    let remoteTip: string | null = null
-    if (pushed) {
-      const from = `${pushed.remote}/${pushed.remoteRef.slice('refs/heads/'.length)}`
-      const done = await fastForwardPushed(cwd, branch, pushed, { base, remote: pushed.remote })
-      // A fetch that failed leaves what was last fetched (the push says it when the remote moved meanwhile).
-      if (done.kind === 'failed' && done.step === 'pull') return { ok: false, reason: 'failed', failure: done.failure, from }
-      if (done.kind === 'done') {
-        remoteTip = done.remoteTip
-        if (done.commits > 0) pulled = { from, commits: done.commits }
-      }
-    }
-    // 创建 PR proposes everything since the base (as gh pr create compares); a branch never pushed sends the same.
-    let against = remoteTip
-    if (request.push === 'new-pr' || !against) {
-      against = remote && (await refExists(cwd, `refs/remotes/${remote}/${base}`)) ? `refs/remotes/${remote}/${base}` : `refs/heads/${base}`
-      const mergeBase = (await gitOut(cwd, ['merge-base', against, `refs/heads/${branch}`])).trim()
-      against = mergeBase || against
-    }
-    const sent = await rangeOf(cwd, against, `refs/heads/${branch}`)
-    return { ok: true, pulled, ...(sent ?? nothing), tip: await tipOf(cwd, `refs/heads/${branch}`) }
+    // On the base it moves the base: held as a commit there is.
+    return branch && branch === base ? withBase(await realOrSelf(request.root), branch, no, reset) : reset()
   })
+  // `exclusive` answers a busy worktree or a throw in its own shape.
+  if (result.ok || 'message' in result) return result
+  return no((result as { failure: GitFailure }).failure.message)
 }
 
 /**
@@ -1546,5 +1575,7 @@ export function registerShipHandlers(): void {
   ipcMain.handle(SHIP_IPC.baseFailing, (_event, raw: unknown) => baseFailing(raw))
   ipcMain.handle(SHIP_IPC.sync, (_event, raw: unknown) => syncWorktree(raw))
   ipcMain.handle(SHIP_IPC.pull, (_event, raw: unknown) => pullWorktree(raw))
+  ipcMain.handle(SHIP_IPC.pullBase, (_event, raw: unknown) => pullBaseWorktree(raw))
+  ipcMain.handle(SHIP_IPC.uncommit, (_event, raw: unknown) => uncommit(raw))
   ipcMain.handle(SHIP_IPC.operation, (_event, raw: unknown) => shipOperation(raw))
 }

@@ -38,7 +38,7 @@ const M = defineMessages({
     maxAutoFixes: '自动修复最多',
     bots: '也处理这些机器人的评论',
     writer: '写提交和 PR 的工具',
-    sameSession: '同一会话',
+    autoWriter: '自动',
     claudeWriterModel: 'Claude 写作模型',
     codexWriterModel: 'Codex 写作模型',
     writeOnOpen: '打开 PR 面板时自动写',
@@ -82,7 +82,7 @@ const M = defineMessages({
     maxAutoFixes: 'Auto-fix at most',
     bots: 'Also handle comments from these bots',
     writer: 'Writes commits and PRs',
-    sameSession: 'Same session',
+    autoWriter: 'Auto',
     claudeWriterModel: 'Claude writing model',
     codexWriterModel: 'Codex writing model',
     writeOnOpen: 'Write when the PR panel opens',
@@ -213,7 +213,7 @@ export function AutomationPane({
               label={m.writer}
               value={pr.writer}
               options={[
-                { value: 'session', label: m.sameSession },
+                { value: 'auto', label: m.autoWriter },
                 { value: 'claude', label: 'Claude' },
                 { value: 'codex', label: 'Codex' }
               ]}

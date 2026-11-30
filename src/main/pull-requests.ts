@@ -910,14 +910,20 @@ export async function pushBranch(raw: unknown): Promise<PrWriteResult> {
     // As of the last fetch; a remote that moved since makes git refuse the push below, and that is said too.
     const counts = await pushCounts(cwd, branch, { remote: info.remote, remoteRef: info.remoteRef })
     const behind = pick(M).behind(info.remote)
-    if (counts.remoteAhead > 0) return refused(pick(M).behind(info.remote, counts.remoteAhead))
+    if (counts.remoteAhead > 0) return { ok: false, reason: 'blocked', message: pick(M).behind(info.remote, counts.remoteAhead), behind: counts.remoteAhead }
     if (counts.unpushed === 0) return { ok: true, outcome: 'pushed', message: pick(M).nothingToPush }
     const env = await pushEnv(cwd)
     const pushed = await git(cwd, pinned.push('--quiet', '--', info.remote, `${target.expect ?? `refs/heads/${branch}`}:${info.remoteRef}`), { timeout: PUSH_TIMEOUT_MS, env })
     if (pushed.code !== 0) {
       const output = pushed.stderr || pushed.stdout
       const failure = classified('push', pushed, { base, remote: info.remote })
-      if (/non-fast-forward|fetch first|\[rejected\]/i.test(output)) return { ok: false, reason: 'blocked', message: behind, failure }
+      if (/non-fast-forward|fetch first|\[rejected\]/i.test(output)) {
+        // The remote moved: fetch that branch so the app knows by how much, and can offer 拉取.
+        const ref = `refs/remotes/${info.remote}/${info.remoteRef.slice('refs/heads/'.length)}`
+        await git(cwd, pinned.fetch('--quiet', '--', info.remote, `+${info.remoteRef}:${ref}`), { timeout: PUSH_TIMEOUT_MS, env })
+        const now = await pushCounts(cwd, branch, { remote: info.remote, remoteRef: info.remoteRef })
+        return { ok: false, reason: 'blocked', message: behind, failure, ...(now.remoteAhead > 0 ? { behind: now.remoteAhead } : {}) }
+      }
       return { ok: false, reason: 'failed', message: pick(M).pushFailedWith(lastLines(output)), failure }
     }
     await refreshAfterCreate(target.worktree)

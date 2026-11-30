@@ -5,9 +5,9 @@ import { gitStepOf, type GitStep, type GitStepId } from '@shared/git-button'
 import type { GitFailure } from '@shared/git-failures'
 import { defineMessages, pick } from '@shared/i18n'
 import { evidenceBlock, reviewEvidence, withEvidence } from '@shared/pull-requests'
-import type { ShipPreflight } from '@shared/ship'
+import type { ShipPreflight, ShipPrepushRequest } from '@shared/ship'
 import { agentHandoffPrompt, CHAIN_TEXT, mergeConflictPrompt } from '@shared/ship-chain'
-import { writerFor } from '@shared/ship-writer'
+import { commitMessageOr, writerFor } from '@shared/ship-writer'
 import { checksText, turnCheckView } from '@shared/turn-checks'
 import { openArchiveSheet } from '../archive/store'
 import { ensureAgentUp } from '../lifecycle/agent-up'
@@ -19,6 +19,7 @@ import { divergedPrompt } from '../pull-requests/ship-flow'
 import { startBackgroundReview, useBackgroundReview } from '../review/background'
 import { useSessionMeta } from '../session-meta/store'
 import { insertIntoTerminal } from '../session-io'
+import { commentsOf } from '../state/review-comments'
 import { useWorkspace, showSessionKeepingPanel } from '../state/workspace'
 import { gitPlace, prStatusOf, readGit, type GitPlace, type GitPlan, type GitSources } from './facts'
 import { runOperation } from './operation'
@@ -33,6 +34,14 @@ const M = defineMessages({
     failed: (step: string) => `${step}失败`,
     handFailed: (agent: string) => `没能交给 ${agent}`,
     committed: '已提交',
+    undone: '已撤销提交',
+    undoneDetail: '改动回到未提交',
+    undoFailed: '撤销失败',
+    rejected: '推送被拒',
+    remoteHas: (n: number) => `远程有 ${n} 个本地没有的提交`,
+    pullStopped: '拉取停在冲突上',
+    reviewStopped: '审阅发现 P0 / P1，没有推送',
+    findings: (n: number) => `${n} 条，再点一次照样推送`,
     pushed: (n: number | null) => (n === null ? '已推送' : `已推送 ${n} 个提交`),
     pulled: (n: number | null) => (n === null ? '已拉取' : `已拉取 ${n} 个提交`),
     updated: (base: string) => `已从 ${base} 更新`,
@@ -55,6 +64,14 @@ const M = defineMessages({
     failed: (step: string) => `${step} failed`,
     handFailed: (agent: string) => `Couldn’t hand to ${agent}`,
     committed: 'Committed',
+    undone: 'Commit undone',
+    undoneDetail: 'The changes are uncommitted again',
+    undoFailed: 'Undo failed',
+    rejected: 'Push rejected',
+    remoteHas: (n: number) => `The remote has ${n === 1 ? '1 commit' : `${n} commits`} you don’t`,
+    pullStopped: 'The pull stopped on conflicts',
+    reviewStopped: 'The review found P0 / P1; not pushed',
+    findings: (n: number) => `${n} found; click again to push anyway`,
     pushed: (n: number | null) => (n === null ? 'Pushed' : `Pushed ${n === 1 ? '1 commit' : `${n} commits`}`),
     pulled: (n: number | null) => (n === null ? 'Pulled' : `Pulled ${n === 1 ? '1 commit' : `${n} commits`}`),
     updated: (base: string) => `Updated from ${base}`,
@@ -131,11 +148,62 @@ async function writerAgent(c: Context) {
 async function commit(c: Context): Promise<Outcome> {
   const paths = c.sources.ticked
   const written = await window.tr.pr.write({ ...target(c), kind: 'commit', agent: await writerAgent(c), paths })
-  if (!written.ok || written.kind !== 'commit') return failed(c, written.ok ? '' : written.message)
-  const made = await window.tr.pr.commit({ ...target(c), message: written.message, paths })
+  const made = await window.tr.pr.commit({ ...target(c), message: commitMessageOr(written, paths), paths })
   if (!made.ok) return failed(c, made.message, made.failure)
-  return done(pick(M).committed, made.subject)
+  return { ...done(pick(M).committed, made.subject), undo: { commit: made.commit } }
 }
+
+/** 撤销 on the commit's toast: the commit is taken back and its changes are uncommitted again. */
+export async function undoCommit(worktreePath: string, commit: string): Promise<void> {
+  const place = gitPlace(worktreePath)
+  if (!place || !startRun(worktreePath, 'commit')) return
+  try {
+    const result = await window.tr.ship.uncommit({ root: place.project.rootPath, worktree: worktreePath, commit })
+    await refresh(place)
+    showToast(worktreePath, result.ok ? { ok: true, text: pick(M).undone, detail: pick(M).undoneDetail } : { ok: false, text: pick(M).undoFailed, detail: result.message })
+  } catch (error) {
+    showToast(worktreePath, { ok: false, text: pick(M).undoFailed, detail: errorText(error) })
+  } finally {
+    endRun(worktreePath)
+  }
+}
+
+/**
+ * 推送前审阅 (F13), only while its switch is on: the built-in reviewer reads what the push sends, and a P0 / P1 stops it.
+ * A second click at the same commit goes ahead: the findings have been seen. Null: push.
+ */
+async function reviewBefore(c: Context, push: ShipPrepushRequest['push']): Promise<Outcome | null> {
+  const settings = await window.tr.settings.get()
+  const reviewer = headlessAgent(c.place.agent?.kind)
+  if (settings.review.mode !== 'builtin' || !settings.review.beforePush || !reviewer) return null
+  const path = c.place.worktree.path
+  const outgoing = await window.tr.ship.prepush({ ...target(c), push })
+  if (!outgoing.ok) return failed(c, 'message' in outgoing ? outgoing.message : outgoing.failure.message)
+  if (!outgoing.range || stopped.get(path) === outgoing.tip) return null
+  await startBackgroundReview(path, reviewer, 'push', baseOf(c), false, outgoing.range)
+  await reviewEnded(path)
+  const review = useBackgroundReview.getState().byRoot[path]
+  if (review?.phase === 'failed') return failed(c, review.message)
+  if (review?.phase !== 'done') return null
+  const worst = commentsOf(path).filter((comment) => comment.origin === 'review' && (comment.severity === 'P0' || comment.severity === 'P1'))
+  if (worst.length === 0) return null
+  stopped.set(path, outgoing.tip)
+  return refused(pick(M).reviewStopped, pick(M).findings(worst.length))
+}
+
+/** The commit each worktree's review last stopped a push at. */
+const stopped = new Map<string, string>()
+
+const reviewEnded = (path: string): Promise<void> =>
+  new Promise((resolve) => {
+    const running = (): boolean => useBackgroundReview.getState().byRoot[path]?.phase === 'running'
+    if (!running()) return resolve()
+    const off = useBackgroundReview.subscribe(() => {
+      if (running()) return
+      off()
+      resolve()
+    })
+  })
 
 async function pull(c: Context): Promise<Outcome> {
   const result = await window.tr.ship.pull(target(c))
@@ -148,18 +216,33 @@ async function pull(c: Context): Promise<Outcome> {
   return failed(c, result.failure.message, result.failure)
 }
 
+/** A push the remote refused because it moved: what the button now offers is 拉取. */
+const rejected = (behind: number): Outcome => refused(pick(M).rejected, pick(M).remoteHas(behind))
+
 async function push(c: Context): Promise<Outcome> {
+  const held = await reviewBefore(c, 'branch')
+  if (held) return held
   const result = await window.tr.pr.push(target(c))
-  if (!result.ok) return failed(c, result.message, result.failure)
+  if (!result.ok) return result.behind ? rejected(result.behind) : failed(c, result.message, result.failure)
   const to = c.preflight?.pullFrom ?? `${c.preflight?.remote ?? 'origin'}/${branchOf(c)}`
   return done(pick(M).pushed(c.step.count?.n ?? null), to)
 }
 
 async function pushBase(c: Context): Promise<Outcome> {
+  const held = await reviewBefore(c, 'base')
+  if (held) return held
   const result = await window.tr.ship.pushBase(target(c))
   if (!result.ok) return failed(c, result.message, result.failure)
-  if (!result.pushed) return failed(c, result.pushError ?? '', result.failure)
+  if (!result.pushed) return result.behind ? rejected(result.behind) : failed(c, result.pushError ?? '', result.failure)
   return done(pick(M).pushed(c.step.count?.n ?? null), `${c.preflight?.baseRemote ?? 'origin'}/${baseOf(c)}`)
+}
+
+async function pullBase(c: Context): Promise<Outcome> {
+  const result = await window.tr.ship.pullBase(target(c))
+  if (result.ok) return done(pick(M).pulled(result.pulled?.commits ?? null), result.pulled?.from ?? null)
+  // The rebase stopped in the checkout that has the base out: the button there takes it (B9).
+  if (result.reason === 'conflicts') return refused(pick(M).pullStopped, pick(M).files(result.files.length))
+  return result.reason === 'failed' ? failed(c, result.failure.message, result.failure) : failed(c, result.message)
 }
 
 async function update(c: Context): Promise<Outcome> {
@@ -207,13 +290,18 @@ async function evidence(c: Context): Promise<string> {
 }
 
 async function createPr(c: Context): Promise<Outcome> {
+  const held = await reviewBefore(c, 'new-pr')
+  if (held) return held
   const written = await window.tr.pr.write({ ...target(c), kind: 'pr', agent: await writerAgent(c), paths: [] })
-  if (!written.ok || written.kind !== 'pr') return failed(c, written.ok ? '' : written.message)
+  const text = written.ok && written.kind === 'pr' ? written : null
   const block = await evidence(c)
+  // Without a writer: the session's title, and the repository's template or the commit subjects.
+  const draft = !text && block ? await window.tr.pr.draft(target(c)) : null
+  const body = text?.body ?? (draft?.ok ? draft.body : undefined)
   const created = await window.tr.pr.create({
     ...target(c),
-    title: written.title,
-    body: block ? withEvidence(written.body, block) : written.body,
+    title: text?.title ?? c.place.agent?.title ?? '',
+    ...(body !== undefined ? { body: block ? withEvidence(body, block) : body } : {}),
     // The click said it: a branch never pushed is pushed first, without a second question.
     pushApproved: true
   })
@@ -256,6 +344,7 @@ const RUNS: Partial<Record<GitStepId, (c: Context) => Promise<Outcome | null>>> 
   pull,
   push,
   'push-base': pushBase,
+  'pull-base': pullBase,
   update,
   merge,
   pr: createPr,

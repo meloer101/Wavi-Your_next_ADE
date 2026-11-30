@@ -63,7 +63,8 @@ const M = defineMessages({
   }
 })
 
-const RUN_TIMEOUT_MS = 120_000
+/** A commit or a PR is waiting on this text: after 30 s the file names stand in (PRD F16 v1.257). */
+const RUN_TIMEOUT_MS = 30_000
 const KILL_GRACE_MS = 2_000
 const MAX_STDOUT = 2 * 1024 * 1024
 /** Untracked files read into a commit diff: at most this many, each cut to this size. */

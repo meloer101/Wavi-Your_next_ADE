@@ -368,7 +368,7 @@ export type PrWriteResult =
   | { ok: true; outcome: 'merged' | 'auto-merge' | 'queued' | 'cancelled' | 'pushed'; message: string; baseNotCaughtUp?: string }
   /** `failure`: what git (a push) or gh (`pr merge`) said, classified; absent when Wavi refused before running them.
    *  `stale`: the branch moved since the review read it (a push with `expect`): nothing was pushed. */
-  | { ok: false; reason: 'declined' | 'blocked' | 'failed'; message: string; failure?: GitFailure; stale?: true }
+  | { ok: false; reason: 'declined' | 'blocked' | 'failed'; message: string; failure?: GitFailure; stale?: true; behind?: number }
 
 export const PR_IPC = {
   /** invoke → GhState */
