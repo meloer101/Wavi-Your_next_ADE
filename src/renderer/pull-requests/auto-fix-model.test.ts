@@ -1,16 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { brakeLabel } from '@shared/auto-fix-brakes'
 import type { PrDetails, PrThread, PullRequestInfo } from '@shared/pull-requests'
-import type { BaseCi } from '@shared/ship'
 import {
   afterPushed,
   afterSend,
   allowedThreads,
   automationText,
   autoFixDecision,
-  baseAutomationText,
   baseBrokenChecks,
-  baseFixDecision,
   failingChecks,
   fixNote,
   freshAutomation,
@@ -112,22 +109,6 @@ describe('自动修复 (PRD F16 v1.63 · L3)', () => {
   })
 })
 
-const baseCi = (over: Partial<BaseCi> = {}, failing: string[] = ['test']): BaseCi => ({
-  worktree: '/w',
-  base: 'main',
-  sha: 'a'.repeat(40),
-  checks: {
-    state: failing.length > 0 ? 'failing' : 'passing',
-    total: 3,
-    passed: 3 - failing.length,
-    pending: 0,
-    failing: failing.map((name) => ({ name, runId: null, jobId: null }))
-  },
-  url: 'https://github.com/a/b/commit/aaaa/checks',
-  checkedAt: 1,
-  ...over
-})
-
 const stoppedRun = (over: Partial<Extract<FixRun, { kind: 'stopped' }>> = {}): Extract<FixRun, { kind: 'stopped' }> => ({
   kind: 'stopped',
   sessionId: 's1',
@@ -158,8 +139,8 @@ describe('the fix loop around the brakes (Figma 29G)', () => {
   })
 
   it('counts a pushed fix and remembers its failure', () => {
-    const next = afterPushed({ ...freshAutomation(7, true), run: fixing, attempts: 1 }, fixing, 'a'.repeat(40), 'f'.repeat(40))
-    expect(next).toMatchObject({ run: null, pushed: 1, keys: ['test'], afterPush: 'a'.repeat(40), pushedShas: ['f'.repeat(40)] })
+    const next = afterPushed({ ...freshAutomation(7, true), run: fixing, attempts: 1 }, fixing, 'a'.repeat(40))
+    expect(next).toMatchObject({ run: null, pushed: 1, keys: ['test'], afterPush: 'a'.repeat(40) })
   })
 
   it('starts over when the user takes over the session', () => {
@@ -181,45 +162,6 @@ describe('the fix loop around the brakes (Figma 29G)', () => {
     expect(fixNote('  \n')).toBeNull()
     expect(fixNote('# 修复 split 测试\n\n改了 a.ts\n\n第三行\n第四行')).toBe('修复 split 测试\n改了 a.ts\n第三行')
     expect(fixNote('x'.repeat(500))!.length).toBe(240)
-  })
-})
-
-describe('自动修复 on the base (Figma 29E)', () => {
-  const on = freshAutomation(0, true)
-  const input = (ci: BaseCi | undefined, agentIdle = true) => ({ ci, agentIdle, max: 3 })
-
-  it('sends for a failing base CI once the agent is idle, once per commit and failure', () => {
-    expect(baseFixDecision(on, input(undefined))).toEqual({ kind: 'wait' })
-    expect(baseFixDecision(on, input(baseCi({}, [])))).toEqual({ kind: 'wait' })
-    expect(baseFixDecision(on, input(baseCi(), false))).toEqual({ kind: 'wait' })
-    const decision = baseFixDecision(on, input(baseCi({}, ['test', 'e2e'])))
-    expect(decision).toMatchObject({ kind: 'send', failing: ['e2e', 'test'], head: 'a'.repeat(40), threads: [] })
-    if (decision.kind !== 'send') throw new Error('expected a send')
-    expect(baseFixDecision(afterSend(on, decision), input(baseCi({}, ['test', 'e2e'])))).toEqual({ kind: 'wait' })
-  })
-
-  it('waits for the CI of the commit Wavi pushed, and while off, stopped or running', () => {
-    expect(baseFixDecision({ ...on, afterPush: 'a'.repeat(40) }, input(baseCi()))).toEqual({ kind: 'wait' })
-    expect(baseFixDecision({ ...on, afterPush: 'a'.repeat(40) }, input(baseCi({ sha: 'c'.repeat(40) })))).toMatchObject({ kind: 'send' })
-    expect(baseFixDecision(freshAutomation(0, false), input(baseCi()))).toEqual({ kind: 'wait' })
-    expect(baseFixDecision({ ...on, stopped: 'x' }, input(baseCi()))).toEqual({ kind: 'wait' })
-    expect(baseFixDecision({ ...on, run: fixing }, input(baseCi()))).toEqual({ kind: 'wait' })
-  })
-
-  it('stops after the cap', () => {
-    expect(baseFixDecision({ ...on, attempts: 3, lastKey: 'x' }, input(baseCi()))).toEqual({ kind: 'stop', reason: '自动修复已停：已经修了 3 次' })
-  })
-
-  it('says what is going on', () => {
-    expect(baseAutomationText(undefined, { idle: true, wants: false })).toEqual({ text: '', tone: 'muted' })
-    expect(baseAutomationText({ ...on, attempts: 1, run: fixing }, { idle: false, wants: false })).toEqual({ text: '第 1 次 · Claude 在修', tone: 'muted' })
-    expect(baseAutomationText(on, { idle: false, wants: true })).toEqual({ text: '等 Claude 空闲', tone: 'muted' })
-    expect(baseAutomationText({ ...on, attempts: 1 }, { idle: true, wants: false, name: 'Codex' })).toEqual({ text: '第 1 次 · 等 CI', tone: 'muted' })
-    const asking = stoppedRun({ decision: { kind: 'ask', reason: 'base-broken', checks: ['test'] }, since: null })
-    // The stopped row above says why (Figma 29J); after 不修 the CI line does.
-    expect(baseAutomationText({ ...on, run: asking }, { idle: true, wants: false })).toEqual({ text: '', tone: 'muted' })
-    expect(baseAutomationText({ ...on, stopped: '基线上本来就失败：test', baseBroken: ['test'] }, { idle: true, wants: false })).toEqual({ text: '', tone: 'muted' })
-    expect(baseAutomationText({ ...on, stopped: '自动修复已停：x' }, { idle: true, wants: false })).toEqual({ text: '自动修复已停：x', tone: 'attention' })
   })
 })
 
@@ -295,24 +237,23 @@ describe('a fix the window had not finished (architecture review, batch 6)', () 
   const pushing: FixRun = { ...base, kind: 'pushing', since: 'abc1234' }
   const withRun = (number: number, run: FixRun | null): PrAutomation => ({ ...freshAutomation(number, true), attempts: 2, run })
 
-  it('saves the runs of both scopes that are unfinished, not the ones being pushed', () => {
-    const pr = { '/wt-a': withRun(7, fixing), '/wt-b': withRun(8, null), '/wt-c': withRun(9, pushing) }
-    const baseScope = { '/wt-a': withRun(0, stopped) }
-    expect(savedFixRuns(pr, baseScope)).toEqual([
-      { scope: 'pr', worktree: '/wt-a', number: 7, run: fixing },
-      { scope: 'base', worktree: '/wt-a', number: 0, run: stopped }
+  it('saves the unfinished runs, not the ones being pushed', () => {
+    const states = { '/wt-a': withRun(7, fixing), '/wt-b': withRun(8, null), '/wt-c': withRun(9, pushing), '/wt-d': withRun(10, stopped) }
+    expect(savedFixRuns(states)).toEqual([
+      { worktree: '/wt-a', number: 7, run: fixing },
+      { worktree: '/wt-d', number: 10, run: stopped }
     ])
   })
 
   it('comes back stopped: a fix in flight as interrupted, its commits not pushed unchecked; the switches as set', () => {
-    const back = restoredAutomation({ scope: 'pr', worktree: '/wt-a', number: 7, run: fixing }, false)
+    const back = restoredAutomation({ worktree: '/wt-a', number: 7, run: fixing }, false)
     expect(back).toMatchObject({ number: 7, autoFix: false, attempts: 0, run: { ...base, kind: 'stopped', since: 'abc1234', decision: { kind: 'stop', reason: 'interrupted' } } })
-    expect(restoredAutomation({ scope: 'pr', worktree: '/wt-a', number: 7, run: stopped }, true)?.run).toEqual(stopped)
-    expect(restoredAutomation({ scope: 'pr', worktree: '/wt-a', number: 7, run: pushing }, true)).toBeNull()
+    expect(restoredAutomation({ worktree: '/wt-a', number: 7, run: stopped }, true)?.run).toEqual(stopped)
+    expect(restoredAutomation({ worktree: '/wt-a', number: 7, run: pushing }, true)).toBeNull()
   })
 
   it('sends nothing new while it waits for the user', () => {
-    const back = restoredAutomation({ scope: 'pr', worktree: '/wt-a', number: 7, run: fixing }, true)!
+    const back = restoredAutomation({ worktree: '/wt-a', number: 7, run: fixing }, true)!
     expect(isInterrupted(back.run)).toBe(true)
     expect(isInterrupted(stopped)).toBe(false)
   })

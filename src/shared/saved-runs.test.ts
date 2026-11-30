@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { FixRun } from './auto-fix-brakes'
 import type { PendingStart } from './dispatch'
-import { GIT_FAILURE_KINDS } from './git-failures'
-import { sanitizeFixRuns, sanitizeSavedDispatch, sanitizeShipRuns, type SavedShipRun } from './saved-runs'
-import type { ShipState } from './ship'
+import { sanitizeFixRuns, sanitizeSavedDispatch } from './saved-runs'
 
 const worktrees = new Set(['/code/acme', '/code/acme-wt'])
 const sessions = new Set(['s1', 's2'])
@@ -11,166 +9,31 @@ const sessions = new Set(['s1', 's2'])
 const fixing: FixRun = { kind: 'fixing', sessionId: 's1', key: 'k', checks: ['test'], baseFailing: null, since: 'abc1234', sentAt: 5 }
 
 describe('sanitizeFixRuns', () => {
-  it('keeps unfinished runs of worktrees that exist', () => {
+  it('keeps unfinished runs of worktrees that exist, and drops an older build’s fix of the base', () => {
     const runs = [
       { scope: 'pr', worktree: '/code/acme-wt', number: 7, run: fixing },
       { scope: 'base', worktree: '/code/acme', number: 0, run: { ...fixing, kind: 'pushing' } },
-      { scope: 'pr', worktree: '/code/gone', number: 7, run: fixing }
+      { worktree: '/code/acme', number: 8, run: { ...fixing, kind: 'pushing' } },
+      { worktree: '/code/gone', number: 7, run: fixing }
     ]
-    expect(sanitizeFixRuns(runs, worktrees).map((r) => [r.scope, r.worktree, r.run.kind])).toEqual([
-      ['pr', '/code/acme-wt', 'fixing'],
-      ['base', '/code/acme', 'pushing']
+    expect(sanitizeFixRuns(runs, worktrees).map((r) => [r.worktree, r.run.kind])).toEqual([
+      ['/code/acme-wt', 'fixing'],
+      ['/code/acme', 'pushing']
     ])
   })
 
   it('keeps a stopped run with what it stopped on, and drops what it cannot trust', () => {
     const stopped = { ...fixing, kind: 'stopped', decision: { kind: 'stop', reason: 'repeated' } }
-    expect(sanitizeFixRuns([{ scope: 'pr', worktree: '/code/acme', number: 1, run: stopped }], worktrees)[0]?.run).toEqual({ ...stopped, sentAt: undefined })
+    expect(sanitizeFixRuns([{ worktree: '/code/acme', number: 1, run: stopped }], worktrees)[0]?.run).toEqual({ ...stopped, sentAt: undefined })
     const bad = [
-      { scope: 'pr', worktree: '/code/acme', number: 1, run: { ...fixing, kind: 'sent' } },
-      { scope: 'pr', worktree: '/code/acme', number: 1, run: { ...fixing, since: 'HEAD~1' } },
-      { scope: 'elsewhere', worktree: '/code/acme', number: 1, run: fixing },
-      { scope: 'pr', worktree: '/code/acme', number: -1, run: fixing },
-      { scope: 'pr', worktree: '/code/acme', number: 1, run: { ...fixing, kind: 'stopped', decision: { kind: 'stop', reason: 'bored' } } }
+      { worktree: '/code/acme', number: 1, run: { ...fixing, kind: 'sent' } },
+      { worktree: '/code/acme', number: 1, run: { ...fixing, since: 'HEAD~1' } },
+      { worktree: 'relative', number: 1, run: fixing },
+      { worktree: '/code/acme', number: -1, run: fixing },
+      { worktree: '/code/acme', number: 1, run: { ...fixing, kind: 'stopped', decision: { kind: 'stop', reason: 'bored' } } }
     ]
     expect(sanitizeFixRuns(bad, worktrees)).toEqual([])
     expect(sanitizeFixRuns('nope', worktrees)).toEqual([])
-  })
-})
-
-const shipState: ShipState = {
-  kind: 'main',
-  title: '合并到 main',
-  agent: 'Claude',
-  steps: [{ id: 'merge', label: '合并到 main', state: 'working' }],
-  stage: 'running',
-  texts: { commit: '', title: '', body: '', draft: false },
-  error: null,
-  failedIn: null
-}
-const shipRun: SavedShipRun = {
-  kind: 'main',
-  committed: false,
-  ctx: {
-    root: '/code/acme',
-    worktree: '/code/acme-wt',
-    sessionId: 's1',
-    base: 'main',
-    branch: 'feat',
-    remote: 'origin',
-    paths: ['a.txt'],
-    openPr: null,
-    checksLine: null,
-    openIn: null
-  },
-  state: shipState
-}
-
-describe('sanitizeShipRuns', () => {
-  it('keeps a run of a worktree that exists, as it was', () => {
-    expect(sanitizeShipRuns([shipRun, { ...shipRun, ctx: { ...shipRun.ctx, worktree: '/code/gone' } }], worktrees)).toEqual([shipRun])
-    const failed = { ...shipRun, merged: 'abc1234', state: { ...shipState, error: { step: 'merge', message: 'offline' }, failedIn: 'running' } }
-    expect(sanitizeShipRuns([failed], worktrees)).toEqual([failed])
-  })
-
-  // 合并 is local only: a 合并 run saved with a push step was a merge and push of an older build — dropped;
-  // 推送 of the base comes back.
-  it('drops a 合并 run saved with a push step, and keeps 推送 of the base', () => {
-    const steps = [
-      { id: 'write', label: 'Claude 写提交说明', state: 'done' },
-      { id: 'merge', label: '合并到 main · Squash', state: 'done' },
-      { id: 'push', label: '推送 origin/main', state: 'failed' }
-    ]
-    const bundled = { ...shipRun, merged: 'abc1234', state: { ...shipState, title: '合并到 main 并推送', steps, error: { step: 'push', message: 'offline' }, failedIn: 'running' } }
-    expect(sanitizeShipRuns([bundled], worktrees)).toEqual([])
-    const pushBase = {
-      ...shipRun,
-      kind: 'push-base',
-      state: { ...shipState, kind: 'push-base', title: '推送 main', steps: [{ id: 'push', label: '推送 origin/main', state: 'failed' }], error: { step: 'push', message: 'main 受保护', pushRefused: true }, failedIn: 'running' }
-    }
-    expect(sanitizeShipRuns([pushBase], worktrees)).toEqual([pushBase])
-  })
-
-  it('keeps a push the pre-push review stopped (a P0 / P1), with its pull-first step', () => {
-    const steps = [
-      { id: 'sync', label: '拉取 origin/main', state: 'done' },
-      { id: 'review', label: 'Codex 审阅 2 个提交', state: 'failed' },
-      { id: 'push', label: '推送 origin/main', state: 'pending' }
-    ]
-    const stopped = {
-      ...shipRun,
-      kind: 'push-base',
-      state: { ...shipState, kind: 'push-base', title: '推送 main', stage: 'writing', steps, error: { step: 'review', message: '1 个 P1，没有推送', reviewStop: true }, failedIn: 'writing' }
-    }
-    expect(sanitizeShipRuns([stopped], worktrees)).toEqual([stopped])
-    // Anything but true is not a stop.
-    const odd = { ...stopped, state: { ...stopped.state, error: { ...stopped.state.error, reviewStop: 'yes' } } }
-    const { reviewStop: _gone, ...plain } = stopped.state.error
-    expect(sanitizeShipRuns([odd], worktrees)).toEqual([{ ...stopped, state: { ...stopped.state, error: plain } }])
-  })
-
-  it('keeps 合入链路 v2 runs (提交 / 同步 / 拉取), the merge method and a classified failure with its hand-off', () => {
-    const failure = { kind: 'commit-hook', message: 'pre-commit hook 没通过', next: 'handoff', tail: 'lint failed' }
-    const commit = {
-      ...shipRun,
-      kind: 'commit',
-      ctx: { ...shipRun.ctx, method: 'rebase' },
-      state: { ...shipState, kind: 'commit', error: { step: 'commit', message: 'pre-commit hook 没通过', failure, prompt: '提交时 hook 没通过' }, failedIn: 'running' }
-    }
-    const sync = { ...shipRun, kind: 'sync', state: { ...shipState, kind: 'sync', steps: [{ id: 'sync', label: '拉取 main', state: 'done' }] } }
-    const pull = { ...shipRun, kind: 'pull', state: { ...shipState, kind: 'pull', steps: [{ id: 'sync', label: '拉取 origin/feat', state: 'working' }] } }
-    expect(sanitizeShipRuns([commit], worktrees)).toEqual([commit])
-    expect(sanitizeShipRuns([sync], worktrees)).toEqual([sync])
-    expect(sanitizeShipRuns([pull], worktrees)).toEqual([pull])
-    // An unknown method is dropped, the run kept. L10: so is a failure that does not validate (a newer build's): the run
-    // keeps its commit, message and step.
-    expect(sanitizeShipRuns([{ ...shipRun, ctx: { ...shipRun.ctx, method: 'octopus' } }], worktrees)).toEqual([shipRun])
-    const newer = { ...commit, commit: 'abc1234', state: { ...commit.state, error: { ...commit.state.error, failure: { ...failure, next: 'deploy' } } } }
-    const { failure: _dropped, ...withoutFailure } = commit.state.error
-    expect(sanitizeShipRuns([newer], worktrees)).toEqual([{ ...newer, state: { ...commit.state, error: withoutFailure } }])
-  })
-
-  // Review findings 15 / 16: the tip a run started from and the commit it made come back; anything else is dropped.
-  it('keeps the start tip and the run’s commit when they are hashes', () => {
-    const run = { ...shipRun, commit: 'abc1234', ctx: { ...shipRun.ctx, head: '0123456789abcdef0123456789abcdef01234567' } }
-    expect(sanitizeShipRuns([run], worktrees)).toEqual([run])
-    expect(sanitizeShipRuns([{ ...shipRun, ctx: { ...shipRun.ctx, head: 'HEAD~1' } }], worktrees)).toEqual([shipRun])
-    expect(sanitizeShipRuns([{ ...shipRun, commit: 'not a hash' }], worktrees)).toEqual([])
-  })
-
-  // Review finding 45: every failure kind git-failures.ts classifies comes back (identity was missing from a copy).
-  it('keeps a failure of every kind git-failures.ts knows', () => {
-    for (const kind of GIT_FAILURE_KINDS) {
-      const failure = { kind, message: 'm', next: null, tail: '' }
-      const run = { ...shipRun, state: { ...shipState, error: { step: 'commit', message: 'm', failure }, failedIn: 'running' } }
-      expect(sanitizeShipRuns([run], worktrees)).toEqual([run])
-    }
-    expect(GIT_FAILURE_KINDS).toContain('identity')
-  })
-
-  // The exits no longer commit: a saved exit run that would still commit is dropped; 提交's own run is kept.
-  it('drops an exit run saved with a 提交 step', () => {
-    const steps = [
-      { id: 'write', label: 'Claude 写提交说明', state: 'done' },
-      { id: 'commit', label: '提交', state: 'working' },
-      { id: 'push', label: '推送 feat', state: 'pending' }
-    ]
-    for (const kind of ['main', 'pr', 'push-pr'] as const) {
-      expect(sanitizeShipRuns([{ ...shipRun, kind, state: { ...shipState, kind, steps } }], worktrees)).toEqual([])
-    }
-    const commit = { ...shipRun, kind: 'commit', state: { ...shipState, kind: 'commit', steps: steps.slice(0, 2) } }
-    expect(sanitizeShipRuns([commit], worktrees)).toEqual([commit])
-  })
-
-  it('drops a run whose state is not one the block can draw', () => {
-    const bad = [
-      { ...shipRun, kind: 'deploy' },
-      { ...shipRun, state: { ...shipState, stage: 'later' } },
-      { ...shipRun, state: { ...shipState, steps: [{ id: 'merge', label: 'x', state: 'maybe' }] } },
-      { ...shipRun, ctx: { ...shipRun.ctx, root: 'relative' } },
-      { ...shipRun, ctx: { ...shipRun.ctx, paths: ['../etc/passwd'] } }
-    ]
-    expect(sanitizeShipRuns(bad, worktrees)).toEqual([])
   })
 })
 

@@ -1,10 +1,10 @@
 // Failures in plain words (合入链路 v2, PRD v1.170): what git or gh printed when a step failed, read as one of a few
-// kinds the user can act on, with the chain action that gets them unstuck. Pure; ship / PR results carry the answer.
+// kinds the user can act on, with the git step that gets them unstuck. Pure; ship / PR results carry the answer.
 // Wavi runs git without a terminal, so a login or key passphrase prompt cannot appear: those kinds point at the terminal
 // and Wavi does not try to recover them itself.
 import { defineMessages, pick } from './i18n'
 import { isSignedOut, stripControl } from './pull-requests'
-import { CHAIN_TEXT, type ChainActionId } from './ship-chain'
+import { GIT_TEXT, type GitStepId } from './git-button'
 
 const M = defineMessages({
   zh: {
@@ -103,15 +103,12 @@ export type GitFailureKind =
   | 'conflicts'
   | 'unknown'
 
-/** Every GitFailureKind (a Record, so a kind added to the type must be added here to compile): saved runs accept these. */
-export const GIT_FAILURE_KINDS = Object.keys({ 'non-fast-forward': 1, diverged: 1, 'protected-branch': 1, 'pre-receive-hook': 1, 'pre-push-hook': 1, 'commit-hook': 1, auth: 1, signing: 1, identity: 1, 'no-remote': 1, 'not-github': 1, 'no-pr': 1, network: 1, dirty: 1, conflicts: 1, unknown: 1 } satisfies Record<GitFailureKind, 1>) as readonly GitFailureKind[]
-
 /**
- * What gets the user on: a chain action (src/shared/ship-chain.ts), `handoff` (put the problem and the output tail into
+ * What gets the user on: a git step (src/shared/git-button.ts), `handoff` (put the problem and the output tail into
  * the agent's input line, no Enter), `create-pr` (the run's 改为创建 PR), or null (nothing in Wavi; the message says
  * where to go).
  */
-export type GitFailureNext = ChainActionId | 'handoff' | 'create-pr' | null
+export type GitFailureNext = GitStepId | 'handoff' | 'create-pr' | null
 
 export interface GitFailure {
   kind: GitFailureKind
@@ -196,7 +193,7 @@ function summaryLine(tail: string): string {
 
 function authMessage(step: GitStep, output: string): string {
   if (GH_STEPS.has(step) && isSignedOut(output) && !AUTH.test(output)) {
-    return step === 'pr-create' ? CHAIN_TEXT.ghSignedOut : pick(M).ghSignedOut
+    return step === 'pr-create' ? GIT_TEXT.ghSignedOut : pick(M).ghSignedOut
   }
   return FETCH_STEPS.has(step) ? pick(M).fetchAuth : pick(M).pushAuth
 }
@@ -212,8 +209,8 @@ export function classifyGitFailure(step: GitStep, output: string, context: GitFa
 
   if (GH_STEPS.has(step)) {
     // gh's not-GitHub message ends with "gh auth login": read it before the login rules do.
-    if (NOT_GITHUB.test(text)) return fail('not-github', CHAIN_TEXT.notGitHub, null)
-    if (NO_PR.test(text)) return fail('no-pr', CHAIN_TEXT.noPr, 'pr')
+    if (NOT_GITHUB.test(text)) return fail('not-github', GIT_TEXT.notGitHub, null)
+    if (NO_PR.test(text)) return fail('no-pr', GIT_TEXT.noPr, 'pr')
   }
 
   // A hook that says its own name failed before git reached the remote or wrote the commit. The pre-commit framework
@@ -231,7 +228,7 @@ export function classifyGitFailure(step: GitStep, output: string, context: GitFa
   // A commit, merge or rebase never reaches a remote: what a hook printed about networks, logins or remotes is the
   // hook's own business.
   if (COMMIT_STEPS.has(step)) {
-    if (DIRTY.test(text)) return fail('dirty', CHAIN_TEXT.commitFirst, 'commit')
+    if (DIRTY.test(text)) return fail('dirty', GIT_TEXT.commitFirst, 'commit')
     if (CONFLICTS.test(text)) return fail('conflicts', m.conflicts(context.base), 'handoff')
     return unknown(step, tail, step === 'commit' ? 'handoff' : null, fail)
   }
@@ -260,16 +257,16 @@ export function classifyGitFailure(step: GitStep, output: string, context: GitFa
     // The base itself refused (exit A's push): 同步 brings the base into the branch, 拉取 moves the branch; neither
     // repairs a local base that diverged from its remote, so nothing in Wavi is offered.
     const ref = REJECTED.exec(text)?.[1]
-    return fail('non-fast-forward', CHAIN_TEXT.remoteAhead, ref === context.base ? null : 'pull')
+    return fail('non-fast-forward', GIT_TEXT.remoteAhead, ref === context.base ? null : 'pull')
   }
-  if (DIVERGED.test(text)) return fail('diverged', CHAIN_TEXT.diverged, 'handoff')
+  if (DIVERGED.test(text)) return fail('diverged', GIT_TEXT.diverged, 'handoff')
   if (PRE_RECEIVE.test(text)) return fail('pre-receive-hook', m.preReceive, 'handoff')
 
   if (AUTH.test(text) || (GH_STEPS.has(step) && isSignedOut(text))) return fail('auth', authMessage(step, text), null)
-  if (NO_REMOTE.test(text)) return fail('no-remote', FETCH_STEPS.has(step) ? CHAIN_TEXT.noRemotePull : CHAIN_TEXT.noRemotePush, null)
+  if (NO_REMOTE.test(text)) return fail('no-remote', FETCH_STEPS.has(step) ? GIT_TEXT.noRemotePull : GIT_TEXT.noRemotePush, null)
   if (NETWORK.test(text)) return fail('network', GH_STEPS.has(step) && !PUSH_FAILED.test(text) ? m.noGitHub : m.noRemoteHost, null)
 
-  if (DIRTY.test(text)) return fail('dirty', CHAIN_TEXT.commitFirst, 'commit')
+  if (DIRTY.test(text)) return fail('dirty', GIT_TEXT.commitFirst, 'commit')
   if (CONFLICTS.test(text)) return fail('conflicts', m.conflicts(context.base), 'handoff')
 
   return unknown(step, tail, null, fail)

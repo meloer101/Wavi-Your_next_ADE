@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { gitButton, gitStepOf, type GitButtonInput, type GitButtonState, type GitStepId } from './git-button'
+import { GIT_TEXT, gitButton, gitInputFrom, gitStepOf, type GitButtonInput, type GitButtonState, type GitStepId } from './git-button'
 import { setLang } from './i18n'
+import type { PrStatus, PullRequestInfo } from './pull-requests'
 import type { ShipPreflight } from './ship'
-import { CHAIN_TEXT } from './ship-chain'
 
 type Ok = Extract<ShipPreflight, { ok: true }>
 
@@ -126,7 +126,7 @@ describe('gitButton · primary, first match (B1–B12)', () => {
     expect(shown(state)).toBe('推送 main ↑1')
     // The 推送 row of the menu is the base's while that is the next step.
     expect(state.menu[0]!.map((s) => s.id)).toEqual(['commit', 'pull-base', 'push-base'])
-    expect(blockerOf(state, 'archive')).toBe(CHAIN_TEXT.pushBaseFirst('main'))
+    expect(blockerOf(state, 'archive')).toBe(GIT_TEXT.pushBaseFirst('main'))
     expect(shown(gitButton(input({ preflight: ok({ merged: true, baseUnpushed: 1, baseBehindUpstream: 2 }) })))).toBe('拉取 main ↓2')
   })
 
@@ -150,7 +150,7 @@ describe('gitButton · primary, first match (B1–B12)', () => {
     const state = gitButton(input({ preflight, divergedAt: 'c0ffee' }))
     expect(shown(state)).toBe('让 Claude 合并远程改动')
     expect(state.primary!.alert).toBe(true)
-    expect(blockerOf(state, 'pull')).toBe(CHAIN_TEXT.diverged)
+    expect(blockerOf(state, 'pull')).toBe(GIT_TEXT.diverged)
     expect(shown(gitButton(input({ preflight, divergedAt: 'beef' })))).toBe('拉取 ↓2')
   })
 
@@ -189,24 +189,24 @@ describe('gitButton · menu blockers', () => {
   })
 
   it.each<[GitStepId, Partial<GitButtonInput>, string]>([
-    ['commit', {}, CHAIN_TEXT.nothingToCommit],
-    ['commit', { local: local(2), ticked: 0 }, CHAIN_TEXT.noTicked],
-    ['pull', {}, CHAIN_TEXT.neverPushed],
-    ['pull', { preflight: pushed(1, 0) }, CHAIN_TEXT.remoteHasNothing],
-    ['push', { preflight: ok({ remote: null }) }, CHAIN_TEXT.noRemotePush],
-    ['push', { preflight: pushed(0, 0) }, CHAIN_TEXT.nothingToPush],
-    ['push', { preflight: pushed(1, 2) }, CHAIN_TEXT.remoteAhead],
-    ['update', {}, CHAIN_TEXT.baseHasNothing('main')],
-    ['update', { local: local(1), preflight: ok({ behindBase: 4 }) }, CHAIN_TEXT.commitFirst],
-    ['merge', { preflight: ok({ ahead: 0 }) }, CHAIN_TEXT.nothingToMerge],
-    ['merge', { preflight: ok({ baseConflicts: ['a'] }) }, CHAIN_TEXT.baseConflicts('main', 1)],
-    ['pr', { preflight: ok({ gh: 'signed-out' }) }, CHAIN_TEXT.ghSignedOut],
-    ['pr', { preflight: ok({ ahead: 0 }) }, CHAIN_TEXT.nothingNewer('main')],
-    ['merge-pr', {}, CHAIN_TEXT.noPr],
-    ['merge-pr', { pr: pr({ draft: true }) }, CHAIN_TEXT.draftPr],
-    ['merge-pr', { pr: pr({ remoteAhead: true }) }, CHAIN_TEXT.prRemoteAhead],
+    ['commit', {}, GIT_TEXT.nothingToCommit],
+    ['commit', { local: local(2), ticked: 0 }, GIT_TEXT.noTicked],
+    ['pull', {}, GIT_TEXT.neverPushed],
+    ['pull', { preflight: pushed(1, 0) }, GIT_TEXT.remoteHasNothing],
+    ['push', { preflight: ok({ remote: null }) }, GIT_TEXT.noRemotePush],
+    ['push', { preflight: pushed(0, 0) }, GIT_TEXT.nothingToPush],
+    ['push', { preflight: pushed(1, 2) }, GIT_TEXT.remoteAhead],
+    ['update', {}, GIT_TEXT.baseHasNothing('main')],
+    ['update', { local: local(1), preflight: ok({ behindBase: 4 }) }, GIT_TEXT.commitFirst],
+    ['merge', { preflight: ok({ ahead: 0 }) }, GIT_TEXT.nothingToMerge],
+    ['merge', { preflight: ok({ baseConflicts: ['a'] }) }, GIT_TEXT.baseConflicts('main', 1)],
+    ['pr', { preflight: ok({ gh: 'signed-out' }) }, GIT_TEXT.ghSignedOut],
+    ['pr', { preflight: ok({ ahead: 0 }) }, GIT_TEXT.nothingNewer('main')],
+    ['merge-pr', {}, GIT_TEXT.noPr],
+    ['merge-pr', { pr: pr({ draft: true }) }, GIT_TEXT.draftPr],
+    ['merge-pr', { pr: pr({ remoteAhead: true }) }, GIT_TEXT.prRemoteAhead],
     ['archive', {}, '还没有合并'],
-    ['merge', { preflight: null }, CHAIN_TEXT.checking]
+    ['merge', { preflight: null }, GIT_TEXT.checking]
   ])('%s says why it cannot run', (id, patch, reason) => {
     expect(blockerOf(gitButton(input(patch)), id)).toBe(reason)
   })
@@ -220,8 +220,115 @@ describe('gitButton · menu blockers', () => {
 
   it('holds 继续 while files are unresolved, and 让 … 解决冲突 without an agent', () => {
     const state = gitButton(input({ preflight: rebase(['a']), agent: null }))
-    expect(blockerOf(state, 'continue')).toBe(CHAIN_TEXT.operationConflicts('rebase', 1))
-    expect(blockerOf(state, 'resolve')).toBe(CHAIN_TEXT.noAgent)
+    expect(blockerOf(state, 'continue')).toBe(GIT_TEXT.operationConflicts('rebase', 1))
+    expect(blockerOf(state, 'resolve')).toBe(GIT_TEXT.noAgent)
     expect(blockerOf(state, 'abort')).toBeNull()
+  })
+})
+
+describe('gitInputFrom', () => {
+  const live: PullRequestInfo = {
+    number: 7,
+    state: 'open',
+    url: 'https://github.com/o/r/pull/7',
+    title: 't',
+    checks: { state: 'none', total: 0, passed: 0, pending: 0, failing: [] },
+    details: { headOid: 'aaa' } as never
+  }
+  const status = (patch: Partial<PrStatus>): PrStatus => ({ worktree: '/w', branch: 'feat/x', pr: live, checkedAt: 0, ...patch })
+  const changes = {
+    branch: 'feat/x',
+    base: 'main',
+    ahead: 2,
+    uncommitted: [
+      { path: 'a.ts', status: 'M' as const, added: 1, removed: 0 },
+      { path: 'new.ts', status: 'A' as const, added: 3, removed: 0, untracked: true }
+    ],
+    untrackedOmitted: 4
+  }
+  const from = (patch: Partial<Parameters<typeof gitInputFrom>[0]> = {}) =>
+    gitInputFrom({ preflight: ok(), remembered: null, prStatus: null, changes, isMain: false, projectRoot: '/r', ...patch })
+
+  // U5: while the preflight runs, the change list compares against origin/main (the local base is behind it): the
+  // labels still name the base branch, never the remote-tracking ref.
+  it('names the base branch in the labels while checking, not the change list\'s remote-tracking compare ref', () => {
+    const named = (over: object) => gitButton(gitInputFrom({ preflight: null, remembered: null, prStatus: null, changes: { ...changes, ...over }, isMain: false, projectRoot: '/r' }))
+    expect(named({ base: 'origin/main', baseRef: 'refs/remotes/origin/main' }).base).toBe('main')
+    expect(named({ base: 'origin/main', baseRef: 'refs/remotes/origin/main' }).menu[1]![0]!.label).toBe('从 main 更新')
+    // A remote called otherwise, a branch name with a slash; a local base stays as it is.
+    expect(named({ base: 'upstream/release/1.0', baseRef: 'refs/remotes/upstream/release/1.0' }).base).toBe('release/1.0')
+    expect(named({ baseRef: 'refs/heads/main' }).base).toBe('main')
+  })
+
+  it('counts every uncommitted file, and the tracked ones apart', () => {
+    expect(from().local).toEqual({ branch: 'feat/x', base: 'main', ahead: 2, uncommitted: 6, trackedUncommitted: 1 })
+  })
+
+  it('reads the open PR from the poll: unpushed, remote ahead, draft', () => {
+    const read = { details: true, conflicting: false, autoMerge: false }
+    expect(from({ prStatus: status({ local: { head: 'bbb', remoteAhead: false } }) }).pr).toEqual({ number: 7, draft: false, unpushed: true, remoteAhead: false, ...read })
+    expect(from({ prStatus: status({ local: { head: 'aaa', remoteAhead: true } }) }).pr).toEqual({ number: 7, draft: false, unpushed: false, remoteAhead: true, ...read })
+    expect(from({ prStatus: status({ pr: { ...live, state: 'draft' } }) }).pr?.draft).toBe(true)
+  })
+
+  it('falls back on the preflight’s PR number', () => {
+    expect(from({ preflight: ok({ openPr: 9 }) }).pr).toEqual({ number: 9, draft: false, unpushed: false, remoteAhead: false, details: false, conflicting: false, autoMerge: false })
+  })
+
+  it('knows whether the PR\'s details were read and whether GitHub says it conflicts', () => {
+    expect(from({ prStatus: status({ pr: { ...live, details: undefined } }) }).pr).toMatchObject({ details: false, conflicting: false })
+    expect(from({ prStatus: status({ pr: { ...live, details: { headOid: 'aaa', mergeState: 'dirty' } as never } }) }).pr).toMatchObject({ details: true, conflicting: true })
+  })
+
+  it('reads auto-merge and the merge queue as armed', () => {
+    const armed = (over: object) => from({ prStatus: status({ pr: { ...live, details: { headOid: 'aaa', mergeState: 'clean', autoMerge: null, inMergeQueue: false, ...over } as never } }) }).pr?.autoMerge
+    expect(armed({})).toBe(false)
+    expect(armed({ autoMerge: 'squash' })).toBe(true)
+    expect(armed({ inMergeQueue: true })).toBe(true)
+  })
+
+  it('passes the number of ticked files on', () => {
+    expect(from({ ticked: 1 }).ticked).toBe(1)
+    expect(from().ticked).toBeUndefined()
+  })
+
+  it('sees a merged PR, and a closed one as closed (no open PR, not merged)', () => {
+    const merged: PullRequestInfo = { ...live, state: 'merged', headOid: 'c0ffee' }
+    expect(from({ prStatus: status({ pr: merged }) })).toMatchObject({ pr: null, prMerged: true })
+    expect(from({ prStatus: status({ pr: merged }) }).prClosed).toBeUndefined()
+    expect(from({ preflight: ok({ head: 'c0ffee' }), prStatus: status({ pr: { ...live, state: 'closed', headOid: 'c0ffee' } }) })).toMatchObject({ pr: null, prMerged: false, prClosed: 7 })
+  })
+
+  it('counts a closed PR only while the branch is still at its head (a reused branch is new work)', () => {
+    const closed: PullRequestInfo = { ...live, state: 'closed', headOid: 'aaa111' }
+    expect(from({ preflight: ok({ head: 'aaa111' }), prStatus: status({ pr: closed }) }).prClosed).toBe(7)
+    expect(from({ preflight: ok({ head: 'bbb222' }), prStatus: status({ pr: closed }) }).prClosed).toBeUndefined()
+    expect(from({ preflight: null, prStatus: status({ pr: closed, local: { head: 'aaa111', remoteAhead: false } }) }).prClosed).toBe(7)
+    expect(from({ preflight: null, prStatus: status({ pr: closed, local: { head: 'bbb222', remoteAhead: false } }) }).prClosed).toBeUndefined()
+    // gh did not say the head: not this branch's.
+    expect(from({ preflight: ok({ head: 'aaa111' }), prStatus: status({ pr: { ...live, state: 'closed' } }) }).prClosed).toBeUndefined()
+    const reused = from({ preflight: ok({ head: 'bbb222' }), prStatus: status({ pr: closed }), changes: { ...changes, uncommitted: [], untrackedOmitted: 0 } })
+    expect(gitButton(reused).primary?.id).not.toBe('archive')
+  })
+
+  it('counts a merged PR as merged only while the branch is at its head or its work is in the base', () => {
+    const merged: PullRequestInfo = { ...live, state: 'merged', headOid: 'aaa111' }
+    // New commits after the merge: the branch is new work, not merged.
+    expect(from({ preflight: ok({ head: 'bbb222' }), prStatus: status({ pr: merged }) }).prMerged).toBe(false)
+    expect(from({ preflight: ok({ head: 'aaa111' }), prStatus: status({ pr: merged }) }).prMerged).toBe(true)
+    // The preflight found the branch's work in the base (a squash merge, the base caught up).
+    expect(from({ preflight: ok({ head: 'bbb222', merged: true }), prStatus: status({ pr: merged }) }).prMerged).toBe(true)
+    // gh did not say the head: only the preflight can tell.
+    expect(from({ preflight: ok({ head: 'aaa111' }), prStatus: status({ pr: { ...live, state: 'merged' } }) }).prMerged).toBe(false)
+    // While the preflight runs, the poll's local head stands in.
+    expect(from({ preflight: null, prStatus: status({ pr: merged, local: { head: 'aaa111', remoteAhead: false } }) }).prMerged).toBe(true)
+    expect(from({ preflight: null, prStatus: status({ pr: merged, local: { head: 'bbb222', remoteAhead: false } }) }).prMerged).toBe(false)
+    // And the button then offers an exit for the new work instead of 归档.
+    const fresh = from({ preflight: ok({ head: 'bbb222' }), prStatus: status({ pr: merged }), changes: { ...changes, uncommitted: [], untrackedOmitted: 0 } })
+    expect(['merge', 'pr']).toContain(gitButton(fresh).primary?.id)
+  })
+
+  it('defaults what the caller does not know', () => {
+    expect(from()).toMatchObject({ gh: null, agent: null, sessions: [], radarConflicts: null })
   })
 })

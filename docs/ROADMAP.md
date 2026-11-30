@@ -8,7 +8,7 @@
 
 ## 当前位置
 
-- 2026-11-30：git 操作改成会话头的一个按钮（PRD v1.257，Figma 页「Git 操作 · 会话头一个按钮」120′ `2047:2308`）：设计定稿、PRD 已写；实现未开始，设计方案待作者确认。
+- 2026-11-30：git 操作改成会话头的一个按钮（PRD v1.257，Figma 页「Git 操作 · 会话头一个按钮」120′ `2047:2308`）：[x] 桌面实现（分支 `claude/git-header-button-5223c5`，未合进 main）：一张表 `src/shared/git-button.ts`、按钮 `session-header/GitButton.tsx`、每次点击一件 git 操作 `src/renderer/git-actions/`；Git · 变更 去掉出口区，Ship 块、扫一眼、基线 CI 和基线的自动修复删除。还没在真实 app 里看过。[ ] 手机的按钮和菜单另开一轮 Figma（这一版界面不改，出口文字和挡住的原因从同一张表读）。
 - 2026-11-27：额度和 context 改成 40 根刻度条，桌面和手机一样（PRD v1.256，Figma 118 `2022:89107`，`src/renderer/session-meta/UsageRows.tsx`、`ios/Wavi/Views/ContextSheet.swift`）：GUI context 浮层、CLI 会话头的两个浮层、设置 · 额度；套餐窗口带「时间过了多少」的粗刻度；手机显示按模型的窗口。分支 `jacoy/usage-tick-gauges`，未合进 main；真实 app 和真机里还没看过。
 - 2026-11-27：关闭会话时它在任务看板上的便利贴一起删除（PRD v1.255，`startSessionCardCleanup`，`src/renderer/tasks/actions.ts`）：关闭会话、删除 worktree、移除项目都会删掉绑定的卡和子卡，可 ⌘Z 撤销；归档保留。
 - 2026-11-26：修复终端里右键（双指点按）链接时，菜单弹出的同时网页已在内置浏览器打开（PRD F17 要求右键只出菜单）：xterm.js 任意鼠标键松开都会激活链接，现在只有主键单击打开；文件路径链接同样修复。`xterm-surface.ts` `isOpenClick`；e2e `browser-panel.spec.ts`（面板关着时右键，修复前失败）。

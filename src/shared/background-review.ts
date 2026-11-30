@@ -4,7 +4,7 @@ import { headlessAgent, type HeadlessAgent } from './agents'
 import { defineMessages, onLangChange, pick } from './i18n'
 import { clipCode, sanitizeReviewComments, type CommentGroup, type CommentSide, type ReviewComment, type ReviewSeverity } from './review-comments'
 import type { CommitRange } from './ship'
-import { isWaviText } from './ship-chain'
+import { isWaviText } from './git-button'
 
 const M = defineMessages({
   zh: {

@@ -17,7 +17,7 @@ import { app, BrowserWindow, ipcMain } from 'electron'
 import { hostWindowFor } from './app-windows'
 import { classifyGitFailure, type GitFailure, type GitFailureContext, type GitStep } from '@shared/git-failures'
 import { mainWorktreeIndex, parseAheadBehind, parseBaseConfig, parseWorktreePorcelain, pickMainBranch } from '@shared/git-worktrees'
-import { CHAIN_TEXT } from '@shared/ship-chain'
+import { GIT_TEXT } from '@shared/git-button'
 import { parsePushRequest } from '@shared/ship-requests'
 import {
   cleanFailedLog,
@@ -936,7 +936,7 @@ export async function pushBranch(raw: unknown): Promise<PrWriteResult> {
 /** 推送 of a branch never pushed: `git push -u <remote> <branch>` to the remote the chain pushes to (remoteFor). */
 async function publishBranch(cwd: string, branch: string, base: string): Promise<PrWriteResult> {
   const remote = await remoteFor(cwd, branch, base)
-  if (!remote) return { ok: false, reason: 'blocked', message: CHAIN_TEXT.noRemotePush }
+  if (!remote) return { ok: false, reason: 'blocked', message: GIT_TEXT.noRemotePush }
   const pushed = await git(cwd, pinned.push('--quiet', '--set-upstream', '--', remote, `refs/heads/${branch}:refs/heads/${branch}`), {
     timeout: PUSH_TIMEOUT_MS,
     env: await pushEnv(cwd)

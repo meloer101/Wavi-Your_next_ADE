@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Project, Session, Worktree } from '@shared/types'
-import { EMPTY_TEXTS, fail, startState, toGlance } from '../pull-requests/ship-flow'
+import { parseWindowSessions } from '@shared/remote'
 import { groupsOf, type SideItem } from '../sidebar/model'
 import { agentModels, remoteContext, remoteSessions, remoteShip, remoteUsage, sessionUsageVendor } from './model'
 
@@ -128,17 +128,15 @@ describe('remoteSessions groups (PRD v1.243)', () => {
 })
 
 describe('remoteShip', () => {
-  // 合并 has no glance: 创建 PR is the exit with text to look at.
-  const input = { kind: 'pr' as const, agent: 'Claude Code', base: 'main', branch: 'jacob/x', remote: 'origin', review: false }
+  const run = { kind: 'pr' as const, label: '创建 PR', agent: 'Claude Code' }
+  const projects = [project]
+  const sessions = [session({ id: 's1' })]
 
-  it('shows a run on the session row with its glance worked out, and how the last one ended', () => {
-    const glance = toGlance(startState(input, '创建 PR'), { ...EMPTY_TEXTS, title: 'feat: refresh', body: 'Body' })
-    const list = remoteSessions(
-      { projects: [project], worktrees: [tree], sessions: [session({ id: 's1' })] },
-      { ships: { '/wt/refresh': glance }, endings: {} }
-    )
-    expect(list.sessions[0]!.ship).toMatchObject({ kind: 'pr', stage: 'glance', fields: ['title', 'body', 'draft'], submitLabel: '推送并创建 PR', submitBlocker: null, texts: { title: 'feat: refresh', body: 'Body' } })
-    const ended = remoteSessions({ projects: [project], worktrees: [tree], sessions: [session({ id: 's1' })] }, { ships: {}, endings: { '/wt/refresh': '已合并到 main · a41c9e2' } })
+  it('shows a step under way on the session row, and how the last one ended, in a shape main accepts', () => {
+    const list = remoteSessions({ projects, worktrees: [tree], sessions }, { ships: { '/wt/refresh': run }, endings: {} })
+    expect(list.sessions[0]!.ship).toMatchObject({ kind: 'pr', stage: 'running', steps: [{ label: '创建 PR', state: 'working' }], fields: [], error: null })
+    expect(parseWindowSessions(structuredClone(list))?.sessions[0]!.ship).toMatchObject({ kind: 'pr', stage: 'running' })
+    const ended = remoteSessions({ projects, worktrees: [tree], sessions }, { ships: {}, endings: { '/wt/refresh': '已合并到 main · a41c9e2' } })
     expect(ended.sessions[0]!.shipNotice).toBe('已合并到 main · a41c9e2')
   })
 
@@ -148,19 +146,8 @@ describe('remoteShip', () => {
     expect(list.sessions.map((s) => s.settings)).toEqual([settings, undefined])
   })
 
-  it('cuts long text to what main accepts and keeps local folders out of messages', () => {
-    const empty = toGlance(startState(input, '创建 PR'), EMPTY_TEXTS)
-    const failed = fail(empty, { step: 'push', message: 'x'.repeat(3000), output: 'error in /wt/refresh/src/a.ts and /code/acme' })
-    const ship = remoteShip(failed, ['/wt/refresh', '/code/acme'])
-    expect(ship.error!.message).toHaveLength(2000)
-    expect(ship.error!.output).toBe('error in ./src/a.ts and acme')
-  })
-
-  it('says what blocks the glance and what a failed step offers', () => {
-    const empty = toGlance(startState(input, '创建 PR'), EMPTY_TEXTS)
-    expect(remoteShip(empty).submitBlocker).toBe('写一个标题')
-    const conflict = fail(startState({ ...input, kind: 'main' }, '合并到 main'), { step: 'merge', message: '合并有冲突', conflicts: ['a.ts'] })
-    expect(remoteShip(conflict).error).toEqual({ step: 'merge', message: '合并有冲突', conflicts: true, pushRefused: false })
+  it('keeps the Mac’s folders off the phone', () => {
+    expect(remoteShip({ ...run, label: 'push /wt/refresh' }, ['/wt/refresh']).title).toBe('push refresh')
   })
 })
 

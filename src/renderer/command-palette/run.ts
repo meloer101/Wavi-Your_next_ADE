@@ -84,7 +84,7 @@ function runAction(action: ActionId): void {
 function runGit(worktreePath: string, sessionId: string, command: PaletteGitCommand): void {
   useWorkspace.getState().setActiveSession(sessionId)
   if (command === 'review') void reviewAll(worktreePath)
-  else void runGitStep(worktreePath, command, sessionId, (id) => useWorkspace.getState().setActiveSession(id))
+  else void runGitStep(worktreePath, command, { openIn: sessionId, show: (id) => useWorkspace.getState().setActiveSession(id) })
 }
 
 export function runEntry(entry: PaletteEntry): void {

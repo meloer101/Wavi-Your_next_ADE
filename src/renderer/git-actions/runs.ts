@@ -13,11 +13,18 @@ export interface GitToast {
   undo?: { commit: string }
 }
 
+/** A 推送 of the base that went through from a worktree (合并后自动归档, PRD F15). */
+export interface BasePush {
+  sha: string
+  at: number
+}
+
 export const useGitRuns = create<{
   running: Record<string, GitStepId>
   toasts: Record<string, GitToast>
   divergedAt: Record<string, string>
-}>()(() => ({ running: {}, toasts: {}, divergedAt: {} }))
+  basePushes: Record<string, BasePush>
+}>()(() => ({ running: {}, toasts: {}, divergedAt: {}, basePushes: {} }))
 
 let serial = 0
 
@@ -47,4 +54,8 @@ export function endRun(worktree: string): void {
 
 export function setDiverged(worktree: string, head: string | null): void {
   useGitRuns.setState((s) => ({ divergedAt: head ? { ...s.divergedAt, [worktree]: head } : without(s.divergedAt, worktree) }))
+}
+
+export function noteBasePush(worktree: string, push: BasePush): void {
+  useGitRuns.setState((s) => ({ basePushes: { ...s.basePushes, [worktree]: push } }))
 }

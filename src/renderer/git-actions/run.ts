@@ -6,7 +6,7 @@ import type { GitFailure } from '@shared/git-failures'
 import { defineMessages, pick } from '@shared/i18n'
 import { evidenceBlock, reviewEvidence, withEvidence } from '@shared/pull-requests'
 import type { ShipPreflight, ShipPrepushRequest } from '@shared/ship'
-import { agentHandoffPrompt, CHAIN_TEXT, mergeConflictPrompt } from '@shared/ship-chain'
+import { agentHandoffPrompt, GIT_TEXT, divergedPrompt, mergeConflictPrompt } from '@shared/git-button'
 import { commitMessageOr, writerFor } from '@shared/ship-writer'
 import { checksText, turnCheckView } from '@shared/turn-checks'
 import { openArchiveSheet } from '../archive/store'
@@ -14,8 +14,7 @@ import { ensureAgentUp } from '../lifecycle/agent-up'
 import { loadChanges } from '../panels/git/store'
 import { agentLabel } from '../panels/merge/model'
 import { openPullRequest } from '../pull-requests/actions'
-import { bumpChain } from '../pull-requests/chain-store'
-import { divergedPrompt } from '../pull-requests/ship-flow'
+import { bumpPreflight } from './preflight'
 import { startBackgroundReview, useBackgroundReview } from '../review/background'
 import { useSessionMeta } from '../session-meta/store'
 import { insertIntoTerminal } from '../session-io'
@@ -24,7 +23,7 @@ import { useWorkspace, showSessionKeepingPanel } from '../state/workspace'
 import { gitPlace, prStatusOf, readGit, type GitPlace, type GitPlan, type GitSources } from './facts'
 import { runOperation } from './operation'
 import { remember } from './remembered'
-import { endRun, setDiverged, showToast, startRun, useGitRuns } from './runs'
+import { endRun, noteBasePush, setDiverged, showToast, startRun, useGitRuns } from './runs'
 
 const M = defineMessages({
   zh: {
@@ -90,7 +89,7 @@ const M = defineMessages({
 })
 
 /** How a step ended: the toast's line. */
-interface Outcome {
+export interface Outcome {
   ok: boolean
   text: string
   detail?: string | null
@@ -104,7 +103,7 @@ const refused = (text: string, detail: string | null = null): Outcome => ({ ok: 
 /** Puts `text` into the agent's input line (never sent) and hands it the keyboard. Throws when there is no agent. */
 export async function handToAgent(place: GitPlace, text: string, show: (id: string) => void = showSessionKeepingPanel): Promise<void> {
   const agent = place.agent
-  if (!agent) throw new Error(CHAIN_TEXT.noAgent)
+  if (!agent) throw new Error(GIT_TEXT.noAgent)
   show(agent.id)
   await ensureAgentUp(agent.id)
   await insertIntoTerminal(agent.id, text)
@@ -118,6 +117,8 @@ interface Context {
   step: GitStep
   /** The session whose built-in browser opens a PR. */
   openIn: string | null
+  /** 合并 only: the issue it finishes (PRD F26). */
+  closes?: number
   show: (id: string) => void
 }
 
@@ -130,7 +131,7 @@ const failed = (c: Context, message: string, failure?: GitFailure): Outcome => r
 
 async function handedOutcome(c: Context, text: string, said: Outcome): Promise<Outcome> {
   const agent = c.place.agent
-  if (!agent) return refused(said.text, CHAIN_TEXT.noAgent)
+  if (!agent) return refused(said.text, GIT_TEXT.noAgent)
   try {
     await handToAgent(c.place, text, c.show)
     return { ...said, detail: pick(M).handed(agentLabel(agent.kind)) }
@@ -178,7 +179,7 @@ async function reviewBefore(c: Context, push: ShipPrepushRequest['push']): Promi
   if (settings.review.mode !== 'builtin' || !settings.review.beforePush || !reviewer) return null
   const path = c.place.worktree.path
   const outgoing = await window.tr.ship.prepush({ ...target(c), push })
-  if (!outgoing.ok) return failed(c, 'message' in outgoing ? outgoing.message : outgoing.failure.message)
+  if (!outgoing.ok) return failed(c, outgoing.message)
   if (!outgoing.range || stopped.get(path) === outgoing.tip) return null
   await startBackgroundReview(path, reviewer, 'push', baseOf(c), false, outgoing.range)
   await reviewEnded(path)
@@ -211,7 +212,7 @@ async function pull(c: Context): Promise<Outcome> {
   if (result.reason === 'blocked') return failed(c, result.message)
   if (result.failure.kind === 'diverged') {
     setDiverged(c.place.worktree.path, c.preflight?.head ?? c.sources.changes.head ?? null)
-    return refused(CHAIN_TEXT.diverged)
+    return refused(GIT_TEXT.diverged)
   }
   return failed(c, result.failure.message, result.failure)
 }
@@ -234,6 +235,7 @@ async function pushBase(c: Context): Promise<Outcome> {
   const result = await window.tr.ship.pushBase(target(c))
   if (!result.ok) return failed(c, result.message, result.failure)
   if (!result.pushed) return result.behind ? rejected(result.behind) : failed(c, result.pushError ?? '', result.failure)
+  noteBasePush(c.place.worktree.path, { sha: result.commit, at: Date.now() })
   return done(pick(M).pushed(c.step.count?.n ?? null), `${c.preflight?.baseRemote ?? 'origin'}/${baseOf(c)}`)
 }
 
@@ -265,7 +267,8 @@ async function update(c: Context): Promise<Outcome> {
 async function merge(c: Context): Promise<Outcome> {
   const session = c.place.agent
   const title = session?.title.trim()
-  const result = await window.tr.ship.shipToMain({ ...target(c), message: '', method: 'squash', paths: null, ...(title ? { title } : {}) })
+  const closes = c.closes !== undefined ? { closes: c.closes } : {}
+  const result = await window.tr.ship.shipToMain({ ...target(c), message: '', method: 'squash', paths: null, ...(title ? { title } : {}), ...closes })
   const base = baseOf(c)
   if (!result.ok) {
     if (result.conflicts && result.conflicts.length > 0) {
@@ -315,7 +318,7 @@ async function createPr(c: Context): Promise<Outcome> {
 /** `gh pr merge` with the repository's default method; GitHub's refusal is the answer. */
 async function mergePr(c: Context): Promise<Outcome> {
   const pr = prStatusOf(c.place.worktree.path)?.pr
-  if (!pr?.details) return failed(c, CHAIN_TEXT.checking)
+  if (!pr?.details) return failed(c, GIT_TEXT.checking)
   const result = await window.tr.pr.merge({ ...target(c), method: pr.details.repo.defaultMethod, when: 'now', deleteRemoteBranch: false })
   if (!result.ok) return failed(c, result.message, result.failure)
   remember(c.place.project.rootPath, 'pr')
@@ -357,41 +360,58 @@ const RUNS: Partial<Record<GitStepId, (c: Context) => Promise<Outcome | null>>> 
 async function refresh(place: GitPlace): Promise<void> {
   const path = place.worktree.path
   window.tr.pr.refresh(path)
-  bumpChain(path)
+  bumpPreflight(path)
   await Promise.all([loadChanges(path), readGit(place)])
 }
 
+export interface RunOptions {
+  /** The session whose built-in browser opens a PR. */
+  openIn?: string | null
+  /** How a hand-off selects the agent's session (the header's controls carry the right panel along; ⌘K does not). */
+  show?: (id: string) => void
+  /** 合并: the issue it finishes (PRD F26's 批准). */
+  closes?: number
+}
+
 /**
- * Runs `id` for the worktree at `worktreePath`. `openIn`: the session whose built-in browser opens a PR; `show`: how a
- * hand-off selects the agent's session (the header's controls carry the right panel along; ⌘K does not).
+ * Runs `id` for the worktree at `worktreePath` and says the result under its button. Answers what was said; null when
+ * no git operation ran (it opened a sheet or a page, handed text to the agent, was cancelled, or another step runs).
  */
-export async function runGitStep(worktreePath: string, id: GitStepId, openIn: string | null = null, show: (id: string) => void = showSessionKeepingPanel): Promise<void> {
+export async function runGitStep(worktreePath: string, id: GitStepId, options: RunOptions = {}): Promise<Outcome | null> {
   const place = gitPlace(worktreePath)
-  if (!place) return
+  if (!place) return null
+  const { openIn = null, show = showSessionKeepingPanel, closes } = options
   // These open something: no git runs.
-  if (id === 'archive') return openArchiveSheet(place.worktree.id)
+  if (id === 'archive') {
+    openArchiveSheet(place.worktree.id)
+    return null
+  }
   if (id === 'open-pr') {
     const pr = prStatusOf(worktreePath)?.pr
     if (pr) openPullRequest(openIn ?? place.agent?.id ?? null, pr.url)
-    return
+    return null
   }
-  if (!startRun(worktreePath, id)) return
+  if (!startRun(worktreePath, id)) return null
+  const say = (outcome: Outcome): Outcome => {
+    showToast(worktreePath, { ok: outcome.ok, text: outcome.text, detail: outcome.detail ?? null, ...(outcome.undo ? { undo: outcome.undo } : {}) })
+    return outcome
+  }
   try {
     const sources = await readGit(place)
-    if (!sources) return showToast(worktreePath, { ok: false, text: pick(M).notGit, detail: null })
+    if (!sources) return say(refused(pick(M).notGit))
     const step = gitStepOf(sources.state, id)
-    if (!step || step.blocker) return showToast(worktreePath, { ok: false, text: step?.label ?? pick(M).notNow, detail: step?.blocker ?? null })
-    const context: Context = { place, preflight: sources.preflight?.ok ? sources.preflight : null, sources, step, openIn, show }
+    if (!step || step.blocker) return say(refused(step?.label ?? pick(M).notNow, step?.blocker ?? null))
+    const context: Context = { place, preflight: sources.preflight?.ok ? sources.preflight : null, sources, step, openIn, show, ...(closes !== undefined ? { closes } : {}) }
     if (id === 'resolve' || id === 'merge-remote') {
       const text = handoffText(context)
       if (text) await handToAgent(place, text, show)
-      return
+      return null
     }
-    const outcome = await RUNS[id]?.(context)
+    const outcome = (await RUNS[id]?.(context)) ?? null
     await refresh(place)
-    if (outcome) showToast(worktreePath, { ok: outcome.ok, text: outcome.text, detail: outcome.detail ?? null, ...(outcome.undo ? { undo: outcome.undo } : {}) })
+    return outcome && say(outcome)
   } catch (error) {
-    showToast(worktreePath, { ok: false, text: pick(M).failed(id), detail: errorText(error) })
+    return say(refused(pick(M).failed(id), errorText(error)))
   } finally {
     endRun(worktreePath)
   }
@@ -401,7 +421,7 @@ export async function runGitStep(worktreePath: string, id: GitStepId, openIn: st
 export async function reviewAll(worktreePath: string): Promise<void> {
   const place = gitPlace(worktreePath)
   const reviewer = headlessAgent(place?.agent?.kind)
-  if (!place || !reviewer) return showToast(worktreePath, { ok: false, text: CHAIN_TEXT.noAgent, detail: null })
+  if (!place || !reviewer) return showToast(worktreePath, { ok: false, text: GIT_TEXT.noAgent, detail: null })
   await startBackgroundReview(worktreePath, reviewer, 'manual', place.worktree.baseBranch).catch((error: unknown) =>
     showToast(worktreePath, { ok: false, text: pick(M).failed(pick(M).review), detail: errorText(error) })
   )
@@ -415,5 +435,8 @@ export async function gitShortcut(): Promise<void> {
   const place = worktree ? gitPlace(worktree.path) : null
   if (!place || useGitRuns.getState().running[place.worktree.path]) return
   const primary = (await readGit(place))?.state.primary
-  if (primary && !primary.blocker) await runGitStep(place.worktree.path, primary.id, session?.id ?? null)
+  if (primary && !primary.blocker) await runGitStep(place.worktree.path, primary.id, { openIn: session?.id ?? null })
 }
+
+/** Whether a step is running in the worktree. */
+export const gitRunning = (worktreePath: string): boolean => useGitRuns.getState().running[worktreePath] !== undefined

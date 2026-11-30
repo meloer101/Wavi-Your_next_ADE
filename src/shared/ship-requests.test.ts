@@ -4,15 +4,16 @@ import { parseCommitRange, parseDiffSinceRequest, parseHandoffRequest, parsePrep
 const target = { root: '/r', worktree: '/w' }
 
 describe('parseHandoffRequest', () => {
-  it('accepts the three kinds', () => {
-    for (const kind of ['commit', 'pr', 'fix']) expect(parseHandoffRequest({ ...target, kind })).toEqual({ ...target, kind })
+  it('accepts the fix report, the only hand-off left', () => {
+    expect(parseHandoffRequest({ ...target, kind: 'fix' })).toEqual({ ...target, kind: 'fix' })
+    expect(parseHandoffRequest({ ...target, kind: 'commit' })).toBeNull()
   })
 
   it('rejects other kinds, inherited names and bad targets', () => {
     expect(parseHandoffRequest({ ...target, kind: 'other' })).toBeNull()
     expect(parseHandoffRequest({ ...target, kind: 'toString' })).toBeNull()
     expect(parseHandoffRequest({ ...target, kind: 3 })).toBeNull()
-    expect(parseHandoffRequest({ root: 'rel', worktree: '/w', kind: 'pr' })).toBeNull()
+    expect(parseHandoffRequest({ root: 'rel', worktree: '/w', kind: 'fix' })).toBeNull()
     expect(parseHandoffRequest(null)).toBeNull()
     expect(parseHandoffRequest([target])).toBeNull()
   })

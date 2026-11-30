@@ -26,10 +26,9 @@ import { ReviewButton } from '../../review/ReviewButton'
 import { headlessAgent } from '@shared/agents'
 import { ReviewMarker } from '../../review/ReviewMarker'
 import { markKey, useReviewMarks } from '../../review/marks'
-import { loadPreflight, useChainStore } from '../../pull-requests/chain-store'
+import { loadPreflight, usePreflights } from '../../git-actions/preflight'
 import { runGitStep } from '../../git-actions/run'
 import { useGitRuns } from '../../git-actions/runs'
-import { useShips } from '../../pull-requests/ship-runner'
 import { useRadarMark } from '../../conflict-radar/store'
 import { useActiveSession, useWorkspace } from '../../state/workspace'
 import { useSettings } from '../../settings/useSettings'
@@ -113,8 +112,8 @@ const OVERSCAN = 20
 function usePreflight(target: PrTarget | null, key: string): ShipPreflight | null {
   const root = target?.root
   const worktree = target?.worktree
-  const generation = useChainStore((s) => (worktree ? (s.generation[worktree] ?? 0) : 0))
-  const preflight = useChainStore((s) => (worktree ? (s.preflights[worktree] ?? null) : null))
+  const generation = usePreflights((s) => (worktree ? (s.generation[worktree] ?? 0) : 0))
+  const preflight = usePreflights((s) => (worktree ? (s.preflights[worktree] ?? null) : null))
   useEffect(() => {
     if (root && worktree) void loadPreflight({ root, worktree })
   }, [root, worktree, key, generation])
@@ -142,7 +141,6 @@ export function ChangesView({ root, git, worktree, layout }: { root: string; git
   const marks = useViewed((s) => s.byWorktree[root])
   const unviewedOnly = git.unviewedOnly
   // While a step of the git button runs, the checkboxes show what it takes and cannot change it.
-  const busy = useGitRuns((s) => s.running[worktree.path] !== undefined)
   const unticked = git.unticked
   const items = useMemo(
     () =>
@@ -160,7 +158,8 @@ export function ChangesView({ root, git, worktree, layout }: { root: string; git
   const viewport = useViewport(scroller, Boolean(changes))
   const { settings } = useSettings()
   const turnChecks = useTurnCheckView(target?.id)
-  const shipState = useShips((s) => s.byWorktree[worktree.path] ?? null)
+  const running = useGitRuns((s) => s.running[worktree.path])
+  const busy = running !== undefined
   const reviewShown = useReviewShown(root)
   const stopped = useStoppedFix(worktree.path, prLive?.number ?? null)
   const fixAgent = agentName(useAgentOf(worktree.path))
@@ -223,8 +222,8 @@ export function ChangesView({ root, git, worktree, layout }: { root: string; git
   // 待批准: 批准 is the footer's primary (Figma 102B3); the three steps replace the footer once it started (102B4).
   const awaitingApproval = issueReport?.state === 'awaiting' && issueReport.approval === undefined && reviewer !== null
   const reviewSession = target?.id ?? reviewer
-  const approvalFlow = issueReport !== undefined && (shipState !== null || issueReport.approval !== undefined || issueReport.state === 'merged')
-  const archiveIssue = (): void => void runGitStep(worktree.path, 'archive', sessionId)
+  const approvalFlow = issueReport !== undefined && (running === 'merge' || running === 'push-base' || issueReport.approval !== undefined || issueReport.state === 'merged')
+  const archiveIssue = (): void => void runGitStep(worktree.path, 'archive', { openIn: sessionId })
   const approve = awaitingApproval && reviewer !== null ? () => void approveIssue(issueReport, worktree.path, reviewer) : null
   // 审阅全部改动 would repeat the block's 重审; the agent's own command (让 agent 审阅) is another action. Once the branch's
   // work is in the base it has nothing of its own to read.
@@ -255,9 +254,9 @@ export function ChangesView({ root, git, worktree, layout }: { root: string; git
         <FactsLine risks={risks} checks={turnChecks} more={[...(prLines?.facts ?? []), ...(prWords?.text ? [prWords.text] : [])]} note={prWords?.note ?? null} />
         {prStatus && <PrAutomationRow worktreePath={worktree.path} status={prStatus} />}
         {approvalFlow && issueReport ? (
-          <IssueApproval record={issueReport} run={shipState} onArchive={archiveIssue} />
+          <IssueApproval record={issueReport} running={running} onArchive={archiveIssue} />
         ) : stopped ? (
-          <FixStopFooter scope={stopped.scope} worktreePath={worktree.path} run={stopped.run} agent={fixAgent} note={stopped.note} attempts={stopped.attempts} />
+          <FixStopFooter worktreePath={worktree.path} run={stopped.run} agent={fixAgent} note={stopped.note} attempts={stopped.attempts} />
         ) : (
           (count > 0 || reviewOffered || approve) && (
             <div className={styles.footer}>

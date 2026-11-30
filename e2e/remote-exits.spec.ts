@@ -1,4 +1,4 @@
-// Git · 变更's exits and 归档 from the phone (PRD F22, Figma 45I / 45J) through the real path: a stand-in phone
+// The git button's exits and 归档 from the phone (PRD F22, Figma 45I / 45J) through the real path: a stand-in phone
 // (src/main/remote/test-phone.ts) asks which exits a worktree has (a move only the Mac runs, 提交, shows blocked with
 // where it runs), starts 合并 (the branch is squashed into the local main, titled after the session, nothing written),
 // then 推送 of main to origin, then archives the worktree. origin is a local bare repository, not GitHub, so 合并 is
@@ -114,13 +114,13 @@ test.describe('手机 · Git 出口', () => {
     return typeof exits === 'string' ? exits : exits.primary
   }
 
-  test('the phone gets the exits Git · 变更 would offer; 提交, which only the Mac runs, shows blocked with where it runs', async () => {
+  test('the phone gets the exits of the git button; 提交, which only the Mac runs, shows blocked with where it runs', async () => {
     // A file to commit: 提交 is the primary, the exit beside it still runs from the phone.
     writeFileSync(join(clean, 'draft.ts'), 'export const draft = 1\n')
     await expect.poll(async () => (await primaryNow()) as unknown, WITHIN).toMatchObject({ kind: 'commit', label: '提交', blocker: expect.stringContaining('在 Mac 上提交') })
-    expect(await exitsNow()).toMatchObject({ secondary: { kind: 'main', label: '合并', blocker: null } })
+    expect(await exitsNow()).toMatchObject({ secondary: { kind: 'main', label: '合并到 main', blocker: null } })
     rmSync(join(clean, 'draft.ts'))
-    await expect.poll(primaryNow, WITHIN).toEqual({ kind: 'main', label: '合并', blocker: null })
+    await expect.poll(primaryNow, WITHIN).toEqual({ kind: 'main', label: '合并到 main', blocker: null })
     expect(await exitsNow()).toMatchObject({ secondary: null, pr: null, base: 'main' })
   })
 
@@ -136,13 +136,13 @@ test.describe('手机 · Git 出口', () => {
     expect(existsSync(join(project, 'nav.ts'))).toBe(true)
     // Local only: origin still has the old main.
     expect(git(bare, 'rev-parse', 'refs/heads/main').trim()).toBe(before)
-    await expect.poll(primaryNow, WITHIN).toEqual({ kind: 'push-base', label: '推送', blocker: null })
+    await expect.poll(primaryNow, WITHIN).toEqual({ kind: 'push-base', label: '推送 main', blocker: null })
   })
 
   test('推送 from the phone: main goes to origin, and nothing is left to ship', async () => {
     expect(await phone.request({ type: 'ship', session: 's-clean', action: { do: 'start', exit: 'push-base' } }, 30_000)).toMatchObject({ ok: true })
-    const done = await shipped((s) => s.ship === undefined && /已推送 main/.test(s.shipNotice ?? ''))
-    expect(done?.shipNotice).toMatch(/已推送 main · [0-9a-f]{7}/)
+    const done = await shipped((s) => s.ship === undefined && /已推送/.test(s.shipNotice ?? ''))
+    expect(done?.shipNotice).toBe('已推送 1 个提交 · origin/main')
     expect(git(bare, 'rev-parse', 'refs/heads/main').trim()).toBe(git(project, 'rev-parse', 'main').trim())
     await expect.poll(primaryNow, WITHIN).toBeNull()
   })

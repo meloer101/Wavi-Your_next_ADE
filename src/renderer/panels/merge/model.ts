@@ -3,7 +3,7 @@ import type { GitOperation, MergeBlocker, MergePrecheck } from '@shared/git-merg
 import type { AgentKind, Session } from '@shared/types'
 import { checksText, checksVerdict, type TurnCheckView } from '@shared/turn-checks'
 import { shortAgentName } from '@shared/agents'
-import { conflictReason, MAX_PROMPT_CHARS, mergeConflictPrompt } from '@shared/ship-chain'
+import { conflictReason, MAX_PROMPT_CHARS, mergeConflictPrompt } from '@shared/git-button'
 import { defineMessages, pick } from '@shared/i18n'
 
 /** `muted`: a plain fact, neither good nor bad (还没有自己的提交). */

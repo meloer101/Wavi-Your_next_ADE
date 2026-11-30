@@ -117,6 +117,8 @@ export type ChangeItem =
 
 const M = defineMessages({
   zh: {
+    compare: (base: string, ahead: number) => `对比 ${base} · 领先 ${ahead}`,
+    behind: (behind: number) => ` · 落后 ${behind}`,
     noDiff: {
       nested: '嵌套的 git 仓库，不显示 diff',
       large: '文件太大，用编辑器打开',
@@ -136,6 +138,8 @@ const M = defineMessages({
     changedFiles: '改动的文件'
   },
   en: {
+    compare: (base: string, ahead: number) => `vs ${base} · ${ahead} ahead`,
+    behind: (behind: number) => ` · ${behind} behind`,
     noDiff: {
       nested: 'Nested git repository, no diff shown',
       large: 'File too large, open it in an editor',
@@ -353,7 +357,7 @@ export function pruneUnticked(unticked: ReadonlySet<string>, uncommitted: readon
 }
 
 /** Moved to the merge chain (src/shared/ship-chain.ts); kept here for the panel's imports. */
-export { onOwnBase } from '@shared/ship-chain'
+export { onOwnBase } from '@shared/git-button'
 
 export const itemHeight = (item: ChangeItem): number => ITEM_HEIGHT[item.kind]
 
@@ -386,4 +390,9 @@ export function stickyFileIndex(items: readonly ChangeItem[], offsets: readonly 
 export function endsOpenFile(items: readonly ChangeItem[], index: number): boolean {
   const key = fileKeyOf(items[index])
   return key !== null && fileKeyOf(items[index + 1]) !== key
+}
+
+/** `对比 main · 领先 3 · 落后 2`; 落后 only when there is some (Figma 29A). */
+export function compareLine(base: string, ahead: number, behind: number): string {
+  return `${pick(M).compare(base, ahead)}${behind > 0 ? pick(M).behind(behind) : ''}`
 }

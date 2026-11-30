@@ -10,12 +10,11 @@ import { mkdir, mkdtemp, open, readdir, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { StringDecoder } from 'node:string_decoder'
-import { BrowserWindow, ipcMain } from 'electron'
+import { ipcMain } from 'electron'
 import { classifyGitFailure, type GitFailure, type GitFailureContext, type GitStep } from '@shared/git-failures'
 import { operationInProgress, trackedDirtyPaths, type GitOperation, type MergeBlocker, type MergeConflict, type MergePrecheck, type MergeResult } from '@shared/git-merge'
 import { hadOwnCommits, parseAheadBehind } from '@shared/git-worktrees'
 import {
-  nextPollDelay,
   isRateLimited,
   isSignedOut,
   parsePrTarget,
@@ -29,8 +28,6 @@ import {
 import { riskMarkers, type RiskMarker } from '@shared/risk-markers'
 import {
   SHIP_IPC,
-  type BaseCi,
-  type BaseCiFailure,
   type DiffSinceAnswer,
   type DiffSinceRequest,
   type HandoffSlot,
@@ -46,7 +43,7 @@ import {
   type ShipSyncResult,
   type ShipUncommitResult
 } from '@shared/ship'
-import { CHAIN_TEXT } from '@shared/ship-chain'
+import { GIT_TEXT } from '@shared/git-button'
 import { HANDOFF_FILES } from '@shared/ship-handoff'
 import { parseDiffSinceRequest, parseHandoffRequest, parsePrepushRequest, parsePushRequest, parseShipMainRequest, parseShipOperationRequest, parseUncommitRequest } from '@shared/ship-requests'
 import { baseMergeCheck, mergePrecheck, mergeTreeConflicts, mergeWorktree, pushBase } from './git-merge'
@@ -54,7 +51,7 @@ import { baseCompareRef } from './git-graph'
 import { checkoutOf, fastForwardBase, fetchBase, withBase } from './git/base'
 import { baseRemoteFor, remoteFor } from './git/remote'
 import { git, gitEnv, gitOut, lastLines, NO_OPTIONAL_LOCKS, pinned, pushEnv, refExists, searchPath, type Ran } from './git/run'
-import { branchInfo, catchUpBase, commitWorktree, detectGh, failedLogs, gh, ghPausedUntil, gitHubRepoFromUrl, openPrNumber, pauseGhForRateLimit, prRepoFor, uncommittedFiles } from './pull-requests'
+import { branchInfo, catchUpBase, commitWorktree, detectGh, gh, ghPausedUntil, gitHubRepoFromUrl, openPrNumber, pauseGhForRateLimit, prRepoFor, uncommittedFiles } from './pull-requests'
 import { isProjectRoot } from './workspace-store'
 import { defineMessages, localized, pick } from '@shared/i18n'
 
@@ -198,16 +195,6 @@ const PROTECTION_TTL_MS = 10 * 60_000
 const HANDOFF_READ_CAP = 64 * 1024
 const DIFF_SINCE_CAP = 2 * 1024 * 1024
 const RISK_DIFF_CAP = 4 * 1024 * 1024
-/** CI of a pushed commit: asked this often while it runs. */
-const CI_POLL_MS = 60_000
-/** A fresh push has no check runs for a few seconds: no checks inside this window read as "pending", not "none". */
-const CI_NO_CHECKS_GRACE_MS = 90_000
-/** A commit whose checks never settle is dropped after this long. */
-const CI_WATCH_MAX_MS = 6 * 60 * 60_000
-/** Failures in a row before a watch that never got an answer gives up (not a GitHub repository, no access). */
-const CI_GIVE_UP_FAILURES = 5
-/** An explicit refresh closer than this to the last poll reuses it. */
-const CI_REFRESH_MIN_MS = 10_000
 
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 const isSha = (value: string): boolean => /^[0-9a-f]{40,64}$/.test(value)
@@ -367,7 +354,7 @@ export async function shipPreflight(raw: unknown): Promise<ShipPreflight> {
   const { cwd, branch, base } = info
   const operation = await operationOf(cwd)
   // A rebase leaves HEAD detached: say so, and still name it (继续 / 中止).
-  if (!branch) return preflightFailure(operation ? CHAIN_TEXT.operation(operation.kind) : pick(M).detachedMerge, operation)
+  if (!branch) return preflightFailure(operation ? GIT_TEXT.operation(operation.kind) : pick(M).detachedMerge, operation)
   // The main checkout on its base: nothing to merge or propose, but the base's own commits its upstream lacks are pushed.
   if (base === branch && (await isMainCheckout(cwd))) return basePreflight(target, cwd, branch, operation)
   if (!base || base === branch) return preflightFailure(pick(M).isBaseMerge, operation)
@@ -666,7 +653,7 @@ export function pushFailure(commit: string, base: string, push: string, remote =
  * 合并 (exit A): commit the ticked paths with the message (hooks run), bring the base up to its upstream, merge the
  * branch into it — and only when `push` asks (自动修复 of the base), push it. The merge stays local otherwise: 推送 of
  * the base is the chain's next move (pushBaseAgain). A push that fails keeps the merge (`pushed: false`); a push that
- * works starts watching the pushed commit's CI.
+ * works answers `pushed`.
  */
 export async function shipToMain(raw: unknown): Promise<ShipMainResult> {
   const request = parseShipMainRequest(raw)
@@ -741,7 +728,6 @@ async function mergeSteps(request: ShipMainRequest, checked: MergePrecheck, root
   if (!merged.ok) return mergeFailure(merged, check, request.method, remote)
   if (merged.push === null || !remote) return { ok: true, commit: merged.commit, pushed: false }
   if (merged.push !== '') return pushFailure(merged.commit, check.base, merged.push, remote)
-  await startBaseCi({ root: request.root, worktree: request.worktree, cwd: root, remote, base: check.base, sha: merged.commit, previous: check.baseHead })
   return { ok: true, commit: merged.commit, pushed: true }
 }
 
@@ -750,7 +736,7 @@ async function mergeSteps(request: ShipMainRequest, checked: MergePrecheck, root
  * push (nothing is fetched or rebased first, never a force-push); a push the remote refused because it moved fetches
  * the base's upstream, so the app can offer 拉取. Given `expect` (the tip the review read), exactly that commit is
  * pushed, and the push is refused as `stale` when the base is elsewhere. A base the remote already has goes through as
- * pushed and its CI is watched, keyed by the worktree that pushed. Holds the base (withBase).
+ * pushed. Holds the base (withBase).
  */
 export async function pushBaseAgain(raw: unknown): Promise<ShipMainResult> {
   const target = parsePushRequest(raw)
@@ -774,13 +760,8 @@ export async function pushBaseAgain(raw: unknown): Promise<ShipMainResult> {
       const stale = (): ShipMainResult => stepFailure('push', 'failed', pick(M).staleBase(base), { stale: true })
       if (target.expect && before !== target.expect) return stale()
       const head = before
-      const remoteRef = `refs/remotes/${remote}/${base}`
-      const remoteTip = (await git(root, ['rev-parse', '--verify', '--quiet', remoteRef])).stdout.trim()
       const push = await pushBase(root, base, remote, target.expect)
       if (push !== '') return withBaseBehind(root, base, pushFailure(head, base, push, remote))
-      // What "was it already failing" compares with: the remote's base before this push, else the commit before it.
-      const previous = remoteTip && remoteTip !== head ? remoteTip : (await git(root, ['rev-parse', '--verify', '--quiet', `${head}^`])).stdout.trim()
-      await startBaseCi({ root: target.root, worktree: target.worktree, cwd: root, remote, base, sha: head, previous: previous || head })
       return { ok: true, commit: head, pushed: true }
     })
   } catch (error) {
@@ -864,7 +845,7 @@ export async function syncWorktree(raw: unknown): Promise<ShipSyncResult> {
     if (!info) return blockedResult(pick(M).notWorktree)
     const { cwd, branch, base } = info
     const operation = await operationOf(cwd)
-    if (operation) return blockedResult(CHAIN_TEXT.operation(operation.kind))
+    if (operation) return blockedResult(GIT_TEXT.operation(operation.kind))
     if (!branch) return blockedResult(pick(M).detachedSync)
     if (!base || base === branch) return blockedResult(pick(M).isBaseSync)
     if (!(await refExists(cwd, `refs/heads/${base}`))) return blockedResult(pick(M).noBase(base))
@@ -908,7 +889,7 @@ export async function syncWorktree(raw: unknown): Promise<ShipSyncResult> {
 
     const status = await git(cwd, ['status', '--porcelain=v1', '-z', '--untracked-files=no', '--ignore-submodules=dirty'])
     if (status.code !== 0) return failedResult(mode, printed(status), context)
-    if (trackedDirtyPaths(status.stdout).length > 0) return blockedResult(CHAIN_TEXT.commitFirst)
+    if (trackedDirtyPaths(status.stdout).length > 0) return blockedResult(GIT_TEXT.commitFirst)
 
     // The full ref (a tag of the same name never wins), with the message git would write for the short name. The user's
     // merge / rebase config does not change what runs (a merge.ff=only would refuse the merge commit 同步 is for).
@@ -960,12 +941,12 @@ export async function pullWorktree(raw: unknown): Promise<ShipPullResult> {
     if (!info) return blockedResult(pick(M).notWorktree)
     const { cwd, branch, base } = info
     const operation = await operationOf(cwd)
-    if (operation) return blockedResult(CHAIN_TEXT.operation(operation.kind))
+    if (operation) return blockedResult(GIT_TEXT.operation(operation.kind))
     if (!branch) return blockedResult(pick(M).detachedPull)
     const remote = await remoteFor(cwd, branch, base)
-    if (!remote) return blockedResult(CHAIN_TEXT.noRemotePull)
+    if (!remote) return blockedResult(GIT_TEXT.noRemotePull)
     const pushed = await pushedTo(cwd, info, remote)
-    if (!pushed) return blockedResult(CHAIN_TEXT.neverPushed)
+    if (!pushed) return blockedResult(GIT_TEXT.neverPushed)
     const pulled = await fastForwardPushed(cwd, branch, pushed, { base: base ?? branch, remote: pushed.remote })
     // The remote branch was deleted (its PR merged) while the upstream config stays: nothing to pull, not a failure.
     if (pulled.kind === 'gone') return blockedResult(pick(M).gone(pushed.remote, pushed.remoteRef.slice('refs/heads/'.length)))
@@ -976,7 +957,7 @@ export async function pullWorktree(raw: unknown): Promise<ShipPullResult> {
 // ── the push node: pull first (and what the push sends) ─────────────────────────────────────────────────────────
 
 /** What pulling first did; a failure as ShipPrepushResult says it. */
-type PullFirst = { ok: true; pulled: { from: string; commits: number } | null } | Extract<ShipPrepushResult, { ok: false }>
+type PullFirst = ShipPullBaseResult
 
 /**
  * The base's pull: fetch its upstream (only that ref; a failed fetch is the answer); when the upstream has
@@ -1080,7 +1061,7 @@ export async function shipPrepush(raw: unknown): Promise<ShipPrepushResult> {
   if (!info) return blockedResult(pick(M).notWorktree)
   const { cwd, branch, base } = info
   const operation = await operationOf(cwd)
-  if (operation) return blockedResult(CHAIN_TEXT.operation(operation.kind))
+  if (operation) return blockedResult(GIT_TEXT.operation(operation.kind))
   if (!branch) return blockedResult(pick(M).detachedPush)
   if (!base) return blockedResult(pick(M).noTarget)
   const root = await realOrSelf(request.root)
@@ -1094,7 +1075,7 @@ export async function shipPrepush(raw: unknown): Promise<ShipPrepushResult> {
     const sent = against ? await rangeOf(root, against, `refs/heads/${base}`) : null
     // A remote without the base: what the push sends cannot be told (the whole base goes), not "nothing new".
     const missing = !against && remote !== null ? { remoteMissing: true as const } : {}
-    return { ok: true, pulled: null, ...(sent ?? nothing), tip: await tipOf(root, `refs/heads/${base}`), ...missing }
+    return { ok: true, ...(sent ?? nothing), tip: await tipOf(root, `refs/heads/${base}`), ...missing }
   }
   if (base === branch) return blockedResult(pick(M).isBasePush)
   const remote = await remoteFor(cwd, branch, base)
@@ -1106,7 +1087,7 @@ export async function shipPrepush(raw: unknown): Promise<ShipPrepushResult> {
     against = (await gitOut(cwd, ['merge-base', from, `refs/heads/${branch}`])).trim() || from
   }
   const sent = await rangeOf(cwd, against, `refs/heads/${branch}`)
-  return { ok: true, pulled: null, ...(sent ?? nothing), tip: await tipOf(cwd, `refs/heads/${branch}`) }
+  return { ok: true, ...(sent ?? nothing), tip: await tipOf(cwd, `refs/heads/${branch}`) }
 }
 
 /** 拉取 <base> (the git button after the remote moved under the base): the upstream's commits come in, the unpushed ones
@@ -1136,7 +1117,7 @@ export async function uncommit(raw: unknown): Promise<ShipUncommitResult> {
     if (!info) return no(pick(M).notWorktree)
     const { cwd, branch, base } = info
     const operation = await operationOf(cwd)
-    if (operation) return no(CHAIN_TEXT.operation(operation.kind))
+    if (operation) return no(GIT_TEXT.operation(operation.kind))
     const reset = async (): Promise<ShipUncommitResult> => {
       const head = (await gitOut(cwd, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}'])).trim()
       if (!head.startsWith(request.commit)) return no(pick(M).headMoved)
@@ -1216,28 +1197,7 @@ export async function shipOperation(raw: unknown): Promise<ShipOperationResult> 
   })
 }
 
-// ── CI of the pushed base commit ────────────────────────────────────────────────────────────────────────────────
-
-interface Watch {
-  root: string
-  worktree: string
-  base: string
-  /** The pushed commit. */
-  sha: string
-  /** The base's tip before this push: what "was it already failing?" asks about. */
-  previous: string
-  repo: GitHubRepo
-  startedAt: number
-  lastPoll: number
-  /** Errors in a row. */
-  failures: number
-  answered: boolean
-  timer: ReturnType<typeof setTimeout> | null
-  inFlight: Promise<void> | null
-  ci: BaseCi | null
-}
-
-const watches = new Map<string, Watch>()
+// ── is the base failing already? ────────────────────────────────────────────────────────────────────────────────
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -1289,144 +1249,20 @@ async function commitChecks(repo: GitHubRepo, sha: string): Promise<{ checks: Ch
   return { checks: summarizeChecks(commitRollup(runs.json, status.json)) }
 }
 
-function emitBaseCi(ci: BaseCi): void {
-  for (const window of BrowserWindow.getAllWindows()) {
-    if (!window.isDestroyed()) window.webContents.send(SHIP_IPC.baseCiChanged, ci)
-  }
-}
-
-const stopped = (checks: ChecksSummary): boolean => checks.state === 'passing' || checks.state === 'failing'
-
-function scheduleCi(watch: Watch): void {
-  if (watch.timer) clearTimeout(watch.timer)
-  watch.timer = null
-  if (watches.get(watch.worktree) !== watch) return
-  const settled = watch.ci && (stopped(watch.ci.checks) || (watch.ci.checks.state === 'none' && Date.now() - watch.startedAt >= CI_NO_CHECKS_GRACE_MS))
-  if (settled || Date.now() - watch.startedAt > CI_WATCH_MAX_MS) return
-  if (!watch.answered && watch.failures >= CI_GIVE_UP_FAILURES) return
-  const delay = Math.max(watch.failures > 0 ? nextPollDelay({ pr: null, focused: true, failures: watch.failures }) : CI_POLL_MS, ghPausedUntil() - Date.now())
-  watch.timer = setTimeout(() => {
-    watch.timer = null
-    void pollCi(watch)
-  }, delay)
-  watch.timer.unref?.()
-}
-
-async function pollOnce(watch: Watch): Promise<void> {
-  if (watches.get(watch.worktree) !== watch) return
-  if ((await detectGh()) !== 'ready' || Date.now() < ghPausedUntil()) return
-  const found = await commitChecks(watch.repo, watch.sha)
-  if ('error' in found) {
-    watch.failures++
-    return
-  }
-  watch.failures = 0
-  watch.answered = true
-  let checks = found.checks
-  if (checks.state === 'none' && Date.now() - watch.startedAt < CI_NO_CHECKS_GRACE_MS) checks = { ...checks, state: 'pending' }
-  const previous = watch.ci
-  const ci: BaseCi = {
-    worktree: watch.worktree,
-    base: watch.base,
-    sha: watch.sha,
-    checks,
-    url: `https://${watch.repo.host}/${watch.repo.owner}/${watch.repo.name}/commit/${watch.sha}/checks`,
-    checkedAt: Date.now()
-  }
-  watch.ci = ci
-  if (!previous || JSON.stringify(previous.checks) !== JSON.stringify(checks)) emitBaseCi(ci)
-}
-
-/** Asks GitHub about the watched commit now (one ask at a time per watch) and plans the next. */
-function pollCi(watch: Watch): Promise<void> {
-  if (watch.inFlight) return watch.inFlight
-  if (watch.timer) {
-    clearTimeout(watch.timer)
-    watch.timer = null
-  }
-  watch.inFlight = pollOnce(watch)
-    .catch(() => {
-      watch.failures++
-    })
-    .finally(() => {
-      watch.inFlight = null
-      watch.lastPoll = Date.now()
-      scheduleCi(watch)
-    })
-  return watch.inFlight
-}
-
-/** Starts (or restarts) watching the CI of `sha`, which Wavi just pushed to the base on `remote`. Nothing for a
- *  non-GitHub remote. */
-async function startBaseCi(input: { root: string; worktree: string; cwd: string; remote: string; base: string; sha: string; previous: string }): Promise<void> {
-  const old = watches.get(input.worktree)
-  if (old?.timer) clearTimeout(old.timer)
-  watches.delete(input.worktree)
-  const repo = await gitHubRepoFromUrl(await gitOut(input.cwd, ['remote', 'get-url', '--', input.remote]))
-  if (!repo) return
-  const { cwd: _cwd, remote: _remote, ...rest } = input
-  const watch: Watch = { ...rest, repo, startedAt: Date.now(), lastPoll: 0, failures: 0, answered: false, timer: null, inFlight: null, ci: null }
-  watches.set(input.worktree, watch)
-  // The first answer comes soon; GitHub needs a moment to register the push's checks.
-  watch.timer = setTimeout(() => {
-    watch.timer = null
-    void pollCi(watch)
-  }, 3_000)
-  watch.timer.unref?.()
-}
-
-function watchFor(raw: unknown): Watch | null {
-  const target = parsePrTarget(raw)
-  if (!target || !isProjectRoot(target.root)) return null
-  const watch = watches.get(target.worktree)
-  return watch && watch.root === target.root ? watch : null
-}
-
-/** Asks about the watched commit now, unless it was asked a moment ago. */
-export async function checkBaseCi(worktree: string, force = false): Promise<BaseCi | null> {
-  const watch = watches.get(worktree)
-  if (!watch) return null
-  if (watch.inFlight) await watch.inFlight
-  else if (force || Date.now() - watch.lastPoll >= CI_REFRESH_MIN_MS) await pollCi(watch)
-  return watch.ci
-}
-
-export function baseCi(raw: unknown): BaseCi | null {
-  return watchFor(raw)?.ci ?? null
-}
-
-/** The failing checks of the pushed commit (asked fresh) and the end of their logs. */
-export async function baseFailure(raw: unknown): Promise<BaseCiFailure | null> {
-  const watch = watchFor(raw)
-  if (!watch) return null
-  const ci = await checkBaseCi(watch.worktree)
-  if (!ci || ci.checks.state !== 'failing') return null
-  return { base: watch.base, sha: watch.sha, checks: ci.checks.failing.map((check) => check.name), log: await failedLogs(watch.repo, ci.checks.failing) }
-}
-
 /**
- * Check names failing on the base without this worktree's push: after Wavi pushed, on the base's tip before it (so
- * "already red" can be told from "this push broke it"), otherwise on the tip of the base's upstream as last fetched.
- * null when unknown (no gh, not GitHub, any error).
+ * Check names failing on the tip of the base's upstream as last fetched, so 自动修复 can tell "already red" from "this
+ * branch broke it". null when unknown (no gh, not GitHub, any error).
  */
 export async function baseFailing(raw: unknown): Promise<string[] | null> {
   const target = parsePrTarget(raw)
   if (!target || !isProjectRoot(target.root)) return null
   try {
-    let repo: GitHubRepo | null
-    let sha: string
-    const watch = watchFor(target)
-    if (watch) {
-      repo = watch.repo
-      sha = watch.previous
-    } else {
-      const info = await branchInfo(target)
-      if (!info?.base) return null
-      const remote = await baseRemoteFor(info.cwd, info.branch, info.base)
-      if (!remote) return null
-      repo = await gitHubRepoFromUrl(await gitOut(info.cwd, ['remote', 'get-url', '--', remote]))
-      sha = (await gitOut(info.cwd, ['rev-parse', '--verify', '--quiet', `refs/remotes/${remote}/${info.base}`])).trim()
-    }
+    const info = await branchInfo(target)
+    if (!info?.base) return null
+    const remote = await baseRemoteFor(info.cwd, info.branch, info.base)
+    if (!remote) return null
+    const repo = await gitHubRepoFromUrl(await gitOut(info.cwd, ['remote', 'get-url', '--', remote]))
+    const sha = (await gitOut(info.cwd, ['rev-parse', '--verify', '--quiet', `refs/remotes/${remote}/${info.base}`])).trim()
     if (!repo || !isSha(sha)) return null
     if ((await detectGh()) !== 'ready' || Date.now() < ghPausedUntil()) return null
     const found = await commitChecks(repo, sha)
@@ -1436,10 +1272,8 @@ export async function baseFailing(raw: unknown): Promise<string[] | null> {
   }
 }
 
-/** Forgets every watch and cached answer (tests). */
+/** Forgets every cached answer (tests). */
 export function resetShip(): void {
-  for (const watch of watches.values()) if (watch.timer) clearTimeout(watch.timer)
-  watches.clear()
   protection.clear()
   mergeSettings.clear()
 }
@@ -1570,8 +1404,6 @@ export function registerShipHandlers(): void {
   ipcMain.handle(SHIP_IPC.diffSinceWithCut, (_event, raw: unknown) => diffSinceWithCut(raw))
   ipcMain.handle(SHIP_IPC.discardSince, (_event, raw: unknown) => discardSince(raw))
   ipcMain.handle(SHIP_IPC.risks, (_event, raw: unknown) => shipRisks(raw))
-  ipcMain.handle(SHIP_IPC.baseCi, (_event, raw: unknown) => baseCi(raw))
-  ipcMain.handle(SHIP_IPC.baseFailure, (_event, raw: unknown) => baseFailure(raw))
   ipcMain.handle(SHIP_IPC.baseFailing, (_event, raw: unknown) => baseFailing(raw))
   ipcMain.handle(SHIP_IPC.sync, (_event, raw: unknown) => syncWorktree(raw))
   ipcMain.handle(SHIP_IPC.pull, (_event, raw: unknown) => pullWorktree(raw))

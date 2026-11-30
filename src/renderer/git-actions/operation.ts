@@ -2,7 +2,7 @@
 import { defineMessages, pick } from '@shared/i18n'
 import type { ConfirmOptions } from '@shared/lifecycle'
 import type { ShipOperation, ShipOperationRequest, ShipOperationResult } from '@shared/ship'
-import { oneLine } from '@shared/ship-chain'
+import { oneLine } from '@shared/git-button'
 
 const M = defineMessages({
   zh: {

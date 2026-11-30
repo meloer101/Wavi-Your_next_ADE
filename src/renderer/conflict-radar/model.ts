@@ -5,7 +5,7 @@ import type { RadarMark, RadarTarget, RadarWorktree } from '@shared/conflict-rad
 import type { MergeConflict } from '@shared/git-merge'
 import { defineMessages, pick } from '@shared/i18n'
 import type { Project, Session, Worktree } from '@shared/types'
-import { conflictReason, rebaseInstruction } from '@shared/ship-chain'
+import { conflictReason, rebaseInstruction } from '@shared/git-button'
 
 const M = defineMessages({
   zh: {

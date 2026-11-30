@@ -256,7 +256,7 @@ test('shortcut hints show on hover only; 设置 · 快捷键 lists them all (PRD
   await expect(pane.getByRole('heading', { name: '快捷键', level: 1 })).toBeVisible()
   await expect(pane.locator('section')).toHaveCount(7)
   const row = (label: string) => pane.locator('dl > div').filter({ has: settings.getByText(label, { exact: true }) })
-  await expect(row('Git · 变更的主按钮（合并、推送、创建 PR…）')).toContainText('⇧⌘M')
+  await expect(row('会话头 git 按钮的下一步（提交、推送、创建 PR…）')).toContainText('⇧⌘M')
   await expect(row('切换到第 1–9 个会话')).toContainText('⌘1 – ⌘9')
   await expect(row('链接用系统浏览器或默认编辑器打开')).toContainText('⌘ 点击')
   if (shot) {

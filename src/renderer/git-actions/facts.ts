@@ -6,14 +6,14 @@ import type { GitChanges } from '@shared/git-graph/log'
 import { gitButton, type GitButtonState } from '@shared/git-button'
 import { livePr, type PrStatus } from '@shared/pull-requests'
 import type { ShipPreflight } from '@shared/ship'
-import { chainInputFrom } from '@shared/ship-chain'
+import { gitInputFrom } from '@shared/git-button'
 import type { Project, Session, Worktree } from '@shared/types'
 import { markFor, useRadar, useRadarMark } from '../conflict-radar/store'
 import { commentTarget } from '../panels/git/comments'
 import { preflightKey, tickedPaths } from '../panels/git/changes-model'
 import { gitOf, listenForChanges, loadChanges, useGit } from '../panels/git/store'
 import { agentLabel } from '../panels/merge/model'
-import { loadPreflight, useChainStore } from '../pull-requests/chain-store'
+import { loadPreflight, usePreflights } from './preflight'
 import { readRemembered } from './remembered'
 import { usePrStatus, usePullRequests } from '../pull-requests/store'
 import { useWorkspace } from '../state/workspace'
@@ -60,7 +60,7 @@ export function gitPlanOf(place: GitPlace, sources: GitSources): GitPlan {
   const { worktree, project } = place
   const ticked = tickedPaths(sources.changes.uncommitted, sources.unticked)
   const mark = markFor(useRadar.getState().byRoot[project.rootPath], worktree.path)
-  const input = chainInputFrom({
+  const input = gitInputFrom({
     preflight: sources.preflight,
     remembered: readRemembered(project.rootPath),
     prStatus: sources.prStatus,
@@ -110,8 +110,8 @@ export function useGitButton(worktreePath: string): GitPlan | null {
   const unticked = useGit((s) => s.roots[worktreePath]?.unticked)
   const prStatus = usePrStatus(worktreePath)
   const gh = usePullRequests((s) => s.gh)
-  const preflight = useChainStore((s) => s.preflights[worktreePath] ?? null)
-  const generation = useChainStore((s) => s.generation[worktreePath] ?? 0)
+  const preflight = usePreflights((s) => s.preflights[worktreePath] ?? null)
+  const generation = usePreflights((s) => s.generation[worktreePath] ?? 0)
   const diverged = useGitRuns((s) => s.divergedAt[worktreePath])
   const radar = useRadar((s) => (root ? s.byRoot[root] : undefined))
   useRadarMark(root, worktreePath)

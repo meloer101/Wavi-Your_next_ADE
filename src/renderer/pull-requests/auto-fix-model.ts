@@ -1,14 +1,13 @@
-// 自动修复 and 通过后合并 per PR, and 自动修复 per base push (PRD F16 v1.63 · L3, v1.78), the pure part: what to send,
-// when to stop, and what the rows say. The bridge (auto-fix.ts) reads the PR / base CI and the session, asks this, and
+// 自动修复 and 通过后合并 per PR (PRD F16 v1.63 · L3), the pure part: what to send,
+// when to stop, and what the rows say. The bridge (auto-fix.ts) reads the PR and the session, asks this, and
 // acts. The agent fixes and commits but never pushes: after its turn Wavi checks the brakes and pushes.
 import { brakeLabel } from '@shared/auto-fix-brakes'
 import type { FixRun, StopDecision } from '@shared/auto-fix-brakes'
 import { defineMessages, pick } from '@shared/i18n'
 import type { SavedFixRun } from '@shared/saved-runs'
 
-export type { FixRun, FixScope, StopDecision } from '@shared/auto-fix-brakes'
+export type { FixRun, StopDecision } from '@shared/auto-fix-brakes'
 import { checksLabel, type ChecksSummary, type MergeMethod, type PrStatus, type PrThread, type PullRequestInfo } from '@shared/pull-requests'
-import type { BaseCi } from '@shared/ship'
 
 const M = defineMessages({
   zh: {
@@ -48,7 +47,7 @@ const M = defineMessages({
 })
 
 /**
- * One PR's (number > 0) or one worktree's base push's (number 0) automation in this window. The switches and counts are
+ * One PR's automation in this window. The switches and counts are
  * not saved (PRD v1.65: a restart starts again from 设置 · 自动化 · PR's defaults); an unfinished fix run is (savedFixRuns).
  */
 export interface PrAutomation {
@@ -71,10 +70,8 @@ export interface PrAutomation {
   run: FixRun | null
   /** The base's own failures were looked at (and the user said 在这里修, or nothing clashed): no more asking. */
   baseChecked: boolean
-  /** The head (PR) or base commit (base) the last pushed fix started from: nothing is sent while it is still the newest. */
+  /** The head the last pushed fix started from: nothing is sent while it is still the newest. */
   afterPush: string | null
-  /** Base commits Wavi pushed for fixes: their CI is the fix's, not a new ship. */
-  pushedShas: string[]
   /** The first lines of what the agent wrote in fix.md for its last attempt (a tooltip). */
   note: string | null
   /** Why 通过后合并 could not be turned on (e.g. the repository has auto-merge off); shown on its row. */
@@ -96,7 +93,6 @@ export const freshAutomation = (number: number, autoFix: boolean): PrAutomation 
   run: null,
   baseChecked: false,
   afterPush: null,
-  pushedShas: [],
   note: null,
   mergeNote: null,
   baseBroken: []
@@ -120,12 +116,10 @@ export const isInterrupted = (run: FixRun | null): boolean => run?.kind === 'sto
  * The runs to save with the workspace: a fix sent and not yet looked at, and a stopped one waiting for the user. A run
  * being pushed is not: its commits passed the brakes, and its push may have gone through.
  */
-export function savedFixRuns(pr: Readonly<Record<string, PrAutomation>>, base: Readonly<Record<string, PrAutomation>>): SavedFixRun[] {
+export function savedFixRuns(byWorktree: Readonly<Record<string, PrAutomation>>): SavedFixRun[] {
   const saved: SavedFixRun[] = []
-  for (const [scope, byWorktree] of [['pr', pr], ['base', base]] as const) {
-    for (const [worktree, state] of Object.entries(byWorktree)) {
-      if (state.run && state.run.kind !== 'pushing') saved.push({ scope, worktree, number: state.number, run: state.run })
-    }
+  for (const [worktree, state] of Object.entries(byWorktree)) {
+    if (state.run && state.run.kind !== 'pushing') saved.push({ worktree, number: state.number, run: state.run })
   }
   return saved
 }
@@ -212,36 +206,14 @@ export function afterSend(state: PrAutomation, decision: Extract<AutoFixDecision
 }
 
 
-export type BaseFixDecision =
-  | { kind: 'wait' }
-  | { kind: 'send'; key: string; head: string; failing: string[]; threads: PrThread[] }
-  | { kind: 'stop'; reason: string }
-
-/**
- * The same for the base after 推送 of the base: its CI failed. Sends once per commit + failing checks, waits while the
- * agent is busy or while the CI still shows the commit before Wavi's last pushed fix, and stops after `max` sends.
- */
-export function baseFixDecision(state: PrAutomation, input: { ci: BaseCi | undefined; agentIdle: boolean; max: number }): BaseFixDecision {
-  const { ci } = input
-  if (!state.autoFix || state.stopped || state.run || !ci || ci.checks.state !== 'failing') return { kind: 'wait' }
-  if (state.afterPush && ci.sha === state.afterPush) return { kind: 'wait' }
-  const failing = ci.checks.failing.map((c) => c.name).sort()
-  const key = [ci.sha, failing.join(',')].join('|')
-  if (key === state.lastKey) return { kind: 'wait' }
-  if (state.attempts >= input.max) return { kind: 'stop', reason: brakeLabel({ kind: 'stop', reason: 'limit' }, state.attempts) }
-  if (!input.agentIdle) return { kind: 'wait' }
-  return { kind: 'send', key, head: ci.sha, failing, threads: [] }
-}
-
 /** Fix `run` is pushed: it counts, its failure is remembered, and nothing is sent until the head moves on. */
-export function afterPushed(state: PrAutomation, run: FixRun, from: string | null, pushedSha?: string): PrAutomation {
+export function afterPushed(state: PrAutomation, run: FixRun, from: string | null): PrAutomation {
   return {
     ...state,
     run: null,
     pushed: state.pushed + 1,
     keys: [...state.keys, run.key],
-    afterPush: from,
-    pushedShas: pushedSha ? [...state.pushedShas, pushedSha] : state.pushedShas
+    afterPush: from
   }
 }
 
@@ -363,7 +335,7 @@ export interface AgentWords {
   name?: string
 }
 
-/** What the run in flight says, shared by the PR and base rows; null when no run is going. */
+/** What the run in flight says; null when no run is going. */
 function runText(state: PrAutomation, name: string): string | null {
   if (state.run?.kind === 'fixing') return pick(M).fixing(state.attempts, name)
   if (state.run?.kind === 'pushing') return pick(M).pushing(state.attempts)
@@ -391,17 +363,4 @@ export function automationText(state: PrAutomation | undefined, status: Pick<PrS
   else if (details?.autoMerge) parts.push(pick(M).autoMerge(METHOD_LABEL[details.autoMerge]))
   else if (state?.mergeNote) return { text: state.mergeNote, tone: 'attention' }
   return { text: parts.join(' · '), tone: 'muted' }
-}
-
-/** The base automation row's state words (Figma 29E); like the PR row's, nothing while the stopped row says why. */
-export function baseAutomationText(state: PrAutomation | undefined, agent: AgentWords): { text: string; tone: 'muted' | 'attention' } {
-  const name = agent.name ?? 'Claude'
-  if (!state || state.run?.kind === 'stopped') return { text: '', tone: 'muted' }
-  if (state.stopped) return state.baseBroken.length > 0 ? { text: '', tone: 'muted' } : { text: state.stopped, tone: 'attention' }
-  if (!state.autoFix) return { text: '', tone: 'muted' }
-  const running = runText(state, name)
-  if (running) return { text: running, tone: 'muted' }
-  if (agent.wants && !agent.idle) return { text: pick(M).waitIdle(name), tone: 'muted' }
-  if (state.attempts > 0) return { text: pick(M).waitCi(state.attempts), tone: 'muted' }
-  return { text: '', tone: 'muted' }
 }

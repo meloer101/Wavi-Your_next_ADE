@@ -7,7 +7,7 @@ import { gitPlace, gitPlanOf } from '../git-actions/facts'
 import { paletteGitActions } from '../git-actions/palette'
 import { useGitRuns } from '../git-actions/runs'
 import { useGit } from '../panels/git/store'
-import { loadPreflight, useChainStore } from '../pull-requests/chain-store'
+import { loadPreflight, usePreflights } from '../git-actions/preflight'
 import { usePullRequests } from '../pull-requests/store'
 import { useBackgroundReview } from '../review/background'
 import { useSettings } from '../settings/useSettings'
@@ -22,7 +22,7 @@ export function useGitGroup(): PaletteGit | null {
   })
   const kept = useGit((s) => (path ? s.roots[path] : undefined))
   const [fetched, setFetched] = useState<GitChanges | null>(null)
-  const preflight = useChainStore((s) => (path ? (s.preflights[path] ?? null) : null))
+  const preflight = usePreflights((s) => (path ? (s.preflights[path] ?? null) : null))
   const prStatus = usePullRequests((s) => (s.gh === 'ready' && path ? (s.byWorktree[path] ?? null) : null))
   const running = useGitRuns((s) => (path ? s.running[path] !== undefined : false))
   const reviewing = useBackgroundReview((s) => (path ? s.byRoot[path]?.phase === 'running' : false))

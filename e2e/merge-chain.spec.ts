@@ -1,15 +1,13 @@
-// F13 review block and F16 exit A (合并到 main) on a repository without a remote, with the fake hook agent
+// F13 review block and a branch that would conflict, on a repository without a remote, with the fake hook agent
 // (e2e/fake-hook-claude.ts; also answers Wavi's background `claude -p` review). Worktrees: jacob/clean (three files, two
-// commits and a package.json change; merges cleanly) and jacob/conflict (edits the README that main also edited).
-// Checks the review block (header, counts, summary, one row per finding, the P1 tag on the diff line, 发给 putting the
-// ticked findings into the input line without Enter), the facts row for a risk marker, the agent-command review mode,
-// 合并 squashing the branch into the local main titled after the session (nothing written, nothing pushed) with 归档…
-// next, and a branch that would conflict with main: ⇧⌘M runs the primary 同步 main, which starts nothing and puts the
-// rebase into the agent's input line (sent only when the user presses Enter), main untouched.
-// Screenshots in both themes go to test-results/merge-chain/.
+// commits and a package.json change) and jacob/conflict (edits the README that main also edited). Checks the review block
+// (header, counts, summary, one row per finding, the P1 tag on the diff line, 发给 putting the ticked findings into the
+// input line without Enter), the facts row for a risk marker, the agent-command review mode, and that 从 main 更新 of
+// the conflicting branch starts nothing and puts the rebase into the agent's input line (sent only when the user presses
+// Enter), main untouched. Screenshots in both themes go to test-results/merge-chain/.
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fakeHookClaude } from './fake-hook-claude'
@@ -73,7 +71,6 @@ test.describe('F13 review block · F16 exit A', () => {
 
   const panel = () => page.locator('[data-region="panel"]')
   const block = () => panel().getByTestId('review-block')
-  const ship = () => panel().getByTestId('ship-block')
   const cleanTyped = () => typedBy(repo.agents.clean)
   const conflictTyped = () => typedBy(repo.agents.conflict)
   const screen = () =>
@@ -210,81 +207,40 @@ test.describe('F13 review block · F16 exit A', () => {
     await updateSettings({ review: { mode: 'builtin' } })
   })
 
-  test('合并 without a remote: the only exit and the primary; one click squashes the branch into main, titled after the session, nothing written or pushed; then 归档… is next', async () => {
-    await expect(panel().getByRole('button', { name: /^创建 PR/ })).toHaveCount(0)
-    const exit = panel().getByRole('button', { name: /^合并( |$)/ })
-    await expect(exit).toBeEnabled(WITHIN)
-    // The primary carries ⇧⌘M.
-    await expect(exit).toContainText(/[⌘⇧]/)
-    await shoot('merge-primary')
-    const before = repo.git(repo.project, 'rev-parse', 'main').trim()
-    const typed = cleanTyped()
-    await exit.click()
-
-    // A plain local action: no text for the agent to write, no glance, no review.
-    await expect(ship()).toHaveCount(0, WITHIN)
-    await expect(panel().getByTestId('pr-status')).toContainText(/已合并到 main · [0-9a-f]{7}/, WITHIN)
-    expect(cleanTyped()).toBe(typed)
-    // One squash commit: the session's title and the branch's subjects, oldest first.
-    expect(repo.git(repo.project, 'rev-list', '--count', `${before}..main`).trim()).toBe('1')
-    expect(repo.git(repo.project, 'log', '-1', '--format=%B', 'main').trim()).toBe('导航吸顶\n\n- Make nav sticky\n- Test nav\n- Add a dependency')
-    expect(existsSync(join(repo.project, 'nav.ts'))).toBe(true)
-    // Squash-merged: the branch is still ahead by its commits, but nothing is left to ship again (B25). main has no
-    // upstream, so nothing waits to be pushed: 归档… is the primary, and it only opens its sheet.
-    await expect(panel().getByRole('button', { name: /^合并( |$)/ })).toHaveCount(0, WITHIN)
-    await expect(panel().getByTestId('chain-headline')).toContainText('已经全部合并到 main', WITHIN)
-    const archive = panel().getByRole('button', { name: /^归档…/ })
-    await expect(archive).toContainText(/[⌘⇧]/)
-    await shoot('archive-primary')
-    // The branch and its worktree stay: archiving them is the user's call.
-    expect(existsSync(repo.clean)).toBe(true)
-    expect(repo.git(repo.project, 'branch', '--list', 'jacob/clean').trim()).toContain('jacob/clean')
-  })
-
-  test('a branch that would conflict with main: 合并 is held, ⇧⌘M runs the primary 同步 main, which starts nothing and puts the rebase into the input line, not sent; main does not move', async () => {
+  test('a branch that would conflict with main: 合并 is held; ⌄ 从 main 更新 starts nothing and puts the rebase into the input line, not sent', async () => {
     await page.locator(`[data-region="sidebar"] [data-session-id="s-conflict"]`).click()
     await expect(page.locator('header h1')).toHaveText('改 README')
     await expect.poll(() => repo.agents.conflict.pid(), WITHIN).not.toBeNull()
-    // The panel is each session's own (PRD F17): this one opens Git itself.
-    await expect(panel()).toHaveCount(0)
-    await page.getByRole('group', { name: '右侧栏' }).getByRole('button', { name: 'Git' }).click()
     const before = repo.git(repo.project, 'rev-parse', 'main').trim()
     const head = repo.git(repo.conflict, 'rev-parse', 'HEAD').trim()
-    await panel().getByRole('tab', { name: /^变更/ }).click()
-    // 合入链路 v2 (Figma 73C3): the chain says so before anything runs, and 同步 main is the way on.
-    await expect(panel().getByTestId('chain-headline')).toContainText('和 main 会冲突 · 1 个文件', WITHIN)
-    // ⇧⌘M (Git 下一步) runs whatever the primary is: here 同步 main.
-    await expect(panel().getByRole('button', { name: /^同步 main/ })).toContainText(/[⌘⇧]/)
-    await page.keyboard.press('Meta+Shift+KeyM')
+    const primary = page.getByTestId('git-primary')
+    const toast = page.getByTestId('git-toast')
+    await expect(primary).toHaveText('合并到 main', WITHIN)
+    await expect(primary).toHaveAttribute('aria-disabled', 'true')
+    const update = async () => {
+      await page.getByTestId('git-menu').click()
+      await page.getByRole('menu').getByRole('menuitem', { name: /^从 main 更新/ }).click()
+    }
 
-    const alert = ship().getByRole('alert')
-    await expect(alert).toContainText('rebase 会冲突 · README.md', WITHIN)
-    // Nothing was started: the step is held (ⓘ), not failed (Figma 73D2).
-    await expect(ship().locator('[data-step="merge"]')).toHaveAttribute('data-state', 'held')
-    expect(repo.git(repo.conflict, 'rev-parse', 'HEAD').trim()).toBe(head)
-    // The hand-off is the block's one way on (Figma 73D2), named by the session's agent.
-    const handOff = ship().getByRole('button', { name: '交给 Claude' })
-    await expect(handOff).toBeVisible()
-    await shoot('ship-conflict')
-
-    // A menu is open over the agent's input line (Claude's /rate-limit-options): nothing is typed, the block stays and
-    // says why (PRD §6.7, §6.9). Once the menu is gone the same button hands the text over.
+    // A menu is open over the agent's input line (Claude's /rate-limit-options): nothing is typed and the line under the
+    // button says why (PRD §6.7, §6.9). Once the menu is gone the same step hands the text over.
     repo.agents.conflict.step({
       print:
         '\r\n What do you want to do?\r\n ❯ 1. Wait here, then continue automatically at 5:22pm\r\n   2. Stop and wait for limit to reset\r\n\r\n Enter to confirm · Esc to cancel\r\n'
     })
     await expect.poll(screen, WITHIN).toContain('What do you want to do?')
     const untouched = conflictTyped()
-    await handOff.click()
-    await expect(ship().getByRole('alert')).toContainText('终端里有选择框，请先在终端中处理')
+    await update()
+    await expect(toast).toContainText('终端里有选择框，请先在终端中处理', WITHIN)
     await page.waitForTimeout(500)
     expect(conflictTyped()).toBe(untouched)
-    await shoot('ship-conflict-refused')
+    expect(repo.git(repo.conflict, 'rev-parse', 'HEAD').trim()).toBe(head)
+    await shoot('update-refused')
     repo.agents.conflict.step({ print: '\x1b[2J\x1b[H❯ ' })
     await expect.poll(screen, WITHIN).not.toContain('What do you want to do?')
 
-    await ship().getByRole('button', { name: '交给 Claude' }).click()
-    await expect(ship()).toHaveCount(0)
+    await update()
+    await expect(toast).toContainText('会和 main 冲突', WITHIN)
     // Put into the input line, not sent: the text arrives without an Enter after it until the user presses one.
     await expect.poll(conflictTyped, WITHIN).toContain('GIT_EDITOR=true git rebase refs/heads/main')
     await page.waitForTimeout(500)

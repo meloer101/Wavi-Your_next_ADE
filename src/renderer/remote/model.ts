@@ -3,14 +3,13 @@
 // session's folder and each project's root. Pure.
 import type { GuiModelCatalog, GuiPicks } from '@shared/gui-chat'
 import { USAGE_VENDORS, usageVendor } from '@shared/agents'
-import type { RemoteAgentModels, RemoteContext, RemoteGroup, RemoteMember, RemoteSession, RemoteShip, RemoteShipField, RemoteVendorUsage, RemoteWindowSessions } from '@shared/remote'
+import type { RemoteAgentModels, RemoteContext, RemoteGroup, RemoteMember, RemoteSession, RemoteShip, RemoteVendorUsage, RemoteWindowSessions } from '@shared/remote'
 import { contextHigh, contextMark, planLabel, vendorStatus, windowKey, type ContextUsage, type UsageAccount, type UsageVendor, type VendorUsage } from '@shared/session-meta'
 import type { SessionSettings } from '@shared/session-settings'
 import { turnCheckView, type TurnChecks } from '@shared/turn-checks'
 import type { Project, Session, SessionId, Worktree } from '@shared/types'
 import { groupsOf, type SideItem } from '../sidebar/model'
 import { glyphStatus } from '../lifecycle/present'
-import { glanceFields, submitBlocker, submitLabel, type ShipKind, type ShipState } from '../pull-requests/ship-flow'
 
 /** Local folders never go to the phone (PRD F22): a worktree's or project's path in a message becomes `.` / the folder name. */
 export function hidePaths(text: string, folders: readonly string[]): string {
@@ -21,43 +20,34 @@ export function hidePaths(text: string, folders: readonly string[]): string {
   return out
 }
 
-/** The runs the phone shows (their kind is an opaque string to it): the exits and 推送 of the base; 提交, 同步 and 拉取
- *  stay off the phone until it learns them. */
-export const shownOnPhone = (kind: ShipKind): kind is RemoteShip['kind'] => kind === 'main' || kind === 'pr' || kind === 'push-pr' || kind === 'push-base'
-
 const clip = (text: string, max: number): string => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
 
+/** A git step in progress that the phone draws: its exits and 推送 of the base. */
+export interface RunningExit {
+  kind: RemoteShip['kind']
+  /** The step's name. */
+  label: string
+  /** The session's agent. */
+  agent: string
+}
+
 /**
- * An exit in progress as the phone draws it (Figma 45J): the Ship block's state with its glance worked out. Long text is
- * cut to what main accepts (a session whose run does not validate would drop off the phone's list); `folders` are
- * hidden from messages and git output.
+ * An exit in progress as the phone draws it (Figma 45J): one running step; there is no text to look at (PRD F16
+ * v1.257). `folders` are hidden.
  */
-export function remoteShip(state: ShipState, folders: readonly string[] = []): RemoteShip {
-  const fields = glanceFields(state).filter((f): f is RemoteShipField => f !== 'base')
-  const { error } = state
-  const text = (value: string, max: number) => clip(hidePaths(value, folders), max)
-  const blocker = submitBlocker(state)
+export function remoteShip(run: RunningExit, folders: readonly string[] = []): RemoteShip {
+  const label = clip(hidePaths(run.label, folders), 300)
   return {
-    // remoteSessions passes only runs shownOnPhone; the fallback keeps the type without a cast.
-    kind: shownOnPhone(state.kind) ? state.kind : 'push-pr',
-    title: clip(state.title, 300),
-    agent: clip(state.agent, 100),
-    stage: state.stage,
-    steps: state.steps.slice(0, 12).map((s) => ({ id: s.id, label: text(s.label, 300), state: s.state, ...(s.note ? { note: text(s.note, 300) } : {}) })),
-    texts: { commit: clip(state.texts.commit, 20_000), title: clip(state.texts.title, 500), body: clip(state.texts.body, 60_000), draft: state.texts.draft },
-    fields,
-    submitLabel: submitLabel(state.kind),
-    submitBlocker: blocker ? clip(blocker, 300) : null,
-    error: error
-      ? {
-          step: error.step,
-          message: text(error.message, 2000),
-          ...(error.output ? { output: hidePaths(error.output, folders).slice(-8000) } : {}),
-          conflicts: Boolean(error.conflicts?.length),
-          pushRefused: error.pushRefused === true,
-          ...(error.reviewStop ? { reviewStop: true as const } : {})
-        }
-      : null
+    kind: run.kind,
+    title: label,
+    agent: clip(run.agent, 100),
+    stage: 'running',
+    steps: [{ id: run.kind, label, state: 'working' }],
+    texts: { commit: '', title: '', body: '', draft: false },
+    fields: [],
+    submitLabel: label,
+    submitBlocker: null,
+    error: null
   }
 }
 
@@ -107,8 +97,8 @@ export function remoteUsage(
 }
 
 export interface RemoteShipping {
-  /** Ship block states by worktree path. */
-  ships: Readonly<Record<string, ShipState>>
+  /** Exits in progress by worktree path. */
+  ships: Readonly<Record<string, RunningExit>>
   /** How the last exit of a worktree ended, by worktree path (only exits: other notices do not count). */
   endings: Readonly<Record<string, string>>
 }
@@ -191,7 +181,7 @@ export function remoteSessions(
     if (s.github) row.github = s.github
     const ship = shipping.ships[w.path]
     const root = data.projects.find((p) => p.id === w.projectId)?.rootPath ?? ''
-    if (ship && shownOnPhone(ship.kind)) row.ship = remoteShip(ship, [w.path, root])
+    if (ship) row.ship = remoteShip(ship, [w.path, root])
     const ending = shipping.endings[w.path]
     if (ending && !ship) row.shipNotice = clip(hidePaths(ending, [w.path, root]), 300)
     out.sessions.push(row)

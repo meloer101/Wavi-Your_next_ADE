@@ -1,9 +1,8 @@
-// The merge chain (PRD F13 / F16 v1.78, Figma 29): three checkpoints (diff, optional review, CI) and two exits
-// (合并 / 创建 PR, then 推送 of the base). The agent in the session writes every piece of text and fixes code; Wavi runs the
-// mechanical steps (commit, merge, push, gh) and the brakes. These are the IPC payloads of window.tr.ship.
+// The git steps of the session header's button (PRD F16 v1.257) and 自动修复's brakes: what Wavi runs (merge, push, pull,
+// gh) and what it reads before. These are the IPC payloads of window.tr.ship.
 import type { GitFailure } from './git-failures'
 import type { MergeConflict, MergeMethod } from './git-merge'
-import type { ChecksSummary, GhState, PrTarget, RepoMergeMethods } from './pull-requests'
+import type { GhState, PrTarget, RepoMergeMethods } from './pull-requests'
 import type { RiskMarker } from './risk-markers'
 import type { HandoffKind } from './ship-handoff'
 
@@ -161,9 +160,9 @@ export interface PushBaseRequest extends PrTarget {
 }
 
 /**
- * What a push is about to send, before the push node's review (ShipApi.prepush): `base` the local base (推送 of the
- * base, also from the main checkout on it), `branch` the branch to its remote branch (推送到 PR #N, 推送), `new-pr` the
- * branch as a PR proposes it (创建 PR).
+ * What a push is about to send, for the pre-push review (ShipApi.prepush): `base` the local base (推送 of the base, also
+ * from the main checkout on it), `branch` the branch to its remote branch (推送), `new-pr` the branch as a PR proposes it
+ * (创建 PR).
  */
 export interface ShipPrepushRequest extends PrTarget {
   push: 'base' | 'branch' | 'new-pr'
@@ -176,15 +175,12 @@ export interface CommitRange {
 }
 
 /**
- * The push node's first step (pull first): the remote's commits the local ref lacks are brought in — a fast-forward,
- * or, for a base with unpushed commits, a rebase of those onto its upstream (never a pushed branch, never a force-push).
- * `pulled`: what was brought in (null: the remote had nothing new); `range` / `commits`: what the push will send that
- * the remote lacks (null / 0: nothing). `from` names the remote ref, `<remote>/<branch>`.
+ * What the push will send that the remote lacks, as last fetched (`range` / `commits`: null / 0 when nothing). `tip`:
+ * the local ref's tip, which the push sends. Reads only.
  */
 export type ShipPrepushResult =
   | {
       ok: true
-      pulled: { from: string; commits: number } | null
       range: CommitRange | null
       commits: number
       /** The local ref's tip once pulled (a full commit id): what the push sends, the request's `expect`. */
@@ -193,11 +189,7 @@ export type ShipPrepushResult =
        *  name): `range` is null because what it sends cannot be told, not because it sends nothing. */
       remoteMissing?: true
     }
-  /** Nothing ran, or what ran was undone: why, in words (a rebase that conflicted away from any checkout is aborted). */
-  | { ok: false; reason: 'blocked'; message: string; from?: string }
-  | { ok: false; reason: 'failed'; failure: GitFailure; from?: string }
-  /** The rebase of the base stopped on these files in the checkout that has the base out (left there to resolve). */
-  | { ok: false; reason: 'conflicts'; files: string[]; from: string; message: string; checkout: string }
+  | { ok: false; reason: 'blocked'; message: string }
 
 /** The diff of the worktree's branch from `since` to HEAD (a fix the agent committed, before Wavi pushes it). */
 export interface ShipUncommitRequest extends PrTarget {
@@ -224,25 +216,6 @@ export interface DiffSinceAnswer {
   cut: boolean
 }
 
-/** CI on the base after 合并到 main pushed it (Figma 29E / 29F), pushed to the windows that watch the worktree. */
-export interface BaseCi {
-  worktree: string
-  base: string
-  sha: string
-  checks: ChecksSummary
-  /** The commit's checks page on GitHub, for 打开 CI; null when not on GitHub. */
-  url: string | null
-  checkedAt: number
-}
-
-/** The failing checks of the pushed base commit and the tail of their logs (raw; the fix prompt quotes it). */
-export interface BaseCiFailure {
-  base: string
-  sha: string
-  checks: string[]
-  log: string
-}
-
 export interface ShipApi {
   preflight(target: PrTarget): Promise<ShipPreflight>
   handoff(request: HandoffRequest): Promise<HandoffSlot>
@@ -252,7 +225,7 @@ export interface ShipApi {
   /** 推送 of the base after a local 合并 (or after a push failed): pulls first, then pushes the base (nothing is merged);
    *  given `expect`, exactly that tip, or nothing (`stale`). */
   pushBase(request: PushBaseRequest): Promise<ShipMainResult>
-  /** The push node's pull first, and what the push will send (the pre-push review's range). Never pushes. */
+  /** What a push will send (the pre-push review's range). Reads only. */
   prepush(request: ShipPrepushRequest): Promise<ShipPrepushResult>
   diffSince(request: DiffSinceRequest): Promise<string | null>
   /** The same diff, saying whether it was cut at the cap (a file list read from a cut diff is not the whole list). */
@@ -262,12 +235,8 @@ export interface ShipApi {
   discardSince(request: DiffSinceRequest): Promise<{ ok: true } | { ok: false; message: string }>
   /** Risk markers of the worktree's whole change against its base (Figma 29A), computed from the diff, no model. */
   risks(target: PrTarget): Promise<RiskMarker[]>
-  /** The latest CI state of the base commit this worktree pushed, if Wavi pushed one. */
-  baseCi(target: PrTarget): Promise<BaseCi | null>
-  baseFailure(target: PrTarget): Promise<BaseCiFailure | null>
   /** Check names failing on the base's upstream tip too (the brake asks before fixing them); null when unknown. */
   baseFailing(target: PrTarget): Promise<string[] | null>
-  onBaseCi(listener: (ci: BaseCi) => void): () => void
   /** 同步 <base> (合入链路 v2): fetch, fast-forward the local base, bring it into the branch. Never pushes. */
   sync(request: ShipSyncRequest): Promise<ShipSyncResult>
   /** 拉取: fast-forward the branch to its upstream. */
@@ -301,14 +270,8 @@ export const SHIP_IPC = {
   discardSince: 'ship:discard-since',
   /** invoke(PrTarget) → RiskMarker[] */
   risks: 'ship:risks',
-  /** invoke(PrTarget) → BaseCi | null */
-  baseCi: 'ship:base-ci',
-  /** invoke(PrTarget) → BaseCiFailure | null */
-  baseFailure: 'ship:base-failure',
   /** invoke(PrTarget) → string[] | null */
   baseFailing: 'ship:base-failing',
-  /** main → renderer, payload BaseCi */
-  baseCiChanged: 'ship:base-ci-changed',
   /** invoke(ShipSyncRequest) → ShipSyncResult (合入链路 v2) */
   sync: 'ship:sync',
   /** invoke(ShipPullRequest) → ShipPullResult (合入链路 v2) */
@@ -377,67 +340,3 @@ export type ShipOperationResult =
   | { ok: false; reason: 'conflicts'; files: string[] }
   | { ok: false; reason: 'failed'; failure: GitFailure }
 
-/** The ShipApi members 合入链路 v2 added (folded into ShipApi). */
-export type ShipChainApi = Pick<ShipApi, 'sync' | 'pull' | 'operation'>
-
-// --- the Ship block's state (Git · 变更, Figma 29C / 29D / 29H), saved with the workspace while a run is open ---------
-
-/**
- * `main`: 合并 (squash the branch into the local base, no push); `push-base`: 推送 of the base a local 合并 left ahead
- * of its upstream; `pr`: 创建 PR; `push-pr`: the branch's PR is open (or, with none, 推送 alone), push what is committed.
- * 合入链路 v2: `commit`: 提交 alone (write → glance → commit); `sync`: 同步 <base> (fetch, bring the base into the branch);
- * `pull`: 拉取 (fast-forward the branch to its upstream).
- */
-export type ShipKind = 'main' | 'push-base' | 'pr' | 'push-pr' | 'commit' | 'sync' | 'pull'
-/** `sync`: the fetch of a `sync` run, and the one step of a `pull` run (the rebase / merge of a `sync` run is `merge`). */
-export type StepId = 'review' | 'write' | 'commit' | 'merge' | 'push' | 'create' | 'sync'
-export type StepState = 'pending' | 'working' | 'done' | 'failed'
-/** writing: steps before the user sees the text; glance: the text is shown for a last look; running: Wavi's own steps. */
-export type ShipStage = 'writing' | 'glance' | 'running'
-
-export interface FlowStep {
-  id: StepId
-  label: string
-  state: StepState
-  /** A quiet addition to the label (what the step is waiting for, why it was skipped). */
-  note?: string
-}
-
-/** What the user can edit in the glance. */
-export interface ShipTexts {
-  /** The commit message: subject, blank line, body. */
-  commit: string
-  title: string
-  body: string
-  draft: boolean
-}
-
-export interface ShipError {
-  step: StepId
-  message: string
-  /** The end of what git and its hooks printed. */
-  output?: string
-  /** 合并 stopped on these files: 交给 agent 解. */
-  conflicts?: string[]
-  /** The push of the base was refused (protection, a hook): 改为创建 PR. */
-  pushRefused?: boolean
-  /** What git or gh said, classified (合入链路 v2): its message is shown, its `next` picks the one way on. */
-  failure?: GitFailure
-  /** What 交给 <agent> puts into the agent's input line (never sent): a conflict or a failure, worked out when it happened. */
-  prompt?: string
-  /** The pre-push review found a P0 or P1: nothing was pushed; the ways on are 让 <agent> 修 and 照样推送. */
-  reviewStop?: true
-}
-
-export interface ShipState {
-  kind: ShipKind
-  /** The exit's label, the block's title line. */
-  title: string
-  agent: string
-  steps: FlowStep[]
-  stage: ShipStage
-  texts: ShipTexts
-  error: ShipError | null
-  /** The stage the error happened in: 重试 resumes there. */
-  failedIn: ShipStage | null
-}

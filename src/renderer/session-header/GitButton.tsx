@@ -37,6 +37,8 @@ export function GitButton({ worktreePath, sessionId }: { worktreePath: string; s
 
   const openMenu = (): void => {
     if (!box.current) return
+    // The result line sits where the menu opens.
+    dismissToast(worktreePath)
     const entries: MenuEntry[] = []
     for (const [index, group] of state.menu.entries()) {
       if (index > 0) entries.push({ type: 'separator' })
@@ -53,7 +55,7 @@ export function GitButton({ worktreePath, sessionId }: { worktreePath: string; s
     }
     void popupMenu(entries, box.current).then((id) => {
       const step = id ? state.menu.flat().find((s) => s.id === id) : undefined
-      if (step) void runGitStep(worktreePath, step.id, sessionId)
+      if (step) void runGitStep(worktreePath, step.id, { openIn: sessionId })
     })
   }
 
@@ -69,7 +71,7 @@ export function GitButton({ worktreePath, sessionId }: { worktreePath: string; s
           aria-disabled={busy || shown.blocker !== null || undefined}
           aria-describedby={primary ? 'git-button-hint' : undefined}
           onClick={() => {
-            if (!busy && !shown.blocker) void runGitStep(worktreePath, shown.id, sessionId)
+            if (!busy && !shown.blocker) void runGitStep(worktreePath, shown.id, { openIn: sessionId })
           }}
         >
           {busy ? (
