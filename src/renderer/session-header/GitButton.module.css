@@ -50,6 +50,12 @@
   color: var(--text-secondary);
 }
 
+/* No next step: the ⌄ is the whole button. */
+.chevron[data-alone] {
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-sm);
+}
+
 .chevron:disabled {
   color: var(--text-disabled);
   cursor: default;

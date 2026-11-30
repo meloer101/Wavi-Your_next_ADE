@@ -114,10 +114,34 @@ describe('gitButton · primary, first match (B1–B12)', () => {
     expect(shown(gitButton(input({ preflight: ok({ remoteOnGitHub: false }), remembered: 'pr' })))).toBe('合并到 main')
   })
 
-  it('B6: an open PR in step with the branch → 合并 PR #N, unless GitHub merges it by itself', () => {
-    const preflight = pushed(0, 0, { openPr: 12 })
-    expect(shown(gitButton(input({ preflight, pr: pr() })))).toBe('合并 PR #12')
-    expect(shown(gitButton(input({ preflight, pr: pr({ autoMerge: true }) })))).toBe('打开 PR #12')
+  it('B6: an open PR in step with the branch → 合并 PR #N', () => {
+    expect(shown(gitButton(input({ preflight: pushed(0, 0, { openPr: 12 }), pr: pr() })))).toBe('合并 PR #12')
+  })
+
+  it('has no next step while GitHub merges the PR by itself; 打开 PR #N stays in the menu', () => {
+    const state = gitButton(input({ preflight: pushed(0, 0, { openPr: 12 }), pr: pr({ autoMerge: true }) }))
+    expect(state.primary).toBeNull()
+    expect(gitStepOf(state, 'open-pr')).toMatchObject({ label: '打开 PR #12', blocker: null })
+  })
+
+  it('B4 / B5: takes the other exit while the preferred one cannot run', () => {
+    for (const gh of ['missing', 'signed-out'] as const) {
+      expect(shown(gitButton(input({ preflight: ok({ gh }), remembered: 'pr' })))).toBe('合并到 main')
+    }
+    // 合并 would conflict: 创建 PR instead.
+    expect(shown(gitButton(input({ preflight: ok({ baseConflicts: ['a'] }), remembered: 'main' })))).toBe('创建 PR')
+    // Neither can run: the preferred one, greyed.
+    const neither = gitButton(input({ preflight: ok({ gh: 'signed-out', baseConflicts: ['a'] }), remembered: 'pr' }))
+    expect(neither.primary).toMatchObject({ id: 'pr', blocker: GIT_TEXT.ghSignedOut })
+  })
+
+  it('offers 提交 on a worktree whose preflight failed: committing does not depend on it', () => {
+    const failed = { ok: false as const, message: '读不到远程', operation: null }
+    const state = gitButton(input({ preflight: failed, local: local(2) }))
+    expect(state.primary).toMatchObject({ id: 'commit', blocker: null })
+    expect(blockerOf(state, 'commit')).toBeNull()
+    expect(blockerOf(state, 'push')).toBe('读不到远程')
+    expect(shown(gitButton(input({ preflight: failed })))).toBeNull()
   })
 
   it('B7: a local merge → 推送 <base> ↑N, then 拉取 <base> ↓N when the upstream moved', () => {

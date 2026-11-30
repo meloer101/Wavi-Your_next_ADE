@@ -338,7 +338,6 @@ const M = defineMessages({
     hintMerge: (base: string) => `把分支合并成 ${base} 上的一个提交，不推送`,
     hintCreatePr: '推送分支并创建 PR',
     hintMergePr: (n: number) => `在 GitHub 上合并 PR #${n}`,
-    hintOpenPr: (n: number) => `打开 PR #${n}`,
     hintArchive: '归档这个 worktree…',
     hintResolve: (op: string, n: number, agent: string | null) => `${op} 停在 ${n} 个文件的冲突上，把解决的说明放进 ${agent ?? 'agent'} 的输入行`,
     hintMergeRemote: (agent: string | null) => `远程分支和本地分叉，把合并的说明放进 ${agent ?? 'agent'} 的输入行`,
@@ -368,7 +367,6 @@ const M = defineMessages({
     hintMerge: (base: string) => `Squash the branch into ${base}; nothing is pushed`,
     hintCreatePr: 'Push the branch and create a PR',
     hintMergePr: (n: number) => `Merge PR #${n} on GitHub`,
-    hintOpenPr: (n: number) => `Open PR #${n}`,
     hintArchive: 'Archive this worktree…',
     hintResolve: (op: string, n: number, agent: string | null) =>
       `The ${op} stopped on conflicts in ${nFiles(n)}; put how to resolve them into ${agent ?? 'agent'}'s input line`,
@@ -425,8 +423,9 @@ export function gitButton(input: GitButtonInput): GitButtonState {
   const noProject = !input.projectRoot && GIT_TEXT.noProject
   // What stops every item but 归档.
   const blocked = first(operationText, noProject, !preflight && GIT_TEXT.checking, preflight?.ok === false && preflight.message)
-  // 提交 needs neither a branch of its own nor the preflight's answer: it runs on the base in the main checkout.
-  const commitBlocked = onBase ? first(operationText, noProject) : blocked
+  // 提交 needs neither a branch of its own nor the preflight's answer (a failed one included): only a stopped operation
+  // or no project holds it.
+  const commitBlocked = first(operationText, noProject)
   const pushBlocked = onBase ? first(operationText, noProject, !preflight && GIT_TEXT.checking, preflight?.ok === false && preflight.message) : blocked
   /** The items of a branch of its own, in the main checkout on its base. */
   const ownBranch = onBase && !operation ? GIT_TEXT.onBase : null
@@ -555,7 +554,7 @@ export function gitButton(input: GitButtonInput): GitButtonState {
     if (unresolved > 0) return state(primaryOf(resolve, m.hintResolve(operation.kind, unresolved, agent), true))
     return state(primaryOf(cont, m.hintContinue(operation.kind)))
   }
-  if (!input.projectRoot || preflight?.ok === false) return state(ticked > 0 && onBase ? primaryOf(commit, m.hintCommit(ticked)) : null)
+  if (!input.projectRoot || preflight?.ok === false) return state(ticked > 0 ? primaryOf(commit, m.hintCommit(ticked)) : null)
 
   const branchRemote = pf?.pullFrom ?? `${pf?.remote ?? 'origin'}/${local.branch ?? ''}`
   const pushTo = pf?.pullFrom ?? `${pf?.remote ?? 'origin'}/${local.branch ?? ''}`
@@ -584,17 +583,17 @@ export function gitButton(input: GitButtonInput): GitButtonState {
     if (remoteAhead && pf.remote !== null && rb !== null) return state(primaryOf(pull, m.hintPull(behindCount, branchRemote)))
     if (rb !== null && rb !== undefined && (rb.ahead > 0 || unpushed)) return state(primaryOf(push, m.hintPush(aheadCount, pushTo)))
   }
-  if (pr) {
-    // GitHub merges it by itself: the PR is only there to look at.
-    if (pr.autoMerge) return state(primaryOf(prItem, m.hintOpenPr(pr.number)))
-    // B6
-    return state(primaryOf(mergePr, m.hintMergePr(pr.number)))
-  }
-  // B4 / B5: the repository's last exit, else the preflight's suggestion; only 合并 where no PR is possible.
+  // B6, unless GitHub merges it by itself (auto-merge, the merge queue): then there is no next step, only the menu.
+  if (pr) return state(pr.autoMerge ? null : primaryOf(mergePr, m.hintMergePr(pr.number)))
+  // B4 / B5: the repository's last exit, else the preflight's suggestion; the other one while that cannot run; only
+  // 合并 where no PR is possible.
   if (!merged && !prDone && ahead > 0) {
+    const exits = { main: () => primaryOf(merge, m.hintMerge(base)), pr: () => primaryOf(prItem, m.hintCreatePr) }
     const onlyMerge = pf.remote === null || pf.remoteOnGitHub === false
     const kind = onlyMerge ? 'main' : (input.remembered ?? pf.suggested)
-    return state(kind === 'main' ? primaryOf(merge, m.hintMerge(base)) : primaryOf(prItem, m.hintCreatePr))
+    const preferred = exits[kind]()
+    const other = exits[kind === 'main' ? 'pr' : 'main']()
+    return state(!preferred.blocker || other.blocker || onlyMerge ? preferred : other)
   }
   // B7: a local 合并 left the base ahead.
   if (landedUnpushed && clean) return state(agreed ? baseMove() : null)

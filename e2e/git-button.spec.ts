@@ -238,6 +238,12 @@ test.describe('会话头 git 按钮', () => {
     await page.getByTestId('git-menu').click()
     const menu = page.getByRole('menu')
     await expect(menu.getByRole('menuitem')).toHaveText([/^提交/, /^拉取/, /^推送/, /^从 main 更新/, /^合并到 main/, /^创建 PR/, /^合并 PR/, /^归档/])
+    // The menu's right edge is on the button's (Figma 120′C), once it has finished growing in.
+    const right = async (target: typeof menu) => {
+      const box = (await target.boundingBox())!
+      return Math.round(box.x + box.width)
+    }
+    await expect.poll(async () => Math.abs((await right(menu)) - (await right(page.getByTestId('git-button'))))).toBeLessThanOrEqual(1)
     const pull = menu.getByRole('menuitem', { name: /^拉取/ })
     await pull.hover()
     await expect(page.getByRole('tooltip').filter({ hasText: '远程分支没有新的提交' })).toBeVisible()

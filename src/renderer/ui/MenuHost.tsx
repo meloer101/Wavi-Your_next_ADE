@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { Check, ChevronRight } from './icons'
 import { anchorOf, formatAccelerator, heldReason, isActionable, MENU_GAP, originToward, placeMenu, stepIndex, type MenuEntry, type Placement } from './menu-model'
 import { closeMenu, useMenu } from './menu'
@@ -20,8 +20,15 @@ const M = defineMessages({
 export function MenuHost() {
   const menu = useMenu((s) => s.menu)
   const { win } = useWindowScope()
+  const placement = useMemo(() => (menu ? alignedTo(menu.placement, menu.doc) : null), [menu?.placement, menu?.doc]) // eslint-disable-line react-hooks/exhaustive-deps
   // Only the window the menu opens in draws it (F20 · 多窗口).
-  return menu && menu.doc === win.document ? <MenuLayer key={menu.serial} entries={menu.entries} placement={menu.placement} win={win} /> : null
+  return menu && placement && menu.doc === win.document ? <MenuLayer key={menu.serial} entries={menu.entries} placement={placement} win={win} /> : null
+}
+
+/** A menu under a control marked `data-menu-align="end"` lines up with the control's right edge (the control carries
+ *  `data-menu-open` while its menu is up). Every other menu is placed as asked. */
+function alignedTo(placement: Placement, doc: Document): Placement {
+  return placement.kind === 'below' && doc.querySelector('[data-menu-open][data-menu-align="end"]') ? { ...placement, align: 'end' } : placement
 }
 
 function MenuLayer({ entries, placement, win }: { entries: MenuEntry[]; placement: Placement; win: Window }) {

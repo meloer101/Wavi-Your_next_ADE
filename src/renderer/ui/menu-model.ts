@@ -53,7 +53,11 @@ export interface Box {
  * Where a menu opens: at the pointer (right-click), under the control that opened it, or beside the
  * submenu row it belongs to (`box` spans the parent menu horizontally and the row vertically).
  */
-export type Placement = { kind: 'point'; x: number; y: number } | { kind: 'below'; box: Box } | { kind: 'beside'; box: Box }
+export type Placement =
+  | { kind: 'point'; x: number; y: number }
+  /** `align`: which edge of the control the menu lines up with, its left (`start`, the default) or its right (`end`). */
+  | { kind: 'below'; box: Box; align?: 'start' | 'end' }
+  | { kind: 'beside'; box: Box }
 
 /** Window edge the menu keeps clear of. */
 export const MENU_MARGIN = 8
@@ -77,7 +81,7 @@ export function placeMenu(size: Size, placement: Placement, viewport: Size): { l
       break
     case 'below': {
       const { box } = placement
-      left = box.left <= maxLeft ? box.left : box.right - size.width
+      left = placement.align !== 'end' && box.left <= maxLeft ? box.left : box.right - size.width
       top = box.bottom + MENU_GAP <= maxTop ? box.bottom + MENU_GAP : box.top - MENU_GAP - size.height
       break
     }

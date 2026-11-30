@@ -94,3 +94,20 @@ describe('heldReason', () => {
     expect(isActionable(item({ danger: true }))).toBe(true)
   })
 })
+
+describe('placeMenu · below, aligned to the control’s end', () => {
+  const viewport = { width: 1000, height: 600 }
+  const size = { width: 232, height: 300 }
+  const box = { left: 420, right: 486, top: 8, bottom: 36 }
+
+  it('lines the right edges up although the menu would fit under the left edge', () => {
+    expect(placeMenu(size, { kind: 'below', box, align: 'end' }, viewport).left).toBe(486 - 232)
+    expect(placeMenu(size, { kind: 'below', box }, viewport).left).toBe(420)
+    expect(placeMenu(size, { kind: 'below', box, align: 'start' }, viewport).left).toBe(420)
+  })
+
+  it('stays inside the window’s left edge', () => {
+    const near = { left: 20, right: 90, top: 8, bottom: 36 }
+    expect(placeMenu(size, { kind: 'below', box: near, align: 'end' }, viewport).left).toBe(MENU_MARGIN)
+  })
+})

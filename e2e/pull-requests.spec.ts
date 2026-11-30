@@ -471,16 +471,17 @@ test.describe('F16 PR / CI status', () => {
       await page.evaluate((path) => (globalThis as unknown as { tr: { pr: { refresh(p: string): void } } }).tr.pr.refresh(path), repo.paths['jacob/nav']!)
       await expect(panel().getByTestId('facts')).toContainText(text, { timeout: 1_000 })
     }).toPass(WITHIN)
-  /** GitHub merges it by itself: the button only opens the PR, and its menu still merges it. */
+  /** GitHub merges it by itself: no next step, only the ⌄, whose menu opens and still merges the PR. */
   const expectNoExit = async () => {
     await expect(panel().getByTestId('pr-automation').getByRole('switch', { name: '通过后合并' })).toHaveAttribute('aria-checked', 'true', WITHIN)
-    await expect(primary()).toHaveText('打开 PR #7', WITHIN)
+    await expect(primary()).toHaveCount(0, WITHIN)
     await expect(await menuItem(/^合并 PR #7/)).toBeVisible()
+    await expect(page.getByRole('menu').getByRole('menuitem', { name: /^打开 PR #7/ })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.getByRole('menu')).toHaveCount(0)
   }
 
-  test('R1-A: with auto-merge on and nothing unpushed the button opens the PR', async () => {
+  test('R1-A: with auto-merge on and nothing unpushed there is no next step, only the ⌄ menu', async () => {
     await row('s-nav').click()
     await showChanges()
     arm({ autoMergeRequest: { mergeMethod: 'SQUASH' }, isInMergeQueue: false })

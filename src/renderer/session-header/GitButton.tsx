@@ -32,7 +32,9 @@ export function GitButton({ worktreePath, sessionId }: { worktreePath: string; s
   const primary = state?.primary ?? null
   // While a step runs the button keeps that step's name; it is replaced by the next one when it ends.
   const shown = running && state ? (gitStepOf(state, running) ?? primary) : primary
-  if (!state || !shown) return toast ? <span className={styles.wrap}><Toast worktreePath={worktreePath} toast={toast} /></span> : null
+  // With an open PR and no next step (GitHub merges it by itself) the ⌄ stays, so the menu is reachable (B12 hides the
+  // button only without a PR).
+  if (!state || (!shown && state.openPr === null)) return toast ? <span className={styles.wrap}><Toast worktreePath={worktreePath} toast={toast} /></span> : null
   const busy = running !== undefined
 
   const openMenu = (): void => {
@@ -63,28 +65,30 @@ export function GitButton({ worktreePath, sessionId }: { worktreePath: string; s
 
   return (
     <span className={styles.wrap}>
-      <div ref={box} className={styles.button} role="group" aria-label={m.group} data-testid="git-button">
-        <button
-          type="button"
-          className={styles.main}
-          data-testid="git-primary"
-          data-step={shown.id}
-          data-running={busy || undefined}
-          aria-disabled={busy || shown.blocker !== null || undefined}
-          aria-describedby={primary ? 'git-button-hint' : undefined}
-          onClick={() => {
-            if (!busy && !shown.blocker) void runGitStep(worktreePath, shown.id, { openIn: sessionId })
-          }}
-        >
-          {busy ? (
-            <StatusGlyph status="running" />
-          ) : (
-            primary?.alert && <AlertCircle size={14} strokeWidth={1.75} className={styles.alert} aria-hidden />
-          )}
-          <span className={styles.label}>{shown.label}</span>
-          {!busy && shown.count && <span className={styles.count}>{countText(shown)}</span>}
-        </button>
-        <button type="button" className={styles.chevron} aria-label={m.more} aria-haspopup="menu" disabled={busy} data-testid="git-menu" onClick={openMenu}>
+      <div ref={box} className={styles.button} data-menu-align="end" role="group" aria-label={m.group} data-testid="git-button">
+        {shown && (
+          <button
+            type="button"
+            className={styles.main}
+            data-testid="git-primary"
+            data-step={shown.id}
+            data-running={busy || undefined}
+            aria-disabled={busy || shown.blocker !== null || undefined}
+            aria-describedby={primary ? 'git-button-hint' : undefined}
+            onClick={() => {
+              if (!busy && !shown.blocker) void runGitStep(worktreePath, shown.id, { openIn: sessionId })
+            }}
+          >
+            {busy ? (
+              <StatusGlyph status="running" />
+            ) : (
+              primary?.alert && <AlertCircle size={14} strokeWidth={1.75} className={styles.alert} aria-hidden />
+            )}
+            <span className={styles.label}>{shown.label}</span>
+            {!busy && shown.count && <span className={styles.count}>{countText(shown)}</span>}
+          </button>
+        )}
+        <button type="button" className={styles.chevron} data-alone={!shown || undefined} aria-label={m.more} aria-haspopup="menu" disabled={busy} data-testid="git-menu" onClick={openMenu}>
           <ChevronDown size={14} strokeWidth={1.75} aria-hidden />
         </button>
         {!busy && primary && !toast && (
