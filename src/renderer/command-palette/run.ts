@@ -9,9 +9,8 @@ import { openNewSessionSheet } from '../new-session/sheet-store'
 import { openProjectInteractive } from '../state/session-actions'
 import { focusMainWindow, useWorkspace } from '../state/workspace'
 import { applyTheme, type ThemePreference } from '../theme'
-import { setTab } from '../panels/git/store'
-import { runChainCommand } from '../pull-requests/chain-actions'
-import type { ChainCommand } from '../pull-requests/chain-zone'
+import type { PaletteGitCommand } from '../git-actions/palette'
+import { reviewAll, runGitStep } from '../git-actions/run'
 import { closeCommandPalette } from './palette-store'
 import { currentProject, type ActionId, type PaletteEntry } from './entries'
 
@@ -79,15 +78,13 @@ function runAction(action: ActionId): void {
 }
 
 /**
- * A Git group entry (合入链路 v2, Figma 73H): the right sidebar opens on Git · 变更 for the session, and the command runs
- * as the zone's button runs it (its Ship block, sheet or hand-off shows there).
+ * A Git group entry (PRD F16): the step runs as the session header's git button runs it, with its result under that
+ * button.
  */
-function runChain(worktreePath: string, sessionId: string, command: ChainCommand): void {
-  const state = useWorkspace.getState()
-  state.setActiveSession(sessionId)
-  state.setRightPanel('git', sessionId)
-  setTab(worktreePath, 'changes')
-  void runChainCommand(worktreePath, command, sessionId, (id) => useWorkspace.getState().setActiveSession(id))
+function runGit(worktreePath: string, sessionId: string, command: PaletteGitCommand): void {
+  useWorkspace.getState().setActiveSession(sessionId)
+  if (command === 'review') void reviewAll(worktreePath)
+  else void runGitStep(worktreePath, command, sessionId, (id) => useWorkspace.getState().setActiveSession(id))
 }
 
 export function runEntry(entry: PaletteEntry): void {
@@ -96,10 +93,10 @@ export function runEntry(entry: PaletteEntry): void {
   const toTerminal = target.type === 'session' || target.type === 'archived' || (target.type === 'action' && NEW_KIND[target.action] !== undefined)
   // The new-session and 同任务多解 sheets take the keyboard themselves.
   const sheet = target.type === 'action' && (target.action === 'new-session' || target.action === 'same-task' || target.action === 'schedules')
-  closeCommandPalette({ restoreFocus: !toTerminal && !sheet && target.type !== 'chain' })
+  closeCommandPalette({ restoreFocus: !toTerminal && !sheet && target.type !== 'git' })
   if (target.type === 'session') useWorkspace.getState().setActiveSession(target.sessionId)
   else if (target.type === 'archived') void restoreFromHistory(target.worktreeId)
-  else if (target.type === 'chain') runChain(target.worktreePath, target.sessionId, target.command)
+  else if (target.type === 'git') runGit(target.worktreePath, target.sessionId, target.command)
   else runAction(target.action)
 }
 

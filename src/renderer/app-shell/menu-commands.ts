@@ -12,7 +12,7 @@ import { isKeyEcho, noteKeyCommand } from '../state/key-commands'
 import { closeActiveSession, openProjectInNewWindowInteractive, openProjectInteractive, quickNewSession } from '../state/session-actions'
 import { focusMainWindow, useWorkspace } from '../state/workspace'
 import { openTerminalSearch } from '../terminal/search-store'
-import { mergeShortcut } from '../pull-requests/chain-actions'
+import { gitShortcut } from '../git-actions/run'
 import { openSettings } from '../settings/SettingsDialog'
 import { closeFocusedPane, focusPaneToward, moveFocusedPaneToNewWindow, splitFocusedPane } from '../split/commands'
 import { everyWindow } from './windows-runtime'
@@ -36,8 +36,8 @@ const RUN: Record<MenuCommand, () => void> = {
   'rename-session': () => useWorkspace.getState().requestRename(),
   'toggle-sidebar': () => useWorkspace.getState().toggleSidebar(),
   'toggle-right-panel': inMainWindow(() => useWorkspace.getState().toggleRightPanel()),
-  // The sheet is for the session the keyboard is in; it shows in the main window (secondary-windows.tsx).
-  'merge-worktree': mergeShortcut,
+  // ⇧⌘M runs the git button of the session the keyboard is in (PRD F16 v1.257).
+  'merge-worktree': () => void gitShortcut(),
   'same-task': openSameTaskForActive,
   'split-right': () => splitFocusedPane('right'),
   'split-down': () => splitFocusedPane('bottom'),

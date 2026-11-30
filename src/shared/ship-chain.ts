@@ -366,7 +366,7 @@ function mergedPrIsThisBranch(pr: PullRequestInfo, head: string | null, workInBa
  *  was pushed); null: never pushed; undefined: not known (also a branch pushed with an upstream git keeps no
  *  remote-tracking ref of, a single-branch clone: 拉取 fetches it). The poll reads the PR's head on GitHub, which the
  *  preflight's remote-tracking ref has not seen until a fetch (拉取 fetches): what the poll knows counts on top. */
-function remoteBranch(pf: Extract<ShipPreflight, { ok: true }> | null, pr: ChainPr | null): { ahead: number; behind: number } | null | undefined {
+export function remoteBranch(pf: Extract<ShipPreflight, { ok: true }> | null, pr: ChainPr | null): { ahead: number; behind: number } | null | undefined {
   const polled = pr ? { ahead: pr.unpushed ? 1 : 0, behind: pr.remoteAhead ? 1 : 0 } : null
   if (pf?.upstream) return polled ? { ahead: Math.max(pf.upstream.ahead, polled.ahead), behind: Math.max(pf.upstream.behind, polled.behind) } : pf.upstream
   if (polled) return polled

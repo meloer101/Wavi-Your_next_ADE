@@ -1,0 +1,153 @@
+/* Figma 120′ GitButton (2047:2310) and GitToast (2047:2327). */
+.wrap {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  -webkit-app-region: no-drag;
+}
+
+.button {
+  display: inline-flex;
+  height: 28px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+
+.main,
+.chevron {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* No divider: each side lights up on its own (120′G). */
+.main:hover:not([aria-disabled='true']),
+.chevron:hover:not(:disabled),
+.button[data-menu-open] .chevron {
+  background: var(--bg-hover);
+}
+
+.main {
+  gap: var(--space-6);
+  padding: 0 var(--space-2) 0 calc(var(--space-8) + var(--space-2));
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+  color: var(--text-primary);
+  font: var(--text-caption-strong);
+  white-space: nowrap;
+}
+
+.main[aria-disabled='true'] {
+  color: var(--text-tertiary);
+  cursor: default;
+}
+
+.chevron {
+  justify-content: center;
+  padding: 0 var(--space-6) 0 var(--space-2);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  color: var(--text-secondary);
+}
+
+.chevron:disabled {
+  color: var(--text-disabled);
+  cursor: default;
+}
+
+.count {
+  color: var(--text-secondary);
+  font: var(--text-mono-s);
+}
+
+.alert {
+  flex: none;
+  color: var(--status-error);
+}
+
+.ok {
+  flex: none;
+  color: var(--status-done);
+}
+
+/* What this click does, on hovering the label (120′C1–C3); right-aligned with the button. */
+.hint {
+  position: absolute;
+  top: calc(100% + var(--space-6));
+  right: 0;
+  z-index: 200;
+  display: none;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: max-content;
+  max-width: 420px;
+  padding: var(--space-8) calc(var(--space-8) + var(--space-2));
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  color: var(--text-secondary);
+  font: var(--text-mono-s);
+  font-family: var(--font-ui);
+  pointer-events: none;
+}
+
+.main:hover ~ .hint,
+.main:focus-visible ~ .hint {
+  display: flex;
+}
+
+.button[data-menu-open] .hint {
+  display: none;
+}
+
+.shortcut {
+  color: var(--text-tertiary);
+  font: var(--text-mono-s);
+}
+
+.toast {
+  position: absolute;
+  top: calc(100% + var(--space-6));
+  right: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: max-content;
+  max-width: 480px;
+  height: 36px;
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-note);
+  background: var(--float-bg);
+  box-shadow: var(--float-edge), var(--shadow-glass-menu);
+  font: var(--text-caption);
+  white-space: nowrap;
+}
+
+.toastText {
+  flex: none;
+  color: var(--text-primary);
+}
+
+.toastDetail {
+  overflow: hidden;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+}
+
+.undo {
+  flex: none;
+  height: 24px;
+  padding: 0 var(--space-8);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  font: var(--text-caption);
+  cursor: pointer;
+}
+
+.undo:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}

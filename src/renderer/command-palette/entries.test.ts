@@ -219,7 +219,7 @@ describe('the Git group (合入链路 v2, Figma 73H)', () => {
     sessionId: 'running-old',
     actions: [
       { command: 'commit', label: '提交…', detail: '3 个文件', primary: false },
-      { command: 'sync', label: '同步 main', detail: '落后 4', primary: false },
+      { command: 'update', label: '从 main 更新', detail: '落后 4', primary: false },
       { command: 'pr', label: '创建 PR', detail: '', primary: true },
       { command: 'review', label: '审阅全部改动', detail: '12 个文件', primary: false }
     ]
@@ -230,16 +230,16 @@ describe('the Git group (合入链路 v2, Figma 73H)', () => {
     const first = entries.slice(0, 4)
     expect(first.map((e) => [e.title, e.subtitle, e.sectionTitle])).toEqual([
       ['提交…', '3 个文件', 'Git · session-cookie'],
-      ['同步 main', '落后 4', 'Git · session-cookie'],
+      ['从 main 更新', '落后 4', 'Git · session-cookie'],
       ['创建 PR', '', 'Git · session-cookie'],
       ['审阅全部改动', '12 个文件', 'Git · session-cookie']
     ])
-    expect(first[0]!.target).toEqual({ type: 'chain', worktreePath: '/a/1', sessionId: 'running-old', command: 'commit' })
+    expect(first[0]!.target).toEqual({ type: 'git', worktreePath: '/a/1', sessionId: 'running-old', command: 'commit' })
     expect(first[2]!.shortcut).toBe(SHORTCUTS['merge-worktree'])
     expect(first[0]!.shortcut).toBeUndefined()
     // The empty query keeps the group on top; a query matching a session puts sessions first.
     expect(rankEntries(entries, '')[0]!.entry.section).toBe('git')
-    expect(rankEntries(entries, '同步')[0]!.entry.id).toBe('git:sync')
+    expect(rankEntries(entries, '更新')[0]!.entry.id).toBe('git:update')
   })
 
   it('is absent without a group', () => {

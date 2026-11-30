@@ -1,14 +1,13 @@
-// ⌘K's Git group (合入链路 v2, Figma 73H): the merge chain of the active session's worktree, read from the same stores
-// Git · 变更 reads (asked again when the palette opens), as the actions that can run now. Null while there is nothing
-// to offer (no worktree, a run already open, the state still unknown).
-import { headlessAgent } from '@shared/agents'
+// ⌘K's Git group (PRD F16 v1.257): the operations of the active session's git button that can run now, read again when
+// the palette opens. Null while there is nothing to offer (no worktree, a step running, the state still unknown).
 import { useEffect, useState } from 'react'
+import { headlessAgent } from '@shared/agents'
 import type { GitChanges } from '@shared/git-graph/log'
+import { gitPlace, gitPlanOf } from '../git-actions/facts'
+import { paletteGitActions } from '../git-actions/palette'
+import { useGitRuns } from '../git-actions/runs'
 import { useGit } from '../panels/git/store'
-import { chainPlace, chainPlanOf } from '../pull-requests/chain-actions'
 import { loadPreflight, useChainStore } from '../pull-requests/chain-store'
-import { paletteGitActions } from '../pull-requests/chain-zone'
-import { useShips } from '../pull-requests/ship-runner'
 import { usePullRequests } from '../pull-requests/store'
 import { useBackgroundReview } from '../review/background'
 import { useSettings } from '../settings/useSettings'
@@ -25,14 +24,14 @@ export function useGitGroup(): PaletteGit | null {
   const [fetched, setFetched] = useState<GitChanges | null>(null)
   const preflight = useChainStore((s) => (path ? (s.preflights[path] ?? null) : null))
   const prStatus = usePullRequests((s) => (s.gh === 'ready' && path ? (s.byWorktree[path] ?? null) : null))
-  const shipping = useShips((s) => (path ? s.byWorktree[path] !== undefined : false))
+  const running = useGitRuns((s) => (path ? s.running[path] !== undefined : false))
   const reviewing = useBackgroundReview((s) => (path ? s.byRoot[path]?.phase === 'running' : false))
   const { settings } = useSettings()
 
-  // Asked again on open: the palette acts on what is true now, not on what Git · 变更 saw last.
+  // Asked again on open: the palette acts on what is true now.
   useEffect(() => {
     if (!path) return
-    const place = chainPlace(path)
+    const place = gitPlace(path)
     if (!place) return
     let live = true
     void loadPreflight({ root: place.project.rootPath, worktree: path })
@@ -46,22 +45,17 @@ export function useGitGroup(): PaletteGit | null {
   }, [path])
 
   const changes = fetched ?? kept?.changes ?? null
-  if (!path || !sessionId || !changes || !preflight || shipping) return null
-  const place = chainPlace(path)
+  if (!path || !sessionId || !changes || !preflight || running) return null
+  const place = gitPlace(path)
   if (!place) return null
-  const { chain, ticked } = chainPlanOf(place, { preflight, changes, prStatus, unticked: kept?.unticked ?? new Set() })
-  const agent = place.agent
-  const reviewable = settings.review.mode === 'builtin' && headlessAgent(agent?.kind) !== null && !reviewing
+  const { state, ticked } = gitPlanOf(place, { preflight, changes, prStatus, unticked: kept?.unticked ?? new Set() })
+  const reviewable = settings.review.mode === 'builtin' && headlessAgent(place.agent?.kind) !== null && !reviewing && !state.done
   const files = new Set([...changes.uncommitted, ...changes.committed].map((c) => c.path)).size
-  const actions = paletteGitActions(chain, {
+  const actions = paletteGitActions(state, {
     ticked: ticked.length,
-    behind: preflight.ok ? preflight.behindBase : null,
     branch: preflight.ok ? preflight.branch : place.worktree.branch,
     remote: preflight.ok ? preflight.remote : null,
-    reviewFiles: reviewable ? files : null,
-    pr: prStatus?.pr && (prStatus.pr.state === 'open' || prStatus.pr.state === 'draft') ? prStatus.pr.number : null,
-    ...(preflight.ok && preflight.pullFrom !== undefined ? { pullFrom: preflight.pullFrom } : {}),
-    ...(preflight.ok && preflight.baseRemote !== undefined ? { baseRemote: preflight.baseRemote } : {})
+    reviewFiles: reviewable ? files : null
   })
   if (actions.length === 0) return null
   return { name: preflight.ok ? preflight.branch : place.worktree.branch, worktreePath: path, sessionId, actions }

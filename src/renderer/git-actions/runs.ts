@@ -1,0 +1,50 @@
+// The git button's state in this window (PRD F16 v1.257): which step is running per worktree, the one-line result under
+// the button, and where a 拉取 found the branch diverged. In memory only: after a reload the button is read from git.
+import { create } from 'zustand'
+import type { GitStepId } from '@shared/git-button'
+
+export interface GitToast {
+  /** A fresh number per toast, so a new one restarts its clock. */
+  serial: number
+  ok: boolean
+  text: string
+  detail: string | null
+  /** 撤销: the commit this takes back. */
+  undo?: { commit: string }
+}
+
+export const useGitRuns = create<{
+  running: Record<string, GitStepId>
+  toasts: Record<string, GitToast>
+  divergedAt: Record<string, string>
+}>()(() => ({ running: {}, toasts: {}, divergedAt: {} }))
+
+let serial = 0
+
+const without = <T>(record: Record<string, T>, key: string): Record<string, T> => {
+  const { [key]: _gone, ...rest } = record
+  return rest
+}
+
+export function showToast(worktree: string, toast: Omit<GitToast, 'serial'>): void {
+  useGitRuns.setState((s) => ({ toasts: { ...s.toasts, [worktree]: { ...toast, serial: ++serial } } }))
+}
+
+export function dismissToast(worktree: string): void {
+  useGitRuns.setState((s) => ({ toasts: without(s.toasts, worktree) }))
+}
+
+/** Claims the worktree for one step; false while another runs. */
+export function startRun(worktree: string, step: GitStepId): boolean {
+  if (useGitRuns.getState().running[worktree]) return false
+  useGitRuns.setState((s) => ({ running: { ...s.running, [worktree]: step }, toasts: without(s.toasts, worktree) }))
+  return true
+}
+
+export function endRun(worktree: string): void {
+  useGitRuns.setState((s) => ({ running: without(s.running, worktree) }))
+}
+
+export function setDiverged(worktree: string, head: string | null): void {
+  useGitRuns.setState((s) => ({ divergedAt: head ? { ...s.divergedAt, [worktree]: head } : without(s.divergedAt, worktree) }))
+}

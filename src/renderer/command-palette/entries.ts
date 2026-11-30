@@ -6,7 +6,7 @@ import type { Project, ProjectId, Session, SessionId, SessionStatus, Worktree, W
 import { STATUS_LABEL } from '@shared/session-status'
 import { SHORTCUTS } from '@shared/shortcuts'
 import type { PersistedRightPanel as PanelView, SidebarGroupBy } from '@shared/workspace-file'
-import type { ChainCommand, PaletteGitAction } from '../pull-requests/chain-zone'
+import type { PaletteGitAction, PaletteGitCommand } from '../git-actions/palette'
 import { buildSidebarGroups, visibleSessionIds } from '../sidebar/model'
 import { matchFields, type MatchField, type Range } from './match'
 
@@ -106,8 +106,8 @@ export type PaletteTarget =
   | { type: 'session'; sessionId: SessionId }
   | { type: 'action'; action: ActionId }
   | { type: 'archived'; worktreeId: WorktreeId }
-  /** A chain command for a worktree, run as Git · 变更's buttons run it. */
-  | { type: 'chain'; worktreePath: string; sessionId: SessionId; command: ChainCommand }
+  /** A git step for a worktree, run as the session header's git button runs it. */
+  | { type: 'git'; worktreePath: string; sessionId: SessionId; command: PaletteGitCommand }
 
 export interface PaletteEntry {
   id: string
@@ -155,14 +155,15 @@ export interface PaletteGit {
   actions: PaletteGitAction[]
 }
 
-const GIT_ICON: Partial<Record<ChainCommand, ActionIcon>> = {
+const GIT_ICON: Partial<Record<PaletteGitCommand, ActionIcon>> = {
   commit: 'commit',
-  sync: 'sync',
+  update: 'sync',
   pull: 'pull',
+  'pull-base': 'pull',
   push: 'push',
-  pr: 'pr',
-  main: 'merge',
   'push-base': 'push',
+  pr: 'pr',
+  merge: 'merge',
   'merge-pr': 'merge',
   archive: 'archive',
   review: 'review',
@@ -177,7 +178,7 @@ export function buildGitEntries(input: Pick<PaletteInput, 'git'>): PaletteEntry[
     id: `git:${a.command}`,
     section: 'git',
     sectionTitle: `Git · ${git.name}`,
-    target: { type: 'chain', worktreePath: git.worktreePath, sessionId: git.sessionId, command: a.command },
+    target: { type: 'git', worktreePath: git.worktreePath, sessionId: git.sessionId, command: a.command },
     title: a.label,
     subtitle: a.detail,
     icon: GIT_ICON[a.command] ?? 'panel',

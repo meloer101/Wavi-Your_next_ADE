@@ -1,21 +1,19 @@
-// Git · 变更 (PRD F17 13B2 / F5 / F13 v1.78 / F16 v1.78, Figma 29R): the review block, then the worktree's files grouped
-// 未提交 (working tree) and 已提交 (vs the base branch), each expandable to a unified diff. Every row has a fixed height, so
-// long diffs render only the visible window; an open file's row and its diff are one block inset 6 from the card, and
-// once its row scrolls away it is pinned to the top of the list, where one click folds it. Diff lines take inline
-// review comments (F5): ＋ on a line opens an editor under it; saved comments stay there until the footer puts them into
-// the agent's input line together. Below: the ship zone (a block of its own fill, no dividers, every row 28 high): the
-// base's CI, the PR headline with PR #N, one facts line (this turn's checks, risk markers, the PR's facts, what its
-// switches do), the switches, then either the decision surface of a stopped 自动修复 (29G / 29J) or the footer —
-// 审阅全部改动 on the left while no review shows, the merge chain's moves on the right and ⋯ with all of them
-// (合入链路 v2, Figma 73B–73G; the chain's state line above). An exit opens the Ship block; ⇧⌘M runs the primary when
-// it is an exit (merge/store.ts), or opens the PR merge sheet when the primary is 合并 PR #N…. 未提交 rows carry a
-// checkbox (73F1): the exits and 提交… commit only the ticked files. Every row ends with its 已看 mark (73A, viewed.ts);
-// the header's 未看 filter (GitView) lists only what is left to read.
+// Git · 变更 (PRD F17 13B2 / F5 / F13 v1.78 / F16 v1.257, Figma 29R / 120′E): the review block, then the worktree's files
+// grouped 未提交 (working tree) and 已提交 (vs the base branch), each expandable to a unified diff. Every row has a fixed
+// height, so long diffs render only the visible window; an open file's row and its diff are one block inset 6 from the
+// card, and once its row scrolls away it is pinned to the top of the list, where one click folds it. Diff lines take
+// inline review comments (F5): ＋ on a line opens an editor under it; saved comments stay there until the footer puts
+// them into the agent's input line together. Below, only what is about the change and its PR: the PR line with PR #N,
+// one facts line (this turn's checks, risk markers, the PR's facts, what its switches do), the switches, the decision of
+// a stopped 自动修复 (29G / 29J) and the footer — 发给 / 放弃 of the comments, or 审阅全部改动, and 批准. Git itself is the
+// session header's button (session-header/GitButton.tsx). 未提交 rows carry a checkbox (73F1): 提交 takes only the
+// ticked files. Every row ends with its 已看 mark (73A, viewed.ts); the header's 未看 filter (GitView) lists only what is
+// left to read.
 import { Check, ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot, MessageSquare, Minus } from '../../ui/icons'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { DiffRow } from '@shared/git-graph/diff'
 import type { GitFileChange } from '@shared/git-graph/log'
-import type { PrTarget } from '@shared/pull-requests'
+import { livePr, type PrTarget } from '@shared/pull-requests'
 import type { ShipPreflight } from '@shared/ship'
 import type { Worktree } from '@shared/types'
 import type { DiffLayout } from '@shared/workspace-file'
@@ -28,33 +26,28 @@ import { ReviewButton } from '../../review/ReviewButton'
 import { headlessAgent } from '@shared/agents'
 import { ReviewMarker } from '../../review/ReviewMarker'
 import { markKey, useReviewMarks } from '../../review/marks'
-import { chainPlace, chainPlanOf, runChainCommand } from '../../pull-requests/chain-actions'
 import { loadPreflight, useChainStore } from '../../pull-requests/chain-store'
-import { zoneFiles, zoneHeadline, zonePrFacts, zoneShortcut, zoneShortcutShown } from '../../pull-requests/chain-zone'
-import { livePr } from '../../pull-requests/exit-model'
-import { useShipPaths, useShips } from '../../pull-requests/ship-runner'
-import { ShipBlock } from '../../pull-requests/ShipBlock'
+import { runGitStep } from '../../git-actions/run'
+import { useGitRuns } from '../../git-actions/runs'
+import { useShips } from '../../pull-requests/ship-runner'
 import { useRadarMark } from '../../conflict-radar/store'
 import { useActiveSession, useWorkspace } from '../../state/workspace'
 import { useSettings } from '../../settings/useSettings'
 import { useTurnCheckView } from '../../turn-checks/TurnChecksTag'
-import { registerPrimaryExit } from '../merge/store'
 import { useReviewComments, type CommentDraft } from '../../state/review-comments'
 import { IssueReport } from '../../issue-watch/IssueReport'
 import { IssueApproval } from '../../issue-watch/IssueApproval'
 import { approveIssue } from '../../issue-watch/approve'
 import { useRecordForSession } from '../../issue-watch/store'
 import { agentLabel } from '../merge/model'
-import { changedFilesLabel, changeItems, endsOpenFile, preflightKey, runUnticked, tickable, tickState, itemHeight, rowAnchor, stickyFileIndex, type ChangeGroup, type ChangeItem, type DraftPlace, type SplitRow, type ViewMark } from './changes-model'
+import { changedFilesLabel, changeItems, endsOpenFile, onOwnBase, preflightKey, tickable, tickState, itemHeight, rowAnchor, stickyFileIndex, type ChangeGroup, type ChangeItem, type DraftPlace, type SplitRow, type ViewMark } from './changes-model'
 import { CommentAddButton, CommentEditor, CommentRow } from './CommentRows'
 import { FactsLine, useRisks } from './FactsRows'
-import { BaseCiRows } from './BaseCiRow'
 import { PrStatusLine, usePrLines } from './PullRequest'
 import { FixStopFooter, PrAutomationRow, useAgentOf, usePrAutomationWords, useStoppedFix } from './PrRows'
 import { agentName } from '../../pull-requests/auto-fix'
 import { usePrStatus, usePullRequests } from '../../pull-requests/store'
 import { commentTarget, discardComments, sendComments } from './comments'
-import { ChainAbort, ChainButtons, ChainHeadlineRow } from './ChainRows'
 import { setAllTicked, toggleFile, toggleTicked, toggleViewedRow, type RootGit } from './store'
 import { useViewed } from './viewed'
 import { offsetsOf, useViewport, visibleRange } from './virtual'
@@ -148,13 +141,9 @@ export function ChangesView({ root, git, worktree, layout }: { root: string; git
   const prLive = livePr(prStatus)
   const marks = useViewed((s) => s.byWorktree[root])
   const unviewedOnly = git.unviewedOnly
-  // An open Ship run commits what was ticked when it started: its selection is shown, and the checkboxes are locked
-  // (a run that commits nothing — 同步, 拉取, 推送 — leaves the user's own ticks on show).
-  const runPaths = useShipPaths(worktree.path)
-  const unticked = useMemo(
-    () => (!runPaths || !changes ? git.unticked : runUnticked(changes.uncommitted, runPaths)),
-    [runPaths, changes, git.unticked]
-  )
+  // While a step of the git button runs, the checkboxes show what it takes and cannot change it.
+  const busy = useGitRuns((s) => s.running[worktree.path] !== undefined)
+  const unticked = git.unticked
   const items = useMemo(
     () =>
       changes
@@ -171,7 +160,6 @@ export function ChangesView({ root, git, worktree, layout }: { root: string; git
   const viewport = useViewport(scroller, Boolean(changes))
   const { settings } = useSettings()
   const turnChecks = useTurnCheckView(target?.id)
-  const shipping = useShips((s) => s.byWorktree[worktree.path] !== undefined)
   const shipState = useShips((s) => s.byWorktree[worktree.path] ?? null)
   const reviewShown = useReviewShown(root)
   const stopped = useStoppedFix(worktree.path, prLive?.number ?? null)
@@ -194,7 +182,7 @@ export function ChangesView({ root, git, worktree, layout }: { root: string; git
     changes,
     pr: prLive ? { number: prLive.number, state: prLive.state, localHead: local?.head ?? null, headOid: prLive.details?.headOid ?? null } : null,
     head: git.graph?.meta.head ?? null,
-    shipping
+    shipping: busy
   })
   const changeKey = changes ? [...changes.committed, ...changes.uncommitted].map((c) => `${c.path}:${c.added}:${c.removed}`).join('|') : ''
   const preflight = usePreflight(prTarget, gitKey)
@@ -209,18 +197,15 @@ export function ChangesView({ root, git, worktree, layout }: { root: string; git
   const count = mine.length
   const picked = mine.filter(commentPicked).length
   const sessionId = active?.session.id ?? null
-  const chainAt = chainPlace(worktree.path)
-  const chainPlan = chainAt ? chainPlanOf(chainAt, { preflight, changes, prStatus, unticked: git.unticked }) : null
-  const chain = chainPlan?.chain ?? null
-  const onBase = chainPlan?.plan.onBase ?? false
-  const idle = !shipping && !stopped
-  // Ticking is for files that can be committed now: not while an operation or a stuck state holds every action.
-  const ticks = chain !== null && chain.stage !== 'operation' && chain.stage !== 'stuck' ? unticked : null
+  const onBase = onOwnBase(worktree.isMain, changes)
+  const operation = preflight?.operation ?? null
+  // Ticking is for files that can be committed now: not while an operation is stopped, or nothing can be.
+  const ticks = operation || preflight?.ok === false ? null : unticked
   const [first, last] = visibleRange(offsets, viewport.top, viewport.height, OVERSCAN)
   const rendered = []
   for (let i = first; i < last; i++) {
     rendered.push(
-      <Item key={itemKey(items[i]!, i)} root={root} git={git} item={items[i]!} top={offsets[i]!} draft={draft} end={endsOpenFile(items, i)} ticks={ticks} locked={shipping} />
+      <Item key={itemKey(items[i]!, i)} root={root} git={git} item={items[i]!} top={offsets[i]!} draft={draft} end={endsOpenFile(items, i)} ticks={ticks} locked={busy} />
     )
   }
   // The open file whose row scrolled away is pinned to the top: one click folds it and lands on its row (Figma 29L).
@@ -235,52 +220,22 @@ export function ChangesView({ root, git, worktree, layout }: { root: string; git
     if (scroller.current) scroller.current.scrollTop = offsets[index]!
   }
 
-  // 待批准: 批准 is the exit zone's primary (Figma 102B3); once the merge is recorded the chain's own moves return.
+  // 待批准: 批准 is the footer's primary (Figma 102B3); the three steps replace the footer once it started (102B4).
   const awaitingApproval = issueReport?.state === 'awaiting' && issueReport.approval === undefined && reviewer !== null
   const reviewSession = target?.id ?? reviewer
-  const baseName = preflight?.ok ? preflight.base : (changes.base ?? 'main')
-  const headline = chain && idle ? zoneHeadline(chain) : null
-  const files = chain && headline ? zoneFiles(chain, preflight, null) : []
-  const nothing = chain === null || chain.stage === 'empty'
-  const runnable = chain?.actions.some((a) => a.blocker === null) ?? false
-
-  // ⇧⌘M (zoneShortcut): the chain's primary when it can run, 合并 PR #N… through the chain (its reason while it cannot
-  // open, never the local merge sheet past the PR), nothing for another blocked primary; the merge sheet for a worktree
-  // with no primary or a stuck one.
-  const shortcut = zoneShortcut(chain, idle)
-  // The three steps replace the chain's headline and footer once 批准 started (Figma 102B3 / 102B4).
-  const approvalFlow = issueReport !== undefined && (shipping || issueReport.approval !== undefined || issueReport.state === 'merged')
-  const archiveIssue = (): void => void runChainCommand(worktree.path, 'archive', sessionId)
-  const approveShortcut = awaitingApproval && reviewer !== null ? (): void => void approveIssue(issueReport, worktree.path, reviewer) : null
-  const shortcutExit =
-    approveShortcut ?? (shortcut === null ? null : shortcut === 'nothing' ? () => undefined : () => void runChainCommand(worktree.path, shortcut, sessionId))
-  const approve = approveShortcut ? { label: m.approve, onClick: approveShortcut } : null
-
+  const approvalFlow = issueReport !== undefined && (shipState !== null || issueReport.approval !== undefined || issueReport.state === 'merged')
+  const archiveIssue = (): void => void runGitStep(worktree.path, 'archive', sessionId)
+  const approve = awaitingApproval && reviewer !== null ? () => void approveIssue(issueReport, worktree.path, reviewer) : null
   // 审阅全部改动 would repeat the block's 重审; the agent's own command (让 agent 审阅) is another action. Once the branch's
-  // work is in the base (merged, or only waiting for 推送 of the base) it has nothing of its own to read.
+  // work is in the base it has nothing of its own to read.
   const reviewOffered =
     reviewer !== null &&
     headlessAgent(active?.session.kind) !== null &&
-    chain?.stage !== 'merged' &&
-    chain?.stage !== 'unpushed' &&
+    !(preflight?.ok && preflight.merged) &&
     (!reviewShown || settings.review.mode === 'agent-command')
-  const exits = chain && (
-    <ChainButtons
-      chain={chain}
-      worktreePath={worktree.path}
-      openIn={sessionId}
-      shortcut={approve ? true : zoneShortcutShown(chain)}
-      idle={idle}
-      approve={approve}
-    />
-  )
-  // With no button to show, the footer goes and ⋯ ends the PR's switch row (Figma R1-A / R1-B).
-  const menuOnSwitches =
-    prLive !== null && idle && !approvalFlow && !approve && chain !== null && chain.next === null && chain.second === null && count === 0 && !reviewOffered
 
   return (
     <>
-      <PrimaryExitShortcut worktreePath={worktree.path} run={shortcutExit} />
       {/* 自动领取's report (PRD F26): the topmost block, above the review's. */}
       <IssueReport sessionId={reviewer} />
       {reviewSession && <ReviewBlock sessionId={reviewSession} root={root} />}
@@ -296,27 +251,15 @@ export function ChangesView({ root, git, worktree, layout }: { root: string; git
         </div>
       </div>
       <div className={styles.shipZone}>
-        <BaseCiRows worktree={worktree} openIn={sessionId} />
-        <PrStatusLine worktree={worktree} onBase={onBase} target={target} openIn={sessionId} ghHint={headline === null} />
-        {headline && !approvalFlow && <ChainHeadlineRow headline={headline} files={files} />}
-        {/* While shipping, the change's own facts give way to the Ship block; the PR's stay. */}
-        <FactsLine
-          risks={shipping ? [] : risks}
-          checks={shipping ? null : turnChecks}
-          more={[...zonePrFacts(prLines?.facts ?? [], chain, headline), ...(prWords?.text ? [prWords.text] : [])]}
-          note={prWords?.note ?? null}
-        />
-        {prStatus && <PrAutomationRow worktreePath={worktree.path} status={prStatus} trailing={menuOnSwitches ? exits : null} />}
-        {shipping ? (
-          issueReport && shipState?.error === null ? (
-            <IssueApproval record={issueReport} run={shipState} onArchive={archiveIssue} />
-          ) : (
-            <ShipBlock worktree={worktree.path} base={baseName} />
-          )
+        <PrStatusLine worktree={worktree} onBase={onBase} target={target} openIn={sessionId} />
+        <FactsLine risks={risks} checks={turnChecks} more={[...(prLines?.facts ?? []), ...(prWords?.text ? [prWords.text] : [])]} note={prWords?.note ?? null} />
+        {prStatus && <PrAutomationRow worktreePath={worktree.path} status={prStatus} />}
+        {approvalFlow && issueReport ? (
+          <IssueApproval record={issueReport} run={shipState} onArchive={archiveIssue} />
         ) : stopped ? (
           <FixStopFooter scope={stopped.scope} worktreePath={worktree.path} run={stopped.run} agent={fixAgent} note={stopped.note} attempts={stopped.attempts} />
-        ) : approvalFlow || menuOnSwitches ? null : (
-          (count > 0 || !nothing || runnable) && (
+        ) : (
+          (count > 0 || reviewOffered || approve) && (
             <div className={styles.footer}>
               {count > 0 ? (
                 <>
@@ -324,13 +267,7 @@ export function ChangesView({ root, git, worktree, layout }: { root: string; git
                     type="button"
                     className={styles.ghostButton}
                     disabled={!target || picked === 0}
-                    title={
-                      !target
-                        ? m.noAgent
-                        : picked === 0
-                          ? m.pickComments
-                          : m.sendTitle(agentLabel(target.kind))
-                    }
+                    title={!target ? m.noAgent : picked === 0 ? m.pickComments : m.sendTitle(agentLabel(target.kind))}
                     onClick={() => {
                       if (!target) return
                       setSendError(null)
@@ -344,27 +281,21 @@ export function ChangesView({ root, git, worktree, layout }: { root: string; git
                     {m.discard}
                   </button>
                 </>
-              ) : chain?.second?.id === 'abort' ? (
-                <ChainAbort chain={chain} worktreePath={worktree.path} idle={idle} />
               ) : (
                 reviewOffered && <ReviewButton sessionId={reviewer} className={styles.ghostButton} />
               )}
               <span className={styles.spacer} />
-              {exits}
+              {approve && (
+                <button type="button" className={styles.primaryButton} data-move="approve" onClick={approve}>
+                  {m.approve}
+                </button>
+              )}
             </div>
           )
         )}
-        {/* 批准's three steps stay in the exit zone after the runs finished, with 归档 below them (Figma 102B4). */}
-        {!shipping && approvalFlow && issueReport && <IssueApproval record={issueReport} run={shipState} onArchive={archiveIssue} />}
       </div>
     </>
   )
-}
-
-/** Registers what ⇧⌘M does while this view is open on the worktree: the primary exit button (merge/store.ts). */
-function PrimaryExitShortcut({ worktreePath, run }: { worktreePath: string; run: (() => void) | null }) {
-  useEffect(() => (run ? registerPrimaryExit(worktreePath, run) : undefined), [worktreePath, run])
-  return null
 }
 
 function itemKey(item: ChangeItem, index: number): string {
