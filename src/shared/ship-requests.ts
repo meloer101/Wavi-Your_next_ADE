@@ -41,11 +41,11 @@ export function parsePushRequest(raw: unknown): (PushBaseRequest & PrPushRequest
   return isFullSha(raw.expect) ? { ...target, expect: raw.expect } : null
 }
 
-/** 撤销 of a commit: a worktree and the commit's id (possibly short), nothing git could read as anything else. */
+/** 撤销 of a commit: a worktree and the commit's full id, never a prefix. */
 export function parseUncommitRequest(raw: unknown): ShipUncommitRequest | null {
   const target = parsePrTarget(raw)
-  if (!target || !isRecord(raw) || typeof raw.commit !== 'string' || !/^[0-9a-f]{4,64}$/i.test(raw.commit)) return null
-  return { ...target, commit: raw.commit.toLowerCase() }
+  if (!target || !isRecord(raw) || !isFullSha(raw.commit)) return null
+  return { ...target, commit: raw.commit }
 }
 
 const PREPUSH: ReadonlySet<unknown> = new Set(['base', 'branch', 'new-pr'])

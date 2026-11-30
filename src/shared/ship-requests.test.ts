@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseCommitRange, parseDiffSinceRequest, parseHandoffRequest, parsePrepushRequest, parsePushRequest, parseShipMainRequest, parseShipOperationRequest } from './ship-requests'
+import { parseCommitRange, parseDiffSinceRequest, parseHandoffRequest, parsePrepushRequest, parsePushRequest, parseShipMainRequest, parseShipOperationRequest, parseUncommitRequest } from './ship-requests'
 
 const target = { root: '/r', worktree: '/w' }
 
@@ -128,5 +128,20 @@ describe('parseShipOperationRequest', () => {
     expect(parseShipOperationRequest({ ...target, action: 'abort', force: true, confirmed: ['../x'] })).toBeNull()
     expect(parseShipOperationRequest({ ...target, action: 'abort', force: true, confirmed: 'a.ts' })).toBeNull()
     expect(parseShipOperationRequest({ ...target, action: 'abort', confirmed: ['a.ts'] })).toEqual({ ...target, action: 'abort' })
+  })
+})
+
+describe('parseUncommitRequest', () => {
+  const sha = 'a'.repeat(40)
+
+  it('takes a worktree and the commit’s full id', () => {
+    expect(parseUncommitRequest({ ...target, commit: sha })).toEqual({ ...target, commit: sha })
+  })
+
+  it('refuses a prefix, a ref and anything git could read as something else', () => {
+    for (const commit of ['abcd', sha.slice(0, 7), sha.slice(0, 39), `${sha}a`, 'HEAD', 'HEAD~1', '--hard', `${sha}\n`, '', 7, undefined]) {
+      expect(parseUncommitRequest({ ...target, commit })).toBeNull()
+    }
+    expect(parseUncommitRequest({ worktree: '/w', commit: sha })).toBeNull()
   })
 })

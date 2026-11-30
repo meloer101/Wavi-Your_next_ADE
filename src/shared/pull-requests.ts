@@ -300,7 +300,8 @@ export interface PrCommitRequest extends PrTarget {
 }
 
 export type PrCommitResult =
-  | { ok: true; commit: string; subject: string }
+  /** `commit`: the short id, for words; `sha`: the whole one, which 撤销 names. */
+  | { ok: true; commit: string; sha: string; subject: string }
   /** `output`: the end of what git and its hooks printed; `failure`: that output classified (failed commits only). */
   | { ok: false; reason: 'blocked' | 'failed'; message: string; output?: string; failure?: GitFailure }
 
@@ -812,7 +813,7 @@ export function cleanFailedLog(raw: string, maxLines = 40): string {
 
 /**
  * How every text Wavi types into an agent's input line starts (never sent by Wavi: the user reads it and presses Enter),
- * so the review can tell it from the user's own request (ship-chain.ts isWaviText). Not `（Wavi`: that marks a message
+ * so the review can tell it from the user's own request (git-button.ts isWaviText). Not `（Wavi`: that marks a message
  * Wavi submits itself (ship-handoff.ts WAVI_PROMPT_MARK), which continues the user's turn; a typed one the user sends.
  */
 export let WAVI_TEXT_MARK = pick(M).textMark

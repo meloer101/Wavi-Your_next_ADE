@@ -1120,7 +1120,7 @@ export async function uncommit(raw: unknown): Promise<ShipUncommitResult> {
     if (operation) return no(GIT_TEXT.operation(operation.kind))
     const reset = async (): Promise<ShipUncommitResult> => {
       const head = (await gitOut(cwd, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}'])).trim()
-      if (!head.startsWith(request.commit)) return no(pick(M).headMoved)
+      if (head !== request.commit) return no(pick(M).headMoved)
       if ((await gitOut(cwd, ['for-each-ref', '--count=1', `--contains=${head}`, 'refs/remotes'])).trim()) return no(pick(M).alreadyPushed)
       const ran = await git(cwd, ['reset', '--soft', '--quiet', `${head}^`])
       return ran.code === 0 ? { ok: true } : no(lastLines(printed(ran)))

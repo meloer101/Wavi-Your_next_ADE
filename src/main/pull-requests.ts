@@ -858,8 +858,8 @@ async function commitPaths(request: PrCommitRequest, info: BranchInfo & { branch
   if (committed.code !== 0) {
     return { ok: false, reason: 'failed', message: pick(M).commitFailed, output: outputTail(committed), failure: classified('commit', committed, context) }
   }
-  const head = (await gitOut(info.cwd, ['rev-parse', '--short', 'HEAD'])).trim()
-  return { ok: true, commit: head, subject: commitSubject(request.message) }
+  const [short, sha] = await Promise.all([['rev-parse', '--short', 'HEAD'], ['rev-parse', 'HEAD']].map(async (args) => (await gitOut(info.cwd, args)).trim()))
+  return { ok: true, commit: short!, sha: sha!, subject: commitSubject(request.message) }
 }
 
 /** What a failed git or gh call printed (both streams: hooks print to either), classified. */

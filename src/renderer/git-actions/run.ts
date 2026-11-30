@@ -40,6 +40,8 @@ const M = defineMessages({
     remoteHas: (n: number) => `远程有 ${n} 个本地没有的提交`,
     pullStopped: '拉取停在冲突上',
     reviewStopped: '审阅发现 P0 / P1，没有推送',
+    stale: '审阅期间有了新提交，没有推送',
+    staleDetail: '再点一次会重新审阅',
     findings: (n: number) => `${n} 条，再点一次照样推送`,
     pushed: (n: number | null) => (n === null ? '已推送' : `已推送 ${n} 个提交`),
     pulled: (n: number | null) => (n === null ? '已拉取' : `已拉取 ${n} 个提交`),
@@ -70,6 +72,8 @@ const M = defineMessages({
     remoteHas: (n: number) => `The remote has ${n === 1 ? '1 commit' : `${n} commits`} you don’t`,
     pullStopped: 'The pull stopped on conflicts',
     reviewStopped: 'The review found P0 / P1; not pushed',
+    stale: 'New commits since the review; not pushed',
+    staleDetail: 'Click again to review them',
     findings: (n: number) => `${n} found; click again to push anyway`,
     pushed: (n: number | null) => (n === null ? 'Pushed' : `Pushed ${n === 1 ? '1 commit' : `${n} commits`}`),
     pulled: (n: number | null) => (n === null ? 'Pulled' : `Pulled ${n === 1 ? '1 commit' : `${n} commits`}`),
@@ -151,7 +155,7 @@ async function commit(c: Context): Promise<Outcome> {
   const written = await window.tr.pr.write({ ...target(c), kind: 'commit', agent: await writerAgent(c), paths })
   const made = await window.tr.pr.commit({ ...target(c), message: commitMessageOr(written, paths), paths })
   if (!made.ok) return failed(c, made.message, made.failure)
-  return { ...done(pick(M).committed, made.subject), undo: { commit: made.commit } }
+  return { ...done(pick(M).committed, made.subject), undo: { commit: made.sha } }
 }
 
 /** 撤销 on the commit's toast: the commit is taken back and its changes are uncommitted again. */
@@ -169,28 +173,36 @@ export async function undoCommit(worktreePath: string, commit: string): Promise<
   }
 }
 
+/** What the pre-push review leaves the push: `held` says why it does not go; else `expect`, the tip the review read,
+ *  which main pushes exactly or refuses as moved. Without a review there is nothing to hold the push to. */
+type Reviewed = { held: Outcome } | { held?: undefined; expect?: string }
+
 /**
  * 推送前审阅 (F13), only while its switch is on: the built-in reviewer reads what the push sends, and a P0 / P1 stops it.
- * A second click at the same commit goes ahead: the findings have been seen. Null: push.
+ * A second click at the same commit goes ahead: the findings have been seen.
  */
-async function reviewBefore(c: Context, push: ShipPrepushRequest['push']): Promise<Outcome | null> {
+async function reviewBefore(c: Context, push: ShipPrepushRequest['push']): Promise<Reviewed> {
   const settings = await window.tr.settings.get()
   const reviewer = headlessAgent(c.place.agent?.kind)
-  if (settings.review.mode !== 'builtin' || !settings.review.beforePush || !reviewer) return null
+  if (settings.review.mode !== 'builtin' || !settings.review.beforePush || !reviewer) return {}
   const path = c.place.worktree.path
   const outgoing = await window.tr.ship.prepush({ ...target(c), push })
-  if (!outgoing.ok) return failed(c, outgoing.message)
-  if (!outgoing.range || stopped.get(path) === outgoing.tip) return null
+  if (!outgoing.ok) return { held: failed(c, outgoing.message) }
+  const expect = outgoing.tip
+  if (!outgoing.range || stopped.get(path) === expect) return { expect }
   await startBackgroundReview(path, reviewer, 'push', baseOf(c), false, outgoing.range)
   await reviewEnded(path)
   const review = useBackgroundReview.getState().byRoot[path]
-  if (review?.phase === 'failed') return failed(c, review.message)
-  if (review?.phase !== 'done') return null
+  if (review?.phase === 'failed') return { held: failed(c, review.message) }
+  if (review?.phase !== 'done') return { expect }
   const worst = commentsOf(path).filter((comment) => comment.origin === 'review' && (comment.severity === 'P0' || comment.severity === 'P1'))
-  if (worst.length === 0) return null
-  stopped.set(path, outgoing.tip)
-  return refused(pick(M).reviewStopped, pick(M).findings(worst.length))
+  if (worst.length === 0) return { expect }
+  stopped.set(path, expect)
+  return { held: refused(pick(M).reviewStopped, pick(M).findings(worst.length)) }
 }
+
+/** The branch moved past what the review read: nothing was pushed, and the next click reviews the new commits. */
+const movedSinceReview = (): Outcome => refused(pick(M).stale, pick(M).staleDetail)
 
 /** The commit each worktree's review last stopped a push at. */
 const stopped = new Map<string, string>()
@@ -221,18 +233,20 @@ async function pull(c: Context): Promise<Outcome> {
 const rejected = (behind: number): Outcome => refused(pick(M).rejected, pick(M).remoteHas(behind))
 
 async function push(c: Context): Promise<Outcome> {
-  const held = await reviewBefore(c, 'branch')
-  if (held) return held
-  const result = await window.tr.pr.push(target(c))
+  const reviewed = await reviewBefore(c, 'branch')
+  if (reviewed.held) return reviewed.held
+  const result = await window.tr.pr.push({ ...target(c), ...(reviewed.expect ? { expect: reviewed.expect } : {}) })
+  if (!result.ok && result.stale) return movedSinceReview()
   if (!result.ok) return result.behind ? rejected(result.behind) : failed(c, result.message, result.failure)
   const to = c.preflight?.pullFrom ?? `${c.preflight?.remote ?? 'origin'}/${branchOf(c)}`
   return done(pick(M).pushed(c.step.count?.n ?? null), to)
 }
 
 async function pushBase(c: Context): Promise<Outcome> {
-  const held = await reviewBefore(c, 'base')
-  if (held) return held
-  const result = await window.tr.ship.pushBase(target(c))
+  const reviewed = await reviewBefore(c, 'base')
+  if (reviewed.held) return reviewed.held
+  const result = await window.tr.ship.pushBase({ ...target(c), ...(reviewed.expect ? { expect: reviewed.expect } : {}) })
+  if (!result.ok && result.stale) return movedSinceReview()
   if (!result.ok) return failed(c, result.message, result.failure)
   if (!result.pushed) return result.behind ? rejected(result.behind) : failed(c, result.pushError ?? '', result.failure)
   noteBasePush(c.place.worktree.path, { sha: result.commit, at: Date.now() })
@@ -293,8 +307,8 @@ async function evidence(c: Context): Promise<string> {
 }
 
 async function createPr(c: Context): Promise<Outcome> {
-  const held = await reviewBefore(c, 'new-pr')
-  if (held) return held
+  const reviewed = await reviewBefore(c, 'new-pr')
+  if (reviewed.held) return reviewed.held
   const written = await window.tr.pr.write({ ...target(c), kind: 'pr', agent: await writerAgent(c), paths: [] })
   const text = written.ok && written.kind === 'pr' ? written : null
   const block = await evidence(c)
@@ -305,9 +319,11 @@ async function createPr(c: Context): Promise<Outcome> {
     ...target(c),
     title: text?.title ?? c.place.agent?.title ?? '',
     ...(body !== undefined ? { body: block ? withEvidence(body, block) : body } : {}),
+    ...(reviewed.expect ? { expect: reviewed.expect } : {}),
     // The click said it: a branch never pushed is pushed first, without a second question.
     pushApproved: true
   })
+  if (!created.ok && created.stale) return movedSinceReview()
   if (!created.ok) return failed(c, created.message, created.failure)
   remember(c.place.project.rootPath, 'pr')
   openPullRequest(c.openIn ?? c.place.agent?.id ?? null, created.url)
