@@ -18,6 +18,7 @@ writeFileSync(
   `#!/bin/sh
 printf '%s\\n' "$@" > "${log}/claude-args"
 cat > "${log}/claude-stdin"
+if [ -f "${log}/claude-hangs" ]; then trap '' TERM; echo $$ > "${log}/claude-pid"; sleep 30; fi
 cat "${log}/claude-answer"
 `
 )
@@ -229,5 +230,33 @@ describe('AI 写 (PRD F16 v1.68)', () => {
     expect(await writeShipText({ root, worktree: root, kind: 'commit', agent: 'claude', paths: ['a.txt'] })).toMatchObject({ ok: true, kind: 'commit', message: 'docs: a' })
     expect(await writeShipText({ root: '/elsewhere', worktree: wt, kind: 'commit', agent: 'claude', paths: ['a.txt'] })).toEqual({ ok: false, message: '请求无效' })
     expect(existsSync(join(log, 'claude-stdin'))).toBe(true)
+  })
+})
+
+describe('a writer that does not finish', () => {
+  it('answers at 30 s although the child ignores the first signal, and kills it behind', async () => {
+    const { root, wt } = setup()
+    writeFileSync(join(log, 'claude-hangs'), '')
+    rmSync(join(log, 'claude-pid'), { force: true })
+    writeFileSync(join(wt, 'c.txt'), 'c\n')
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      let answer: Awaited<ReturnType<typeof writeShipText>> | null = null
+      const writing = writeShipText({ root, worktree: wt, kind: 'commit', agent: 'claude', paths: ['c.txt'] }).then((result) => (answer = result))
+      // Until the fake CLI is up and ignoring SIGTERM (real time: only the timers are faked).
+      while (!existsSync(join(log, 'claude-pid'))) await new Promise((r) => setImmediate(r))
+      const pid = Number(readFileSync(join(log, 'claude-pid'), 'utf8'))
+      await vi.advanceTimersByTimeAsync(29_000)
+      expect(answer).toBeNull()
+      await vi.advanceTimersByTimeAsync(1_000)
+      await writing
+      expect(answer).toMatchObject({ ok: false, message: expect.stringContaining('超过 30 秒') })
+      // Still alive: the answer did not wait for it. SIGKILL follows.
+      expect(() => process.kill(pid, 0)).not.toThrow()
+      await vi.advanceTimersByTimeAsync(2_000)
+    } finally {
+      vi.useRealTimers()
+      rmSync(join(log, 'claude-hangs'), { force: true })
+    }
   })
 })
