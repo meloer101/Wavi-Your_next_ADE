@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anchorOf, formatAccelerator, MENU_GAP, MENU_INSET, MENU_MARGIN, originToward, placeMenu, stepIndex, type MenuEntry } from './menu-model'
+import { anchorOf, formatAccelerator, heldReason, isActionable, MENU_GAP, MENU_INSET, MENU_MARGIN, originToward, placeMenu, stepIndex, type MenuEntry } from './menu-model'
 
 const viewport = { width: 1000, height: 800 }
 const size = { width: 200, height: 120 }
@@ -75,5 +75,22 @@ describe('stepIndex', () => {
   it('returns -1 when nothing can be chosen', () => {
     expect(stepIndex([{ type: 'item', id: 'x', label: 'X', enabled: false }], -1, 1)).toBe(-1)
     expect(stepIndex([], -1, 1)).toBe(-1)
+  })
+})
+
+describe('heldReason', () => {
+  const item = (patch: object): MenuEntry => ({ type: 'item', id: 'a', label: 'A', ...patch })
+
+  it('is the reason of a disabled item only, which stays out of the keyboard’s reach', () => {
+    const held = item({ enabled: false, reason: 'nothing to pull' })
+    expect(heldReason(held)).toBe('nothing to pull')
+    expect(isActionable(held)).toBe(false)
+    expect(heldReason(item({ reason: 'x' }))).toBeNull()
+    expect(heldReason(item({ enabled: false }))).toBeNull()
+    expect(heldReason({ type: 'separator' })).toBeNull()
+  })
+
+  it('leaves a dangerous item as choosable as any other', () => {
+    expect(isActionable(item({ danger: true }))).toBe(true)
   })
 })

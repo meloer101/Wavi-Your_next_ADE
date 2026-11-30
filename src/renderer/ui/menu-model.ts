@@ -20,6 +20,10 @@ export type MenuEntry =
       muted?: boolean
       /** A short fact in the trailing slot, caption and tertiary: why a disabled item cannot run now (Figma 73B). */
       detail?: string
+      /** Why a disabled item cannot run now, shown beside the menu while the pointer is on its row (Figma 120′C4). */
+      reason?: string
+      /** An item that throws work away: its label in the error colour (Figma 120′C6). */
+      danger?: boolean
     }
   | {
       type: 'submenu'
@@ -138,6 +142,11 @@ export function formatAccelerator(accelerator: string): string {
     .sort((a, b) => a.order - b.order)
     .map((mod) => mod.symbol)
   return mods.join('') + (KEY_SYMBOL[key.toLowerCase()] ?? (key.length === 1 ? key.toUpperCase() : key))
+}
+
+/** What the pointer on this row says beside the menu: a disabled item's reason; null for every other row. */
+export function heldReason(entry: MenuEntry): string | null {
+  return entry.type === 'item' && entry.enabled === false ? (entry.reason ?? null) : null
 }
 
 /** Items and submenus that can be activated (disabled items are skipped). */

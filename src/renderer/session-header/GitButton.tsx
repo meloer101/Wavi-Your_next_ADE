@@ -49,6 +49,8 @@ export function GitButton({ worktreePath, sessionId }: { worktreePath: string; s
           id: step.id,
           label: step.label,
           enabled: step.blocker === null,
+          ...(step.blocker ? { reason: step.blocker } : {}),
+          ...(step.id === 'abort' ? { danger: true } : {}),
           ...(primary?.id === step.id ? { accelerator: SHORTCUTS['merge-worktree'] } : count ? { detail: count } : {})
         })
       }
