@@ -5,6 +5,7 @@ import {
   appendToDraft,
   cardKey,
   composerKey,
+  draftGalleryOf,
   feedBlocks,
   flightOf,
   galleryOf,
@@ -857,6 +858,14 @@ describe('the pictures of a session (Figma 112F / 112G)', () => {
     // What react-markdown hands `img` is encoded; its path resolves to the same key.
     expect(markdownImageKey('x1', markdownImagePath('%E6%88%AA%E5%9B%BE.png', '/repo')!)).toBe(gallery[1]!.key)
     expect(markdownImageKey('x1', markdownImagePath('a%20b.png', '/repo')!)).toBe(gallery[2]!.key)
+  })
+
+  it('groups the composer’s pictures in its order, named by file, keyed apart from the session’s', () => {
+    expect(draftGalleryOf(['/tmp/paste-a.png', '/repo/README.md', '/repo/photo.HEIC', '/repo/b.JPG'])).toEqual([
+      { key: 'draft:/tmp/paste-a.png', path: '/tmp/paste-a.png', title: 'paste-a.png' },
+      { key: 'draft:/repo/b.JPG', path: '/repo/b.JPG', title: 'b.JPG' }
+    ])
+    expect(draftGalleryOf([])).toEqual([])
   })
 
   it('finds the pictures a text writes, once each and not inside code blocks', () => {

@@ -1841,7 +1841,7 @@ button.chatImage:focus-visible {
   object-fit: contain;
 }
 
-/* A thumbnail of your own that opens the preview (sent messages only): its border darkens on hover, as the others'. */
+/* A thumbnail of your own that opens the preview (sent, or still in the composer): its border darkens on hover, as the others'. */
 button.thumbButton {
   position: absolute;
   inset: 0;
