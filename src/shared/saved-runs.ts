@@ -1,15 +1,11 @@
-// The runs a window drives that must outlive it (architecture review, batch 6): an unfinished 自动修复 fix, an open
-// Ship block, dispatch's waiting 开始 and reports. They are saved with the workspace file (main validates them here)
+// The runs a window drives that must outlive it (architecture review, batch 6): an unfinished 自动修复 fix, dispatch's
+// waiting 开始 and reports. The Ship blocks older builds saved (`shipRuns`) are read and dropped. They are saved with the workspace file (main validates them here)
 // and taken up again after a reload, a crash or a restart. The switches themselves stay the window's (PRD v1.65).
-import type { BrakeDecision, FixRun, FixScope } from './auto-fix-brakes'
+import type { BrakeDecision, FixRun } from './auto-fix-brakes'
 import { emptyQueue, type ChildReport, type HeldItem, type PendingStart, type ReportQueue } from './dispatch'
 import { isCliAgent } from './agents'
 import { parseCreateRequest } from './new-session'
 import type { RiskMarker } from './risk-markers'
-import { GIT_FAILURE_KINDS, type GitFailure, type GitFailureKind, type GitFailureNext } from './git-failures'
-import type { MergeMethod } from './git-merge'
-import type { FlowStep, ShipError, ShipKind, ShipStage, ShipState, ShipTexts, StepId, StepState } from './ship'
-import { CHAIN_ACTION_IDS } from './ship-chain'
 import type { SessionId } from './types'
 
 const MAX_RUNS = 100
@@ -29,9 +25,8 @@ const optional = <K extends string, T>(key: K, value: T | undefined): Partial<Re
 
 /** A fix that had not finished when the window went: it comes back stopped, its commits not pushed unchecked. */
 export interface SavedFixRun {
-  scope: FixScope
   worktree: string
-  /** The PR's number (0: the base after 推送 of the base). */
+  /** The PR's number. */
   number: number
   run: FixRun
 }
@@ -79,155 +74,11 @@ export function sanitizeFixRuns(raw: unknown, worktrees: ReadonlySet<string>): S
   if (!Array.isArray(raw)) return []
   const runs: SavedFixRun[] = []
   for (const item of raw.slice(0, MAX_RUNS)) {
-    if (!isRecord(item) || (item.scope !== 'pr' && item.scope !== 'base') || !isPath(item.worktree) || !worktrees.has(item.worktree)) continue
+    // An older build's fix of the base's CI (`scope: 'base'`) is not taken up: nothing watches the base any more.
+    if (!isRecord(item) || item.scope === 'base' || !isPath(item.worktree) || !worktrees.has(item.worktree)) continue
     if (!isCount(item.number)) continue
     const run = sanitizeFixRun(item.run)
-    if (run) runs.push({ scope: item.scope, worktree: item.worktree, number: item.number, run })
-  }
-  return runs
-}
-
-// --- the Ship block ----------------------------------------------------------------------------------------------
-
-/** What a Ship run needs that does not change while it runs (the renderer's ShipContext without the settings). */
-export interface SavedShipContext {
-  root: string
-  worktree: string
-  sessionId: SessionId | null
-  base: string
-  branch: string
-  remote: string | null
-  /** Uncommitted paths 提交 commits (null: nothing; the exits commit nothing). */
-  paths: string[] | null
-  openPr: { number: number; url: string } | null
-  checksLine: string | null
-  openIn: SessionId | null
-  /** The merge method an older build's exit merged with; read from older files, never written (合并 always squashes). */
-  method?: MergeMethod
-  /** The branch's tip when the run started: after a reload, a commit of only `paths` on top of it is the run's own.
-   *  Absent in older files (and when it was not known). */
-  head?: string
-}
-
-/** An open Ship block: its context, its state, and what main already did (commit, merge). */
-export interface SavedShipRun {
-  kind: ShipKind
-  ctx: SavedShipContext
-  committed: boolean
-  /** The squash commit an older build's 合并 saved; kept as read, never written. */
-  merged?: string
-  /** The commit 提交 made of `ctx.paths` (its hash), once known: a retry does not commit them again. */
-  commit?: string
-  state: ShipState
-}
-
-const SHIP_KINDS: ReadonlySet<unknown> = new Set(['main', 'push-base', 'pr', 'push-pr', 'commit', 'sync', 'pull'])
-/** Runs that ship only what is committed: one saved by an older build with a 提交 step of its own is not taken up. */
-const EXIT_KINDS: ReadonlySet<unknown> = new Set(['main', 'pr', 'push-pr'])
-const STEP_IDS: ReadonlySet<unknown> = new Set(['review', 'write', 'commit', 'merge', 'push', 'create', 'sync'])
-const METHODS: ReadonlySet<unknown> = new Set(['squash', 'merge', 'rebase'])
-const FAILURE_KINDS: ReadonlySet<unknown> = new Set(GIT_FAILURE_KINDS)
-const FAILURE_NEXT: ReadonlySet<unknown> = new Set([...CHAIN_ACTION_IDS, 'handoff', 'create-pr', null])
-
-function sanitizeFailure(raw: unknown): GitFailure | null {
-  if (!isRecord(raw) || !FAILURE_KINDS.has(raw.kind) || !isText(raw.message, 4096) || !FAILURE_NEXT.has(raw.next) || !isText(raw.tail)) return null
-  return { kind: raw.kind as GitFailureKind, message: raw.message, next: raw.next as GitFailureNext, tail: raw.tail }
-}
-const STEP_STATES: ReadonlySet<unknown> = new Set(['pending', 'working', 'done', 'failed'])
-const STAGES: ReadonlySet<unknown> = new Set(['writing', 'glance', 'running'])
-const isRelative = (v: unknown): v is string => isText(v, 4096) && v !== '' && !v.startsWith('/') && !v.split('/').includes('..')
-
-function sanitizeContext(raw: unknown): SavedShipContext | null {
-  if (!isRecord(raw) || !isPath(raw.root) || !isPath(raw.worktree) || !isText(raw.base, 256) || !isText(raw.branch, 256)) return null
-  const nullableText = (v: unknown, max = 4096): string | null | undefined => (v === null ? null : isText(v, max) ? v : undefined)
-  const sessionId = nullableText(raw.sessionId, 256)
-  const remote = nullableText(raw.remote, 256)
-  const checksLine = nullableText(raw.checksLine)
-  const openIn = nullableText(raw.openIn, 256)
-  if (sessionId === undefined || remote === undefined || checksLine === undefined || openIn === undefined) return null
-  let paths: string[] | null = null
-  if (raw.paths !== null) {
-    if (!Array.isArray(raw.paths) || raw.paths.length > 10_000 || !raw.paths.every(isRelative)) return null
-    paths = [...raw.paths]
-  }
-  let openPr: SavedShipContext['openPr'] = null
-  if (raw.openPr !== null) {
-    if (!isRecord(raw.openPr) || !isCount(raw.openPr.number) || !isText(raw.openPr.url, 4096)) return null
-    openPr = { number: raw.openPr.number, url: raw.openPr.url }
-  }
-  return {
-    root: raw.root,
-    worktree: raw.worktree,
-    sessionId,
-    base: raw.base,
-    branch: raw.branch,
-    remote,
-    paths,
-    openPr,
-    checksLine,
-    openIn,
-    ...optional('method', METHODS.has(raw.method) ? (raw.method as MergeMethod) : undefined),
-    ...optional('head', typeof raw.head === 'string' && SHA.test(raw.head) ? raw.head : undefined)
-  }
-}
-
-function sanitizeShipState(raw: unknown): ShipState | null {
-  if (!isRecord(raw) || !SHIP_KINDS.has(raw.kind) || !isText(raw.title, 256) || !isText(raw.agent, 256) || !STAGES.has(raw.stage)) return null
-  if (!Array.isArray(raw.steps) || raw.steps.length === 0 || raw.steps.length > 10) return null
-  const steps: FlowStep[] = []
-  for (const step of raw.steps) {
-    if (!isRecord(step) || !STEP_IDS.has(step.id) || !isText(step.label, 256) || !STEP_STATES.has(step.state)) return null
-    steps.push({ id: step.id as StepId, label: step.label, state: step.state as StepState, ...optional('note', isText(step.note, 1024) ? step.note : undefined) })
-  }
-  const t = raw.texts
-  if (!isRecord(t) || !isText(t.commit) || !isText(t.title, 1024) || !isText(t.body) || typeof t.draft !== 'boolean') return null
-  const texts: ShipTexts = { commit: t.commit, title: t.title, body: t.body, draft: t.draft }
-  let error: ShipError | null = null
-  if (raw.error !== null) {
-    const e = raw.error
-    if (!isRecord(e) || !STEP_IDS.has(e.step) || !isText(e.message, 4096)) return null
-    const conflicts = e.conflicts === undefined ? undefined : textList(e.conflicts, 10_000)
-    if (conflicts === null) return null
-    // A failure this build cannot read (a newer build's class) is dropped, not the run: its commit and step stay.
-    const failure = e.failure === undefined ? undefined : (sanitizeFailure(e.failure) ?? undefined)
-    error = {
-      step: e.step as StepId,
-      message: e.message,
-      ...optional('output', isText(e.output) ? e.output : undefined),
-      ...optional('conflicts', conflicts),
-      ...optional('pushRefused', e.pushRefused === true ? true : undefined),
-      ...optional('failure', failure),
-      ...optional('prompt', isText(e.prompt, 4096) ? e.prompt : undefined),
-      ...(e.reviewStop === true ? { reviewStop: true as const } : {})
-    }
-  }
-  if (raw.failedIn !== null && !STAGES.has(raw.failedIn)) return null
-  return { kind: raw.kind as ShipKind, title: raw.title, agent: raw.agent, steps, stage: raw.stage as ShipStage, texts, error, failedIn: raw.failedIn as ShipStage | null }
-}
-
-export function sanitizeShipRuns(raw: unknown, worktrees: ReadonlySet<string>): SavedShipRun[] {
-  if (!Array.isArray(raw)) return []
-  const runs: SavedShipRun[] = []
-  const seen = new Set<string>()
-  for (const item of raw.slice(0, MAX_RUNS)) {
-    if (!isRecord(item) || !SHIP_KINDS.has(item.kind) || typeof item.committed !== 'boolean') continue
-    const ctx = sanitizeContext(item.ctx)
-    const state = sanitizeShipState(item.state)
-    if (!ctx || !state || !worktrees.has(ctx.worktree) || seen.has(ctx.worktree)) continue
-    if (EXIT_KINDS.has(item.kind) && state.steps.some((s) => s.id === 'commit')) continue
-    // 合并 is local only: a 合并 run with a push step is an older build's merge and push, not taken up.
-    if (item.kind === 'main' && state.steps.some((s) => s.id === 'push')) continue
-    if (item.merged !== undefined && !(typeof item.merged === 'string' && SHA.test(item.merged))) continue
-    if (item.commit !== undefined && !(typeof item.commit === 'string' && SHA.test(item.commit))) continue
-    seen.add(ctx.worktree)
-    runs.push({
-      kind: item.kind as ShipKind,
-      ctx,
-      committed: item.committed,
-      ...optional('merged', item.merged as string | undefined),
-      ...optional('commit', item.commit as string | undefined),
-      state
-    })
+    if (run) runs.push({ worktree: item.worktree, number: item.number, run })
   }
   return runs
 }

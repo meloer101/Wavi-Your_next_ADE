@@ -14,7 +14,7 @@ import { parseGitHubLink } from './github-board'
 import type { AgentKind, GitHubLink, Project, ScheduledBy, SessionStatus, SessionUi, TitleSource, Worktree } from './types'
 import { isScheduleId } from './schedule'
 import { sanitizeWindows, shownIn, type PersistedWindow } from './window-layout'
-import { sanitizeFixRuns, sanitizeSavedDispatch, sanitizeShipRuns, type SavedDispatch, type SavedFixRun, type SavedShipRun } from './saved-runs'
+import { sanitizeFixRuns, sanitizeSavedDispatch, type SavedDispatch, type SavedFixRun } from './saved-runs'
 
 export const WORKSPACE_FILE_VERSION = 2
 
@@ -166,8 +166,6 @@ export interface WorkspaceFile {
   attemptGroups?: AttemptGroup[]
   /** 自动修复 fixes that had not finished (saved-runs.ts); only worktrees that exist. Absent when none. */
   fixRuns?: SavedFixRun[]
-  /** Open Ship blocks of Git · 变更 (saved-runs.ts); only worktrees that exist. Absent when none. */
-  shipRuns?: SavedShipRun[]
   /** Dispatch's waiting 开始 and reports on their way (saved-runs.ts); only sessions that exist. Absent when none. */
   dispatch?: SavedDispatch
   /**
@@ -336,7 +334,6 @@ function sanitizeBody(value: Record<string, unknown>, now: number): WorkspaceFil
   const attemptGroups = sanitizeAttemptGroups(value.attemptGroups, sessionIds)
   const worktreePaths = new Set(worktrees.map((w) => w.path))
   const fixRuns = sanitizeFixRuns(value.fixRuns, worktreePaths)
-  const shipRuns = sanitizeShipRuns(value.shipRuns, worktreePaths)
   const reviewMarks = sanitizeReviewMarks(value.reviewMarks, worktreePaths)
   const dispatch = sanitizeSavedDispatch(value.dispatch, sessionIds)
 
@@ -403,7 +400,6 @@ function sanitizeBody(value: Record<string, unknown>, now: number): WorkspaceFil
     ...(windows.length > 0 ? { windows } : {}),
     ...(attemptGroups.length > 0 ? { attemptGroups } : {}),
     ...(fixRuns.length > 0 ? { fixRuns } : {}),
-    ...(shipRuns.length > 0 ? { shipRuns } : {}),
     ...(dispatch ? { dispatch } : {}),
     ...(Object.keys(leaderSessions).length > 0 ? { leaderSessions } : {})
   }

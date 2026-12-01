@@ -3,7 +3,7 @@ import type { GitOperation, MergeBlocker, MergePrecheck } from '@shared/git-merg
 import type { AgentKind, Session } from '@shared/types'
 import { checksText, checksVerdict, type TurnCheckView } from '@shared/turn-checks'
 import { shortAgentName } from '@shared/agents'
-import { conflictReason, MAX_PROMPT_CHARS, mergeConflictPrompt } from '@shared/ship-chain'
+import { conflictReason, MAX_PROMPT_CHARS, mergeConflictPrompt } from '@shared/git-button'
 import { defineMessages, pick } from '@shared/i18n'
 
 /** `muted`: a plain fact, neither good nor bad (还没有自己的提交). */
@@ -194,7 +194,7 @@ export function testBlocksMerge(state: MergeTestState | null, hasTest: boolean):
   return state?.status !== 'passed'
 }
 
-// How a file conflicts and the hand-off length cap live with the merge chain's hand-offs (src/shared/ship-chain.ts).
+// How a file conflicts and the hand-off length cap live with the git button's hand-offs (src/shared/git-button.ts).
 export { conflictReason, MAX_PROMPT_CHARS }
 
 /** The session conflicts are handed to: the active one if it is in the worktree, else its first agent session. */
@@ -205,7 +205,7 @@ export function agentSessionFor<T extends Pick<Session, 'id' | 'kind'>>(sessions
 
 /**
  * One line put into the agent's input line (not sent; the user reads it and presses Enter): merge the base in,
- * resolve, commit, without an editor — the merge chain's builder (src/shared/ship-chain.ts): names quoted as data, the
+ * resolve, commit, without an editor — the git button's builder (src/shared/git-button.ts): names quoted as data, the
  * base as one shell word of its full ref, the files listed while the text stays within MAX_PROMPT_CHARS.
  */
 export function conflictPrompt(check: Pick<MergePrecheck, 'base' | 'branch' | 'conflicts'>): string {

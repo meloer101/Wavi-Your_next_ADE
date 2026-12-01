@@ -69,13 +69,6 @@
   color: var(--text-secondary);
 }
 
-/* The files the state line is about (73C3, 73D3), mono on the 36 column. */
-.files {
-  composes: facts;
-  font: var(--text-mono-s);
-  color: var(--text-tertiary);
-}
-
 .headlineText,
 .facts,
 .question {

@@ -67,6 +67,20 @@ function listen<T>(channel: string, listener: (payload: T) => void): () => void 
   }
 }
 
+// Several views watch the same root (the header's git button, Git, 文件): main stops only when the last one lets go.
+const watched = new Map<string, number>()
+const watchRoot = (root: string): void => {
+  watched.set(root, (watched.get(root) ?? 0) + 1)
+  // Sent every time (main ignores a repeat), so a watch main dropped comes back.
+  ipcRenderer.send(IPC.worktreeWatch, root)
+}
+const unwatchRoot = (root: string): void => {
+  const left = (watched.get(root) ?? 0) - 1
+  if (left > 0) return void watched.set(root, left)
+  watched.delete(root)
+  ipcRenderer.send(IPC.worktreeUnwatch, root)
+}
+
 const api: TrApi = {
   platform: process.platform,
   // The same test as main/appearance.ts `nativeGlass` (getSystemVersion works in a sandboxed preload).
@@ -179,8 +193,8 @@ const api: TrApi = {
     resolveLinks: (root, paths) => ipcRenderer.invoke(IPC.worktreeResolveLinks, root, paths),
     open: (root, path) => ipcRenderer.invoke(IPC.worktreeOpen, root, path),
     reveal: (root, path) => ipcRenderer.send(IPC.worktreeReveal, root, path),
-    watch: (root) => ipcRenderer.send(IPC.worktreeWatch, root),
-    unwatch: (root) => ipcRenderer.send(IPC.worktreeUnwatch, root),
+    watch: (root) => watchRoot(root),
+    unwatch: (root) => unwatchRoot(root),
     onChanged: (listener) => listen(IPC.worktreeChanged, listener)
   },
   git: {
@@ -300,12 +314,11 @@ const api: TrApi = {
     diffSinceWithCut: (request) => ipcRenderer.invoke(SHIP_IPC.diffSinceWithCut, request),
     discardSince: (request) => ipcRenderer.invoke(SHIP_IPC.discardSince, request),
     risks: (target) => ipcRenderer.invoke(SHIP_IPC.risks, target),
-    baseCi: (target) => ipcRenderer.invoke(SHIP_IPC.baseCi, target),
-    baseFailure: (target) => ipcRenderer.invoke(SHIP_IPC.baseFailure, target),
     baseFailing: (target) => ipcRenderer.invoke(SHIP_IPC.baseFailing, target),
-    onBaseCi: (listener) => listen(SHIP_IPC.baseCiChanged, listener),
     sync: (request) => ipcRenderer.invoke(SHIP_IPC.sync, request),
     pull: (request) => ipcRenderer.invoke(SHIP_IPC.pull, request),
+    pullBase: (request) => ipcRenderer.invoke(SHIP_IPC.pullBase, request),
+    uncommit: (request) => ipcRenderer.invoke(SHIP_IPC.uncommit, request),
     operation: (request) => ipcRenderer.invoke(SHIP_IPC.operation, request)
   },
   radar: {

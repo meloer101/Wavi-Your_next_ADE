@@ -17,7 +17,7 @@ import { app, BrowserWindow, ipcMain } from 'electron'
 import { hostWindowFor } from './app-windows'
 import { classifyGitFailure, type GitFailure, type GitFailureContext, type GitStep } from '@shared/git-failures'
 import { mainWorktreeIndex, parseAheadBehind, parseBaseConfig, parseWorktreePorcelain, pickMainBranch } from '@shared/git-worktrees'
-import { CHAIN_TEXT } from '@shared/ship-chain'
+import { GIT_TEXT } from '@shared/git-button'
 import { parsePushRequest } from '@shared/ship-requests'
 import {
   cleanFailedLog,
@@ -858,8 +858,8 @@ async function commitPaths(request: PrCommitRequest, info: BranchInfo & { branch
   if (committed.code !== 0) {
     return { ok: false, reason: 'failed', message: pick(M).commitFailed, output: outputTail(committed), failure: classified('commit', committed, context) }
   }
-  const head = (await gitOut(info.cwd, ['rev-parse', '--short', 'HEAD'])).trim()
-  return { ok: true, commit: head, subject: commitSubject(request.message) }
+  const [short, sha] = await Promise.all([['rev-parse', '--short', 'HEAD'], ['rev-parse', 'HEAD']].map(async (args) => (await gitOut(info.cwd, args)).trim()))
+  return { ok: true, commit: short!, sha: sha!, subject: commitSubject(request.message) }
 }
 
 /** What a failed git or gh call printed (both streams: hooks print to either), classified. */
@@ -910,14 +910,20 @@ export async function pushBranch(raw: unknown): Promise<PrWriteResult> {
     // As of the last fetch; a remote that moved since makes git refuse the push below, and that is said too.
     const counts = await pushCounts(cwd, branch, { remote: info.remote, remoteRef: info.remoteRef })
     const behind = pick(M).behind(info.remote)
-    if (counts.remoteAhead > 0) return refused(pick(M).behind(info.remote, counts.remoteAhead))
+    if (counts.remoteAhead > 0) return { ok: false, reason: 'blocked', message: pick(M).behind(info.remote, counts.remoteAhead), behind: counts.remoteAhead }
     if (counts.unpushed === 0) return { ok: true, outcome: 'pushed', message: pick(M).nothingToPush }
     const env = await pushEnv(cwd)
     const pushed = await git(cwd, pinned.push('--quiet', '--', info.remote, `${target.expect ?? `refs/heads/${branch}`}:${info.remoteRef}`), { timeout: PUSH_TIMEOUT_MS, env })
     if (pushed.code !== 0) {
       const output = pushed.stderr || pushed.stdout
       const failure = classified('push', pushed, { base, remote: info.remote })
-      if (/non-fast-forward|fetch first|\[rejected\]/i.test(output)) return { ok: false, reason: 'blocked', message: behind, failure }
+      if (/non-fast-forward|fetch first|\[rejected\]/i.test(output)) {
+        // The remote moved: fetch that branch so the app knows by how much, and can offer 拉取.
+        const ref = `refs/remotes/${info.remote}/${info.remoteRef.slice('refs/heads/'.length)}`
+        await git(cwd, pinned.fetch('--quiet', '--', info.remote, `+${info.remoteRef}:${ref}`), { timeout: PUSH_TIMEOUT_MS, env })
+        const now = await pushCounts(cwd, branch, { remote: info.remote, remoteRef: info.remoteRef })
+        return { ok: false, reason: 'blocked', message: behind, failure, ...(now.remoteAhead > 0 ? { behind: now.remoteAhead } : {}) }
+      }
       return { ok: false, reason: 'failed', message: pick(M).pushFailedWith(lastLines(output)), failure }
     }
     await refreshAfterCreate(target.worktree)
@@ -930,7 +936,7 @@ export async function pushBranch(raw: unknown): Promise<PrWriteResult> {
 /** 推送 of a branch never pushed: `git push -u <remote> <branch>` to the remote the chain pushes to (remoteFor). */
 async function publishBranch(cwd: string, branch: string, base: string): Promise<PrWriteResult> {
   const remote = await remoteFor(cwd, branch, base)
-  if (!remote) return { ok: false, reason: 'blocked', message: CHAIN_TEXT.noRemotePush }
+  if (!remote) return { ok: false, reason: 'blocked', message: GIT_TEXT.noRemotePush }
   const pushed = await git(cwd, pinned.push('--quiet', '--set-upstream', '--', remote, `refs/heads/${branch}:refs/heads/${branch}`), {
     timeout: PUSH_TIMEOUT_MS,
     env: await pushEnv(cwd)

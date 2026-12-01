@@ -52,7 +52,7 @@ import {
 } from './background-review'
 import type { ReviewComment } from './review-comments'
 import { ciFixPrompt, type CiFailure } from './pull-requests'
-import { agentHandoffPrompt } from './ship-chain'
+import { agentHandoffPrompt } from './git-button'
 
 const file = (path: string, hunks: string[]): DiffFile => ({
   path,

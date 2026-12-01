@@ -1,9 +1,9 @@
-// 批准's three steps in the exit zone (PRD F26, Figma 102B3 批准后 / 102B4 完成): 合并到 main → 推送前审阅 → 推送 main, each
+// 批准's three steps in Git · 变更 (PRD F26, Figma 102B3 批准后 / 102B4 完成): 合并到 main → 推送前审阅 → 推送 main, each
 // with a status glyph and its detail on the right — the squash commit, the review's range or its result, and on the last
 // one 「issue #N 已关闭」 once the push closed it. When all are done the 归档 primary sits under them (102B4).
 import type { IssueRecord } from '@shared/issue-watch'
 import { defineMessages } from '@shared/i18n'
-import type { ShipState } from '@shared/ship'
+import type { GitStepId } from '@shared/git-button'
 import type { SessionStatus } from '@shared/types'
 import { useMessages } from '../ui/i18n'
 import { StatusGlyph } from '../ui/StatusGlyph'
@@ -38,12 +38,12 @@ type Step = { label: string; status: SessionStatus; detail: string }
 
 const short = (sha: string): string => sha.slice(0, 7)
 
-export function IssueApproval({ record, run, onArchive }: { record: IssueRecord; run: ShipState | null; onArchive: () => void }) {
+export function IssueApproval({ record, running, onArchive }: { record: IssueRecord; running: GitStepId | undefined; onArchive: () => void }) {
   const m = useMessages(M)
   const approval = record.approval
   const merged = record.state === 'merged'
-  const merging = !approval && run?.kind === 'main' && run.error === null
-  const pushing = approval !== undefined && !merged && run?.kind === 'push-base' && run.error === null
+  const merging = !approval && running === 'merge'
+  const pushing = approval !== undefined && !merged && running === 'push-base'
   const commits = approval?.commits ?? 0
   const steps: Step[] = [
     {

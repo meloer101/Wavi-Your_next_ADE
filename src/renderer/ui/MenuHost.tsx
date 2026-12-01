@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { Check, ChevronRight } from './icons'
-import { anchorOf, formatAccelerator, isActionable, originToward, placeMenu, stepIndex, type MenuEntry, type Placement } from './menu-model'
+import { anchorOf, formatAccelerator, heldReason, isActionable, MENU_GAP, originToward, placeMenu, stepIndex, type MenuEntry, type Placement } from './menu-model'
 import { closeMenu, useMenu } from './menu'
 import { useWindowScope } from '../state/window-scope'
 import styles from './MenuHost.module.css'
@@ -20,8 +20,15 @@ const M = defineMessages({
 export function MenuHost() {
   const menu = useMenu((s) => s.menu)
   const { win } = useWindowScope()
+  const placement = useMemo(() => (menu ? alignedTo(menu.placement, menu.doc) : null), [menu?.placement, menu?.doc]) // eslint-disable-line react-hooks/exhaustive-deps
   // Only the window the menu opens in draws it (F20 · 多窗口).
-  return menu && menu.doc === win.document ? <MenuLayer key={menu.serial} entries={menu.entries} placement={menu.placement} win={win} /> : null
+  return menu && placement && menu.doc === win.document ? <MenuLayer key={menu.serial} entries={menu.entries} placement={placement} win={win} /> : null
+}
+
+/** A menu under a control marked `data-menu-align="end"` lines up with the control's right edge (the control carries
+ *  `data-menu-open` while its menu is up). Every other menu is placed as asked. */
+function alignedTo(placement: Placement, doc: Document): Placement {
+  return placement.kind === 'below' && doc.querySelector('[data-menu-open][data-menu-align="end"]') ? { ...placement, align: 'end' } : placement
 }
 
 function MenuLayer({ entries, placement, win }: { entries: MenuEntry[]; placement: Placement; win: Window }) {
@@ -77,6 +84,8 @@ function MenuPanel({ entries, placement, label, takeFocus, firstActive = false, 
   const [position, setPosition] = useState<{ left: number; top: number; origin: string } | null>(null)
   const [active, setActive] = useState(() => (firstActive ? stepIndex(entries, -1, 1) : -1))
   const [submenu, setSubmenu] = useState<Submenu | null>(null)
+  /** The reason of the disabled row under the pointer, and where it goes: left of the panel, level with the row. */
+  const [hint, setHint] = useState<{ text: string; right: number; top: number } | null>(null)
 
   useLayoutEffect(() => {
     const el = panel.current
@@ -142,9 +151,18 @@ function MenuPanel({ entries, placement, label, takeFocus, firstActive = false, 
     else if (key === 'Tab') closeMenu(null)
   }
 
+  const showHint = (index: number, entry: MenuEntry) => {
+    const text = heldReason(entry)
+    const row = text ? panel.current?.querySelector<HTMLElement>(`[data-index="${index}"]`) : null
+    const box = panel.current?.getBoundingClientRect()
+    const view = panel.current?.ownerDocument.defaultView
+    setHint(text && row && box && view ? { text, right: view.innerWidth - box.left + MENU_GAP * 2, top: row.getBoundingClientRect().top } : null)
+  }
+
   const onRowPointerMove = (index: number) => {
     if (panel.current?.ownerDocument.activeElement !== panel.current) panel.current?.focus({ preventScroll: true })
     const entry = entries[index]!
+    showHint(index, entry)
     if (!isActionable(entry)) return
     setActive(index)
     if (entry.type === 'submenu') {
@@ -171,6 +189,8 @@ function MenuPanel({ entries, placement, label, takeFocus, firstActive = false, 
         data-index={index}
         data-active={index === active}
         data-muted={entry.type === 'item' && entry.muted ? true : undefined}
+        data-danger={entry.type === 'item' && entry.danger ? true : undefined}
+        aria-description={heldReason(entry) ?? undefined}
         aria-label={entry.type === 'item' && entry.muted ? pick(M).missing(entry.label) : undefined}
         aria-disabled={entry.type === 'item' && entry.enabled === false ? true : undefined}
         aria-haspopup={entry.type === 'submenu' ? 'menu' : undefined}
@@ -228,6 +248,7 @@ function MenuPanel({ entries, placement, label, takeFocus, firstActive = false, 
         data-placement={placement.kind}
         onKeyDown={onKeyDown}
         onPointerLeave={() => {
+          setHint(null)
           if (!submenu) setActive(-1)
         }}
         onContextMenu={(event) => event.preventDefault()}
@@ -241,6 +262,11 @@ function MenuPanel({ entries, placement, label, takeFocus, firstActive = false, 
           </>
         )}
       </div>
+      {hint && (
+        <div className={styles.reason} role="tooltip" style={{ right: hint.right, top: hint.top }}>
+          {hint.text}
+        </div>
+      )}
       {submenu && sub?.type === 'submenu' && (
         <MenuPanel
           key={submenu.index}

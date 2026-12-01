@@ -67,6 +67,25 @@
   color: var(--text-disabled);
 }
 
+/* An item that throws work away (Figma 120′C6). */
+.item[data-danger]:not([aria-disabled='true']) {
+  color: var(--status-error);
+}
+
+/* Why the greyed row under the pointer cannot run (Figma 120′C4), left of the menu. */
+.reason {
+  position: fixed;
+  z-index: 301;
+  max-width: 320px;
+  padding: var(--space-6) var(--space-8);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  color: var(--text-secondary);
+  font: var(--text-caption);
+  pointer-events: none;
+}
+
 .icon {
   display: flex;
   flex: none;

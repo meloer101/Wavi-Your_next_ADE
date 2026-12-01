@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { GitChanges, GitFileChange } from '@shared/git-graph/log'
 import type { ReviewComment } from '@shared/review-comments'
 import type { DiffRow } from '@shared/git-graph/diff'
-import { changedSince, changeItems, changeKey, codeBetween, ITEM_HEIGHT, itemHeight, MAX_DIFF_LINES, marksSettled, noDiffReason, onOwnBase, preflightKey, pruneUnticked, runUnticked, tickedPaths, tickState, rowAnchor, splitAnchors, splitRows, endsOpenFile, stickyFileIndex, toggleMark } from './changes-model'
+import { changedSince, compareLine, changeItems, changeKey, codeBetween, ITEM_HEIGHT, itemHeight, MAX_DIFF_LINES, marksSettled, noDiffReason, onOwnBase, preflightKey, pruneUnticked, runUnticked, tickedPaths, tickState, rowAnchor, splitAnchors, splitRows, endsOpenFile, stickyFileIndex, toggleMark } from './changes-model'
 
 const file = (path: string, extra: Partial<GitFileChange> = {}): GitFileChange => ({ path, status: 'M', added: 1, removed: 1, ...extra })
 
@@ -379,5 +379,12 @@ describe('preflightKey', () => {
     expect(preflightKey({ ...parts, head: 'bbb' })).not.toBe(preflightKey(parts))
     expect(preflightKey({ ...parts, changes: changes({ ahead: 3 }) })).not.toBe(preflightKey(parts))
     expect(preflightKey({ ...parts, shipping: true })).not.toBe(preflightKey(parts))
+  })
+})
+
+describe('compareLine', () => {
+  it('names 落后 only when there is some', () => {
+    expect(compareLine('main', 3, 0)).toBe('对比 main · 领先 3')
+    expect(compareLine('main', 3, 2)).toBe('对比 main · 领先 3 · 落后 2')
   })
 })

@@ -9,7 +9,7 @@ import { branchNameProblem, folderNameFor, type BranchNameProblem, type NewSessi
 import { agentName, type CliAgent } from './agents'
 import { attemptReportHeader } from './dispatch'
 import { defineMessages, pick } from './i18n'
-import { baseArg } from './ship-chain'
+import { baseArg } from './git-button'
 import type { SessionId, SessionStatus } from './types'
 
 // The dialog's copy, the brief each member starts with and the report to the session: all follow the interface language.

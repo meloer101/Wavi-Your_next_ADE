@@ -1,0 +1,145 @@
+// The session header's git button (PRD F16 v1.257, Figma 120′): the label is the worktree's next git step and runs it;
+// ⌄ opens every step in a fixed order. No divider: each of the two lights up on its own. The result of a step is one
+// line under the button, right-aligned with it.
+import { useEffect, useRef, useState } from 'react'
+import { gitStepOf, type GitStep } from '@shared/git-button'
+import { defineMessages } from '@shared/i18n'
+import { SHORTCUTS } from '@shared/shortcuts'
+import { useGitButton } from '../git-actions/facts'
+import { runGitStep, undoCommit } from '../git-actions/run'
+import { dismissToast, useGitRuns, type GitToast } from '../git-actions/runs'
+import { popupMenu } from '../ui/menu'
+import { formatAccelerator, type MenuEntry } from '../ui/menu-model'
+import { AlertCircle, Check, ChevronDown } from '../ui/icons'
+import { useMessages } from '../ui/i18n'
+import { StatusGlyph } from '../ui/StatusGlyph'
+import styles from './GitButton.module.css'
+
+const M = defineMessages({
+  zh: { more: '全部 git 操作', undo: '撤销', group: 'Git' },
+  en: { more: 'All git actions', undo: 'Undo', group: 'Git' }
+})
+
+const countText = (step: GitStep): string => (step.count ? `${step.count.way === 'up' ? '↑' : '↓'}${step.count.n}` : '')
+
+export function GitButton({ worktreePath, sessionId }: { worktreePath: string; sessionId: string }) {
+  const m = useMessages(M)
+  const plan = useGitButton(worktreePath)
+  const running = useGitRuns((s) => s.running[worktreePath])
+  const toast = useGitRuns((s) => s.toasts[worktreePath])
+  const box = useRef<HTMLDivElement>(null)
+  const state = plan?.state
+  const primary = state?.primary ?? null
+  // While a step runs the button keeps that step's name; it is replaced by the next one when it ends.
+  const shown = running && state ? (gitStepOf(state, running) ?? primary) : primary
+  // With an open PR and no next step (GitHub merges it by itself) the ⌄ stays, so the menu is reachable (B12 hides the
+  // button only without a PR).
+  if (!state || (!shown && state.openPr === null)) return toast ? <span className={styles.wrap}><Toast worktreePath={worktreePath} toast={toast} /></span> : null
+  const busy = running !== undefined
+
+  const openMenu = (): void => {
+    if (!box.current) return
+    // The result line sits where the menu opens.
+    dismissToast(worktreePath)
+    const entries: MenuEntry[] = []
+    for (const [index, group] of state.menu.entries()) {
+      if (index > 0) entries.push({ type: 'separator' })
+      for (const step of group) {
+        const count = countText(step)
+        entries.push({
+          type: 'item',
+          id: step.id,
+          label: step.label,
+          enabled: step.blocker === null,
+          ...(step.blocker ? { reason: step.blocker } : {}),
+          ...(step.id === 'abort' ? { danger: true } : {}),
+          ...(primary?.id === step.id ? { accelerator: SHORTCUTS['merge-worktree'] } : count ? { detail: count } : {})
+        })
+      }
+    }
+    void popupMenu(entries, box.current).then((id) => {
+      const step = id ? state.menu.flat().find((s) => s.id === id) : undefined
+      if (step) void runGitStep(worktreePath, step.id, { openIn: sessionId })
+    })
+  }
+
+  return (
+    <span className={styles.wrap}>
+      <div ref={box} className={styles.button} data-menu-align="end" role="group" aria-label={m.group} data-testid="git-button">
+        {shown && (
+          <button
+            type="button"
+            className={styles.main}
+            data-testid="git-primary"
+            data-step={shown.id}
+            data-running={busy || undefined}
+            aria-disabled={busy || shown.blocker !== null || undefined}
+            aria-describedby={primary ? 'git-button-hint' : undefined}
+            onClick={() => {
+              if (!busy && !shown.blocker) void runGitStep(worktreePath, shown.id, { openIn: sessionId })
+            }}
+          >
+            {busy ? (
+              <StatusGlyph status="running" />
+            ) : (
+              primary?.alert && <AlertCircle size={14} strokeWidth={1.75} className={styles.alert} aria-hidden />
+            )}
+            <span className={styles.label}>{shown.label}</span>
+            {!busy && shown.count && <span className={styles.count}>{countText(shown)}</span>}
+          </button>
+        )}
+        <button type="button" className={styles.chevron} data-alone={!shown || undefined} aria-label={m.more} aria-haspopup="menu" disabled={busy} data-testid="git-menu" onClick={openMenu}>
+          <ChevronDown size={14} strokeWidth={1.75} aria-hidden />
+        </button>
+        {!busy && primary && !toast && (
+          <span className={styles.hint} id="git-button-hint" role="tooltip">
+            <span>{primary.blocker ?? primary.hint}</span>
+            {!primary.blocker && <span className={styles.shortcut}>{formatAccelerator(SHORTCUTS['merge-worktree'])}</span>}
+          </span>
+        )}
+      </div>
+      {toast && <Toast worktreePath={worktreePath} toast={toast} />}
+    </span>
+  )
+}
+
+/** How long a result stays; one with 撤销 stays longer. It does not go while the pointer is on it. */
+const TOAST_MS = 4_000
+const UNDO_TOAST_MS = 8_000
+
+function Toast({ worktreePath, toast }: { worktreePath: string; toast: GitToast }) {
+  const m = useMessages(M)
+  const [held, setHeld] = useState(false)
+  useEffect(() => {
+    if (held) return
+    const timer = window.setTimeout(() => dismissToast(worktreePath), toast.undo ? UNDO_TOAST_MS : TOAST_MS)
+    return () => window.clearTimeout(timer)
+  }, [worktreePath, toast.serial, toast.undo, held])
+  return (
+    <div
+      className={styles.toast}
+      role="status"
+      data-testid="git-toast"
+      data-ok={toast.ok}
+      onPointerEnter={() => setHeld(true)}
+      onPointerLeave={() => setHeld(false)}
+    >
+      {toast.ok ? (
+        <Check size={14} strokeWidth={1.75} className={styles.ok} aria-hidden />
+      ) : (
+        <AlertCircle size={14} strokeWidth={1.75} className={styles.alert} aria-hidden />
+      )}
+      <span className={styles.toastText}>{toast.text}</span>
+      {toast.detail && (
+        <span className={styles.toastDetail} title={toast.detail}>
+          {toast.detail}
+        </span>
+      )}
+      {toast.undo && (
+        <button type="button" className={styles.undo} data-testid="git-undo" onClick={() => void undoCommit(worktreePath, toast.undo!.commit)}>
+          {m.undo}
+        </button>
+      )}
+    </div>
+  )
+}

@@ -541,31 +541,6 @@ button.pill:hover {
   opacity: 0.55;
 }
 
-/* ⋯ at the footer's end (Figma 73B): every chain action. */
-.moreButton {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-primary);
-}
-
-.moreButton:hover,
-.moreButton[aria-expanded='true'] {
-  background: var(--bg-selected);
-}
-
-.moreButton:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
 /* 未提交 checkboxes (合入链路 v2, Figma 73A / 73F1): every row and group header keeps a 20 slot before its text, so
    paths and titles stay in one column whether a row can be ticked or not; the box sits in the slot over the row. */
 .tick {

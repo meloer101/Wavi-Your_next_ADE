@@ -32,6 +32,7 @@ const M = defineMessages({
     prTemplate: '- 正文按仓库的 PR 模板（<template>）填写，保留它的标题结构，不知道的项写“无”或删掉提示文字。',
     prNoTemplate: '- 正文用 Markdown：先一两句说明为什么改，再用 `## 改了什么` 下的要点列出主要改动；不要编造测试结果。',
     prTail: ['- 不要写署名，不要提到 AI，不要写本机的绝对路径。', '只回答 JSON：{"title": "<标题>", "body": "<正文>"}。'],
+    fallback: (names: string[], total: number) => `更新 ${names.join('、')}${total > names.length ? ` 等 ${total} 个文件` : ''}`,
     noAnswer: '没有拿到回答',
     badFormat: '回答的格式不对'
   },
@@ -60,6 +61,7 @@ const M = defineMessages({
     prNoTemplate:
       '- Write the body in Markdown: a sentence or two on why, then the main changes as points under `## What changed`; don\'t make up test results.',
     prTail: ["- No signature, don't mention AI, and don't include absolute local paths.", 'Answer only with JSON: {"title": "<title>", "body": "<body>"}.'],
+    fallback: (names: string[], total: number) => `Update ${names.join(', ')}${total > names.length ? ` and ${total - names.length} more` : ''}`,
     noAnswer: 'No answer came back',
     badFormat: 'The answer is in the wrong format'
   }
@@ -106,11 +108,25 @@ export interface WriterMaterial {
 export const WRITER_DIFF_CHARS = 40_000
 const MAX_SUBJECTS = 30
 
+const FALLBACK_NAMES = 3
+
+/** The sentence a commit gets when no CLI wrote one (none installed, it failed, or 30 s went by): the changed files. */
+export function fallbackMessage(paths: readonly string[]): string {
+  const m = pick(M)
+  const names = paths.slice(0, FALLBACK_NAMES).map((p) => stripControl(p.split('/').filter(Boolean).pop() ?? p))
+  return m.fallback(names, paths.length)
+}
+
+/** The commit message to use: the writer's, else the fallback. */
+export function commitMessageOr(written: WriteResult, paths: readonly string[]): string {
+  return written.ok && written.kind === 'commit' ? written.message : fallbackMessage(paths)
+}
+
 const MODEL_RE = /^[A-Za-z0-9._:@/-]{1,64}$/
 
 /** The CLI and model a sheet for a session of `sessionAgent` uses (null: a shell session — Claude then). */
 export function writerFor(settings: Pick<PrSettings, 'writer' | 'writerClaudeModel' | 'writerCodexModel'>, sessionAgent: WriterAgent | null): { agent: WriterAgent; model: string } {
-  const agent = settings.writer === 'session' ? (sessionAgent ?? 'claude') : settings.writer
+  const agent = settings.writer === 'auto' ? (sessionAgent ?? 'claude') : settings.writer
   return { agent, model: agent === 'claude' ? settings.writerClaudeModel : settings.writerCodexModel }
 }
 

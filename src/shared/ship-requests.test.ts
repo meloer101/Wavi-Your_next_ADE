@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { parseCommitRange, parseDiffSinceRequest, parseHandoffRequest, parsePrepushRequest, parsePushRequest, parseShipMainRequest, parseShipOperationRequest } from './ship-requests'
+import { parseCommitRange, parseDiffSinceRequest, parseHandoffRequest, parsePrepushRequest, parsePushRequest, parseShipMainRequest, parseShipOperationRequest, parseUncommitRequest } from './ship-requests'
 
 const target = { root: '/r', worktree: '/w' }
 
 describe('parseHandoffRequest', () => {
-  it('accepts the three kinds', () => {
-    for (const kind of ['commit', 'pr', 'fix']) expect(parseHandoffRequest({ ...target, kind })).toEqual({ ...target, kind })
+  it('accepts the fix report, the only hand-off left', () => {
+    expect(parseHandoffRequest({ ...target, kind: 'fix' })).toEqual({ ...target, kind: 'fix' })
+    expect(parseHandoffRequest({ ...target, kind: 'commit' })).toBeNull()
   })
 
   it('rejects other kinds, inherited names and bad targets', () => {
     expect(parseHandoffRequest({ ...target, kind: 'other' })).toBeNull()
     expect(parseHandoffRequest({ ...target, kind: 'toString' })).toBeNull()
     expect(parseHandoffRequest({ ...target, kind: 3 })).toBeNull()
-    expect(parseHandoffRequest({ root: 'rel', worktree: '/w', kind: 'pr' })).toBeNull()
+    expect(parseHandoffRequest({ root: 'rel', worktree: '/w', kind: 'fix' })).toBeNull()
     expect(parseHandoffRequest(null)).toBeNull()
     expect(parseHandoffRequest([target])).toBeNull()
   })
@@ -127,5 +128,20 @@ describe('parseShipOperationRequest', () => {
     expect(parseShipOperationRequest({ ...target, action: 'abort', force: true, confirmed: ['../x'] })).toBeNull()
     expect(parseShipOperationRequest({ ...target, action: 'abort', force: true, confirmed: 'a.ts' })).toBeNull()
     expect(parseShipOperationRequest({ ...target, action: 'abort', confirmed: ['a.ts'] })).toEqual({ ...target, action: 'abort' })
+  })
+})
+
+describe('parseUncommitRequest', () => {
+  const sha = 'a'.repeat(40)
+
+  it('takes a worktree and the commit’s full id', () => {
+    expect(parseUncommitRequest({ ...target, commit: sha })).toEqual({ ...target, commit: sha })
+  })
+
+  it('refuses a prefix, a ref and anything git could read as something else', () => {
+    for (const commit of ['abcd', sha.slice(0, 7), sha.slice(0, 39), `${sha}a`, 'HEAD', 'HEAD~1', '--hard', `${sha}\n`, '', 7, undefined]) {
+      expect(parseUncommitRequest({ ...target, commit })).toBeNull()
+    }
+    expect(parseUncommitRequest({ worktree: '/w', commit: sha })).toBeNull()
   })
 })

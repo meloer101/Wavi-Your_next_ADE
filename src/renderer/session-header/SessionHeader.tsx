@@ -31,6 +31,7 @@ import { defineMessages } from '@shared/i18n'
 import { useMessages } from '../ui/i18n'
 import { useSessionMeta } from '../session-meta/store'
 import styles from './SessionHeader.module.css'
+import { GitButton } from './GitButton'
 import { formatAccelerator } from '../ui/menu-model'
 import { SHORTCUTS } from '@shared/shortcuts'
 
@@ -258,6 +259,8 @@ export function SessionHeader({ sessionId, pane, part: asked = 'full' }: { sessi
           )}
         </>
       )}
+      {/* The worktree's git button (PRD F16 v1.257): after the plan usage, before the panel icons. */}
+      {showTools && focused && active?.worktree && <GitButton key={active.worktree.path} worktreePath={active.worktree.path} sessionId={active.session.id} />}
       {/* Without a session there is no status to push the tools right. */}
       {!active && <span className={styles.spacer} />}
       <span className={styles.tools}>

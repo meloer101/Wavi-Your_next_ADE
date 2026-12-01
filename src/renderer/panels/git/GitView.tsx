@@ -16,7 +16,6 @@ import { useWorkspace } from '../../state/workspace'
 import { IconButton } from '../../ui/IconButton'
 import { popupMenu } from '../../ui/menu'
 import { Segmented } from '../../ui/Segmented'
-import { compareLine } from '../../pull-requests/ship-flow'
 import { PaneHeader } from '../PaneHeader'
 import { ChangesView } from './ChangesView'
 import { GraphView } from './GraphView'
@@ -37,6 +36,7 @@ import {
   useGit
 } from './store'
 import { useViewed } from './viewed'
+import { compareLine } from './changes-model'
 import styles from './GitView.module.css'
 
 /** How often the graph checks whether a ref moved while it is on screen (linked worktrees' refs are not watched). */

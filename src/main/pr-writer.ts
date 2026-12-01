@@ -63,7 +63,8 @@ const M = defineMessages({
   }
 })
 
-const RUN_TIMEOUT_MS = 120_000
+/** A commit or a PR is waiting on this text: after 30 s the file names stand in (PRD F16 v1.257). */
+const RUN_TIMEOUT_MS = 30_000
 const KILL_GRACE_MS = 2_000
 const MAX_STDOUT = 2 * 1024 * 1024
 /** Untracked files read into a commit diff: at most this many, each cut to this size. */
@@ -142,16 +143,21 @@ function run(key: string, binary: string, args: string[], prompt: string, cwd: s
     let cancelled = false
     let settled = false
     const timer = setTimeout(() => {
-      stderr += `\n${pick(M).timedOut(RUN_TIMEOUT_MS / 1000)}`
       killGroup(child, 'SIGTERM')
       setTimeout(() => killGroup(child, 'SIGKILL'), KILL_GRACE_MS).unref()
-    }, RUN_TIMEOUT_MS)
-    const finish = (code: number | null): void => {
+      // The commit is waiting: answer now and let the kill finish behind it (the child stays in `running` until it
+      // closes, so quitting still stops it).
       if (settled) return
       settled = true
+      resolve({ code: null, stdout: '', stderr: `${stderr}\n${pick(M).timedOut(RUN_TIMEOUT_MS / 1000)}`.slice(-4000), cancelled: false })
+    }, RUN_TIMEOUT_MS)
+    const finish = (code: number | null): void => {
       clearTimeout(timer)
-      if (running.get(key) === child) running.delete(key)
-      else cancelled = true
+      const current = running.get(key) === child
+      if (current) running.delete(key)
+      if (settled) return
+      settled = true
+      if (!current) cancelled = true
       resolve({ code, stdout: stdout + out.end(), stderr: (stderr + err.end()).slice(-4000), cancelled })
     }
     child.stdout?.on('data', (chunk: Buffer) => {

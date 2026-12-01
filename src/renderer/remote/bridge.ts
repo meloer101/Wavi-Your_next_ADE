@@ -5,19 +5,44 @@ import type { TeamState } from '@shared/agent-team'
 import type { WorkflowRun } from '@shared/workflow-run'
 import { DEFAULT_SETTINGS } from '@shared/settings'
 import { useGuiSessions } from '../gui/store'
-import { useShips } from '../pull-requests/ship-runner'
+import type { GitStepId } from '@shared/git-button'
+import { defineMessages, pick } from '@shared/i18n'
+import { useGitRuns } from '../git-actions/runs'
+import { agentLabel } from '../panels/merge/model'
 import { usePullRequests } from '../pull-requests/store'
 import { sideItemsOf } from '../sidebar/model'
 import { useSessionMeta } from '../session-meta/store'
 import { sessionSettings } from '../session-settings'
 import { useWorkspace } from '../state/workspace'
 import { handleRemoteCommand } from './handler'
-import { remoteSessions, remoteUsage, sessionUsageVendor } from './model'
+import { remoteSessions, remoteUsage, sessionUsageVendor, type RunningExit } from './model'
 
 /** Status lines change several times a second while agents run; the phone list does not need every one. */
 const PUBLISH_MS = 300
-/** An exit's result notice comes right after its run is gone (ship-runner.ts `finish`); later notices are other things. */
-const ENDING_MS = 3000
+/** The git steps the phone shows as an exit in progress; 提交, 拉取 and the rest stay off it until it learns them. */
+function exitKind(step: GitStepId, worktree: string): RunningExit['kind'] | null {
+  if (step === 'merge') return 'main'
+  if (step === 'pr' || step === 'push-base') return step
+  const pr = usePullRequests.getState().byWorktree[worktree]?.pr
+  return step === 'push' && (pr?.state === 'open' || pr?.state === 'draft') ? 'push-pr' : null
+}
+
+const M = defineMessages({
+  zh: { main: '合并', pr: '创建 PR', 'push-pr': '推送', 'push-base': '推送' },
+  en: { main: 'Merge', pr: 'Create PR', 'push-pr': 'Push', 'push-base': 'Push' }
+})
+
+function runningExits(): Record<string, RunningExit> {
+  const { worktrees, sessions } = useWorkspace.getState()
+  const out: Record<string, RunningExit> = {}
+  for (const [path, step] of Object.entries(useGitRuns.getState().running)) {
+    const kind = exitKind(step, path)
+    const ids = new Set(worktrees.filter((w) => w.path === path).map((w) => w.id))
+    const agent = sessions.find((s) => ids.has(s.worktreeId) && s.kind !== 'shell')
+    if (kind) out[path] = { kind, label: pick(M)[kind], agent: agent ? agentLabel(agent.kind) : '' }
+  }
+  return out
+}
 
 let started = false
 
@@ -40,17 +65,15 @@ export function startRemoteBridge(): () => void {
   let enabled = DEFAULT_SETTINGS.remote.enabled
   let last = ''
   let timer: number | null = null
-  // How each worktree's last exit ended, for the phone's 45J: the notice set within ENDING_MS of its run ending, not the
-  // auto-fix or comment notices that share the same place; a new run clears it.
+  // How each worktree's last exit ended, for the phone's 45J: the line the git button said; a new run clears it.
   const endings: Record<string, string> = {}
-  const endedAt: Record<string, number> = {}
   const publish = () => {
     if (!enabled || timer !== null) return
     timer = window.setTimeout(() => {
       timer = null
       const meta = useSessionMeta.getState()
       const workspace = useWorkspace.getState()
-      const list = remoteSessions(workspace, { ships: useShips.getState().byWorktree, endings }, sessionSettings, (s) => meta.bySession[s.id]?.checks, (s) => meta.bySession[s.id]?.context, (s) => sessionUsageVendor(s, meta.bySession[s.id]), memberLines(workspace.sessions, meta.bySession))
+      const list = remoteSessions(workspace, { ships: runningExits(), endings }, sessionSettings, (s) => meta.bySession[s.id]?.checks, (s) => meta.bySession[s.id]?.context, (s) => sessionUsageVendor(s, meta.bySession[s.id]), memberLines(workspace.sessions, meta.bySession))
       // The vendors' plan windows for the phone's context sheet (PRD F22 v1.230 ④).
       const usage = remoteUsage(meta.usage, meta.accounts, Date.now())
       if (usage.length > 0) list.usage = usage
@@ -81,18 +104,14 @@ export function startRemoteBridge(): () => void {
     const changed = (id: string, key: 'settings' | 'checks' | 'context' | 'plan' | 'agent' | 'subagents' | 'workflows' | 'team') => state.bySession[id]?.[key] !== before.bySession[id]?.[key]
     if (Object.keys(state.bySession).some((id) => changed(id, 'settings') || changed(id, 'checks') || changed(id, 'context') || changed(id, 'plan') || changed(id, 'agent') || changed(id, 'subagents') || changed(id, 'workflows') || changed(id, 'team'))) publish()
   })
-  // An exit's steps and how it ended show on the phone (Figma 45J).
-  const offShips = useShips.subscribe((state, before) => {
-    for (const path of Object.keys(state.byWorktree)) if (!before.byWorktree[path]) delete endings[path]
-    for (const path of Object.keys(before.byWorktree)) if (!state.byWorktree[path]) endedAt[path] = Date.now()
-    publish()
-  })
-  const offNotices = usePullRequests.subscribe((state, before) => {
-    if (state.notice === before.notice) return
-    for (const [path, notice] of Object.entries(state.notice)) {
-      if (notice !== before.notice[path] && Date.now() - (endedAt[path] ?? 0) < ENDING_MS) endings[path] = notice.text
+  // An exit under way and how it ended show on the phone (Figma 45J).
+  const offRuns = useGitRuns.subscribe((state, before) => {
+    for (const path of Object.keys(state.running)) if (!before.running[path]) delete endings[path]
+    for (const [path, step] of Object.entries(before.running)) {
+      const toast = state.toasts[path]
+      if (!state.running[path] && exitKind(step, path) && toast) endings[path] = [toast.text, toast.detail].filter(Boolean).join(' · ')
     }
-    publish()
+    if (state.running !== before.running) publish()
   })
   const offRequests = window.tr.remote.onRequest((request) => {
     void handleRemoteCommand(request.command).then((result) => window.tr.remote.reply(request.callId, result))
@@ -104,8 +123,7 @@ export function startRemoteBridge(): () => void {
     offStore()
     offGui()
     offMeta()
-    offShips()
-    offNotices()
+    offRuns()
     offRequests()
   }
 }

@@ -686,7 +686,7 @@ describe('提交 / 推送 (PRD F16 v1.68)', () => {
     writeFileSync(join(wt, 'staged.txt'), 's\n')
     git(wt, 'add', 'staged.txt')
     const result = await commitWorktree({ root, worktree: wt, message: '  Sticky nav, take two\r\n\nWith a body\u0007  \n', paths: ['a.txt', 'b.txt', 'moved.txt', 'new.txt'] })
-    expect(result).toEqual({ ok: true, commit: git(wt, 'rev-parse', '--short', 'HEAD').trim(), subject: 'Sticky nav, take two' })
+    expect(result).toEqual({ ok: true, commit: git(wt, 'rev-parse', '--short', 'HEAD').trim(), sha: git(wt, 'rev-parse', 'HEAD').trim(), subject: 'Sticky nav, take two' })
     expect(git(wt, 'log', '-1', '--format=%B').trim()).toBe('Sticky nav, take two\n\nWith a body')
     expect(git(wt, 'show', '--name-status', '--format=', 'HEAD').trim().split('\n').sort()).toEqual(['A\tnew.txt', 'D\ta.txt', 'M\tb.txt', 'R100\tc.txt\tmoved.txt'].sort())
     expect(git(wt, 'status', '--porcelain=v1').trim()).toBe('A  staged.txt')
@@ -715,7 +715,7 @@ describe('提交 / 推送 (PRD F16 v1.68)', () => {
     const { root } = setup()
     writeFileSync(join(root, 'a.txt'), 'a2\n')
     const result = await commitWorktree({ root, worktree: root, message: 'docs: a', paths: ['a.txt'] })
-    expect(result).toEqual({ ok: true, commit: git(root, 'rev-parse', '--short', 'HEAD').trim(), subject: 'docs: a' })
+    expect(result).toEqual({ ok: true, commit: git(root, 'rev-parse', '--short', 'HEAD').trim(), sha: git(root, 'rev-parse', 'HEAD').trim(), subject: 'docs: a' })
     expect(git(root, 'status', '--porcelain=v1').trim()).toBe('')
   })
 

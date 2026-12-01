@@ -167,10 +167,11 @@ export interface PrSettings {
   /** Bot logins whose review comments 自动修复 may send (besides the user's own). None by default. */
   bots: string[]
   /**
-   * AI 写 in 创建 PR 面板 (v1.68): which CLI writes the commit message and the PR title / body — the session's own
-   * agent, or always Claude / Codex — on the user's own login, in a separate headless run.
+   * Which CLI writes the commit message and the PR title / body (PRD F16 v1.257), on the user's own login, in a separate
+   * headless run: `auto` is the session's agent when it is Claude or Codex, else the installed Claude, else Codex;
+   * or always one of the two. The old value `session` reads as `auto`.
    */
-  writer: 'session' | HeadlessAgent
+  writer: 'auto' | HeadlessAgent
   /** Model for Claude's runs; empty uses the CLI's own. Haiku by default: a commit message needs no big model. */
   writerClaudeModel: string
   /** Model for Codex's runs; empty uses the CLI's own (at low reasoning effort). */
@@ -290,7 +291,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     mergeWhenGreen: false,
     maxAutoFixes: 3,
     bots: [],
-    writer: 'session',
+    writer: 'auto',
     writerClaudeModel: 'haiku',
     writerCodexModel: '',
     writeOnOpen: false

@@ -1,16 +1,13 @@
-// 合并后自动归档 (设置 · Worktree · 归档, PRD F15): a worktree is archived by itself once its merge chain reaches 归档 — path
-// ③ as soon as the branch's PR, which this window saw open, is merged or closed on GitHub; path ② once a 推送 of the
-// base this window made went through and that commit's CI on the base settled (no check running, no 自动修复 under way;
-// a CI that never answers, or none at all, counts as settled after a bound). Never while one of its sessions runs or
-// waits on the user, never the main checkout, once per event. Pure apart from the deps the caller passes
-// (pull-requests/auto-archive.ts wires them to the stores, the chain and archiveWorktree).
+// 合并后自动归档 (设置 · Worktree · 归档, PRD F15): a worktree is archived by itself once its git button reaches 归档 —
+// path ③ as soon as the branch's PR, which this window saw open, is merged or closed on GitHub; path ② once a 推送 of
+// the base this window made went through. Never while one of its sessions runs or waits on the user, never the main
+// checkout, once per event. Pure apart from the deps the caller passes (auto-archive.ts wires them to the stores).
 import { archiveBlocker } from '@shared/archive'
 import { defineMessages, pick } from '@shared/i18n'
 import type { PrState } from '@shared/pull-requests'
-import type { BaseCi } from '@shared/ship'
-import type { ChainState } from '@shared/ship-chain'
+import type { GitButtonState } from '@shared/git-button'
 import type { Session } from '@shared/types'
-import type { BasePush } from './base-ci'
+import type { BasePush } from '../git-actions/runs'
 
 const M = defineMessages({
   zh: { notArchived: (message: string) => `没有自动归档：${message}` },
@@ -18,11 +15,7 @@ const M = defineMessages({
 })
 
 export const AUTO_ARCHIVE = {
-  /** A 推送 of the base whose CI never answered (not on GitHub, gh not ready, no checks registered): settled after this. */
-  noCiMs: 3 * 60_000,
-  /** A CI on the base still running this long after the push: settled (it may never finish). */
-  pendingMaxMs: 60 * 60_000,
-  /** The chain read again at most this often while it does not stand at 归档. */
+  /** The state read again at most this often while the button does not stand at 归档. */
   recheckMs: 30_000
 } as const
 
@@ -37,38 +30,27 @@ export interface AutoArchiveView {
   present: boolean
   isMain: boolean
   sessions: readonly Pick<Session, 'status'>[]
-  /** A Ship run is open on it. */
-  shipping: boolean
-  /** The latest CI of a base commit it pushed. */
-  ci: Pick<BaseCi, 'sha' | 'checks' | 'checkedAt'> | null
-  /** 自动修复 of the base is under way, stopped for the user, or about to send. */
-  fixing: boolean
+  /** A step of its git button is running. */
+  running: boolean
 }
 
-/** `read`: read the chain and archive when it stands at 归档; `wait`: again on the next change, or at `until`; `drop`:
- *  never for this cause. */
-export type AutoArchiveCall = { kind: 'read' } | { kind: 'wait'; until: number | null } | { kind: 'drop' }
+/** `read`: read the state and archive when it stands at 归档; `wait`: again on the next change; `drop`: never for this
+ *  cause. */
+export type AutoArchiveCall = { kind: 'read' } | { kind: 'wait' } | { kind: 'drop' }
 
-export function autoArchiveCall(cause: AutoArchiveCause, view: AutoArchiveView, now: number): AutoArchiveCall {
+export function autoArchiveCall(view: AutoArchiveView): AutoArchiveCall {
   if (view.on === false || !view.present || view.isMain) return { kind: 'drop' }
-  if (view.on === null || view.shipping || archiveBlocker(view.sessions, false) !== null) return { kind: 'wait', until: null }
-  if (cause.kind === 'pr') return { kind: 'read' }
-  const { push } = cause
-  if (view.fixing) return { kind: 'wait', until: null }
-  // The pushed commit's CI, or a later one's (a fix 自动修复 pushed on top).
-  const ci = view.ci && (view.ci.sha === push.sha || view.ci.checkedAt >= push.at) ? view.ci : null
-  const until = push.at + (ci ? AUTO_ARCHIVE.pendingMaxMs : AUTO_ARCHIVE.noCiMs)
-  if (ci && ci.checks.state !== 'pending') return { kind: 'read' }
-  return now >= until ? { kind: 'read' } : { kind: 'wait', until }
+  if (view.on === null || view.running || archiveBlocker(view.sessions, false) !== null) return { kind: 'wait' }
+  return { kind: 'read' }
 }
 
-/** The chain, read fresh, stands at 归档 and it can run. */
-export const chainAtArchive = (chain: Pick<ChainState, 'next'> | null): boolean => chain?.next?.id === 'archive' && chain.next.blocker === null
+/** The state, read fresh, stands at 归档 and it can run. */
+export const atArchive = (state: Pick<GitButtonState, 'primary'> | null): boolean => state?.primary?.id === 'archive' && state.primary.blocker === null
 
 export interface AutoArchiveDeps {
   view(worktree: string): AutoArchiveView
-  /** The worktree's chain from a fresh change list and preflight; null when it cannot be read. */
-  readChain(worktree: string): Promise<ChainState | null>
+  /** The worktree's git button from a fresh change list and preflight; null when it cannot be read. */
+  readState(worktree: string): Promise<GitButtonState | null>
   archive(worktree: string): Promise<{ ok: true } | { ok: false; message: string }>
   /** Says why an automatic archive did not happen (Git · 变更's notice line). */
   say(worktree: string, text: string): void
@@ -116,15 +98,12 @@ export function createAutoArchiver(deps: AutoArchiveDeps): AutoArchiver {
     if (!cause) return
     clearTimer(worktree)
     const now = deps.now()
-    const call = autoArchiveCall(cause, deps.view(worktree), now)
+    const call = autoArchiveCall(deps.view(worktree))
     if (call.kind === 'drop') {
       armed.delete(worktree)
       return
     }
-    if (call.kind === 'wait') {
-      if (call.until !== null) at(worktree, call.until)
-      return
-    }
+    if (call.kind === 'wait') return
     if (reading.has(worktree)) return
     const last = lastRead.get(worktree)
     if (last !== undefined && now - last < AUTO_ARCHIVE.recheckMs) {
@@ -134,18 +113,18 @@ export function createAutoArchiver(deps: AutoArchiveDeps): AutoArchiver {
     reading.add(worktree)
     lastRead.set(worktree, now)
     void deps
-      .readChain(worktree)
+      .readState(worktree)
       .catch(() => null)
-      .then((chain) => {
+      .then((state) => {
         reading.delete(worktree)
         if (armed.get(worktree) !== cause) return
         // Still checking (the preflight answered an older change list): read again soon. Otherwise the next change does.
-        if (!chainAtArchive(chain)) {
-          if (chain?.stage === 'checking') at(worktree, deps.now() + AUTO_ARCHIVE.recheckMs)
+        if (!atArchive(state)) {
+          if (state?.checking) at(worktree, deps.now() + AUTO_ARCHIVE.recheckMs)
           return
         }
-        // A session may have started while the chain was read.
-        if (autoArchiveCall(cause, deps.view(worktree), deps.now()).kind !== 'read') return evaluate(worktree)
+        // A session may have started while the state was read.
+        if (autoArchiveCall(deps.view(worktree)).kind !== 'read') return evaluate(worktree)
         armed.delete(worktree)
         lastRead.delete(worktree)
         void deps

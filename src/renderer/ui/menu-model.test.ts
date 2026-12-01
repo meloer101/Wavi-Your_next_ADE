@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anchorOf, formatAccelerator, MENU_GAP, MENU_INSET, MENU_MARGIN, originToward, placeMenu, stepIndex, type MenuEntry } from './menu-model'
+import { anchorOf, formatAccelerator, heldReason, isActionable, MENU_GAP, MENU_INSET, MENU_MARGIN, originToward, placeMenu, stepIndex, type MenuEntry } from './menu-model'
 
 const viewport = { width: 1000, height: 800 }
 const size = { width: 200, height: 120 }
@@ -75,5 +75,39 @@ describe('stepIndex', () => {
   it('returns -1 when nothing can be chosen', () => {
     expect(stepIndex([{ type: 'item', id: 'x', label: 'X', enabled: false }], -1, 1)).toBe(-1)
     expect(stepIndex([], -1, 1)).toBe(-1)
+  })
+})
+
+describe('heldReason', () => {
+  const item = (patch: object): MenuEntry => ({ type: 'item', id: 'a', label: 'A', ...patch })
+
+  it('is the reason of a disabled item only, which stays out of the keyboard’s reach', () => {
+    const held = item({ enabled: false, reason: 'nothing to pull' })
+    expect(heldReason(held)).toBe('nothing to pull')
+    expect(isActionable(held)).toBe(false)
+    expect(heldReason(item({ reason: 'x' }))).toBeNull()
+    expect(heldReason(item({ enabled: false }))).toBeNull()
+    expect(heldReason({ type: 'separator' })).toBeNull()
+  })
+
+  it('leaves a dangerous item as choosable as any other', () => {
+    expect(isActionable(item({ danger: true }))).toBe(true)
+  })
+})
+
+describe('placeMenu · below, aligned to the control’s end', () => {
+  const viewport = { width: 1000, height: 600 }
+  const size = { width: 232, height: 300 }
+  const box = { left: 420, right: 486, top: 8, bottom: 36 }
+
+  it('lines the right edges up although the menu would fit under the left edge', () => {
+    expect(placeMenu(size, { kind: 'below', box, align: 'end' }, viewport).left).toBe(486 - 232)
+    expect(placeMenu(size, { kind: 'below', box }, viewport).left).toBe(420)
+    expect(placeMenu(size, { kind: 'below', box, align: 'start' }, viewport).left).toBe(420)
+  })
+
+  it('stays inside the window’s left edge', () => {
+    const near = { left: 20, right: 90, top: 8, bottom: 36 }
+    expect(placeMenu(size, { kind: 'below', box: near, align: 'end' }, viewport).left).toBe(MENU_MARGIN)
   })
 })

@@ -7,7 +7,6 @@ import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { BaseCi } from '@shared/ship'
 
 const base = realpathSync(mkdtempSync(join(tmpdir(), 'tr-ship-')))
 const bin = join(base, 'bin')
@@ -82,7 +81,7 @@ vi.mock('@shared/risk-markers', () => ({
 
 const { detectGh, checkWorktree, commitWorktree, pushBranch, watchTargets, unwatch } = await import('./pull-requests')
 const { changes } = await import('./git-graph')
-const { baseCi, baseFailing, baseFailure, checkBaseCi, commitRollup, diffSince, diffSinceWithCut, discardSince, handoffSlot, pullWorktree, pushBaseAgain, pushFailure, readHandoffText, resetShip, shipOperation, shipPreflight, shipPrepush, shipRisks, shipToMain, syncWorktree } = await import('./ship')
+const { baseFailing, commitRollup, diffSince, diffSinceWithCut, discardSince, handoffSlot, pullWorktree, pushBaseAgain, pullBaseWorktree, pushFailure, readHandoffText, resetShip, shipOperation, shipPreflight, shipPrepush, shipRisks, shipToMain, syncWorktree, uncommit } = await import('./ship')
 
 const identity = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }
 Object.assign(process.env, identity, { GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'commit.gpgsign', GIT_CONFIG_VALUE_0: 'false' })
@@ -318,11 +317,11 @@ describe('handoff', () => {
     const { root, wt } = setup()
     const gitDir = git(wt, 'rev-parse', '--absolute-git-dir').trim()
     mkdirSync(join(gitDir, 'wavi'), { recursive: true })
-    writeFileSync(join(gitDir, 'wavi', 'commit.md'), 'old')
-    writeFileSync(join(gitDir, 'wavi', 'pr.md'), 'keep')
-    expect(await handoffSlot({ root, worktree: wt, kind: 'commit' })).toEqual({ ok: true, path: join(gitDir, 'wavi', 'commit.md') })
-    expect(existsSync(join(gitDir, 'wavi', 'commit.md'))).toBe(false)
-    expect(readFileSync(join(gitDir, 'wavi', 'pr.md'), 'utf8')).toBe('keep')
+    writeFileSync(join(gitDir, 'wavi', 'fix.md'), 'old')
+    writeFileSync(join(gitDir, 'wavi', 'other.md'), 'keep')
+    expect(await handoffSlot({ root, worktree: wt, kind: 'fix' })).toEqual({ ok: true, path: join(gitDir, 'wavi', 'fix.md') })
+    expect(existsSync(join(gitDir, 'wavi', 'fix.md'))).toBe(false)
+    expect(readFileSync(join(gitDir, 'wavi', 'other.md'), 'utf8')).toBe('keep')
     // The directory is made when it is missing.
     rmSync(join(gitDir, 'wavi'), { recursive: true })
     expect(await handoffSlot({ root, worktree: wt, kind: 'fix' })).toEqual({ ok: true, path: join(gitDir, 'wavi', 'fix.md') })
@@ -331,26 +330,26 @@ describe('handoff', () => {
 
   it('reads what the agent wrote, at most 64 KB, and null while there is nothing', async () => {
     const { root, wt } = setup()
-    const slot = await handoffSlot({ root, worktree: wt, kind: 'pr' })
+    const slot = await handoffSlot({ root, worktree: wt, kind: 'fix' })
     if (!slot.ok) throw new Error('no slot')
-    expect(await readHandoffText({ root, worktree: wt, kind: 'pr' })).toBeNull()
+    expect(await readHandoffText({ root, worktree: wt, kind: 'fix' })).toBeNull()
     writeFileSync(slot.path, '导航吸顶\n\n正文')
-    expect(await readHandoffText({ root, worktree: wt, kind: 'pr' })).toBe('导航吸顶\n\n正文')
+    expect(await readHandoffText({ root, worktree: wt, kind: 'fix' })).toBe('导航吸顶\n\n正文')
     writeFileSync(slot.path, 'x'.repeat(100_000))
-    expect((await readHandoffText({ root, worktree: wt, kind: 'pr' }))?.length).toBe(64 * 1024)
+    expect((await readHandoffText({ root, worktree: wt, kind: 'fix' }))?.length).toBe(64 * 1024)
   })
 
   it('refuses bad requests and strangers', async () => {
     const { root, wt } = setup()
     expect(await handoffSlot({ root, worktree: wt, kind: '../x' })).toEqual({ ok: false, message: '请求无效' })
-    expect(await handoffSlot({ root, worktree: join(base, 'nope'), kind: 'pr' })).toMatchObject({ ok: false })
-    expect(await handoffSlot({ root: join(base, 'elsewhere'), worktree: wt, kind: 'pr' })).toMatchObject({ ok: false })
-    expect(await readHandoffText({ root: join(base, 'elsewhere'), worktree: wt, kind: 'pr' })).toBeNull()
+    expect(await handoffSlot({ root, worktree: join(base, 'nope'), kind: 'fix' })).toMatchObject({ ok: false })
+    expect(await handoffSlot({ root: join(base, 'elsewhere'), worktree: wt, kind: 'fix' })).toMatchObject({ ok: false })
+    expect(await readHandoffText({ root: join(base, 'elsewhere'), worktree: wt, kind: 'fix' })).toBeNull()
   })
 })
 
 describe('shipToMain', () => {
-  it('commits the ticked files, squashes with the agent message, pushes and starts watching CI', async () => {
+  it('commits the ticked files, squashes with the agent message, pushes', async () => {
     const { root, wt, bare } = setup()
     writeFileSync(join(wt, 'new.txt'), 'n\n')
     writeFileSync(join(wt, 'other.txt'), 'o\n')
@@ -368,7 +367,6 @@ describe('shipToMain', () => {
     expect(git(wt, 'status', '--porcelain').trim()).toBe('?? other.txt')
     // The branch sits on the squash commit: merged by ancestry.
     expect(sha(root, 'feat')).toBe(result.commit)
-    expect(baseCi({ root, worktree: wt })).toBeNull()
   })
 
   it('merge: a merge commit with the message git would write, pushed; the agent message only commits the ticked files', async () => {
@@ -561,10 +559,9 @@ describe('shipToMain', () => {
     expect(sha(root, 'main')).toBe(result.commit)
     expect(git(root, 'log', '-1', '--format=%s', 'main').trim()).toBe('feat: b')
     expect(sha(bare, 'main')).toBe(before)
-    expect(baseCi({ root, worktree: wt })).toBeNull()
   })
 
-  it('pushes the merge it kept once the remote takes it again, and starts watching CI', async () => {
+  it('pushes the merge it kept once the remote takes it again', async () => {
     const { root, wt, bare } = setup()
     const hook = join(bare, 'hooks', 'pre-receive')
     writeFileSync(hook, '#!/bin/sh\necho "no pushes today" >&2\nexit 1\n')
@@ -577,11 +574,9 @@ describe('shipToMain', () => {
     rmSync(hook)
     expect(await pushBaseAgain({ root, worktree: wt })).toEqual({ ok: true, commit: first.commit, pushed: true })
     expect(sha(bare, 'main')).toBe(first.commit)
-    expect(await checkBaseCi(wt, true)).toMatchObject({ base: 'main', sha: first.commit })
     // Pushed already (another worktree's retry pushed the same base): still pushed, and its CI is watched here too.
     resetShip()
     expect(await pushBaseAgain({ root, worktree: wt, commit: first.commit })).toEqual({ ok: true, commit: first.commit, pushed: true })
-    expect(await checkBaseCi(wt, true)).toMatchObject({ base: 'main', sha: first.commit })
     expect(await pushBaseAgain({ root: join(base, 'elsewhere'), worktree: wt })).toMatchObject({ ok: false, message: '请求无效' })
   })
 
@@ -640,7 +635,7 @@ describe('shipToMain', () => {
 
 // 合并 is local only: the base is squashed into and left ahead of its upstream; 推送 of the base is its own move.
 describe('合并 · the local merge', () => {
-  it('squashes into the local base with the title and the subjects, pushes nothing and watches no CI', async () => {
+  it('squashes into the local base with the title and the subjects, pushes nothing', async () => {
     const { root, wt, bare } = setup()
     const remoteBefore = sha(bare, 'main')
     const result = await shipToMain({ root, worktree: wt, message: '', method: 'squash', paths: null, title: '导航吸顶' })
@@ -650,13 +645,11 @@ describe('合并 · the local merge', () => {
     expect(sha(root, 'main')).toBe(result.commit)
     expect(git(root, 'log', '-1', '--format=%B', 'main').trim()).toBe('导航吸顶\n\n- Make nav sticky')
     expect(sha(bare, 'main')).toBe(remoteBefore)
-    expect(baseCi({ root, worktree: wt })).toBeNull()
     // The base is ahead of its upstream by the merge: the chain's 推送 of the base.
     expect(await shipPreflight({ root, worktree: wt })).toMatchObject({ ok: true, merged: true, baseUnpushed: 1 })
     // 推送 of the base sends it and starts watching its CI; then nothing is left unpushed.
     expect(await pushBaseAgain({ root, worktree: wt })).toEqual({ ok: true, commit: result.commit, pushed: true })
     expect(sha(bare, 'main')).toBe(result.commit)
-    expect(await checkBaseCi(wt, true)).toMatchObject({ base: 'main', sha: result.commit })
     expect(await shipPreflight({ root, worktree: wt })).toMatchObject({ ok: true, merged: true, baseUnpushed: 0 })
   })
 
@@ -678,66 +671,11 @@ describe('合并 · the local merge', () => {
   })
 })
 
-describe('CI of the pushed base commit', () => {
-  async function shipped() {
-    const made = setup()
-    const result = await shipToMain({ root: made.root, worktree: made.wt, message: 'feat: b', method: 'squash', paths: null, push: true })
-    if (!result.ok || !result.pushed) throw new Error('not pushed')
-    return { ...made, commit: result.commit, target: { root: made.root, worktree: made.wt } }
-  }
-  const emitted = () => sent.filter((s) => s.channel === 'ship:base-ci-changed').map((s) => s.payload as BaseCi)
-
-  it('turns check runs and legacy statuses into a summary, emits each change, and stops when settled', async () => {
-    const { wt, commit: pushed, target } = await shipped()
-    // Right after the push GitHub has no checks yet: that reads as pending, not as "no CI".
-    expect((await checkBaseCi(wt, true))?.checks).toMatchObject({ state: 'pending', total: 0 })
-    expect(emitted()).toHaveLength(1)
-
-    writeGh('check-runs.json', checkRuns({ name: 'test', status: 'in_progress' }, { name: 'lint', status: 'completed', conclusion: 'success' }))
-    const running = await checkBaseCi(wt, true)
-    expect(running).toMatchObject({ worktree: wt, base: 'main', sha: pushed, url: `https://github.com/acme/widget/commit/${pushed}/checks` })
-    expect(running?.checks).toMatchObject({ state: 'pending', total: 2, passed: 1, pending: 1, failing: [] })
-    expect(emitted()).toHaveLength(2)
-    expect(apiCalls('/check-runs')[0]).toEqual(['api', `repos/acme/widget/commits/${pushed}/check-runs?per_page=100`, '--hostname=github.com'])
-
-    // Nothing changed: nothing is emitted again.
-    await checkBaseCi(wt, true)
-    expect(emitted()).toHaveLength(2)
-
-    writeGh('check-runs.json', checkRuns({ name: 'test', status: 'completed', conclusion: 'success' }, { name: 'lint', status: 'completed', conclusion: 'success' }))
-    writeGh('status.json', JSON.stringify({ state: 'failure', statuses: [{ context: 'ci/legacy', state: 'failure', target_url: 'https://ci.example/1' }] }))
-    const failed = await checkBaseCi(wt, true)
-    expect(failed?.checks).toMatchObject({ state: 'failing', total: 3, passed: 2, failing: [{ name: 'ci/legacy', runId: null, jobId: null }] })
-    expect(emitted()).toHaveLength(3)
-    expect(emitted()[2]).toEqual(failed)
-    expect(baseCi(target)).toEqual(failed)
-    expect(baseCi({ root: target.root, worktree: join(base, 'nope') })).toBeNull()
-    expect(baseCi({ root: join(base, 'elsewhere'), worktree: wt })).toBeNull()
-  })
-
-  it('reads the failing checks with the end of their logs', async () => {
-    const { wt, commit: pushed, target } = await shipped()
-    writeGh('check-runs.json', checkRuns({ name: 'test', status: 'completed', conclusion: 'failure', job: 22 }, { name: 'lint', status: 'completed', conclusion: 'success' }))
-    writeGh('log-failed.txt', 'check\tRun npm test\t2026-10-20T17:15:15.9535000Z expected 1 to be 2\ncheck\tRun npm test\t2026-10-20T17:15:16.0000000Z ##[error]Process completed with exit code 1.\n')
-    await checkBaseCi(wt, true)
-    expect(await baseFailure(target)).toEqual({ base: 'main', sha: pushed, checks: ['test'], log: 'expected 1 to be 2\n##[error]Process completed with exit code 1.' })
-    expect(calls().filter((c) => c[0] === 'run')[0]).toEqual(['run', 'view', '--repo=github.com/acme/widget', '--job=22', '--log-failed'])
-    writeGh('check-runs.json', checkRuns({ name: 'test', status: 'completed', conclusion: 'success' }))
-    await checkBaseCi(wt, true)
-    expect(await baseFailure(target)).toBeNull()
-  })
-
-  it('asks about the tip the base had before the push when it is watched, else the tip of its upstream', async () => {
-    const { root, wt, bare, target } = await shipped()
-    const previous = git(wt, 'rev-parse', 'main~1').trim()
-    writeGh(`check-runs-${previous}.json`, checkRuns({ name: 'lint', status: 'completed', conclusion: 'failure' }, { name: 'test', status: 'completed', conclusion: 'success' }))
+describe('is the base failing already', () => {
+  it('asks about the tip of the base’s upstream as fetched', async () => {
+    const { root, wt, bare } = setup()
     writeGh(`check-runs-${sha(bare, 'main')}.json`, checkRuns({ name: 'test', status: 'completed', conclusion: 'failure' }))
-    expect(await baseFailing(target)).toEqual(['lint'])
-
-    // Not watched (e.g. after a restart): the tip of origin/main as fetched.
-    resetShip()
-    expect(await baseFailing(target)).toEqual(['test'])
-    expect(sha(root, 'refs/remotes/origin/main')).toBe(sha(bare, 'main'))
+    expect(await baseFailing({ root, worktree: wt })).toEqual(['test'])
   })
 
   it('is null when gh or GitHub cannot tell', async () => {
@@ -758,7 +696,6 @@ describe('CI of the pushed base commit', () => {
     // And a push to a repository that is not on GitHub watches nothing.
     const shippedPlain = await shipToMain({ root: plain.root, worktree: plain.wt, message: 'feat: b', method: 'squash', paths: null, push: true })
     expect(shippedPlain).toMatchObject({ ok: true, pushed: true })
-    expect(baseCi({ root: plain.root, worktree: plain.wt })).toBeNull()
   })
 
   it('builds the rollup from the REST answers', () => {
@@ -1514,7 +1451,7 @@ describe('合并到 base 并推送 · the preflight remote and every method', ()
     git(root, 'rebase', '--continue')
   })
 
-  it('retries a push to that remote, and reads CI where it lives', async () => {
+  it('retries a push to that remote', async () => {
     const { root, wt, bare } = setup({ remote: false })
     git(root, 'remote', 'add', 'gh', 'https://github.com/acme/widget.git')
     git(root, 'config', 'remote.gh.pushurl', bare)
@@ -1529,13 +1466,12 @@ describe('合并到 base 并推送 · the preflight remote and every method', ()
     rmSync(hook)
     expect(await pushBaseAgain({ root, worktree: wt })).toEqual({ ok: true, commit: first.commit, pushed: true })
     expect(sha(bare, 'main')).toBe(first.commit)
-    expect(await checkBaseCi(wt, true)).toMatchObject({ base: 'main', sha: first.commit, url: `https://github.com/acme/widget/commit/${first.commit}/checks` })
   })
 })
 
 // The push node: every push pulls first (a base with unpushed commits is rebased onto its upstream, never force-pushed),
 // and says what it will send (the pre-push review's range). Path ①: the main checkout on its base pushes the base.
-describe('the push node · pull first', () => {
+describe('拉取 <base> and the push range', () => {
   /** The remote's main moves on (another clone pushes `file`), and the local main has one commit of its own. */
   function aheadAndBehind(options: { conflict?: boolean } = {}): { root: string; wt: string; bare: string; own: string; upstream: string } {
     const made = setup({ github: false })
@@ -1548,25 +1484,25 @@ describe('the push node · pull first', () => {
   const subjects = (cwd: string, ref: string) => git(cwd, 'log', '--format=%s', ref).trim().split('\n')
   const worktreeCount = (root: string) => git(root, 'worktree', 'list', '--porcelain').split('\n').filter((l) => l.startsWith('worktree ')).length
 
-  it('rebases the base\'s unpushed commits onto its upstream in the main checkout, then pushes', async () => {
+  it('refuses a push of a base the remote moved under, fetched so the count is known, and pushes after 拉取 <base>', async () => {
     const { root, wt, bare, upstream } = aheadAndBehind()
-    const result = await pushBaseAgain({ root, worktree: wt })
-    expect(result).toMatchObject({ ok: true, pushed: true })
-    expect(sha(bare, 'main')).toBe(sha(root, 'main'))
+    expect(await pushBaseAgain({ root, worktree: wt })).toMatchObject({ ok: true, pushed: false, behind: 1, failure: { kind: 'non-fast-forward' } })
+    expect(sha(bare, 'main')).toBe(upstream)
+    expect(await pullBaseWorktree({ root, worktree: wt })).toEqual({ ok: true, pulled: { from: 'origin/main', commits: 1 } })
+    // The pull never pushes; the unpushed commit sits on top of the upstream, in the main checkout.
+    expect(sha(bare, 'main')).toBe(upstream)
     expect(subjects(root, 'main').slice(0, 3)).toEqual(['local work on main', 'upstream work', 'init'])
-    expect(git(root, 'merge-base', '--is-ancestor', upstream, 'main')).toBe('')
-    // Still on main, nothing left over in the main checkout.
     expect(git(root, 'symbolic-ref', '--short', 'HEAD').trim()).toBe('main')
     expect(git(root, 'status', '--porcelain')).toBe('')
+    expect(await pushBaseAgain({ root, worktree: wt })).toMatchObject({ ok: true, pushed: true })
+    expect(sha(bare, 'main')).toBe(sha(root, 'main'))
   })
 
   it('rebases the base away from every working tree when nobody has it out, and leaves no worktree behind', async () => {
-    const { root, wt, bare, own } = aheadAndBehind()
+    const { root, wt, own } = aheadAndBehind()
     git(root, 'checkout', '-q', '--detach')
     const listed = worktreeCount(root)
-    const result = await pushBaseAgain({ root, worktree: wt })
-    expect(result).toMatchObject({ ok: true, pushed: true })
-    expect(sha(bare, 'main')).toBe(sha(root, 'refs/heads/main'))
+    expect(await pullBaseWorktree({ root, worktree: wt })).toMatchObject({ ok: true })
     expect(subjects(root, 'refs/heads/main').slice(0, 2)).toEqual(['local work on main', 'upstream work'])
     // The detached main checkout was not touched; no temporary worktree stays listed.
     expect(sha(root, 'HEAD')).toBe(own)
@@ -1578,19 +1514,18 @@ describe('the push node · pull first', () => {
     git(root, 'checkout', '-q', '--detach')
     const remoteBefore = sha(bare, 'main')
     const listed = worktreeCount(root)
-    const result = await pushBaseAgain({ root, worktree: wt })
-    expect(result).toMatchObject({ ok: false, step: 'push', reason: 'blocked' })
-    expect(result.ok ? '' : result.message).toMatch(/^把 main 的提交变基到 origin\/main 时冲突（a\.txt），已放弃，main 没有变化/)
+    const result = await pullBaseWorktree({ root, worktree: wt })
+    expect(result).toMatchObject({ ok: false, reason: 'blocked', from: 'origin/main' })
+    expect(!result.ok && result.reason === 'blocked' ? result.message : '').toMatch(/^把 main 的提交变基到 origin\/main 时冲突（a\.txt），已放弃，main 没有变化/)
     expect(sha(root, 'refs/heads/main')).toBe(own)
     expect(sha(bare, 'main')).toBe(remoteBefore)
     expect(worktreeCount(root)).toBe(listed)
-    expect(await shipPrepush({ root, worktree: wt, push: 'base' })).toMatchObject({ ok: false, reason: 'blocked', from: 'origin/main' })
   })
 
-  it('leaves the rebase stopped in the main checkout on conflicts there (rule a takes it), nothing pushed', async () => {
+  it('leaves the rebase stopped in the main checkout on conflicts there, nothing pushed', async () => {
     const { root, bare } = aheadAndBehind({ conflict: true })
     const remoteBefore = sha(bare, 'main')
-    const result = await shipPrepush({ root, worktree: root, push: 'base' })
+    const result = await pullBaseWorktree({ root, worktree: root })
     expect(result).toMatchObject({ ok: false, reason: 'conflicts', files: ['a.txt'], from: 'origin/main', checkout: realpathSync(root) })
     expect(sha(bare, 'main')).toBe(remoteBefore)
     expect(await shipPreflight({ root, worktree: root })).toMatchObject({ ok: false, operation: { kind: 'rebase', unresolved: ['a.txt'] } })
@@ -1600,53 +1535,29 @@ describe('the push node · pull first', () => {
   it('refuses to rebase a base whose checkout has uncommitted tracked changes', async () => {
     const { root, wt, own } = aheadAndBehind()
     writeFileSync(join(root, 'a.txt'), 'dirty\n')
-    const result = await shipPrepush({ root, worktree: wt, push: 'base' })
+    const result = await pullBaseWorktree({ root, worktree: wt })
     expect(result).toMatchObject({ ok: false, reason: 'blocked', from: 'origin/main' })
-    expect(result.ok ? '' : 'message' in result ? result.message : '').toContain('main 的工作区有未提交的改动')
+    expect(!result.ok && result.reason === 'blocked' ? result.message : '').toContain('main 的工作区有未提交的改动')
     expect(sha(root, 'main')).toBe(own)
   })
 
-  it('says what a push of the base will send once pulled: the range upstream..base', async () => {
-    const { root, wt } = aheadAndBehind()
-    const result = await shipPrepush({ root, worktree: wt, push: 'base' })
-    expect(result).toMatchObject({ ok: true, pulled: { from: 'origin/main', commits: 1 }, commits: 1 })
-    if (!result.ok) throw new Error('not pulled')
-    expect(result.range).toEqual({ from: sha(root, 'refs/remotes/origin/main'), to: sha(root, 'main') })
-    // Pulled already: nothing more comes in the second time.
-    expect(await shipPrepush({ root, worktree: wt, push: 'base' })).toMatchObject({ ok: true, pulled: null, commits: 1 })
-  })
-
-  it('fast-forwards a pushed branch to its remote branch first, and sends only what the remote lacks', async () => {
+  it('says what a push will send, reading only: nothing is fetched or moved', async () => {
     const { root, wt, bare } = setup({ github: false })
     git(wt, 'push', '-q', '-u', 'origin', 'feat')
-    const other = cloneOf(bare)
-    git(other, 'checkout', '-q', 'feat')
-    commit(other, 'remote.txt', 'r\n', 'pushed from elsewhere')
-    git(other, 'push', '-q', 'origin', 'feat')
-    const pulled = await shipPrepush({ root, worktree: wt, push: 'branch' })
-    expect(pulled).toMatchObject({ ok: true, pulled: { from: 'origin/feat', commits: 1 }, range: null, commits: 0 })
-    expect(sha(wt, 'HEAD')).toBe(sha(other, 'feat'))
-    commit(wt, 'mine.txt', 'm\n', 'mine')
-    const next = await shipPrepush({ root, worktree: wt, push: 'branch' })
-    expect(next).toMatchObject({ ok: true, pulled: null, commits: 1, range: { from: sha(other, 'feat'), to: sha(wt, 'HEAD') } })
-    // 创建 PR proposes everything since the base.
-    expect(await shipPrepush({ root, worktree: wt, push: 'new-pr' })).toMatchObject({ ok: true, commits: 3, range: { from: sha(root, 'main'), to: sha(wt, 'HEAD') } })
-  })
-
-  it('never rebases a pushed branch: diverged from its remote branch fails as diverged', async () => {
-    const { root, wt, bare } = setup({ github: false })
-    git(wt, 'push', '-q', '-u', 'origin', 'feat')
+    const pushedTip = sha(wt, 'HEAD')
     const other = cloneOf(bare)
     git(other, 'checkout', '-q', 'feat')
     commit(other, 'remote.txt', 'r\n', 'pushed from elsewhere')
     git(other, 'push', '-q', 'origin', 'feat')
     commit(wt, 'mine.txt', 'm\n', 'mine')
     const before = sha(wt, 'HEAD')
-    expect(await shipPrepush({ root, worktree: wt, push: 'branch' })).toMatchObject({ ok: false, reason: 'failed', failure: { kind: 'diverged' }, from: 'origin/feat' })
+    expect(await shipPrepush({ root, worktree: wt, push: 'branch' })).toMatchObject({ ok: true, commits: 1, range: { from: pushedTip, to: before }, tip: before })
     expect(sha(wt, 'HEAD')).toBe(before)
+    // 创建 PR proposes everything since the base.
+    expect(await shipPrepush({ root, worktree: wt, push: 'new-pr' })).toMatchObject({ ok: true, range: { from: sha(root, 'main'), to: before } })
   })
 
-  it('pushes the base only at the tip the review read: a commit landed since, or a pull that rewrote it, is stale', async () => {
+  it('pushes the base only at the tip the review read', async () => {
     const { root, wt, bare } = setup({ github: false })
     commit(root, 'c.txt', 'c\n', 'reviewed on main')
     const prepared = await shipPrepush({ root, worktree: wt, push: 'base' })
@@ -1657,19 +1568,40 @@ describe('the push node · pull first', () => {
     commit(root, 'd.txt', 'd\n', 'landed during the review')
     expect(await pushBaseAgain({ root, worktree: wt, expect: prepared.tip })).toMatchObject({ ok: false, step: 'push', stale: true })
     expect(sha(bare, 'main')).toBe(remoteBefore)
-    // The upstream moved meanwhile: pulling first rebases the reviewed commits, so they are not the ones reviewed.
-    const again = await shipPrepush({ root, worktree: wt, push: 'base' })
-    if (!again.ok) throw new Error('not prepared')
-    const other = cloneOf(bare)
-    commit(other, 'up.txt', 'u\n', 'upstream work')
-    git(other, 'push', '-q', 'origin', 'main')
-    expect(await pushBaseAgain({ root, worktree: wt, expect: again.tip })).toMatchObject({ ok: false, step: 'push', stale: true })
-    expect(sha(bare, 'main')).toBe(sha(other, 'main'))
-    const third = await shipPrepush({ root, worktree: wt, push: 'base' })
-    if (!third.ok) throw new Error('not prepared')
-    expect(await pushBaseAgain({ root, worktree: wt, expect: third.tip })).toMatchObject({ ok: true, pushed: true, commit: third.tip })
-    expect(sha(bare, 'main')).toBe(third.tip)
+    expect(await pushBaseAgain({ root, worktree: wt, expect: sha(root, 'main') })).toMatchObject({ ok: true, pushed: true })
     expect(await pushBaseAgain({ root, worktree: wt, expect: 'main' })).toMatchObject({ ok: false, message: '请求无效' })
+  })
+
+  it('fetches a branch whose push the remote refused as moved, and says by how much', async () => {
+    const { root, wt, bare } = setup({ github: false })
+    git(wt, 'push', '-q', '-u', 'origin', 'feat')
+    const other = cloneOf(bare)
+    git(other, 'checkout', '-q', 'feat')
+    commit(other, 'remote.txt', 'r\n', 'pushed from elsewhere')
+    git(other, 'push', '-q', 'origin', 'feat')
+    commit(wt, 'mine.txt', 'm\n', 'mine')
+    expect(await pushBranch({ root, worktree: wt })).toMatchObject({ ok: false, reason: 'blocked', behind: 1, failure: { kind: 'non-fast-forward' } })
+    expect(sha(wt, 'refs/remotes/origin/feat')).toBe(sha(other, 'feat'))
+  })
+
+  it('takes a commit back only while HEAD is that commit and no remote has it', async () => {
+    const { root, wt } = setup({ github: false })
+    writeFileSync(join(wt, 'new.txt'), 'n\n')
+    const made = await commitWorktree({ root, worktree: wt, message: 'add new', paths: ['new.txt'] })
+    if (!made.ok) throw new Error('not committed')
+    const parent = sha(wt, 'HEAD^')
+    expect(await uncommit({ root, worktree: wt, commit: 'a'.repeat(40) })).toMatchObject({ ok: false, message: '这次提交之后又有了别的提交，没有撤销' })
+    // A prefix of the commit is not the commit.
+    expect(await uncommit({ root, worktree: wt, commit: made.commit })).toMatchObject({ ok: false, message: '请求无效' })
+    expect(await uncommit({ root, worktree: wt, commit: '--hard' })).toMatchObject({ ok: false, message: '请求无效' })
+    expect(await uncommit({ root, worktree: wt, commit: made.sha })).toEqual({ ok: true })
+    expect(sha(wt, 'HEAD')).toBe(parent)
+    expect(git(wt, 'status', '--porcelain').trim()).toBe('A  new.txt')
+    const again = await commitWorktree({ root, worktree: wt, message: 'add new', paths: ['new.txt'] })
+    if (!again.ok) throw new Error('not committed')
+    git(wt, 'push', '-q', '-u', 'origin', 'feat')
+    expect(await uncommit({ root, worktree: wt, commit: again.sha })).toEqual({ ok: false, message: '这次提交已经推送过，没有撤销' })
+    expect(sha(wt, 'HEAD')).toContain(again.commit)
   })
 
   it('pushes a branch only at the tip the review read', async () => {
@@ -1692,10 +1624,10 @@ describe('the push node · pull first', () => {
     const { root, wt } = setup({ github: false })
     git(root, 'branch', '--unset-upstream', 'main')
     git(root, 'update-ref', '-d', 'refs/remotes/origin/main')
-    expect(await shipPrepush({ root, worktree: wt, push: 'base' })).toEqual({ ok: true, pulled: null, range: null, commits: 0, tip: sha(root, 'main'), remoteMissing: true })
+    expect(await shipPrepush({ root, worktree: wt, push: 'base' })).toEqual({ ok: true, range: null, commits: 0, tip: sha(root, 'main'), remoteMissing: true })
     // The same-name remote-tracking ref (no upstream) is compared with: nothing new is nothing new.
     git(root, 'fetch', '-q', 'origin', '+refs/heads/main:refs/remotes/origin/main')
-    expect(await shipPrepush({ root, worktree: wt, push: 'base' })).toEqual({ ok: true, pulled: null, range: null, commits: 0, tip: sha(root, 'main') })
+    expect(await shipPrepush({ root, worktree: wt, push: 'base' })).toEqual({ ok: true, range: null, commits: 0, tip: sha(root, 'main') })
   })
 
   it('refuses a request that is not one of the three pushes', async () => {
@@ -1705,7 +1637,7 @@ describe('the push node · pull first', () => {
   })
 })
 
-// One of Wavi's operations moves a base at a time: 合并, 推送 of the base and its pull first, 提交 on the base.
+// One of Wavi's operations moves a base at a time: 合并, 推送 and 拉取 of the base, 提交 on the base.
 describe('the base lock', () => {
   it('refuses a second operation on the base while a push of it runs, with the reason', async () => {
     const { root, wt, bare } = setup({ github: false })
@@ -1718,7 +1650,7 @@ describe('the base lock', () => {
     for (let i = 0; i < 200 && !existsSync(started); i++) await new Promise((r) => setTimeout(r, 25))
     expect(existsSync(started)).toBe(true)
     const refusal = '正在合并、推送或提交 main：等它完成再试'
-    expect(await shipPrepush({ root, worktree: root, push: 'base' })).toEqual({ ok: false, reason: 'blocked', message: refusal })
+    expect(await pullBaseWorktree({ root, worktree: root })).toEqual({ ok: false, reason: 'blocked', message: refusal })
     expect(await pushBaseAgain({ root, worktree: root })).toMatchObject({ ok: false, step: 'push', reason: 'blocked', message: refusal })
     writeFileSync(join(root, 'e.txt'), 'e\n')
     expect(await commitWorktree({ root, worktree: root, message: 'on main too', paths: ['e.txt'] })).toEqual({ ok: false, reason: 'blocked', message: refusal })
@@ -1757,13 +1689,12 @@ describe('path ① · the main checkout on its base', () => {
     expect(await shipPreflight({ root, worktree: linked })).toMatchObject({ ok: false, message: '这是基线分支本身，没有可以合并的改动' })
   })
 
-  it('pushes HEAD of the base from the main checkout and watches its CI keyed by the main checkout', async () => {
+  it('pushes HEAD of the base from the main checkout ', async () => {
     const { root, bare } = setup()
     commit(root, 'c.txt', 'c\n', 'straight on main')
     const head = sha(root, 'main')
     expect(await pushBaseAgain({ root, worktree: root })).toEqual({ ok: true, commit: head, pushed: true })
     expect(sha(bare, 'main')).toBe(head)
-    expect(await checkBaseCi(root, true)).toMatchObject({ base: 'main', sha: head, worktree: root })
     expect(await shipPreflight({ root, worktree: root })).toMatchObject({ ok: true, onBase: true, baseUnpushed: 0 })
   })
 

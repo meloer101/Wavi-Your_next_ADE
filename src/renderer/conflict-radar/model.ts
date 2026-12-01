@@ -5,7 +5,7 @@ import type { RadarMark, RadarTarget, RadarWorktree } from '@shared/conflict-rad
 import type { MergeConflict } from '@shared/git-merge'
 import { defineMessages, pick } from '@shared/i18n'
 import type { Project, Session, Worktree } from '@shared/types'
-import { conflictReason, rebaseInstruction } from '@shared/ship-chain'
+import { conflictReason, rebaseInstruction } from '@shared/git-button'
 
 const M = defineMessages({
   zh: {
@@ -30,7 +30,7 @@ const M = defineMessages({
   }
 })
 
-/** 让 agent rebase: the shared instruction (src/shared/ship-chain.ts), which the merge chain's 同步 hand-off builds on. */
+/** 让 agent rebase: the shared instruction (src/shared/git-button.ts), which the hand-off of 从 <base> 更新 builds on. */
 export function rebasePrompt(self: Pick<RadarWorktree, 'base' | 'branch' | 'behind' | 'baseConflicts' | 'uncommitted'>): string {
   return rebaseInstruction({ base: self.base, branch: self.branch, behind: self.behind, conflicts: self.baseConflicts, uncommitted: self.uncommitted })
 }

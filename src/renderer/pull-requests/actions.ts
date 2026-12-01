@@ -1,5 +1,5 @@
-// Opening a PR and 让 agent 修复 (PRD F16). Creating, committing and pushing are the Ship block's steps
-// (ship-runner.ts). Fixing puts the failing checks and the end of their log into the agent's input line and leaves
+// Opening a PR and 让 agent 修复 (PRD F16). Creating, committing and pushing are the git button's steps
+// (git-actions/run.ts). Fixing puts the failing checks and the end of their log into the agent's input line and leaves
 // Enter to the user (PRD §2, §6.9).
 import { defineMessages, pick } from '@shared/i18n'
 import { ciFixPrompt } from '@shared/pull-requests'

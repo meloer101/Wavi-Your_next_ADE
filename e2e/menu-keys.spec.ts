@@ -252,11 +252,11 @@ test.describe('with the keyboard in the terminal', () => {
     await expect(page.locator('[data-region="split"] [data-pane-id]')).toHaveCount(1)
   })
 
-  test('⇧⌘M (Git 下一步) runs the next step once: with no chain move to run, it opens the merge sheet', async () => {
+  test('⇧⌘M (Git 下一步) is the page’s; with no next step it does nothing', async () => {
     expect(await press('Meta+Shift+KeyM')).toBe('page')
-    await expect(page.getByTestId('merge-sheet')).toBeVisible()
-    await page.keyboard.press('Escape')
+    await page.waitForTimeout(500)
     await expect(page.getByTestId('merge-sheet')).toHaveCount(0)
+    await expect(page.getByTestId('git-toast')).toHaveCount(0)
   })
 
   test('⇧⌘N opens 同任务多解 once', async () => {

@@ -161,7 +161,7 @@ describe('设置 · 自动化 · PR (PRD F16 v1.63)', () => {
       mergeWhenGreen: false,
       maxAutoFixes: 3,
       bots: [],
-      writer: 'session',
+      writer: 'auto',
       writerClaudeModel: 'haiku',
       writerCodexModel: '',
       writeOnOpen: false
@@ -171,7 +171,9 @@ describe('设置 · 自动化 · PR (PRD F16 v1.63)', () => {
   it('AI 写 (v1.68): the session\'s agent on Haiku by default, never writing on open unless asked, and only model names', () => {
     const pr = applySettingsPatch(DEFAULT_SETTINGS, { pr: { writer: 'codex', writerCodexModel: 'gpt-5-mini', writerClaudeModel: 'rm -rf /', writeOnOpen: true } }).pr
     expect(pr).toMatchObject({ writer: 'codex', writerCodexModel: 'gpt-5-mini', writerClaudeModel: 'haiku', writeOnOpen: true })
-    expect(sanitizeSettings({ pr: { writer: 'gemini' } }).pr.writer).toBe('session')
+    expect(sanitizeSettings({ pr: { writer: 'gemini' } }).pr.writer).toBe('auto')
+    // An old file's 「会话里的 agent」 reads as the default.
+    expect(sanitizeSettings({ pr: { writer: 'session' } }).pr.writer).toBe('auto')
   })
 
   it('keeps the cap within 1–5 and only valid bot logins', () => {

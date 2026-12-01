@@ -1,8 +1,7 @@
 // Git · 变更's GitHub parts beyond the PR headline (PRD F16 v1.63 / v1.78, Figma 29R): the per-PR switches — label
 // first, then the switch — and what they are doing (said in the zone's facts line), and, when 自动修复 stopped — a
 // brake, or the base failing already — the decision surface: the question or the brake's reason with its answers in
-// place of the exits (29G / 29J; shared with the base rows in BaseCiRow.tsx).
-import type { ReactNode } from 'react'
+// place of the footer (29G / 29J).
 import type { PrStatus } from '@shared/pull-requests'
 import { defineMessages } from '@shared/i18n'
 import { useMessages } from '../../ui/i18n'
@@ -20,8 +19,7 @@ import {
   setMergeWhenGreen,
   stopFix
 } from '../../pull-requests/auto-fix'
-import { automationText, mergeWhenGreenOn, stopActions, stopParts, type FixRun, type FixScope } from '../../pull-requests/auto-fix-model'
-import { useBaseCi } from '../../pull-requests/base-ci'
+import { automationText, mergeWhenGreenOn, stopActions, stopParts, type FixRun } from '../../pull-requests/auto-fix-model'
 import { usePullRequests } from '../../pull-requests/store'
 import { useWorkspace } from '../../state/workspace'
 import { Toggle } from '../../ui/Toggle'
@@ -70,24 +68,19 @@ export function useAgentOf(worktreePath: string) {
   return useWorkspace((s) => fixAgentIn(s, worktreePath))
 }
 
-/** The stopped fix waiting for the user on this worktree, the PR's first, then the base push's; null when none. */
-export function useStoppedFix(
-  worktreePath: string,
-  prNumber: number | null
-): { scope: FixScope; run: StoppedRun; note: string | null; attempts: number } | null {
+/** The stopped fix waiting for the user on this worktree's PR; null when none. */
+export function useStoppedFix(worktreePath: string, prNumber: number | null): { run: StoppedRun; note: string | null; attempts: number } | null {
   const pr = usePullRequests((s) => s.automation[worktreePath])
-  const base = useBaseCi((s) => s.automation[worktreePath])
-  if (pr && prNumber !== null && pr.number === prNumber && pr.run?.kind === 'stopped') return { scope: 'pr', run: pr.run, note: pr.note ?? null, attempts: pr.attempts }
-  if (base?.run?.kind === 'stopped') return { scope: 'base', run: base.run, note: base.note ?? null, attempts: base.attempts }
+  if (pr && prNumber !== null && pr.number === prNumber && pr.run?.kind === 'stopped') return { run: pr.run, note: pr.note ?? null, attempts: pr.attempts }
   return null
 }
 
 /**
- * The decision surface while a fix is stopped (Figma 29R; 29G / 29J), in place of the exits: the question (or the
+ * The decision surface while a fix is stopped (Figma 29R; 29G / 29J), in place of the footer: the question (or the
  * brake's reason) with 不修 · 在这里修, or 仍然推送 · 丢弃 · 让 Claude 重修. A surface of its own, hung out by its padding
  * so its words stay on the text column.
  */
-export function FixStopFooter({ scope, worktreePath, run, agent, note, attempts }: { scope: FixScope; worktreePath: string; run: StoppedRun; agent: string; note: string | null; attempts?: number }) {
+export function FixStopFooter({ worktreePath, run, agent, note, attempts }: { worktreePath: string; run: StoppedRun; agent: string; note: string | null; attempts?: number }) {
   const m = useMessages(M)
   const actions = stopActions(run)
   const { question } = stopParts(run.decision, attempts)
@@ -99,26 +92,26 @@ export function FixStopFooter({ scope, worktreePath, run, agent, note, attempts 
       <span className={ci.spacer} />
       {actions.kind === 'ask' ? (
         <>
-          <button type="button" className={ci.action} onClick={() => declineFix(scope, worktreePath)}>
+          <button type="button" className={ci.action} onClick={() => declineFix(worktreePath)}>
             {m.decline}
           </button>
-          <button type="button" className={ci.action} data-primary onClick={() => proceedAnyway(scope, worktreePath)}>
+          <button type="button" className={ci.action} data-primary onClick={() => proceedAnyway(worktreePath)}>
             {m.fixHere}
           </button>
         </>
       ) : (
         <>
           {actions.push && (
-            <button type="button" className={ci.action} title={m.pushAnywayTitle} onClick={() => void pushAnyway(scope, worktreePath)}>
+            <button type="button" className={ci.action} title={m.pushAnywayTitle} onClick={() => void pushAnyway(worktreePath)}>
               {m.pushAnyway}
             </button>
           )}
           {actions.discard && (
-            <button type="button" className={ci.action} title={m.discardTitle} onClick={() => void discardFix(scope, worktreePath)}>
+            <button type="button" className={ci.action} title={m.discardTitle} onClick={() => void discardFix(worktreePath)}>
               {m.discard}
             </button>
           )}
-          <button type="button" className={ci.action} data-primary onClick={() => void retryFix(scope, worktreePath)}>
+          <button type="button" className={ci.action} data-primary onClick={() => void retryFix(worktreePath)}>
             {m.retry(agent)}
           </button>
         </>
@@ -128,11 +121,11 @@ export function FixStopFooter({ scope, worktreePath, run, agent, note, attempts 
 }
 
 /** 停下 while the agent works on a fix. */
-export function FixStopButton({ scope, worktreePath, run }: { scope: FixScope; worktreePath: string; run: FixRun | null | undefined }) {
+export function FixStopButton({ worktreePath, run }: { worktreePath: string; run: FixRun | null | undefined }) {
   const m = useMessages(M)
   if (run?.kind !== 'fixing') return null
   return (
-    <button type="button" className={ci.action} onClick={() => stopFix(scope, worktreePath)}>
+    <button type="button" className={ci.action} onClick={() => stopFix(worktreePath)}>
       {m.stop}
     </button>
   )
@@ -151,9 +144,8 @@ export function usePrAutomationWords(worktreePath: string, status: PrStatus | nu
   return { text: words.text || null, note }
 }
 
-/** 自动修复 · 通过后合并 (PRD F16 · L3, Figma 29R): the label, then its switch; 停下 at the end while a fix runs. Open PRs only.
- *  `trailing`: the exit zone's ⋯ while it has no button of its own (Figma R1-A / R1-B). */
-export function PrAutomationRow({ worktreePath, status, trailing = null }: { worktreePath: string; status: PrStatus; trailing?: ReactNode }) {
+/** 自动修复 · 通过后合并 (PRD F16 · L3, Figma 29R): the label, then its switch; 停下 at the end while a fix runs. Open PRs only. */
+export function PrAutomationRow({ worktreePath, status }: { worktreePath: string; status: PrStatus }) {
   const m = useMessages(M)
   const stored = usePullRequests((s) => s.automation[worktreePath])
   const session = useAgentOf(worktreePath)
@@ -180,8 +172,7 @@ export function PrAutomationRow({ worktreePath, status, trailing = null }: { wor
         onChange={(on) => void setMergeWhenGreen(worktreePath, on)}
       />
       <span className={ci.spacer} />
-      <FixStopButton scope="pr" worktreePath={worktreePath} run={state?.run} />
-      {trailing}
+      <FixStopButton worktreePath={worktreePath} run={state?.run} />
     </div>
   )
 }

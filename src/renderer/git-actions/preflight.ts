@@ -1,19 +1,19 @@
-// The ship preflight per worktree (合入链路 v2): Git · 变更 asks for it and keeps the answer here, so ⌘K's Git group and
-// the chain's actions read the same state as the zone. `generation` is bumped after something changed the worktree's
-// git state that the change list may not show (继续 / 中止), so the zone asks again.
+// The ship preflight per worktree (PRD F16): the header's git button asks for it and keeps the answer here, so Git ·
+// 变更, ⌘K and the commands read the same state. `generation` is bumped after a step changed the worktree's git state
+// that the change list may not show, so the button asks again.
 import { create } from 'zustand'
 import type { PrTarget } from '@shared/pull-requests'
 import type { ShipPreflight } from '@shared/ship'
 
-interface ChainStore {
+interface PreflightStore {
   preflights: Record<string, ShipPreflight>
   generation: Record<string, number>
 }
 
-export const useChainStore = create<ChainStore>()(() => ({ preflights: {}, generation: {} }))
+export const usePreflights = create<PreflightStore>()(() => ({ preflights: {}, generation: {} }))
 
 export function acceptPreflight(worktree: string, preflight: ShipPreflight): void {
-  useChainStore.setState((s) => ({ preflights: { ...s.preflights, [worktree]: preflight } }))
+  usePreflights.setState((s) => ({ preflights: { ...s.preflights, [worktree]: preflight } }))
 }
 
 const asked = new Map<string, number>()
@@ -30,6 +30,6 @@ export async function loadPreflight(target: PrTarget): Promise<ShipPreflight> {
   return preflight
 }
 
-export function bumpChain(worktree: string): void {
-  useChainStore.setState((s) => ({ generation: { ...s.generation, [worktree]: (s.generation[worktree] ?? 0) + 1 } }))
+export function bumpPreflight(worktree: string): void {
+  usePreflights.setState((s) => ({ generation: { ...s.generation, [worktree]: (s.generation[worktree] ?? 0) + 1 } }))
 }

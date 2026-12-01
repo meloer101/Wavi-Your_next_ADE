@@ -4,7 +4,7 @@
 // to get one, stands in; a muted notice (a receipt such as 已创建 PR #3) only while there is no PR to show.
 import { Check, CircleDashed, CircleHelp, GitPullRequest, X } from '../../ui/icons'
 import { prStateLabel, prThreadsPrompt, type PrThread } from '@shared/pull-requests'
-import { CHAIN_TEXT } from '@shared/ship-chain'
+import { GIT_TEXT } from '@shared/git-button'
 import type { Session, SessionId, Worktree } from '@shared/types'
 import { defineMessages, pick } from '@shared/i18n'
 import { useMessages } from '../../ui/i18n'
@@ -20,7 +20,7 @@ import ci from './CiRows.module.css'
 import styles from './GitView.module.css'
 
 /** Read at use, so the hint follows the interface language. */
-const ghHintText = (gh: 'missing' | 'signed-out'): string => (gh === 'missing' ? CHAIN_TEXT.ghMissing : CHAIN_TEXT.ghSignedOut)
+const ghHintText = (gh: 'missing' | 'signed-out'): string => (gh === 'missing' ? GIT_TEXT.ghMissing : GIT_TEXT.ghSignedOut)
 
 const M = defineMessages({
   zh: {

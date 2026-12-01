@@ -259,14 +259,11 @@ test.describe('自动领取 GitHub issue', () => {
     await dialog.getByRole('button', { name: '关闭设置（Esc）' }).click()
   })
 
-  test('批准 is the exit zone’s primary; it merges with Closes #7, pushes, and the three steps say so', async () => {
+  test('批准 is Git · 变更’s primary; it merges with Closes #7, pushes, and the three steps say so', async () => {
     await openSession(PASS_ISSUE)
     await openChanges()
     const approve = page.locator('[data-move="approve"]')
     await expect(approve).toContainText('批准', WITHIN)
-    // The shortcut sits on the button as 合并's does (hover shows it, Figma 102B1 draws it).
-    await approve.hover()
-    await expect(approve.locator('[data-shortcut-hint]')).toContainText('⇧⌘M')
     await approve.click()
     // 102B3: 合并到 main → 推送前审阅 → 推送 main (the run is quick; the steps stay once it is done).
     await expect(page.getByTestId('issue-approval')).toContainText('合并到 main', WITHIN)
