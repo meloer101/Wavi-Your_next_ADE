@@ -1,7 +1,8 @@
 // "A newer release exists" (PRD §7, unsigned builds): asks GitHub for the latest release, answers the
-// renderer's checkForUpdates(), and shows one notification per new version. It never downloads or
-// installs anything; clicking the notification opens the release page.
-import { app, ipcMain, Notification, shell } from 'electron'
+// renderer's checkForUpdates(), tells every window about a newer one (the sidebar's 更新) and shows one
+// notification per new version. It never downloads or installs anything; clicking the notification opens
+// the release page.
+import { app, BrowserWindow, ipcMain, Notification, shell } from 'electron'
 import { readFileSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
@@ -35,9 +36,22 @@ export function appVersion(): string {
   return typeof version === 'string' ? version : app.getVersion()
 }
 
+// The newer release found last. Only in memory: installing it restarts the app, which clears it. A later check that
+// fails or finds nothing leaves it, so the sidebar's 更新 stays until the user runs a newer version.
+let pending: UpdateInfo | null = null
+
+function announce(info: UpdateInfo): void {
+  pending = info
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (!win.webContents.isDestroyed()) win.webContents.send(IPC.appUpdateAvailable, info)
+  }
+}
+
 /** Latest GitHub release if newer than the running app: `latest`, `available` or `failed`. Never throws. */
-export function checkForUpdates(): Promise<UpdateCheck> {
-  return checkLatestRelease(parseRepository(runningPackage()?.repository), appVersion(), fetch as FetchLike)
+export async function checkForUpdates(): Promise<UpdateCheck> {
+  const result = await checkLatestRelease(parseRepository(runningPackage()?.repository), appVersion(), fetch as FetchLike)
+  if (result.status === 'available') announce(result.info)
+  return result
 }
 
 // The last version we notified about survives restarts, so a user who ignores it is not nagged on every launch.
@@ -89,6 +103,7 @@ async function checkAndNotify(): Promise<void> {
 
 export function registerUpdateHandlers(): void {
   ipcMain.handle(IPC.appCheckForUpdates, () => checkForUpdates())
+  ipcMain.handle(IPC.appPendingUpdate, () => pending)
 
   // Only release builds poll in the background; dev runs, the linked app and e2e never touch the network.
   if (isDeveloperBuild() || process.env.TR_DISABLE_UPDATE_CHECK) return

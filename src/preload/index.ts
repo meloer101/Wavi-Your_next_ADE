@@ -12,7 +12,7 @@ import { TASK_IPC } from '@shared/task-board'
 import { ISSUE_WATCH_IPC } from '@shared/issue-watch'
 import { GUI_IPC, type GuiEvent } from '@shared/gui-chat'
 import { SIM_PORT_MESSAGE, SIMULATOR_IPC } from '@shared/simulator'
-import { IPC, type PtyExit, type TerminalSnapshot, type TrApi } from '@shared/ipc'
+import { IPC, isUpdateInfo, type PtyExit, type TerminalSnapshot, type TrApi } from '@shared/ipc'
 import type { HostRestartedEvent } from '@shared/lifecycle'
 import { isLang, type Lang } from '@shared/i18n'
 import { isMenuCommand } from '@shared/shortcuts'
@@ -169,6 +169,11 @@ const api: TrApi = {
     language: initialLanguage(),
     onLanguage: (listener) => listen(IPC.appLanguageChanged, (lang: unknown) => { if (isLang(lang)) listener(lang) }),
     checkForUpdates: () => ipcRenderer.invoke(IPC.appCheckForUpdates),
+    pendingUpdate: async () => {
+      const info: unknown = await ipcRenderer.invoke(IPC.appPendingUpdate)
+      return isUpdateInfo(info) ? info : null
+    },
+    onUpdateAvailable: (listener) => listen(IPC.appUpdateAvailable, (info: unknown) => { if (isUpdateInfo(info)) listener(info) }),
     reportActivity: (summary) => ipcRenderer.send(IPC.appReportActivity, summary),
     keepTimers: (on) => ipcRenderer.send(IPC.appKeepTimers, on),
     detectAgents: () => ipcRenderer.invoke(IPC.appDetectAgents),
