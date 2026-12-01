@@ -58,7 +58,10 @@ type OpenImage = (key: string, origin: HTMLElement) => void
 const ImageGallery = createContext<OpenImage | null>(null)
 export const useOpenImage = (): OpenImage | null => useContext(ImageGallery)
 
-/** The `data-gallery-key` a thumbnail carries: the chat leaves ⏎ on one to the button (ChatPane). */
+/**
+ * The `data-gallery-key` a thumbnail carries: the chat leaves ⏎ on one to the button (ChatPane), and closing the preview
+ * finds by it a thumbnail that was remounted meanwhile.
+ */
 export const GALLERY_KEY_ATTRIBUTE = 'data-gallery-key'
 
 /** Around a session's feed: its thumbnails open the preview, which lists `images`. */
@@ -127,10 +130,11 @@ function ImagePreview({ images, startKey, origin, onClose }: { images: readonly 
     const before = document.activeElement
     dialogRef.current?.focus({ preventScroll: true })
     return () => {
-      const back = origin.isConnected ? origin : before instanceof HTMLElement ? before : null
-      back?.focus({ preventScroll: true })
+      // A streaming turn can remount the thumbnail (a tool row moves into a group): it is then found by its key.
+      const back = origin.isConnected ? origin : document.querySelector<HTMLElement>(`[${GALLERY_KEY_ATTRIBUTE}="${CSS.escape(startKey)}"]`)
+      ;(back ?? (before instanceof HTMLElement && before.isConnected ? before : null))?.focus({ preventScroll: true })
     }
-  }, [origin])
+  }, [origin, startKey])
 
   // A move that follows the wheel or the pointer has no transition; the others glide.
   const follow = useCallback(() => {
