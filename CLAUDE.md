@@ -101,3 +101,4 @@ Rules:
 - After two correction rounds that fail the same check, the commander stops sending: it rewrites the plan or writes the change itself, and tells the user which and why.
 - When a decision rests on one fact from a search, the commander reads that source itself.
 - Pi and Sonnet put their questions in their report. Only the commander asks the user.
+- When a tool can only put the result somewhere other than where the user asked (a card that can only go under your own card, a branch, a file, a location), tell the user and let them choose before running it; do not run it and mention the difference afterwards.
