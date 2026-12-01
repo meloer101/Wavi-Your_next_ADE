@@ -135,13 +135,16 @@ export function useGitButton(worktreePath: string): GitPlan | null {
   const issues = useIssueWatch((s) => s.state?.issues)
   useRadarMark(root, worktreePath)
 
+  // A worktree still being made cannot be read or watched yet: both are asked again as its sessions come up.
+  const waiting = changes ? null : (place?.sessions.map((s) => `${s.phase}:${s.status}`).join() ?? '')
+
   useEffect(() => {
     listenForChanges()
     window.tr.worktree.watch(worktreePath)
     void loadChanges(worktreePath, { base: baseBranch })
     window.tr.pr.refresh(worktreePath)
     return () => window.tr.worktree.unwatch(worktreePath)
-  }, [worktreePath, baseBranch])
+  }, [worktreePath, baseBranch, waiting])
 
   const live = livePr(prStatus)
   const key = preflightKey({

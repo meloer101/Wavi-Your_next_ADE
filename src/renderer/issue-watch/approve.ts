@@ -1,7 +1,6 @@
 // 批准 (PRD F26): the git button's primary while a claimed issue waits takes an issue the session handled to the base —
-// 合并到基线 (squash, its message ending with `Closes #n`) and then 推送 of the base, with the pre-push review (F13) when
-// its switch is on. Both are the git button's own steps (git-actions/run.ts), so a step that stops (a conflict, a review
-// at P0 / P1, a refused push, a busy base) says why under the button and goes on from there as any other; the record is
+// 合并到基线 (squash, its message ending with `Closes #n`) and then 推送 of the base. Both are the git button's own steps (git-actions/run.ts), so a step that stops (a conflict, a
+// refused push, a busy base) says why under the button and goes on from there as any other; the record is
 // 已合并 only when the push went through.
 import type { IssueRecord } from '@shared/issue-watch'
 import { defineMessages, pick } from '@shared/i18n'
@@ -47,13 +46,12 @@ export async function approveIssue(record: IssueRecord, worktreePath: string, se
   const preflight = before.preflight
   if (!preflight?.ok) return fail(preflight?.message ?? pick(M).checking)
   const commits = preflight.ahead
-  const review = (await window.tr.settings.get()).review.beforePush
   const merged = await runGitStep(path, 'merge', { openIn: sessionId, closes: record.number })
   if (!merged?.ok) return { ok: false, message: pick(M).mergeStopped }
   // The merge moves the branch to the squash commit: the base's new tip, which 推送 sends too.
   const after = await window.tr.ship.preflight({ root: place.project.rootPath, worktree: path }).catch(() => null)
   const tip = after?.ok ? after.head : null
-  if (tip) await window.tr.issueWatch.report({ key: record.key, type: 'approved', merge: tip, commits, review }).catch(() => {})
+  if (tip) await window.tr.issueWatch.report({ key: record.key, type: 'approved', merge: tip, commits }).catch(() => {})
   const pushed = await runGitStep(path, 'push-base', { openIn: sessionId })
   if (!pushed?.ok) return { ok: false, message: pick(M).pushStopped }
   await window.tr.issueWatch.report({ key: record.key, type: 'merged' }).catch(() => {})

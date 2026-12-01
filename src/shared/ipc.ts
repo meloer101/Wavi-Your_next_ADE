@@ -12,7 +12,6 @@ import type { TaskApi } from './task-board'
 import type { IssueWatchApi } from './issue-watch'
 import type { CliPermission } from './gui-chat'
 import type { ArchiveApi } from './archive'
-import type { BackgroundReviewApi } from './background-review'
 import type { PullRequestApi } from './pull-requests'
 import type { GitHubBoardApi } from './github-board'
 import type { ShipApi } from './ship'
@@ -485,8 +484,6 @@ export interface TrApi {
   tasks: TaskApi
   /** 自动领取 GitHub issue (PRD F26); channels in ISSUE_WATCH_IPC. */
   issueWatch: IssueWatchApi
-  /** Background code review (PRD F13); channels in REVIEW_IPC. */
-  review: BackgroundReviewApi
   /** Archiving a worktree (PRD F15); channels in ARCHIVE_IPC. */
   archive: ArchiveApi
   /** PR / CI status and 创建 PR through the user's gh login (PRD F16); channels in PR_IPC. */

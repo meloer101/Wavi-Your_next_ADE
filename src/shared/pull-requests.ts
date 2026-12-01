@@ -46,9 +46,7 @@ const M = defineMessages({
     pushThen: (intro: string, rules: string) => `${intro}。请判断哪些需要改，改完跑相关测试、提交，推送到这个 PR 的分支（git push，不要强推），推送成功后再回复：\n${rules}`,
     commitThen: (intro: string) => `${intro}；请判断哪些需要改，改完告诉我改了什么。记住哪些改了、哪些没改：Wavi 推送后会请你回复这些评论。`,
     repliesHead: (mark: string, pr: string, sha: string) => `${mark}Wavi 已经把你上一轮对 ${pr} 评论的修复推送上去了（${sha}）。这一轮只回复评论，不改代码、不提交、不推送。`,
-    repliesThreads: (ids: readonly string[]) => `这些 thread 是上一轮交给你的：${ids.join('、')}`,
-    reviewLine: (reviewer: string, severe: number) => `Wavi 审阅（${reviewer}）：${severe} 个 P0 / P1`,
-    minorCount: (n: number, p: string) => `${n} 个 ${p}`
+    repliesThreads: (ids: readonly string[]) => `这些 thread 是上一轮交给你的：${ids.join('、')}`
   },
   en: {
     unnamedCheck: 'Unnamed check',
@@ -96,9 +94,7 @@ const M = defineMessages({
       `${intro}. Decide which need changes; make them and tell me what you changed. Remember which you changed and which you didn't: Wavi will ask you to reply to these comments after it pushes.`,
     repliesHead: (mark: string, pr: string, sha: string) =>
       `${mark}Wavi pushed your last fix for the comments on ${pr} (${sha}). This turn, only reply to the comments: no code changes, no commits, no pushes.`,
-    repliesThreads: (ids: readonly string[]) => `These are the threads you were given last turn: ${ids.join(', ')}`,
-    reviewLine: (reviewer: string, severe: number) => `Wavi review (${reviewer}): ${severe} P0 / P1`,
-    minorCount: (n: number, p: string) => `${n} ${p}`
+    repliesThreads: (ids: readonly string[]) => `These are the threads you were given last turn: ${ids.join(', ')}`
   }
 })
 
@@ -740,11 +736,11 @@ export const EVIDENCE_START = '<!-- wavi -->'
 export const EVIDENCE_END = '<!-- /wavi -->'
 
 /**
- * 证据块 (PRD F16 v1.63): this turn's checks and Wavi's review at the end of the PR body, between HTML comments so
+ * 证据块 (PRD F16 v1.63): this turn's checks at the end of the PR body, between HTML comments so
  * they can be found (and replaced) later. '' when there is nothing to say.
  */
-export function evidenceBlock(lines: { checks?: string | null; review?: string | null }): string {
-  const kept = [lines.checks, lines.review].map((l) => (l ? stripControl(l).trim() : '')).filter(Boolean)
+export function evidenceBlock(lines: { checks?: string | null }): string {
+  const kept = [lines.checks].map((l) => (l ? stripControl(l).trim() : '')).filter(Boolean)
   return kept.length === 0 ? '' : [EVIDENCE_START, ...kept, EVIDENCE_END].join('\n')
 }
 
@@ -813,15 +809,13 @@ export function cleanFailedLog(raw: string, maxLines = 40): string {
 
 /**
  * How every text Wavi types into an agent's input line starts (never sent by Wavi: the user reads it and presses Enter),
- * so the review can tell it from the user's own request (git-button.ts isWaviText). Not `（Wavi`: that marks a message
+ * to say who wrote it. Not `（Wavi`: that marks a message
  * Wavi submits itself (ship-handoff.ts WAVI_PROMPT_MARK), which continues the user's turn; a typed one the user sends.
  */
 export let WAVI_TEXT_MARK = pick(M).textMark
 onLangChange(() => {
   WAVI_TEXT_MARK = pick(M).textMark
 })
-/** The mark in both languages: texts typed before the language changed still count as Wavi's. */
-export const WAVI_TEXT_MARKS: readonly string[] = [M.zh.textMark, M.en.textMark]
 
 /**
  * What 让 agent 修复 puts into the input line (not sent: the user reads it and presses Enter). The log is CI output
@@ -1170,10 +1164,3 @@ export function threadRepliesPrompt(number: number | null, sha: string, threadId
   return [m.repliesHead(WAVI_TEXT_MARK, pr, sha.slice(0, 7)), m.repliesThreads(threadIds), threadReplyRules(agent)].join('\n')
 }
 
-/** 证据块's review line: `Wavi 审阅（Codex）：0 个 P0 / P1 · 2 个 P2` (P2 / P3 only when there are some). */
-export function reviewEvidence(reviewer: string, counts: Partial<Record<'P0' | 'P1' | 'P2' | 'P3', number>>): string {
-  const severe = (counts.P0 ?? 0) + (counts.P1 ?? 0)
-  const m = pick(M)
-  const minor = (['P2', 'P3'] as const).filter((p) => (counts[p] ?? 0) > 0).map((p) => m.minorCount(counts[p] ?? 0, p))
-  return [m.reviewLine(reviewer, severe), ...minor].join(' · ')
-}

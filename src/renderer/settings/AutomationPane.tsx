@@ -1,8 +1,7 @@
-// 设置 · 自动化 · 代码审阅 (PRD F13), PR (PRD F16 v1.63; AI 写 v1.68) and 派活 (PRD F21); 额度提醒 moved to 设置 · 额度. Every automatic review is off until the user turns it on: a review spends their
-// own Claude / Codex quota. Copy and layout follow Figma 16C (457:21367): section titles, then label · control rows, no explanatory lines.
+// 设置 · 自动化 · PR (PRD F16 v1.63; AI 写 v1.68) and 派活 (PRD F21); 额度提醒 moved to 设置 · 额度.
+// Copy and layout follow Figma 16C (457:21367): section titles, then label · control rows, no explanatory lines.
 import { useState } from 'react'
-import { DEFAULT_REVIEW_RULES } from '@shared/background-review'
-import type { DispatchSettings, PowerSettings, PrSettings, ReviewSettings, ScheduleSettings } from '@shared/settings'
+import type { DispatchSettings, PowerSettings, PrSettings, ScheduleSettings } from '@shared/settings'
 import { SHORTCUTS } from '@shared/shortcuts'
 import { defineMessages } from '@shared/i18n'
 import { useMessages } from '../ui/i18n'
@@ -17,21 +16,7 @@ const M = defineMessages({
   zh: {
     title: '自动化',
     openSchedules: '打开定时任务…',
-    codeReview: '代码审阅',
-    beforePush: '推送前审阅',
-    afterTurn: '每轮结束且有新提交时审阅',
-    reviewMode: '审阅方式',
-    builtin: 'Wavi 内置',
-    agentCommand: '终端命令',
-    reviewRules: '审阅规则',
-    defaultRules: '默认',
-    customRules: '自定义',
-    reviewer: '由谁审',
-    sameVendor: '同一家',
-    otherVendor: '另一家',
-    claudeReviewModel: 'Claude 审阅模型',
-    codexReviewModel: 'Codex 审阅模型',
-    evidence: 'PR 正文附上检查和审阅结果',
+    evidence: 'PR 正文附上检查结果',
     writer: '写提交和 PR 的工具',
     autoWriter: '自动',
     claudeWriterModel: 'Claude 写作模型',
@@ -49,27 +34,12 @@ const M = defineMessages({
     allSchedules: '所有定时任务',
     power: '电源',
     keepAwake: '运行时阻止 Mac 睡眠',
-    customRulesField: '自定义审阅规则',
     followCli: '跟随 CLI'
   },
   en: {
     title: 'Automation',
     openSchedules: 'Open scheduled tasks…',
-    codeReview: 'Code review',
-    beforePush: 'Review before push',
-    afterTurn: 'Review after a turn with new commits',
-    reviewMode: 'Review with',
-    builtin: 'Wavi built-in',
-    agentCommand: 'Terminal command',
-    reviewRules: 'Review rules',
-    defaultRules: 'Default',
-    customRules: 'Custom',
-    reviewer: 'Reviewer',
-    sameVendor: 'Same vendor',
-    otherVendor: 'Other vendor',
-    claudeReviewModel: 'Claude review model',
-    codexReviewModel: 'Codex review model',
-    evidence: 'Add checks and review results to the PR body',
+    evidence: 'Add check results to the PR body',
     writer: 'Writes commits and PRs',
     autoWriter: 'Auto',
     claudeWriterModel: 'Claude writing model',
@@ -87,7 +57,6 @@ const M = defineMessages({
     allSchedules: 'All scheduled tasks',
     power: 'Power',
     keepAwake: 'Keep Mac awake while Wavi runs',
-    customRulesField: 'Custom review rules',
     followCli: 'CLI default'
   }
 })
@@ -95,8 +64,6 @@ const M = defineMessages({
 const MODEL = /^[A-Za-z0-9._:@/-]{0,64}$/
 
 export function AutomationPane({
-  review,
-  update,
   pr,
   updatePr,
   dispatch,
@@ -106,8 +73,6 @@ export function AutomationPane({
   power,
   updatePower
 }: {
-  review: ReviewSettings
-  update: (patch: Partial<ReviewSettings>) => void
   pr: PrSettings
   updatePr: (patch: Partial<PrSettings>) => void
   dispatch: DispatchSettings
@@ -117,64 +82,11 @@ export function AutomationPane({
   power: PowerSettings
   updatePower: (patch: Partial<PowerSettings>) => void
 }) {
-  const builtin = review.mode === 'builtin'
   const m = useMessages(M)
   return (
     <div className={styles.page}>
       <div className={styles.form}>
         <h1 className={styles.title}>{m.title}</h1>
-        <Section title={m.codeReview}>
-          <Row label={m.beforePush}>
-            <Toggle label={m.beforePush} checked={review.beforePush} onChange={(beforePush) => update({ beforePush })} />
-          </Row>
-          <Row label={m.afterTurn}>
-            <Toggle label={m.afterTurn} checked={review.afterTurnWithCommits} onChange={(afterTurnWithCommits) => update({ afterTurnWithCommits })} />
-          </Row>
-          <Row label={m.reviewMode}>
-            <Segmented
-              label={m.reviewMode}
-              value={review.mode}
-              options={[
-                { value: 'builtin', label: m.builtin },
-                { value: 'agent-command', label: m.agentCommand }
-              ]}
-              onChange={(mode) => update({ mode })}
-            />
-          </Row>
-          {builtin && (
-            <>
-              <Row label={m.reviewRules}>
-                <Segmented
-                  label={m.reviewRules}
-                  value={review.rules}
-                  options={[
-                    { value: 'default', label: m.defaultRules },
-                    { value: 'custom', label: m.customRules }
-                  ]}
-                  onChange={(rules) => update({ rules })}
-                />
-              </Row>
-              {review.rules === 'custom' && <RulesField value={review.customRules} onCommit={(customRules) => update({ customRules })} />}
-              <Row label={m.reviewer}>
-                <Segmented
-                  label={m.reviewer}
-                  value={review.reviewer}
-                  options={[
-                    { value: 'same', label: m.sameVendor },
-                    { value: 'other', label: m.otherVendor }
-                  ]}
-                  onChange={(reviewer) => update({ reviewer })}
-                />
-              </Row>
-              <Row label={m.claudeReviewModel}>
-                <ModelField label={m.claudeReviewModel} value={review.model} onCommit={(model) => update({ model })} />
-              </Row>
-              <Row label={m.codexReviewModel}>
-                <ModelField label={m.codexReviewModel} value={review.codexModel} onCommit={(codexModel) => update({ codexModel })} />
-              </Row>
-            </>
-          )}
-        </Section>
         <Section title="PR">
           <Row label={m.evidence}>
             <Toggle label={m.evidence} checked={pr.evidence} onChange={(evidence) => updatePr({ evidence })} />
@@ -247,25 +159,6 @@ export function AutomationPane({
         </Section>
       </div>
     </div>
-  )
-}
-
-function RulesField({ value, onCommit }: { value: string; onCommit: (text: string) => void }) {
-  const [draft, setDraft] = useState<string | null>(null)
-  const m = useMessages(M)
-  return (
-    <textarea
-      className={styles.rules}
-      aria-label={m.customRulesField}
-      spellCheck={false}
-      placeholder={DEFAULT_REVIEW_RULES}
-      value={draft ?? value}
-      onChange={(event) => setDraft(event.currentTarget.value)}
-      onBlur={() => {
-        if (draft !== null && draft !== value) onCommit(draft)
-        setDraft(null)
-      }}
-    />
   )
 }
 

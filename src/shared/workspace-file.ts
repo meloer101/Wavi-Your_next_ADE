@@ -7,7 +7,6 @@ import { isGuiPermission, sanitizeGuiPicks, type GuiPermission, type GuiPicks } 
 import { archiveRefName, type WorktreeArchive } from './archive'
 import { sanitizeAttemptGroups, type AttemptGroup } from './attempt-groups'
 import { isWorkdir, type Workdir } from './new-session'
-import { sanitizeReviewComments, type ReviewComment } from './review-comments'
 import { sanitizeSplit, sessionsIn, type SplitNode } from './split-layout'
 import { parseGitHubLink } from './github-board'
 import type { AgentKind, GitHubLink, Project, ScheduledBy, SessionStatus, SessionUi, TitleSource, Worktree } from './types'
@@ -141,8 +140,6 @@ export interface WorkspaceFile {
   newSessionUi?: Record<string, SessionUi>
   /** Figma 65: model, effort, 权限, 计划 and 快速 last used with each agent in a GUI session. Absent when empty. */
   guiPicks?: Record<string, GuiPicks>
-  /** Unsent inline review comments (PRD F5) by worktree path; only worktrees that exist. Absent when empty. */
-  reviewComments?: Record<string, ReviewComment[]>
   /** The main area's split (PRD F20): two to four sessions, `activeSessionId` among them. Absent = one session. */
   split?: SplitNode
   /**
@@ -316,7 +313,6 @@ function sanitizeBody(value: Record<string, unknown>, now: number): WorkspaceFil
     ? SESSION_STATUSES.filter((status) => (value.collapsedStatusGroups as unknown[]).includes(status))
     : []
   const expandedGroups = Array.isArray(value.expandedGroups) ? [...new Set(value.expandedGroups.filter((id): id is string => isString(id) && sessionIds.has(id)))] : []
-  const reviewComments = sanitizeReviewComments(value.reviewComments, new Set(worktrees.map((w) => w.path)))
   const attemptGroups = sanitizeAttemptGroups(value.attemptGroups, sessionIds)
   const dispatch = sanitizeSavedDispatch(value.dispatch, sessionIds)
 
@@ -376,7 +372,6 @@ function sanitizeBody(value: Record<string, unknown>, now: number): WorkspaceFil
     ...(Object.keys(newSessionAgent).length > 0 ? { newSessionAgent } : {}),
     ...(Object.keys(newSessionUi).length > 0 ? { newSessionUi } : {}),
     ...(Object.keys(guiPicks).length > 0 ? { guiPicks } : {}),
-    ...(Object.keys(reviewComments).length > 0 ? { reviewComments } : {}),
     ...(split ? { split } : {}),
     ...(windows.length > 0 ? { windows } : {}),
     ...(attemptGroups.length > 0 ? { attemptGroups } : {}),

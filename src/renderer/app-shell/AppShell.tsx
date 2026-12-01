@@ -1,6 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { listenForBrowser } from '../panels/browser/store'
-import { listenForBackgroundReview } from '../review/background'
 import { startPullRequestBridge } from '../pull-requests/store'
 import { startConflictRadarBridge } from '../conflict-radar/store'
 import { startBranchSync } from '../state/branch-sync'
@@ -97,7 +96,6 @@ export function AppShell() {
   }, [])
   useEffect(() => startActivityReporting(), [])
   useEffect(() => startSecondaryWindows(), [])
-  useEffect(() => listenForBackgroundReview(), [])
   useEffect(() => startSessionMetaBridge(), [])
   useEffect(() => startLimitResumeBridge(), [])
   useEffect(() => startPullRequestBridge(), [])

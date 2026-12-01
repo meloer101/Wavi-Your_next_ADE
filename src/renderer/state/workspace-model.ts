@@ -7,7 +7,6 @@ import type { WorktreeArchive } from '@shared/archive'
 import { pruneAttemptGroups, type AttemptGroup } from '@shared/attempt-groups'
 import { canLead } from '@shared/dispatch'
 import type { Workdir } from '@shared/new-session'
-import type { ReviewComment } from '@shared/review-comments'
 import { hasPane, paneIds, persistedSplit, PICKER_PANE, removePane, replacePane, sessionsIn, type SplitNode } from '@shared/split-layout'
 import type { AgentKind, Project, ProjectId, Session, SessionId, SessionStatus, SessionUi, Worktree, WorktreeId } from '@shared/types'
 import { MAX_RECENT_PROJECTS, sanitizeLeaders, WORKSPACE_FILE_VERSION, type PersistedRightPanel, type SidebarGroupBy, type WorkspaceFile } from '@shared/workspace-file'
@@ -398,10 +397,8 @@ export interface WorkspaceUi {
 export function serializeWorkspace(
   data: WorkspaceData,
   ui: WorkspaceUi,
-  drafts: Readonly<Record<string, string>>,
-  reviewComments: Readonly<Record<string, readonly ReviewComment[]>> = {}
+  drafts: Readonly<Record<string, string>>
 ): WorkspaceFile {
-  const comments = Object.entries(reviewComments).filter(([path, list]) => list.length > 0 && data.worktrees.some((w) => w.path === path))
   const split = persistedSplit(data.split)
   const panels = pruneRightPanels(ui.rightPanelBySession, new Set(data.sessions.map((s) => s.id)))
   const attemptGroups = pruneAttemptGroups(ui.attemptGroups ?? [], new Set(data.sessions.map((s) => s.id)))
@@ -468,7 +465,6 @@ export function serializeWorkspace(
     drafts: Object.fromEntries(
       Object.entries(drafts).filter(([id, text]) => text.length > 0 && data.sessions.some((s) => s.id === id))
     ),
-    ...(comments.length > 0 ? { reviewComments: Object.fromEntries(comments.map(([path, list]) => [path, [...list]])) } : {}),
     ...(split ? { split } : {}),
     ...(ui.secondaryWindows && ui.secondaryWindows.length > 0 ? { windows: [...ui.secondaryWindows] } : {}),
     ...(attemptGroups.length > 0 ? { attemptGroups: attemptGroups.map((g) => ({ ...g, members: [...g.members] })) } : {}),

@@ -4,13 +4,11 @@
 // top. With nothing to do the primary is 提交, blocked: the button never goes away. Pure; the button, ⇧⌘M, ⌘K and the phone read it. One click runs one git operation.
 import { AGENT_SPECS } from './agents'
 import { archiveBlocker } from './archive'
-import { looksLikeReport } from './dispatch'
 import type { GitChanges } from './git-graph/log'
 import type { MergeConflict } from './git-merge'
 import { defineMessages, localized, onLangChange, pick } from './i18n'
-import { livePr, stripControl, unpushedOf, WAVI_TEXT_MARK, WAVI_TEXT_MARKS, type GhState, type PrStatus, type PullRequestInfo } from './pull-requests'
+import { livePr, stripControl, unpushedOf, WAVI_TEXT_MARK, type GhState, type PrStatus, type PullRequestInfo } from './pull-requests'
 import type { ShipExitKind, ShipOperation, ShipPreflight } from './ship'
-import { isWaviPrompt } from './ship-handoff'
 import type { AgentKind, Session } from './types'
 
 // ── what the button reads ───────────────────────────────────────────────────────────────────────────────────────
@@ -644,8 +642,7 @@ export const gitStepOf = (state: GitButtonState, id: GitStepId): GitStep | null 
 // names are quoted data and that the agent must not push (Wavi pushes only on a button the user clicked). Names come
 // from git and so from whoever wrote the repository: each is one line, cut to a sane length; in a command a branch is
 // its full ref as one shell word (branchArg: a tag of the same name never wins, a name never reads as an option), and
-// one that cannot be is described instead. Every text starts with WAVI_TEXT_MARK, so the review can tell it from the
-// user's own request (isWaviText).
+// one that cannot be is described instead. Every text starts with WAVI_TEXT_MARK.
 
 /** Below Claude's paste-placeholder threshold (PRD §6.9), so the whole text stays readable in the input line. */
 export const MAX_PROMPT_CHARS = 800
@@ -756,17 +753,6 @@ onLangChange(() => {
 })
 
 export { WAVI_TEXT_MARK }
-
-/**
- * A text Wavi itself wrote, by how it starts: a hand-off typed into an input line (WAVI_TEXT_MARK), a message Wavi
- * submitted (a write or fix hand-off, an auto-fix: `（Wavi …`) or a report under a `[Wavi …]` header. The built-in
- * review leaves these out of what the user asked (PRD F13); a request of the user's that only quotes Wavi's words
- * stays in.
- */
-export function isWaviText(text: string): boolean {
-  const start = text.trimStart()
-  return looksLikeReport(text) || isWaviPrompt(text) || WAVI_TEXT_MARKS.some((mark) => start.startsWith(mark))
-}
 
 /** Text from git (a name, a line of output) as one line: control characters and line breaks out, at most `max` chars. */
 export function oneLine(text: string, max = MAX_NAME_CHARS): string {

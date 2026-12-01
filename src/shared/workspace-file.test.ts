@@ -27,7 +27,7 @@ describe('sanitizeWorkspaceFile', () => {
   })
 
   it('reads a file with the Git · 变更 keys older builds saved and drops them (PRD v1.260)', () => {
-    const old = { diffLayout: 'split', reviewMarks: { '/code/acme': { 'committed:a.ts': 'x' } }, fixRuns: [{ worktree: '/code/acme', number: 3 }] }
+    const old = { diffLayout: 'split', reviewMarks: { '/code/acme': { 'committed:a.ts': 'x' } }, reviewComments: { '/code/acme': [{ id: 'c1' }] }, fixRuns: [{ worktree: '/code/acme', number: 3 }] }
     const file = sanitizeWorkspaceFile({ ...structuredClone(valid), ...old }, 0)!
     expect(file.sessions).toHaveLength(2)
     for (const key of Object.keys(old)) expect(file).not.toHaveProperty(key)
@@ -70,13 +70,6 @@ describe('sanitizeWorkspaceFile', () => {
 
   it('round-trips a valid file', () => {
     expect(sanitizeWorkspaceFile(structuredClone(valid), 999)).toEqual(valid)
-  })
-
-  it('keeps review comments of worktrees that exist (F5)', () => {
-    const note = { id: 'c1', group: 'committed', path: 'src/a.ts', side: 'new', line: 3, endLine: 4, code: 'x', text: '改一下', createdAt: 5 }
-    const file = sanitizeWorkspaceFile({ ...structuredClone(valid), reviewComments: { '/code/acme': [note], '/elsewhere': [note] } }, 0)
-    expect(file?.reviewComments).toEqual({ '/code/acme': [note] })
-    expect(sanitizeWorkspaceFile({ ...structuredClone(valid), reviewComments: { '/elsewhere': [note] } }, 0)).not.toHaveProperty('reviewComments')
   })
 
   it('keeps 一题多解 groups of sessions that exist; files without them stay as they were', () => {

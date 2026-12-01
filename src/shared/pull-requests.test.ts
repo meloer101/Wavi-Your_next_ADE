@@ -28,7 +28,6 @@ import {
   dequeueArgs,
   evidenceBlock,
   withEvidence,
-  reviewEvidence,
   prThreadsPrompt,
   threadRepliesPrompt,
   mergeBlockers,
@@ -451,8 +450,8 @@ describe('创建 PR 面板 (PRD F16 v1.63)', () => {
   })
 
   it('ends the body with the evidence block, replacing an earlier one', () => {
-    const block = evidenceBlock({ checks: '这一轮的检查：测试 ✓', review: reviewEvidence('Codex', { P2: 2 }) })
-    expect(block).toBe('<!-- wavi -->\n这一轮的检查：测试 ✓\nWavi 审阅（Codex）：0 个 P0 / P1 · 2 个 P2\n<!-- /wavi -->')
+    const block = evidenceBlock({ checks: '这一轮的检查：测试 ✓' })
+    expect(block).toBe('<!-- wavi -->\n这一轮的检查：测试 ✓\n<!-- /wavi -->')
     expect(evidenceBlock({})).toBe('')
     const body = withEvidence('- Make nav sticky', block)
     expect(body).toBe(`- Make nav sticky\n\n${block}`)

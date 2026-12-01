@@ -1,5 +1,4 @@
-// The pre-push review binds the push to what it read (PRD F16 v1.257): the tip goes with the push as `expect`, and a
-// branch that moved meanwhile is said, not pushed.
+// 审阅 (PRD v1.260) sends the agent's review command, or the prompt, and presses Enter; no git runs.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GitChanges } from '@shared/git-graph/log'
 import type { ShipPreflight } from '@shared/ship'
@@ -10,10 +9,9 @@ vi.hoisted(() => {
   vi.stubGlobal('window', { tr: {}, addEventListener: () => {}, removeEventListener: () => {} })
   vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} })
 })
-vi.mock('../review/background', () => ({
-  startBackgroundReview: async () => ({ phase: 'done' }),
-  useBackgroundReview: { getState: () => ({ byRoot: { '/wt/feat': { phase: 'done', counts: {}, message: '' } } }), subscribe: () => () => {} }
-}))
+const submitPrompt = vi.fn()
+vi.mock('../session-io', () => ({ submitPrompt, insertIntoTerminal: vi.fn(), whenAgentReady: vi.fn() }))
+vi.mock('../lifecycle/agent-up', () => ({ ensureAgentUp: vi.fn() }))
 
 const { runGitStep } = await import('./run')
 const { useGitRuns } = await import('./runs')
@@ -21,7 +19,7 @@ const { useWorkspace } = await import('../state/workspace')
 
 const project: Project = { id: 'p1', name: 'acme', rootPath: '/code/acme' }
 const tree: Worktree = { id: 'w1', projectId: 'p1', branch: 'feat', path: '/wt/feat', isMain: false, baseBranch: 'main' }
-const session: Session = { id: 's1', worktreeId: 'w1', kind: 'claude', title: 't', status: 'idle', startedAt: 0, lastActivityAt: 0 }
+const session = (kind: Session['kind']): Session => ({ id: 's1', worktreeId: 'w1', kind, title: 't', status: 'idle', startedAt: 0, lastActivityAt: 0 })
 const tip = 'a'.repeat(40)
 
 const changes: GitChanges = { branch: 'feat', base: 'main', baseRef: 'main', ahead: 1, behind: 0, uncommitted: [], untrackedOmitted: 0, committed: [], head: tip }
@@ -31,41 +29,31 @@ const preflight = {
   behindBase: 0, baseConflicts: [], pushed: true, upstream: { ahead: 1, behind: 0 }, pullFrom: 'origin/feat'
 } as ShipPreflight
 
-let beforePush = true
-const push = vi.fn()
+const show = vi.fn()
 
 beforeEach(() => {
-  beforePush = true
-  push.mockReset()
-  useWorkspace.setState({ projects: [project], worktrees: [tree], sessions: [session], activeSessionId: 's1' })
+  submitPrompt.mockReset()
   useGitRuns.setState({ running: {}, toasts: {}, divergedAt: {}, basePushes: {} })
-  vi.stubGlobal('window', {
-    tr: {
-      pr: { refresh: () => {}, push },
-      git: { changes: async () => changes },
-      ship: { preflight: async () => preflight, prepush: async () => ({ ok: true, range: { from: 'b'.repeat(40), to: tip }, commits: 1, tip }) },
-      settings: { get: async () => ({ review: { mode: 'builtin', beforePush }, pr: {} }) }
-    }
-  })
+  vi.stubGlobal('window', { tr: { pr: { refresh: () => {} }, git: { changes: async () => changes }, ship: { preflight: async () => preflight } } })
 })
 
-describe('推送 with 推送前审阅', () => {
-  it('pushes exactly the tip the review read', async () => {
-    push.mockResolvedValue({ ok: true, outcome: 'pushed', message: '' })
-    expect(await runGitStep(tree.path, 'push')).toMatchObject({ ok: true })
-    expect(push).toHaveBeenCalledWith({ root: project.rootPath, worktree: tree.path, expect: tip })
+describe('审阅', () => {
+  it.each<[Session['kind'], string]>([
+    ['claude', '/code-review'],
+    ['codex', '/review'],
+    ['gemini', '审阅这个分支相对 main 的全部改动（包括未提交的），只报告问题，不要改文件。']
+  ])('submits what %s reviews with, as the user’s own turn', async (kind, text) => {
+    useWorkspace.setState({ projects: [project], worktrees: [tree], sessions: [session(kind)], activeSessionId: 's1' })
+    expect(await runGitStep(tree.path, 'review', { show })).toBeNull()
+    expect(submitPrompt).toHaveBeenCalledWith('s1', text, { user: true })
+    expect(show).toHaveBeenCalledWith('s1')
+    expect(useGitRuns.getState().running[tree.path]).toBeUndefined()
   })
 
-  it('says the branch moved since the review, and pushes nothing', async () => {
-    push.mockResolvedValue({ ok: false, reason: 'blocked', message: 'moved', stale: true })
-    expect(await runGitStep(tree.path, 'push')).toEqual({ ok: false, text: '审阅期间有了新提交，没有推送', detail: '再点一次会重新审阅' })
-    expect(useGitRuns.getState().toasts[tree.path]).toMatchObject({ ok: false, text: '审阅期间有了新提交，没有推送' })
-  })
-
-  it('holds a push to no tip while the review is off', async () => {
-    beforePush = false
-    push.mockResolvedValue({ ok: true, outcome: 'pushed', message: '' })
-    await runGitStep(tree.path, 'push')
-    expect(push).toHaveBeenCalledWith({ root: project.rootPath, worktree: tree.path })
+  it('says under the button why the text could not be sent', async () => {
+    useWorkspace.setState({ projects: [project], worktrees: [tree], sessions: [session('claude')], activeSessionId: 's1' })
+    submitPrompt.mockRejectedValue(new Error('a menu is open'))
+    await runGitStep(tree.path, 'review', { show })
+    expect(useGitRuns.getState().toasts[tree.path]).toMatchObject({ ok: false, detail: 'a menu is open' })
   })
 })

@@ -65,7 +65,6 @@ import {
   type WorkspaceData
 } from './workspace-model'
 import { drafts, initialWorkspaceFile, requestSave, setSnapshotProvider } from './persistence'
-import { reviewCommentsSnapshot } from './review-comments'
 import { attemptGroupsSnapshot, pruneGroups } from './attempt-groups'
 import { clampPanelWidth, clampSidebarWidth, restoredRightPanels, PANEL_WIDTH_DEFAULT, SIDEBAR_WIDTH_DEFAULT, type PersistedRightPanel, type SidebarGroupBy } from '@shared/workspace-file'
 
@@ -625,8 +624,7 @@ setSnapshotProvider(() => {
       guiPicks: state.guiPicks,
       attemptGroups: attemptGroupsSnapshot()
     },
-    drafts.snapshot(),
-    reviewCommentsSnapshot()
+    drafts.snapshot()
   )
 })
 useWorkspace.subscribe((state, prev) => {

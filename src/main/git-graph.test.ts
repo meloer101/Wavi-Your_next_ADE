@@ -7,9 +7,8 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({ ipcMain: { handle: vi.fn(), on: vi.fn() } }))
 
-const { changes, fileDiff, logPage, reviewDiff } = await import('./git-graph')
+const { changes, fileDiff, logPage } = await import('./git-graph')
 const { sshCommandFor } = await import('./git/run')
-const { parseUnifiedDiffFiles } = await import('@shared/background-review')
 
 function repo(): { dir: string; git(...args: string[]): string; write(path: string, text: string): void; commit(message: string): void } {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tr-git-graph-')))
@@ -156,41 +155,6 @@ describe('changes', () => {
       { path: 'tracked.txt', status: 'M', added: 2, removed: 1 }
     ])
     expect(result).toMatchObject({ base: null, untrackedOmitted: 0 })
-  })
-})
-
-describe('reviewDiff', () => {
-  it('names files with non-ASCII paths as they are (git quotes them by default)', async () => {
-    const r = repo()
-    r.write('中文.ts', 'a\n')
-    r.write('ascii.ts', 'a\n')
-    r.commit('init')
-    r.write('中文.ts', 'b\n')
-    r.write('ascii.ts', 'b\n')
-    r.write('新文件.ts', 'c\n')
-    const diff = await reviewDiff(r.dir, null)
-    expect(parseUnifiedDiffFiles(diff!.text).map((f) => f.path).sort()).toEqual(['ascii.ts', '中文.ts', '新文件.ts'].sort())
-  })
-  // The push node's review: only the commits the push sends, never what is uncommitted or untracked.
-  it('reads only the committed range from...to when given one', async () => {
-    const r = repo()
-    r.write('a.ts', 'a\n')
-    r.commit('init')
-    const from = r.git('rev-parse', 'HEAD').trim()
-    r.write('pushed.ts', 'p\n')
-    r.commit('the commit the push sends')
-    const to = r.git('rev-parse', 'HEAD').trim()
-    r.write('a.ts', 'edited, not committed\n')
-    r.write('untracked.ts', 'u\n')
-    const diff = await reviewDiff(r.dir, null, { from, to })
-    const files = parseUnifiedDiffFiles(diff!.text)
-    expect(files.map((f) => f.path)).toEqual(['pushed.ts'])
-    expect(diff!.text).toContain('# wavi-group: committed')
-    expect(diff!.text).not.toContain('# wavi-group: uncommitted')
-    // Nothing between the same commit; a range that is not two full commit ids is refused.
-    expect((await reviewDiff(r.dir, null, { from: to, to }))!.text).toBe('')
-    expect(await reviewDiff(r.dir, null, { from: 'HEAD~1', to: 'HEAD' })).toBeNull()
-    expect(await reviewDiff(r.dir, null, { from: `--output=/tmp/x`, to })).toBeNull()
   })
 })
 

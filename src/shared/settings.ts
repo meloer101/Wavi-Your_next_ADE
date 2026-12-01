@@ -119,25 +119,6 @@ export interface PortSettings {
   base: number
 }
 
-/** 设置 · 自动化 · 代码审阅 (PRD F13). Every switch starts off: a review spends the user's own quota. */
-export interface ReviewSettings {
-  /** The push node reviews what a push sends that the remote lacks (推送 of the base, to a PR, 创建 PR's); a P0 / P1
-   *  stops it before the push. */
-  beforePush: boolean
-  /** A Stop hook, and this worktree gained a commit during the turn. */
-  afterTurnWithCommits: boolean
-  /** `builtin` parses a background process into comments. `agent-command` types `/code-review` or `/review` into the terminal. */
-  mode: 'builtin' | 'agent-command'
-  rules: 'default' | 'custom'
-  customRules: string
-  /** `other`: Claude sessions are reviewed by Codex and the other way round (PRD F13 v1.63). */
-  reviewer: 'same' | 'other'
-  /** Model for reviews Claude runs. Empty uses the CLI's own model. */
-  model: string
-  /** Model for reviews Codex runs. Empty uses the CLI's own model. */
-  codexModel: string
-}
-
 /** 设置 · Worktree · 归档 (PRD F15). */
 export interface ArchiveSettings {
   /** Archive the worktree once its merge chain reaches 归档: its PR merged or closed on GitHub, or a local 合并 pushed
@@ -211,7 +192,6 @@ export interface AppSettings {
   version: 1
   appearance: AppearanceSettings
   ports: PortSettings
-  review: ReviewSettings
   archive: ArchiveSettings
   alerts: AlertSettings
   pr: PrSettings
@@ -229,7 +209,6 @@ export type AppearancePatch = Partial<Omit<AppearanceSettings, 'chat'>> & {
 export interface SettingsPatch {
   appearance?: AppearancePatch
   ports?: Partial<PortSettings>
-  review?: Partial<ReviewSettings>
   archive?: Partial<ArchiveSettings>
   alerts?: Partial<AlertSettings>
   pr?: Partial<PrSettings>
@@ -262,16 +241,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
     backgroundBlur: 0
   },
   ports: { base: DEFAULT_PORT_BASE },
-  review: {
-    beforePush: false,
-    afterTurnWithCommits: false,
-    mode: 'builtin',
-    rules: 'default',
-    customRules: '',
-    reviewer: 'same',
-    model: '',
-    codexModel: ''
-  },
   archive: { afterMerge: false },
   alerts: { usage: true },
   pr: {
@@ -287,8 +256,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   power: { keepAwake: true }
 }
 
-const MAX_REVIEW_RULES = 8000
-const REVIEW_MODEL = /^[A-Za-z0-9._:@/-]{1,64}$/
+const MODEL_ID = /^[A-Za-z0-9._:@/-]{1,64}$/
 
 export const LIMITS = {
   fontSize: { min: 9, max: 28 },
@@ -387,30 +355,6 @@ function ports(value: unknown): PortSettings {
   }
 }
 
-function review(value: unknown): ReviewSettings {
-  const d = DEFAULT_SETTINGS.review
-  const v = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
-  const customRules = typeof v.customRules === 'string' ? v.customRules.slice(0, MAX_REVIEW_RULES) : d.customRules
-  let model = typeof v.model === 'string' && (v.model === '' || REVIEW_MODEL.test(v.model)) ? v.model : d.model
-  let codexModel = typeof v.codexModel === 'string' && (v.codexModel === '' || REVIEW_MODEL.test(v.codexModel)) ? v.codexModel : d.codexModel
-  // Before v1.63 one model served whichever CLI reviewed: an OpenAI model name moves to Codex.
-  if (!('codexModel' in v) && /^(gpt|o\d|codex)/i.test(model)) {
-    codexModel = model
-    model = ''
-  }
-  return {
-    // 合并前审阅 is gone (合并 is local, the review lives in the push node): a stored one on turns 推送前审阅 on.
-    beforePush: v.beforeMerge === true || (typeof v.beforePush === 'boolean' ? v.beforePush : d.beforePush),
-    afterTurnWithCommits: typeof v.afterTurnWithCommits === 'boolean' ? v.afterTurnWithCommits : d.afterTurnWithCommits,
-    mode: v.mode === 'agent-command' ? 'agent-command' : d.mode,
-    rules: v.rules === 'custom' ? 'custom' : d.rules,
-    customRules,
-    reviewer: v.reviewer === 'other' ? 'other' : d.reviewer,
-    model,
-    codexModel
-  }
-}
-
 /** Any JSON value → valid settings. */
 export function sanitizeSettings(raw: unknown): AppSettings {
   const v = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {}
@@ -425,7 +369,6 @@ export function sanitizeSettings(raw: unknown): AppSettings {
     version: 1,
     appearance: appearance(v.appearance),
     ports: ports(v.ports),
-    review: review(v.review),
     archive: { afterMerge: typeof a.afterMerge === 'boolean' ? a.afterMerge : DEFAULT_SETTINGS.archive.afterMerge },
     alerts: { usage: typeof al.usage === 'boolean' ? al.usage : DEFAULT_SETTINGS.alerts.usage },
     pr: prSettings(v.pr),
@@ -455,8 +398,8 @@ function prSettings(value: unknown): PrSettings {
   return {
     evidence: typeof v.evidence === 'boolean' ? v.evidence : d.evidence,
     writer: headlessAgent(v.writer) ?? d.writer,
-    writerClaudeModel: typeof v.writerClaudeModel === 'string' && (v.writerClaudeModel === '' || REVIEW_MODEL.test(v.writerClaudeModel)) ? v.writerClaudeModel : d.writerClaudeModel,
-    writerCodexModel: typeof v.writerCodexModel === 'string' && (v.writerCodexModel === '' || REVIEW_MODEL.test(v.writerCodexModel)) ? v.writerCodexModel : d.writerCodexModel,
+    writerClaudeModel: typeof v.writerClaudeModel === 'string' && (v.writerClaudeModel === '' || MODEL_ID.test(v.writerClaudeModel)) ? v.writerClaudeModel : d.writerClaudeModel,
+    writerCodexModel: typeof v.writerCodexModel === 'string' && (v.writerCodexModel === '' || MODEL_ID.test(v.writerCodexModel)) ? v.writerCodexModel : d.writerCodexModel,
     writeOnOpen: typeof v.writeOnOpen === 'boolean' ? v.writeOnOpen : d.writeOnOpen
   }
 }
@@ -476,7 +419,6 @@ export function applySettingsPatch(current: AppSettings, patch: unknown): AppSet
   const p = typeof patch === 'object' && patch !== null ? (patch as Record<string, unknown>) : {}
   const nextAppearance = typeof p.appearance === 'object' && p.appearance !== null ? mergeAppearance(current.appearance, p.appearance as Record<string, unknown>) : current.appearance
   const nextPorts = typeof p.ports === 'object' && p.ports !== null ? { ...current.ports, ...(p.ports as object) } : current.ports
-  const nextReview = typeof p.review === 'object' && p.review !== null ? { ...current.review, ...(p.review as object) } : current.review
   const nextArchive = typeof p.archive === 'object' && p.archive !== null ? { ...current.archive, ...(p.archive as object) } : current.archive
   const nextAlerts = typeof p.alerts === 'object' && p.alerts !== null ? { ...current.alerts, ...(p.alerts as object) } : current.alerts
   const nextPr = typeof p.pr === 'object' && p.pr !== null ? { ...current.pr, ...(p.pr as object) } : current.pr
@@ -488,7 +430,6 @@ export function applySettingsPatch(current: AppSettings, patch: unknown): AppSet
     ...current,
     appearance: nextAppearance,
     ports: nextPorts,
-    review: nextReview,
     archive: nextArchive,
     alerts: nextAlerts,
     pr: nextPr,

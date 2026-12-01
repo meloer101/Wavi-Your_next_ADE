@@ -86,46 +86,11 @@ describe('applySettingsPatch', () => {
     expect(applySettingsPatch(DEFAULT_SETTINGS, { appearance: { fontSize: 'big' } })).toEqual(DEFAULT_SETTINGS)
   })
 
-  it('keeps code review off unless a real switch is set (PRD F13)', () => {
-    expect(DEFAULT_SETTINGS.review).toEqual({
-      beforePush: false,
-      afterTurnWithCommits: false,
-      mode: 'builtin',
-      rules: 'default',
-      customRules: '',
-      reviewer: 'same',
-      model: '',
-      codexModel: ''
-    })
-    const next = applySettingsPatch(DEFAULT_SETTINGS, { review: { afterTurnWithCommits: true, mode: 'agent-command', model: 'haiku', customRules: '只看空指针' } })
-    expect(next.review.afterTurnWithCommits).toBe(true)
-    expect(next.review.beforePush).toBe(false)
-    expect(next.review.mode).toBe('agent-command')
-    expect(next.review.model).toBe('haiku')
-    expect(next.review.rules).toBe('default')
-    expect(applySettingsPatch(DEFAULT_SETTINGS, { review: { model: 'not a model', mode: 'nope' } }).review.model).toBe('')
-    expect(applySettingsPatch(DEFAULT_SETTINGS, { review: { mode: 'nope' } }).review.mode).toBe('builtin')
-    expect(applySettingsPatch(DEFAULT_SETTINGS, { appearance: { fontSize: 14 } }).review).toEqual(DEFAULT_SETTINGS.review)
-  })
-
-  it('drops 合并前审阅: a stored one on turns 推送前审阅 on, and it is gone once written back', () => {
-    const migrated = sanitizeSettings({ review: { beforeMerge: true, beforePush: false } }).review
-    expect(migrated.beforePush).toBe(true)
-    expect('beforeMerge' in migrated).toBe(false)
-    expect(sanitizeSettings({ review: { beforeMerge: false, beforePush: false } }).review.beforePush).toBe(false)
-    expect(sanitizeSettings({ review: { beforeMerge: false, beforePush: true } }).review.beforePush).toBe(true)
-    // Turned off afterwards: stays off (the old key is not written back).
-    expect(applySettingsPatch(sanitizeSettings({ review: { beforeMerge: true } }), { review: { beforePush: false } }).review.beforePush).toBe(false)
-  })
-
-  it('picks the other CLI as reviewer only when asked, and moves an old OpenAI model to Codex (PRD F13 v1.63)', () => {
-    expect(applySettingsPatch(DEFAULT_SETTINGS, { review: { reviewer: 'other' } }).review.reviewer).toBe('other')
-    expect(applySettingsPatch(DEFAULT_SETTINGS, { review: { reviewer: 'nope' as 'other' } }).review.reviewer).toBe('same')
-    const legacy = sanitizeSettings({ review: { model: 'gpt-5.5-codex' } }).review
-    expect([legacy.model, legacy.codexModel]).toEqual(['', 'gpt-5.5-codex'])
-    const claude = sanitizeSettings({ review: { model: 'opus' } }).review
-    expect([claude.model, claude.codexModel]).toEqual(['opus', ''])
-    expect(sanitizeSettings({ review: { model: 'gpt-5', codexModel: '' } }).review.model).toBe('gpt-5')
+  it('reads a file with the 代码审阅 settings older builds saved, and drops them (PRD v1.260)', () => {
+    const old = { review: { beforePush: true, afterTurnWithCommits: true, mode: 'agent-command', model: 'haiku' } }
+    const settings = sanitizeSettings(old)
+    expect(settings).toEqual(DEFAULT_SETTINGS)
+    expect(settings).not.toHaveProperty('review')
   })
 })
 

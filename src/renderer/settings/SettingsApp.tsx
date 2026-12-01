@@ -54,7 +54,7 @@ const NAV: ReadonlyArray<{ id: PaneId; Icon: IconComponent }> = [
 ]
 
 export function SettingsApp({ onClose }: { onClose(): void }) {
-  const { settings, loaded, updateAppearance, updatePorts, updateReview, updateArchive, updateAlerts, updatePr, updateDispatch, updateRemote, updateSchedules, updatePower } = useSettings()
+  const { settings, loaded, updateAppearance, updatePorts, updateArchive, updateAlerts, updatePr, updateDispatch, updateRemote, updateSchedules, updatePower } = useSettings()
   const pane = useSettingsPane((s) => s.pane)
   const update = usePendingUpdate()
   const items = useRef(new Map<PaneId, HTMLButtonElement>())
@@ -118,8 +118,6 @@ export function SettingsApp({ onClose }: { onClose(): void }) {
           />}
         {pane === 'automation' && loaded && (
           <AutomationPane
-            review={settings.review}
-            update={updateReview}
             pr={settings.pr}
             updatePr={updatePr}
             dispatch={settings.dispatch}
