@@ -1,4 +1,5 @@
-/* Figma 36I — 248 wide (the 更新 row's own width), padding 14/16, 12 between version, status and the button. */
+/* The version, status and button of UpdateStatus, and the sidebar's panel around them (Figma 121).
+   Panel: 248 wide (the 更新 row's own width), padding 14/16, 12 between version, status and the button. */
 .panel {
   width: 248px;
   gap: var(--space-12);
