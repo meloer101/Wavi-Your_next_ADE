@@ -18,6 +18,7 @@ import { StatusGlyph } from '../ui/StatusGlyph'
 import { PromptCard, type CardKeys } from './Cards'
 import { Composer } from './Composer'
 import { Feed } from './Feed'
+import { GALLERY_KEY_ATTRIBUTE } from './ImagePreview'
 import { TodoCard } from './Todos'
 import { DispatchStripGui } from './Dispatch'
 import { retargetGuiSession } from './launch'
@@ -318,6 +319,9 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
         if (event.defaultPrevented) return
         const target = event.target as HTMLElement
         if (target.tagName === 'INPUT' || target.closest('[data-gui-input]')) return
+        // The image preview is a portal, so its keys bubble here through the React tree; and ⏎ on a focused
+        // thumbnail opens it. Neither is the card's.
+        if (target.closest('[data-image-preview]') || (event.key === 'Enter' && target.closest(`[${GALLERY_KEY_ATTRIBUTE}]`))) return
         if (routeCardKey(event.nativeEvent, false)) {
           event.preventDefault()
           event.stopPropagation()

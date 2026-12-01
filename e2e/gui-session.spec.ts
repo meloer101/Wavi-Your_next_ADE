@@ -936,6 +936,47 @@ test.describe('F23 GUI session (Claude)', () => {
     await expect(composer().getByRole('list', { name: '附件' })).toHaveCount(0)
   })
 
+  test('with a card waiting, ⏎ and digits in the image preview, and ⏎ on a thumbnail, leave it unanswered (PRD v1.246 / v1.258)', async () => {
+    const picture = join(root, 'card-keys.png')
+    await page.screenshot({ path: picture, clip: { x: 0, y: 0, width: 480, height: 320 } })
+    await app.evaluate(({ dialog }, files) => {
+      dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: files })) as typeof dialog.showOpenDialog
+    }, [picture])
+    await send('please write a file')
+    const card = page.getByTestId('gui-permission')
+    await expect(card).toBeVisible(WITHIN)
+    await composer().getByRole('button', { name: '添加附件' }).click()
+    const thumb = composer().getByRole('button', { name: '预览图片 card-keys.png' })
+    await thumb.click()
+    const dialog = page.getByRole('dialog', { name: '图片预览' })
+    await expect(dialog).toBeFocused(WITHIN)
+    // Each key on its own. An answer reaches the agent and back before the card goes: give a wrong one the time to show.
+    for (const key of ['Enter', '1']) {
+      await page.keyboard.press(key)
+      await page.waitForTimeout(500)
+      await expect(card, `after ${key}`).toBeVisible()
+      await expect(dialog, `after ${key}`).toBeVisible()
+    }
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+
+    // The focus is back on the thumbnail the preview was opened from.
+    const galleryKey = await thumb.getAttribute('data-gallery-key')
+    expect(galleryKey).toBeTruthy()
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('data-gallery-key'))).toBe(galleryKey)
+    await page.keyboard.press('Enter')
+    await expect(dialog).toBeVisible()
+    await page.waitForTimeout(500)
+    await expect(card).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+
+    await composer().getByRole('button', { name: `移除 ${picture}` }).click()
+    await card.getByRole('button', { name: /^允许/ }).click()
+    await expect(card).toHaveCount(0, WITHIN)
+    await settled()
+  })
+
   /**
    * ProseMirror takes a selection made with the keyboard from the next `selectionchange`: a shortcut pressed in the
    * same instant would apply to the old one. Two frames are enough.

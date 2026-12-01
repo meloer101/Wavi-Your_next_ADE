@@ -50,29 +50,36 @@ const LIVE_MS = 160
 /** Two scales or offsets closer than this are the same (the fit button is greyed, a double click knows where it is). */
 const EPSILON = 0.001
 
-/** Opens the preview at the picture drawn under `key` (null outside a session's feed: a thumbnail is then not a button). */
-type OpenImage = (key: string) => void
+/**
+ * Opens the preview at the picture drawn under `key` (null outside a session's feed: a thumbnail is then not a button).
+ * `origin` is the thumbnail itself, which gets the focus back: keys repeat between sessions on screen (ACP item ids).
+ */
+type OpenImage = (key: string, origin: HTMLElement) => void
 const ImageGallery = createContext<OpenImage | null>(null)
 export const useOpenImage = (): OpenImage | null => useContext(ImageGallery)
 
-/** The `data-gallery-key` a thumbnail carries, so closing the preview can give the focus back to it. */
+/**
+ * The `data-gallery-key` a thumbnail carries: the chat leaves ⏎ on one to the button (ChatPane), and closing the preview
+ * finds by it a thumbnail that was remounted meanwhile.
+ */
 export const GALLERY_KEY_ATTRIBUTE = 'data-gallery-key'
 
 /** Around a session's feed: its thumbnails open the preview, which lists `images`. */
 export function ImageGalleryProvider({ images, children }: { images: readonly GalleryImage[]; children: ReactNode }) {
-  const [opened, setOpened] = useState<string | null>(null)
+  const [opened, setOpened] = useState<{ key: string; origin: HTMLElement } | null>(null)
+  const open = useCallback<OpenImage>((key, origin) => setOpened({ key, origin }), [])
   const close = useCallback(() => setOpened(null), [])
   return (
-    <ImageGallery.Provider value={setOpened}>
+    <ImageGallery.Provider value={open}>
       {children}
-      {opened !== null && <ImagePreview images={images} startKey={opened} onClose={close} />}
+      {opened !== null && <ImagePreview images={images} startKey={opened.key} origin={opened.origin} onClose={close} />}
     </ImageGallery.Provider>
   )
 }
 
 const sizeOf = (el: HTMLElement): Size => ({ w: el.clientWidth, h: el.clientHeight })
 
-function ImagePreview({ images, startKey, onClose }: { images: readonly GalleryImage[]; startKey: string; onClose(): void }) {
+function ImagePreview({ images, startKey, origin, onClose }: { images: readonly GalleryImage[]; startKey: string; origin: HTMLElement; onClose(): void }) {
   const m = useMessages(M)
   const [key, setKey] = useState(startKey)
   // The picture is found by its key; one that is gone (a rewind took it) closes the layer, never shows another.
@@ -123,10 +130,11 @@ function ImagePreview({ images, startKey, onClose }: { images: readonly GalleryI
     const before = document.activeElement
     dialogRef.current?.focus({ preventScroll: true })
     return () => {
-      const origin = document.querySelector<HTMLElement>(`[${GALLERY_KEY_ATTRIBUTE}="${CSS.escape(startKey)}"]`)
-      ;(origin ?? (before instanceof HTMLElement ? before : null))?.focus({ preventScroll: true })
+      // A streaming turn can remount the thumbnail (a tool row moves into a group): it is then found by its key.
+      const back = origin.isConnected ? origin : document.querySelector<HTMLElement>(`[${GALLERY_KEY_ATTRIBUTE}="${CSS.escape(startKey)}"]`)
+      ;(back ?? (before instanceof HTMLElement && before.isConnected ? before : null))?.focus({ preventScroll: true })
     }
-  }, [startKey])
+  }, [origin, startKey])
 
   // A move that follows the wheel or the pointer has no transition; the others glide.
   const follow = useCallback(() => {
@@ -260,7 +268,7 @@ function ImagePreview({ images, startKey, onClose }: { images: readonly GalleryI
   const transform = `translate(-50%, -50%) translate(${offset.x}px, ${offset.y}px) scale(${scale})`
 
   return createPortal(
-    <div ref={dialogRef} className={styles.layer} role="dialog" aria-modal="true" aria-label={m.preview} tabIndex={-1} data-testid="gui-image-preview">
+    <div ref={dialogRef} className={styles.layer} role="dialog" aria-modal="true" aria-label={m.preview} tabIndex={-1} data-testid="gui-image-preview" data-image-preview>
       <header className={styles.bar}>
         <span className={styles.title} title={image.title}>
           {image.title}

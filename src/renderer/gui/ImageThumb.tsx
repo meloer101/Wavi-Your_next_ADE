@@ -41,7 +41,7 @@ export function ImageThumb({ path, galleryKey }: { path: string; galleryKey?: st
     )
   }
   return (
-    <button type="button" className={styles.chatImage} data-state={state} title={path} aria-label={m.open(name)} {...{ [GALLERY_KEY_ATTRIBUTE]: galleryKey }} onClick={() => open(galleryKey)}>
+    <button type="button" className={styles.chatImage} data-state={state} title={path} aria-label={m.open(name)} {...{ [GALLERY_KEY_ATTRIBUTE]: galleryKey }} onClick={(e) => open(galleryKey, e.currentTarget)}>
       {picture}
     </button>
   )

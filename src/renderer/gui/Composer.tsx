@@ -235,10 +235,10 @@ export const Composer = memo(function Composer({ sessionId, agent, cwd, busy, co
       <div className={styles.composer} data-testid="gui-composer-box">
         {attachments.length > 0 && (
           // Its own preview group: ← → go through the unsent pictures only (the feed's provider does not reach here).
-          <ImageGalleryProvider images={draftGalleryOf(attachments)}>
+          <ImageGalleryProvider images={draftGalleryOf(sessionId, attachments)}>
             <ul className={styles.attachments} aria-label={m.attachments}>
               {attachments.map((path) => (
-                <Attachment key={path} path={path} galleryKey={draftImageKey(path)} remove={() => removeAttachment(sessionId, path)} />
+                <Attachment key={path} path={path} galleryKey={draftImageKey(sessionId, path)} remove={() => removeAttachment(sessionId, path)} />
               ))}
             </ul>
           </ImageGalleryProvider>
@@ -395,7 +395,7 @@ export function Attachment({ path, remove, galleryKey }: { path: string; remove?
         <img src={url} alt={name} draggable={false} onError={() => setBroken(true)} />
         {/* Under the ×, which is drawn after it and only removes. */}
         {open && galleryKey && (
-          <button type="button" className={styles.thumbButton} aria-label={m.preview(name)} {...{ [GALLERY_KEY_ATTRIBUTE]: galleryKey }} onClick={() => open(galleryKey)} />
+          <button type="button" className={styles.thumbButton} aria-label={m.preview(name)} {...{ [GALLERY_KEY_ATTRIBUTE]: galleryKey }} onClick={(e) => open(galleryKey, e.currentTarget)} />
         )}
         {button}
       </li>
