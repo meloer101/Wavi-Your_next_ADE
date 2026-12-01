@@ -6,8 +6,9 @@
 // the same without hooks or inbox and echoes what is typed. Screenshots in both themes go to test-results/dispatch/.
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { killProfileDaemons } from './daemons'
 import { fakeHookClaude } from './fake-hook-claude'
 import { launchApp, setWindowSize } from './launch'
 
@@ -369,7 +370,7 @@ test.describe('派活与回报 · wavi', () => {
     expect((await wavi(project, 'read', 's-plan')).out).toContain('[not_found]')
     expect((await wavi(project, 'read', ids.types)).out).toContain('[not_found]')
     const sent = await wavi(project, 'send', ids.fix, 'Also keep the error messages.')
-    expect(sent.out).toContain('Wavi is putting it in')
+    expect(sent.out).toContain('It is in.')
     await expect.poll(() => inbox(dirs.fix).join('\n'), WITHIN).toContain('Also keep the error messages.')
     expect((await wavi(project, 'run', 'claude', 'Fix the login form\nKeep the API as it is.')).out).toContain('[duplicate]')
     await wavi(project, 'run', 'claude', 'Update the docs', '--title', 'Docs')
@@ -678,5 +679,123 @@ test.describe('leader 会话', () => {
     await expect.poll(() => read(project, '.fake-typed'), WITHIN).toContain('keep it<ENTER>')
     await expect(row).not.toHaveAttribute('data-attention', 'true', WITHIN)
     await expect(row).not.toContainText('旧的「记住我」')
+  })
+})
+
+// A restart of the app while the pty daemon keeps the agents (PRD §6.14): the child's SessionStart hook does not run
+// again and the child says nothing, so only the inbox Wavi kept on disk reaches it.
+test.describe('派活 · app 重启后', () => {
+  const fake = fakeHookClaude('tr-e2e-dispatch-restart-')
+  const home = join(fake.root, 'home')
+  const project = join(fake.root, 'demo')
+  const profile = join(fake.root, 'profile')
+  const worktreesDir = join(home, '.tr', 'worktrees', 'demo')
+  let app: ElectronApplication
+  let page: Page
+  let childDir = ''
+  let childId = ''
+
+  const read = (dir: string, name: string) => (existsSync(join(dir, name)) ? readFileSync(join(dir, name), 'utf8') : '')
+  const inbox = (dir: string): string => read(dir, '.fake-inbox')
+  let nextId = 1
+  const wavi = async (...args: string[]): Promise<{ code: number; out: string }> => {
+    const id = nextId++
+    appendFileSync(join(project, '.fake-steps'), `${JSON.stringify({ wavi: { id, args } })}\n`)
+    const found = () =>
+      read(project, '.fake-wavi')
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => JSON.parse(line) as { id: number; code: number; out: string })
+        .find((v) => v.id === id) ?? null
+    await expect.poll(found, WITHIN).not.toBeNull()
+    return found()!
+  }
+
+  async function launch(): Promise<void> {
+    app = await launchApp({ ...fake.env, HOME: home, CLAUDE_CONFIG_DIR: join(fake.root, 'claude-config'), TR_KILL_SESSIONS_ON_QUIT: undefined }, { userDataDir: profile })
+    page = await app.firstWindow()
+    await setWindowSize(app, page, 1440, 900)
+    await expect(page.locator('[data-region="terminal"] .xterm').first()).toBeVisible(WITHIN)
+  }
+
+  test.beforeAll(() => {
+    mkdirSync(home, { recursive: true })
+    writeFileSync(join(home, '.zshrc'), '')
+    writeFileSync(join(fake.root, 'bin', 'claude'), FAKE_CLAUDE)
+    chmodSync(join(fake.root, 'bin', 'claude'), 0o755)
+    mkdirSync(project)
+    writeFileSync(join(project, '.gitignore'), '.fake-*\n')
+    const git = (...args: string[]) => execFileSync('git', ['-c', 'user.email=e2e@example.com', '-c', 'user.name=e2e', '-c', 'commit.gpgsign=false', ...args], { cwd: project })
+    git('init', '-q', '-b', 'main')
+    git('add', '.')
+    git('commit', '-q', '-m', 'init')
+    writeFileSync(join(project, '.fake-steps'), '')
+    mkdirSync(profile, { recursive: true })
+    writeFileSync(
+      join(profile, 'workspace.json'),
+      JSON.stringify({
+        version: 2,
+        projects: [{ id: 'p1', name: 'demo', rootPath: project }],
+        worktrees: [{ id: 'w-main', projectId: 'p1', branch: 'main', path: project, isMain: true }],
+        sessions: [{ id: 's-top', worktreeId: 'w-main', kind: 'claude', title: '规划', startedAt: 1, lastActivityAt: 1 }],
+        activeSessionId: 's-top',
+        sidebarCollapsed: false,
+        drafts: {}
+      })
+    )
+  })
+
+  test.afterAll(async () => {
+    await app?.close().catch(() => {})
+    // The daemon outlives the app by design: end it and the agents it runs.
+    for (const dir of [project, childDir].filter(Boolean)) {
+      const pid = Number(read(dir, '.fake-pid')) || 0
+      try {
+        if (pid) process.kill(pid, 'SIGKILL')
+      } catch {
+        // Already gone.
+      }
+    }
+    killProfileDaemons(profile)
+  })
+
+  test('wavi send still reaches the child’s inbox, and says so when it cannot', async () => {
+    await launch()
+    const started = await wavi('run', 'claude', 'Fix the login form', '--title', 'Fix login')
+    childId = /Session (\S+)/.exec(started.out)![1]!
+    await page.getByTestId('dispatch-strip').getByRole('button', { name: /^开始/ }).click()
+    const worktree = () =>
+      (existsSync(worktreesDir) ? readdirSync(worktreesDir) : []).map((name) => join(worktreesDir, name)).find((dir) => read(dir, '.fake-argv').includes('Fix the login form')) ?? ''
+    await expect.poll(worktree, { timeout: 60_000 }).not.toBe('')
+    childDir = worktree()
+    // Its SessionStart hook has reported the inbox once a message goes in.
+    await expect.poll(async () => (await wavi('send', childId, 'before the restart')).out, WITHIN).toContain('It is in.')
+    await expect.poll(() => inbox(childDir), WITHIN).toContain('before the restart')
+    const pid = read(childDir, '.fake-pid')
+
+    const closed = app.waitForEvent('close', { timeout: 15_000 })
+    await app.evaluate(({ app: electronApp }) => electronApp.quit())
+    await closed
+    await launch()
+
+    const sent = await wavi('send', childId, 'after the restart')
+    expect(sent.out).toContain('It is in.')
+    await expect.poll(() => inbox(childDir), WITHIN).toContain('after the restart')
+    // The same process as before the restart, and nothing waits for 送进去.
+    expect(read(childDir, '.fake-pid')).toBe(pid)
+    // The child is folded under its dispatcher (PRD v1.243): open the group and show its terminal, where a held
+    // message would wait.
+    await page.locator('[data-region="sidebar"] [data-testid="fold-row"][data-group-owner="s-top"]').click()
+    const childRow = page.locator(`[data-region="sidebar"] [data-session-id="${childId}"]`)
+    await childRow.click()
+    await expect(childRow).toHaveAttribute('aria-current', 'true')
+    await expect(page.getByTestId('held-reports')).toHaveCount(0)
+
+    rmSync(`/tmp/wavi-e2e-inbox-${pid}.sock`)
+    const held = await wavi('send', childId, 'with no inbox')
+    expect(held.out).toContain('It was NOT sent')
+    expect(held.out).toContain('under the terminal of 「Fix login」')
+    await expect(page.getByTestId('held-reports')).toContainText('1 条派活消息还没送进去', WITHIN)
+    expect(inbox(childDir)).not.toContain('with no inbox')
   })
 })

@@ -1,9 +1,11 @@
 // Between a `wavi` request (requests.ts) and the window that owns the calling session (PRD F21): each call gets an id,
 // goes to that window, and its answer comes back within `wavi`'s wait. Nothing here waits for the user — `wavi run`
 // answers at once and the user's 开始 / 拒绝 reaches the agent later as a message. Also remembers each Claude session's
-// cross-session inbox, which `wavi` and the SessionStart hook report. No Electron here (index.ts wires it).
+// cross-session inbox, which `wavi` and the SessionStart hook report, on disk too (inbox-store.ts): the session may
+// outlive this app run. No Electron here (index.ts wires it).
 import { randomBytes } from 'node:crypto'
 import { DISPATCH_LIMITS, parseWaviResult, waviFail, type DispatchRequest, type WaviResult } from '@shared/dispatch'
+import type { InboxStore } from './inbox-store'
 import type { Inbox, WaviCall } from './requests'
 
 /**
@@ -22,6 +24,8 @@ export interface BrokerOptions<O> {
   ownerOf: (sessionId: string) => O | null
   send: (owner: O, request: DispatchRequest) => void
   answerMs?: number
+  /** Keeps the inboxes across app runs; without it they live as long as this object. */
+  store?: InboxStore
 }
 
 interface Call<O> {
@@ -31,9 +35,15 @@ interface Call<O> {
 
 export class DispatchBroker<O> {
   private readonly calls = new Map<string, Call<O>>()
-  private readonly inboxes = new Map<string, Inbox>()
+  private loaded: Map<string, Inbox> | null = null
 
   constructor(private readonly options: BrokerOptions<O>) {}
+
+  /** Read on first use, which is after main has settled the profile's folder. */
+  private get inboxes(): Map<string, Inbox> {
+    this.loaded ??= this.options.store?.load() ?? new Map<string, Inbox>()
+    return this.loaded
+  }
 
   /** Claude's cross-session inbox of this session, as `wavi` or its SessionStart hook reported it. */
   inboxOf(sessionId: string): Inbox | undefined {
@@ -41,7 +51,29 @@ export class DispatchBroker<O> {
   }
 
   setInbox(sessionId: string, inbox: Inbox): void {
+    const kept = this.inboxes.get(sessionId)
+    // Every `wavi` call brings it again: only a change is written.
+    if (kept?.socket === inbox.socket && kept.token === inbox.token) return
     this.inboxes.set(sessionId, inbox)
+    this.save()
+  }
+
+  /** The session's process ended, or a new one takes its id: the inbox was the old one's. */
+  forgetInbox(sessionId: string): void {
+    if (this.inboxes.delete(sessionId)) this.save()
+  }
+
+  /** Forgets every session but those the host lists with a process still running (`exit` set: it has ended). */
+  keepInboxes(listed: readonly { id: string; exit?: unknown }[]): void {
+    const keep = new Set(listed.filter((s) => !s.exit).map((s) => s.id))
+    const gone = [...this.inboxes.keys()].filter((id) => !keep.has(id))
+    if (gone.length === 0) return
+    for (const id of gone) this.inboxes.delete(id)
+    this.save()
+  }
+
+  private save(): void {
+    this.options.store?.save(this.inboxes)
   }
 
   call({ sessionId, command, inbox }: WaviCall): Promise<WaviResult> {
