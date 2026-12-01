@@ -235,10 +235,10 @@ export const Composer = memo(function Composer({ sessionId, agent, cwd, busy, co
       <div className={styles.composer} data-testid="gui-composer-box">
         {attachments.length > 0 && (
           // Its own preview group: ← → go through the unsent pictures only (the feed's provider does not reach here).
-          <ImageGalleryProvider images={draftGalleryOf(attachments)}>
+          <ImageGalleryProvider images={draftGalleryOf(sessionId, attachments)}>
             <ul className={styles.attachments} aria-label={m.attachments}>
               {attachments.map((path) => (
-                <Attachment key={path} path={path} galleryKey={draftImageKey(path)} remove={() => removeAttachment(sessionId, path)} />
+                <Attachment key={path} path={path} galleryKey={draftImageKey(sessionId, path)} remove={() => removeAttachment(sessionId, path)} />
               ))}
             </ul>
           </ImageGalleryProvider>

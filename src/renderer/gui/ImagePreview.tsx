@@ -260,7 +260,7 @@ function ImagePreview({ images, startKey, onClose }: { images: readonly GalleryI
   const transform = `translate(-50%, -50%) translate(${offset.x}px, ${offset.y}px) scale(${scale})`
 
   return createPortal(
-    <div ref={dialogRef} className={styles.layer} role="dialog" aria-modal="true" aria-label={m.preview} tabIndex={-1} data-testid="gui-image-preview">
+    <div ref={dialogRef} className={styles.layer} role="dialog" aria-modal="true" aria-label={m.preview} tabIndex={-1} data-testid="gui-image-preview" data-image-preview>
       <header className={styles.bar}>
         <span className={styles.title} title={image.title}>
           {image.title}

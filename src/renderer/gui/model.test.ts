@@ -861,11 +861,13 @@ describe('the pictures of a session (Figma 112F / 112G)', () => {
   })
 
   it('groups the composer’s pictures in its order, named by file, keyed apart from the session’s', () => {
-    expect(draftGalleryOf(['/tmp/paste-a.png', '/repo/README.md', '/repo/photo.HEIC', '/repo/b.JPG'])).toEqual([
-      { key: 'draft:/tmp/paste-a.png', path: '/tmp/paste-a.png', title: 'paste-a.png' },
-      { key: 'draft:/repo/b.JPG', path: '/repo/b.JPG', title: 'b.JPG' }
+    expect(draftGalleryOf('s1', ['/tmp/paste-a.png', '/repo/README.md', '/repo/photo.HEIC', '/repo/b.JPG'])).toEqual([
+      { key: 'draft:s1:/tmp/paste-a.png', path: '/tmp/paste-a.png', title: 'paste-a.png' },
+      { key: 'draft:s1:/repo/b.JPG', path: '/repo/b.JPG', title: 'b.JPG' }
     ])
-    expect(draftGalleryOf([])).toEqual([])
+    // Two sessions with the same file attached: the focus goes back to the one the preview was opened from.
+    expect(draftGalleryOf('s2', ['/repo/b.JPG'])[0]!.key).not.toBe(draftGalleryOf('s1', ['/repo/b.JPG'])[0]!.key)
+    expect(draftGalleryOf('s1', [])).toEqual([])
   })
 
   it('finds the pictures a text writes, once each and not inside code blocks', () => {

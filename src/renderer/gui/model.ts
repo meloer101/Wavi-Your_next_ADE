@@ -1175,12 +1175,15 @@ export const markdownImageKey = (itemId: string, path: string): string => `${ite
 const PICTURE_FILE = /\.(png|jpe?g|gif|webp)$/i
 const fileName = (path: string): string => path.slice(path.lastIndexOf('/') + 1)
 
-/** The key of a picture still in the composer: by its path (attached once), so removing another leaves it alone. */
-export const draftImageKey = (path: string): string => `draft:${path}`
+/**
+ * The key of a picture still in the composer: by its path (attached once), so removing another leaves it alone; with
+ * the session, as another one on screen may have the same file attached and the focus must return to this one's.
+ */
+export const draftImageKey = (sessionId: string, path: string): string => `draft:${sessionId}:${path}`
 
 /** The composer's own pictures, in its order: a preview group apart from the session's (PRD F23 v1.258). */
-export function draftGalleryOf(attachments: readonly string[]): GalleryImage[] {
-  return attachments.filter((path) => thumbnailUrl(path) !== null).map((path) => ({ key: draftImageKey(path), path, title: fileName(path) }))
+export function draftGalleryOf(sessionId: string, attachments: readonly string[]): GalleryImage[] {
+  return attachments.filter((path) => thumbnailUrl(path) !== null).map((path) => ({ key: draftImageKey(sessionId, path), path, title: fileName(path) }))
 }
 
 /** `a/./b/../c` → `a/c`; an absolute path stays absolute. */
