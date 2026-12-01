@@ -372,8 +372,8 @@ export interface UpdateInfo {
 /** A payload from main checked before the page uses it. */
 export function isUpdateInfo(value: unknown): value is UpdateInfo {
   if (typeof value !== 'object' || value === null) return false
-  const { version, url } = value as { version?: unknown; url?: unknown }
-  return typeof version === 'string' && typeof url === 'string'
+  const { version, url, notes } = value as { version?: unknown; url?: unknown; notes?: unknown }
+  return typeof version === 'string' && typeof url === 'string' && (notes === undefined || typeof notes === 'string')
 }
 
 /**

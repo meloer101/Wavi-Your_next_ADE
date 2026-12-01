@@ -38,7 +38,11 @@ export function usePendingUpdate(): UpdateInfo | null {
   useEffect(() => {
     // Listen first, then ask: a release found in between is not lost, and the newer answer wins.
     const stop = window.tr.app.onUpdateAvailable(setUpdate)
-    void window.tr.app.pendingUpdate().then((info) => setUpdate((known) => known ?? info))
+    // A rejected call (the window closing under it) leaves what is known.
+    void window.tr.app
+      .pendingUpdate()
+      .then((info) => setUpdate((known) => known ?? info))
+      .catch(() => {})
     return stop
   }, [])
   return update

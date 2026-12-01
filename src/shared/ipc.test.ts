@@ -8,7 +8,7 @@ describe('isUpdateInfo', () => {
   })
 
   it('refuses anything else', () => {
-    for (const value of [null, undefined, 'x', {}, { version: '1.2.0' }, { url: 'u' }, { version: 1, url: 'u' }, { version: '1', url: 2 }]) {
+    for (const value of [null, undefined, 'x', {}, { version: '1.2.0' }, { url: 'u' }, { version: 1, url: 'u' }, { version: '1', url: 2 }, { version: '1', url: 'u', notes: 3 }]) {
       expect(isUpdateInfo(value)).toBe(false)
     }
   })
