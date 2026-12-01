@@ -78,7 +78,7 @@ vi.mock('electron', () => ({
   BrowserWindow: { getAllWindows: () => [], getFocusedWindow: () => null, fromWebContents: () => null }
 }))
 
-const { cancelMerge, catchUpBase, checkWorktree, ciFailure, commitWorktree, createPullRequest, detectGh, gh, ghLoggedInHosts, gitHubRepoFromUrl, mergePullRequest, prDraft, pushBranch, statusesFor, unwatch, watchTargets } =
+const { catchUpBase, checkWorktree, commitWorktree, createPullRequest, detectGh, gh, ghLoggedInHosts, gitHubRepoFromUrl, mergePullRequest, prDraft, pushBranch, statusesFor, unwatch, watchTargets } =
   await import('./pull-requests')
 
 const identity = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }
@@ -462,23 +462,6 @@ describe('创建 PR', () => {
   })
 })
 
-describe('让 agent 修复', () => {
-  it("reads the failing job's log and gives back the check names and the cleaned tail", async () => {
-    const { root, wt } = setup()
-    git(wt, 'push', '-q', '-u', 'origin', 'feat')
-    writeFileSync(join(ghDir, 'pr-list.json'), prJson())
-    writeFileSync(join(ghDir, 'log-failed.txt'), 'check\tRun npm test\t2026-10-20T17:15:15.9535000Z expected 1 to be 2\ncheck\tRun npm test\t2026-10-20T17:15:16.0000000Z ##[error]Process completed with exit code 1.\n')
-    const w = watcher()
-    watchTargets(w, [{ root, worktree: wt }])
-    await checkWorktree(wt)
-    const failure = await ciFailure(wt)
-    expect(failure).toEqual({ number: 7, checks: ['test'], log: 'expected 1 to be 2\n##[error]Process completed with exit code 1.' })
-    expect(ghCalls('run view')[0]).toEqual(['run', 'view', '--repo=github.com/acme/widget', '--job=22', '--log-failed'])
-    expect(await ciFailure(join(base, 'not-watched'))).toBeNull()
-    unwatch(w)
-  })
-})
-
 describe('PR details (PRD F16 v1.63)', () => {
   it('reads unresolved threads, review state and merge options of an open PR in one GraphQL call', async () => {
     const { wt, w } = pushedWithPr({ threads: [thread('T1'), { ...thread('T2'), isResolved: true }] })
@@ -536,32 +519,10 @@ describe('合并 PR (PRD F16 v1.63)', () => {
     unwatch(w)
   })
 
-  it('turns on GitHub auto-merge when the repository allows it, and can turn it off again', async () => {
+  it('turns on GitHub auto-merge when the repository allows it', async () => {
     const { root, wt, head, w } = pushedWithPr({ autoMergeAllowed: true })
     expect(await mergePullRequest({ root, worktree: wt, method: 'merge', when: 'when-ready', deleteRemoteBranch: false })).toMatchObject({ ok: true, outcome: 'auto-merge' })
     expect(ghCalls('pr merge')[0]).toEqual(expect.arrayContaining(['--merge', `--match-head-commit=${head}`, '--auto']))
-    expect(await cancelMerge({ root, worktree: wt })).toMatchObject({ ok: true, outcome: 'cancelled' })
-    expect(ghCalls('pr merge')[1]).toEqual(expect.arrayContaining(['--disable-auto']))
-    unwatch(w)
-  })
-
-  it('takes a queued PR out of the merge queue instead of disabling auto-merge', async () => {
-    const { root, wt, w } = pushedWithPr({ autoMergeAllowed: true, inMergeQueue: true })
-    await checkWorktree(wt)
-    const merges = ghCalls('pr merge').length
-    expect(await cancelMerge({ root, worktree: wt })).toMatchObject({ ok: true, outcome: 'cancelled' })
-    expect(ghCalls('api graphql').some((call) => call.includes('id=PR_kw7') && call.some((a) => a.includes('dequeuePullRequest')))).toBe(true)
-    expect(ghCalls('pr merge')).toHaveLength(merges)
-    unwatch(w)
-  })
-
-  it('classifies a failed auto-merge cancel with the worktree\'s real base', async () => {
-    const { root, wt, w } = pushedWithPr({ autoMergeAllowed: true })
-    git(root, 'branch', 'release', 'main')
-    git(root, 'config', 'branch.feat.base', 'release')
-    await checkWorktree(wt)
-    writeFileSync(join(ghDir, 'merge-fail'), 'remote: Changes must be made through a pull request.')
-    expect(await cancelMerge({ root, worktree: wt })).toMatchObject({ ok: false, failure: { kind: 'protected-branch', message: 'release 受保护' } })
     unwatch(w)
   })
 
@@ -1033,19 +994,6 @@ describe('status · a merged PR (合入链路 v2)', () => {
 })
 
 // Last: a rate limit pauses every gh call for a while.
-describe('让 agent 修复 when the two calls disagree (v1.65)', () => {
-  it('asks again when the details already see a required check fail that the list still has running', async () => {
-    const { wt, w } = pushedWithPr({ requiredState: 'FAILURE' })
-    writeFileSync(join(ghDir, 'pr-list.json'), prJson({ statusCheckRollup: [{ __typename: 'CheckRun', name: 'test', status: 'IN_PROGRESS', conclusion: null }] }))
-    writeFileSync(join(ghDir, 'log-failed.txt'), 'test\tRun\t2026-10-21T00:00:00Z expected 1 to be 2\n')
-    await checkWorktree(wt)
-    // GitHub's list catches up a moment later; the throttle would otherwise keep the stale answer.
-    writeFileSync(join(ghDir, 'pr-list.json'), prJson())
-    expect(await ciFailure(wt)).toEqual({ number: 7, checks: ['test'], log: 'expected 1 to be 2' })
-    unwatch(w)
-  })
-})
-
 describe('rate limits', () => {
   it('keeps the last answer, counts the error and stops asking gh for a while', async () => {
     const { root, wt } = setup()

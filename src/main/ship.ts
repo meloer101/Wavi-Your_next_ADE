@@ -1,57 +1,42 @@
-// The merge chain's mechanical side in main (PRD F16 v1.78, Figma 29): preflight, the agent handoff files, 合并 (local)
-// and 推送 of the base, the push node's pull first (prepush), the diff a fix adds, risk markers, and CI on the base Wavi
-// pushed. Channels in SHIP_IPC (src/shared/ship.ts).
+// The merge chain's mechanical side in main (PRD F16 v1.78, Figma 29): preflight, 合并 (local) and 推送 of
+// the base, 拉取, 同步, 撤销 and 继续 / 中止. Channels in SHIP_IPC (src/shared/ship.ts).
 //
-// The agent in the session writes every piece of text and fixes code; this file runs commit, merge, push and gh, and
-// the brakes. Everything the renderer sends is validated (src/shared/ship-requests.ts) and every worktree must be one
+// The agent in the session fixes code; this file runs commit, merge, push and gh. Everything the renderer sends is validated (src/shared/ship-requests.ts) and every worktree must be one
 // of a workspace project. gh is the user's own login (see pull-requests.ts); nothing here stores a token.
-import { spawn } from 'node:child_process'
-import { mkdir, mkdtemp, open, readdir, realpath, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { StringDecoder } from 'node:string_decoder'
 import { ipcMain } from 'electron'
 import { classifyGitFailure, type GitFailure, type GitFailureContext, type GitStep } from '@shared/git-failures'
 import { operationInProgress, trackedDirtyPaths, type GitOperation, type MergeBlocker, type MergeConflict, type MergePrecheck, type MergeResult } from '@shared/git-merge'
 import { hadOwnCommits, parseAheadBehind } from '@shared/git-worktrees'
 import {
   isRateLimited,
-  isSignedOut,
   parsePrTarget,
   parseRepoMergeMethods,
   REPO_MERGE_QUERY,
-  summarizeChecks,
-  type ChecksSummary,
-  type GitHubRepo,
   type RepoMergeMethods
 } from '@shared/pull-requests'
-import { riskMarkers, type RiskMarker } from '@shared/risk-markers'
 import {
   SHIP_IPC,
-  type DiffSinceAnswer,
-  type DiffSinceRequest,
-  type HandoffSlot,
   type ShipMainRequest,
   type ShipMainResult,
   type ShipOperation,
   type ShipOperationResult,
-  type CommitRange,
   type ShipPreflight,
-  type ShipPrepushResult,
   type ShipPullBaseResult,
   type ShipPullResult,
   type ShipSyncResult,
   type ShipUncommitResult
 } from '@shared/ship'
 import { GIT_TEXT } from '@shared/git-button'
-import { HANDOFF_FILES } from '@shared/ship-handoff'
-import { parseDiffSinceRequest, parseHandoffRequest, parsePrepushRequest, parsePushRequest, parseShipMainRequest, parseShipOperationRequest, parseUncommitRequest } from '@shared/ship-requests'
+import { parsePushRequest, parseShipMainRequest, parseShipOperationRequest, parseUncommitRequest } from '@shared/ship-requests'
 import { baseMergeCheck, mergePrecheck, mergeTreeConflicts, mergeWorktree, pushBase } from './git-merge'
 import { baseCompareRef } from './git-graph'
 import { checkoutOf, fastForwardBase, fetchBase, withBase } from './git/base'
 import { baseRemoteFor, remoteFor } from './git/remote'
-import { git, gitEnv, gitOut, lastLines, NO_OPTIONAL_LOCKS, pinned, pushEnv, refExists, searchPath, type Ran } from './git/run'
-import { branchInfo, catchUpBase, commitWorktree, detectGh, gh, ghPausedUntil, gitHubRepoFromUrl, openPrNumber, pauseGhForRateLimit, prRepoFor, uncommittedFiles } from './pull-requests'
+import { git, gitOut, lastLines, pinned, pushEnv, refExists, searchPath, type Ran } from './git/run'
+import { branchInfo, catchUpBase, commitWorktree, detectGh, gh, ghPausedUntil, openPrNumber, pauseGhForRateLimit, prRepoFor, uncommittedFiles } from './pull-requests'
 import { isProjectRoot } from './workspace-store'
 import { defineMessages, localized, pick } from '@shared/i18n'
 
@@ -66,8 +51,6 @@ const M = defineMessages({
     isBaseMerge: '这是基线分支本身，没有可以合并的改动',
     noBase: (base: string) => `找不到基线分支 ${base}`,
     countFailed: (base: string) => `没能数出分支比 ${base} 新的提交`,
-    noGitDir: '读不到 worktree 的 git 目录',
-    handoffFailed: (why: string) => `没能准备给 agent 的文件：${why}`,
     noBaseToMerge: '找不到要合并进的基线分支',
     baseNotLocal: (base: string) => `基线分支 ${base} 不在本地`,
     busyIn: (place: string, operation: string) => `${place}里有进行中的${operation}：先完成或放弃它`,
@@ -105,19 +88,10 @@ const M = defineMessages({
     rebaseConflict: (base: string, from: string, files: readonly string[], output: string) =>
       `把 ${base} 的提交变基到 ${from} 时冲突${files.length > 0 ? `（${files.slice(0, 3).join('、')}${files.length > 3 ? ` 等 ${files.length} 个文件` : ''}）` : `：${output}`}，已放弃，${base} 没有变化`,
     movedDuringRebase: (base: string) => `${base} 在变基时又变了：再试一次`,
-    detachedPush: '处于分离 HEAD，没有分支可以推送',
-    isBasePush: '这是基线分支本身，没有可以推送的分支',
     headMoved: '这次提交之后又有了别的提交，没有撤销',
     alreadyPushed: '这次提交已经推送过，没有撤销',
     noOperation: '没有进行中的合并、rebase 或 cherry-pick',
-    base: '基线',
-    notOnBranch: (since: string) => `${since} 不是这个分支上的提交`,
-    detachedDiscard: '处于分离 HEAD，没有分支可以回退',
-    isBaseDiscard: '这是基线分支本身：Wavi 不回退基线分支',
-    mergingOrDiscarding: '正在合并或回退这个分支',
-    statusFailed: (why: string) => `没能检查改动：${why}`,
-    uncommitted: '有没提交的改动：先提交或放弃它们，再丢弃',
-    resetFailed: (why: string) => `没能回退：${why}`
+    base: '基线'
   },
   en: {
     invalid: 'Invalid request',
@@ -126,8 +100,6 @@ const M = defineMessages({
     isBaseMerge: 'This is the base branch itself: no changes to merge',
     noBase: (base: string) => `Can't find the base branch ${base}`,
     countFailed: (base: string) => `Couldn't count the branch's commits newer than ${base}`,
-    noGitDir: "Can't read the worktree's git directory",
-    handoffFailed: (why: string) => `Couldn't prepare the file for the agent: ${why}`,
     noBaseToMerge: "Can't find the base branch to merge into",
     baseNotLocal: (base: string) => `The base branch ${base} isn't local`,
     busyIn: (place: string, operation: string) => `${place} has a ${operation} in progress: finish or abort it first`,
@@ -166,19 +138,10 @@ const M = defineMessages({
     rebaseConflict: (base: string, from: string, files: readonly string[], output: string) =>
       `Rebasing ${base}'s commits onto ${from} hit conflicts${files.length > 0 ? ` (${files.slice(0, 3).join(', ')}${files.length > 3 ? ` and ${files.length - 3} more` : ''})` : `: ${output}`}; gave up, ${base} is unchanged`,
     movedDuringRebase: (base: string) => `${base} changed during the rebase: try again`,
-    detachedPush: 'Detached HEAD: no branch to push',
-    isBasePush: 'This is the base branch itself: no branch to push',
     headMoved: 'There are newer commits, so nothing was undone',
     alreadyPushed: 'The commit was already pushed, so nothing was undone',
     noOperation: 'No merge, rebase or cherry-pick in progress',
-    base: 'base',
-    notOnBranch: (since: string) => `${since} isn't a commit on this branch`,
-    detachedDiscard: 'Detached HEAD: no branch to roll back',
-    isBaseDiscard: "This is the base branch itself: Wavi doesn't roll back the base branch",
-    mergingOrDiscarding: 'Merging or rolling back this branch',
-    statusFailed: (why: string) => `Couldn't check the changes: ${why}`,
-    uncommitted: 'There are uncommitted changes: commit or discard them before discarding',
-    resetFailed: (why: string) => `Couldn't roll back: ${why}`
+    base: 'base'
   }
 })
 
@@ -192,12 +155,8 @@ const FETCH_TIMEOUT_MS = 60_000
 const CHECKOUT_TIMEOUT_MS = 5 * 60_000
 /** How long a branch-protection or merge-settings answer is trusted. */
 const PROTECTION_TTL_MS = 10 * 60_000
-const HANDOFF_READ_CAP = 64 * 1024
-const DIFF_SINCE_CAP = 2 * 1024 * 1024
-const RISK_DIFF_CAP = 4 * 1024 * 1024
 
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error))
-const isSha = (value: string): boolean => /^[0-9a-f]{40,64}$/.test(value)
 
 async function realOrSelf(path: string): Promise<string> {
   return realpath(path).catch(() => path)
@@ -342,7 +301,6 @@ async function repoMergeSettings(cwd: string, remote: string | null): Promise<Re
 
 // ── preflight ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-const failure = (message: string): { ok: false; message: string } => ({ ok: false, message })
 const preflightFailure = (message: string, operation: ShipOperation | null = null): ShipPreflight => ({ ok: false, message, operation })
 
 /** What the two exits and the chain need to know before anything runs (Figma 29A, 合入链路 v2). No network call. */
@@ -484,51 +442,6 @@ async function basePreflight(target: { root: string; worktree: string }, cwd: st
 
 /** `<remote>/<branch there>`, as the steps name a remote branch. */
 const remoteName = (up: { remote: string; remoteRef: string }): string => `${up.remote}/${up.remoteRef.replace(/^refs\/heads\//, '')}`
-
-// ── the agent's files ───────────────────────────────────────────────────────────────────────────────────────────
-
-/** `<git dir>/wavi/<kind>.md` of the requested worktree, or why not. */
-async function handoffPath(raw: unknown): Promise<{ dir: string; path: string } | { message: string }> {
-  const request = parseHandoffRequest(raw)
-  if (!request || !isProjectRoot(request.root)) return { message: pick(M).invalid }
-  const info = await branchInfo(request)
-  if (!info) return { message: pick(M).notWorktree }
-  const gitDir = (await gitOut(info.cwd, ['rev-parse', '--absolute-git-dir'])).trim()
-  if (!gitDir) return { message: pick(M).noGitDir }
-  const dir = join(gitDir, 'wavi')
-  return { dir, path: join(dir, HANDOFF_FILES[request.kind]) }
-}
-
-/** Clears an old file of this kind and answers where the agent should write the new one. */
-export async function handoffSlot(raw: unknown): Promise<HandoffSlot> {
-  const where = await handoffPath(raw)
-  if ('message' in where) return failure(where.message)
-  try {
-    await mkdir(where.dir, { recursive: true })
-    await rm(where.path, { force: true })
-  } catch (error) {
-    return failure(pick(M).handoffFailed(errorText(error)))
-  }
-  return { ok: true, path: where.path }
-}
-
-/** The text the agent wrote (at most 64 KB), or null while the file is not there. */
-export async function readHandoffText(raw: unknown): Promise<string | null> {
-  const where = await handoffPath(raw)
-  if ('message' in where) return null
-  try {
-    const file = await open(where.path, 'r')
-    try {
-      const buffer = Buffer.alloc(HANDOFF_READ_CAP)
-      const { bytesRead } = await file.read(buffer, 0, HANDOFF_READ_CAP, 0)
-      return buffer.subarray(0, bytesRead).toString('utf8')
-    } finally {
-      await file.close()
-    }
-  } catch {
-    return null
-  }
-}
 
 // ── 合并 (and the base's 推送) ────────────────────────────────────────────────────────────────────────────────────
 
@@ -954,9 +867,9 @@ export async function pullWorktree(raw: unknown): Promise<ShipPullResult> {
   })
 }
 
-// ── the push node: pull first (and what the push sends) ─────────────────────────────────────────────────────────
+// ── the base's pull ─────────────────────────────────────────────────────────
 
-/** What pulling first did; a failure as ShipPrepushResult says it. */
+/** What the base's pull did. */
 type PullFirst = ShipPullBaseResult
 
 /**
@@ -1038,56 +951,6 @@ async function rebaseAway(root: string, base: string, onto: string, from: string
     await rm(dir, { recursive: true, force: true }).catch(() => {})
     if (added) await git(root, ['worktree', 'prune'])
   }
-}
-
-/** Two refs as full commit ids, the push's range; null when either is missing or they are the same commit. */
-async function rangeOf(cwd: string, from: string, to: string): Promise<{ range: CommitRange; commits: number } | null> {
-  const [a, b] = await Promise.all([from, to].map((ref) => gitOut(cwd, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]).then((out) => out.trim())))
-  if (!a || !b || a === b) return null
-  const commits = (await countCommits(cwd, `${a}..${b}`)) ?? 0
-  return commits > 0 ? { range: { from: a, to: b }, commits } : null
-}
-
-/**
- * What a push is about to send that the remote lacks, as last fetched (the pre-push review's range): `base` the local
- * base against its upstream; `branch` the branch against its remote branch; `new-pr` the branch as a PR proposes it,
- * `<base>...<branch>`. `tip`: the ref as read, which the push sends exactly. A base whose remote has none to compare
- * with says so (`remoteMissing`). Reads only.
- */
-export async function shipPrepush(raw: unknown): Promise<ShipPrepushResult> {
-  const request = parsePrepushRequest(raw)
-  if (!request || !isProjectRoot(request.root)) return blockedResult(pick(M).invalid)
-  const info = await branchInfo(request)
-  if (!info) return blockedResult(pick(M).notWorktree)
-  const { cwd, branch, base } = info
-  const operation = await operationOf(cwd)
-  if (operation) return blockedResult(GIT_TEXT.operation(operation.kind))
-  if (!branch) return blockedResult(pick(M).detachedPush)
-  if (!base) return blockedResult(pick(M).noTarget)
-  const root = await realOrSelf(request.root)
-  const nothing = { range: null, commits: 0 }
-  const tipOf = async (at: string, ref: string): Promise<string> => (await gitOut(at, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`])).trim()
-  if (request.push === 'base') {
-    if (!(await refExists(root, `refs/heads/${base}`))) return blockedResult(pick(M).noBase(base))
-    const up = await baseUpstream(root, base)
-    const remote = up ? null : await baseRemoteFor(root, branch, base)
-    const against = up?.ref ?? (remote && (await refExists(root, `refs/remotes/${remote}/${base}`)) ? `refs/remotes/${remote}/${base}` : null)
-    const sent = against ? await rangeOf(root, against, `refs/heads/${base}`) : null
-    // A remote without the base: what the push sends cannot be told (the whole base goes), not "nothing new".
-    const missing = !against && remote !== null ? { remoteMissing: true as const } : {}
-    return { ok: true, ...(sent ?? nothing), tip: await tipOf(root, `refs/heads/${base}`), ...missing }
-  }
-  if (base === branch) return blockedResult(pick(M).isBasePush)
-  const remote = await remoteFor(cwd, branch, base)
-  const pushed = remote ? await pushedTo(cwd, info, remote) : null
-  // 创建 PR proposes everything since the base (as gh pr create compares); a branch never pushed sends the same.
-  let against = request.push === 'new-pr' ? null : (pushed?.tracking ?? null)
-  if (!against) {
-    const from = remote && (await refExists(cwd, `refs/remotes/${remote}/${base}`)) ? `refs/remotes/${remote}/${base}` : `refs/heads/${base}`
-    against = (await gitOut(cwd, ['merge-base', from, `refs/heads/${branch}`])).trim() || from
-  }
-  const sent = await rangeOf(cwd, against, `refs/heads/${branch}`)
-  return { ok: true, ...(sent ?? nothing), tip: await tipOf(cwd, `refs/heads/${branch}`) }
 }
 
 /** 拉取 <base> (the git button after the remote moved under the base): the upstream's commits come in, the unpushed ones
@@ -1197,214 +1060,18 @@ export async function shipOperation(raw: unknown): Promise<ShipOperationResult> 
   })
 }
 
-// ── is the base failing already? ────────────────────────────────────────────────────────────────────────────────
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
-
-const upper = (value: unknown): string => String(value ?? '').toUpperCase()
-
-/**
- * `commits/{sha}/check-runs` and `commits/{sha}/status` (REST) as the rollup entries `summarizeChecks` reads: a
- * check run keeps its status and conclusion, a legacy status its state. Stale runs are skipped. Only the statuses
- * list counts: the combined state of a commit without statuses reads "pending".
- */
-export function commitRollup(checkRuns: unknown, status: unknown): unknown[] {
-  const rollup: unknown[] = []
-  if (isRecord(checkRuns) && Array.isArray(checkRuns.check_runs)) {
-    for (const run of checkRuns.check_runs.slice(0, 300)) {
-      if (!isRecord(run) || upper(run.conclusion) === 'STALE') continue
-      rollup.push({ __typename: 'CheckRun', name: run.name, status: upper(run.status), conclusion: upper(run.conclusion), detailsUrl: run.details_url ?? run.html_url })
-    }
-  }
-  if (isRecord(status) && Array.isArray(status.statuses)) {
-    for (const item of status.statuses.slice(0, 200)) {
-      if (!isRecord(item)) continue
-      rollup.push({ __typename: 'StatusContext', context: item.context, state: upper(item.state), targetUrl: item.target_url })
-    }
-  }
-  return rollup
-}
-
-async function ghGet(repo: GitHubRepo, path: string): Promise<{ json: unknown } | { error: string }> {
-  const ran = await gh(['api', `repos/${repo.owner}/${repo.name}/${path}`, `--hostname=${repo.host}`], { timeout: 30_000 })
-  if (ran.code !== 0) {
-    const error = lastLines(ran.stderr || ran.stdout) || `gh exited with ${ran.code}`
-    if (isRateLimited(error)) pauseGhForRateLimit()
-    if (isSignedOut(error)) void detectGh(true)
-    return { error }
-  }
-  try {
-    return { json: JSON.parse(ran.stdout) as unknown }
-  } catch {
-    return { error: 'gh printed no JSON' }
-  }
-}
-
-/** The checks of one commit (check runs and legacy statuses), or why gh could not tell. */
-async function commitChecks(repo: GitHubRepo, sha: string): Promise<{ checks: ChecksSummary } | { error: string }> {
-  if (!isSha(sha)) return { error: 'not a commit id' }
-  const [runs, status] = await Promise.all([ghGet(repo, `commits/${sha}/check-runs?per_page=100`), ghGet(repo, `commits/${sha}/status?per_page=100`)])
-  if ('error' in runs) return runs
-  if ('error' in status) return status
-  return { checks: summarizeChecks(commitRollup(runs.json, status.json)) }
-}
-
-/**
- * Check names failing on the tip of the base's upstream as last fetched, so 自动修复 can tell "already red" from "this
- * branch broke it". null when unknown (no gh, not GitHub, any error).
- */
-export async function baseFailing(raw: unknown): Promise<string[] | null> {
-  const target = parsePrTarget(raw)
-  if (!target || !isProjectRoot(target.root)) return null
-  try {
-    const info = await branchInfo(target)
-    if (!info?.base) return null
-    const remote = await baseRemoteFor(info.cwd, info.branch, info.base)
-    if (!remote) return null
-    const repo = await gitHubRepoFromUrl(await gitOut(info.cwd, ['remote', 'get-url', '--', remote]))
-    const sha = (await gitOut(info.cwd, ['rev-parse', '--verify', '--quiet', `refs/remotes/${remote}/${info.base}`])).trim()
-    if (!repo || !isSha(sha)) return null
-    if ((await detectGh()) !== 'ready' || Date.now() < ghPausedUntil()) return null
-    const found = await commitChecks(repo, sha)
-    return 'checks' in found ? found.checks.failing.map((check) => check.name) : null
-  } catch {
-    return null
-  }
-}
-
 /** Forgets every cached answer (tests). */
 export function resetShip(): void {
   protection.clear()
   mergeSettings.clear()
 }
 
-// ── diffs ───────────────────────────────────────────────────────────────────────────────────────────────────────
-
-/** stdout of a git command, at most `cap` characters (the rest is dropped and the process stopped); null on failure. */
-async function gitCapped(cwd: string, args: string[], cap: number): Promise<string | null> {
-  return (await gitCappedWithCut(cwd, args, cap))?.text ?? null
-}
-
-/** gitCapped's text and whether it was cut at `cap`; null on failure. */
-function gitCappedWithCut(cwd: string, args: string[], cap: number): Promise<DiffSinceAnswer | null> {
-  return new Promise((resolve) => {
-    let text = ''
-    let capped = false
-    let settled = false
-    const decoder = new StringDecoder('utf8')
-    const child = spawn('git', args, { cwd, env: gitEnv(NO_OPTIONAL_LOCKS), stdio: ['ignore', 'pipe', 'ignore'] })
-    const finish = (value: DiffSinceAnswer | null): void => {
-      if (settled) return
-      settled = true
-      clearTimeout(timer)
-      resolve(value)
-    }
-    const timer = setTimeout(() => {
-      child.kill('SIGTERM')
-      finish(null)
-    }, 60_000)
-    child.stdout.on('data', (chunk: Buffer) => {
-      if (capped) return
-      text += decoder.write(chunk)
-      if (text.length > cap) {
-        capped = true
-        child.kill('SIGTERM')
-      }
-    })
-    child.once('error', () => finish(null))
-    child.once('close', (code) => {
-      if (capped) {
-        // Whole lines only.
-        const cut = text.slice(0, cap)
-        finish({ text: cut.slice(0, cut.lastIndexOf('\n') + 1) || cut, cut: true })
-      } else finish(code === 0 ? { text: text + decoder.end(), cut: false } : null)
-    })
-  })
-}
-
-/** `since` resolved to a full commit id, when it is a commit that HEAD has as an ancestor (or is). */
-async function ancestorOfHead(cwd: string, since: string): Promise<string | null> {
-  const resolved = (await gitOut(cwd, ['rev-parse', '--verify', '--quiet', '--end-of-options', `${since}^{commit}`])).trim()
-  if (!isSha(resolved) || !resolved.startsWith(since)) return null
-  return (await git(cwd, ['merge-base', '--is-ancestor', resolved, 'HEAD'])).code === 0 ? resolved : null
-}
-
-async function sinceTarget(raw: unknown): Promise<{ cwd: string; request: DiffSinceRequest; sha: string; branch: string | null; base: string | null } | string> {
-  const request = parseDiffSinceRequest(raw)
-  if (!request || !isProjectRoot(request.root)) return pick(M).invalid
-  const info = await branchInfo(request)
-  if (!info) return pick(M).notWorktree
-  const sha = await ancestorOfHead(info.cwd, request.since)
-  if (!sha) return pick(M).notOnBranch(request.since)
-  return { cwd: info.cwd, request, sha, branch: info.branch, base: info.base }
-}
-
-/** The branch's diff from `since` to HEAD (what a fix the agent committed changed), at most 2 MB. */
-export async function diffSince(raw: unknown): Promise<string | null> {
-  return (await diffSinceWithCut(raw))?.text ?? null
-}
-
-/** diffSince, saying whether the diff was cut at the cap. */
-export async function diffSinceWithCut(raw: unknown): Promise<DiffSinceAnswer | null> {
-  const found = await sinceTarget(raw)
-  if (typeof found === 'string') return null
-  return gitCappedWithCut(found.cwd, ['-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', found.sha, 'HEAD', '--'], DIFF_SINCE_CAP)
-}
-
-const discarding = new Set<string>()
-
-/** 丢弃: moves the worktree's branch back to `since`. Refuses with uncommitted changes to tracked files. */
-export async function discardSince(raw: unknown): Promise<{ ok: true } | { ok: false; message: string }> {
-  const found = await sinceTarget(raw)
-  if (typeof found === 'string') return failure(found)
-  const { cwd, request, sha, branch, base } = found
-  if (!branch) return failure(pick(M).detachedDiscard)
-  if (!base || base === branch) return failure(pick(M).isBaseDiscard)
-  if (shipping.has(request.worktree) || discarding.has(request.worktree)) return failure(pick(M).mergingOrDiscarding)
-  discarding.add(request.worktree)
-  try {
-    // Untracked files stay where they are under `reset --hard`; changes to tracked files would be lost.
-    const status = await git(cwd, ['status', '--porcelain=v1', '--untracked-files=no', '--ignore-submodules=dirty'])
-    if (status.code !== 0) return failure(pick(M).statusFailed(lastLines(status.stderr || status.stdout)))
-    if (status.stdout.trim() !== '') return failure(pick(M).uncommitted)
-    const reset = await git(cwd, ['reset', '--hard', '--quiet', sha], { timeout: CHECKOUT_TIMEOUT_MS })
-    if (reset.code !== 0) return failure(pick(M).resetFailed(lastLines(reset.stderr || reset.stdout)))
-    return { ok: true }
-  } finally {
-    discarding.delete(request.worktree)
-  }
-}
-
-/** Risk markers of the worktree's whole change against its base, working tree included (untracked files are skipped). */
-export async function shipRisks(raw: unknown): Promise<RiskMarker[]> {
-  const target = parsePrTarget(raw)
-  if (!target || !isProjectRoot(target.root)) return []
-  try {
-    const info = await branchInfo(target)
-    if (!info?.branch || !info.base || info.base === info.branch) return []
-    const mergeBase = (await gitOut(info.cwd, ['merge-base', `refs/heads/${info.base}`, 'HEAD'])).trim()
-    if (!isSha(mergeBase)) return []
-    const diff = await gitCapped(info.cwd, ['-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', mergeBase, '--'], RISK_DIFF_CAP)
-    return diff ? riskMarkers(diff) : []
-  } catch {
-    return []
-  }
-}
-
 // ── IPC ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export function registerShipHandlers(): void {
   ipcMain.handle(SHIP_IPC.preflight, (_event, raw: unknown) => shipPreflight(raw))
-  ipcMain.handle(SHIP_IPC.handoff, (_event, raw: unknown) => handoffSlot(raw))
-  ipcMain.handle(SHIP_IPC.readHandoff, (_event, raw: unknown) => readHandoffText(raw))
   ipcMain.handle(SHIP_IPC.shipToMain, (_event, raw: unknown) => shipToMain(raw))
   ipcMain.handle(SHIP_IPC.pushBase, (_event, raw: unknown) => pushBaseAgain(raw))
-  ipcMain.handle(SHIP_IPC.prepush, (_event, raw: unknown) => shipPrepush(raw))
-  ipcMain.handle(SHIP_IPC.diffSince, (_event, raw: unknown) => diffSince(raw))
-  ipcMain.handle(SHIP_IPC.diffSinceWithCut, (_event, raw: unknown) => diffSinceWithCut(raw))
-  ipcMain.handle(SHIP_IPC.discardSince, (_event, raw: unknown) => discardSince(raw))
-  ipcMain.handle(SHIP_IPC.risks, (_event, raw: unknown) => shipRisks(raw))
-  ipcMain.handle(SHIP_IPC.baseFailing, (_event, raw: unknown) => baseFailing(raw))
   ipcMain.handle(SHIP_IPC.sync, (_event, raw: unknown) => syncWorktree(raw))
   ipcMain.handle(SHIP_IPC.pull, (_event, raw: unknown) => pullWorktree(raw))
   ipcMain.handle(SHIP_IPC.pullBase, (_event, raw: unknown) => pullBaseWorktree(raw))

@@ -356,7 +356,7 @@ export const USAGE_VENDORS = ['claude', 'codex'] as const satisfies readonly Cli
 export type UsageVendor = (typeof USAGE_VENDORS)[number]
 export const usageVendor = (kind: unknown): UsageVendor | null => pick(USAGE_VENDORS, kind)
 
-/** CLIs Wavi runs one-shot on its own with structured output: background review (F13) and commit / PR text (F16). */
+/** CLIs Wavi runs one-shot on its own with structured output: commit / PR text (F16). */
 export const HEADLESS_AGENTS = ['claude', 'codex'] as const satisfies readonly CliAgent[]
 export type HeadlessAgent = (typeof HEADLESS_AGENTS)[number]
 export const headlessAgent = (kind: unknown): HeadlessAgent | null => pick(HEADLESS_AGENTS, kind)

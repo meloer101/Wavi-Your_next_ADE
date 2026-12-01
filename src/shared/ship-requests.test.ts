@@ -1,39 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { parseCommitRange, parseDiffSinceRequest, parseHandoffRequest, parsePrepushRequest, parsePushRequest, parseShipMainRequest, parseShipOperationRequest, parseUncommitRequest } from './ship-requests'
+import { parsePushRequest, parseShipMainRequest, parseShipOperationRequest, parseUncommitRequest } from './ship-requests'
 
 const target = { root: '/r', worktree: '/w' }
-
-describe('parseHandoffRequest', () => {
-  it('accepts the fix report, the only hand-off left', () => {
-    expect(parseHandoffRequest({ ...target, kind: 'fix' })).toEqual({ ...target, kind: 'fix' })
-    expect(parseHandoffRequest({ ...target, kind: 'commit' })).toBeNull()
-  })
-
-  it('rejects other kinds, inherited names and bad targets', () => {
-    expect(parseHandoffRequest({ ...target, kind: 'other' })).toBeNull()
-    expect(parseHandoffRequest({ ...target, kind: 'toString' })).toBeNull()
-    expect(parseHandoffRequest({ ...target, kind: 3 })).toBeNull()
-    expect(parseHandoffRequest({ root: 'rel', worktree: '/w', kind: 'fix' })).toBeNull()
-    expect(parseHandoffRequest(null)).toBeNull()
-    expect(parseHandoffRequest([target])).toBeNull()
-  })
-})
-
-describe('parseDiffSinceRequest', () => {
-  const sha = 'a'.repeat(40)
-
-  it('accepts 7 to 40 hex characters and lowercases them', () => {
-    expect(parseDiffSinceRequest({ ...target, since: sha })).toEqual({ ...target, since: sha })
-    expect(parseDiffSinceRequest({ ...target, since: 'ABCDEF1' })).toEqual({ ...target, since: 'abcdef1' })
-  })
-
-  it('rejects anything git could read as something else', () => {
-    for (const since of ['abc123', 'a'.repeat(41), '--force', 'HEAD', 'main..feat', 'abcdef1\n', '', 7, null]) {
-      expect(parseDiffSinceRequest({ ...target, since })).toBeNull()
-    }
-    expect(parseDiffSinceRequest({ worktree: '/w', since: sha })).toBeNull()
-  })
-})
 
 describe('parsePushRequest', () => {
   it('takes a target and, optionally, the full commit id the review read', () => {
@@ -44,22 +12,6 @@ describe('parsePushRequest', () => {
     expect(parsePushRequest({ root: '/r', worktree: '/w', expect: 'HEAD~1' })).toBeNull()
     expect(parsePushRequest({ root: '/r', worktree: '/w', expect: '--force' })).toBeNull()
     expect(parsePushRequest({ root: 'r', worktree: '/w' })).toBeNull()
-  })
-})
-
-describe('parsePrepushRequest / parseCommitRange (the push node)', () => {
-  it('accepts the three pushes only', () => {
-    for (const push of ['base', 'branch', 'new-pr']) expect(parsePrepushRequest({ ...target, push })).toEqual({ ...target, push })
-    for (const push of ['force', '', undefined, 'toString']) expect(parsePrepushRequest({ ...target, push })).toBeNull()
-    expect(parsePrepushRequest({ root: 'r', worktree: '/w', push: 'base' })).toBeNull()
-  })
-
-  it('takes two full commit ids, nothing git could read as an option or a revision expression', () => {
-    const range = { from: 'a'.repeat(40), to: 'b'.repeat(64) }
-    expect(parseCommitRange(range)).toEqual(range)
-    for (const bad of [null, 'a..b', { from: 'HEAD~1', to: 'b'.repeat(40) }, { from: 'a'.repeat(39), to: 'b'.repeat(40) }, { from: 'A'.repeat(40), to: 'b'.repeat(40) }, { from: '--all', to: 'b'.repeat(40) }]) {
-      expect(parseCommitRange(bad)).toBeNull()
-    }
   })
 })
 

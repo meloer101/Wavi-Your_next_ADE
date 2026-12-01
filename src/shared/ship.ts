@@ -1,10 +1,8 @@
-// The git steps of the session header's button (PRD F16 v1.257) and 自动修复's brakes: what Wavi runs (merge, push, pull,
+// The git steps of the session header's button (PRD F16 v1.257): what Wavi runs (merge, push, pull,
 // gh) and what it reads before. These are the IPC payloads of window.tr.ship.
 import type { GitFailure } from './git-failures'
 import type { MergeConflict, MergeMethod } from './git-merge'
 import type { GhState, PrTarget, RepoMergeMethods } from './pull-requests'
-import type { RiskMarker } from './risk-markers'
-import type { HandoffKind } from './ship-handoff'
 
 export type ShipExitKind = 'main' | 'pr'
 
@@ -93,14 +91,6 @@ export type ShipPreflight =
       operation?: ShipOperation | null
     }
 
-/** Where the agent writes one piece of text for Wavi: `<git dir>/wavi/<kind>.md` of the worktree. */
-export interface HandoffRequest extends PrTarget {
-  kind: HandoffKind
-}
-
-/** handoff() clears any old file and answers where the agent should write the new one. */
-export type HandoffSlot = { ok: true; path: string } | { ok: false; message: string }
-
 /** 合并 (exit A, local only): commit `paths` (null: nothing to commit) with `message`, fast-forward the base to its
  *  upstream, merge the branch into it; push the base only when `push` asks (自动修复 of the base). */
 export interface ShipMainRequest extends PrTarget {
@@ -159,38 +149,6 @@ export interface PushBaseRequest extends PrTarget {
   expect?: string
 }
 
-/**
- * What a push is about to send, for the pre-push review (ShipApi.prepush): `base` the local base (推送 of the base, also
- * from the main checkout on it), `branch` the branch to its remote branch (推送), `new-pr` the branch as a PR proposes it
- * (创建 PR).
- */
-export interface ShipPrepushRequest extends PrTarget {
-  push: 'base' | 'branch' | 'new-pr'
-}
-
-/** Two full commit ids: the commits `to` has that `from` lacks, read as `git diff from...to`. */
-export interface CommitRange {
-  from: string
-  to: string
-}
-
-/**
- * What the push will send that the remote lacks, as last fetched (`range` / `commits`: null / 0 when nothing). `tip`:
- * the local ref's tip, which the push sends. Reads only.
- */
-export type ShipPrepushResult =
-  | {
-      ok: true
-      range: CommitRange | null
-      commits: number
-      /** The local ref's tip once pulled (a full commit id): what the push sends, the request's `expect`. */
-      tip: string
-      /** A push of the base whose remote has no base to compare against (no upstream, no remote-tracking ref of the same
-       *  name): `range` is null because what it sends cannot be told, not because it sends nothing. */
-      remoteMissing?: true
-    }
-  | { ok: false; reason: 'blocked'; message: string }
-
 /** The diff of the worktree's branch from `since` to HEAD (a fix the agent committed, before Wavi pushes it). */
 export interface ShipUncommitRequest extends PrTarget {
   commit: string
@@ -206,37 +164,12 @@ export type ShipPullBaseResult =
   | { ok: false; reason: 'failed'; failure: GitFailure; from?: string }
   | { ok: false; reason: 'conflicts'; files: string[]; from: string; message: string; checkout: string }
 
-export interface DiffSinceRequest extends PrTarget {
-  since: string
-}
-
-/** diffSince's text with whether it was cut at the cap: a cut diff names only some of the changed files. */
-export interface DiffSinceAnswer {
-  text: string
-  cut: boolean
-}
-
 export interface ShipApi {
   preflight(target: PrTarget): Promise<ShipPreflight>
-  handoff(request: HandoffRequest): Promise<HandoffSlot>
-  /** The text the agent wrote, or null while the file is not there yet. */
-  readHandoff(request: HandoffRequest): Promise<string | null>
   shipToMain(request: ShipMainRequest): Promise<ShipMainResult>
   /** 推送 of the base after a local 合并 (or after a push failed): pulls first, then pushes the base (nothing is merged);
    *  given `expect`, exactly that tip, or nothing (`stale`). */
   pushBase(request: PushBaseRequest): Promise<ShipMainResult>
-  /** What a push will send (the pre-push review's range). Reads only. */
-  prepush(request: ShipPrepushRequest): Promise<ShipPrepushResult>
-  diffSince(request: DiffSinceRequest): Promise<string | null>
-  /** The same diff, saying whether it was cut at the cap (a file list read from a cut diff is not the whole list). */
-  diffSinceWithCut(request: DiffSinceRequest): Promise<DiffSinceAnswer | null>
-  /** 丢弃 (Figma 29G): moves the worktree's branch back to `since` (a fix the brake stopped). Refuses with
-   *  uncommitted changes or when `since` is not an ancestor of HEAD. */
-  discardSince(request: DiffSinceRequest): Promise<{ ok: true } | { ok: false; message: string }>
-  /** Risk markers of the worktree's whole change against its base (Figma 29A), computed from the diff, no model. */
-  risks(target: PrTarget): Promise<RiskMarker[]>
-  /** Check names failing on the base's upstream tip too (the brake asks before fixing them); null when unknown. */
-  baseFailing(target: PrTarget): Promise<string[] | null>
   /** 同步 <base> (合入链路 v2): fetch, fast-forward the local base, bring it into the branch. Never pushes. */
   sync(request: ShipSyncRequest): Promise<ShipSyncResult>
   /** 拉取: fast-forward the branch to its upstream. */
@@ -252,26 +185,10 @@ export interface ShipApi {
 export const SHIP_IPC = {
   /** invoke(PrTarget) → ShipPreflight */
   preflight: 'ship:preflight',
-  /** invoke(HandoffRequest) → HandoffSlot */
-  handoff: 'ship:handoff',
-  /** invoke(HandoffRequest) → string | null */
-  readHandoff: 'ship:read-handoff',
   /** invoke(ShipMainRequest) → ShipMainResult */
   shipToMain: 'ship:to-main',
   /** invoke(PushBaseRequest) → ShipMainResult */
   pushBase: 'ship:push-base',
-  /** invoke(ShipPrepushRequest) → ShipPrepushResult */
-  prepush: 'ship:prepush',
-  /** invoke(DiffSinceRequest) → string | null */
-  diffSince: 'ship:diff-since',
-  /** invoke(DiffSinceRequest) → DiffSinceAnswer | null */
-  diffSinceWithCut: 'ship:diff-since-with-cut',
-  /** invoke(DiffSinceRequest) → { ok } */
-  discardSince: 'ship:discard-since',
-  /** invoke(PrTarget) → RiskMarker[] */
-  risks: 'ship:risks',
-  /** invoke(PrTarget) → string[] | null */
-  baseFailing: 'ship:base-failing',
   /** invoke(ShipSyncRequest) → ShipSyncResult (合入链路 v2) */
   sync: 'ship:sync',
   /** invoke(ShipPullRequest) → ShipPullResult (合入链路 v2) */

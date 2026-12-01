@@ -289,9 +289,7 @@ const api: TrApi = {
     push: (target) => ipcRenderer.invoke(PR_IPC.push, target),
     write: (request) => ipcRenderer.invoke(PR_IPC.write, request),
     cancelWrite: (worktree) => ipcRenderer.send(PR_IPC.cancelWrite, worktree),
-    failure: (worktree) => ipcRenderer.invoke(PR_IPC.failure, worktree),
     merge: (request) => ipcRenderer.invoke(PR_IPC.merge, request),
-    cancelMerge: (target) => ipcRenderer.invoke(PR_IPC.cancelMerge, target)
   },
   githubBoard: {
     list: (request) => ipcRenderer.invoke(GITHUB_BOARD_IPC.list, request),
@@ -300,16 +298,8 @@ const api: TrApi = {
   },
   ship: {
     preflight: (target) => ipcRenderer.invoke(SHIP_IPC.preflight, target),
-    handoff: (request) => ipcRenderer.invoke(SHIP_IPC.handoff, request),
-    readHandoff: (request) => ipcRenderer.invoke(SHIP_IPC.readHandoff, request),
     shipToMain: (request) => ipcRenderer.invoke(SHIP_IPC.shipToMain, request),
     pushBase: (target) => ipcRenderer.invoke(SHIP_IPC.pushBase, target),
-    prepush: (request) => ipcRenderer.invoke(SHIP_IPC.prepush, request),
-    diffSince: (request) => ipcRenderer.invoke(SHIP_IPC.diffSince, request),
-    diffSinceWithCut: (request) => ipcRenderer.invoke(SHIP_IPC.diffSinceWithCut, request),
-    discardSince: (request) => ipcRenderer.invoke(SHIP_IPC.discardSince, request),
-    risks: (target) => ipcRenderer.invoke(SHIP_IPC.risks, target),
-    baseFailing: (target) => ipcRenderer.invoke(SHIP_IPC.baseFailing, target),
     sync: (request) => ipcRenderer.invoke(SHIP_IPC.sync, request),
     pull: (request) => ipcRenderer.invoke(SHIP_IPC.pull, request),
     pullBase: (request) => ipcRenderer.invoke(SHIP_IPC.pullBase, request),

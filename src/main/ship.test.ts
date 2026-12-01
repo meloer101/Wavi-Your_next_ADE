@@ -81,7 +81,7 @@ vi.mock('@shared/risk-markers', () => ({
 
 const { detectGh, checkWorktree, commitWorktree, pushBranch, watchTargets, unwatch } = await import('./pull-requests')
 const { changes } = await import('./git-graph')
-const { baseFailing, commitRollup, diffSince, diffSinceWithCut, discardSince, handoffSlot, pullWorktree, pushBaseAgain, pullBaseWorktree, pushFailure, readHandoffText, resetShip, shipOperation, shipPreflight, shipPrepush, shipRisks, shipToMain, syncWorktree, uncommit } = await import('./ship')
+const { pullWorktree, pushBaseAgain, pullBaseWorktree, pushFailure, resetShip, shipOperation, shipPreflight, shipToMain, syncWorktree, uncommit } = await import('./ship')
 
 const identity = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }
 Object.assign(process.env, identity, { GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'commit.gpgsign', GIT_CONFIG_VALUE_0: 'false' })
@@ -141,17 +141,6 @@ function calls(): string[][] {
     .map(({ name }) => readFileSync(join(ghDir, name), 'utf8').replace(/\n$/, '').split('\n'))
 }
 const apiCalls = (suffix: string) => calls().filter((call) => call[0] === 'api' && (call[1] ?? '').includes(suffix))
-
-const checkRuns = (...items: { name: string; status: string; conclusion?: string | null; job?: number }[]) =>
-  JSON.stringify({
-    total_count: items.length,
-    check_runs: items.map((item) => ({
-      name: item.name,
-      status: item.status,
-      conclusion: item.conclusion ?? null,
-      details_url: `https://github.com/acme/widget/actions/runs/11/job/${item.job ?? 22}`
-    }))
-  })
 const writeGh = (name: string, text: string) => writeFileSync(join(ghDir, name), text)
 
 beforeEach(async () => {
@@ -309,42 +298,6 @@ describe('preflight', () => {
     await checkWorktree(wt)
     expect(await shipPreflight({ root, worktree: wt })).toMatchObject({ ok: true, openPr: 7 })
     unwatch(watcher)
-  })
-})
-
-describe('handoff', () => {
-  it('clears the old file and answers the path inside the worktree git dir', async () => {
-    const { root, wt } = setup()
-    const gitDir = git(wt, 'rev-parse', '--absolute-git-dir').trim()
-    mkdirSync(join(gitDir, 'wavi'), { recursive: true })
-    writeFileSync(join(gitDir, 'wavi', 'fix.md'), 'old')
-    writeFileSync(join(gitDir, 'wavi', 'other.md'), 'keep')
-    expect(await handoffSlot({ root, worktree: wt, kind: 'fix' })).toEqual({ ok: true, path: join(gitDir, 'wavi', 'fix.md') })
-    expect(existsSync(join(gitDir, 'wavi', 'fix.md'))).toBe(false)
-    expect(readFileSync(join(gitDir, 'wavi', 'other.md'), 'utf8')).toBe('keep')
-    // The directory is made when it is missing.
-    rmSync(join(gitDir, 'wavi'), { recursive: true })
-    expect(await handoffSlot({ root, worktree: wt, kind: 'fix' })).toEqual({ ok: true, path: join(gitDir, 'wavi', 'fix.md') })
-    expect(existsSync(join(gitDir, 'wavi'))).toBe(true)
-  })
-
-  it('reads what the agent wrote, at most 64 KB, and null while there is nothing', async () => {
-    const { root, wt } = setup()
-    const slot = await handoffSlot({ root, worktree: wt, kind: 'fix' })
-    if (!slot.ok) throw new Error('no slot')
-    expect(await readHandoffText({ root, worktree: wt, kind: 'fix' })).toBeNull()
-    writeFileSync(slot.path, '导航吸顶\n\n正文')
-    expect(await readHandoffText({ root, worktree: wt, kind: 'fix' })).toBe('导航吸顶\n\n正文')
-    writeFileSync(slot.path, 'x'.repeat(100_000))
-    expect((await readHandoffText({ root, worktree: wt, kind: 'fix' }))?.length).toBe(64 * 1024)
-  })
-
-  it('refuses bad requests and strangers', async () => {
-    const { root, wt } = setup()
-    expect(await handoffSlot({ root, worktree: wt, kind: '../x' })).toEqual({ ok: false, message: '请求无效' })
-    expect(await handoffSlot({ root, worktree: join(base, 'nope'), kind: 'fix' })).toMatchObject({ ok: false })
-    expect(await handoffSlot({ root: join(base, 'elsewhere'), worktree: wt, kind: 'fix' })).toMatchObject({ ok: false })
-    expect(await readHandoffText({ root: join(base, 'elsewhere'), worktree: wt, kind: 'fix' })).toBeNull()
   })
 })
 
@@ -668,136 +621,6 @@ describe('合并 · the local merge', () => {
     expect(result).toMatchObject({ ok: false, step: 'merge', reason: 'failed', stale: true })
     expect(sha(root, 'main')).toBe(before)
     expect(await shipToMain({ root, worktree: wt, message: '', method: 'squash', paths: null, head: sha(root, 'feat') })).toMatchObject({ ok: true, pushed: false })
-  })
-})
-
-describe('is the base failing already', () => {
-  it('asks about the tip of the base’s upstream as fetched', async () => {
-    const { root, wt, bare } = setup()
-    writeGh(`check-runs-${sha(bare, 'main')}.json`, checkRuns({ name: 'test', status: 'completed', conclusion: 'failure' }))
-    expect(await baseFailing({ root, worktree: wt })).toEqual(['test'])
-  })
-
-  it('is null when gh or GitHub cannot tell', async () => {
-    const { root, wt } = setup()
-    const target = { root, worktree: wt }
-    writeGh('api-fail', 'gh: Server Error (HTTP 500)')
-    expect(await baseFailing(target)).toBeNull()
-    rmSync(join(ghDir, 'api-fail'))
-    writeGh('signed-out', '')
-    await detectGh(true)
-    expect(await baseFailing(target)).toBeNull()
-    expect(await baseFailing({ root: join(base, 'elsewhere'), worktree: wt })).toBeNull()
-
-    const plain = setup({ github: false })
-    rmSync(join(ghDir, 'signed-out'))
-    await detectGh(true)
-    expect(await baseFailing({ root: plain.root, worktree: plain.wt })).toBeNull()
-    // And a push to a repository that is not on GitHub watches nothing.
-    const shippedPlain = await shipToMain({ root: plain.root, worktree: plain.wt, message: 'feat: b', method: 'squash', paths: null, push: true })
-    expect(shippedPlain).toMatchObject({ ok: true, pushed: true })
-  })
-
-  it('builds the rollup from the REST answers', () => {
-    expect(commitRollup({ check_runs: [{ name: 'a', status: 'completed', conclusion: 'success', details_url: 'u' }, { name: 'old', status: 'completed', conclusion: 'stale' }] }, { state: 'pending', statuses: [] })).toEqual([
-      { __typename: 'CheckRun', name: 'a', status: 'COMPLETED', conclusion: 'SUCCESS', detailsUrl: 'u' }
-    ])
-    expect(commitRollup({}, { statuses: [{ context: 'ci', state: 'error', target_url: 't' }] })).toEqual([{ __typename: 'StatusContext', context: 'ci', state: 'ERROR', targetUrl: 't' }])
-    expect(commitRollup(null, 'nope')).toEqual([])
-  })
-})
-
-describe('diffSince and discardSince', () => {
-  it('returns the diff from a commit of the branch to HEAD, and null for anything else', async () => {
-    const { root, wt } = setup({ github: false })
-    const since = sha(wt, 'HEAD')
-    commit(wt, 'fix.txt', 'fix\n', 'fix it')
-    const diff = await diffSince({ root, worktree: wt, since })
-    expect(diff).toContain('+++ b/fix.txt')
-    expect(diff).not.toContain('b.txt')
-    expect(await diffSince({ root, worktree: wt, since: since.slice(0, 7) })).toBe(diff)
-
-    commit(root, 'main-only.txt', 'm\n', 'main only')
-    expect(await diffSince({ root, worktree: wt, since: sha(root, 'main') })).toBeNull()
-    expect(await diffSince({ root, worktree: wt, since: 'abcdef1234' })).toBeNull()
-    expect(await diffSince({ root, worktree: wt, since: '--output=x' })).toBeNull()
-    expect(await diffSince({ root: join(base, 'elsewhere'), worktree: wt, since })).toBeNull()
-  })
-
-  it('caps the diff at 2 MB, whole lines only', async () => {
-    const { root, wt } = setup({ github: false })
-    const since = sha(wt, 'HEAD')
-    commit(wt, 'big.txt', `${'x'.repeat(99)}\n`.repeat(30_000), 'big')
-    const diff = await diffSince({ root, worktree: wt, since })
-    expect(diff!.length).toBeLessThanOrEqual(2 * 1024 * 1024)
-    expect(diff!.length).toBeGreaterThan(1.9 * 1024 * 1024)
-    expect(diff!.endsWith('\n')).toBe(true)
-  })
-
-  // A capped diff names only some files: whoever decides from its file list must know it is not the whole diff.
-  it('says when the diff was cut at the cap, with the same text', async () => {
-    const { root, wt } = setup({ github: false })
-    const since = sha(wt, 'HEAD')
-    commit(wt, 'fix.txt', 'fix\n', 'fix it')
-    const small = await diffSinceWithCut({ root, worktree: wt, since })
-    expect(small).toEqual({ text: await diffSince({ root, worktree: wt, since }), cut: false })
-    expect(small!.text).toContain('+++ b/fix.txt')
-
-    commit(wt, 'big.txt', `${'x'.repeat(99)}\n`.repeat(30_000), 'big')
-    commit(wt, 'z.txt', 'z\n', 'after the big one')
-    const big = await diffSinceWithCut({ root, worktree: wt, since })
-    expect(big).toEqual({ text: await diffSince({ root, worktree: wt, since }), cut: true })
-    expect(big!.text).not.toContain('z.txt')
-    expect(await diffSinceWithCut({ root, worktree: wt, since: 'abcdef1234' })).toBeNull()
-  })
-
-  it('moves the branch back to the commit, and refuses uncommitted changes and strangers', async () => {
-    const { root, wt } = setup({ github: false })
-    const since = sha(wt, 'HEAD')
-    commit(wt, 'fix.txt', 'fix\n', 'fix it')
-
-    writeFileSync(join(wt, 'b.txt'), 'edited\n')
-    const refused = await discardSince({ root, worktree: wt, since })
-    expect(refused).toMatchObject({ ok: false })
-    expect(existsSync(join(wt, 'fix.txt'))).toBe(true)
-    expect(readFileSync(join(wt, 'b.txt'), 'utf8')).toBe('edited\n')
-    git(wt, 'checkout', '--', 'b.txt')
-
-    commit(root, 'main-only.txt', 'm\n', 'main only')
-    expect(await discardSince({ root, worktree: wt, since: sha(root, 'main') })).toMatchObject({ ok: false })
-    expect(await discardSince({ root, worktree: root, since: sha(root, 'main') })).toMatchObject({ ok: false, message: '这是基线分支本身：Wavi 不回退基线分支' })
-
-    // An untracked file is not at risk and does not stop it.
-    writeFileSync(join(wt, 'scratch.txt'), 's')
-    expect(await discardSince({ root, worktree: wt, since })).toEqual({ ok: true })
-    expect(sha(wt, 'HEAD')).toBe(since)
-    expect(existsSync(join(wt, 'fix.txt'))).toBe(false)
-    expect(existsSync(join(wt, 'scratch.txt'))).toBe(true)
-    expect(sha(root, 'main')).not.toBe(since)
-  })
-})
-
-describe('risks', () => {
-  it('hands the whole change against the merge base, working tree included, to the markers', async () => {
-    const { root, wt } = setup({ github: false })
-    commit(root, 'main-only.txt', 'm\n', 'main moves on')
-    commit(wt, 'c.txt', 'c\n', 'Test nav')
-    writeFileSync(join(wt, 'a.txt'), 'one\ntwo\nTHREE\n')
-    writeFileSync(join(wt, 'untracked.txt'), 'u\n')
-    expect(await shipRisks({ root, worktree: wt })).toEqual([{ kind: 'ci-config', path: '.github/workflows/ci.yml', count: 1 }])
-    const diff = seenDiffs[0]!
-    expect(diff).toContain('+++ b/b.txt')
-    expect(diff).toContain('+++ b/c.txt')
-    expect(diff).toContain('+THREE')
-    expect(diff).not.toContain('untracked.txt')
-    expect(diff).not.toContain('main-only.txt')
-  })
-
-  it('is empty for strangers and for the base itself', async () => {
-    const { root, wt } = setup({ github: false })
-    expect(await shipRisks({ root: join(base, 'elsewhere'), worktree: wt })).toEqual([])
-    expect(await shipRisks({ root, worktree: root })).toEqual([])
-    expect(seenDiffs).toEqual([])
   })
 })
 
@@ -1541,32 +1364,14 @@ describe('拉取 <base> and the push range', () => {
     expect(sha(root, 'main')).toBe(own)
   })
 
-  it('says what a push will send, reading only: nothing is fetched or moved', async () => {
-    const { root, wt, bare } = setup({ github: false })
-    git(wt, 'push', '-q', '-u', 'origin', 'feat')
-    const pushedTip = sha(wt, 'HEAD')
-    const other = cloneOf(bare)
-    git(other, 'checkout', '-q', 'feat')
-    commit(other, 'remote.txt', 'r\n', 'pushed from elsewhere')
-    git(other, 'push', '-q', 'origin', 'feat')
-    commit(wt, 'mine.txt', 'm\n', 'mine')
-    const before = sha(wt, 'HEAD')
-    expect(await shipPrepush({ root, worktree: wt, push: 'branch' })).toMatchObject({ ok: true, commits: 1, range: { from: pushedTip, to: before }, tip: before })
-    expect(sha(wt, 'HEAD')).toBe(before)
-    // 创建 PR proposes everything since the base.
-    expect(await shipPrepush({ root, worktree: wt, push: 'new-pr' })).toMatchObject({ ok: true, range: { from: sha(root, 'main'), to: before } })
-  })
-
-  it('pushes the base only at the tip the review read', async () => {
+  it('pushes the base only at the tip it was given', async () => {
     const { root, wt, bare } = setup({ github: false })
     commit(root, 'c.txt', 'c\n', 'reviewed on main')
-    const prepared = await shipPrepush({ root, worktree: wt, push: 'base' })
-    if (!prepared.ok) throw new Error('not prepared')
-    expect(prepared.tip).toBe(sha(root, 'main'))
+    const reviewed = sha(root, 'main')
     const remoteBefore = sha(bare, 'main')
     // Another session's 合并 (or the agent's commit) on main while the review read it.
     commit(root, 'd.txt', 'd\n', 'landed during the review')
-    expect(await pushBaseAgain({ root, worktree: wt, expect: prepared.tip })).toMatchObject({ ok: false, step: 'push', stale: true })
+    expect(await pushBaseAgain({ root, worktree: wt, expect: reviewed })).toMatchObject({ ok: false, step: 'push', stale: true })
     expect(sha(bare, 'main')).toBe(remoteBefore)
     expect(await pushBaseAgain({ root, worktree: wt, expect: sha(root, 'main') })).toMatchObject({ ok: true, pushed: true })
     expect(await pushBaseAgain({ root, worktree: wt, expect: 'main' })).toMatchObject({ ok: false, message: '请求无效' })
@@ -1604,36 +1409,18 @@ describe('拉取 <base> and the push range', () => {
     expect(sha(wt, 'HEAD')).toContain(again.commit)
   })
 
-  it('pushes a branch only at the tip the review read', async () => {
+  it('pushes a branch only at the tip it was given', async () => {
     const { root, wt, bare } = setup({ github: false })
     git(wt, 'push', '-q', '-u', 'origin', 'feat')
     commit(wt, 'c.txt', 'c\n', 'reviewed')
-    const prepared = await shipPrepush({ root, worktree: wt, push: 'branch' })
-    if (!prepared.ok) throw new Error('not prepared')
-    expect(prepared.tip).toBe(sha(wt, 'HEAD'))
+    const reviewed = sha(wt, 'HEAD')
     const remoteBefore = sha(bare, 'feat')
     commit(wt, 'd.txt', 'd\n', 'the agent committed during the review')
-    expect(await pushBranch({ root, worktree: wt, expect: prepared.tip })).toMatchObject({ ok: false, stale: true })
+    expect(await pushBranch({ root, worktree: wt, expect: reviewed })).toMatchObject({ ok: false, stale: true })
     expect(sha(bare, 'feat')).toBe(remoteBefore)
     expect(await pushBranch({ root, worktree: wt, expect: sha(wt, 'HEAD') })).toMatchObject({ ok: true, outcome: 'pushed' })
     expect(sha(bare, 'feat')).toBe(sha(wt, 'HEAD'))
     expect(await pushBranch({ root, worktree: wt, expect: '--force' })).toMatchObject({ ok: false, message: '请求无效' })
-  })
-
-  it('says the remote has no base to compare against, instead of nothing new to send', async () => {
-    const { root, wt } = setup({ github: false })
-    git(root, 'branch', '--unset-upstream', 'main')
-    git(root, 'update-ref', '-d', 'refs/remotes/origin/main')
-    expect(await shipPrepush({ root, worktree: wt, push: 'base' })).toEqual({ ok: true, range: null, commits: 0, tip: sha(root, 'main'), remoteMissing: true })
-    // The same-name remote-tracking ref (no upstream) is compared with: nothing new is nothing new.
-    git(root, 'fetch', '-q', 'origin', '+refs/heads/main:refs/remotes/origin/main')
-    expect(await shipPrepush({ root, worktree: wt, push: 'base' })).toEqual({ ok: true, range: null, commits: 0, tip: sha(root, 'main') })
-  })
-
-  it('refuses a request that is not one of the three pushes', async () => {
-    const { root, wt } = setup({ github: false })
-    expect(await shipPrepush({ root, worktree: wt, push: 'force' })).toEqual({ ok: false, reason: 'blocked', message: '请求无效' })
-    expect(await shipPrepush({ root: join(base, 'elsewhere'), worktree: wt, push: 'base' })).toEqual({ ok: false, reason: 'blocked', message: '请求无效' })
   })
 })
 

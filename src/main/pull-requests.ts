@@ -20,7 +20,6 @@ import { mainWorktreeIndex, parseAheadBehind, parseBaseConfig, parseWorktreePorc
 import { GIT_TEXT } from '@shared/git-button'
 import { parsePushRequest } from '@shared/ship-requests'
 import {
-  cleanFailedLog,
   ghResolvedRemote,
   isRateLimited,
   isSignedOut,
@@ -36,7 +35,6 @@ import {
   parsePrMergeRequest,
   parsePrTarget,
   PR_TEMPLATE_PATHS,
-  dequeueArgs,
   mergeArgs,
   mergeBlockers,
   AUTO_MERGE_OFF,
@@ -51,8 +49,6 @@ import {
   repoArg,
   repoFromRemoteUrl,
   samePullRequest,
-  type CiFailure,
-  type FailingCheck,
   type GhState,
   type GitHubRepo,
   type PrCommitRequest,
@@ -122,10 +118,7 @@ const M = defineMessages({
     queued: (n: number) => `PR #${n} 已进入合并队列`,
     autoMerge: (n: number) => `检查通过后 GitHub 会合并 PR #${n}`,
     mergeFailed: 'GitHub 没有合并',
-    merged: (n: number) => `已合并 PR #${n}`,
-    cancelFailed: '没能取消自动合并',
-    base: '基线',
-    cancelled: (n: number) => `已取消 PR #${n} 的自动合并`
+    merged: (n: number) => `已合并 PR #${n}`
   },
   en: {
     noDetails: (n: number) => `Couldn't read the details of PR #${n}`,
@@ -172,10 +165,7 @@ const M = defineMessages({
     queued: (n: number) => `PR #${n} is in the merge queue`,
     autoMerge: (n: number) => `GitHub will merge PR #${n} once the checks pass`,
     mergeFailed: "GitHub didn't merge",
-    merged: (n: number) => `Merged PR #${n}`,
-    cancelFailed: "Couldn't cancel auto-merge",
-    base: 'base',
-    cancelled: (n: number) => `Cancelled auto-merge of PR #${n}`
+    merged: (n: number) => `Merged PR #${n}`
   }
 })
 
@@ -183,9 +173,6 @@ const GH_TIMEOUT_MS = 30_000
 const PUSH_TIMEOUT_MS = 120_000
 /** A commit runs the repository's hooks (lint, tests): they get this long. */
 const COMMIT_TIMEOUT_MS = 5 * 60_000
-/** Of `gh run view --log-failed`, only the end is kept (the failure is at the bottom). */
-const LOG_TAIL_CHARS = 256 * 1024
-const LOGS_PER_FAILURE = 2
 /** A gh that was missing or signed out is looked at again after this long (when asked, or on focus). */
 const GH_RECHECK_MS = 60_000
 /** A ready gh is asked about its hosts again, when a remote's host is not among them, at most this often. */
@@ -955,52 +942,6 @@ async function refreshAfterCreate(worktree: string): Promise<void> {
   await checkEntry(entry)
 }
 
-// ── 让 agent 修复 ────────────────────────────────────────────────────────────────────────────────────────────────
-
-/** The failing checks of a watched worktree's PR (asked fresh) and the end of their `--log-failed` output. */
-export async function ciFailure(worktree: unknown): Promise<CiFailure | null> {
-  if (typeof worktree !== 'string') return null
-  const entry = entries.get(worktree)
-  if (!entry) return null
-  if (Date.now() - entry.lastCheck >= REFRESH_MIN_MS) await checkEntry(entry)
-  // The PR list and the details are two calls: the details may already see a required check fail that the list still
-  // has running. Ask again then, whatever the throttle says.
-  const known = entry.status?.pr
-  if (known && known.checks.state !== 'failing' && (known.details?.required.failing.length ?? 0) > 0) {
-    if (entry.inFlight) await entry.inFlight
-    await checkEntry(entry)
-  }
-  const pr = entry.status?.pr
-  const repo = entry.repo
-  if (!pr || pr.checks.state !== 'failing' || !repo) return null
-  return { number: pr.number, checks: pr.checks.failing.map((check) => check.name), log: await failedLogs(repo, pr.checks.failing) }
-}
-
-/** The end of the `--log-failed` output of the first failing Actions jobs (cleaned, one block per job). */
-export async function failedLogs(repo: GitHubRepo, failing: readonly FailingCheck[]): Promise<string> {
-  const logs: string[] = []
-  const seen = new Set<string>()
-  for (const check of failing) {
-    if (logs.length >= LOGS_PER_FAILURE || check.runId === null) continue
-    const key = check.jobId !== null ? `job:${check.jobId}` : `run:${check.runId}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    const tries = [
-      ...(check.jobId !== null ? [['run', 'view', `--repo=${repoArg(repo)}`, `--job=${check.jobId}`, '--log-failed']] : []),
-      ['run', 'view', String(check.runId), `--repo=${repoArg(repo)}`, '--log-failed']
-    ]
-    for (const args of tries) {
-      const ran = await gh(args, { tail: LOG_TAIL_CHARS, timeout: 60_000 })
-      const text = ran.code === 0 ? cleanFailedLog(ran.stdout) : ''
-      if (text) {
-        logs.push(text)
-        break
-      }
-    }
-  }
-  return logs.join('\n')
-}
-
 // ── writing to GitHub (v1.63) ───────────────────────────────────────────────────────────────────────────────────
 
 const writing = new Set<string>()
@@ -1139,23 +1080,6 @@ export async function mergePullRequest(raw: unknown): Promise<PrWriteResult> {
   }
 }
 
-export async function cancelMerge(raw: unknown): Promise<PrWriteResult> {
-  const where = parsePrTarget(raw)
-  if (!where) return writeBlocked(pick(M).invalid)
-  const entry = entries.get(where.worktree)
-  if (!entry || entry.target.root !== where.root) return writeBlocked(pick(M).notShown)
-  const pr = entry.status?.pr
-  if (!pr || !entry.repo) return writeBlocked(pick(M).noOpenPr)
-  // A queued PR has left auto-merge behind: it is taken out of the queue instead.
-  const ran = await gh(pr.details?.inMergeQueue ? dequeueArgs(entry.repo, pr.details.id) : ['pr', 'merge', String(pr.number), `--repo=${repoArg(entry.repo)}`, '--disable-auto'])
-  if (ran.code !== 0) {
-    const info = await branchInfo(entry.target)
-    return writeFailed(pick(M).cancelFailed, ran, 'pr-merge', { base: info?.base ?? pick(M).base, remote: info?.remote ?? null })
-  }
-  await checkEntry(entry)
-  return { ok: true, outcome: 'cancelled', message: pick(M).cancelled(pr.number) }
-}
-
 // ── IPC ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const hooked = new WeakSet<object>()
@@ -1173,12 +1097,10 @@ export function registerPullRequestHandlers(): void {
   ipcMain.on(PR_IPC.refresh, (_event, worktree: unknown) => refreshWorktree(worktree))
   ipcMain.handle(PR_IPC.statuses, (event) => statusesFor(event.sender))
   ipcMain.handle(PR_IPC.create, (event, raw: unknown) => createPullRequest(raw, hostWindowFor(event.sender)))
-  ipcMain.handle(PR_IPC.failure, (_event, worktree: unknown) => ciFailure(worktree))
   ipcMain.handle(PR_IPC.draft, (_event, raw: unknown) => prDraft(raw))
   ipcMain.handle(PR_IPC.commit, (_event, raw: unknown) => commitWorktree(raw))
   ipcMain.handle(PR_IPC.push, (_event, raw: unknown) => pushBranch(raw))
   ipcMain.handle(PR_IPC.merge, (_event, raw: unknown) => mergePullRequest(raw))
-  ipcMain.handle(PR_IPC.cancelMerge, (_event, raw: unknown) => cancelMerge(raw))
   app.on('browser-window-focus', onFocus)
   app.on('before-quit', () => {
     for (const entry of entries.values()) if (entry.timer) clearTimeout(entry.timer)

@@ -95,7 +95,6 @@ interface WorkspaceState extends WorkspaceData {
   lastRightPanel: PanelView
   /** Card width in px (dragged by its left edge). */
   rightPanelWidth: number
-  /** Git · 变更 layout the user picked; split shows only while the panel is wide enough (PRD F5). */
   /** Projects folded in the sidebar. */
   collapsedProjectIds: ProjectId[]
   /** How the sidebar lists sessions: under their projects, or in status groups (PRD §3.3, Figma 53C). */
