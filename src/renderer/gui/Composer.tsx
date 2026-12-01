@@ -19,9 +19,11 @@ import { AgentIcon } from '../ui/AgentIcon'
 import { Toggle } from '../ui/Toggle'
 import { ComposerEditor, insertNewline, type CaretContext } from './ComposerEditor'
 import { ContextButton } from './ContextButton'
-import { GALLERY_KEY_ATTRIBUTE, useOpenImage } from './ImagePreview'
+import { GALLERY_KEY_ATTRIBUTE, ImageGalleryProvider, useOpenImage } from './ImagePreview'
 import {
   composerKey,
+  draftGalleryOf,
+  draftImageKey,
   guiAgentMenu,
   modeChanges,
   modelFamilies,
@@ -232,11 +234,14 @@ export const Composer = memo(function Composer({ sessionId, agent, cwd, busy, co
       {menuOpen && <SlashMenu groups={groups} index={menuIndex} onHover={setMenuIndex} onPick={pick} />}
       <div className={styles.composer} data-testid="gui-composer-box">
         {attachments.length > 0 && (
-          <ul className={styles.attachments} aria-label={m.attachments}>
-            {attachments.map((path) => (
-              <Attachment key={path} path={path} remove={() => removeAttachment(sessionId, path)} />
-            ))}
-          </ul>
+          // Its own preview group: ← → go through the unsent pictures only (the feed's provider does not reach here).
+          <ImageGalleryProvider images={draftGalleryOf(attachments)}>
+            <ul className={styles.attachments} aria-label={m.attachments}>
+              {attachments.map((path) => (
+                <Attachment key={path} path={path} galleryKey={draftImageKey(path)} remove={() => removeAttachment(sessionId, path)} />
+              ))}
+            </ul>
+          </ImageGalleryProvider>
         )}
         <div className={styles.composerText}>
           <ComposerEditor
@@ -371,7 +376,7 @@ function switchMark(category: GuiConfigOption['category'], on: boolean): ReactNo
 
 /**
  * 50C: a picture as a 64 px thumbnail (× on hover), any other file — or a picture that cannot be read — as its name.
- * 71A / 71D: the same over a sent message's bubble, without ×.
+ * 71A / 71D: the same over a sent message's bubble, without ×. A picture opens the preview in both places (112F).
  */
 export function Attachment({ path, remove, galleryKey }: { path: string; remove?: () => void; galleryKey?: string }) {
   const m = useMessages(M)
@@ -388,8 +393,8 @@ export function Attachment({ path, remove, galleryKey }: { path: string; remove?
     return (
       <li className={styles.thumb} title={path}>
         <img src={url} alt={name} draggable={false} onError={() => setBroken(true)} />
-        {/* Figma 112F: a sent message's picture opens the preview (the composer's own, with ×, does not). */}
-        {!remove && open && galleryKey && (
+        {/* Under the ×, which is drawn after it and only removes. */}
+        {open && galleryKey && (
           <button type="button" className={styles.thumbButton} aria-label={m.preview(name)} {...{ [GALLERY_KEY_ATTRIBUTE]: galleryKey }} onClick={() => open(galleryKey)} />
         )}
         {button}

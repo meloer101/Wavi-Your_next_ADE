@@ -684,7 +684,8 @@ test.describe('F23 GUI session (Claude)', () => {
     await expect(thumb).toBeVisible(WITHIN)
     expect(await thumb.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true)
     expect(await thumb.boundingBox()).toMatchObject({ width: 64, height: 64 })
-    await thumb.hover()
+    // The preview's button lies over the picture (v1.258), so the pointer meets it, not the img.
+    await composer().getByRole('button', { name: /^预览图片 paste-/ }).hover()
     await page.screenshot({ path: join(SHOTS, 'thumbnail-dark.png') })
     await composer().getByRole('button', { name: /^移除 / }).click()
     await expect(thumb).toHaveCount(0)
@@ -871,6 +872,68 @@ test.describe('F23 GUI session (Claude)', () => {
     await expect.poll(chatSize).not.toBe(fontBefore)
     expect(await menuKey('CmdOrCtrl+0')).toBe(true)
     await expect.poll(chatSize).toBe(fontBefore)
+  })
+
+  test('an unsent picture opens the preview from the composer: ← → go through the composer’s pictures only, × only removes (PRD v1.258)', async () => {
+    const pictures = [join(root, 'draft-a.png'), join(root, 'draft-b.png')] as const
+    // Real content, so the screenshots show a picture and not one stretched pixel.
+    await page.screenshot({ path: pictures[0], clip: { x: 0, y: 0, width: 480, height: 320 } })
+    await page.screenshot({ path: pictures[1], clip: { x: 480, y: 0, width: 480, height: 320 } })
+    await app.evaluate(({ dialog }, files) => {
+      dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: files })) as typeof dialog.showOpenDialog
+    }, [pictures[0], join(project, 'README.md'), pictures[1]])
+    await composer().getByRole('button', { name: '添加附件' }).click()
+    const thumb = composer().getByRole('button', { name: '预览图片 draft-a.png' })
+    await expect(thumb).toBeVisible(WITHIN)
+    await expect(composer().getByRole('button', { name: /^预览图片 / })).toHaveCount(2)
+    const edge = (): Promise<string> => thumb.evaluate((el) => getComputedStyle(el, '::after').boxShadow)
+    await page.mouse.move(0, 0)
+    const resting = await edge()
+    await thumb.hover()
+    expect(await thumb.evaluate((el) => getComputedStyle(el).cursor)).toBe('zoom-in')
+    await expect.poll(edge).not.toBe(resting)
+
+    const screenshots = async (name: string): Promise<void> => {
+      for (const theme of ['dark', 'light'] as const) {
+        await page.evaluate((t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }), theme)
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+        await page.waitForTimeout(300)
+        await page.screenshot({ path: join(SHOTS, `${name}-${theme}.png`) })
+      }
+      await page.evaluate(() => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: 'dark' } }))
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    }
+    await screenshots('draft-hover')
+
+    // The session has sent pictures by now: the group is the composer's two all the same.
+    await thumb.click()
+    const dialog = page.getByRole('dialog', { name: '图片预览' })
+    const position = dialog.getByTestId('gui-image-position')
+    await expect(dialog.getByText('draft-a.png', { exact: true })).toBeVisible(WITHIN)
+    await expect(position).toHaveText('1 / 2')
+    await expect(dialog.getByTestId('gui-image-preview-picture')).toHaveCSS('opacity', '1')
+    await page.waitForTimeout(250)
+    await screenshots('draft-preview')
+    await page.keyboard.press('ArrowRight')
+    await expect(dialog.getByText('draft-b.png', { exact: true })).toBeVisible()
+    await expect(position).toHaveText('2 / 2')
+    await expect(dialog.getByRole('button', { name: '下一张' })).toBeDisabled()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(thumb).toBeFocused()
+
+    // × lies over the thumbnail's button: it removes and opens nothing.
+    await thumb.hover()
+    await composer().getByRole('button', { name: `移除 ${pictures[0]}` }).click()
+    await expect(thumb).toHaveCount(0)
+    await expect(dialog).toHaveCount(0)
+    await composer().getByRole('button', { name: '预览图片 draft-b.png' }).click()
+    await expect(position).toHaveText('1 / 1')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    const removes = composer().getByRole('button', { name: /^移除 / })
+    while ((await removes.count()) > 0) await removes.first().click()
+    await expect(composer().getByRole('list', { name: '附件' })).toHaveCount(0)
   })
 
   /**

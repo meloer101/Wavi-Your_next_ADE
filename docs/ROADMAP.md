@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- 2026-12-01：GUI 输入框里还没发出的图片单击打开预览（PRD v1.258）已做完：`src/renderer/gui/Composer.tsx`（输入框自己的 `ImageGalleryProvider`，← → 只换输入框里的图片）、`model.ts` 的 `draftGalleryOf`。已验证：`npm run check`、`e2e/gui-session.spec.ts`（含新增用例，深浅主题截图看过）。真实 app 里还没看过。
 - 2026-11-30：git 操作改成会话头的一个按钮（PRD v1.257，Figma 页「Git 操作 · 会话头一个按钮」120′ `2047:2308`）：桌面实现做完，已合进 main（2026-12-01）；真实 app 里还没看过。一张表 `src/shared/git-button.ts`、按钮 `session-header/GitButton.tsx`、每次点击一件 git 操作 `src/renderer/git-actions/`；Git · 变更 去掉出口区，Ship 块、扫一眼、基线 CI 和基线的自动修复删除。手机的按钮和菜单另开一轮 Figma（这一版界面不改，出口文字和挡住的原因从同一张表读）。
 - 2026-11-27：额度和 context 改成 40 根刻度条，桌面和手机一样（PRD v1.256，Figma 118 `2022:89107`，`src/renderer/session-meta/UsageRows.tsx`、`ios/Wavi/Views/ContextSheet.swift`）：GUI context 浮层、CLI 会话头的两个浮层、设置 · 额度；套餐窗口带「时间过了多少」的粗刻度；手机显示按模型的窗口。分支 `jacoy/usage-tick-gauges`，未合进 main；真实 app 和真机里还没看过。
 - 2026-11-27：关闭会话时它在任务看板上的便利贴一起删除（PRD v1.255，`startSessionCardCleanup`，`src/renderer/tasks/actions.ts`）：关闭会话、删除 worktree、移除项目都会删掉绑定的卡和子卡，可 ⌘Z 撤销；归档保留。
