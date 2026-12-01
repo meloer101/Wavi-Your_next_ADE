@@ -202,18 +202,26 @@ describe('wavi in a window (PRD F21)', () => {
     expect((await call('top', { name: 'send', id: 'child', text: 'x' })).text).toContain('under the chat of 「child」')
   })
 
-  it('stops waiting for a slow delivery before the request’s deadline, saying it is putting it in', async () => {
-    let finished = false
-    deliverMessage.mockImplementationOnce(() => new Promise((resolve) => setTimeout(() => ((finished = true), resolve('delivered')), 600)))
-    const deadline = Date.now() + 400
-    const result = await call('top', { name: 'send', id: 'child', text: 'x' }, deadline)
-    expect(Date.now()).toBeLessThan(deadline)
-    expect(result).toMatchObject({
-      ok: true,
-      text: 'Wavi is putting it in. A busy agent reads it after its current step or turn, and Wavi reports back when its turn ends. If it cannot go in without typing over that session, it waits under its terminal for the user to send it.'
-    })
-    // The delivery goes on behind the answer.
-    await vi.waitFor(() => expect(finished).toBe(true))
+  it('stops waiting for a slow delivery 1.2 s before the request’s deadline, saying it is putting it in', async () => {
+    vi.useFakeTimers()
+    Object.assign(window, { setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout })
+    try {
+      let finish: (outcome: 'delivered') => void = () => {}
+      deliverMessage.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)))
+      let result: WaviResult | undefined
+      void call('top', { name: 'send', id: 'child', text: 'x' }, Date.now() + 4_000).then((r) => (result = r))
+      await vi.advanceTimersByTimeAsync(2_799)
+      expect(result).toBeUndefined()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(result).toEqual({
+        ok: true,
+        text: 'Wavi is putting it in. A busy agent reads it after its current step or turn, and Wavi reports back when its turn ends. If it cannot go in without typing over that session, it waits under its terminal for the user to send it.'
+      })
+      // The delivery was left running; ending it changes nothing that was answered.
+      finish('delivered')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('opens a GUI dispatcher’s children as GUI when their agent can (PRD F21 v1.163)', async () => {

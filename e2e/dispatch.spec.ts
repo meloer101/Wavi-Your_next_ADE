@@ -266,7 +266,7 @@ test.describe('派活与回报 · wavi', () => {
     await page.locator('[data-region="terminal"] .xterm').first().click()
     await page.keyboard.press('Meta+Enter')
     await expect(strip()).toBeHidden()
-    await expect(dispatcherRow).not.toContainText('想开')
+    await expect(dispatcherRow).not.toHaveAttribute('data-attention', 'true')
     await expect(waiting).toHaveCount(0)
     await expect.poll(() => inbox(project).join('\n'), WITHIN).toContain('[Wavi 派活] 用户同意了')
     const notice = inbox(project)[0]!
@@ -650,7 +650,7 @@ test.describe('leader 会话', () => {
     await expect(sidebar().locator('[data-session-id="s-user"]')).toHaveCount(0)
     await leaderFold.click()
     await expect(sidebar().locator('[data-session-id="s-user"]')).toHaveAttribute('data-depth', '1', WITHIN)
-    await expect(sidebar().locator(`[data-session-id="${id}"]`)).not.toContainText('想开')
+    await expect(sidebar().locator(`[data-session-id="${id}"]`)).not.toHaveAttribute('data-attention', 'true')
   })
 
   test('wavi tell waits on the user in the sidebar and the overview until they send a line in the leader', async () => {
@@ -678,7 +678,6 @@ test.describe('leader 会话', () => {
     await page.keyboard.press('Enter')
     await expect.poll(() => read(project, '.fake-typed'), WITHIN).toContain('keep it<ENTER>')
     await expect(row).not.toHaveAttribute('data-attention', 'true', WITHIN)
-    await expect(row).not.toContainText('旧的「记住我」')
   })
 })
 

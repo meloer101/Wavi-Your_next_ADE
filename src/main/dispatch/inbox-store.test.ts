@@ -24,7 +24,7 @@ describe('Claude inboxes on disk', () => {
   const broker = () => new DispatchBroker<string>({ ownerOf: () => null, send: () => {}, store: store() })
 
   it('loads what was saved, in a 0600 file with no temporary file left', () => {
-    expect(store().load().size).toBe(0)
+    expect(store().load()?.size).toBe(0)
     store().save(new Map([['s1', one]]))
     expect(store().load()).toEqual(new Map([['s1', one]]))
     expect(statSync(file).mode & 0o777).toBe(0o600)
@@ -41,11 +41,28 @@ describe('Claude inboxes on disk', () => {
     store().save(new Map())
     for (const content of ['{"s1":{"socket":"/tmp/a.sock","token":"secret-', 'null', '[1]', '"text"']) {
       writeFileSync(file, content)
-      expect(store().load().size).toBe(0)
+      expect(store().load()?.size).toBe(0)
     }
     expect(errors).not.toHaveBeenCalled()
     writeFileSync(file, JSON.stringify({ s1: one, s2: { socket: 'relative', token: 't' }, s3: { socket: '/a.sock' }, '../x y': two, s4: null }))
-    expect([...store().load().keys()]).toEqual(['s1'])
+    expect([...store().load()!.keys()]).toEqual(['s1'])
+  })
+
+  it('does not write over a file it could not read, and reads it once it can', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    store().save(new Map([['s1', one]]))
+    chmodSync(file, 0o000)
+    expect(store().load()).toBeNull()
+    expect(errors.mock.calls[0]).toEqual(['[dispatch] could not read the inboxes:', 'EACCES'])
+    const b = broker()
+    b.setInbox('s2', two)
+    // Kept for this run's deliveries, not yet on disk.
+    expect(b.inboxOf('s2')).toEqual(two)
+    chmodSync(file, 0o600)
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual({ s1: one })
+    expect(b.inboxOf('s1')).toEqual(one)
+    b.setInbox('s3', one)
+    expect([...store().load()!.keys()].sort()).toEqual(['s1', 's2', 's3'])
   })
 
   it('gives a new broker over the same file what the old one was told, until it is forgotten or pruned', () => {

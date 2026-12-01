@@ -675,8 +675,13 @@ async function read(caller: Place, id: string, offset: number): Promise<WaviResu
   return waviOk(`${head.join('\n')}\n\n${body}${more}`)
 }
 
-/** `wavi send` stops waiting for the delivery this long before the request's deadline, so its answer still arrives. */
-const SEND_ANSWER_MARGIN_MS = 200
+/**
+ * `wavi send` stops waiting for the delivery this long before the request's deadline. A hidden window's timers are
+ * throttled to whole seconds (secondary-windows.ts syncThrottling), so this one may fire up to 1 s late, and main gives
+ * up 300 ms after the deadline: an answer after that says nothing was done while the message still goes in, and the
+ * sender would send it again.
+ */
+const SEND_ANSWER_MARGIN_MS = 1_200
 
 /** The delivery's outcome, or `late` when it is not known by `until`; the delivery itself keeps going. */
 async function outcomeBy(delivery: Promise<'delivered' | 'held'>, until: number): Promise<'delivered' | 'held' | 'late'> {

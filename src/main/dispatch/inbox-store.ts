@@ -10,12 +10,24 @@ export class InboxStore {
   /** `file` is asked at each use: the profile's folder is not settled when main's modules load. */
   constructor(private readonly file: () => string) {}
 
-  /** What was saved; empty when there is no file or it cannot be read. Entries that are not inboxes are left out. */
-  load(): Map<string, Inbox> {
+  /**
+   * What was saved, entries that are not inboxes left out; empty when there is no file or its content is not JSON.
+   * Null when the file is there but could not be read: it may hold inboxes, so it must not be written over.
+   */
+  load(): Map<string, Inbox> | null {
     const inboxes = new Map<string, Inbox>()
+    let text: string
+    try {
+      text = readFileSync(this.file(), 'utf8')
+    } catch (error) {
+      const { code } = error as NodeJS.ErrnoException
+      if (code === 'ENOENT') return inboxes
+      console.error('[dispatch] could not read the inboxes:', code ?? 'unknown error')
+      return null
+    }
     let raw: unknown
     try {
-      raw = JSON.parse(readFileSync(this.file(), 'utf8'))
+      raw = JSON.parse(text)
     } catch {
       return inboxes
     }

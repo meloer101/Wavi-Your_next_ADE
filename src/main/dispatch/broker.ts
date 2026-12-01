@@ -35,14 +35,25 @@ interface Call<O> {
 
 export class DispatchBroker<O> {
   private readonly calls = new Map<string, Call<O>>()
-  private loaded: Map<string, Inbox> | null = null
+  private readonly kept = new Map<string, Inbox>()
+  /** Whether what was saved is in `kept`; until then nothing is written over the file. */
+  private read = false
 
   constructor(private readonly options: BrokerOptions<O>) {}
 
-  /** Read on first use, which is after main has settled the profile's folder. */
+  /**
+   * Read on first use, which is after main has settled the profile's folder, and again at the next use when the file
+   * could not be read; what was reported meanwhile wins over what it holds.
+   */
   private get inboxes(): Map<string, Inbox> {
-    this.loaded ??= this.options.store?.load() ?? new Map<string, Inbox>()
-    return this.loaded
+    if (!this.read && this.options.store) {
+      const saved = this.options.store.load()
+      if (saved) {
+        for (const [id, inbox] of saved) if (!this.kept.has(id)) this.kept.set(id, inbox)
+        this.read = true
+      }
+    }
+    return this.kept
   }
 
   /** Claude's cross-session inbox of this session, as `wavi` or its SessionStart hook reported it. */
@@ -73,7 +84,7 @@ export class DispatchBroker<O> {
   }
 
   private save(): void {
-    this.options.store?.save(this.inboxes)
+    if (this.read) this.options.store?.save(this.kept)
   }
 
   call({ sessionId, command, inbox }: WaviCall): Promise<WaviResult> {
