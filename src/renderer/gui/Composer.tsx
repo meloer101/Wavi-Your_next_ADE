@@ -395,7 +395,7 @@ export function Attachment({ path, remove, galleryKey }: { path: string; remove?
         <img src={url} alt={name} draggable={false} onError={() => setBroken(true)} />
         {/* Under the ×, which is drawn after it and only removes. */}
         {open && galleryKey && (
-          <button type="button" className={styles.thumbButton} aria-label={m.preview(name)} {...{ [GALLERY_KEY_ATTRIBUTE]: galleryKey }} onClick={() => open(galleryKey)} />
+          <button type="button" className={styles.thumbButton} aria-label={m.preview(name)} {...{ [GALLERY_KEY_ATTRIBUTE]: galleryKey }} onClick={(e) => open(galleryKey, e.currentTarget)} />
         )}
         {button}
       </li>

@@ -950,16 +950,20 @@ test.describe('F23 GUI session (Claude)', () => {
     await thumb.click()
     const dialog = page.getByRole('dialog', { name: '图片预览' })
     await expect(dialog).toBeFocused(WITHIN)
-    await page.keyboard.press('1')
-    await page.keyboard.press('Enter')
-    // An answer reaches the agent and back before the card goes: give a wrong one the time to show.
-    await page.waitForTimeout(500)
-    await expect(card).toBeVisible()
-    await expect(dialog).toBeVisible()
+    // Each key on its own. An answer reaches the agent and back before the card goes: give a wrong one the time to show.
+    for (const key of ['Enter', '1']) {
+      await page.keyboard.press(key)
+      await page.waitForTimeout(500)
+      await expect(card, `after ${key}`).toBeVisible()
+      await expect(dialog, `after ${key}`).toBeVisible()
+    }
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
 
-    await expect(thumb).toBeFocused()
+    // The focus is back on the thumbnail the preview was opened from.
+    const galleryKey = await thumb.getAttribute('data-gallery-key')
+    expect(galleryKey).toBeTruthy()
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('data-gallery-key'))).toBe(galleryKey)
     await page.keyboard.press('Enter')
     await expect(dialog).toBeVisible()
     await page.waitForTimeout(500)
