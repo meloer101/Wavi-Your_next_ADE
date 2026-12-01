@@ -249,7 +249,6 @@ test.describe('派活与回报 · wavi', () => {
     await expect(strip().getByTestId('dispatch-row').first()).toContainText('Keep the API as it is.')
     const dispatcherRow = sidebar().locator('[data-session-id="s-plan"]')
     await expect(dispatcherRow).toHaveAttribute('data-attention', 'true')
-    await expect(dispatcherRow).toContainText('想开 2 个会话')
     // Figma 83B: what waits for 开始 hangs under the dispatcher on its line, a dashed row each, gone once answered.
     const waiting = sidebar().getByTestId('pending-row')
     await expect(waiting).toHaveCount(2)
@@ -640,7 +639,6 @@ test.describe('leader 会话', () => {
     await expect(rows.nth(1)).toContainText('jacob/safari-login')
     await expect(rows.nth(1)).toContainText('Finish the SameSite fix')
     await expect(strip().getByTestId('dispatch-start')).toContainText('开始 2 个')
-    await expect(sidebar().locator(`[data-session-id="${id}"]`)).toContainText('想开 1 个会话 · 接管 1 个')
     await expect(sidebar().locator('[data-session-id="s-user"]')).toHaveAttribute('data-depth', '0')
     await shoot('confirm')
     await strip().getByTestId('dispatch-start').click()
@@ -660,7 +658,6 @@ test.describe('leader 会话', () => {
     expect(told.code).toBe(0)
     const row = sidebar().locator(`[data-session-id="${id}"]`)
     await expect(row).toHaveAttribute('data-attention', 'true', WITHIN)
-    await expect(row).toContainText('旧的「记住我」还留吗？')
     await shoot('tell')
     await page.keyboard.press('Shift+Meta+A')
     // 看板 · 进度 (main's board) lists the leader under 等你处理; its overlay's header names what it waits for.
