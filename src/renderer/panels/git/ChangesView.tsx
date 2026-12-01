@@ -43,8 +43,6 @@ import { changedFilesLabel, changeItems, endsOpenFile, onOwnBase, preflightKey, 
 import { CommentAddButton, CommentEditor, CommentRow } from './CommentRows'
 import { FactsLine, useRisks } from './FactsRows'
 import { PrStatusLine, usePrLines } from './PullRequest'
-import { FixStopFooter, PrAutomationRow, useAgentOf, usePrAutomationWords, useStoppedFix } from './PrRows'
-import { agentName } from '../../pull-requests/auto-fix'
 import { usePrStatus, usePullRequests } from '../../pull-requests/store'
 import { commentTarget, discardComments, sendComments } from './comments'
 import { setAllTicked, toggleFile, toggleTicked, toggleViewedRow, type RootGit } from './store'
@@ -161,10 +159,7 @@ export function ChangesView({ root, git, worktree, layout }: { root: string; git
   const running = useGitRuns((s) => s.running[worktree.path])
   const busy = running !== undefined
   const reviewShown = useReviewShown(root)
-  const stopped = useStoppedFix(worktree.path, prLive?.number ?? null)
-  const fixAgent = agentName(useAgentOf(worktree.path))
   const prLines = usePrLines(worktree)
-  const prWords = usePrAutomationWords(worktree.path, prStatus)
   // Opening 变更 asks about the branch's PR now rather than at the next poll (main throttles it).
   useEffect(() => window.tr.pr.refresh(worktree.path), [worktree.path])
   useEffect(() => loadSavedReview(root), [root])
@@ -251,12 +246,9 @@ export function ChangesView({ root, git, worktree, layout }: { root: string; git
       </div>
       <div className={styles.shipZone}>
         <PrStatusLine worktree={worktree} onBase={onBase} target={target} openIn={sessionId} />
-        <FactsLine risks={risks} checks={turnChecks} more={[...(prLines?.facts ?? []), ...(prWords?.text ? [prWords.text] : [])]} note={prWords?.note ?? null} />
-        {prStatus && <PrAutomationRow worktreePath={worktree.path} status={prStatus} />}
+        <FactsLine risks={risks} checks={turnChecks} more={prLines?.facts ?? []} note={null} />
         {approvalFlow && issueReport ? (
           <IssueApproval record={issueReport} running={running} onArchive={archiveIssue} />
-        ) : stopped ? (
-          <FixStopFooter worktreePath={worktree.path} run={stopped.run} agent={fixAgent} note={stopped.note} attempts={stopped.attempts} />
         ) : (
           (count > 0 || reviewOffered || approve) && (
             <div className={styles.footer}>

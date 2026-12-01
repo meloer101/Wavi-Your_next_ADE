@@ -21,7 +21,6 @@ import { SchedulesDialog } from '../schedules/SchedulesDialog'
 import { NewSessionSheet } from '../new-session/NewSessionSheet'
 import { MergeSheet } from '../panels/merge/MergeSheet'
 import { startAutoArchive } from '../pull-requests/auto-archive'
-import { startPrAutomation } from '../pull-requests/auto-fix'
 import { startDispatchBridge } from '../dispatch/bridge'
 import { startRemoteBridge } from '../remote/bridge'
 import { startScheduleRunner } from '../schedules/runner'
@@ -102,7 +101,6 @@ export function AppShell() {
   useEffect(() => startSessionMetaBridge(), [])
   useEffect(() => startLimitResumeBridge(), [])
   useEffect(() => startPullRequestBridge(), [])
-  useEffect(() => startPrAutomation(), [])
   useEffect(() => startAutoArchive(), [])
   useEffect(() => startDispatchBridge(), [])
   useEffect(() => startRemoteBridge(), [])

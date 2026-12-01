@@ -1,8 +1,8 @@
 // Risk markers (PRD F13 v1.78, Figma 29A): facts read off a unified diff with rules, no model — tests deleted or
-// skipped, checks silenced, CI config, dependencies, migrations. Shown at checkpoint 1 and used by the auto-fix brake.
+// skipped, checks silenced, CI config, dependencies, migrations. Shown at checkpoint 1.
 import { defineMessages, pick } from './i18n'
 
-// English phrases are lower case: the auto-fix brake puts them mid-sentence; riskLabel capitalises them for a row.
+// English phrases are lower case; riskLabel capitalises them for a row.
 const M = defineMessages({
   zh: {
     testFileDeleted: '删了测试文件',
@@ -344,7 +344,7 @@ export function riskMarkers(diff: string): RiskMarker[] {
   })
 }
 
-/** One marker without its path, e.g. "删了 1 个测试" (the auto-fix brake's label uses it). */
+/** One marker without its path, e.g. "删了 1 个测试". */
 export function riskPhrase(marker: RiskMarker): string {
   const m = pick(M)
   switch (marker.kind) {

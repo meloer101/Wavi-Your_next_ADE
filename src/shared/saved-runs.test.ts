@@ -1,41 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { FixRun } from './auto-fix-brakes'
 import type { PendingStart } from './dispatch'
-import { sanitizeFixRuns, sanitizeSavedDispatch } from './saved-runs'
+import { sanitizeSavedDispatch } from './saved-runs'
 
-const worktrees = new Set(['/code/acme', '/code/acme-wt'])
 const sessions = new Set(['s1', 's2'])
-
-const fixing: FixRun = { kind: 'fixing', sessionId: 's1', key: 'k', checks: ['test'], baseFailing: null, since: 'abc1234', sentAt: 5 }
-
-describe('sanitizeFixRuns', () => {
-  it('keeps unfinished runs of worktrees that exist, and drops an older build’s fix of the base', () => {
-    const runs = [
-      { scope: 'pr', worktree: '/code/acme-wt', number: 7, run: fixing },
-      { scope: 'base', worktree: '/code/acme', number: 0, run: { ...fixing, kind: 'pushing' } },
-      { worktree: '/code/acme', number: 8, run: { ...fixing, kind: 'pushing' } },
-      { worktree: '/code/gone', number: 7, run: fixing }
-    ]
-    expect(sanitizeFixRuns(runs, worktrees).map((r) => [r.worktree, r.run.kind])).toEqual([
-      ['/code/acme-wt', 'fixing'],
-      ['/code/acme', 'pushing']
-    ])
-  })
-
-  it('keeps a stopped run with what it stopped on, and drops what it cannot trust', () => {
-    const stopped = { ...fixing, kind: 'stopped', decision: { kind: 'stop', reason: 'repeated' } }
-    expect(sanitizeFixRuns([{ worktree: '/code/acme', number: 1, run: stopped }], worktrees)[0]?.run).toEqual({ ...stopped, sentAt: undefined })
-    const bad = [
-      { worktree: '/code/acme', number: 1, run: { ...fixing, kind: 'sent' } },
-      { worktree: '/code/acme', number: 1, run: { ...fixing, since: 'HEAD~1' } },
-      { worktree: 'relative', number: 1, run: fixing },
-      { worktree: '/code/acme', number: -1, run: fixing },
-      { worktree: '/code/acme', number: 1, run: { ...fixing, kind: 'stopped', decision: { kind: 'stop', reason: 'bored' } } }
-    ]
-    expect(sanitizeFixRuns(bad, worktrees)).toEqual([])
-    expect(sanitizeFixRuns('nope', worktrees)).toEqual([])
-  })
-})
 
 const pending: PendingStart = {
   kind: 'start',

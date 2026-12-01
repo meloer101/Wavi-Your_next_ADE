@@ -16,7 +16,6 @@ import styles from './AutomationPane.module.css'
 const M = defineMessages({
   zh: {
     title: '自动化',
-    times: (n: string) => `${n} 次`,
     openSchedules: '打开定时任务…',
     codeReview: '代码审阅',
     beforePush: '推送前审阅',
@@ -33,10 +32,6 @@ const M = defineMessages({
     claudeReviewModel: 'Claude 审阅模型',
     codexReviewModel: 'Codex 审阅模型',
     evidence: 'PR 正文附上检查和审阅结果',
-    autoFix: '新 PR 默认自动修复',
-    mergeWhenGreen: '新 PR 默认检查通过后自动合并',
-    maxAutoFixes: '自动修复最多',
-    bots: '也处理这些机器人的评论',
     writer: '写提交和 PR 的工具',
     autoWriter: '自动',
     claudeWriterModel: 'Claude 写作模型',
@@ -55,12 +50,10 @@ const M = defineMessages({
     power: '电源',
     keepAwake: '运行时阻止 Mac 睡眠',
     customRulesField: '自定义审阅规则',
-    followCli: '跟随 CLI',
-    none: '无'
+    followCli: '跟随 CLI'
   },
   en: {
     title: 'Automation',
-    times: (n: string) => (n === '1' ? '1 time' : `${n} times`),
     openSchedules: 'Open scheduled tasks…',
     codeReview: 'Code review',
     beforePush: 'Review before push',
@@ -77,10 +70,6 @@ const M = defineMessages({
     claudeReviewModel: 'Claude review model',
     codexReviewModel: 'Codex review model',
     evidence: 'Add checks and review results to the PR body',
-    autoFix: 'Auto-fix new PRs by default',
-    mergeWhenGreen: 'Merge new PRs when checks pass by default',
-    maxAutoFixes: 'Auto-fix at most',
-    bots: 'Also handle comments from these bots',
     writer: 'Writes commits and PRs',
     autoWriter: 'Auto',
     claudeWriterModel: 'Claude writing model',
@@ -99,8 +88,7 @@ const M = defineMessages({
     power: 'Power',
     keepAwake: 'Keep Mac awake while Wavi runs',
     customRulesField: 'Custom review rules',
-    followCli: 'CLI default',
-    none: 'None'
+    followCli: 'CLI default'
   }
 })
 
@@ -190,23 +178,6 @@ export function AutomationPane({
         <Section title="PR">
           <Row label={m.evidence}>
             <Toggle label={m.evidence} checked={pr.evidence} onChange={(evidence) => updatePr({ evidence })} />
-          </Row>
-          <Row label={m.autoFix}>
-            <Toggle label={m.autoFix} checked={pr.autoFix} onChange={(autoFix) => updatePr({ autoFix })} />
-          </Row>
-          <Row label={m.mergeWhenGreen}>
-            <Toggle label={m.mergeWhenGreen} checked={pr.mergeWhenGreen} onChange={(mergeWhenGreen) => updatePr({ mergeWhenGreen })} />
-          </Row>
-          <Row label={m.maxAutoFixes}>
-            <Segmented
-              label={m.maxAutoFixes}
-              value={String(pr.maxAutoFixes)}
-              options={['1', '2', '3', '4', '5'].map((n) => ({ value: n, label: m.times(n) }))}
-              onChange={(n) => updatePr({ maxAutoFixes: Number(n) })}
-            />
-          </Row>
-          <Row label={m.bots}>
-            <BotsField value={pr.bots} onCommit={(bots) => updatePr({ bots })} />
           </Row>
           <Row label={m.writer}>
             <Segmented
@@ -320,37 +291,6 @@ function ModelField({ label, value, onCommit }: { label: string; value: string; 
       }}
       onKeyDown={(event) => {
         // Enter / Esc while an input method composes confirm / cancel the composition.
-        if (event.nativeEvent.isComposing) return
-        if (event.key === 'Enter') event.currentTarget.blur()
-        else if (event.key === 'Escape') {
-          setDraft(null)
-          event.currentTarget.blur()
-        }
-      }}
-    />
-  )
-}
-
-/** Bot logins, separated by commas or spaces; committed on blur or Enter. */
-function BotsField({ value, onCommit }: { value: string[]; onCommit: (bots: string[]) => void }) {
-  const [draft, setDraft] = useState<string | null>(null)
-  const m = useMessages(M)
-  const shown = draft ?? value.join(', ')
-  return (
-    <input
-      className={styles.model}
-      aria-label={m.bots}
-      autoComplete="off"
-      spellCheck={false}
-      placeholder={m.none}
-      value={shown}
-      onChange={(event) => setDraft(event.currentTarget.value)}
-      onBlur={() => {
-        // eslint-disable-next-line no-restricted-syntax -- splits typed logins on a full-width comma too, not UI text
-        onCommit(shown.split(/[\s,，]+/).filter(Boolean))
-        setDraft(null)
-      }}
-      onKeyDown={(event) => {
         if (event.nativeEvent.isComposing) return
         if (event.key === 'Enter') event.currentTarget.blur()
         else if (event.key === 'Escape') {

@@ -14,7 +14,7 @@ import { parseGitHubLink } from './github-board'
 import type { AgentKind, GitHubLink, Project, ScheduledBy, SessionStatus, SessionUi, TitleSource, Worktree } from './types'
 import { isScheduleId } from './schedule'
 import { sanitizeWindows, shownIn, type PersistedWindow } from './window-layout'
-import { sanitizeFixRuns, sanitizeSavedDispatch, type SavedDispatch, type SavedFixRun } from './saved-runs'
+import { sanitizeSavedDispatch, type SavedDispatch } from './saved-runs'
 
 export const WORKSPACE_FILE_VERSION = 2
 
@@ -164,8 +164,6 @@ export interface WorkspaceFile {
   windows?: PersistedWindow[]
   /** 一题多解 groups (PRD v1.59): sessions launched together with one prompt. Absent when there are none. */
   attemptGroups?: AttemptGroup[]
-  /** 自动修复 fixes that had not finished (saved-runs.ts); only worktrees that exist. Absent when none. */
-  fixRuns?: SavedFixRun[]
   /** Dispatch's waiting 开始 and reports on their way (saved-runs.ts); only sessions that exist. Absent when none. */
   dispatch?: SavedDispatch
   /**
@@ -333,7 +331,6 @@ function sanitizeBody(value: Record<string, unknown>, now: number): WorkspaceFil
   const reviewComments = sanitizeReviewComments(value.reviewComments, new Set(worktrees.map((w) => w.path)))
   const attemptGroups = sanitizeAttemptGroups(value.attemptGroups, sessionIds)
   const worktreePaths = new Set(worktrees.map((w) => w.path))
-  const fixRuns = sanitizeFixRuns(value.fixRuns, worktreePaths)
   const reviewMarks = sanitizeReviewMarks(value.reviewMarks, worktreePaths)
   const dispatch = sanitizeSavedDispatch(value.dispatch, sessionIds)
 
@@ -399,7 +396,6 @@ function sanitizeBody(value: Record<string, unknown>, now: number): WorkspaceFil
     ...(split ? { split } : {}),
     ...(windows.length > 0 ? { windows } : {}),
     ...(attemptGroups.length > 0 ? { attemptGroups } : {}),
-    ...(fixRuns.length > 0 ? { fixRuns } : {}),
     ...(dispatch ? { dispatch } : {}),
     ...(Object.keys(leaderSessions).length > 0 ? { leaderSessions } : {})
   }

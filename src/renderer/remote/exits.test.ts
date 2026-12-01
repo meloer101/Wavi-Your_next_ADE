@@ -58,7 +58,7 @@ beforeEach(() => {
   changes = { branch: 'feat', base: 'main', baseRef: 'main', ahead: 1, behind: 0, uncommitted: [file('a.ts'), file('notes.md'), file('.env.local')], untrackedOmitted: 0, committed: [], head: 'h1h1h1h' }
   answer = preflight()
   useWorkspace.setState({ projects: [project], worktrees: [tree], sessions: [session], activeSessionId: 's1' })
-  usePullRequests.setState({ gh: 'ready', byWorktree: {}, automation: {} })
+  usePullRequests.setState({ gh: 'ready', byWorktree: {} })
   useGit.setState({ roots: {} })
   vi.stubGlobal('window', {
     tr: {

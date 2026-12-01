@@ -3,7 +3,6 @@
 import { create } from 'zustand'
 import { defineMessages, pick } from '@shared/i18n'
 import type { GhState, PrStatus, PrTarget, PullRequestInfo } from '@shared/pull-requests'
-import type { PrAutomation } from './auto-fix-model'
 import type { Project, Session, Worktree } from '@shared/types'
 import { useWorkspace } from '../state/workspace'
 
@@ -17,11 +16,9 @@ interface PrStore {
   busy: Record<string, PrBusy>
   /** The last 让 … 修复 / 处理评论 outcome to show under Git · 变更 (UI copy), per worktree path. */
   notice: Record<string, { tone: 'error' | 'muted'; text: string }>
-  /** 自动修复 per worktree path (PRD F16 v1.63 · L3). */
-  automation: Record<string, PrAutomation>
 }
 
-export const usePullRequests = create<PrStore>()(() => ({ gh: 'checking', byWorktree: {}, busy: {}, notice: {}, automation: {} }))
+export const usePullRequests = create<PrStore>()(() => ({ gh: 'checking', byWorktree: {}, busy: {}, notice: {} }))
 
 export function acceptPrStatus(status: PrStatus): void {
   usePullRequests.setState((s) => ({ byWorktree: { ...s.byWorktree, [status.worktree]: status } }))
@@ -112,13 +109,4 @@ export function setPrNotice(worktree: string, notice: PrStore['notice'][string] 
 /** The worktree's whole status (PR, local head, waiting) while gh is ready. */
 export function usePrStatus(worktreePath: string | null | undefined): PrStatus | null {
   return usePullRequests((s) => (s.gh === 'ready' && worktreePath ? (s.byWorktree[worktreePath] ?? null) : null))
-}
-
-export function setAutomation(worktree: string, next: PrAutomation | null): void {
-  usePullRequests.setState((s) => {
-    const automation = { ...s.automation }
-    if (next) automation[worktree] = next
-    else delete automation[worktree]
-    return { automation }
-  })
 }

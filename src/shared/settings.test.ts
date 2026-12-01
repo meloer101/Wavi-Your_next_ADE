@@ -154,13 +154,9 @@ describe('alert settings (F11 · 额度提醒)', () => {
 })
 
 describe('设置 · 自动化 · PR (PRD F16 v1.63)', () => {
-  it('starts with the evidence block on and both automations off', () => {
+  it('starts with the evidence block on', () => {
     expect(DEFAULT_SETTINGS.pr).toEqual({
       evidence: true,
-      autoFix: false,
-      mergeWhenGreen: false,
-      maxAutoFixes: 3,
-      bots: [],
       writer: 'auto',
       writerClaudeModel: 'haiku',
       writerCodexModel: '',
@@ -176,11 +172,9 @@ describe('设置 · 自动化 · PR (PRD F16 v1.63)', () => {
     expect(sanitizeSettings({ pr: { writer: 'session' } }).pr.writer).toBe('auto')
   })
 
-  it('keeps the cap within 1–5 and only valid bot logins', () => {
-    const pr = applySettingsPatch(DEFAULT_SETTINGS, { pr: { maxAutoFixes: 9, bots: ['coderabbitai[bot]', 'coderabbitai[bot]', 'not a login', 'copilot'] } }).pr
-    expect(pr.maxAutoFixes).toBe(5)
-    expect(pr.bots).toEqual(['coderabbitai[bot]', 'copilot'])
-    expect(sanitizeSettings({ pr: { autoFix: true } }).pr).toMatchObject({ autoFix: true, evidence: true })
+  it('reads a file written when auto-fix and merge-when-green existed (PRD v1.260)', () => {
+    const pr = sanitizeSettings({ pr: { autoFix: true, mergeWhenGreen: true, maxAutoFixes: 9, bots: ['copilot'], evidence: false } }).pr
+    expect(pr).toEqual({ ...DEFAULT_SETTINGS.pr, evidence: false })
   })
 })
 
