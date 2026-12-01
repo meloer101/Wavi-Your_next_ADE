@@ -40,4 +40,15 @@ describe('DispatchBroker', () => {
     broker.setInbox('s2', { socket: '/tmp/cc-socks/2.sock', token: 'u' })
     expect(broker.inboxOf('s2')?.socket).toBe('/tmp/cc-socks/2.sock')
   })
+
+  it('forgets one session’s inbox, and all but those the host still runs', () => {
+    const { broker } = setup({})
+    for (const id of ['live', 'exited', 'unlisted', 'closed']) broker.setInbox(id, { socket: `/tmp/${id}.sock`, token: 't' })
+    broker.forgetInbox('closed')
+    expect(broker.inboxOf('closed')).toBeUndefined()
+    broker.keepInboxes([{ id: 'live' }, { id: 'exited', exit: { exitCode: 0 } }, { id: 'closed' }])
+    expect(broker.inboxOf('live')).toBeDefined()
+    expect(broker.inboxOf('exited')).toBeUndefined()
+    expect(broker.inboxOf('unlisted')).toBeUndefined()
+  })
 })

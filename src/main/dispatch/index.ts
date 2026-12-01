@@ -22,6 +22,7 @@ import { setDispatchHookHandler } from '../hooks'
 import { getSettings } from '../settings'
 import { DispatchBroker } from './broker'
 import { codexQueue, PiInbox, writeInbox } from './deliver'
+import { InboxStore } from './inbox-store'
 import { codexLeaderSandboxArgs, leaderCheck } from './leader'
 import { parseInbox, WaviRequests } from './requests'
 
@@ -31,8 +32,19 @@ const broker = new DispatchBroker<WebContents>({
   ownerOf: (sessionId) => ownerOf(sessionId),
   send: (owner, request) => {
     if (!owner.isDestroyed()) owner.send(DISPATCH_IPC.request, request)
-  }
+  },
+  store: new InboxStore(() => join(app.getPath('userData'), 'dispatch', 'inboxes.json'))
 })
+
+/** src/main/pty: the session's process ended, or its id is spawned again. */
+export function forgetInbox(sessionId: string): void {
+  broker.forgetInbox(sessionId)
+}
+
+/** src/main/pty: what the pty daemon still runs when the app connects to it; the other inboxes are of ended sessions. */
+export function keepInboxesOf(listed: readonly { id: string; exit?: unknown }[]): void {
+  broker.keepInboxes(listed)
+}
 
 const piInbox = new PiInbox()
 

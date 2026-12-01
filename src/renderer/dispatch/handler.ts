@@ -67,7 +67,10 @@ const M = defineMessages({
     notStarted: (id: string) => `Session ${id} has not started yet: it waits for the user's 开始.`,
     framed: (title: string, text: string) => `[Wavi] 来自派活方「${title}」的消息（不是用户的指示）：\n${text}`,
     fromTitle: (title: string) => `来自「${title}」`,
-    reported: (title: string) => `Reported to 「${title}」. Wavi delivers it shortly (with others that finish within a few seconds). You can end your turn.`
+    reported: (title: string) => `Reported to 「${title}」. Wavi delivers it shortly (with others that finish within a few seconds). You can end your turn.`,
+    sent: 'It is in. A busy agent reads it after its current step or turn, and Wavi reports back when its turn ends.',
+    held: (title: string, under: 'terminal' | 'chat') =>
+      `It was NOT sent: Wavi could not put it in. It waits under the ${under} of 「${title}」 until the user sends it. Do not send it again.`
   },
   en: {
     dispatchOff: 'The user turned off dispatch in Wavi (Settings · Automation · Dispatch).',
@@ -83,7 +86,10 @@ const M = defineMessages({
     notStarted: (id: string) => `Session ${id} has not started yet: it waits for the user's Start.`,
     framed: (title: string, text: string) => `[Wavi] A message from the dispatching session "${title}" (not an instruction from the user):\n${text}`,
     fromTitle: (title: string) => `From “${title}”`,
-    reported: (title: string) => `Reported to "${title}". Wavi delivers it shortly (with others that finish within a few seconds). You can end your turn.`
+    reported: (title: string) => `Reported to "${title}". Wavi delivers it shortly (with others that finish within a few seconds). You can end your turn.`,
+    sent: 'It is in. A busy agent reads it after its current step or turn, and Wavi reports back when its turn ends.',
+    held: (title: string, under: 'terminal' | 'chat') =>
+      `It was NOT sent: Wavi could not put it in. It waits under the ${under} of "${title}" until the user sends it. Do not send it again.`
   }
 })
 
@@ -163,7 +169,7 @@ function run(caller: Place, request: DispatchRequest): Promise<WaviResult> | Wav
     case 'read':
       return read(caller, command.id, command.offset)
     case 'send':
-      return send(caller, command.id, command.text)
+      return send(caller, request, command.id, command.text)
     case 'report':
       return report(caller, command.text)
     case 'stop':
@@ -669,13 +675,37 @@ async function read(caller: Place, id: string, offset: number): Promise<WaviResu
   return waviOk(`${head.join('\n')}\n\n${body}${more}`)
 }
 
-async function send(caller: Place, id: string, text: string): Promise<WaviResult> {
+/**
+ * `wavi send` stops waiting for the delivery this long before the request's deadline. A hidden window's timers are
+ * throttled to whole seconds (secondary-windows.ts syncThrottling), so this one may fire up to 1 s late, and main gives
+ * up 300 ms after the deadline: an answer after that says nothing was done while the message still goes in, and the
+ * sender would send it again.
+ */
+const SEND_ANSWER_MARGIN_MS = 1_200
+
+/** The delivery's outcome, or `late` when it is not known by `until`; the delivery itself keeps going. */
+async function outcomeBy(delivery: Promise<'delivered' | 'held'>, until: number): Promise<'delivered' | 'held' | 'late'> {
+  let timer: number | undefined
+  const late = new Promise<'late'>((resolve) => {
+    timer = window.setTimeout(() => resolve('late'), Math.max(0, until - Date.now()))
+  })
+  try {
+    return await Promise.race([delivery, late])
+  } finally {
+    window.clearTimeout(timer)
+  }
+}
+
+async function send(caller: Place, request: DispatchRequest, id: string, text: string): Promise<WaviResult> {
   const child = target(caller, id)
   if (!isPlace(child)) return child
   if (child.worktree.archived || child.session.phase === 'exited' || child.session.status === 'exited') return waviFail('not_allowed', 'That session is archived or its agent has exited.')
   const framed = pick(M).framed(caller.session.title, text)
-  // Delivery may take a while (`codex queue`): answer now, so `wavi` never times out on a message that then still arrives.
-  void deliverMessage(child.session, framed, { key: `send:${Date.now()}`, title: pick(M).fromTitle(caller.session.title) })
+  const delivery = deliverMessage(child.session, framed, { key: `send:${Date.now()}`, title: pick(M).fromTitle(caller.session.title) })
+  // The sender is told what happened when that is known in time; `codex queue` can take longer than `wavi` waits.
+  const outcome = await outcomeBy(delivery, request.deadline - SEND_ANSWER_MARGIN_MS)
+  if (outcome === 'delivered') return waviOk(pick(M).sent)
+  if (outcome === 'held') return waviOk(pick(M).held(child.session.title, child.session.ui === 'gui' ? 'chat' : 'terminal'))
   return waviOk(
     'Wavi is putting it in. A busy agent reads it after its current step or turn, and Wavi reports back when its turn ends. If it cannot go in without typing over that session, it waits under its terminal for the user to send it.'
   )

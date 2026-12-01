@@ -178,9 +178,50 @@ describe('wavi in a window (PRD F21)', () => {
     expect(await call('child', { name: 'report', text: 'x' })).toMatchObject({ ok: false, failure: 'not_allowed' })
   })
 
-  it('answers send at once and delivers behind it', async () => {
-    expect(await call('top', { name: 'send', id: 'child', text: 'one more thing' })).toMatchObject({ ok: true, text: expect.stringContaining('putting it in') })
+  it('answers a send that went in with that', async () => {
+    const result = await call('top', { name: 'send', id: 'child', text: 'one more thing' })
+    expect(result).toMatchObject({ ok: true, text: expect.stringContaining('It is in.') })
+    expect(result.text).not.toContain('NOT sent')
     expect((deliverMessage.mock.calls[0] as unknown[])[1]).toContain('one more thing')
+  })
+
+  // `deliverMessage` holds both a delivery with no channel and a failed one (reports.test.ts); here it is run for real.
+  it.each(['no-channel', 'failed'] as const)('says a send was not sent and waits for the user when delivery is %s', async (outcome) => {
+    const { deliverMessage: real } = await vi.importActual<typeof import('./reports')>('./reports')
+    Object.assign((window as unknown as { tr: Record<string, unknown> }).tr, { dispatch: { deliver: async () => outcome } })
+    deliverMessage.mockImplementationOnce((...args: unknown[]) => real(...(args as Parameters<typeof real>)))
+    const result = await call('top', { name: 'send', id: 'child', text: 'one more thing' })
+    expect(result).toMatchObject({ ok: true, text: expect.stringContaining('It was NOT sent') })
+    expect(result.text).toContain('under the terminal of 「child」 until the user sends it. Do not send it again.')
+    expect(useDispatch.getState().held.child).toMatchObject([{ kind: 'message', text: expect.stringContaining('one more thing') }])
+  })
+
+  it('names the chat, not a terminal, for a held send to a GUI session', async () => {
+    sessions[1] = { ...sessions[1]!, ui: 'gui' }
+    deliverMessage.mockResolvedValueOnce('held')
+    expect((await call('top', { name: 'send', id: 'child', text: 'x' })).text).toContain('under the chat of 「child」')
+  })
+
+  it('stops waiting for a slow delivery 1.2 s before the request’s deadline, saying it is putting it in', async () => {
+    vi.useFakeTimers()
+    Object.assign(window, { setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout })
+    try {
+      let finish: (outcome: 'delivered') => void = () => {}
+      deliverMessage.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)))
+      let result: WaviResult | undefined
+      void call('top', { name: 'send', id: 'child', text: 'x' }, Date.now() + 4_000).then((r) => (result = r))
+      await vi.advanceTimersByTimeAsync(2_799)
+      expect(result).toBeUndefined()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(result).toEqual({
+        ok: true,
+        text: 'Wavi is putting it in. A busy agent reads it after its current step or turn, and Wavi reports back when its turn ends. If it cannot go in without typing over that session, it waits under its terminal for the user to send it.'
+      })
+      // The delivery was left running; ending it changes nothing that was answered.
+      finish('delivered')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('opens a GUI dispatcher’s children as GUI when their agent can (PRD F21 v1.163)', async () => {

@@ -23,7 +23,7 @@ import {
   setHookTarget,
   type AgentLaunchHooks
 } from '../hooks'
-import { dispatchLaunchFor, leaderArgsFor, type DispatchLaunch } from '../dispatch'
+import { dispatchLaunchFor, forgetInbox, keepInboxesOf, leaderArgsFor, type DispatchLaunch } from '../dispatch'
 import { approvedScript, portFor } from '../repo-scripts'
 import { daemonLocation, openDaemon } from './daemon-client'
 import { replacePendingStart, shouldKillLateSpawn } from './late-spawn'
@@ -141,6 +141,8 @@ async function connectDaemon(): Promise<HostLink> {
   })
   if (connection.hooks) setHookTarget({ ...connection.hooks, settingsDir: daemonLocation(app.getPath('userData')).dir })
   else setHookTarget(null)
+  // Only a daemon's list says what ended: with the fallback host the daemon's sessions may still run.
+  keepInboxesOf(connection.sessions)
   linkPipes('daemon', connection.pipes)
   self = {
     kind: 'daemon',
@@ -244,6 +246,7 @@ function settle<T>(map: Map<string, Pending<T>>, id: string): Pending<T> | undef
 }
 
 function handleHostEvent(event: HostEvent): void {
+  if (event.type === 'pipe-exit') forgetInbox(event.id)
   if (hostPipes?.handleEvent(event)) return
   switch (event.type) {
     case 'spawned': {
@@ -270,6 +273,7 @@ function handleHostEvent(event: HostEvent): void {
       break
     }
     case 'exit': {
+      forgetInbox(event.id)
       awaitingSetup.delete(event.id)
       const session = sessions.get(event.id)
       if (!session) break
@@ -280,6 +284,7 @@ function handleHostEvent(event: HostEvent): void {
       break
     }
     case 'attached': {
+      if (event.exit) forgetInbox(event.id)
       const pending = settle(pendingAttaches, event.id)
       const session = sessions.get(event.id)
       if (!pending || !session) {
@@ -301,6 +306,7 @@ function handleHostEvent(event: HostEvent): void {
       break
     }
     case 'attach-miss': {
+      forgetInbox(event.id)
       sessions.delete(event.id)
       settle(pendingAttaches, event.id)?.resolve(null)
       notifySessionRoots()
@@ -387,6 +393,7 @@ async function spawnSession(owner: WebContents, options: PtySpawnOptions): Promi
   // Re-spawning an id (e.g. after a renderer reload) makes the host replace the old process.
   sessions.set(id, { owner })
   awaitingSetup.delete(id)
+  forgetInbox(id)
 
   // Agent sessions get their hook environment and the per-launch `--settings` file. Our TR_* keys
   // come last so the renderer cannot spoof them. Every terminal of a worktree gets the worktree's TR_PORT (PRD F4).
