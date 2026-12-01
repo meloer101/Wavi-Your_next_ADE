@@ -184,25 +184,48 @@ test('自动化 pane: every automatic review starts off; switches, method, rules
   await app.close()
 })
 
-test('the sidebar\'s 更新 shows the version and checks for updates; settings has no 关于 (Figma 36G / 36E)', async () => {
+test('the sidebar\'s 更新 shows only for a newer release; the version is at the bottom of the settings nav (Figma 121)', async () => {
   const app = await launchApp()
+  const page = await app.firstWindow()
+  await page.waitForSelector('[data-region="sidebar"]')
+  const entry = page.locator('[data-region="sidebar"]').getByRole('button', { name: '更新', exact: true })
+  await expect(page.locator('[data-region="sidebar"]').getByRole('button', { name: '设置' })).toBeVisible()
+  await expect(entry).toHaveCount(0)
+
   const settings = await openSettings(app)
   // Panes without content yet are not listed (B11): no 即将推出 dead ends.
   await expect(settings.getByRole('tab')).toHaveText(TABS)
+  const nav = settings.getByRole('navigation', { name: '设置' })
+  const version = await settings.evaluate(() => (globalThis as unknown as { tr: { app: { version: string } } }).tr.app.version)
+  for (const tab of ['外观', '快捷键']) {
+    await settings.getByRole('tab', { name: tab, exact: true }).click()
+    await expect(nav.getByTestId('app-version')).toHaveText(version)
+    await expect(nav.getByRole('button', { name: '检查更新' })).toBeVisible()
+  }
+  // At the bottom of the nav: 16 under the button (Figma 121A).
+  const [navBox, button] = await Promise.all([nav.boundingBox(), nav.getByRole('button', { name: '检查更新' }).boundingBox()])
+  expect(Math.round(navBox!.y + navBox!.height - button!.y - button!.height)).toBe(16)
   await settings.keyboard.press('Escape')
   await expect(settings.getByRole('dialog', { name: '设置' })).toHaveCount(0)
-  const entry = settings.locator('[data-region="sidebar"]').getByRole('button', { name: '更新', exact: true })
+
+  // A release found, as main announces it (no network in tests).
+  const release = { version: '99.0.0', url: 'https://example.com/r' }
+  await app.evaluate(({ BrowserWindow }, info) => {
+    for (const w of BrowserWindow.getAllWindows()) w.webContents.send('app:update-available', info)
+  }, release)
   await entry.click()
-  const panel = settings.getByTestId('update-popover')
-  await expect(panel.getByTestId('app-version')).not.toBeEmpty()
-  await expect(panel.getByRole('button', { name: '检查更新' })).toBeVisible()
+  const panel = page.getByTestId('update-popover')
+  await expect(panel.getByTestId('app-version')).toHaveText(version)
+  await expect(panel.getByRole('status')).toHaveText('有新版本 99.0.0')
+  await expect(panel.getByRole('link', { name: '下载 99.0.0' })).toHaveAttribute('href', release.url)
   // It opens above its row, inside the sidebar's width (measured once its entrance has settled: it grows from 0.97).
   await panel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
   const [row, box] = await Promise.all([entry.boundingBox(), panel.boundingBox()])
   expect(box!.y + box!.height).toBeLessThanOrEqual(row!.y)
   expect(Math.round(box!.x)).toBe(Math.round(row!.x))
-  await settings.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
   await expect(panel).toHaveCount(0)
+  await expect(entry).toBeVisible()
   await app.close()
 })
 

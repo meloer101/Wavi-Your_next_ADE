@@ -60,6 +60,16 @@
   outline-offset: -2px;
 }
 
+/* The version and 检查更新, pushed to the bottom of the nav (Figma 121A). */
+.update {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: var(--space-12);
+  margin-top: auto;
+  padding: var(--space-8) var(--space-16) var(--space-16);
+}
+
 .content {
   position: relative;
   flex: 1;

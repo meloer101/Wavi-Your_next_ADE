@@ -3,6 +3,7 @@ import { useRef, type KeyboardEvent } from 'react'
 import { Bot, Command, Gauge, GitBranch, MessageSquare, Palette, Smartphone, SquareTerminal, Workflow, X, type IconComponent } from '../ui/icons'
 import { create } from 'zustand'
 import { defineMessages } from '@shared/i18n'
+import { UpdateStatus } from '../sidebar/UpdateStatus'
 import { IconButton } from '../ui/IconButton'
 import { useMessages } from '../ui/i18n'
 import { AgentsPane } from './AgentsPane'
@@ -18,7 +19,7 @@ import { WorktreePane } from './WorktreePane'
 import styles from './SettingsApp.module.css'
 
 // 通用 comes back with its content; an empty "即将推出" pane is a dead end (B11). The version and 检查更新
-// moved from 关于 to the sidebar's 更新 (Figma 36G, PRD v1.93). 外观 / 终端 / 对话 are three pages (Figma 66): the
+// are at the bottom of the nav, on every pane (Figma 121A, PRD v1.258). 外观 / 终端 / 对话 are three pages (Figma 66): the
 // window, the CLI sessions' terminal, the GUI sessions' chat. 快捷键 lists every shortcut (Figma 97E, PRD v1.210).
 export type SettingsPaneId = 'appearance' | 'terminal' | 'chat' | 'agents' | 'usage' | 'worktree' | 'automation' | 'phone' | 'shortcuts'
 type PaneId = SettingsPaneId
@@ -94,6 +95,9 @@ export function SettingsApp({ onClose }: { onClose(): void }) {
               <span>{m.nav[id]}</span>
             </button>
           ))}
+        </div>
+        <div className={styles.update}>
+          <UpdateStatus />
         </div>
       </nav>
       <main className={styles.content} id="settings-pane" role="tabpanel" aria-labelledby={`tab-${pane}`} data-loaded={loaded}>

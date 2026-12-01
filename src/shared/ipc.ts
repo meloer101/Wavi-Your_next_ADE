@@ -369,6 +369,13 @@ export interface UpdateInfo {
   notes?: string
 }
 
+/** A payload from main checked before the page uses it. */
+export function isUpdateInfo(value: unknown): value is UpdateInfo {
+  if (typeof value !== 'object' || value === null) return false
+  const { version, url } = value as { version?: unknown; url?: unknown }
+  return typeof version === 'string' && typeof url === 'string'
+}
+
 /**
  * The result of a manual 检查更新 (PRD v1.228): no newer release, a newer one, or no answer at all
  * (offline, timeout, GitHub error, no repository configured).
@@ -393,6 +400,10 @@ export interface AppInfoApi {
   onLanguage(listener: (lang: Lang) => void): Unsubscribe
   /** Latest GitHub release if newer than the running version, else whether it is up to date or the check failed. Never throws. */
   checkForUpdates(): Promise<UpdateCheck>
+  /** The newer release the last successful check found, or null when none has. */
+  pendingUpdate(): Promise<UpdateInfo | null>
+  /** A check, background or manual in any window, found a newer release. */
+  onUpdateAvailable(listener: (info: UpdateInfo) => void): Unsubscribe
   /** Keeps main informed about live sessions (quit confirmation). */
   reportActivity(summary: ActivitySummary): void
   /**
@@ -583,6 +594,8 @@ export const IPC = {
   appLanguage: 'app:language',
   appLanguageChanged: 'app:language-changed',
   appCheckForUpdates: 'app:check-for-updates',
+  appUpdateAvailable: 'app:update-available',
+  appPendingUpdate: 'app:pending-update',
   appReportActivity: 'app:report-activity',
   /** renderer → main, payload boolean */
   appKeepTimers: 'app:keep-timers',
