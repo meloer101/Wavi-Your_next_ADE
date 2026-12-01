@@ -1,4 +1,4 @@
-// 审阅 (PRD v1.260) sends the agent's review command, or the prompt, and presses Enter; no git runs.
+// 审阅 (PRD v1.261) sends the agent's review command, or the prompt, and presses Enter; no git runs.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GitChanges } from '@shared/git-graph/log'
 import type { ShipPreflight } from '@shared/ship'

@@ -1,4 +1,4 @@
-// 批准 from the button and ⇧⌘M (PRD F26, v1.260): ⇧⌘M runs what the button shows, one approval runs at a time, and a
+// 批准 from the button and ⇧⌘M (PRD F26, v1.261): ⇧⌘M runs what the button shows, one approval runs at a time, and a
 // merged issue is not asked for again even when main could not be told.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GitChanges } from '@shared/git-graph/log'

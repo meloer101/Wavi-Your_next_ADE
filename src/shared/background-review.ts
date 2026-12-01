@@ -1,4 +1,4 @@
-// What outlived the background review (removed in PRD v1.260): reading a headless run's JSON answer (AI 写) and an
+// What outlived the background review (removed in PRD v1.261): reading a headless run's JSON answer (AI 写) and an
 // untracked file as a diff (the PR writer). Pure.
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)

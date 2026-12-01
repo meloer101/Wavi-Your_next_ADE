@@ -86,7 +86,7 @@ describe('applySettingsPatch', () => {
     expect(applySettingsPatch(DEFAULT_SETTINGS, { appearance: { fontSize: 'big' } })).toEqual(DEFAULT_SETTINGS)
   })
 
-  it('reads a file with the 代码审阅 settings older builds saved, and drops them (PRD v1.260)', () => {
+  it('reads a file with the 代码审阅 settings older builds saved, and drops them (PRD v1.261)', () => {
     const old = { review: { beforePush: true, afterTurnWithCommits: true, mode: 'agent-command', model: 'haiku' } }
     const settings = sanitizeSettings(old)
     expect(settings).toEqual(DEFAULT_SETTINGS)
@@ -137,7 +137,7 @@ describe('设置 · 自动化 · PR (PRD F16 v1.63)', () => {
     expect(sanitizeSettings({ pr: { writer: 'session' } }).pr.writer).toBe('auto')
   })
 
-  it('reads a file written when auto-fix and merge-when-green existed (PRD v1.260)', () => {
+  it('reads a file written when auto-fix and merge-when-green existed (PRD v1.261)', () => {
     const pr = sanitizeSettings({ pr: { autoFix: true, mergeWhenGreen: true, maxAutoFixes: 9, bots: ['copilot'], evidence: false } }).pr
     expect(pr).toEqual({ ...DEFAULT_SETTINGS.pr, evidence: false })
   })

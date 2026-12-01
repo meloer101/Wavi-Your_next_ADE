@@ -363,7 +363,7 @@ describe('gitInputFrom', () => {
   })
 })
 
-describe('审阅 (PRD v1.260)', () => {
+describe('审阅 (PRD v1.261)', () => {
   it('runs on uncommitted work or commits of the branch’s own', () => {
     expect(gitStepOf(gitButton(input()), 'review')).toMatchObject({ label: '审阅', blocker: null })
     const uncommittedOnly = gitButton(input({ preflight: ok({ ahead: 0, uncommitted: 1 }), local: local(1, { ahead: 0 }) }))
@@ -417,7 +417,7 @@ describe('idle (B12)', () => {
   })
 })
 
-describe('批准 #N (PRD F26, v1.260)', () => {
+describe('批准 #N (PRD F26, v1.261)', () => {
   it('takes the primary’s place while an issue waits; a stopped rebase comes first', () => {
     const state = withApproval(gitButton(input()), 42)
     expect(state.primary).toMatchObject({ id: 'approve', label: '批准 #42', blocker: null })

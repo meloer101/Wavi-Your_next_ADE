@@ -139,7 +139,7 @@ test('Worktree pane sets the port block base', async () => {
   await app.close()
 })
 
-test('自动化 pane: no code review or auto-fix rows; the PR settings persist (PRD v1.260)', async () => {
+test('自动化 pane: no code review or auto-fix rows; the PR settings persist (PRD v1.261)', async () => {
   const app = await launchApp()
   const settings = await openSettings(app)
   await settings.getByRole('tab', { name: '自动化' }).click()

@@ -26,7 +26,7 @@ describe('sanitizeWorkspaceFile', () => {
     for (const key of ['fixRuns', 'shipRuns', 'dispatch']) expect(plain).not.toHaveProperty(key)
   })
 
-  it('reads a file with the Git · 变更 keys older builds saved and drops them (PRD v1.260)', () => {
+  it('reads a file with the Git · 变更 keys older builds saved and drops them (PRD v1.261)', () => {
     const old = { diffLayout: 'split', reviewMarks: { '/code/acme': { 'committed:a.ts': 'x' } }, reviewComments: { '/code/acme': [{ id: 'c1' }] }, fixRuns: [{ worktree: '/code/acme', number: 3 }] }
     const file = sanitizeWorkspaceFile({ ...structuredClone(valid), ...old }, 0)!
     expect(file.sessions).toHaveLength(2)

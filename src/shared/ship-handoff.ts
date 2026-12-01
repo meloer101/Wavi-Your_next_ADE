@@ -1,5 +1,5 @@
 // How a message Wavi submits by itself starts, so a hooked turn is not taken for the user's (main/hooks/bridge.ts).
-// The hand-off prompts that carried it went with 自动修复 (PRD v1.260).
+// The hand-off prompts that carried it went with 自动修复 (PRD v1.261).
 import { defineMessages, onLangChange, pick } from './i18n'
 
 const M = defineMessages({

@@ -123,7 +123,7 @@ test.describe('F17 right panel · Git', () => {
   test('图谱 lists every commit with lanes and GraphRef pills', async () => {
     await expect(panel().getByRole('heading', { name: 'Git' })).toBeVisible()
     await expect(panel()).toContainText('acme-web')
-    // The graph is all the panel has: no tabs (PRD v1.260).
+    // The graph is all the panel has: no tabs (PRD v1.261).
     await expect(panel().getByRole('tab')).toHaveCount(0)
     await expect(panel().getByRole('button', { name: '全部分支' })).toBeVisible()
 
