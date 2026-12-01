@@ -2,7 +2,7 @@
 // ⌄ opens every step in a fixed order. With nothing to do the label is 提交, greyed, and the ⌄ still opens. No divider: each of the two lights up on its own. The result of a step is one
 // line under the button, right-aligned with it.
 import { useEffect, useRef, useState } from 'react'
-import { gitStepOf, type GitStep } from '@shared/git-button'
+import { gitStepOf, withApproval, type GitStep } from '@shared/git-button'
 import { defineMessages } from '@shared/i18n'
 import { SHORTCUTS } from '@shared/shortcuts'
 import { useGitButton } from '../git-actions/facts'
@@ -27,15 +27,17 @@ export function GitButton({ worktreePath, sessionId }: { worktreePath: string; s
   const m = useMessages(M)
   const plan = useGitButton(worktreePath)
   const running = useGitRuns((s) => s.running[worktreePath])
+  const approving = useGitRuns((s) => s.approving[worktreePath])
   const toast = useGitRuns((s) => s.toasts[worktreePath])
   const box = useRef<HTMLDivElement>(null)
   const state = plan?.state
   // Unread yet (or not a git worktree): no button.
   if (!state) return toast ? <span className={styles.wrap}><Toast worktreePath={worktreePath} toast={toast} /></span> : null
   const primary = state.primary
-  // While a step runs the button keeps that step's name; it is replaced by the next one when it ends.
-  const shown = running ? (gitStepOf(state, running) ?? primary) : primary
-  const busy = running !== undefined
+  // While a step runs the button keeps that step's name; it is replaced by the next one when it ends. 批准 keeps its own
+  // name over the whole of its 合并 and 推送.
+  const shown = approving !== undefined ? withApproval(state, approving).primary : running ? (gitStepOf(state, running) ?? primary) : primary
+  const busy = running !== undefined || approving !== undefined
 
   const openMenu = (): void => {
     if (!box.current) return

@@ -8,6 +8,7 @@ describe('paletteGitActions', () => {
   const state: GitButtonState = {
     primary: { ...step('push', null, { way: 'up', n: 2 }), hint: '', alert: false },
     menu: [[step('commit', 'nothing'), step('push', null, { way: 'up', n: 2 }), step('review')], [step('update', null, { way: 'down', n: 4 })]],
+    idle: false,
     baseSteps: [],
     checking: false,
     base: 'main',

@@ -533,21 +533,6 @@ describe('shipToMain', () => {
     expect(await pushBaseAgain({ root: join(base, 'elsewhere'), worktree: wt })).toMatchObject({ ok: false, message: '请求无效' })
   })
 
-  it('refuses to push a base that is no longer at the tip it was asked to push', async () => {
-    const { root, wt, bare } = setup()
-    const hook = join(bare, 'hooks', 'pre-receive')
-    writeFileSync(hook, '#!/bin/sh\nexit 1\n')
-    chmodSync(hook, 0o755)
-    const before = sha(root, 'main')
-    const first = await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'squash', paths: null, push: true })
-    if (!first.ok) throw new Error('not merged')
-    rmSync(hook)
-    git(root, 'reset', '-q', '--hard', before)
-    const result = await pushBaseAgain({ root, worktree: wt, expect: first.commit })
-    expect(result).toMatchObject({ ok: false, step: 'push', reason: 'failed', stale: true, message: 'main 在审阅之后又变了：没有推送' })
-    expect(sha(bare, 'main')).toBe(before)
-  })
-
   it('says a push refused by branch protection is one, so the sheet offers 改为创建 PR (not after a network error)', () => {
     const refused = pushFailure('c1', 'main', 'To github.com:acme/widget.git ! [remote rejected] main -> main (protected branch hook declined) error: failed to push some refs')
     expect(refused).toMatchObject({ ok: true, commit: 'c1', pushed: false, pushRefused: true })
@@ -1364,19 +1349,6 @@ describe('拉取 <base> and the push range', () => {
     expect(sha(root, 'main')).toBe(own)
   })
 
-  it('pushes the base only at the tip it was given', async () => {
-    const { root, wt, bare } = setup({ github: false })
-    commit(root, 'c.txt', 'c\n', 'reviewed on main')
-    const reviewed = sha(root, 'main')
-    const remoteBefore = sha(bare, 'main')
-    // Another session's 合并 (or the agent's commit) on main while the review read it.
-    commit(root, 'd.txt', 'd\n', 'landed during the review')
-    expect(await pushBaseAgain({ root, worktree: wt, expect: reviewed })).toMatchObject({ ok: false, step: 'push', stale: true })
-    expect(sha(bare, 'main')).toBe(remoteBefore)
-    expect(await pushBaseAgain({ root, worktree: wt, expect: sha(root, 'main') })).toMatchObject({ ok: true, pushed: true })
-    expect(await pushBaseAgain({ root, worktree: wt, expect: 'main' })).toMatchObject({ ok: false, message: '请求无效' })
-  })
-
   it('fetches a branch whose push the remote refused as moved, and says by how much', async () => {
     const { root, wt, bare } = setup({ github: false })
     git(wt, 'push', '-q', '-u', 'origin', 'feat')
@@ -1407,20 +1379,6 @@ describe('拉取 <base> and the push range', () => {
     git(wt, 'push', '-q', '-u', 'origin', 'feat')
     expect(await uncommit({ root, worktree: wt, commit: again.sha })).toEqual({ ok: false, message: '这次提交已经推送过，没有撤销' })
     expect(sha(wt, 'HEAD')).toContain(again.commit)
-  })
-
-  it('pushes a branch only at the tip it was given', async () => {
-    const { root, wt, bare } = setup({ github: false })
-    git(wt, 'push', '-q', '-u', 'origin', 'feat')
-    commit(wt, 'c.txt', 'c\n', 'reviewed')
-    const reviewed = sha(wt, 'HEAD')
-    const remoteBefore = sha(bare, 'feat')
-    commit(wt, 'd.txt', 'd\n', 'the agent committed during the review')
-    expect(await pushBranch({ root, worktree: wt, expect: reviewed })).toMatchObject({ ok: false, stale: true })
-    expect(sha(bare, 'feat')).toBe(remoteBefore)
-    expect(await pushBranch({ root, worktree: wt, expect: sha(wt, 'HEAD') })).toMatchObject({ ok: true, outcome: 'pushed' })
-    expect(sha(bare, 'feat')).toBe(sha(wt, 'HEAD'))
-    expect(await pushBranch({ root, worktree: wt, expect: '--force' })).toMatchObject({ ok: false, message: '请求无效' })
   })
 })
 

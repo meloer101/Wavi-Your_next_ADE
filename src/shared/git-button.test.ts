@@ -378,18 +378,42 @@ describe('审阅 (PRD v1.260)', () => {
   })
 
   it('sends the agent’s own command, else a prompt that asks for a report only', () => {
-    expect(reviewText('claude', 'main')).toBe('/code-review')
-    expect(reviewText('codex', 'main')).toBe('/review')
-    expect(reviewText('opencode', 'main')).toBe('/review')
-    expect(reviewText('grok', 'main')).toBe('/code-review')
+    expect(reviewText({ kind: 'claude' }, 'main')).toBe('/code-review')
+    expect(reviewText({ kind: 'codex' }, 'main')).toBe('/review')
+    expect(reviewText({ kind: 'opencode' }, 'main')).toBe('/review')
+    expect(reviewText({ kind: 'grok' }, 'main')).toBe('/code-review')
     const prompt = '审阅这个分支相对 main 的全部改动（包括未提交的），只报告问题，不要改文件。'
-    for (const kind of CLI_AGENTS.filter((k) => !['claude', 'codex', 'opencode', 'grok'].includes(k))) expect(reviewText(kind, 'main')).toBe(prompt)
+    for (const kind of CLI_AGENTS.filter((k) => !['claude', 'codex', 'opencode', 'grok'].includes(k))) expect(reviewText({ kind }, 'main')).toBe(prompt)
     setLang('en')
     try {
-      expect(reviewText('gemini', 'dev')).toBe('Review all changes on this branch against dev (uncommitted included). Report problems only; do not edit files.')
+      expect(reviewText({ kind: 'gemini' }, 'dev')).toBe('Review all changes on this branch against dev (uncommitted included). Report problems only; do not edit files.')
     } finally {
       setLang('zh')
     }
+  })
+})
+
+describe('审阅 in a GUI session', () => {
+  const prompt = '审阅这个分支相对 main 的全部改动（包括未提交的），只报告问题，不要改文件。'
+
+  it('keeps Claude’s command', () => {
+    expect(reviewText({ kind: 'claude', ui: 'gui' }, 'main')).toBe('/code-review')
+  })
+
+  it('sends every other agent the prompt: their GUI takes a command as a plain message', () => {
+    for (const kind of CLI_AGENTS.filter((k) => k !== 'claude')) expect(reviewText({ kind, ui: 'gui' }, 'main')).toBe(prompt)
+  })
+})
+
+describe('idle (B12)', () => {
+  it('is true only when no step is there to take', () => {
+    expect(gitButton(input({ preflight: ok({ ahead: 0 }), local: local(0, { ahead: 0 }) })).idle).toBe(true)
+    expect(gitButton(input({ preflight: pushed(0, 0, { openPr: 12 }), pr: pr({ autoMerge: true }) })).idle).toBe(true)
+    expect(gitButton(input()).idle).toBe(false)
+    expect(gitButton(input({ local: local(1) })).idle).toBe(false)
+    // A step that is there but cannot run is not idle.
+    expect(gitButton(input({ preflight: ok({ gh: 'signed-out', baseConflicts: ['a'] }), remembered: 'pr' })).idle).toBe(false)
+    expect(withApproval(gitButton(input({ preflight: ok({ ahead: 0 }), local: local(0, { ahead: 0 }) })), 3).idle).toBe(false)
   })
 })
 

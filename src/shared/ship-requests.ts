@@ -1,7 +1,7 @@
 // Validation of what the renderer sends to the ship handlers (src/shared/ship.ts): main trusts none of it. Pure.
 import { MAX_MERGE_MESSAGE, MERGE_METHODS, multiLine, oneLine, type MergeMethod } from './git-merge'
-import { isFullSha, MAX_SHIP_FILES, parsePrTarget, type PrPushRequest } from './pull-requests'
-import type { PushBaseRequest, ShipMainRequest, ShipOperationRequest, ShipUncommitRequest } from './ship'
+import { isFullSha, MAX_SHIP_FILES, parsePrTarget } from './pull-requests'
+import type { ShipMainRequest, ShipOperationRequest, ShipUncommitRequest } from './ship'
 
 const MAX_PATH = 4096
 /** The squash commit's subject (the session's title), as the merge sheet's request caps it. */
@@ -13,15 +13,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 function isRelativePath(value: unknown): value is string {
   if (typeof value !== 'string' || value === '' || value.length > MAX_PATH || value.includes('\0') || value.startsWith('/')) return false
   return value.split('/').every((part) => part !== '' && part !== '.' && part !== '..')
-}
-
-/** A push of the base (PushBaseRequest) or the branch (PrPushRequest): a worktree and, optionally, the tip the review
- *  read (`expect`, a full commit id). */
-export function parsePushRequest(raw: unknown): (PushBaseRequest & PrPushRequest) | null {
-  const target = parsePrTarget(raw)
-  if (!target || !isRecord(raw)) return null
-  if (raw.expect === undefined) return target
-  return isFullSha(raw.expect) ? { ...target, expect: raw.expect } : null
 }
 
 /** 撤销 of a commit: a worktree and the commit's full id, never a prefix. */

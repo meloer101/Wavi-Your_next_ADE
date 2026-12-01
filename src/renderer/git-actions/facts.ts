@@ -86,11 +86,16 @@ export interface WaitingIssue {
   sessionId: SessionId
 }
 
-/** The claimed issue of one of the worktree's sessions that waits for approval (PRD F26); null when none does. */
-export function waitingIssue(place: Pick<GitPlace, 'sessions'>, records: readonly IssueRecord[] = useIssueWatch.getState().state?.issues ?? []): WaitingIssue | null {
+/** The claimed issue of one of the worktree's sessions that waits for approval (PRD F26); null when none does — also
+ *  once 批准 has merged it in this window. */
+export function waitingIssue(
+  place: Pick<GitPlace, 'sessions'>,
+  records: readonly IssueRecord[] = useIssueWatch.getState().state?.issues ?? [],
+  approved: Readonly<Record<string, true>> = useGitRuns.getState().approved
+): WaitingIssue | null {
   for (const session of place.sessions) {
     const record = recordForSession(records, session.id)
-    if (record?.state === 'awaiting' && record.approval === undefined) return { record, sessionId: session.id }
+    if (record?.state === 'awaiting' && record.approval === undefined && !approved[record.key]) return { record, sessionId: session.id }
   }
   return null
 }
@@ -133,6 +138,7 @@ export function useGitButton(worktreePath: string): GitPlan | null {
   const diverged = useGitRuns((s) => s.divergedAt[worktreePath])
   const radar = useRadar((s) => (root ? s.byRoot[root] : undefined))
   const issues = useIssueWatch((s) => s.state?.issues)
+  const approved = useGitRuns((s) => s.approved)
   useRadarMark(root, worktreePath)
 
   // A worktree still being made cannot be read or watched yet: both are asked again as its sessions come up.
@@ -161,6 +167,6 @@ export function useGitButton(worktreePath: string): GitPlan | null {
   return useMemo(() => {
     if (!place || !changes) return null
     const plan = gitPlanOf(place, { preflight, changes, prStatus, unticked: unticked ?? new Set() })
-    return { ...plan, state: withApproval(plan.state, waitingIssue(place, issues ?? [])?.record.number ?? null) }
-  }, [place, preflight, changes, prStatus, unticked, gh, diverged, radar, issues]) // eslint-disable-line react-hooks/exhaustive-deps
+    return { ...plan, state: withApproval(plan.state, waitingIssue(place, issues ?? [], approved)?.record.number ?? null) }
+  }, [place, preflight, changes, prStatus, unticked, gh, diverged, radar, issues, approved]) // eslint-disable-line react-hooks/exhaustive-deps
 }

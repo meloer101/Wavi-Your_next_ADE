@@ -8,7 +8,8 @@ import { defineMessages, pick } from '@shared/i18n'
 import type { Project, Session, Worktree } from '@shared/types'
 import { archiveTargetFor, archiveWorktree, blockerFor } from '../archive/actions'
 import { gitPlace, prStatusOf, readGit, type GitPlace } from '../git-actions/facts'
-import { gitRunning, runGitStep } from '../git-actions/run'
+import { runGitStep } from '../git-actions/run'
+import { gitRunning } from '../git-actions/runs'
 import { useWorkspace } from '../state/workspace'
 import { hidePaths } from './model'
 
@@ -116,8 +117,8 @@ function openPr(place: Place, state: GitButtonState): RemoteExit | null {
 
 /** The phone's two exits for the button's state. 归档 is its own button there. */
 function exitsOf(place: Place, state: GitButtonState): [RemoteExit | null, RemoteExit | null] {
-  // 提交 that cannot run is the button's "nothing to do" (B12): no exit of the phone's own.
-  const primary = state.primary.id === 'commit' && state.primary.blocker ? null : state.primary
+  // Nothing to do (B12): no next step for the phone either.
+  const primary = state.idle ? null : state.primary
   const id = primary?.id
   // The exit beside 提交, once the branch has commits of its own to ship.
   const beside = (): RemoteExit | null => {

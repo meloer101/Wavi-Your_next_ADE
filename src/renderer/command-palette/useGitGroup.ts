@@ -22,7 +22,7 @@ export function useGitGroup(): PaletteGit | null {
   const [fetched, setFetched] = useState<GitChanges | null>(null)
   const preflight = usePreflights((s) => (path ? (s.preflights[path] ?? null) : null))
   const prStatus = usePullRequests((s) => (s.gh === 'ready' && path ? (s.byWorktree[path] ?? null) : null))
-  const running = useGitRuns((s) => (path ? s.running[path] !== undefined : false))
+  const running = useGitRuns((s) => (path ? s.running[path] !== undefined || s.approving[path] !== undefined : false))
 
   // Asked again on open: the palette acts on what is true now.
   useEffect(() => {

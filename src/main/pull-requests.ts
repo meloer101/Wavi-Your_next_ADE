@@ -18,7 +18,6 @@ import { hostWindowFor } from './app-windows'
 import { classifyGitFailure, type GitFailure, type GitFailureContext, type GitStep } from '@shared/git-failures'
 import { mainWorktreeIndex, parseAheadBehind, parseBaseConfig, parseWorktreePorcelain, pickMainBranch } from '@shared/git-worktrees'
 import { GIT_TEXT } from '@shared/git-button'
-import { parsePushRequest } from '@shared/ship-requests'
 import {
   ghResolvedRemote,
   isRateLimited,
@@ -101,7 +100,6 @@ const M = defineMessages({
     nothingTicked: '勾选的文件已经没有改动了',
     stageFailed: '没能暂存勾选的文件',
     commitFailed: '提交没有成功（git hook 或 git 报错）',
-    stale: (branch: string) => `${branch} 在审阅之后又有了新提交：没有推送`,
     detachedPush: '处于分离 HEAD，没有分支可以推送',
     isBasePush: '这是基线分支本身：Wavi 不往基线分支推送',
     behind: (remote: string, count?: number) =>
@@ -148,7 +146,6 @@ const M = defineMessages({
     nothingTicked: 'The ticked files no longer have changes',
     stageFailed: "Couldn't stage the ticked files",
     commitFailed: 'The commit failed (a git hook or git reported an error)',
-    stale: (branch: string) => `${branch} got new commits after the review: not pushed`,
     detachedPush: 'Detached HEAD: no branch to push',
     isBasePush: "This is the base branch itself: Wavi doesn't push to the base branch",
     behind: (remote: string, count?: number) =>
@@ -668,9 +665,6 @@ export async function createPullRequest(raw: unknown, parent?: BrowserWindow | n
     if (ahead === null) return blocked(pick(M).noBase(base))
     if (ahead === 0) return blocked(pick(M).nothingAhead(base))
 
-    // The tip the review read is what goes up, or nothing does.
-    if (request.expect && (await branchTip(cwd, branch)) !== request.expect) return { ...staleBranch(branch), step: 'push' }
-
     const headBranch = info.remoteRef ? info.remoteRef.slice('refs/heads/'.length) : branch
     if (info.remoteRef) {
       const existing = await listPr(where.repo, where.headOwner, headBranch)
@@ -694,7 +688,7 @@ export async function createPullRequest(raw: unknown, parent?: BrowserWindow | n
       const pushed = await git(cwd, pinned.push('--quiet', '--set-upstream', '--', remote, `refs/heads/${branch}:refs/heads/${branch}`), { timeout: PUSH_TIMEOUT_MS, env })
       if (pushed.code !== 0) return { ok: false, reason: 'failed', message: pick(M).pushFailedWith(lastLines(pushed.stderr || pushed.stdout)), failure: classified('push', pushed, { base, remote }), step: 'push' }
     } else if ((await countCommits(cwd, `refs/remotes/${remote}/${headBranch}..refs/heads/${branch}`)) !== 0) {
-      const pushed = await git(cwd, pinned.push('--quiet', '--', remote, `${request.expect ?? `refs/heads/${branch}`}:${info.remoteRef}`), { timeout: PUSH_TIMEOUT_MS, env })
+      const pushed = await git(cwd, pinned.push('--quiet', '--', remote, `refs/heads/${branch}:${info.remoteRef}`), { timeout: PUSH_TIMEOUT_MS, env })
       if (pushed.code !== 0) return { ok: false, reason: 'failed', message: pick(M).pushFailedWith(lastLines(pushed.stderr || pushed.stdout)), failure: classified('push', pushed, { base, remote }), step: 'push' }
     }
 
@@ -860,16 +854,6 @@ function outputTail(ran: Ran): string {
   return lines.filter((line) => line.trim()).slice(-40).join('\n').slice(-4000)
 }
 
-const branchTip = async (cwd: string, branch: string): Promise<string> => (await gitOut(cwd, ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}^{commit}`])).trim()
-
-/** A push whose branch moved since the review read it: nothing was pushed, the push node reviews again. */
-const staleBranch = (branch: string): { ok: false; reason: 'blocked'; message: string; stale: true } => ({
-  ok: false,
-  reason: 'blocked',
-  message: pick(M).stale(branch),
-  stale: true
-})
-
 /**
  * Pushes a session's branch — 提交并推送 / 推送 to its open PR, or the chain's 推送. A branch with an upstream goes to
  * it; one never pushed is published to the chain's remote with an upstream (`git push -u <remote> <branch>`: the user
@@ -877,7 +861,7 @@ const staleBranch = (branch: string): { ok: false; reason: 'blocked'; message: s
  * rejected; pull or rebase first).
  */
 export async function pushBranch(raw: unknown): Promise<PrWriteResult> {
-  const target = parsePushRequest(raw)
+  const target = parsePrTarget(raw)
   const refused = (message: string): PrWriteResult => ({ ok: false, reason: 'blocked', message })
   if (!target || !isProjectRoot(target.root)) return refused(pick(M).invalid)
   if (creating.has(target.worktree)) return refused(pick(M).busy)
@@ -888,7 +872,6 @@ export async function pushBranch(raw: unknown): Promise<PrWriteResult> {
     const { cwd, branch, base } = info
     if (!branch) return refused(pick(M).detachedPush)
     if (!base || base === branch) return refused(pick(M).isBasePush)
-    if (target.expect && (await branchTip(cwd, branch)) !== target.expect) return staleBranch(branch)
     if (!info.remote || !info.remoteRef) {
       const published = await publishBranch(cwd, branch, base)
       if (published.ok) await refreshAfterCreate(target.worktree)
@@ -900,7 +883,7 @@ export async function pushBranch(raw: unknown): Promise<PrWriteResult> {
     if (counts.remoteAhead > 0) return { ok: false, reason: 'blocked', message: pick(M).behind(info.remote, counts.remoteAhead), behind: counts.remoteAhead }
     if (counts.unpushed === 0) return { ok: true, outcome: 'pushed', message: pick(M).nothingToPush }
     const env = await pushEnv(cwd)
-    const pushed = await git(cwd, pinned.push('--quiet', '--', info.remote, `${target.expect ?? `refs/heads/${branch}`}:${info.remoteRef}`), { timeout: PUSH_TIMEOUT_MS, env })
+    const pushed = await git(cwd, pinned.push('--quiet', '--', info.remote, `refs/heads/${branch}:${info.remoteRef}`), { timeout: PUSH_TIMEOUT_MS, env })
     if (pushed.code !== 0) {
       const output = pushed.stderr || pushed.stdout
       const failure = classified('push', pushed, { base, remote: info.remote })

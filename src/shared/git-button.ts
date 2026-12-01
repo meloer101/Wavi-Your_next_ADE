@@ -9,7 +9,7 @@ import type { MergeConflict } from './git-merge'
 import { defineMessages, localized, onLangChange, pick } from './i18n'
 import { livePr, stripControl, unpushedOf, WAVI_TEXT_MARK, type GhState, type PrStatus, type PullRequestInfo } from './pull-requests'
 import type { ShipExitKind, ShipOperation, ShipPreflight } from './ship'
-import type { AgentKind, Session } from './types'
+import type { Session } from './types'
 
 // ── what the button reads ───────────────────────────────────────────────────────────────────────────────────────
 
@@ -295,6 +295,8 @@ export interface GitPrimary extends GitStep {
 export interface GitButtonState {
   /** The button's label (the B1–B12 table). With no step to take it is 提交 with the reason it cannot run (B12). */
   primary: GitPrimary
+  /** Nothing to take up (B12: no B1–B11 row, or GitHub merges the PR itself): `primary` is the greyed 提交. */
+  idle: boolean
   /** The ⌄ menu's groups, a hairline between them. */
   menu: GitStep[][]
   /** 推送 / 拉取 of the base, also while the menu's rows are the branch's (批准, the phone). */
@@ -549,6 +551,7 @@ export function gitButton(input: GitButtonInput): GitButtonState {
   const state = (primary: GitPrimary | null): GitButtonState => ({
     // B12: nothing to take up. The button stays, on a 提交 that says why it cannot run.
     primary: primary ?? primaryOf(commit, commit.blocker ?? ''),
+    idle: primary === null,
     menu,
     baseSteps: [pullBase, pushBase],
     checking: !preflight || !agreed,
@@ -623,12 +626,17 @@ export function gitButton(input: GitButtonInput): GitButtonState {
 export function withApproval(state: GitButtonState, issue: number | null): GitButtonState {
   if (issue === null || ['resolve', 'continue', 'merge-remote'].includes(state.primary.id)) return state
   const m = pick(M)
-  return { ...state, primary: { id: 'approve', label: m.approve(issue), count: null, blocker: null, hint: m.hintApprove(state.base), alert: false } }
+  return { ...state, idle: false, primary: { id: 'approve', label: m.approve(issue), count: null, blocker: null, hint: m.hintApprove(state.base), alert: false } }
 }
 
-/** What 审阅 sends: the agent's own review command, else a prompt that asks for a read-only review. */
-export function reviewText(kind: AgentKind, base: string): string {
-  return (kind !== 'shell' ? AGENT_SPECS[kind]?.reviewCommand : undefined) ?? pick(M).reviewPrompt(base)
+/**
+ * What 审阅 sends: the agent's own review command, else a prompt that asks for a read-only review. A GUI session's text
+ * reaches every agent but Claude as a plain user message (app-server, ACP), where a command is not run: the prompt.
+ */
+export function reviewText(session: Pick<Session, 'kind' | 'ui'>, base: string): string {
+  const { kind, ui } = session
+  const command = kind !== 'shell' && (ui !== 'gui' || kind === 'claude') ? AGENT_SPECS[kind]?.reviewCommand : undefined
+  return command ?? pick(M).reviewPrompt(base)
 }
 
 /** Every item of the menu by id, the operation's group included. */

@@ -142,13 +142,6 @@ export type ShipMainResult =
       stale?: true
     }
 
-/** 推送 of the base (ShipApi.pushBase): after a local 合并, or the retry of a failed push. */
-export interface PushBaseRequest extends PrTarget {
-  /** The base's tip the push node's review read (prepush's `tip`), a full commit id: exactly that commit is pushed, and
-   *  the push is refused as `stale` when the base is elsewhere once pulled first. Absent (自动修复): whatever the base is at. */
-  expect?: string
-}
-
 /** The diff of the worktree's branch from `since` to HEAD (a fix the agent committed, before Wavi pushes it). */
 export interface ShipUncommitRequest extends PrTarget {
   commit: string
@@ -167,9 +160,8 @@ export type ShipPullBaseResult =
 export interface ShipApi {
   preflight(target: PrTarget): Promise<ShipPreflight>
   shipToMain(request: ShipMainRequest): Promise<ShipMainResult>
-  /** 推送 of the base after a local 合并 (or after a push failed): pulls first, then pushes the base (nothing is merged);
-   *  given `expect`, exactly that tip, or nothing (`stale`). */
-  pushBase(request: PushBaseRequest): Promise<ShipMainResult>
+  /** 推送 of the base after a local 合并 (or after a push failed): the base as it is is pushed (nothing is merged). */
+  pushBase(target: PrTarget): Promise<ShipMainResult>
   /** 同步 <base> (合入链路 v2): fetch, fast-forward the local base, bring it into the branch. Never pushes. */
   sync(request: ShipSyncRequest): Promise<ShipSyncResult>
   /** 拉取: fast-forward the branch to its upstream. */
@@ -187,7 +179,7 @@ export const SHIP_IPC = {
   preflight: 'ship:preflight',
   /** invoke(ShipMainRequest) → ShipMainResult */
   shipToMain: 'ship:to-main',
-  /** invoke(PushBaseRequest) → ShipMainResult */
+  /** invoke(PrTarget) → ShipMainResult */
   pushBase: 'ship:push-base',
   /** invoke(ShipSyncRequest) → ShipSyncResult (合入链路 v2) */
   sync: 'ship:sync',

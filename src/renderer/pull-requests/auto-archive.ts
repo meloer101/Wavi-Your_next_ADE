@@ -5,7 +5,7 @@
 import { defineMessages, pick } from '@shared/i18n'
 import { archiveTargetFor, archiveWorktree } from '../archive/actions'
 import { gitPlace, readGit } from '../git-actions/facts'
-import { showToast, useGitRuns } from '../git-actions/runs'
+import { gitRunning, showToast, useGitRuns } from '../git-actions/runs'
 import { useWorkspace } from '../state/workspace'
 import { createAutoArchiver, type AutoArchiveView } from './auto-archive-model'
 import { usePullRequests } from './store'
@@ -33,7 +33,7 @@ export function startAutoArchive(): () => void {
       present: w !== undefined,
       isMain: w?.isMain === true,
       sessions: state.sessions.filter((s) => ids.has(s.worktreeId)),
-      running: useGitRuns.getState().running[worktree] !== undefined
+      running: gitRunning(worktree)
     }
   }
 
@@ -79,7 +79,7 @@ export function startAutoArchive(): () => void {
     for (const [worktree, push] of Object.entries(s.basePushes)) {
       if (push !== prev.basePushes[worktree]) archiver.basePush(worktree, push)
     }
-    if (s.running !== prev.running) archiver.evaluateAll()
+    if (s.running !== prev.running || s.approving !== prev.approving) archiver.evaluateAll()
   })
   const offWorkspace = useWorkspace.subscribe((s, prev) => {
     if (s.sessions !== prev.sessions || s.worktrees !== prev.worktrees) archiver.evaluateAll()

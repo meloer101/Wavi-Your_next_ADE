@@ -21,7 +21,7 @@ import { useWorkspace, showSessionKeepingPanel } from '../state/workspace'
 import { gitPlace, prStatusOf, readGit, type GitPlace, type GitPlan, type GitSources } from './facts'
 import { runOperation } from './operation'
 import { remember } from './remembered'
-import { endRun, noteBasePush, setDiverged, showToast, startRun, useGitRuns } from './runs'
+import { endRun, noteBasePush, setDiverged, showToast, startRun } from './runs'
 
 const M = defineMessages({
   zh: {
@@ -293,7 +293,7 @@ async function sendReview(c: Context): Promise<void> {
   if (!agent) throw new Error(GIT_TEXT.noAgent)
   c.show(agent.id)
   await ensureAgentUp(agent.id)
-  await submitPrompt(agent.id, reviewText(agent.kind, baseOf(c)), { user: true })
+  await submitPrompt(agent.id, reviewText(agent, baseOf(c)), { user: true })
   useWorkspace.getState().requestTerminalFocus()
 }
 
@@ -377,6 +377,3 @@ export async function runGitStep(worktreePath: string, id: GitStepId, options: R
     endRun(worktreePath)
   }
 }
-
-/** Whether a step is running in the worktree. */
-export const gitRunning = (worktreePath: string): boolean => useGitRuns.getState().running[worktreePath] !== undefined

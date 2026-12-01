@@ -30,7 +30,7 @@ import {
   type ShipUncommitResult
 } from '@shared/ship'
 import { GIT_TEXT } from '@shared/git-button'
-import { parsePushRequest, parseShipMainRequest, parseShipOperationRequest, parseUncommitRequest } from '@shared/ship-requests'
+import { parseShipMainRequest, parseShipOperationRequest, parseUncommitRequest } from '@shared/ship-requests'
 import { baseMergeCheck, mergePrecheck, mergeTreeConflicts, mergeWorktree, pushBase } from './git-merge'
 import { baseCompareRef } from './git-graph'
 import { checkoutOf, fastForwardBase, fetchBase, withBase } from './git/base'
@@ -74,7 +74,6 @@ const M = defineMessages({
     merging: '正在合并这个分支',
     staleBranch: '分支在检查之后又变了：重新检查',
     noTarget: '不知道这个分支合并进哪个分支',
-    staleBase: (base: string) => `${base} 在审阅之后又变了：没有推送`,
     pushError: (why: string) => `推送没有成功：${why}`,
     handling: '正在处理这个分支',
     detachedSync: '处于分离 HEAD，没有分支可以同步',
@@ -124,7 +123,6 @@ const M = defineMessages({
     merging: 'Merging this branch',
     staleBranch: 'The branch changed after the check: check again',
     noTarget: "Don't know which branch this branch merges into",
-    staleBase: (base: string) => `${base} changed after the review: not pushed`,
     pushError: (why: string) => `The push failed: ${why}`,
     handling: 'Handling this branch',
     detachedSync: 'Detached HEAD: no branch to sync',
@@ -647,12 +645,11 @@ async function mergeSteps(request: ShipMainRequest, checked: MergePrecheck, root
 /**
  * 推送 of the base: after a local 合并, from the main checkout on its base, or the retry of a push that failed. Only the
  * push (nothing is fetched or rebased first, never a force-push); a push the remote refused because it moved fetches
- * the base's upstream, so the app can offer 拉取. Given `expect` (the tip the review read), exactly that commit is
- * pushed, and the push is refused as `stale` when the base is elsewhere. A base the remote already has goes through as
- * pushed. Holds the base (withBase).
+ * the base's upstream, so the app can offer 拉取. A base the remote already has goes through as pushed. Holds the base
+ * (withBase).
  */
 export async function pushBaseAgain(raw: unknown): Promise<ShipMainResult> {
-  const target = parsePushRequest(raw)
+  const target = parsePrTarget(raw)
   if (!target || !isProjectRoot(target.root)) return stepFailure('push', 'failed', pick(M).invalid)
   if (shipping.has(target.worktree)) return stepFailure('push', 'blocked', pick(M).merging)
   shipping.add(target.worktree)
@@ -665,17 +662,13 @@ export async function pushBaseAgain(raw: unknown): Promise<ShipMainResult> {
     const root = await realOrSelf(target.root)
     return await withBase(root, base, (message) => stepFailure('push', 'blocked', message), async () => {
       const baseRef = `refs/heads/${base}`
-      const tipOf = async (): Promise<string> => (await gitOut(root, ['rev-parse', '--verify', '--quiet', baseRef])).trim()
-      const before = await tipOf()
+      const before = (await gitOut(root, ['rev-parse', '--verify', '--quiet', baseRef])).trim()
       if (!before) return stepFailure('push', 'failed', pick(M).noBase(base))
       const remote = await baseRemoteFor(root, info.branch, base)
       if (!remote) return { ok: true, commit: before, pushed: false }
-      const stale = (): ShipMainResult => stepFailure('push', 'failed', pick(M).staleBase(base), { stale: true })
-      if (target.expect && before !== target.expect) return stale()
-      const head = before
-      const push = await pushBase(root, base, remote, target.expect)
-      if (push !== '') return withBaseBehind(root, base, pushFailure(head, base, push, remote))
-      return { ok: true, commit: head, pushed: true }
+      const push = await pushBase(root, base, remote)
+      if (push !== '') return withBaseBehind(root, base, pushFailure(before, base, push, remote))
+      return { ok: true, commit: before, pushed: true }
     })
   } catch (error) {
     return stepFailure('push', 'failed', pick(M).pushError(errorText(error)))

@@ -1,19 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { parsePushRequest, parseShipMainRequest, parseShipOperationRequest, parseUncommitRequest } from './ship-requests'
+import { parseShipMainRequest, parseShipOperationRequest, parseUncommitRequest } from './ship-requests'
 
 const target = { root: '/r', worktree: '/w' }
-
-describe('parsePushRequest', () => {
-  it('takes a target and, optionally, the full commit id the review read', () => {
-    const tip = 'a'.repeat(40)
-    expect(parsePushRequest({ root: '/r', worktree: '/w' })).toEqual({ root: '/r', worktree: '/w' })
-    expect(parsePushRequest({ root: '/r', worktree: '/w', expect: tip })).toEqual({ root: '/r', worktree: '/w', expect: tip })
-    expect(parsePushRequest({ root: '/r', worktree: '/w', expect: 'abc1234' })).toBeNull()
-    expect(parsePushRequest({ root: '/r', worktree: '/w', expect: 'HEAD~1' })).toBeNull()
-    expect(parsePushRequest({ root: '/r', worktree: '/w', expect: '--force' })).toBeNull()
-    expect(parsePushRequest({ root: 'r', worktree: '/w' })).toBeNull()
-  })
-})
 
 describe('parseShipMainRequest', () => {
   const valid = { ...target, message: 'feat: x', method: 'squash', paths: ['a.txt', 'src/b.ts'] }

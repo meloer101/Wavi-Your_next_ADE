@@ -5,9 +5,9 @@
 import type { IssueRecord } from '@shared/issue-watch'
 import { defineMessages, pick } from '@shared/i18n'
 import type { SessionId } from '@shared/types'
-import { gitPlace, readGit } from '../git-actions/facts'
-import { gitRunning, runGitStep } from '../git-actions/run'
-import { showToast } from '../git-actions/runs'
+import { gitPlace, readGit, type GitPlace } from '../git-actions/facts'
+import { runGitStep } from '../git-actions/run'
+import { endApproval, noteApproved, showToast, startApproval } from '../git-actions/runs'
 
 const M = defineMessages({
   zh: {
@@ -40,7 +40,17 @@ export async function approveIssue(record: IssueRecord, worktreePath: string, se
   const place = gitPlace(worktreePath)
   if (!place) return fail(pick(M).projectGone)
   const path = place.worktree.path
-  if (gitRunning(path)) return fail(pick(M).busy)
+  // One chain at a time: a second click while it runs says so and starts nothing.
+  if (!startApproval(path, record.number)) return fail(pick(M).busy)
+  try {
+    return await mergeAndPush(record, place, sessionId, fail)
+  } finally {
+    endApproval(path)
+  }
+}
+
+async function mergeAndPush(record: IssueRecord, place: GitPlace, sessionId: SessionId, fail: (message: string) => ApprovalResult): Promise<ApprovalResult> {
+  const path = place.worktree.path
   const before = await readGit(place)
   if (!before) return fail(pick(M).notGit)
   const preflight = before.preflight
@@ -48,6 +58,7 @@ export async function approveIssue(record: IssueRecord, worktreePath: string, se
   const commits = preflight.ahead
   const merged = await runGitStep(path, 'merge', { openIn: sessionId, closes: record.number })
   if (!merged?.ok) return { ok: false, message: pick(M).mergeStopped }
+  noteApproved(record.key)
   // The merge moves the branch to the squash commit: the base's new tip, which 推送 sends too.
   const after = await window.tr.ship.preflight({ root: place.project.rootPath, worktree: path }).catch(() => null)
   const tip = after?.ok ? after.head : null
