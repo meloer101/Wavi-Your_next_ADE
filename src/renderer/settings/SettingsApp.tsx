@@ -3,7 +3,7 @@ import { useRef, type KeyboardEvent } from 'react'
 import { Bot, Command, Gauge, GitBranch, MessageSquare, Palette, Smartphone, SquareTerminal, Workflow, X, type IconComponent } from '../ui/icons'
 import { create } from 'zustand'
 import { defineMessages } from '@shared/i18n'
-import { UpdateStatus } from '../sidebar/UpdateStatus'
+import { UpdateStatus, usePendingUpdate } from '../sidebar/UpdateStatus'
 import { IconButton } from '../ui/IconButton'
 import { useMessages } from '../ui/i18n'
 import { AgentsPane } from './AgentsPane'
@@ -56,6 +56,7 @@ const NAV: ReadonlyArray<{ id: PaneId; Icon: IconComponent }> = [
 export function SettingsApp({ onClose }: { onClose(): void }) {
   const { settings, loaded, updateAppearance, updatePorts, updateReview, updateArchive, updateAlerts, updatePr, updateDispatch, updateRemote, updateSchedules, updatePower } = useSettings()
   const pane = useSettingsPane((s) => s.pane)
+  const update = usePendingUpdate()
   const items = useRef(new Map<PaneId, HTMLButtonElement>())
   const m = useMessages(M)
 
@@ -97,7 +98,7 @@ export function SettingsApp({ onClose }: { onClose(): void }) {
           ))}
         </div>
         <div className={styles.update}>
-          <UpdateStatus />
+          <UpdateStatus key={update?.version ?? 'none'} initial={update ?? undefined} />
         </div>
       </nav>
       <main className={styles.content} id="settings-pane" role="tabpanel" aria-labelledby={`tab-${pane}`} data-loaded={loaded}>

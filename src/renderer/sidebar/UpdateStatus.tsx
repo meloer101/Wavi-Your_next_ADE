@@ -1,6 +1,6 @@
 // The running version, what the last check said and the one button under them (Figma 121B): 检查更新, or 下载 <version>
 // which opens the release page. The sidebar's 更新 popover and the bottom of the settings nav both show it.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { defineMessages } from '@shared/i18n'
 import type { UpdateCheck, UpdateInfo } from '@shared/ipc'
 import { useMessages } from '../ui/i18n'
@@ -31,6 +31,18 @@ type UpdateState =
   | { phase: 'latest' }
   | { phase: 'failed' }
   | { phase: 'available'; info: UpdateInfo }
+
+/** The newer release a check has found, if any. */
+export function usePendingUpdate(): UpdateInfo | null {
+  const [update, setUpdate] = useState<UpdateInfo | null>(null)
+  useEffect(() => {
+    // Listen first, then ask: a release found in between is not lost, and the newer answer wins.
+    const stop = window.tr.app.onUpdateAvailable(setUpdate)
+    void window.tr.app.pendingUpdate().then((info) => setUpdate((known) => known ?? info))
+    return stop
+  }, [])
+  return update
+}
 
 /** `initial` is a release already known: it opens in the available state. */
 export function UpdateStatus({ initial }: { initial?: UpdateInfo }) {

@@ -226,6 +226,15 @@ test('the sidebar\'s 更新 shows only for a newer release; the version is at th
   await page.keyboard.press('Escape')
   await expect(panel).toHaveCount(0)
   await expect(entry).toBeVisible()
+
+  // Settings opened again knows the release too. The event above never reached main's memory, so it is sent again
+  // once the dialog listens.
+  await openSettings(app)
+  await app.evaluate(({ BrowserWindow }, info) => {
+    for (const w of BrowserWindow.getAllWindows()) w.webContents.send('app:update-available', info)
+  }, release)
+  await expect(nav.getByRole('status')).toHaveText('有新版本 99.0.0')
+  await expect(nav.getByRole('link', { name: '下载 99.0.0' })).toHaveAttribute('href', release.url)
   await app.close()
 })
 
