@@ -1,7 +1,8 @@
 // The session header's git button (PRD F16 v1.257, Figma 120′): from what the app already knows (the ship preflight,
 // the PR poll, the change list, the worktree's sessions) it picks the one primary step (the B1–B12 table, first match)
 // and lists the ⌄ menu: the fixed items, each with the reason it cannot run now, and the stopped operation's group on
-// top. Pure; the button, ⇧⌘M, ⌘K and the phone read it. One click runs one git operation.
+// top. With nothing to do the primary is 提交, blocked: the button never goes away. Pure; the button, ⇧⌘M, ⌘K and the phone read it. One click runs one git operation.
+import { AGENT_SPECS } from './agents'
 import { archiveBlocker } from './archive'
 import { looksLikeReport } from './dispatch'
 import type { GitChanges } from './git-graph/log'
@@ -10,7 +11,7 @@ import { defineMessages, localized, onLangChange, pick } from './i18n'
 import { livePr, stripControl, unpushedOf, WAVI_TEXT_MARK, WAVI_TEXT_MARKS, type GhState, type PrStatus, type PullRequestInfo } from './pull-requests'
 import type { ShipExitKind, ShipOperation, ShipPreflight } from './ship'
 import { isWaviPrompt } from './ship-handoff'
-import type { Session } from './types'
+import type { AgentKind, Session } from './types'
 
 // ── what the button reads ───────────────────────────────────────────────────────────────────────────────────────
 
@@ -113,6 +114,7 @@ export const GIT_TEXT = localized(
       notGitHub: '远程不在 GitHub 上',
       ghMissing: '创建 PR 需要 GitHub CLI：装好 gh 后在终端运行 gh auth login',
       ghSignedOut: 'gh 还没有登录：在终端运行 gh auth login 后可以创建 PR',
+      nothingToReview: '没有可审阅的改动',
       nothingToMerge: '没有要合并的改动',
       nothingNewer: (base: string) => `没有比 ${base} 新的提交`,
       noPr: '这个分支没有打开的 PR',
@@ -146,6 +148,7 @@ export const GIT_TEXT = localized(
       notGitHub: 'The remote is not on GitHub',
       ghMissing: 'Creating a PR needs the GitHub CLI: install gh, then run gh auth login in a terminal',
       ghSignedOut: 'gh is not signed in: run gh auth login in a terminal to create a PR',
+      nothingToReview: 'No changes to review',
       nothingToMerge: 'No changes to merge',
       nothingNewer: (base: string) => `No commits newer than ${base}`,
       noPr: 'This branch has no open PR',
@@ -262,13 +265,13 @@ function baseBranchOf(local: Pick<GitLocal, 'base' | 'baseRef'>): string | null 
 
 // ── the table ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** The ⌄ menu's eight items, in order. `update`: 从 <base> 更新; `pr`: 创建 PR (打开 PR #N while one is open). */
-export const GIT_ITEMS = ['commit', 'pull', 'push', 'update', 'merge', 'pr', 'merge-pr', 'archive'] as const
+/** The ⌄ menu's items, in order. `review`: 审阅; `update`: 从 <base> 更新; `pr`: 创建 PR (打开 PR #N while one is open). */
+export const GIT_ITEMS = ['commit', 'pull', 'push', 'review', 'update', 'merge', 'pr', 'merge-pr', 'archive'] as const
 export type GitItemId = (typeof GIT_ITEMS)[number]
 
-/** Everything a click can run: a menu item, what a stopped or diverged state offers, and the base's own pull / push
- *  (the 拉取 / 推送 rows act on the base while the next step does). */
-export type GitStepId = GitItemId | 'open-pr' | 'resolve' | 'merge-remote' | 'continue' | 'abort' | 'push-base' | 'pull-base'
+/** Everything a click can run: a menu item, what a stopped or diverged state offers, the base's own pull / push
+ *  (the 拉取 / 推送 rows act on the base while the next step does) and 批准 of a claimed issue (PRD F26). */
+export type GitStepId = GitItemId | 'open-pr' | 'resolve' | 'merge-remote' | 'continue' | 'abort' | 'push-base' | 'pull-base' | 'approve'
 
 /** ↑N: commits to send; ↓N: commits to take in. */
 export interface GitCount {
@@ -292,8 +295,8 @@ export interface GitPrimary extends GitStep {
 }
 
 export interface GitButtonState {
-  /** The button's label (the B1–B12 table); null: no button. */
-  primary: GitPrimary | null
+  /** The button's label (the B1–B12 table). With no step to take it is 提交 with the reason it cannot run (B12). */
+  primary: GitPrimary
   /** The ⌄ menu's groups, a hairline between them. */
   menu: GitStep[][]
   /** 推送 / 拉取 of the base, also while the menu's rows are the branch's (批准, the phone). */
@@ -316,6 +319,10 @@ export interface GitButtonInput extends GitFacts {
 const M = defineMessages({
   zh: {
     commit: '提交',
+    review: '审阅',
+    approve: (n: number) => `批准 #${n}`,
+    reviewPrompt: (base: string) => `审阅这个分支相对 ${base} 的全部改动（包括未提交的），只报告问题，不要改文件。`,
+    hintApprove: (base: string) => `合并到 ${base} 并推送，关闭 issue`,
     pull: '拉取',
     push: '推送',
     update: (base: string) => `从 ${base} 更新`,
@@ -345,6 +352,10 @@ const M = defineMessages({
   },
   en: {
     commit: 'Commit',
+    review: 'Review',
+    approve: (n: number) => `Approve #${n}`,
+    reviewPrompt: (base: string) => `Review all changes on this branch against ${base} (uncommitted included). Report problems only; do not edit files.`,
+    hintApprove: (base: string) => `Merge into ${base} and push, closing the issue`,
     pull: 'Pull',
     push: 'Push',
     update: (base: string) => `Update from ${base}`,
@@ -525,17 +536,21 @@ export function gitButton(input: GitButtonInput): GitButtonState {
     first(archiveBlocker(input.sessions, isMain), landedUnpushed && GIT_TEXT.pushBaseFirst(base), !prDone && !merged && m.notMerged)
   )
 
+  const agent = input.agent
+  const noAgent = agent ? null : GIT_TEXT.noAgent
+  // 审阅 needs an agent and something it can read: uncommitted work, or commits of the branch's own.
+  const review = step('review', m.review, null, noAgent, first(uncommitted === 0 && !ownCommits && GIT_TEXT.nothingToReview))
+
   const menu: GitStep[][] = [
-    [commit, baseTurn ? pullBase : pull, baseTurn ? pushBase : push],
+    [commit, baseTurn ? pullBase : pull, baseTurn ? pushBase : push, review],
     [update, merge, prItem, mergePr],
     [archive]
   ]
 
-  const agent = input.agent
-  const noAgent = agent ? null : GIT_TEXT.noAgent
   const primaryOf = (of: GitStep, hint: string, alert = false): GitPrimary => ({ ...of, hint, alert })
   const state = (primary: GitPrimary | null): GitButtonState => ({
-    primary,
+    // B12: nothing to take up. The button stays, on a 提交 that says why it cannot run.
+    primary: primary ?? primaryOf(commit, commit.blocker ?? ''),
     menu,
     baseSteps: [pullBase, pushBase],
     checking: !preflight || !agreed,
@@ -583,7 +598,7 @@ export function gitButton(input: GitButtonInput): GitButtonState {
     if (remoteAhead && pf.remote !== null && rb !== null) return state(primaryOf(pull, m.hintPull(behindCount, branchRemote)))
     if (rb !== null && rb !== undefined && (rb.ahead > 0 || unpushed)) return state(primaryOf(push, m.hintPush(aheadCount, pushTo)))
   }
-  // B6, unless GitHub merges it by itself (auto-merge, the merge queue): then there is no next step, only the menu.
+  // B6, unless GitHub merges it by itself (auto-merge, the merge queue): then there is nothing to take up (B12).
   if (pr) return state(pr.autoMerge ? null : primaryOf(mergePr, m.hintMergePr(pr.number)))
   // B4 / B5: the repository's last exit, else the preflight's suggestion; the other one while that cannot run; only
   // 合并 where no PR is possible.
@@ -603,9 +618,24 @@ export function gitButton(input: GitButtonInput): GitButtonState {
   return state(null)
 }
 
+/**
+ * The button while the worktree's claimed issue waits for approval (PRD F26): 批准 #N takes the primary's place, unless
+ * a stopped or diverged state has to be dealt with first. Only the desktop's button, ⇧⌘M and ⌘K read it this way.
+ */
+export function withApproval(state: GitButtonState, issue: number | null): GitButtonState {
+  if (issue === null || ['resolve', 'continue', 'merge-remote'].includes(state.primary.id)) return state
+  const m = pick(M)
+  return { ...state, primary: { id: 'approve', label: m.approve(issue), count: null, blocker: null, hint: m.hintApprove(state.base), alert: false } }
+}
+
+/** What 审阅 sends: the agent's own review command, else a prompt that asks for a read-only review. */
+export function reviewText(kind: AgentKind, base: string): string {
+  return (kind !== 'shell' ? AGENT_SPECS[kind]?.reviewCommand : undefined) ?? pick(M).reviewPrompt(base)
+}
+
 /** Every item of the menu by id, the operation's group included. */
 export const gitStepOf = (state: GitButtonState, id: GitStepId): GitStep | null =>
-  state.menu.flat().find((s) => s.id === id) ?? state.baseSteps.find((s) => s.id === id) ?? (state.primary?.id === id ? state.primary : null)
+  state.menu.flat().find((s) => s.id === id) ?? state.baseSteps.find((s) => s.id === id) ?? (state.primary.id === id ? state.primary : null)
 
 // ── what Wavi puts into the agent's input line ──────────────────────────────────────────────────────────────────
 // One line each, put into the agent's input line and never sent by Wavi (PRD §6.9: the user reads it and presses

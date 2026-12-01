@@ -1,16 +1,14 @@
 // ⌘K's Git group (PRD F16 v1.257): the operations of the active session's git button that can run now, read again when
 // the palette opens. Null while there is nothing to offer (no worktree, a step running, the state still unknown).
 import { useEffect, useState } from 'react'
-import { headlessAgent } from '@shared/agents'
+import { withApproval } from '@shared/git-button'
 import type { GitChanges } from '@shared/git-graph/log'
-import { gitPlace, gitPlanOf } from '../git-actions/facts'
+import { gitPlace, gitPlanOf, waitingIssue } from '../git-actions/facts'
 import { paletteGitActions } from '../git-actions/palette'
 import { useGitRuns } from '../git-actions/runs'
 import { useGit } from '../panels/git/store'
 import { loadPreflight, usePreflights } from '../git-actions/preflight'
 import { usePullRequests } from '../pull-requests/store'
-import { useBackgroundReview } from '../review/background'
-import { useSettings } from '../settings/useSettings'
 import { useWorkspace } from '../state/workspace'
 import type { PaletteGit } from './entries'
 
@@ -25,8 +23,6 @@ export function useGitGroup(): PaletteGit | null {
   const preflight = usePreflights((s) => (path ? (s.preflights[path] ?? null) : null))
   const prStatus = usePullRequests((s) => (s.gh === 'ready' && path ? (s.byWorktree[path] ?? null) : null))
   const running = useGitRuns((s) => (path ? s.running[path] !== undefined : false))
-  const reviewing = useBackgroundReview((s) => (path ? s.byRoot[path]?.phase === 'running' : false))
-  const { settings } = useSettings()
 
   // Asked again on open: the palette acts on what is true now.
   useEffect(() => {
@@ -48,14 +44,15 @@ export function useGitGroup(): PaletteGit | null {
   if (!path || !sessionId || !changes || !preflight || running) return null
   const place = gitPlace(path)
   if (!place) return null
-  const { state, ticked } = gitPlanOf(place, { preflight, changes, prStatus, unticked: kept?.unticked ?? new Set() })
-  const reviewable = settings.review.mode === 'builtin' && headlessAgent(place.agent?.kind) !== null && !reviewing && !state.done
+  const plan = gitPlanOf(place, { preflight, changes, prStatus, unticked: kept?.unticked ?? new Set() })
+  const { ticked } = plan
+  const state = withApproval(plan.state, waitingIssue(place)?.record.number ?? null)
   const files = new Set([...changes.uncommitted, ...changes.committed].map((c) => c.path)).size
   const actions = paletteGitActions(state, {
     ticked: ticked.length,
     branch: preflight.ok ? preflight.branch : place.worktree.branch,
     remote: preflight.ok ? preflight.remote : null,
-    reviewFiles: reviewable ? files : null
+    changed: files
   })
   if (actions.length === 0) return null
   return { name: preflight.ok ? preflight.branch : place.worktree.branch, worktreePath: path, sessionId, actions }

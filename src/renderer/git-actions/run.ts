@@ -1,7 +1,7 @@
 // One click, one git operation (PRD F16 v1.257): runs a step of the git button for a worktree, reading its state again
 // first, and says the result in one line under the button. Nothing is chained: the next step is the button's next label.
 import { agentName, headlessAgent } from '@shared/agents'
-import { gitStepOf, type GitStep, type GitStepId } from '@shared/git-button'
+import { gitStepOf, reviewText, type GitStep, type GitStepId } from '@shared/git-button'
 import type { GitFailure } from '@shared/git-failures'
 import { defineMessages, pick } from '@shared/i18n'
 import { evidenceBlock, reviewEvidence, withEvidence } from '@shared/pull-requests'
@@ -17,7 +17,7 @@ import { openPullRequest } from '../pull-requests/actions'
 import { bumpPreflight } from './preflight'
 import { startBackgroundReview, useBackgroundReview } from '../review/background'
 import { useSessionMeta } from '../session-meta/store'
-import { insertIntoTerminal } from '../session-io'
+import { insertIntoTerminal, submitPrompt } from '../session-io'
 import { commentsOf } from '../state/review-comments'
 import { useWorkspace, showSessionKeepingPanel } from '../state/workspace'
 import { gitPlace, prStatusOf, readGit, type GitPlace, type GitPlan, type GitSources } from './facts'
@@ -29,7 +29,6 @@ const M = defineMessages({
   zh: {
     notGit: '不是 git 仓库',
     notNow: '现在不能这样做',
-    review: '审阅',
     failed: (step: string) => `${step}失败`,
     handFailed: (agent: string) => `没能交给 ${agent}`,
     committed: '已提交',
@@ -61,7 +60,6 @@ const M = defineMessages({
   en: {
     notGit: 'Not a git repository',
     notNow: 'Can’t do that right now',
-    review: 'Review',
     failed: (step: string) => `${step} failed`,
     handFailed: (agent: string) => `Couldn’t hand to ${agent}`,
     committed: 'Committed',
@@ -358,6 +356,16 @@ function handoffText(c: Context): string | null {
   return divergedPrompt({ branch: branchOf(c), remote: c.preflight?.remote ?? 'origin' })
 }
 
+/** 审阅: the agent's review command (or a prompt), sent. What it finds stays in the session. */
+async function sendReview(c: Context): Promise<void> {
+  const agent = c.place.agent
+  if (!agent) throw new Error(GIT_TEXT.noAgent)
+  c.show(agent.id)
+  await ensureAgentUp(agent.id)
+  await submitPrompt(agent.id, reviewText(agent.kind, baseOf(c)), { user: true })
+  useWorkspace.getState().requestTerminalFocus()
+}
+
 const RUNS: Partial<Record<GitStepId, (c: Context) => Promise<Outcome | null>>> = {
   commit,
   pull,
@@ -418,6 +426,10 @@ export async function runGitStep(worktreePath: string, id: GitStepId, options: R
     const step = gitStepOf(sources.state, id)
     if (!step || step.blocker) return say(refused(step?.label ?? pick(M).notNow, step?.blocker ?? null))
     const context: Context = { place, preflight: sources.preflight?.ok ? sources.preflight : null, sources, step, openIn, show, ...(closes !== undefined ? { closes } : {}) }
+    if (id === 'review') {
+      await sendReview(context)
+      return null
+    }
     if (id === 'resolve' || id === 'merge-remote') {
       const text = handoffText(context)
       if (text) await handToAgent(place, text, show)
@@ -431,27 +443,6 @@ export async function runGitStep(worktreePath: string, id: GitStepId, options: R
   } finally {
     endRun(worktreePath)
   }
-}
-
-/** 审阅全部改动 of the worktree with the built-in reviewer (⌘K). */
-export async function reviewAll(worktreePath: string): Promise<void> {
-  const place = gitPlace(worktreePath)
-  const reviewer = headlessAgent(place?.agent?.kind)
-  if (!place || !reviewer) return showToast(worktreePath, { ok: false, text: GIT_TEXT.noAgent, detail: null })
-  await startBackgroundReview(worktreePath, reviewer, 'manual', place.worktree.baseBranch).catch((error: unknown) =>
-    showToast(worktreePath, { ok: false, text: pick(M).failed(pick(M).review), detail: errorText(error) })
-  )
-}
-
-/** ⇧⌘M (会话 › Git 下一步): the active session's git button. Nothing while a step runs or there is no next step. */
-export async function gitShortcut(): Promise<void> {
-  const state = useWorkspace.getState()
-  const session = state.sessions.find((s) => s.id === state.activeSessionId)
-  const worktree = session ? state.worktrees.find((w) => w.id === session.worktreeId && !w.archived) : undefined
-  const place = worktree ? gitPlace(worktree.path) : null
-  if (!place || useGitRuns.getState().running[place.worktree.path]) return
-  const primary = (await readGit(place))?.state.primary
-  if (primary && !primary.blocker) await runGitStep(place.worktree.path, primary.id, { openIn: session?.id ?? null })
 }
 
 /** Whether a step is running in the worktree. */

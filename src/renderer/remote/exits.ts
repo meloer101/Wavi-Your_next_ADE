@@ -116,7 +116,8 @@ function openPr(place: Place, state: GitButtonState): RemoteExit | null {
 
 /** The phone's two exits for the button's state. 归档 is its own button there. */
 function exitsOf(place: Place, state: GitButtonState): [RemoteExit | null, RemoteExit | null] {
-  const primary = state.primary
+  // 提交 that cannot run is the button's "nothing to do" (B12): no exit of the phone's own.
+  const primary = state.primary.id === 'commit' && state.primary.blocker ? null : state.primary
   const id = primary?.id
   // The exit beside 提交, once the branch has commits of its own to ship.
   const beside = (): RemoteExit | null => {

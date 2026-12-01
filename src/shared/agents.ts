@@ -76,6 +76,8 @@ export interface AgentSpec {
   minStatusVersion?: string
   /** Environment for this launch only (e.g. a per-launch folder trust that writes nothing). */
   env?: Readonly<Record<string, string>>
+  /** The CLI's own slash command that reviews the changes (the git button's 审阅); absent: Wavi sends a prompt. */
+  reviewCommand?: string
   /** 新建会话 lists it even when it is not on PATH (the session then says it is missing). */
   listedWhenMissing?: true
 }
@@ -85,6 +87,7 @@ const spec = (s: AgentSpec): AgentSpec => s
 export const AGENT_SPECS: Readonly<Record<CliAgent, AgentSpec>> = {
   claude: spec({
     id: 'claude',
+    reviewCommand: '/code-review',
     label: 'Claude Code',
     binary: 'claude',
     install: 'npm install -g @anthropic-ai/claude-code',
@@ -98,6 +101,7 @@ export const AGENT_SPECS: Readonly<Record<CliAgent, AgentSpec>> = {
   }),
   codex: spec({
     id: 'codex',
+    reviewCommand: '/review',
     label: 'Codex',
     binary: 'codex',
     install: 'npm install -g @openai/codex',
@@ -112,6 +116,7 @@ export const AGENT_SPECS: Readonly<Record<CliAgent, AgentSpec>> = {
   }),
   opencode: spec({
     id: 'opencode',
+    reviewCommand: '/review',
     label: 'OpenCode',
     binary: 'opencode',
     install: 'curl -fsSL https://opencode.ai/install | bash',
@@ -185,6 +190,7 @@ export const AGENT_SPECS: Readonly<Record<CliAgent, AgentSpec>> = {
   }),
   grok: spec({
     id: 'grok',
+    reviewCommand: '/code-review',
     label: 'Grok',
     binary: 'grok',
     install: 'curl -fsSL https://x.ai/cli/install.sh | bash',

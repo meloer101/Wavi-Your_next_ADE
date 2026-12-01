@@ -3,7 +3,7 @@
 // paths stay inside the worktree (symlinks resolved), refs are full `refs/heads|remotes/…` names, pathspecs are
 // literal, and git never gets an argument that could be read as an option.
 import { createHash } from 'node:crypto'
-import { access, constants, lstat, open, realpath, stat } from 'node:fs/promises'
+import { access, constants, open, realpath, stat } from 'node:fs/promises'
 import { delimiter, isAbsolute, join } from 'node:path'
 import { ipcMain } from 'electron'
 import { IPC } from '@shared/ipc'
@@ -27,7 +27,6 @@ import {
   type GitRef
 } from '@shared/git-graph/log'
 import { stampDiffGroup, untrackedFileDiff } from '@shared/background-review'
-import { changeStamp } from '@shared/review-progress'
 import { parseCommitRange } from '@shared/ship-requests'
 import { looksBinary, MAX_PREVIEW_BYTES } from '@shared/worktree-files'
 import { appPath, gitEnv, NO_OPTIONAL_LOCKS, pushEnv, runProcess } from './git/run'
@@ -267,43 +266,6 @@ async function mapLimited<T, R>(items: readonly T[], limit: number, fn: (item: T
   return results
 }
 
-/**
- * An uncommitted file with its review stamp (合入链路 v2): status, line counts and the working file's size and mtime, one
- * lstat each. A deleted (or unreadable) file has no size or mtime.
- */
-async function stampedUncommitted(cwd: string, change: GitFileChange): Promise<GitFileChange> {
-  const info = await lstat(join(cwd, change.path)).catch(() => null)
-  return { ...change, stamp: changeStamp({ status: change.status, added: change.added, removed: change.removed, size: info?.size ?? null, mtimeMs: info?.mtimeMs ?? null }) }
-}
-
-/**
- * The blob each committed file's diff ends at (the old side for a deletion), from `diff --raw --no-abbrev -z` output:
- * equal line counts can hide a changed line, the blob cannot. A mode other than a plain file's (100644) goes before it,
- * so a commit that only changes the mode (chmod +x) changes the stamp; a plain file's stays the bare blob, as before.
- */
-export function committedBlobs(out: string): Map<string, string> {
-  const blobs = new Map<string, string>()
-  const fields = out.split('\0')
-  for (let i = 0; i < fields.length; i++) {
-    const field = fields[i]
-    if (!field) continue
-    if (field.startsWith(':')) {
-      const [oldMode = '', newMode = '', oldBlob = '', newBlob = '', status = ''] = field.slice(1).split(' ')
-      if (status.startsWith('R') || status.startsWith('C')) i++
-      const path = fields[++i] ?? ''
-      const [mode, blob] = status.startsWith('D') ? [oldMode, oldBlob] : [newMode, newBlob]
-      if (path) blobs.set(path, mode === '100644' ? blob : `${mode}:${blob}`)
-    } else if (field.split('\t')[2] === '') i += 2 // a numstat rename: its two paths follow
-  }
-  return blobs
-}
-
-/** A committed file with its review stamp: its diff against the base (counts and the blob it ends at), not the working file. */
-const stampedCommitted = (change: GitFileChange, blobs: ReadonlyMap<string, string>): GitFileChange => ({
-  ...change,
-  stamp: `${changeStamp({ status: change.status, added: change.added, removed: change.removed, size: null, mtimeMs: null })}:${blobs.get(change.path) ?? '-'}`
-})
-
 const listUntracked = async (cwd: string, path?: string) =>
   (await git(cwd, ['ls-files', '--others', '--exclude-standard', '-z', '--', ...(path ? [path] : [])])).split('\0').filter(Boolean)
 
@@ -376,7 +338,7 @@ export async function changes(root: unknown, base: unknown): Promise<GitChanges 
     ...parseRawNumstat(diffOut),
     ...(await mapLimited(untracked.slice(0, MAX_UNTRACKED), COUNT_CONCURRENCY, (entry) => untrackedChange(cwd, entry)))
   ]
-  const uncommitted = (await mapLimited(listed, COUNT_CONCURRENCY, (change) => stampedUncommitted(cwd, change))).sort(byPath)
+  const uncommitted = listed.sort(byPath)
   const untrackedOmitted = Math.max(0, untracked.length - MAX_UNTRACKED)
 
   const candidates = [isValidRefName(base) ? base : null, pickTrunk(refs, originHead.trim() || null)?.name ?? null, upstream.trim() || null]
@@ -385,9 +347,8 @@ export async function changes(root: unknown, base: unknown): Promise<GitChanges 
   if (!baseRef) return { branch, base: null, baseRef: null, ahead: 0, behind: 0, uncommitted, untrackedOmitted, committed: [], head }
   const [counts, committedOut] = await Promise.all([
     git(cwd, ['rev-list', '--left-right', '--count', `${baseRef}...HEAD`, '--']),
-    git(cwd, ['diff', '--no-color', '--no-ext-diff', '-M', '--raw', '--no-abbrev', '--numstat', '-z', `${baseRef}...HEAD`, '--'])
+    git(cwd, ['diff', '--no-color', '--no-ext-diff', '-M', '--raw', '--numstat', '-z', `${baseRef}...HEAD`, '--'])
   ])
-  const blobs = committedBlobs(committedOut)
   return {
     branch,
     base: shortName(baseRef),
@@ -395,7 +356,7 @@ export async function changes(root: unknown, base: unknown): Promise<GitChanges 
     ...parseLeftRight(counts),
     uncommitted,
     untrackedOmitted,
-    committed: parseRawNumstat(committedOut).map((change) => stampedCommitted(change, blobs)),
+    committed: parseRawNumstat(committedOut),
     head
   }
 }

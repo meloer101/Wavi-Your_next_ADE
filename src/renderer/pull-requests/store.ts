@@ -6,19 +6,12 @@ import type { GhState, PrStatus, PrTarget, PullRequestInfo } from '@shared/pull-
 import type { Project, Session, Worktree } from '@shared/types'
 import { useWorkspace } from '../state/workspace'
 
-/** What Wavi is doing for a worktree's PR line: reading the failed log for 让 … 修复. */
-export type PrBusy = 'fixing'
-
 interface PrStore {
   gh: GhState
   byWorktree: Record<string, PrStatus>
-  /** 让 … 修复 in flight, per worktree path. */
-  busy: Record<string, PrBusy>
-  /** The last 让 … 修复 / 处理评论 outcome to show under Git · 变更 (UI copy), per worktree path. */
-  notice: Record<string, { tone: 'error' | 'muted'; text: string }>
 }
 
-export const usePullRequests = create<PrStore>()(() => ({ gh: 'checking', byWorktree: {}, busy: {}, notice: {} }))
+export const usePullRequests = create<PrStore>()(() => ({ gh: 'checking', byWorktree: {} }))
 
 export function acceptPrStatus(status: PrStatus): void {
   usePullRequests.setState((s) => ({ byWorktree: { ...s.byWorktree, [status.worktree]: status } }))
@@ -86,24 +79,6 @@ const M = defineMessages({
 /** 查询失败 (Figma 73I): what a PR tag and the PR line say while the PR poll fails. */
 export function prQueryFailed(): string {
   return pick(M).queryFailed
-}
-
-export function setPrBusy(worktree: string, busy: PrBusy | null): void {
-  usePullRequests.setState((s) => {
-    const next = { ...s.busy }
-    if (busy) next[worktree] = busy
-    else delete next[worktree]
-    return { busy: next }
-  })
-}
-
-export function setPrNotice(worktree: string, notice: PrStore['notice'][string] | null): void {
-  usePullRequests.setState((s) => {
-    const next = { ...s.notice }
-    if (notice) next[worktree] = notice
-    else delete next[worktree]
-    return { notice: next }
-  })
 }
 
 /** The worktree's whole status (PR, local head, waiting) while gh is ready. */

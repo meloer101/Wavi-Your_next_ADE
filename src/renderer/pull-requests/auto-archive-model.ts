@@ -45,14 +45,14 @@ export function autoArchiveCall(view: AutoArchiveView): AutoArchiveCall {
 }
 
 /** The state, read fresh, stands at 归档 and it can run. */
-export const atArchive = (state: Pick<GitButtonState, 'primary'> | null): boolean => state?.primary?.id === 'archive' && state.primary.blocker === null
+export const atArchive = (state: Pick<GitButtonState, 'primary'> | null): boolean => state?.primary.id === 'archive' && state.primary.blocker === null
 
 export interface AutoArchiveDeps {
   view(worktree: string): AutoArchiveView
   /** The worktree's git button from a fresh change list and preflight; null when it cannot be read. */
   readState(worktree: string): Promise<GitButtonState | null>
   archive(worktree: string): Promise<{ ok: true } | { ok: false; message: string }>
-  /** Says why an automatic archive did not happen (Git · 变更's notice line). */
+  /** Says why an automatic archive did not happen (the line under the git button). */
   say(worktree: string, text: string): void
   now(): number
   /** Runs `run` after `ms`; returns the cancel. */

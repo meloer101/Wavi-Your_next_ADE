@@ -10,7 +10,7 @@ import type { Workdir } from '@shared/new-session'
 import type { ReviewComment } from '@shared/review-comments'
 import { hasPane, paneIds, persistedSplit, PICKER_PANE, removePane, replacePane, sessionsIn, type SplitNode } from '@shared/split-layout'
 import type { AgentKind, Project, ProjectId, Session, SessionId, SessionStatus, SessionUi, Worktree, WorktreeId } from '@shared/types'
-import { MAX_RECENT_PROJECTS, sanitizeLeaders, WORKSPACE_FILE_VERSION, type DiffLayout, type PersistedRightPanel, type SidebarGroupBy, type WorkspaceFile } from '@shared/workspace-file'
+import { MAX_RECENT_PROJECTS, sanitizeLeaders, WORKSPACE_FILE_VERSION, type PersistedRightPanel, type SidebarGroupBy, type WorkspaceFile } from '@shared/workspace-file'
 import type { PersistedWindow } from '@shared/window-layout'
 
 export interface WorkspaceData {
@@ -372,7 +372,6 @@ export interface WorkspaceUi {
   rightPanelBySession: RightPanels
   lastRightPanel: PersistedRightPanel
   rightPanelWidth: number
-  diffLayout: DiffLayout
   collapsedProjectIds: ProjectId[]
   /** How the sidebar lists sessions (PRD §3.3); absent = by project. */
   sidebarGroupBy?: SidebarGroupBy
@@ -447,7 +446,6 @@ export function serializeWorkspace(
     ...(Object.keys(panels).length > 0 ? { rightPanelBySession: { ...panels } } : {}),
     lastRightPanel: ui.lastRightPanel,
     rightPanelWidth: ui.rightPanelWidth,
-    ...(ui.diffLayout === 'split' ? { diffLayout: 'split' as const } : {}),
     collapsedProjectIds: ui.collapsedProjectIds.filter((id) => data.projects.some((p) => p.id === id)),
     ...(ui.sidebarGroupBy === 'status' ? { sidebarGroupBy: 'status' as const } : {}),
     ...(ui.collapsedStatusGroups && ui.collapsedStatusGroups.length > 0 ? { collapsedStatusGroups: [...ui.collapsedStatusGroups] } : {}),
@@ -537,7 +535,6 @@ export function persistedStateChanged(next: PersistedView, prev: PersistedView):
     next.rightPanelBySession !== prev.rightPanelBySession ||
     next.lastRightPanel !== prev.lastRightPanel ||
     next.rightPanelWidth !== prev.rightPanelWidth ||
-    next.diffLayout !== prev.diffLayout ||
     next.collapsedProjectIds !== prev.collapsedProjectIds ||
     next.sidebarGroupBy !== prev.sidebarGroupBy ||
     next.collapsedStatusGroups !== prev.collapsedStatusGroups ||

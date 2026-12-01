@@ -167,6 +167,7 @@ const GIT_ICON: Partial<Record<PaletteGitCommand, ActionIcon>> = {
   'merge-pr': 'merge',
   archive: 'archive',
   review: 'review',
+  approve: 'merge',
   'open-pr': 'link'
 }
 

@@ -8,7 +8,6 @@ import { archiveRefName, type WorktreeArchive } from './archive'
 import { sanitizeAttemptGroups, type AttemptGroup } from './attempt-groups'
 import { isWorkdir, type Workdir } from './new-session'
 import { sanitizeReviewComments, type ReviewComment } from './review-comments'
-import { sanitizeReviewMarks, type ViewedMarks } from './review-progress'
 import { sanitizeSplit, sessionsIn, type SplitNode } from './split-layout'
 import { parseGitHubLink } from './github-board'
 import type { AgentKind, GitHubLink, Project, ScheduledBy, SessionStatus, SessionUi, TitleSource, Worktree } from './types'
@@ -100,16 +99,10 @@ function sanitizeArchive(value: unknown): WorktreeArchive | null {
 
 export type PersistedWorktree = Pick<Worktree, 'id' | 'projectId' | 'branch' | 'path' | 'isMain' | 'archived'> & { baseBranch?: string }
 
-/** Git · 变更: one column, or base and new side by side (PRD F5; split needs a right panel ≥ SPLIT_MIN_PANEL_WIDTH). */
-export type DiffLayout = 'unified' | 'split'
-
 /** How the sidebar lists sessions (PRD §3.3): under their projects, or in status groups. */
 export type SidebarGroupBy = 'project' | 'status'
 
 const SESSION_STATUSES: readonly SessionStatus[] = ['running', 'needs_you', 'done_unread', 'idle', 'error', 'exited']
-
-/** Narrower than this the 并排 layout is off (the choice is kept and comes back when the panel is widened). */
-export const SPLIT_MIN_PANEL_WIDTH = 720
 
 export interface WorkspaceFile {
   version: typeof WORKSPACE_FILE_VERSION
@@ -128,8 +121,6 @@ export interface WorkspaceFile {
   lastRightPanel?: PersistedRightPanel
   /** Card width in px. Absent = PANEL_WIDTH_DEFAULT. */
   rightPanelWidth?: number
-  /** Git · 变更 diff layout the user picked (PRD F5). Absent = unified. */
-  diffLayout?: DiffLayout
   /** Projects folded in the sidebar (only ids of projects that exist). */
   collapsedProjectIds: string[]
   /** The sidebar lists sessions by status (PRD §3.3). Absent = by project. */
@@ -152,9 +143,6 @@ export interface WorkspaceFile {
   guiPicks?: Record<string, GuiPicks>
   /** Unsent inline review comments (PRD F5) by worktree path; only worktrees that exist. Absent when empty. */
   reviewComments?: Record<string, ReviewComment[]>
-  /** 已看 marks of Git · 变更's rows (合入链路 v2, review-progress.ts) by worktree path; only worktrees that exist. Absent
-   *  when none (and in every file written before marks existed). */
-  reviewMarks?: Record<string, ViewedMarks>
   /** The main area's split (PRD F20): two to four sessions, `activeSessionId` among them. Absent = one session. */
   split?: SplitNode
   /**
@@ -330,8 +318,6 @@ function sanitizeBody(value: Record<string, unknown>, now: number): WorkspaceFil
   const expandedGroups = Array.isArray(value.expandedGroups) ? [...new Set(value.expandedGroups.filter((id): id is string => isString(id) && sessionIds.has(id)))] : []
   const reviewComments = sanitizeReviewComments(value.reviewComments, new Set(worktrees.map((w) => w.path)))
   const attemptGroups = sanitizeAttemptGroups(value.attemptGroups, sessionIds)
-  const worktreePaths = new Set(worktrees.map((w) => w.path))
-  const reviewMarks = sanitizeReviewMarks(value.reviewMarks, worktreePaths)
   const dispatch = sanitizeSavedDispatch(value.dispatch, sessionIds)
 
   const rightPanelBySession: Record<string, PersistedRightPanel> = {}
@@ -378,7 +364,6 @@ function sanitizeBody(value: Record<string, unknown>, now: number): WorkspaceFil
     ...(typeof value.rightPanelWidth === 'number' && Number.isFinite(value.rightPanelWidth)
       ? { rightPanelWidth: clampPanelWidth(value.rightPanelWidth) }
       : {}),
-    ...(value.diffLayout === 'split' ? { diffLayout: 'split' as const } : {}),
     collapsedProjectIds: Array.isArray(value.collapsedProjectIds)
       ? [...new Set(value.collapsedProjectIds.filter((id): id is string => isString(id) && projectIds.has(id)))]
       : [],
@@ -392,7 +377,6 @@ function sanitizeBody(value: Record<string, unknown>, now: number): WorkspaceFil
     ...(Object.keys(newSessionUi).length > 0 ? { newSessionUi } : {}),
     ...(Object.keys(guiPicks).length > 0 ? { guiPicks } : {}),
     ...(Object.keys(reviewComments).length > 0 ? { reviewComments } : {}),
-    ...(Object.keys(reviewMarks).length > 0 ? { reviewMarks } : {}),
     ...(split ? { split } : {}),
     ...(windows.length > 0 ? { windows } : {}),
     ...(attemptGroups.length > 0 ? { attemptGroups } : {}),

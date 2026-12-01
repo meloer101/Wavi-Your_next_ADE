@@ -5,10 +5,10 @@
 import { defineMessages, pick } from '@shared/i18n'
 import { archiveTargetFor, archiveWorktree } from '../archive/actions'
 import { gitPlace, readGit } from '../git-actions/facts'
-import { useGitRuns } from '../git-actions/runs'
+import { showToast, useGitRuns } from '../git-actions/runs'
 import { useWorkspace } from '../state/workspace'
 import { createAutoArchiver, type AutoArchiveView } from './auto-archive-model'
-import { setPrNotice, usePullRequests } from './store'
+import { usePullRequests } from './store'
 
 const M = defineMessages({
   zh: { noWorktree: '找不到这个 worktree' },
@@ -51,7 +51,7 @@ export function startAutoArchive(): () => void {
       const outcome = await archiveWorktree(target, { unattended: true, ignoreScriptFailure: true })
       return outcome.ok ? { ok: true } : { ok: false, message: outcome.message }
     },
-    say: (worktree, text) => setPrNotice(worktree, { tone: 'error', text }),
+    say: (worktree, text) => showToast(worktree, { ok: false, text, detail: null }),
     now: () => Date.now(),
     later: (run, ms) => {
       const timer = setTimeout(run, ms)

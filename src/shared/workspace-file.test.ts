@@ -26,6 +26,13 @@ describe('sanitizeWorkspaceFile', () => {
     for (const key of ['fixRuns', 'shipRuns', 'dispatch']) expect(plain).not.toHaveProperty(key)
   })
 
+  it('reads a file with the Git · 变更 keys older builds saved and drops them (PRD v1.260)', () => {
+    const old = { diffLayout: 'split', reviewMarks: { '/code/acme': { 'committed:a.ts': 'x' } }, fixRuns: [{ worktree: '/code/acme', number: 3 }] }
+    const file = sanitizeWorkspaceFile({ ...structuredClone(valid), ...old }, 0)!
+    expect(file.sessions).toHaveLength(2)
+    for (const key of Object.keys(old)) expect(file).not.toHaveProperty(key)
+  })
+
   it('keeps each project’s leader only while it is an agent session in that project (PRD F21 v1.198)', () => {
     const raw = {
       ...structuredClone(valid),
@@ -70,14 +77,6 @@ describe('sanitizeWorkspaceFile', () => {
     const file = sanitizeWorkspaceFile({ ...structuredClone(valid), reviewComments: { '/code/acme': [note], '/elsewhere': [note] } }, 0)
     expect(file?.reviewComments).toEqual({ '/code/acme': [note] })
     expect(sanitizeWorkspaceFile({ ...structuredClone(valid), reviewComments: { '/elsewhere': [note] } }, 0)).not.toHaveProperty('reviewComments')
-  })
-
-  it('keeps 已看 marks of worktrees that exist; files without them load', () => {
-    const marks = { 'committed:src/a.ts': 'M:3:1:120:9' }
-    const file = sanitizeWorkspaceFile({ ...structuredClone(valid), reviewMarks: { '/code/acme': marks, '/elsewhere': marks } }, 0)
-    expect(file?.reviewMarks).toEqual({ '/code/acme': marks })
-    expect(sanitizeWorkspaceFile({ ...structuredClone(valid), reviewMarks: 'junk' }, 0)).not.toHaveProperty('reviewMarks')
-    expect(sanitizeWorkspaceFile(structuredClone(valid), 0)).not.toHaveProperty('reviewMarks')
   })
 
   it('keeps 一题多解 groups of sessions that exist; files without them stay as they were', () => {
@@ -319,18 +318,6 @@ describe('sanitizeWorkspaceFile', () => {
     expect(old).not.toHaveProperty('rightPanelBySession')
     expect(restoredRightPanels(old)).toEqual({ s2: 'git' })
     expect(restoredRightPanels(sanitizeWorkspaceFile({ ...valid, rightPanel: null }, 0)!)).toEqual({})
-  })
-
-  it('reads the pre-F17 panel names as the Git view and keeps the last view and width', () => {
-    expect(sanitizeWorkspaceFile({ ...valid, rightPanel: 'changes' }, 0)!.rightPanel).toBe('git')
-    expect(sanitizeWorkspaceFile({ ...valid, rightPanel: 'graph' }, 0)!.rightPanel).toBe('git')
-    const file = sanitizeWorkspaceFile({ ...valid, rightPanel: null, lastRightPanel: 'files', rightPanelWidth: 523.4 }, 0)!
-    expect(file.lastRightPanel).toBe('files')
-    expect(file.rightPanelWidth).toBe(523)
-    expect(sanitizeWorkspaceFile({ ...valid, rightPanelWidth: 12 }, 0)!.rightPanelWidth).toBe(400)
-    expect(sanitizeWorkspaceFile({ ...valid, rightPanelWidth: 'wide', lastRightPanel: 'x' }, 0)).not.toHaveProperty('rightPanelWidth')
-    expect(sanitizeWorkspaceFile({ ...valid, diffLayout: 'split' }, 0)!.diffLayout).toBe('split')
-    expect(sanitizeWorkspaceFile({ ...valid, diffLayout: 'sideways' }, 0)).not.toHaveProperty('diffLayout')
   })
 
   it('keeps the main-area split (F20), only with sessions the sidebar lists, and the keyboard in one of its panes', () => {
