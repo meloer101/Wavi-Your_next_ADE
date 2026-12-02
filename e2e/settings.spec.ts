@@ -496,18 +496,9 @@ test('设置 · 对话 and 外观 · 窗口; 实色 makes every card solid (PRD 
   await expect.poll(async () => (await look()).chat.opacity).toBe(0.2)
   await expect.poll(chatBg).toBe('color-mix(in srgb, var(--bg-app) 20%, transparent)')
 
-  // 我的头像: a picked picture is kept as its centred 256² square, beside its buttons on one line.
-  const png = join(mkdtempSync(join(tmpdir(), 'tr-e2e-avatar-')), 'me.png')
-  writeFileSync(png, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'))
-  await settings.getByTestId('avatar-file').setInputFiles(png)
-  await expect.poll(async () => (await look()).chat.avatar.slice(0, 23)).toBe('data:image/webp;base64,')
-  const avatar = settings.getByRole('img', { name: '我的头像' })
-  await expect(avatar).toBeVisible()
-  const [picture, remove] = await Promise.all([avatar.boundingBox(), settings.getByRole('button', { name: '移除' }).boundingBox()])
-  expect(Math.abs(picture!.y + picture!.height / 2 - (remove!.y + remove!.height / 2))).toBeLessThan(2)
-  expect(await settings.getByTestId('chat-preview').evaluate((el) => getComputedStyle(el.querySelector('[aria-hidden]')!).backgroundImage.slice(0, 15))).toBe('url("data:image')
-  await settings.getByRole('button', { name: '移除' }).click()
-  await expect.poll(async () => (await look()).chat.avatar).toBe('')
+  // No 头像 section since PRD v1.262: GUI sessions draw no pictures.
+  await expect(settings.getByRole('region', { name: '头像' })).toHaveCount(0)
+  await expect(settings.getByTestId('avatar-file')).toHaveCount(0)
 
   // 外观 · 窗口: 玻璃 and 实色 (PRD v1.174, Figma 66′). No base-layer opacity since v1.179: the sidebar is one step (10%)
   // more opaque than the shown session's card — the terminal's 85% default, the chat's 20% set above.

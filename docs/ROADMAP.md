@@ -1,6 +1,6 @@
 # Wavi 路线图与进度
 
-> 最后更新：2026-12-01
+> 最后更新：2026-12-02
 > 本文只记**做到哪了**：已完成什么、正在做什么、还没做什么。产品最终长什么样写在 [PRD](PRD.md)。
 > 维护规则：完成、新增、取消一项时直接改这里（勾选、移动或划掉），更新顶部日期；不要另建任务单、验收记录或计划文档。验收结论写进对应里程碑下面，几行即可。
 
@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- 2026-12-02：桌面 GUI 对话去掉 agent 和用户头像（PRD v1.262）：`src/renderer/gui/Feed.tsx`、`Chat.module.css`、派活报告卡、设置 · 对话的头像一节；手机不变。
 - 2026-12-01：git 减法（PRD v1.261）已做完，分支 `jacoy/git`，未合进 main：[x] 删 PR 自动修复和「通过后合并」；[x] 删后台审阅（推送前、一轮结束、审阅卡片）；[x] 删 Git · 变更 页签（行内评论、已看、勾选、PR 行、自动领取的报告块），Git 面板只留图谱；[x] git 按钮菜单加「审阅」、「批准 #N」移到主按钮、按钮始终显示；[x] 删掉因此没有调用方的 ship / pr IPC。未验证：真实 agent 收到审阅命令后的行为（e2e 用假 Claude；Codex、OpenCode、Grok 的 CLI 和各家 GUI 会话没实跑）；真实 app 里还没看过。下面 v1.257 及以前提到变更页签、后台审阅、自动修复的条目以本条为准。
 - 2026-12-01：修 app 重启后消息送不进仍在跑的 Claude 会话（PRD v1.260）：收件箱存盘（`src/main/dispatch/inbox-store.ts`），会话结束或重开时删（`src/main/pty/index.ts`），`wavi send` 的回答说明已送达 / 没送出 / 还在送（`src/renderer/dispatch/handler.ts`）。已验证：`npm run check`、`e2e/dispatch.spec.ts`（含重启用例，假 Claude + 真守护进程）。没用真的 `claude` / `codex` / `pi` 验证；已合进 main（2026-12-01）。
 - 2026-12-01：GUI 图片预览的两处修复（PRD v1.246 / v1.258）已做完：预览打开时的按键、缩略图上的 ⏎ 不再回答等待中的权限 / 提问卡片（`src/renderer/gui/ChatPane.tsx`）；输入框未发图片的标识带上会话（`model.ts` 的 `draftImageKey`），关闭预览时焦点回到打开它的那张缩略图本身，两个会话的图片标识相同（同一个文件、ACP 条目 id）也不会跳到另一个会话；那张缩略图在预览期间被重建时按标识找回。已验证：`npm run check`、`e2e/gui-session.spec.ts`（含新增用例）。真实 app 里还没看过。

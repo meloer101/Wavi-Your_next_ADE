@@ -405,8 +405,8 @@ test.describe('F23 GUI session (Claude)', () => {
     const run = feed().getByTestId('gui-run-row')
     await expect(run).toBeVisible(WITHIN)
     await expect(run.getByRole('status')).toHaveText('思考中')
-    // The turn's first row: the agent's mark is beside it.
-    await expect(run.locator('..').locator('> [data-agent-mark]')).toHaveCount(1)
+    // The turn's first row: no mark beside it (PRD v1.262).
+    await expect(run.locator('..').locator('> [aria-hidden]')).toHaveCount(0)
     await expect(run.getByTestId('gui-run-clock')).toHaveText(/^\d+\.\ds$/)
     await page.screenshot({ path: join(SHOTS, 'run-row.png') })
     await expect(feed().getByText('Hello: think first')).toBeVisible(WITHIN)
@@ -1291,67 +1291,37 @@ test.describe('F23 GUI session (Claude)', () => {
     await expect.poll(() => feed().evaluate((el) => el.textContent?.includes('Hello...') ?? false), WITHIN).toBe(false)
   })
 
-  test('reads like a chat: the agent’s mark on each turn, the user’s picture and 对话 settings (Figma 51A)', async () => {
-    // One mark per turn: each run of agent blocks after a user message (a turn stopped before any reply has none).
-    // The last test's reply may still be on its way: compare until both settle.
-    const counts = () =>
-      feed()
-        .locator('> div')
-        .first()
-        .evaluate((column) => {
-          const turns = [...column.children].filter((el, i, all) => !el.hasAttribute('data-item') && (i === 0 || all[i - 1]!.hasAttribute('data-item'))).length
-          return { turns, marks: column.querySelectorAll('[data-agent-mark]').length }
-        })
-    await expect.poll(async () => { const c = await counts(); return c.turns === c.marks && c.turns > 3 }, WITHIN).toBe(true)
-    // The mark is a solid circle that is never cut by its block (blocks paint only inside themselves).
-    for (const mark of await feed().locator('[data-agent-mark]').all()) {
-      const [box, turn] = await Promise.all([mark.boundingBox(), mark.locator('..').boundingBox()])
-      expect(box!.y).toBeGreaterThanOrEqual(turn!.y)
-      expect(box!.y + box!.height).toBeLessThanOrEqual(turn!.y + turn!.height + 0.5)
-    }
-    const userAvatar = feed().locator('[data-item]').last().locator('[aria-hidden]').last()
-    await expect(userAvatar).toBeHidden()
+  test('reads like a chat: no mark or picture beside either side (PRD v1.262), and 对话 settings (Figma 51A)', async () => {
+    // A picture saved before v1.262 is not drawn either.
     const avatar = `data:image/png;base64,${'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='}`
     await page.evaluate(
       (chat) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { chat } }),
       { width: 'medium', fontWeight: 500, fontSize: 16, opacity: 0.85, avatar }
     )
-    await expect(userAvatar).toBeVisible()
     const bubble = feed().locator('[data-item]').last()
     await expect.poll(() => bubble.evaluate((el) => getComputedStyle(el.querySelector('p, li')!).fontSize)).toBe('16px')
     expect(await bubble.evaluate((el) => getComputedStyle(el.querySelector('p, li')!).fontWeight)).toBe('500')
-    // The column is the composer's (960 for 中) with room each side for a picture and its gap: at 16 / 25 the picture is
-    // a one-line bubble's height, 8 + 25 + 8 = 41, and 41 + 12 = 53 each side.
-    expect(await feed().locator('> div').first().evaluate((el) => getComputedStyle(el).maxWidth)).toBe('1066px')
-    // The agent's words start at the composer's left edge, its mark 12 outside; the bubble ends at its right edge, the
-    // picture 8 outside.
+    expect(await feed().evaluate((el) => el.querySelectorAll('[data-agent-mark]').length)).toBe(0)
+    expect(await bubble.locator('> [aria-hidden]').count()).toBe(0)
+    // The column is the composer's (960 for 中) with 40 each side.
+    expect(await feed().locator('> div').first().evaluate((el) => getComputedStyle(el).maxWidth)).toBe('1040px')
+    // The agent's words start at the composer's left edge; the bubble ends at its right edge.
     await feed().evaluate((el) => el.scrollTo(0, 0))
-    const [boxEdge, words, mark, sent, picture] = await Promise.all([
+    const [boxEdge, words, sent] = await Promise.all([
       page.getByTestId('gui-composer-box').boundingBox(),
       feed().getByText('Hello: 你好').boundingBox(),
-      feed().locator('[data-agent-mark]').first().boundingBox(),
-      bubble.locator('> div > div').first().boundingBox(),
-      userAvatar.boundingBox()
+      bubble.locator('> div > div').first().boundingBox()
     ])
     expect(Math.round(words!.x)).toBe(Math.round(boxEdge!.x))
-    expect(Math.round(mark!.x + mark!.width + 12)).toBe(Math.round(boxEdge!.x))
     expect(Math.round(sent!.x + sent!.width)).toBe(Math.round(boxEdge!.x + boxEdge!.width))
-    expect(Math.round(picture!.x - 8)).toBe(Math.round(boxEdge!.x + boxEdge!.width))
-    // Both pictures are as tall as a one-line bubble; the user's shares its bubble's top, the agent's middle is its
-    // first line's.
-    expect(Math.round(picture!.height)).toBe(41)
-    expect(Math.round(mark!.height)).toBe(41)
-    expect(Math.round(picture!.y)).toBe(Math.round(sent!.y))
-    expect(Math.round(mark!.y + mark!.height / 2)).toBe(Math.round(words!.y + words!.height / 2))
     expect(await chat().evaluate((el) => getComputedStyle(el.parentElement!).backgroundColor)).toMatch(/0\.85\)$|color\(srgb .* \/ 0\.85\)$/)
     await feed().evaluate((el) => el.scrollTo(0, 0))
-    await page.screenshot({ path: join(SHOTS, 'chat-avatars.png') })
+    await page.screenshot({ path: join(SHOTS, 'chat-no-avatars.png') })
     await page.evaluate(() =>
       (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({
         appearance: { chat: { width: 'narrow', fontWeight: 400, fontSize: 14, opacity: 1, avatar: '' } }
       })
     )
-    await expect(userAvatar).toBeHidden()
   })
 
   test('lists the agent’s commands under /: 命令, then Skills (Figma 59H)', async () => {

@@ -330,7 +330,7 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
     >
       {empty ? (
         <div className={styles.welcome} data-testid="gui-welcome">
-          <span className={`${styles.agentAvatar} ${styles.welcomeMark}`} title={agent === 'shell' ? undefined : agentName(agent)}>
+          <span className={styles.welcomeMark} title={agent === 'shell' ? undefined : agentName(agent)}>
             <AgentIcon kind={agent} size={20} />
           </span>
           <span className={styles.welcomeLine}>
@@ -348,7 +348,6 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
       ) : (
         <Feed
           sessionId={sessionId}
-          agent={agent}
           items={items}
           live={state.live}
           run={run}

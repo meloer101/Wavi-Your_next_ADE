@@ -125,8 +125,6 @@ export function toAppearanceDom(a: AppearanceSettings, liquidGlass: boolean): Ap
       // 14 / 22 today: the same leading at every size.
       '--chat-leading': `${Math.round(chat.fontSize * (22 / 14))}px`,
       '--tr-chat-bg': over('var(--bg-app)', gui),
-      // The user's picture beside their messages (Figma 51A); none hides it (data-chat-avatar).
-      '--chat-avatar': chat.avatar ? `url("${chat.avatar}")` : null,
       // Only the terminal layers read --term-bg; --term-fg stays the theme's (the diff view uses it on app surfaces).
       '--term-bg': hasCustomBackground(a) ? a.terminalBackground.color : null,
       '--tr-terminal-backdrop': backdropCss(a),
@@ -142,7 +140,6 @@ export function toAppearanceDom(a: AppearanceSettings, liquidGlass: boolean): Ap
     // data-bg-image: the shell draws the user's picture under its base layer (AppShell.module.css).
     attrs: {
       'data-fs-backdrop': a.fullscreenBackdrop,
-      'data-chat-avatar': chat.avatar ? 'on' : 'off',
       'data-material': material,
       'data-finish': finish(a),
       'data-bg-image': image ? 'on' : 'off'

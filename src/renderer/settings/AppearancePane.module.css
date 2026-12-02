@@ -77,14 +77,6 @@
   left: -100%;
 }
 
-/* 对话 (Figma 51D): my picture beside its buttons, and the chat preview, drawn with the app's --chat-* font variables. */
-.avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
 /* 终端 / 对话's previews sit on the desktop field (as 外观's small window), so the card's opacity shows while it is
    dragged: on the sheet's own opaque colour a translucent card of that colour looks unchanged. */
 .previewField {
@@ -118,42 +110,13 @@
   background: var(--bg-selected);
 }
 
-.chatUserAvatar {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--chat-avatar) center / cover no-repeat;
-}
-
-:global(:root[data-chat-avatar='off']) .chatUserAvatar {
-  display: none;
-}
-
 .chatAgent {
   display: flex;
   align-items: flex-start;
   gap: var(--space-12);
 }
 
-.chatAgentAvatar {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  margin-top: -3px;
-  border-radius: 50%;
-  background: var(--fill-primary);
-  color: var(--text-inverse);
-}
-
-/* The mark (AgentIcon) draws in the circle's colour, not its own text colour. */
-.chatAgentAvatar.chatAgentAvatar > * {
-  color: inherit;
-}
-
-/* 背景图片 (Figma 86B): a 48 × 28 thumbnail before 更换… / 移除, the same line as 我的头像's. */
+/* 背景图片 (Figma 86B): a 48 × 28 thumbnail before 更换… / 移除. */
 .backgroundThumb {
   width: 48px;
   height: 28px;
@@ -164,7 +127,7 @@
   outline-offset: -1px;
 }
 
-/* 我的头像 (Figma 66D): the picture and its buttons on one line, 28 high. */
+/* 背景图片: the thumbnail and its buttons on one line, 28 high. */
 .avatarControl {
   display: flex;
   align-items: center;

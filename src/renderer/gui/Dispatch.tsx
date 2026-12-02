@@ -505,11 +505,7 @@ function ReportCard({ report: r, time }: { report: Extract<WaviMessage, { kind: 
   const kind: AgentKind | undefined = useWorkspace((s) => s.sessions.find((x) => x.id === r.childId)?.kind)
   const state = r.event ? EVENT_STATE[r.event] : 'done'
   return (
-    <article className={styles.report} data-testid="dispatch-report">
-      <span className={styles.reportAvatar} aria-hidden>
-        {kind && <AgentIcon kind={kind} size={22} />}
-        <span className={styles.dot} data-state={state} />
-      </span>
+    <article data-testid="dispatch-report">
       <div className={styles.reportCard}>
         <div className={styles.line}>
           <span className={styles.reportAgent}>{r.agent}</span>

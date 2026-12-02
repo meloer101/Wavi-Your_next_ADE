@@ -1,10 +1,11 @@
-// 设置 · 对话 (Figma 66D / 66H): what GUI sessions read — my picture, the chat font, its column and card opacity.
-import { useMemo, useRef } from 'react'
+// 设置 · 对话 (Figma 66D / 66H): what GUI sessions read — the chat font, its column and card opacity (no picture since
+// PRD v1.262).
+import { useMemo } from 'react'
 import { isOpaqueMaterial, LIMITS, type AppearancePatch, type AppearanceSettings, type ChatAppearance, type ChatWeight } from '@shared/settings'
 import { defineMessages, withLang } from '@shared/i18n'
 import { Segmented } from '../ui/Segmented'
 import { useLang, useMessages } from '../ui/i18n'
-import { Button, PreviewPage, Row, Section, Select, Slider } from './controls'
+import { PreviewPage, Row, Section, Select, Slider } from './controls'
 import {
   CHAT_SIZE_OPTIONS,
   CHAT_WEIGHT_OPTIONS,
@@ -16,7 +17,6 @@ import {
   pageDefaults,
   uiOption
 } from './appearance-form'
-import { avatarFromFile } from './avatar'
 import { ChatPreview } from './ChatPreview'
 import { withCurrent } from './fonts'
 import { useFontCatalog } from './local-fonts'
@@ -25,11 +25,6 @@ import styles from './AppearancePane.module.css'
 const M = defineMessages({
   zh: {
     title: '对话',
-    avatar: '头像',
-    myAvatar: '我的头像',
-    replace: '更换…',
-    chooseImage: '选择图片…',
-    remove: '移除',
     fonts: '字体',
     latinFont: '英文字体',
     chatLatinFont: '对话英文字体',
@@ -45,11 +40,6 @@ const M = defineMessages({
   },
   en: {
     title: 'Chat',
-    avatar: 'Avatar',
-    myAvatar: 'My avatar',
-    replace: 'Replace…',
-    chooseImage: 'Choose image…',
-    remove: 'Remove',
     fonts: 'Fonts',
     latinFont: 'English font',
     chatLatinFont: 'Chat English font',
@@ -77,7 +67,6 @@ export function ChatPane({ appearance, update }: { appearance: AppearanceSetting
     [catalog.ui, chat.latinFont, lang]
   )
   const cjk = useMemo(() => withLang(lang, () => cjkOptions(catalog.cjk, chat.cjkFont)), [catalog.cjk, chat.cjkFont, lang])
-  const picker = useRef<HTMLInputElement>(null)
 
   return (
     <PreviewPage
@@ -91,28 +80,6 @@ export function ChatPane({ appearance, update }: { appearance: AppearanceSetting
       isDefault={isPageDefault(appearance, 'chat')}
       onReset={() => update(pageDefaults('chat'))}
     >
-      <Section title={m.avatar}>
-        <Row label={m.myAvatar} id="chatAvatar">
-          <div className={styles.avatarControl}>
-            {chat.avatar && <img className={styles.avatar} src={chat.avatar} alt={m.myAvatar} />}
-            <Button onClick={() => picker.current?.click()}>{chat.avatar ? m.replace : m.chooseImage}</Button>
-            {chat.avatar && <Button onClick={() => updateChat({ avatar: '' })}>{m.remove}</Button>}
-          </div>
-          <input
-            ref={picker}
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/gif"
-            hidden
-            data-testid="avatar-file"
-            onChange={(e) => {
-              const file = e.currentTarget.files?.[0]
-              e.currentTarget.value = ''
-              if (file) void avatarFromFile(file).then((avatar) => updateChat({ avatar }), (error: unknown) => console.warn('[settings] could not read the picture:', error))
-            }}
-          />
-        </Row>
-      </Section>
-
       <Section title={m.fonts}>
         <Row label={m.latinFont} id="chatLatinFont">
           <Select

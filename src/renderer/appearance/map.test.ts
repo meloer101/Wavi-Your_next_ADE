@@ -64,7 +64,7 @@ describe('toAppearanceDom', () => {
   })
 
   it('names the full-screen palette on <html> (auto picks by theme in CSS)', () => {
-    expect(toAppearanceDom(base, false).attrs).toEqual({ 'data-fs-backdrop': 'auto', 'data-chat-avatar': 'off', 'data-material': 'frosted', 'data-finish': 'flat', 'data-bg-image': 'off' })
+    expect(toAppearanceDom(base, false).attrs).toEqual({ 'data-fs-backdrop': 'auto', 'data-material': 'frosted', 'data-finish': 'flat', 'data-bg-image': 'off' })
     expect(toAppearanceDom({ ...base, fullscreenBackdrop: 'dune' }, false).attrs['data-fs-backdrop']).toBe('dune')
   })
 })
@@ -142,14 +142,6 @@ describe('对话 and the window base layer (PRD v1.127, Figma 51)', () => {
     expect(dom.vars['--tr-chat-bg']).toBe('var(--bg-app)')
     expect(toAppearanceDom({ ...a, windowMaterial: 'solid' }, true).attrs['data-finish']).toBe('flat')
     expect(toAppearanceDom({ ...a, windowMaterial: 'glass' }, true).attrs['data-finish']).toBe('flat')
-  })
-
-  it('shows the user’s picture only when there is one', () => {
-    const avatar = 'data:image/webp;base64,UklGRg=='
-    const dom = toAppearanceDom({ ...base, chat: { ...base.chat, avatar } }, true)
-    expect(dom.vars['--chat-avatar']).toBe(`url("${avatar}")`)
-    expect(dom.attrs['data-chat-avatar']).toBe('on')
-    expect(toAppearanceDom(base, true).vars['--chat-avatar']).toBeNull()
   })
 
   it('draws the 背景图片 on 玻璃 only, blurred by 模糊 (PRD v1.189, Figma 86)', () => {
