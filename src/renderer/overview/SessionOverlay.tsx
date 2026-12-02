@@ -13,7 +13,6 @@ import { IconButton } from '../ui/IconButton'
 import { StatusGlyph } from '../ui/StatusGlyph'
 import { getXtermSurface } from '../terminal/registry'
 import { BorrowedTerminal, TERMINAL_HOST_SELECTOR } from './BorrowedTerminal'
-import { ReviewButton } from '../review/ReviewButton'
 import { SessionRadarTag } from '../conflict-radar/RadarTag'
 import { CompareBar } from '../attempts/AttemptGroups'
 import { EnterButton } from './EnterButton'
@@ -350,7 +349,6 @@ function Pane({
         <span className={styles.spacer} />
         <span className={styles.status}>{[row.statusLabel, row.time].filter(Boolean).join(' · ')}</span>
         <span className={styles.divider} aria-hidden />
-        {row.session.status === 'done_unread' && <ReviewButton sessionId={id} className={enterStyles.enter} />}
         <EnterButton sessionId={id} />
         {onAdd && (
           <button type="button" className={`${enterStyles.enter} ${styles.add}`} aria-label={m.addSideBySide} title={m.addSideBySide} onClick={onAdd}>

@@ -1,6 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { ARCHIVE_IPC } from '@shared/archive'
-import { REVIEW_IPC } from '@shared/background-review'
 import { PR_IPC } from '@shared/pull-requests'
 import { GITHUB_BOARD_IPC } from '@shared/github-board'
 import { SHIP_IPC } from '@shared/ship'
@@ -273,15 +272,6 @@ const api: TrApi = {
     run: (dir, name) => ipcRenderer.invoke(IPC.repoScriptsRun, dir, name),
     cancel: (dir) => ipcRenderer.invoke(IPC.repoScriptsCancel, dir)
   },
-  review: {
-    start: (request) => ipcRenderer.invoke(REVIEW_IPC.start, request),
-    cancel: (root) => ipcRenderer.send(REVIEW_IPC.cancel, root),
-    turnStarted: (root) => ipcRenderer.send(REVIEW_IPC.turnStarted, root),
-    turnEnded: (root, agent) => ipcRenderer.send(REVIEW_IPC.turnEnded, root, agent),
-    latest: (root) => ipcRenderer.invoke(REVIEW_IPC.latest, root),
-    dismiss: (root, keys, undo = false) => ipcRenderer.send(REVIEW_IPC.dismiss, root, keys, undo),
-    onStatus: (listener) => listen(REVIEW_IPC.status, listener)
-  },
   archive: {
     capture: (root, worktree, id) => ipcRenderer.invoke(ARCHIVE_IPC.capture, root, worktree, id),
     restore: (request) => ipcRenderer.invoke(ARCHIVE_IPC.restore, request)
@@ -299,9 +289,7 @@ const api: TrApi = {
     push: (target) => ipcRenderer.invoke(PR_IPC.push, target),
     write: (request) => ipcRenderer.invoke(PR_IPC.write, request),
     cancelWrite: (worktree) => ipcRenderer.send(PR_IPC.cancelWrite, worktree),
-    failure: (worktree) => ipcRenderer.invoke(PR_IPC.failure, worktree),
     merge: (request) => ipcRenderer.invoke(PR_IPC.merge, request),
-    cancelMerge: (target) => ipcRenderer.invoke(PR_IPC.cancelMerge, target)
   },
   githubBoard: {
     list: (request) => ipcRenderer.invoke(GITHUB_BOARD_IPC.list, request),
@@ -310,16 +298,8 @@ const api: TrApi = {
   },
   ship: {
     preflight: (target) => ipcRenderer.invoke(SHIP_IPC.preflight, target),
-    handoff: (request) => ipcRenderer.invoke(SHIP_IPC.handoff, request),
-    readHandoff: (request) => ipcRenderer.invoke(SHIP_IPC.readHandoff, request),
     shipToMain: (request) => ipcRenderer.invoke(SHIP_IPC.shipToMain, request),
     pushBase: (target) => ipcRenderer.invoke(SHIP_IPC.pushBase, target),
-    prepush: (request) => ipcRenderer.invoke(SHIP_IPC.prepush, request),
-    diffSince: (request) => ipcRenderer.invoke(SHIP_IPC.diffSince, request),
-    diffSinceWithCut: (request) => ipcRenderer.invoke(SHIP_IPC.diffSinceWithCut, request),
-    discardSince: (request) => ipcRenderer.invoke(SHIP_IPC.discardSince, request),
-    risks: (target) => ipcRenderer.invoke(SHIP_IPC.risks, target),
-    baseFailing: (target) => ipcRenderer.invoke(SHIP_IPC.baseFailing, target),
     sync: (request) => ipcRenderer.invoke(SHIP_IPC.sync, request),
     pull: (request) => ipcRenderer.invoke(SHIP_IPC.pull, request),
     pullBase: (request) => ipcRenderer.invoke(SHIP_IPC.pullBase, request),

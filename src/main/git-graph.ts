@@ -3,7 +3,7 @@
 // paths stay inside the worktree (symlinks resolved), refs are full `refs/heads|remotes/…` names, pathspecs are
 // literal, and git never gets an argument that could be read as an option.
 import { createHash } from 'node:crypto'
-import { access, constants, lstat, open, realpath, stat } from 'node:fs/promises'
+import { access, constants, open, realpath, stat } from 'node:fs/promises'
 import { delimiter, isAbsolute, join } from 'node:path'
 import { ipcMain } from 'electron'
 import { IPC } from '@shared/ipc'
@@ -26,9 +26,6 @@ import {
   type GitLogScope,
   type GitRef
 } from '@shared/git-graph/log'
-import { stampDiffGroup, untrackedFileDiff } from '@shared/background-review'
-import { changeStamp } from '@shared/review-progress'
-import { parseCommitRange } from '@shared/ship-requests'
 import { looksBinary, MAX_PREVIEW_BYTES } from '@shared/worktree-files'
 import { appPath, gitEnv, NO_OPTIONAL_LOCKS, pushEnv, runProcess } from './git/run'
 import { isInside, normalizeRelative, workspaceFolder } from './worktree-files'
@@ -267,43 +264,6 @@ async function mapLimited<T, R>(items: readonly T[], limit: number, fn: (item: T
   return results
 }
 
-/**
- * An uncommitted file with its review stamp (合入链路 v2): status, line counts and the working file's size and mtime, one
- * lstat each. A deleted (or unreadable) file has no size or mtime.
- */
-async function stampedUncommitted(cwd: string, change: GitFileChange): Promise<GitFileChange> {
-  const info = await lstat(join(cwd, change.path)).catch(() => null)
-  return { ...change, stamp: changeStamp({ status: change.status, added: change.added, removed: change.removed, size: info?.size ?? null, mtimeMs: info?.mtimeMs ?? null }) }
-}
-
-/**
- * The blob each committed file's diff ends at (the old side for a deletion), from `diff --raw --no-abbrev -z` output:
- * equal line counts can hide a changed line, the blob cannot. A mode other than a plain file's (100644) goes before it,
- * so a commit that only changes the mode (chmod +x) changes the stamp; a plain file's stays the bare blob, as before.
- */
-export function committedBlobs(out: string): Map<string, string> {
-  const blobs = new Map<string, string>()
-  const fields = out.split('\0')
-  for (let i = 0; i < fields.length; i++) {
-    const field = fields[i]
-    if (!field) continue
-    if (field.startsWith(':')) {
-      const [oldMode = '', newMode = '', oldBlob = '', newBlob = '', status = ''] = field.slice(1).split(' ')
-      if (status.startsWith('R') || status.startsWith('C')) i++
-      const path = fields[++i] ?? ''
-      const [mode, blob] = status.startsWith('D') ? [oldMode, oldBlob] : [newMode, newBlob]
-      if (path) blobs.set(path, mode === '100644' ? blob : `${mode}:${blob}`)
-    } else if (field.split('\t')[2] === '') i += 2 // a numstat rename: its two paths follow
-  }
-  return blobs
-}
-
-/** A committed file with its review stamp: its diff against the base (counts and the blob it ends at), not the working file. */
-const stampedCommitted = (change: GitFileChange, blobs: ReadonlyMap<string, string>): GitFileChange => ({
-  ...change,
-  stamp: `${changeStamp({ status: change.status, added: change.added, removed: change.removed, size: null, mtimeMs: null })}:${blobs.get(change.path) ?? '-'}`
-})
-
 const listUntracked = async (cwd: string, path?: string) =>
   (await git(cwd, ['ls-files', '--others', '--exclude-standard', '-z', '--', ...(path ? [path] : [])])).split('\0').filter(Boolean)
 
@@ -376,7 +336,7 @@ export async function changes(root: unknown, base: unknown): Promise<GitChanges 
     ...parseRawNumstat(diffOut),
     ...(await mapLimited(untracked.slice(0, MAX_UNTRACKED), COUNT_CONCURRENCY, (entry) => untrackedChange(cwd, entry)))
   ]
-  const uncommitted = (await mapLimited(listed, COUNT_CONCURRENCY, (change) => stampedUncommitted(cwd, change))).sort(byPath)
+  const uncommitted = listed.sort(byPath)
   const untrackedOmitted = Math.max(0, untracked.length - MAX_UNTRACKED)
 
   const candidates = [isValidRefName(base) ? base : null, pickTrunk(refs, originHead.trim() || null)?.name ?? null, upstream.trim() || null]
@@ -385,9 +345,8 @@ export async function changes(root: unknown, base: unknown): Promise<GitChanges 
   if (!baseRef) return { branch, base: null, baseRef: null, ahead: 0, behind: 0, uncommitted, untrackedOmitted, committed: [], head }
   const [counts, committedOut] = await Promise.all([
     git(cwd, ['rev-list', '--left-right', '--count', `${baseRef}...HEAD`, '--']),
-    git(cwd, ['diff', '--no-color', '--no-ext-diff', '-M', '--raw', '--no-abbrev', '--numstat', '-z', `${baseRef}...HEAD`, '--'])
+    git(cwd, ['diff', '--no-color', '--no-ext-diff', '-M', '--raw', '--numstat', '-z', `${baseRef}...HEAD`, '--'])
   ])
-  const blobs = committedBlobs(committedOut)
   return {
     branch,
     base: shortName(baseRef),
@@ -395,7 +354,7 @@ export async function changes(root: unknown, base: unknown): Promise<GitChanges 
     ...parseLeftRight(counts),
     uncommitted,
     untrackedOmitted,
-    committed: parseRawNumstat(committedOut).map((change) => stampedCommitted(change, blobs)),
+    committed: parseRawNumstat(committedOut),
     head
   }
 }
@@ -424,81 +383,6 @@ export async function fileDiff(request: unknown): Promise<string> {
   }
   const hasHead = (await gitOrEmpty(cwd, ['rev-parse', '--verify', '--quiet', 'HEAD'])).trim() !== ''
   return git(cwd, [...flags, hasHead ? 'HEAD' : EMPTY_TREE, '--', ...paths])
-}
-
-// --- background review (PRD F13) --------------------------------------------------------------------------------
-
-export interface ReviewDiff {
-  /** The worktree's top level. */
-  cwd: string
-  /** Every file, each marked `# wavi-group: uncommitted|committed` (see stampDiffGroup). '' when nothing changed. */
-  text: string
-  /** Untracked files left out: binary, too large, nested repositories, past MAX_UNTRACKED. */
-  skipped: number
-}
-
-/** An untracked text file as a diff, read only when git lists it and it really is inside the worktree. */
-async function untrackedDiff(cwd: string, entry: string): Promise<string | null> {
-  if (entry.endsWith('/')) return null
-  try {
-    const abs = await realpath(join(cwd, entry))
-    if (!isInside(cwd, abs)) return null
-    const info = await stat(abs)
-    if (!info.isFile() || info.size > MAX_PREVIEW_BYTES) return null
-    const handle = await open(abs, 'r')
-    try {
-      const buffer = Buffer.alloc(info.size)
-      const { bytesRead } = await handle.read(buffer, 0, info.size, 0)
-      const data = buffer.subarray(0, bytesRead)
-      if (looksBinary(data)) return null
-      return untrackedFileDiff(entry, data.toString('utf8'))
-    } finally {
-      await handle.close()
-    }
-  } catch {
-    return null
-  }
-}
-
-/**
- * The text a background review reads: 未提交 (index + working tree vs HEAD, then untracked text files) and 已提交
- * (`base...HEAD`), the same two groups and line numbers as Git · 变更, so its findings land as F5 comments there. With
- * `range` (two full commit ids) only `from...to`, as 已提交.
- */
-export async function reviewDiff(root: unknown, base: unknown, range?: unknown): Promise<ReviewDiff | null> {
-  const cwd = await topLevel(root)
-  if (!cwd) return null
-  // Paths as they are (not octal-quoted), like the untracked files' headers, so the review can name every file.
-  const flags = ['-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', '-M']
-  if (range !== undefined) {
-    // The push node's review: only the commits the push sends (`from...to`), nothing uncommitted or untracked.
-    const commits = parseCommitRange(range)
-    if (!commits) return null
-    return { cwd, text: stampDiffGroup(await git(cwd, [...flags, `${commits.from}...${commits.to}`, '--']), 'committed'), skipped: 0 }
-  }
-  const listing = await changes(cwd, base)
-  if (!listing) return null
-  const hasHead = (await gitOrEmpty(cwd, ['rev-parse', '--verify', '--quiet', 'HEAD'])).trim() !== ''
-  const [tracked, untracked, committed] = await Promise.all([
-    git(cwd, [...flags, hasHead ? 'HEAD' : EMPTY_TREE, '--']),
-    listUntracked(cwd),
-    listing.baseRef ? git(cwd, [...flags, `${listing.baseRef}...HEAD`, '--']) : Promise.resolve('')
-  ])
-  const fresh = await mapLimited(untracked.slice(0, MAX_UNTRACKED), COUNT_CONCURRENCY, (entry) => untrackedDiff(cwd, entry))
-  const added = fresh.filter((d): d is string => d !== null)
-  const skipped = untracked.length - added.length
-  const text = stampDiffGroup(tracked + added.join(''), 'uncommitted') + stampDiffGroup(committed, 'committed')
-  return { cwd, text, skipped }
-}
-
-/** HEAD's commit, or '' (not a repository, unborn branch). Used to tell whether a turn committed. */
-export async function headCommit(root: string): Promise<string> {
-  try {
-    const cwd = await topLevel(root)
-    return cwd ? (await gitOrEmpty(cwd, ['rev-parse', '--verify', '--quiet', 'HEAD'])).trim() : ''
-  } catch {
-    return ''
-  }
 }
 
 /** A request whose `root` is a workspace folder (throws otherwise), as every other folder IPC requires. */

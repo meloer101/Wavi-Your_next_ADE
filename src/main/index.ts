@@ -37,7 +37,6 @@ import { registerGitWorktreeHandlers } from './git-worktrees'
 import { registerWorktreeCreateHandlers } from './worktree-create'
 import { registerGitMergeHandlers } from './git-merge'
 import { registerRepoScriptHandlers } from './repo-scripts'
-import { registerBackgroundReviewHandlers } from './background-review'
 import { registerArchiveHandlers } from './archive'
 import { registerPrWriter } from './pr-writer'
 import { registerShipHandlers } from './ship'
@@ -111,7 +110,6 @@ function boot(): void {
   registerWorktreeCreateHandlers()
   registerGitMergeHandlers()
   registerRepoScriptHandlers()
-  registerBackgroundReviewHandlers()
   registerArchiveHandlers()
   registerPullRequestHandlers()
   registerGitHubBoardHandlers()

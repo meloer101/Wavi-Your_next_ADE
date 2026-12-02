@@ -1,6 +1,6 @@
 // F17 Git view (F6 graph + F5 changes) on a real repo: a merged branch, an unmerged one, a tag and a linked worktree
 // with its own session. Checks rows, lanes, GraphRef pills, switching sessions from a worktree pill, the 仅 worktree
-// filter, and the 变更 groups with an expanded diff. Screenshots in both themes go to test-results/git-panel/
+// filter. Screenshots in both themes go to test-results/git-panel/
 // (compare with Figma 13B / 13H / 13B2).
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
@@ -123,7 +123,8 @@ test.describe('F17 right panel · Git', () => {
   test('图谱 lists every commit with lanes and GraphRef pills', async () => {
     await expect(panel().getByRole('heading', { name: 'Git' })).toBeVisible()
     await expect(panel()).toContainText('acme-web')
-    await expect(panel().getByRole('tab', { name: '图谱' })).toHaveAttribute('aria-selected', 'true')
+    // The graph is all the panel has: no tabs (PRD v1.261).
+    await expect(panel().getByRole('tab')).toHaveCount(0)
     await expect(panel().getByRole('button', { name: '全部分支' })).toBeVisible()
 
     // 9 commits: init, fix-lcp, two nav, readme, merge, release, two on the linked worktree.
@@ -169,47 +170,20 @@ test.describe('F17 right panel · Git', () => {
     await expect(graph().getByRole('listitem')).toHaveCount(9)
   })
 
-  test('变更 groups uncommitted files and expands a diff', async () => {
-    const tab = panel().getByRole('tab', { name: /^变更/ })
-    await expect(tab).toHaveText('变更 2')
-    await tab.click()
-    const files = panel().getByRole('list', { name: '改动的文件' })
-    await expect(files.locator('[data-group="uncommitted"]')).toHaveCount(2)
-    await expect(files.locator('[data-path="notes.md"]')).toContainText('+1')
-    // main is the base itself and has no upstream: nothing to compare against.
-    await expect(files).toContainText('没有可对比的基线分支')
-    await files.locator('[data-path="src/app.ts"] button[aria-expanded]').click()
-    await expect(files.locator('[data-owner="uncommitted:src/app.ts"][data-kind="add"]')).toHaveCount(2)
-    await expect(files.locator('[data-owner="uncommitted:src/app.ts"][data-kind="del"]')).toHaveCount(1)
-    // The main checkout on its base has no branch to merge: its ticked files are committed from the header's git
-    // button, and 变更 holds no git buttons of its own.
+  test('a worktree pill switches to its session; the graph and the git button follow', async () => {
+    // The main checkout on its base has uncommitted files: the header's button commits them.
     await expect(page.getByTestId('git-primary')).toHaveText('提交')
-    await expect(panel().getByRole('button', { name: /^提交( |$)/ }).and(page.locator(':not([data-testid="git-primary"])'))).toHaveCount(0)
-    await panel().getByRole('tab', { name: '图谱' }).click()
-  })
-
-  test('a worktree pill switches to its session; 变更 there compares against the base', async () => {
     await commitRow('Clamp scrollY').locator('[data-kind="worktree"]').click()
     await expect(page.locator('[data-region="main"] header').first()).toContainText('修复移动端导航抖动')
     // The panel follows the new session's worktree: its HEAD now carries the ✓.
     await expect(commitRow('Clamp scrollY')).toHaveAttribute('data-head', 'true')
     await expect(commitRow('Release v1.0')).not.toHaveAttribute('data-head', 'true')
-
-    await panel().getByRole('tab', { name: /^变更/ }).click()
-    const files = panel().getByRole('list', { name: '改动的文件' })
-    await expect(panel()).toContainText('jacob/mobile-nav')
-    await expect(panel()).toContainText('对比 main · 领先 2')
-    await expect(files).toContainText('2 个提交 · 对比 main')
-    await expect(files.locator('[data-group="committed"]')).toHaveCount(1)
-    await files.locator('[data-path="src/mobile-nav.ts"] button[aria-expanded]').click()
-    await expect(files.locator('[data-owner="committed:src/mobile-nav.ts"][data-kind="add"]')).toHaveCount(9)
     // No remote: 合并 (into the local main) is the button's next step.
     await expect(page.getByTestId('git-primary')).toHaveText('合并到 main')
-    await shoot('changes')
+    await shoot('worktree')
   })
 
   test('a new commit shows up without a manual refresh', async () => {
-    await panel().getByRole('tab', { name: '图谱' }).click()
     execFileSync('git', ['-c', 'user.email=e2e@example.com', '-c', 'user.name=e2e', '-c', 'commit.gpgsign=false', 'commit', '-q', '--allow-empty', '-m', 'Agent commit'], {
       cwd: linked
     })
@@ -217,35 +191,4 @@ test.describe('F17 right panel · Git', () => {
     await expect(graph().getByRole('listitem')).toHaveCount(10)
   })
 
-  test('an open file whose row scrolled away is pinned to the top; one click folds it (Figma 29L)', async () => {
-    writeFileSync(join(linked, 'src', 'long.ts'), Array.from({ length: 120 }, (_, i) => `export const line${i} = ${i}`).join('\n') + '\n')
-    await panel().getByRole('tab', { name: /^变更/ }).click()
-    const files = panel().getByRole('list', { name: '改动的文件' })
-    const row = files.locator('[data-path="src/long.ts"] button[aria-expanded]')
-    await expect(row).toBeVisible({ timeout: 10_000 })
-    await row.click()
-    await expect(files.locator('[data-owner="uncommitted:src/long.ts"][data-kind="add"]').first()).toBeVisible()
-    const sticky = panel().getByTestId('sticky-file')
-    await expect(sticky).toHaveCount(0)
-    await files.evaluate((el) => (el.scrollTop = 800))
-    await expect(sticky).toContainText('src/long.ts')
-    await expect(sticky.locator('button[aria-expanded]')).toHaveAttribute('aria-expanded', 'true')
-    await shoot('changes-sticky')
-    await sticky.locator('button[aria-expanded]').click()
-    await expect(sticky).toHaveCount(0)
-    await expect(row).toHaveAttribute('aria-expanded', 'false')
-    await expect(files.locator('[data-owner="uncommitted:src/long.ts"]')).toHaveCount(0)
-
-    // 全部收起 in the pane's ⋯ menu folds every open file (mobile-nav.ts first: once long.ts opens it is out of the window).
-    const nav = files.locator('[data-path="src/mobile-nav.ts"] button[aria-expanded]')
-    // The worktree test above may have left it open.
-    if ((await nav.getAttribute('aria-expanded')) !== 'true') await nav.click()
-    await expect(nav).toHaveAttribute('aria-expanded', 'true')
-    await row.click()
-    await expect(row).toHaveAttribute('aria-expanded', 'true')
-    await panel().getByRole('button', { name: '更多' }).click()
-    await page.getByRole('menuitem', { name: '全部收起' }).click()
-    await expect(row).toHaveAttribute('aria-expanded', 'false')
-    await expect(nav).toHaveAttribute('aria-expanded', 'false')
-  })
 })

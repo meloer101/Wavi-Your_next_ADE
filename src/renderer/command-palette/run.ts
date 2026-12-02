@@ -10,7 +10,7 @@ import { openProjectInteractive } from '../state/session-actions'
 import { focusMainWindow, useWorkspace } from '../state/workspace'
 import { applyTheme, type ThemePreference } from '../theme'
 import type { PaletteGitCommand } from '../git-actions/palette'
-import { reviewAll, runGitStep } from '../git-actions/run'
+import { actOnStep } from '../git-actions/act'
 import { closeCommandPalette } from './palette-store'
 import { currentProject, type ActionId, type PaletteEntry } from './entries'
 
@@ -83,8 +83,7 @@ function runAction(action: ActionId): void {
  */
 function runGit(worktreePath: string, sessionId: string, command: PaletteGitCommand): void {
   useWorkspace.getState().setActiveSession(sessionId)
-  if (command === 'review') void reviewAll(worktreePath)
-  else void runGitStep(worktreePath, command, { openIn: sessionId, show: (id) => useWorkspace.getState().setActiveSession(id) })
+  void actOnStep(worktreePath, command, { openIn: sessionId, show: (id) => useWorkspace.getState().setActiveSession(id) })
 }
 
 export function runEntry(entry: PaletteEntry): void {

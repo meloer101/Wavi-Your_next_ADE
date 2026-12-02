@@ -221,7 +221,7 @@ describe('the Git group (合入链路 v2, Figma 73H)', () => {
       { command: 'commit', label: '提交…', detail: '3 个文件', primary: false },
       { command: 'update', label: '从 main 更新', detail: '落后 4', primary: false },
       { command: 'pr', label: '创建 PR', detail: '', primary: true },
-      { command: 'review', label: '审阅全部改动', detail: '12 个文件', primary: false }
+      { command: 'review', label: '审阅', detail: '12 个文件', primary: false }
     ]
   }
 
@@ -232,7 +232,7 @@ describe('the Git group (合入链路 v2, Figma 73H)', () => {
       ['提交…', '3 个文件', 'Git · session-cookie'],
       ['从 main 更新', '落后 4', 'Git · session-cookie'],
       ['创建 PR', '', 'Git · session-cookie'],
-      ['审阅全部改动', '12 个文件', 'Git · session-cookie']
+      ['审阅', '12 个文件', 'Git · session-cookie']
     ])
     expect(first[0]!.target).toEqual({ type: 'git', worktreePath: '/a/1', sessionId: 'running-old', command: 'commit' })
     expect(first[2]!.shortcut).toBe(SHORTCUTS['merge-worktree'])

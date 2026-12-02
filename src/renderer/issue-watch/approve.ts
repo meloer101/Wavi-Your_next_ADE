@@ -1,14 +1,13 @@
-// 批准 (PRD F26 / Figma 102B3): the report block's one primary takes an issue the session handled to the base —
-// 合并到基线 (squash, its message ending with `Closes #n`) and then 推送 of the base, with the pre-push review (F13) when
-// its switch is on. Both are the git button's own steps (git-actions/run.ts), so a step that stops (a conflict, a review
-// at P0 / P1, a refused push, a busy base) is said under the button and goes on from there as any other; the record is
+// 批准 (PRD F26): the git button's primary while a claimed issue waits takes an issue the session handled to the base —
+// 合并到基线 (squash, its message ending with `Closes #n`) and then 推送 of the base. Both are the git button's own steps (git-actions/run.ts), so a step that stops (a conflict, a
+// refused push, a busy base) says why under the button and goes on from there as any other; the record is
 // 已合并 only when the push went through.
 import type { IssueRecord } from '@shared/issue-watch'
 import { defineMessages, pick } from '@shared/i18n'
 import type { SessionId } from '@shared/types'
-import { gitPlace, readGit } from '../git-actions/facts'
-import { gitRunning, runGitStep } from '../git-actions/run'
-import { setPrNotice } from '../pull-requests/store'
+import { gitPlace, readGit, type GitPlace } from '../git-actions/facts'
+import { runGitStep } from '../git-actions/run'
+import { endApproval, noteApproved, showToast, startApproval } from '../git-actions/runs'
 
 const M = defineMessages({
   zh: {
@@ -33,30 +32,39 @@ export type ApprovalResult = { ok: true } | { ok: false; message: string }
 
 /** 批准: 合并 (closing the issue) then 推送 of the base. Resolves 完成 only when both went through. */
 export async function approveIssue(record: IssueRecord, worktreePath: string, sessionId: SessionId): Promise<ApprovalResult> {
+  // What stops 批准 before any step runs is said under the button; a step that stops has said why there itself.
   const fail = (message: string): ApprovalResult => {
-    // Said where the user clicked (Git · 变更's notice line); the button's own line says why.
-    setPrNotice(worktreePath, { tone: 'error', text: message })
+    showToast(worktreePath, { ok: false, text: message, detail: null })
     return { ok: false, message }
   }
   const place = gitPlace(worktreePath)
   if (!place) return fail(pick(M).projectGone)
   const path = place.worktree.path
-  if (gitRunning(path)) return fail(pick(M).busy)
+  // One chain at a time: a second click while it runs says so and starts nothing.
+  if (!startApproval(path, record.number)) return fail(pick(M).busy)
+  try {
+    return await mergeAndPush(record, place, sessionId, fail)
+  } finally {
+    endApproval(path)
+  }
+}
+
+async function mergeAndPush(record: IssueRecord, place: GitPlace, sessionId: SessionId, fail: (message: string) => ApprovalResult): Promise<ApprovalResult> {
+  const path = place.worktree.path
   const before = await readGit(place)
   if (!before) return fail(pick(M).notGit)
   const preflight = before.preflight
   if (!preflight?.ok) return fail(preflight?.message ?? pick(M).checking)
   const commits = preflight.ahead
-  const review = (await window.tr.settings.get()).review.beforePush
   const merged = await runGitStep(path, 'merge', { openIn: sessionId, closes: record.number })
-  if (!merged?.ok) return fail(pick(M).mergeStopped)
+  if (!merged?.ok) return { ok: false, message: pick(M).mergeStopped }
+  noteApproved(record.key)
   // The merge moves the branch to the squash commit: the base's new tip, which 推送 sends too.
   const after = await window.tr.ship.preflight({ root: place.project.rootPath, worktree: path }).catch(() => null)
   const tip = after?.ok ? after.head : null
-  if (tip) await window.tr.issueWatch.report({ key: record.key, type: 'approved', merge: tip, commits, review }).catch(() => {})
+  if (tip) await window.tr.issueWatch.report({ key: record.key, type: 'approved', merge: tip, commits }).catch(() => {})
   const pushed = await runGitStep(path, 'push-base', { openIn: sessionId })
-  if (!pushed?.ok) return fail(pick(M).pushStopped)
+  if (!pushed?.ok) return { ok: false, message: pick(M).pushStopped }
   await window.tr.issueWatch.report({ key: record.key, type: 'merged' }).catch(() => {})
-  // No notice: the three steps say what happened (Figma 102B4 keeps only them and 归档).
   return { ok: true }
 }

@@ -445,7 +445,7 @@ export class IssueWatcher {
         return
       }
       case 'approved': {
-        this.replace(record.key, { approval: { merge: report.merge, commits: report.commits, review: report.review, at: this.deps.now() } })
+        this.replace(record.key, { approval: { merge: report.merge, commits: report.commits, at: this.deps.now() } })
         return
       }
       case 'merged': {

@@ -18,9 +18,7 @@ import { hostWindowFor } from './app-windows'
 import { classifyGitFailure, type GitFailure, type GitFailureContext, type GitStep } from '@shared/git-failures'
 import { mainWorktreeIndex, parseAheadBehind, parseBaseConfig, parseWorktreePorcelain, pickMainBranch } from '@shared/git-worktrees'
 import { GIT_TEXT } from '@shared/git-button'
-import { parsePushRequest } from '@shared/ship-requests'
 import {
-  cleanFailedLog,
   ghResolvedRemote,
   isRateLimited,
   isSignedOut,
@@ -36,7 +34,6 @@ import {
   parsePrMergeRequest,
   parsePrTarget,
   PR_TEMPLATE_PATHS,
-  dequeueArgs,
   mergeArgs,
   mergeBlockers,
   AUTO_MERGE_OFF,
@@ -51,8 +48,6 @@ import {
   repoArg,
   repoFromRemoteUrl,
   samePullRequest,
-  type CiFailure,
-  type FailingCheck,
   type GhState,
   type GitHubRepo,
   type PrCommitRequest,
@@ -105,7 +100,6 @@ const M = defineMessages({
     nothingTicked: '勾选的文件已经没有改动了',
     stageFailed: '没能暂存勾选的文件',
     commitFailed: '提交没有成功（git hook 或 git 报错）',
-    stale: (branch: string) => `${branch} 在审阅之后又有了新提交：没有推送`,
     detachedPush: '处于分离 HEAD，没有分支可以推送',
     isBasePush: '这是基线分支本身：Wavi 不往基线分支推送',
     behind: (remote: string, count?: number) =>
@@ -122,10 +116,7 @@ const M = defineMessages({
     queued: (n: number) => `PR #${n} 已进入合并队列`,
     autoMerge: (n: number) => `检查通过后 GitHub 会合并 PR #${n}`,
     mergeFailed: 'GitHub 没有合并',
-    merged: (n: number) => `已合并 PR #${n}`,
-    cancelFailed: '没能取消自动合并',
-    base: '基线',
-    cancelled: (n: number) => `已取消 PR #${n} 的自动合并`
+    merged: (n: number) => `已合并 PR #${n}`
   },
   en: {
     noDetails: (n: number) => `Couldn't read the details of PR #${n}`,
@@ -155,7 +146,6 @@ const M = defineMessages({
     nothingTicked: 'The ticked files no longer have changes',
     stageFailed: "Couldn't stage the ticked files",
     commitFailed: 'The commit failed (a git hook or git reported an error)',
-    stale: (branch: string) => `${branch} got new commits after the review: not pushed`,
     detachedPush: 'Detached HEAD: no branch to push',
     isBasePush: "This is the base branch itself: Wavi doesn't push to the base branch",
     behind: (remote: string, count?: number) =>
@@ -172,10 +162,7 @@ const M = defineMessages({
     queued: (n: number) => `PR #${n} is in the merge queue`,
     autoMerge: (n: number) => `GitHub will merge PR #${n} once the checks pass`,
     mergeFailed: "GitHub didn't merge",
-    merged: (n: number) => `Merged PR #${n}`,
-    cancelFailed: "Couldn't cancel auto-merge",
-    base: 'base',
-    cancelled: (n: number) => `Cancelled auto-merge of PR #${n}`
+    merged: (n: number) => `Merged PR #${n}`
   }
 })
 
@@ -183,9 +170,6 @@ const GH_TIMEOUT_MS = 30_000
 const PUSH_TIMEOUT_MS = 120_000
 /** A commit runs the repository's hooks (lint, tests): they get this long. */
 const COMMIT_TIMEOUT_MS = 5 * 60_000
-/** Of `gh run view --log-failed`, only the end is kept (the failure is at the bottom). */
-const LOG_TAIL_CHARS = 256 * 1024
-const LOGS_PER_FAILURE = 2
 /** A gh that was missing or signed out is looked at again after this long (when asked, or on focus). */
 const GH_RECHECK_MS = 60_000
 /** A ready gh is asked about its hosts again, when a remote's host is not among them, at most this often. */
@@ -681,9 +665,6 @@ export async function createPullRequest(raw: unknown, parent?: BrowserWindow | n
     if (ahead === null) return blocked(pick(M).noBase(base))
     if (ahead === 0) return blocked(pick(M).nothingAhead(base))
 
-    // The tip the review read is what goes up, or nothing does.
-    if (request.expect && (await branchTip(cwd, branch)) !== request.expect) return { ...staleBranch(branch), step: 'push' }
-
     const headBranch = info.remoteRef ? info.remoteRef.slice('refs/heads/'.length) : branch
     if (info.remoteRef) {
       const existing = await listPr(where.repo, where.headOwner, headBranch)
@@ -707,7 +688,7 @@ export async function createPullRequest(raw: unknown, parent?: BrowserWindow | n
       const pushed = await git(cwd, pinned.push('--quiet', '--set-upstream', '--', remote, `refs/heads/${branch}:refs/heads/${branch}`), { timeout: PUSH_TIMEOUT_MS, env })
       if (pushed.code !== 0) return { ok: false, reason: 'failed', message: pick(M).pushFailedWith(lastLines(pushed.stderr || pushed.stdout)), failure: classified('push', pushed, { base, remote }), step: 'push' }
     } else if ((await countCommits(cwd, `refs/remotes/${remote}/${headBranch}..refs/heads/${branch}`)) !== 0) {
-      const pushed = await git(cwd, pinned.push('--quiet', '--', remote, `${request.expect ?? `refs/heads/${branch}`}:${info.remoteRef}`), { timeout: PUSH_TIMEOUT_MS, env })
+      const pushed = await git(cwd, pinned.push('--quiet', '--', remote, `refs/heads/${branch}:${info.remoteRef}`), { timeout: PUSH_TIMEOUT_MS, env })
       if (pushed.code !== 0) return { ok: false, reason: 'failed', message: pick(M).pushFailedWith(lastLines(pushed.stderr || pushed.stdout)), failure: classified('push', pushed, { base, remote }), step: 'push' }
     }
 
@@ -873,16 +854,6 @@ function outputTail(ran: Ran): string {
   return lines.filter((line) => line.trim()).slice(-40).join('\n').slice(-4000)
 }
 
-const branchTip = async (cwd: string, branch: string): Promise<string> => (await gitOut(cwd, ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}^{commit}`])).trim()
-
-/** A push whose branch moved since the review read it: nothing was pushed, the push node reviews again. */
-const staleBranch = (branch: string): { ok: false; reason: 'blocked'; message: string; stale: true } => ({
-  ok: false,
-  reason: 'blocked',
-  message: pick(M).stale(branch),
-  stale: true
-})
-
 /**
  * Pushes a session's branch — 提交并推送 / 推送 to its open PR, or the chain's 推送. A branch with an upstream goes to
  * it; one never pushed is published to the chain's remote with an upstream (`git push -u <remote> <branch>`: the user
@@ -890,7 +861,7 @@ const staleBranch = (branch: string): { ok: false; reason: 'blocked'; message: s
  * rejected; pull or rebase first).
  */
 export async function pushBranch(raw: unknown): Promise<PrWriteResult> {
-  const target = parsePushRequest(raw)
+  const target = parsePrTarget(raw)
   const refused = (message: string): PrWriteResult => ({ ok: false, reason: 'blocked', message })
   if (!target || !isProjectRoot(target.root)) return refused(pick(M).invalid)
   if (creating.has(target.worktree)) return refused(pick(M).busy)
@@ -901,7 +872,6 @@ export async function pushBranch(raw: unknown): Promise<PrWriteResult> {
     const { cwd, branch, base } = info
     if (!branch) return refused(pick(M).detachedPush)
     if (!base || base === branch) return refused(pick(M).isBasePush)
-    if (target.expect && (await branchTip(cwd, branch)) !== target.expect) return staleBranch(branch)
     if (!info.remote || !info.remoteRef) {
       const published = await publishBranch(cwd, branch, base)
       if (published.ok) await refreshAfterCreate(target.worktree)
@@ -913,7 +883,7 @@ export async function pushBranch(raw: unknown): Promise<PrWriteResult> {
     if (counts.remoteAhead > 0) return { ok: false, reason: 'blocked', message: pick(M).behind(info.remote, counts.remoteAhead), behind: counts.remoteAhead }
     if (counts.unpushed === 0) return { ok: true, outcome: 'pushed', message: pick(M).nothingToPush }
     const env = await pushEnv(cwd)
-    const pushed = await git(cwd, pinned.push('--quiet', '--', info.remote, `${target.expect ?? `refs/heads/${branch}`}:${info.remoteRef}`), { timeout: PUSH_TIMEOUT_MS, env })
+    const pushed = await git(cwd, pinned.push('--quiet', '--', info.remote, `refs/heads/${branch}:${info.remoteRef}`), { timeout: PUSH_TIMEOUT_MS, env })
     if (pushed.code !== 0) {
       const output = pushed.stderr || pushed.stdout
       const failure = classified('push', pushed, { base, remote: info.remote })
@@ -953,52 +923,6 @@ async function refreshAfterCreate(worktree: string): Promise<void> {
   if (!entry) return
   if (entry.inFlight) await entry.inFlight
   await checkEntry(entry)
-}
-
-// ── 让 agent 修复 ────────────────────────────────────────────────────────────────────────────────────────────────
-
-/** The failing checks of a watched worktree's PR (asked fresh) and the end of their `--log-failed` output. */
-export async function ciFailure(worktree: unknown): Promise<CiFailure | null> {
-  if (typeof worktree !== 'string') return null
-  const entry = entries.get(worktree)
-  if (!entry) return null
-  if (Date.now() - entry.lastCheck >= REFRESH_MIN_MS) await checkEntry(entry)
-  // The PR list and the details are two calls: the details may already see a required check fail that the list still
-  // has running. Ask again then, whatever the throttle says.
-  const known = entry.status?.pr
-  if (known && known.checks.state !== 'failing' && (known.details?.required.failing.length ?? 0) > 0) {
-    if (entry.inFlight) await entry.inFlight
-    await checkEntry(entry)
-  }
-  const pr = entry.status?.pr
-  const repo = entry.repo
-  if (!pr || pr.checks.state !== 'failing' || !repo) return null
-  return { number: pr.number, checks: pr.checks.failing.map((check) => check.name), log: await failedLogs(repo, pr.checks.failing) }
-}
-
-/** The end of the `--log-failed` output of the first failing Actions jobs (cleaned, one block per job). */
-export async function failedLogs(repo: GitHubRepo, failing: readonly FailingCheck[]): Promise<string> {
-  const logs: string[] = []
-  const seen = new Set<string>()
-  for (const check of failing) {
-    if (logs.length >= LOGS_PER_FAILURE || check.runId === null) continue
-    const key = check.jobId !== null ? `job:${check.jobId}` : `run:${check.runId}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    const tries = [
-      ...(check.jobId !== null ? [['run', 'view', `--repo=${repoArg(repo)}`, `--job=${check.jobId}`, '--log-failed']] : []),
-      ['run', 'view', String(check.runId), `--repo=${repoArg(repo)}`, '--log-failed']
-    ]
-    for (const args of tries) {
-      const ran = await gh(args, { tail: LOG_TAIL_CHARS, timeout: 60_000 })
-      const text = ran.code === 0 ? cleanFailedLog(ran.stdout) : ''
-      if (text) {
-        logs.push(text)
-        break
-      }
-    }
-  }
-  return logs.join('\n')
 }
 
 // ── writing to GitHub (v1.63) ───────────────────────────────────────────────────────────────────────────────────
@@ -1139,23 +1063,6 @@ export async function mergePullRequest(raw: unknown): Promise<PrWriteResult> {
   }
 }
 
-export async function cancelMerge(raw: unknown): Promise<PrWriteResult> {
-  const where = parsePrTarget(raw)
-  if (!where) return writeBlocked(pick(M).invalid)
-  const entry = entries.get(where.worktree)
-  if (!entry || entry.target.root !== where.root) return writeBlocked(pick(M).notShown)
-  const pr = entry.status?.pr
-  if (!pr || !entry.repo) return writeBlocked(pick(M).noOpenPr)
-  // A queued PR has left auto-merge behind: it is taken out of the queue instead.
-  const ran = await gh(pr.details?.inMergeQueue ? dequeueArgs(entry.repo, pr.details.id) : ['pr', 'merge', String(pr.number), `--repo=${repoArg(entry.repo)}`, '--disable-auto'])
-  if (ran.code !== 0) {
-    const info = await branchInfo(entry.target)
-    return writeFailed(pick(M).cancelFailed, ran, 'pr-merge', { base: info?.base ?? pick(M).base, remote: info?.remote ?? null })
-  }
-  await checkEntry(entry)
-  return { ok: true, outcome: 'cancelled', message: pick(M).cancelled(pr.number) }
-}
-
 // ── IPC ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const hooked = new WeakSet<object>()
@@ -1173,12 +1080,10 @@ export function registerPullRequestHandlers(): void {
   ipcMain.on(PR_IPC.refresh, (_event, worktree: unknown) => refreshWorktree(worktree))
   ipcMain.handle(PR_IPC.statuses, (event) => statusesFor(event.sender))
   ipcMain.handle(PR_IPC.create, (event, raw: unknown) => createPullRequest(raw, hostWindowFor(event.sender)))
-  ipcMain.handle(PR_IPC.failure, (_event, worktree: unknown) => ciFailure(worktree))
   ipcMain.handle(PR_IPC.draft, (_event, raw: unknown) => prDraft(raw))
   ipcMain.handle(PR_IPC.commit, (_event, raw: unknown) => commitWorktree(raw))
   ipcMain.handle(PR_IPC.push, (_event, raw: unknown) => pushBranch(raw))
   ipcMain.handle(PR_IPC.merge, (_event, raw: unknown) => mergePullRequest(raw))
-  ipcMain.handle(PR_IPC.cancelMerge, (_event, raw: unknown) => cancelMerge(raw))
   app.on('browser-window-focus', onFocus)
   app.on('before-quit', () => {
     for (const entry of entries.values()) if (entry.timer) clearTimeout(entry.timer)

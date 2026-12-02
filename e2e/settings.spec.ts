@@ -11,7 +11,7 @@ interface TrWindow {
       get(): Promise<{
         appearance: { fontSize: number; cjkFont: string; theme: string; lineHeight: number; ligatures: boolean; fullscreenBackdrop: string }
         ports: { base: number }
-        review: { beforePush: boolean; afterTurnWithCommits: boolean; mode: string; rules: string; customRules: string; reviewer: string; model: string; codexModel: string }
+        pr: { evidence: boolean; writer: string }
       }>
       update(patch: unknown): Promise<unknown>
     }
@@ -139,34 +139,17 @@ test('Worktree pane sets the port block base', async () => {
   await app.close()
 })
 
-test('自动化 pane: every automatic review starts off; switches, method, rules and model persist (F13)', async () => {
+test('自动化 pane: no code review or auto-fix rows; the PR settings persist (PRD v1.261)', async () => {
   const app = await launchApp()
   const settings = await openSettings(app)
   await settings.getByRole('tab', { name: '自动化' }).click()
-  const toggles = ['推送前审阅', '每轮结束且有新提交时审阅']
-  for (const name of toggles) await expect(settings.getByRole('switch', { name })).toHaveAttribute('aria-checked', 'false')
-  // 合并 is local and reviews nothing: the review runs before a push only.
-  await expect(settings.getByRole('switch', { name: '合并前审阅' })).toHaveCount(0)
-  await settings.getByRole('switch', { name: '推送前审阅' }).click()
-  await expect.poll(async () => (await readSettings(settings)).review.beforePush).toBe(true)
-
-  await settings.getByRole('radio', { name: '自定义' }).click()
-  const rules = settings.getByRole('textbox', { name: '自定义审阅规则' })
-  await rules.fill('只看安全问题')
-  await rules.blur()
-  await expect.poll(async () => (await readSettings(settings)).review.customRules).toBe('只看安全问题')
-  const model = settings.getByRole('textbox', { name: 'Claude 审阅模型' })
-  await model.fill('bad model!')
-  await model.press('Enter')
-  await model.fill('haiku')
-  await model.press('Enter')
-  await expect.poll(async () => (await readSettings(settings)).review.model).toBe('haiku')
-  const codexModel = settings.getByRole('textbox', { name: 'Codex 审阅模型' })
-  await codexModel.fill('gpt-5.5')
-  await codexModel.press('Enter')
-  await expect.poll(async () => (await readSettings(settings)).review.codexModel).toBe('gpt-5.5')
-  await settings.getByRole('radio', { name: '另一家' }).click()
-  await expect.poll(async () => (await readSettings(settings)).review.reviewer).toBe('other')
+  for (const name of ['推送前审阅', '每轮结束且有新提交时审阅', '新 PR 默认自动修复', '新 PR 默认检查通过后自动合并']) await expect(settings.getByRole('switch', { name })).toHaveCount(0)
+  const evidence = settings.getByRole('switch', { name: 'PR 正文附上检查结果' })
+  await expect(evidence).toHaveAttribute('aria-checked', 'true')
+  await evidence.click()
+  await expect.poll(async () => (await readSettings(settings)).pr.evidence).toBe(false)
+  await settings.getByRole('radio', { name: 'Codex' }).click()
+  await expect.poll(async () => (await readSettings(settings)).pr.writer).toBe('codex')
 
   const shot = process.env.TR_SCREENSHOT_DIR
   if (shot) {
@@ -178,9 +161,6 @@ test('自动化 pane: every automatic review starts off; switches, method, rules
     }
   }
 
-  await settings.getByRole('radio', { name: '终端命令' }).click()
-  await expect.poll(async () => (await readSettings(settings)).review.mode).toBe('agent-command')
-  await expect(settings.getByRole('textbox', { name: 'Claude 审阅模型' })).toHaveCount(0)
   await app.close()
 })
 

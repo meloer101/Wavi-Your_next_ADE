@@ -636,8 +636,8 @@ describe('状态机 through the window’s reports', () => {
     t.watcher.report({ key: t.key(1), type: 'opened', sessionId: 's1', worktree: t.worktree })
     t.watcher.report({ key: t.key(1), type: 'fix-sent' })
     expect(t.watcher.state().issues[0]?.fixSentAt).toBe(t.clock.now)
-    t.watcher.report({ key: t.key(1), type: 'approved', merge: 'a'.repeat(40), commits: 2, review: false })
-    expect(t.watcher.state().issues[0]?.approval).toMatchObject({ merge: 'a'.repeat(40), commits: 2, review: false })
+    t.watcher.report({ key: t.key(1), type: 'approved', merge: 'a'.repeat(40), commits: 2 })
+    expect(t.watcher.state().issues[0]?.approval).toMatchObject({ merge: 'a'.repeat(40), commits: 2 })
   })
 
   it('turns a 待批准 issue seen closed into 已合并 when its branch is already in the base', async () => {
