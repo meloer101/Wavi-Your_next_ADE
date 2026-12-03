@@ -14,6 +14,7 @@ import {
   openSessionContextMenu
 } from '../state/session-actions'
 import { IconButton } from '../ui/IconButton'
+import { ChromeLogo } from '../ui/ChromeLogo'
 import { popupMenu, type MenuAnchor } from '../ui/menu'
 import { NavItem } from './NavItem'
 import { UpdateEntry } from './UpdateEntry'
@@ -81,6 +82,9 @@ const M = defineMessages({
     settings: 'Settings'
   }
 })
+
+/** The chrome WAVI in the titlebar's traffic-light gap, shown in full screen only (px). */
+const LOGO_HEIGHT = 20
 
 /** The titlebar's 会话分组 button (Figma 53C): 项目 or 状态, kept in the workspace file. */
 async function chooseGroupBy(anchor: Element): Promise<void> {
@@ -283,8 +287,10 @@ export function Sidebar() {
   return (
     <>
       <div className={styles.titlebar}>
-        {/* Native traffic lights (hiddenInset, x=16 y=17) sit over this gap. */}
-        <div className={styles.trafficLights} aria-hidden />
+        {/* Native traffic lights (hiddenInset, x=16 y=17) sit over this gap; full screen has none, so the wordmark shows. */}
+        <div className={styles.trafficLights} aria-hidden>
+          <ChromeLogo letters="WAVI" height={LOGO_HEIGHT} className={styles.logo} />
+        </div>
         <IconButton label={m.groupSessions} aria-haspopup="menu" onClick={(e) => void chooseGroupBy(e.currentTarget)}>
           <ListTree {...ICON} />
         </IconButton>

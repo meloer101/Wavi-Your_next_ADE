@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { COMBINED, combineEntrance, ENTRANCE, entranceTimes, entranceTracks, greetingOffset, type EntranceTrack } from './mark-entrance'
-import { COMBINE } from './wavi-logo'
+import { COMBINE } from '../ui/wavi-logo'
 
 const geometry = { dx: 140, dy: 0, size: 36, rest: 2 }
 const markMotion = (tracks: EntranceTrack[]) => tracks.find((t) => t.target === 'mark' && 'translate' in t.keyframes[0]!)!

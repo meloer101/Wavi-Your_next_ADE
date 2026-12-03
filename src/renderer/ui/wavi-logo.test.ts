@@ -5,7 +5,7 @@ import { bootLogoScript, chromeSvg, chromeSvgFile, COMBINE_END, combineCss, EDGE
 
 const root = join(__dirname, '../../..')
 
-/** Every file drawn from wavi-logo.ts. `WAVI_WRITE_LOGO=1 npx vitest run src/renderer/app-shell/wavi-logo.test.ts` writes them. */
+/** Every file drawn from wavi-logo.ts. `WAVI_WRITE_LOGO=1 npx vitest run src/renderer/ui/wavi-logo.test.ts` writes them. */
 const GENERATED: Record<string, () => string> = {
   'build/icon.svg': () => iconSvg('mac'),
   'build/icon-ios.svg': () => iconSvg('full'),

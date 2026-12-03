@@ -58,7 +58,7 @@
 - `build/after-pack.cjs` 在签名前给包内的 `spawn-helper` 加执行位。`src/pty-host` 里的运行时补救只在开发时用。
 - hook 脚本作为 extra resource 放在 `Contents/Resources/hooks/tr-hook.sh`（`src/main/hooks` 的 `hookScriptPath()`）。
 - PTY 守护进程依赖 Electron 的 `runAsNode` fuse 保持开启（electron-builder 默认不动它）。
-- logo 的唯一来源是 `src/renderer/app-shell/wavi-logo.ts`：`WAVI_WRITE_LOGO=1 npx vitest run src/renderer/app-shell/wavi-logo.test.ts` 写出 `build/icon.svg`、`build/icon-ios.svg`、`src/renderer/public/boot-logo.js` 和官网的 `logo.svg` / `wordmark.svg`；`npm run icon` 再由它们生成 `build/icon.icns`、`build/icon.png`、iPhone 的 AppIcon 和官网 favicon。
+- logo 的唯一来源是 `src/renderer/ui/wavi-logo.ts`：`WAVI_WRITE_LOGO=1 npx vitest run src/renderer/ui/wavi-logo.test.ts` 写出 `build/icon.svg`、`build/icon-ios.svg`、`src/renderer/public/boot-logo.js` 和官网的 `logo.svg` / `wordmark.svg`；`npm run icon` 再由它们生成 `build/icon.icns`、`build/icon.png`、iPhone 的 AppIcon 和官网 favicon。
 
 ## English
 

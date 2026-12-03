@@ -149,7 +149,7 @@ export function iconSvg(tile: 'mac' | 'full'): string {
       : ''
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">\n` +
-    `  <!-- Written by src/renderer/app-shell/wavi-logo.test.ts (WAVI_WRITE_LOGO=1); do not edit. Figma: Logo page, V2 chrome master (2105:268). -->\n` +
+    `  <!-- Written by src/renderer/ui/wavi-logo.test.ts (WAVI_WRITE_LOGO=1); do not edit. Figma: Logo page, V2 chrome master (2105:268). -->\n` +
     `  <defs><linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ICON_TILE[0]}"/><stop offset="1" stop-color="${ICON_TILE[1]}"/></linearGradient></defs>\n` +
     `  <rect x="${at}" y="${at}" width="${size}" height="${size}" ${rect} fill="url(#tile)"/>\n` +
     (edgeLine ? `  ${edgeLine}\n` : '') +
@@ -233,7 +233,7 @@ export function bootLogoScript(): string {
   const markup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${svg.viewBox}">${svg.inner}</svg>`
   const data = { markup, viewBox: [svg.width, svg.height], w: W_BOX, pad: PAD, combine: COMBINE, tracks: combineTracks(), end: COMBINE_END }
   return (
-    `// Written by src/renderer/app-shell/wavi-logo.test.ts (WAVI_WRITE_LOGO=1); do not edit. The chrome wordmark and the\n` +
+    `// Written by src/renderer/ui/wavi-logo.test.ts (WAVI_WRITE_LOGO=1); do not edit. The chrome wordmark and the\n` +
     `// combine timing for the boot screen (boot.js), which runs before the app bundle and so cannot import wavi-logo.ts.\n` +
     `window.__waviBootLogo = ${JSON.stringify(data)}\n`
   )
@@ -252,7 +252,7 @@ export function combineCss(): string {
     `  15% {\n    opacity: 1;\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}\n`
   const letters = [1, 2, 3].map((n) => `${at}.in [data-letter='${n}'] {\n  --n: ${n};\n}\n`).join('')
   return (
-    `/* Written by src/renderer/app-shell/wavi-logo.test.ts (WAVI_WRITE_LOGO=1); do not edit. The hero wordmark's combine\n` +
+    `/* Written by src/renderer/ui/wavi-logo.test.ts (WAVI_WRITE_LOGO=1); do not edit. The hero wordmark's combine\n` +
     `   (wavi-logo.ts COMBINE; the app's boot screen plays the same). Units inside the SVG are the wordmark's own. */\n` +
     `${at}:not(.in) [data-layer] {\n  opacity: 0;\n}\n` +
     `${at}.in [data-letter] {\n  --d: calc(var(--n, 0) * ${c.letterStagger}ms);\n}\n` +

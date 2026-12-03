@@ -16,6 +16,18 @@
 .trafficLights {
   flex: 1;
   min-width: 52px;
+  display: flex;
+  align-items: center;
+}
+
+/* Full screen (AppShell's `data-fullscreen`) has no traffic lights: the chrome WAVI (wavi-logo.ts) takes their place. */
+.logo {
+  display: none;
+  overflow: visible;
+}
+
+:global([data-fullscreen='true']) .logo {
+  display: block;
 }
 
 .nav {

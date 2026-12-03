@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerates every app-icon bitmap from the SVGs that src/renderer/app-shell/wavi-logo.test.ts writes
+# Regenerates every app-icon bitmap from the SVGs that src/renderer/ui/wavi-logo.test.ts writes
 # (WAVI_WRITE_LOGO=1): build/icon.icns and a 1024 px build/icon.png from build/icon.svg (the macOS tile), the iPhone's
 # AppIcon from build/icon-ios.svg (full bleed; iOS masks the corners), and the website's favicon and apple-touch-icon.
 # Needs macOS (sips, iconutil) and the project's Electron (npm install).

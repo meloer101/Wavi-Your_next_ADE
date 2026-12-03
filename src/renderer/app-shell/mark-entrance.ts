@@ -4,7 +4,7 @@
 // the page fades in last. After a cold start the boot screen (public/boot.js) hands over a W that is already formed
 // and larger: the 合色 is skipped and the settle also shrinks it.
 // Pure: it turns timings and geometry into Web Animations keyframes; EmptyMain plays them.
-import { COMBINE, combineTracks } from './wavi-logo'
+import { COMBINE, combineTracks } from '../ui/wavi-logo'
 
 export const ENTRANCE = {
   /** After a cold start: the handed-over W fades in, and the settle starts a little after. */

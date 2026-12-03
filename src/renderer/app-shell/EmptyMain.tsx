@@ -17,7 +17,7 @@ import { StatusGlyph } from '../ui/StatusGlyph'
 import { formatAccelerator } from '../ui/menu-model'
 import { claimBoot, rememberBootLayout, type BootPose } from './boot'
 import { defaultAgent, greeting, INSTALLABLE_AGENTS, needsAgentInstall, pickQuote } from './empty-main'
-import { ChromeLogo } from './ChromeLogo'
+import { ChromeLogo } from '../ui/ChromeLogo'
 import { entranceTracks, type EntranceStart } from './mark-entrance'
 import styles from './EmptyMain.module.css'
 

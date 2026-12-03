@@ -2,7 +2,7 @@
 // A classic script outside the app bundle (index.html), so it runs while that bundle is still loading. It
 //  - sets <html data-theme> from the theme mirror (renderer/theme.ts), so the first frame has the right colours;
 //  - draws the content card where the welcome page last measured it (the layout mirror, app-shell/boot.ts), and on it
-//    the chrome WAVI (boot-logo.js, written from app-shell/wavi-logo.ts) coming together on the greeting's row (合色:
+//    the chrome WAVI (boot-logo.js, written from ui/wavi-logo.ts) coming together on the greeting's row (合色:
 //    the coloured copies fly in and lock on, the face comes up white-hot, the glow flares, then breathes while loading);
 //  - hands over through window.__waviBoot.claim (app-shell/boot.ts): to the welcome page, for which A, V and I step out
 //    to the right and the W is handed on to settle beside the greeting (app-shell/mark-entrance.ts), or 'away' when a

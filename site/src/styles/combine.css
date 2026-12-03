@@ -1,4 +1,4 @@
-/* Written by src/renderer/app-shell/wavi-logo.test.ts (WAVI_WRITE_LOGO=1); do not edit. The hero wordmark's combine
+/* Written by src/renderer/ui/wavi-logo.test.ts (WAVI_WRITE_LOGO=1); do not edit. The hero wordmark's combine
    (wavi-logo.ts COMBINE; the app's boot screen plays the same). Units inside the SVG are the wordmark's own. */
 html.js .hero-mark:not(.in) [data-layer] {
   opacity: 0;
