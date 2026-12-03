@@ -94,3 +94,17 @@ export function dispatchAncestors(sessions: readonly Pick<GroupSession, 'id' | '
   for (let at = byId.get(id)?.dispatchedBy; at !== undefined && byId.has(at) && at !== id && !out.includes(at); at = byId.get(at)?.dispatchedBy) out.push(at)
   return out
 }
+
+/** The sessions below `id` at any depth — the ones it dispatched, the ones they dispatched — in the order given. */
+export function dispatchDescendants(sessions: readonly Pick<GroupSession, 'id' | 'dispatchedBy'>[], id: SessionId): SessionId[] {
+  const below = new Set<SessionId>([id])
+  for (let grew = true; grew; ) {
+    grew = false
+    for (const s of sessions) {
+      if (below.has(s.id) || s.dispatchedBy === undefined || !below.has(s.dispatchedBy)) continue
+      below.add(s.id)
+      grew = true
+    }
+  }
+  return sessions.filter((s) => s.id !== id && below.has(s.id)).map((s) => s.id)
+}

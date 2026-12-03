@@ -7,6 +7,7 @@ import {
   removeProjectMenuLabel
 } from '@shared/lifecycle'
 import { batchConfirmation, batchFailureNotice, batchPlan } from '@shared/batch-actions'
+import { dispatchDescendants } from '@shared/session-group'
 import type { AgentKind, ProjectId, SessionId } from '@shared/types'
 import { defineMessages, pick } from '@shared/i18n'
 import { canRunSameTask, closeSameTask, isSameTaskOpen, openSameTask } from '../attempts/same-task-store'
@@ -221,16 +222,20 @@ export async function quickNewSession(): Promise<void> {
 
 /**
  * Right-click on a session: 关闭会话, 在此新建会话 — another session in the same worktree folder, started directly
- * without the sheet (PRD F4) — and, in a linked worktree, 归档 worktree… (PRD F15).
+ * without the sheet (PRD F4) — and, in a linked worktree, 归档 worktree… (PRD F15). On a session whose members are
+ * folded (PRD v1.243), 关闭 N 个会话 also closes the sessions it dispatched, at any depth, after one confirmation.
  */
 export async function openSessionContextMenu(sessionId: SessionId, anchor: MenuAnchor): Promise<void> {
   const state = useWorkspace.getState()
   const session = state.sessions.find((s) => s.id === sessionId)
   const worktree = state.worktrees.find((w) => w.id === session?.worktreeId)
+  const folded = state.sidebarGroupBy !== 'status' && !state.expandedGroups.includes(sessionId)
+  const group = folded ? [sessionId, ...dispatchDescendants(state.sessions, sessionId)] : []
   const m = pick(M)
   const entries: MenuEntry[] = [
     { type: 'item', id: 'window', label: m.moveToNewWindow },
-    { type: 'item', id: 'close', label: m.closeSession, accelerator: 'CmdOrCtrl+W' }
+    { type: 'item', id: 'close', label: m.closeSession, accelerator: 'CmdOrCtrl+W' },
+    ...(group.length > 1 ? [{ type: 'item', id: 'close-group', label: m.closeSessions(group.length) } as const] : [])
   ]
   if (worktree) {
     entries.push(hereMenu(await installedAgents(), 'here:'))
@@ -238,6 +243,7 @@ export async function openSessionContextMenu(sessionId: SessionId, anchor: MenuA
   }
   const choice = await popupMenu(entries, anchor)
   if (choice === 'close') await closeSessionInteractive(sessionId)
+  if (choice === 'close-group') await closeSessionsInteractive(group)
   if (choice === 'window') moveSessionToNewWindow(sessionId)
   if (choice === 'archive' && worktree) openArchiveSheet(worktree.id)
   const here = hereChoice(choice, 'here:')
