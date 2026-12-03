@@ -30,6 +30,8 @@
     "src/shared/**/*.ts",
     "src/renderer/styles/token-usage.test.ts",
     "src/renderer/ui/glass-cards.test.ts",
+    "src/renderer/app-shell/wavi-logo.test.ts",
+    "src/renderer/app-shell/wavi-logo.ts",
     // The glyphs the iPhone app's icons are rendered from (src/main/remote/phone-assets.test.ts).
     "src/renderer/ui/glyphs.ts"
   ]

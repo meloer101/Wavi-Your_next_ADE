@@ -1,7 +1,7 @@
-// React's side of the boot screen (public/boot.js, PRD F18 · Figma 39I): take it over once the shell is drawn, and
+// React's side of the boot screen (public/boot.js, PRD F18 · Figma 124): take it over once the shell is drawn, and
 // remember where the welcome page's card is so the next launch draws its first frame in the same place.
 
-/** Where the boot screen leaves the formed mark: its centre (viewport px), size (px) and angle. */
+/** Where the boot screen leaves the formed W: its centre (viewport px), its box's width (px) and angle. */
 export interface BootPose {
   x: number
   y: number

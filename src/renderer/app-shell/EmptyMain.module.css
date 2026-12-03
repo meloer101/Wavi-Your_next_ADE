@@ -44,18 +44,13 @@
   color: var(--text-primary);
 }
 
-/* The interlocking-loop mark (build/icon.svg, Figma Logo/交织) in its four pieces (mark-segments.ts), in the theme's text
-   colour. Each piece turns about its own centre while it weaves in. */
+/* The chrome W (ChromeLogo, wavi-logo.ts), the same in both themes. Its box is the W's 336 × 259 viewBox at 36 px tall
+   (MARK_HEIGHT in EmptyMain.tsx). */
 .mark {
   flex: none;
-  width: 36px;
+  width: calc(36px * 336 / 259);
   height: 36px;
-  fill: var(--text-primary);
-}
-
-.mark path {
-  transform-box: fill-box;
-  transform-origin: center;
+  overflow: visible;
 }
 
 /* The entrance (mark-entrance.ts) keeps these hidden until it starts; each animation then holds its own first frame. */
