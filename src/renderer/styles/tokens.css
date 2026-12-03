@@ -30,6 +30,11 @@
   --radius-button-glass: 8px;
   /* The bend where the sidebar's dispatch line turns into a child's glyph (Figma 83B, like 68′'s fan-out curves). */
   --radius-tree: 8px;
+  /* Smooth corners (PRD v1.264 / v1.265): your message's bubble, the composer and the box that edits a message. On this
+     superellipse 15 reads like a 12 arc, and the curve runs into the straight edge with no kink (an arc's curvature
+     jumps there). Set both on the same rule. */
+  --radius-smooth: 15px;
+  --corner-smooth: superellipse(1.43);
   --glass-scrim-blur: 4px;
   --glass-blur: 28px;
 

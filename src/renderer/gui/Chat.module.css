@@ -154,7 +154,8 @@
   gap: var(--space-4);
   max-width: 100%;
   padding: var(--space-8) var(--space-12);
-  border-radius: var(--radius-window);
+  border-radius: var(--radius-smooth);
+  corner-shape: var(--corner-smooth);
   background: var(--bg-selected);
 }
 
@@ -1581,7 +1582,8 @@
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--space-8);
-  border-radius: var(--radius-window);
+  border-radius: var(--radius-smooth);
+  corner-shape: var(--corner-smooth);
   background: var(--composer-bg);
   box-shadow: inset 0 0 0 1px var(--composer-border), var(--composer-finish);
 }
@@ -2095,7 +2097,8 @@ button.thumbButton:focus-visible {
   width: 480px;
   max-width: 100%;
   padding: var(--space-8) var(--space-8) var(--space-8) var(--space-12);
-  border-radius: var(--radius-window);
+  border-radius: var(--radius-smooth);
+  corner-shape: var(--corner-smooth);
   background: var(--bg-section);
   box-shadow: inset 0 0 0 1px var(--border-subtle);
 }
