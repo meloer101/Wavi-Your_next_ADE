@@ -332,4 +332,42 @@ private func tool(_ id: String, _ name: String, _ arg: String, at: Double, state
     // A lone running call stays the words of its row, which are swept.
     #expect(zhWords.summary(run([items[1]]), runCall: "b").head == .call(ToolPhrase(verb: "运行", target: "xcodebuild test")))
   }
+
+  @Test func onlyARunThatIsOneCallGoesStraightToItsDetail() {
+    #expect(run([call("a", "Read", "a.ts")]).onlyCall?.id == "a")
+    // A thought beside the call opens in place: it would be out of reach otherwise.
+    #expect(run([thinking("k"), call("a", "Read", "a.ts")]).onlyCall == nil)
+    #expect(run([call("a", "Read", "a.ts"), call("b", "Read", "b.ts")]).onlyCall == nil)
+    #expect(run([thinking("k")]).onlyCall == nil)
+  }
+
+  @Test func everyFileOfAChangeCounts() throws {
+    let json = #"""
+    {"kind":"tool","id":"a","at":1,"name":"Edit","arg":"a.ts","state":"ok",
+     "diff":{"path":"a.ts","hunks":[],"added":1,"removed":0,"truncated":false},
+     "files":[{"path":"a.ts","hunks":[],"added":1,"removed":0,"truncated":false},{"path":"b.ts","hunks":[],"added":4,"removed":2,"truncated":false}],
+     "parent":"p"}
+    """#
+    let item = try JSONDecoder().decode(ChatItem.self, from: Data(json.utf8))
+    #expect(item.parent == "p")
+    let steps = run([item, call("b", "Edit", "b.ts")])
+    #expect(zhWords.summary(steps).head == .words("编辑了 2 个文件"))
+    #expect(steps.added == 5)
+    #expect(steps.removed == 2)
+  }
+
+  @Test func aSubagentsOwnItemsAreNotDrawn() {
+    let inner = ChatItem(kind: "tool", id: "in", at: 3, name: "Edit", arg: "x.ts", state: "running",
+      diff: ToolDiff(path: "x.ts", hunks: [], added: 7, removed: 0, truncated: false), parent: "x")
+    let words = ChatItem(kind: "text", id: "w", at: 4, text: "inside", parent: "x")
+    let items = [user("u", at: 1), tool("x", "Agent", "look", at: 2), inner, words]
+    #expect(transcriptBlocks(items, receipts: [], turnOpen: true).map(\.id) == ["u", "x"])
+    // The finished turn's totals still count what the subagent changed; its words are not the answer.
+    let finished = transcriptBlocks(items, receipts: [], turnOpen: false)
+    #expect(finished.map(\.id) == ["u", "fold-x", "turn-u"])
+    guard case .turn(let turn) = finished.last else { Issue.record("no totals"); return }
+    #expect(turn.added == 7)
+    // The run row names the last call of the conversation itself.
+    #expect(runRowCall([tool("b", "Bash", "ls", at: 1, state: "running"), words], running: true, action: "运行 ls") == "b")
+  }
 }

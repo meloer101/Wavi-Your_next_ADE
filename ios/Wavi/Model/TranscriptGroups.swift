@@ -22,8 +22,10 @@ struct StepRun: Equatable, Sendable {
   var calls: [ChatItem] { items.filter { $0.kind == "tool" } }
   var running: Bool { calls.contains { $0.state == "running" } }
   var failed: Int { calls.filter { $0.state == "error" }.count }
-  var added: Int { calls.compactMap(\.diff).reduce(0) { $0 + $1.added } }
-  var removed: Int { calls.compactMap(\.diff).reduce(0) { $0 + $1.removed } }
+  var added: Int { calls.flatMap(\.changes).reduce(0) { $0 + $1.added } }
+  var removed: Int { calls.flatMap(\.changes).reduce(0) { $0 + $1.removed } }
+  /// The call a tap on the summary goes straight to: the run is that one call, with no thought beside it.
+  var onlyCall: ChatItem? { items.count == 1 ? calls.first : nil }
   /// A thought that is the whole run: opened, it is its text, not a row the summary already is.
   var loneThought: ChatItem? { items.count == 1 && calls.isEmpty ? items[0] : nil }
 }
@@ -87,7 +89,7 @@ func waitingToolId(_ items: [ChatItem], prompts: [RemotePrompt]) -> String? {
 /// The call the run row names now, as the desktop's `runRowOf` finds it: the feed ends with it, running. Nil when the
 /// run row says 思考中 (no `action`) or there is none.
 func runRowCall(_ items: [ChatItem], running: Bool, action: String?) -> String? {
-  guard running, action != nil, let last = items.last, last.kind == "tool", last.state == "running",
+  guard running, action != nil, let last = items.last(where: { $0.parent == nil }), last.kind == "tool", last.state == "running",
     !apartTools.contains(last.name ?? "")
   else { return nil }
   return last.id
@@ -182,7 +184,8 @@ struct ToolText: Sendable {
     }
     return order.compactMap { kinds[$0] }.map { entry in
       let distinct = entry.kind?.distinct == true
-      let count = distinct ? Set(entry.calls.map { $0.diff?.path ?? $0.arg ?? $0.id }).count : entry.calls.count
+      let targets = entry.calls.flatMap { call in call.changes.isEmpty ? [call.arg ?? call.id] : call.changes.map(\.path) }
+      let count = distinct ? Set(targets).count : entry.calls.count
       var template = count == 1 ? table?.otherToolOne : nil
       if let kind = entry.kind?.kind {
         if kind == "skill", count == 1, let arg = entry.calls.first?.arg, !arg.isEmpty {
@@ -260,12 +263,14 @@ func transcriptBlocks(_ items: [ChatItem], receipts: [Receipt], turnOpen: Bool, 
     }
     let finished = index < turns.count - 1 || !turnOpen
     let totals = finished && !edits.isEmpty
-    if finished, let folded = foldedTurn(turn, totals: totals, waiting: waiting) {
+    // A subagent's own items are not drawn; the turn's totals still count what it changed.
+    let drawn = turn.filter { if case .item(let item) = $0 { item.parent == nil } else { true } }
+    if finished, let folded = foldedTurn(drawn, totals: totals, waiting: waiting) {
       out.append(contentsOf: folded.blocks)
       if totals, case .item(let first) = turn.first { out.append(turnTotals(first, edits, reply: folded.answer)) }
       continue
     }
-    out.append(contentsOf: groupSteps(turn, waiting: waiting))
+    out.append(contentsOf: groupSteps(drawn, waiting: waiting))
     if totals, case .item(let first) = turn.first { out.append(turnTotals(first, edits)) }
   }
   return out

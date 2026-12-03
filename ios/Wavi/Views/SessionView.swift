@@ -468,8 +468,8 @@ extension EnvironmentValues {
 }
 
 /// The thinking and calls between two of the agent's texts as one line (Figma 122′): › follows the words, `+N −M` and
-/// the failures end the row, and the call running now is swept by light. One call opens its detail; more open a row each
-/// beside a hairline; a lone thought opens its text in place.
+/// the failures end the row, and the call running now is swept by light. A run that is one call opens its detail; others
+/// open a row each beside a hairline, and a lone thought its text. Nothing is cut: long words wrap.
 private struct StepsRow: View {
   let run: StepRun
   let session: String
@@ -485,9 +485,8 @@ private struct StepsRow: View {
   }
 
   var body: some View {
-    let calls = run.calls
-    if calls.count == 1 {
-      NavigationLink(value: Route.tool(session: session, item: calls[0].id)) { line(open: false) }.buttonStyle(.plain)
+    if let call = run.onlyCall {
+      NavigationLink(value: Route.tool(session: session, item: call.id)) { line(open: false) }.buttonStyle(.plain)
     } else {
       VStack(alignment: .leading, spacing: 4) {
         Button { open.toggle() } label: { line(open: open) }
@@ -510,23 +509,10 @@ private struct StepsRow: View {
 
   private func line(open: Bool) -> some View {
     let summary = words.summary(run, runCall: runCall)
-    return HStack(spacing: 6) {
-      switch summary.head {
-      case .words(let text):
-        // Beside the call running now neither side takes the whole line.
-        Text(text).font(.ui(.subheadline)).lineLimit(1).layoutPriority(summary.live == nil ? 1 : 0)
-      case .call(let phrase):
-        PhraseText(phrase: phrase).modifier(Sweep(active: run.running)).layoutPriority(1)
-      }
-      if let live = summary.live {
-        HStack(spacing: 6) {
-          Text("·").font(.ui(.subheadline))
-          PhraseText(phrase: live)
-        }
-        .modifier(Sweep(active: true))
-      }
-      if openable { Icon(open ? "chevron-down" : "chevron-right", size: 14) }
-      Spacer(minLength: 0)
+    // `+N −M` and the failures stay at the trailing edge, on the words' first line.
+    return HStack(alignment: .firstTextBaseline, spacing: 6) {
+      SummaryWords(summary: summary, sweepHead: run.running && run.calls.count == 1, chevron: openable ? (open ? "chevron-down" : "chevron-right") : nil)
+        .frame(maxWidth: .infinity, alignment: .leading)
       Counts(added: run.added, removed: run.removed).fixedSize()
       if let failed = summary.failed { Text(failed).font(.ui(.subheadline)).foregroundStyle(Color.statusError).fixedSize() }
     }
@@ -552,14 +538,80 @@ private struct StepsRow: View {
   }
 }
 
-/// 「动词 目标」, the target in the mono face.
-private struct PhraseText: View {
-  let phrase: ToolPhrase
+/// A summary's words as one text that wraps: the words or 「动词 目标」, the call running now after them, and › right
+/// after the last word.
+private struct SummaryWords: View {
+  let summary: StepSummary
+  let sweepHead: Bool
+  let chevron: String?
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @ScaledMetric(relativeTo: .body) private var side: CGFloat = 14
 
   var body: some View {
-    HStack(spacing: 6) {
-      Text(phrase.verb).font(.ui(.subheadline)).lineLimit(1).layoutPriority(1)
-      if !phrase.target.isEmpty { Text(phrase.target).font(.mono(.caption)).lineLimit(1) }
+    let sweeping = (sweepHead || summary.live != nil) && !reduceMotion
+    // The clock only runs while something is swept.
+    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !sweeping)) { context in
+      text.textRenderer(SweepRenderer(phase: sweeping ? context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2) / 2 : nil))
+    }
+    .fixedSize(horizontal: false, vertical: true)
+  }
+
+  private var text: Text {
+    var out: Text
+    switch summary.head {
+    case .words(let words): out = Text(words).font(.ui(.subheadline))
+    case .call(let call): out = sweepHead ? swept(phrase(call)) : phrase(call)
+    }
+    if let live = summary.live {
+      out = Text("\(out)\(Text(verbatim: " · ").font(.ui(.subheadline)))\(swept(phrase(live)))")
+    }
+    guard let chevron, let image = Self.image(chevron, side: side) else { return out }
+    // Joined without a break, so › does not start a line of its own.
+    return Text("\(out)\u{2060}\u{00A0}\u{2060}\(Text(Image(uiImage: image)).baselineOffset(-2))")
+  }
+
+  private func phrase(_ call: ToolPhrase) -> Text {
+    let verb = Text(call.verb).font(.ui(.subheadline))
+    guard !call.target.isEmpty else { return verb }
+    return Text("\(verb) \(Text(call.target).font(.mono(.caption)))")
+  }
+
+  private func swept(_ words: Text) -> Text { words.foregroundStyle(Color.textPrimary).customAttribute(Swept()) }
+
+  /// An asset icon at the size it has inside a line of text.
+  private static func image(_ name: String, side: CGFloat) -> UIImage? {
+    guard let asset = UIImage(named: "Icons/\(name)") else { return nil }
+    let size = CGSize(width: side, height: side)
+    return UIGraphicsImageRenderer(size: size).image { _ in asset.draw(in: CGRect(origin: .zero, size: size)) }.withRenderingMode(.alwaysTemplate)
+  }
+}
+
+/// The words of what is still happening.
+private struct Swept: TextAttribute {}
+
+/// As the desktop's `.shimmer` (Figma 94′): the swept words at 45% outside a band that crosses them left to right in 80%
+/// of a 2 s cycle, then rests out of sight. No `phase` (nothing running, or Reduce Motion): drawn plain.
+private struct SweepRenderer: TextRenderer {
+  let phase: Double?
+
+  func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+    let runs = layout.flatMap { $0 }
+    for run in runs where phase == nil || run[Swept.self] == nil { context.draw(run) }
+    guard let phase else { return }
+    let swept = runs.filter { $0[Swept.self] != nil }
+    guard let first = swept.first else { return }
+    let bounds = swept.reduce(first.typographicBounds.rect) { $0.union($1.typographicBounds.rect) }
+    // The band's middle, in widths of the words: from just left of them to just right.
+    let middle = -0.25 + 1.5 * min(1, phase / 0.8)
+    let dim = Color.black.opacity(0.45)
+    let band = Gradient(stops: [.init(color: dim, location: 0.42), .init(color: .black, location: 0.5), .init(color: dim, location: 0.58)])
+    context.drawLayer { layer in
+      layer.clipToLayer { mask in
+        mask.fill(Path(bounds.insetBy(dx: -4, dy: -4)), with: .linearGradient(band,
+          startPoint: CGPoint(x: bounds.minX + (middle - 1.25) * bounds.width, y: bounds.midY),
+          endPoint: CGPoint(x: bounds.minX + (middle + 1.25) * bounds.width, y: bounds.midY)))
+      }
+      for run in swept { layer.draw(run) }
     }
   }
 }
@@ -571,15 +623,19 @@ private struct StepLine: View {
 
   var body: some View {
     let phrase = words.phrase(item)
-    HStack(spacing: 8) {
-      if item.state == "error" {
-        ToolMark(state: item.state)
-      } else {
-        Icon(words.icon(item.name ?? ""), size: 14).foregroundStyle(Color.textPrimary)
-          .accessibilityLabel(item.state == "running" ? String(localized: "运行中") : String(localized: "完成"))
+    HStack(alignment: .firstTextBaseline, spacing: 8) {
+      Group {
+        if item.state == "error" {
+          ToolMark(state: item.state)
+        } else {
+          Icon(words.icon(item.name ?? ""), size: 14).foregroundStyle(Color.textPrimary)
+            .accessibilityLabel(item.state == "running" ? String(localized: "运行中") : String(localized: "完成"))
+        }
       }
-      Text(phrase.verb).font(.ui(.subheadline, medium: true)).foregroundStyle(Color.textPrimary).lineLimit(1).layoutPriority(1)
-      Text(phrase.target).font(.mono(.caption)).foregroundStyle(Color.textSecondary).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+      // An icon has no baseline: its middle sits on the first line's.
+      .alignmentGuide(.firstTextBaseline) { $0.height - 2 }
+      Text(phrase.verb).font(.ui(.subheadline, medium: true)).foregroundStyle(Color.textPrimary).fixedSize()
+      Text(phrase.target).font(.mono(.caption)).foregroundStyle(Color.textSecondary).frame(maxWidth: .infinity, alignment: .leading)
     }
     .padding(.vertical, 6)
     .contentShape(Rectangle())
@@ -617,32 +673,6 @@ private struct ThoughtText: View {
 
   var body: some View {
     if let text, !text.isEmpty { Text(text).font(.ui(.subheadline)).lineSpacing(4).foregroundStyle(Color.textSecondary) }
-  }
-}
-
-/// Words for what is still happening, as the desktop's `.shimmer` (Figma 94′): text/primary at 45% outside a band that
-/// crosses left to right in 80% of 2 s, then rests out of sight. Plain text/primary under Reduce Motion.
-private struct Sweep: ViewModifier {
-  let active: Bool
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-  func body(content: Content) -> some View {
-    if !active {
-      content
-    } else if reduceMotion {
-      content.foregroundStyle(Color.textPrimary)
-    } else {
-      content.foregroundStyle(Color.textPrimary).mask {
-        TimelineView(.animation(minimumInterval: 1.0 / 60)) { context in
-          let phase = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2) / 2
-          // The band's middle, in widths of the words: from just left of them to just right.
-          let middle = -0.25 + 1.5 * min(1, phase / 0.8)
-          let dim = Color.black.opacity(0.45)
-          LinearGradient(stops: [.init(color: dim, location: 0.42), .init(color: .black, location: 0.5), .init(color: dim, location: 0.58)],
-            startPoint: UnitPoint(x: middle - 1.25, y: 0.5), endPoint: UnitPoint(x: middle + 1.25, y: 0.5))
-        }
-      }
-    }
   }
 }
 

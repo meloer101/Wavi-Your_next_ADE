@@ -48,12 +48,20 @@ private let start = [ask, thought("k", 4000), said("t1", "先看现在的续期�
 private let running = start + [said("t2", "改 session.ts，到期前 5 分钟续期。"), call("c", "Edit", "session.ts", added: 24, removed: 3),
   call("d", "Bash", "xcodebuild test", state: "running")]
 
-private let opened = [ask, thought("k", 65_000), said("t1", "先看现在的续期逻辑在哪。"), thought("l", 2000), call("a", "Read", "src/auth/session.ts"),
+private let opened = [ask, thought("k", 65_000), said("t1", "先看现在的续期逻辑在哪。"), thought("m", 3000), call("z", "Read", "playwright.config.ts"),
+  said("t0", "再看请求层。"), thought("l", 2000), call("a", "Read", "src/auth/session.ts"),
   call("b", "Grep", "refreshToken"), call("c", "Read", "src/net/client.ts"), said("t2", "只看失败的那一条："),
   call("d", "Bash", "xcodebuild test -only Refresh")]
 
 private let failed = [ask, said("t1", "改 session.ts，再跑一遍测试。"), call("c", "Edit", "session.ts", added: 24, removed: 3),
   call("d", "Bash", "xcodebuild test", state: "error"), call("e", "Bash", "xcodebuild test -only Refresh"), said("t2", "只看失败的那一条："),
+  call("f", "Bash", "xcodebuild test -only Refresh -destination 'platform=iOS Simulator,name=iPhone 17 Pro'", state: "error")]
+
+/// Long words wrap; › follows the last one.
+private let long = [ask, call("a", "Edit", "src/auth/session.ts", added: 124, removed: 33), call("b", "Read", "src/net/client.ts"),
+  call("c", "Grep", "refreshToken"), call("d", "Skill", "mattpocock-skills:diagnosing-bugs", state: "error"),
+  call("e", "Bash", "xcodebuild test -scheme Wavi -destination 'platform=iOS Simulator,name=iPhone 17 Pro'", state: "running"),
+  said("t", "只看失败的那一条："),
   call("f", "Bash", "xcodebuild test -only Refresh -destination 'platform=iOS Simulator,name=iPhone 17 Pro'", state: "error")]
 
 private let finished = start + [said("t2", "改 session.ts，到期前 5 分钟续期。"), call("c", "Edit", "session.ts", added: 24, removed: 3),
@@ -65,7 +73,8 @@ private let finished = start + [said("t2", "改 session.ts，到期前 5 分钟�
     let screens: [(String, [ChatItem], Bool, Bool, Bool, String?)] = [
       ("running", running, true, false, false, nil), ("running-in-run-row", running, true, false, false, "d"),
       ("opened", opened, true, true, false, nil), ("failed", failed, true, false, false, nil),
-      ("failed-opened", failed, true, true, false, nil), ("worked", finished, false, false, true, nil)
+      ("failed-opened", failed, true, true, false, nil), ("worked", finished, false, false, true, nil),
+      ("long", long, true, false, false, nil), ("long-opened", long, true, true, false, nil)
     ]
     for (label, items, turnOpen, stepsOpen, foldOpen, runCall) in screens {
       let blocks = transcriptBlocks(items, receipts: [], turnOpen: turnOpen)
