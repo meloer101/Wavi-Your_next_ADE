@@ -194,7 +194,7 @@ const CommitRow = memo(function CommitRow({ index, commit, row, head, pills, age
     >
       <Lanes row={row} head={head} width={graphWidth} />
       <div className={styles.commitText} style={{ left: textLeft }}>
-        {head && <Check size={16} strokeWidth={1.75} className={styles.headCheck} aria-label={m.head} />}
+        {head && <Check size={16} className={styles.headCheck} aria-label={m.head} />}
         {pills && <Pills pills={pills} color={color} onOpen={showSessionKeepingPanel} />}
         <span className={styles.subject} data-head={head || undefined}>
           {commit.subject}
@@ -284,8 +284,8 @@ function RefPill({ pill, color, onOpen }: { pill: GraphPill; color: string; onOp
   }
   return (
     <span className={styles.pill} data-kind={pill.kind} style={style} title={pill.name}>
-      {pill.kind === 'local' && <GitBranch size={14} strokeWidth={1.75} className={styles.pillIcon} aria-label={m.localBranch} />}
-      {pill.kind === 'remote' && <Globe size={14} strokeWidth={1.75} className={styles.pillIcon} aria-label={m.remoteBranch} />}
+      {pill.kind === 'local' && <GitBranch size={14} className={styles.pillIcon} aria-label={m.localBranch} />}
+      {pill.kind === 'remote' && <Globe size={14} className={styles.pillIcon} aria-label={m.remoteBranch} />}
       <span className={styles.pillName}>{pill.name}</span>
     </span>
   )

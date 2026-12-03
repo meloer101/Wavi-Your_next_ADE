@@ -29,7 +29,7 @@ export function LoopBadge({ sessionId }: { sessionId: SessionId }) {
   const first = crons[0]!
   return (
     <span className={styles.badge} tabIndex={0} data-testid="loop-badge">
-      <RotateCw size={14} strokeWidth={1.75} aria-hidden />
+      <RotateCw size={14} aria-hidden />
       <span>
         {cronLabel(first.schedule)} · {m.loop}
         {crons.length > 1 ? ` · ${m.count(crons.length)}` : ''}

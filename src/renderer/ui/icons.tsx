@@ -4,14 +4,14 @@
 import type { ComponentType, SVGProps } from 'react'
 import { GLYPH_VIEW_BOX, glyphPaths, type GlyphName } from './glyphs'
 
-/** `strokeWidth` is taken and dropped: the glyphs are filled outlines. */
-export type IconProps = Omit<SVGProps<SVGSVGElement>, 'ref' | 'children'> & { size?: number; strokeWidth?: number }
+/** No `strokeWidth`: the glyphs are filled outlines. */
+export type IconProps = Omit<SVGProps<SVGSVGElement>, 'ref' | 'children' | 'strokeWidth'> & { size?: number }
 /** Any icon from this module (a tool row's, a menu item's, a nav entry's). */
 export type IconComponent = ComponentType<IconProps>
 
 function icon(name: GlyphName): IconComponent {
   const paths = glyphPaths(name).map((d) => <path key={d} d={d} />)
-  const Icon = ({ size = 24, strokeWidth: _strokeWidth, ...props }: IconProps) => (
+  const Icon = ({ size = 24, ...props }: IconProps) => (
     <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox={GLYPH_VIEW_BOX} fill="currentColor" {...props}>
       {paths}
     </svg>
@@ -116,3 +116,4 @@ export const Workflow = icon('Workflow')
 export const Wrench = icon('Wrench')
 export const X = icon('X')
 export const Zap = icon('Zap')
+export const ZapOutline = icon('ZapOutline')

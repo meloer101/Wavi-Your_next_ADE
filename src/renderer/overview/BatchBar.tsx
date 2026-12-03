@@ -169,7 +169,7 @@ export function BatchBar({ ids, onClear, onSettled }: { ids: readonly SessionId[
         )}
         <span className={styles.spacer} />
         <IconButton label={m.clear} title={m.clearTitle} onClick={onClear}>
-          <X size={16} strokeWidth={1.75} />
+          <X size={16} />
         </IconButton>
       </div>
       {composing && (

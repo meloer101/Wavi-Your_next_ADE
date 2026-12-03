@@ -2,7 +2,7 @@
 import type { ComponentType } from 'react'
 
 /** A 16px icon (ui/icons) shown before an item's label. */
-export type MenuIcon = ComponentType<{ size?: number; strokeWidth?: number }>
+export type MenuIcon = ComponentType<{ size?: number }>
 
 /** A menu entry. Choosing an item resolves `popupMenu()` with its id. */
 export type MenuEntry =

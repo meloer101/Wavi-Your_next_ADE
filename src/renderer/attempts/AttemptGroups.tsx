@@ -31,7 +31,7 @@ import { StatusGlyph } from '../ui/StatusGlyph'
 import { archiveRemaining, mergeMember, remainingBranches, resend } from './actions'
 import styles from './AttemptGroups.module.css'
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
 const DIFF_POLL_MS = 4000
 
 const M = defineMessages({
@@ -171,7 +171,7 @@ function GroupRow({ group }: { group: AttemptGroup }) {
       </span>
       {group.merged && (
         <span className={styles.merged}>
-          <GitMerge size={12} strokeWidth={2} aria-hidden />
+          <GitMerge size={12} aria-hidden />
           {m.mergedBranch(group.merged.branch)}
         </span>
       )}
@@ -252,7 +252,7 @@ export const CompareBar = memo(function CompareBar({ groupId, sessionId }: { gro
       {launchLine && <span className={styles.launch}>{launchLine}</span>}
       {launch?.phase === 'failed' && (
         <span className={styles.failed} role="status" title={launch.message}>
-          <AlertCircle size={12} strokeWidth={2} aria-hidden />
+          <AlertCircle size={12} aria-hidden />
           {m.notSent(launch.message)}
         </span>
       )}
@@ -264,7 +264,7 @@ export const CompareBar = memo(function CompareBar({ groupId, sessionId }: { gro
       )}
       {merged ? (
         <span className={styles.mergedTag}>
-          <GitMerge size={12} strokeWidth={2} aria-hidden />
+          <GitMerge size={12} aria-hidden />
           {m.merged}
         </span>
       ) : (

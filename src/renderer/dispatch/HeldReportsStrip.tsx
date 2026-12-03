@@ -42,7 +42,7 @@ export function HeldReportsStrip({ sessionId }: { sessionId: SessionId }) {
   return (
     <div className={styles.bar} role="status" data-testid="held-reports">
       <span className={styles.icon}>
-        <Inbox size={16} strokeWidth={1.75} />
+        <Inbox size={16} />
       </span>
       <p className={styles.title} title={error ?? label}>
         {error ?? label}

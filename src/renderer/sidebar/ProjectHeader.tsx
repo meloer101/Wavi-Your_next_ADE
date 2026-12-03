@@ -25,7 +25,7 @@ const M = defineMessages({
   }
 })
 
-const ICON = { size: 16, strokeWidth: 1.75 } as const
+const ICON = { size: 16 } as const
 
 interface Props {
   name: string

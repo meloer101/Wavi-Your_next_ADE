@@ -178,7 +178,7 @@ export function SessionHeader({ sessionId, pane, part: asked = 'full' }: { sessi
     <header className={styles.header} data-region="session-header" data-part={part} data-sidebar-collapsed={sidebarCollapsed && showTitle} data-focused={focused} data-drag-region={pane?.top ?? true}>
       {showTitle && sidebarCollapsed && (
         <IconButton label={m.showSidebar} title={`${m.showSidebar} · ${formatAccelerator(SHORTCUTS['toggle-sidebar'])}`} onClick={toggleSidebar}>
-          <PanelLeft size={16} strokeWidth={1.75} />
+          <PanelLeft size={16} />
         </IconButton>
       )}
       {/* With the sidebar hidden nothing else says another session is waiting (B9). */}
@@ -215,7 +215,7 @@ export function SessionHeader({ sessionId, pane, part: asked = 'full' }: { sessi
           {active.session.kind === 'claude' && active.session.ui !== 'gui' && <UltracodeBadge sessionId={active.session.id} />}
           {active.worktree?.branch && (
             <span className={styles.branch}>
-              <GitBranch size={16} strokeWidth={1.75} />
+              <GitBranch size={16} />
               {active.worktree.branch}
             </span>
           )}
@@ -253,7 +253,7 @@ export function SessionHeader({ sessionId, pane, part: asked = 'full' }: { sessi
           </SessionMetaChips>
           {agentUp && hooks === 'unavailable' && (
             <span className={styles.hooks} data-testid="hooks-unavailable" title={m.hooksTitle}>
-              <AlertCircle size={16} strokeWidth={1.75} />
+              <AlertCircle size={16} />
               {m.hooks}
             </span>
           )}
@@ -286,7 +286,7 @@ export function SessionHeader({ sessionId, pane, part: asked = 'full' }: { sessi
               void window.tr.ui.pickFiles(active.worktree?.path).then((paths) => addFiles(id, paths))
             }}
           >
-            <Paperclip size={16} strokeWidth={1.75} />
+            <Paperclip size={16} />
           </IconButton>
         )}
         {/* The right panel is the main window's (F20 · 多窗口: not in other windows yet). */}
@@ -300,7 +300,7 @@ export function SessionHeader({ sessionId, pane, part: asked = 'full' }: { sessi
                 aria-pressed={rightPanel === view}
                 onClick={() => togglePanelView(view)}
               >
-                <Icon size={16} strokeWidth={1.75} />
+                <Icon size={16} />
               </IconButton>
             ))}
           </span>
@@ -317,12 +317,12 @@ export function SessionHeader({ sessionId, pane, part: asked = 'full' }: { sessi
               })
             }}
           >
-            <Ellipsis size={16} strokeWidth={1.75} />
+            <Ellipsis size={16} />
           </IconButton>
         )}
         {showTitle && pane?.onClose && (
           <IconButton label={m.closePane} title={`${m.closePaneTitle} · ${formatAccelerator(SHORTCUTS['close-pane'])}`} onClick={pane.onClose}>
-            <X size={16} strokeWidth={1.75} />
+            <X size={16} />
           </IconButton>
         )}
       </span>
@@ -340,7 +340,7 @@ function RunButton({ action, command, port, onPress }: { action: RunAction; comm
     .join(' · ')
   return (
     <IconButton label={RUN_LABEL[action]} title={title} active={action !== 'start'} data-testid="run-script" onClick={() => onPress(action)}>
-      {action === 'stop' ? <Square size={16} strokeWidth={1.75} /> : <Play size={16} strokeWidth={1.75} />}
+      {action === 'stop' ? <Square size={16} /> : <Play size={16} />}
     </IconButton>
   )
 }
@@ -368,7 +368,7 @@ function UltracodeBadge({ sessionId }: { sessionId: SessionId }) {
   if (!on) return null
   return (
     <span className={styles.ultracode} data-testid="ultracode-badge" title={m.ultracode}>
-      <Workflow size={14} strokeWidth={1.75} aria-hidden />
+      <Workflow size={14} aria-hidden />
       Ultracode
     </span>
   )

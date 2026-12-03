@@ -136,7 +136,7 @@ function TodoList({ items, done }: { items: TodoItem[]; done: number }) {
           return (
             <li key={item.id} className={styles.todoItem} data-state={state} title={item.text}>
               <span className={styles.todoIcon} aria-hidden>
-                {state === 'done' ? <Check size={16} strokeWidth={1.75} /> : <StatusGlyph status={state === 'current' ? 'running' : 'idle'} />}
+                {state === 'done' ? <Check size={16} /> : <StatusGlyph status={state === 'current' ? 'running' : 'idle'} />}
               </span>
               <span className={styles.todoText}>{item.text}</span>
             </li>

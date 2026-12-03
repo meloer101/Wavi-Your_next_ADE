@@ -88,7 +88,7 @@ export const CardMembers = memo(function CardMembers({ sessionId }: { sessionId:
           ctx.toggle(sessionId)
           ctx.focusBoard()
         }}>
-        <span className={styles.chevron}>{open ? <ChevronDown size={16} strokeWidth={1.75} /> : <ChevronRight size={16} strokeWidth={1.75} />}</span>
+        <span className={styles.chevron}>{open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}</span>
         <span className={styles.label}>{m.members(group.total)}</span>
         <span className={styles.counts}>
           {group.counts.map((c) => (

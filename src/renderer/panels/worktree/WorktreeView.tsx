@@ -207,7 +207,7 @@ export function WorktreeView({ projectId, root, projectName, activeWorktreeId }:
           aria-haspopup="dialog"
           onClick={() => newSessionInProject(projectId)}
         >
-          <Plus size={16} strokeWidth={1.75} />
+          <Plus size={16} />
         </IconButton>
       </PaneHeader>
       {state.notice && (
@@ -378,7 +378,7 @@ function Row({ row, selected, picked, onPick, onPickedMenu, cleanable = false, p
               aria-haspopup="menu"
               onClick={(e) => void openRowMenu(projectId, root, row, e.currentTarget, refresh)}
             >
-              <Ellipsis size={16} strokeWidth={1.75} />
+              <Ellipsis size={16} />
             </IconButton>
           </div>
         </div>

@@ -134,7 +134,7 @@ export function AgentsPane() {
                 ))}
                 {rest.length > 0 && (
                   <button type="button" className={styles.more} aria-expanded={unfolded} onClick={toggleMissing}>
-                    {unfolded ? <ChevronDown size={16} strokeWidth={1.75} aria-hidden /> : <ChevronRight size={16} strokeWidth={1.75} aria-hidden />}
+                    {unfolded ? <ChevronDown size={16} aria-hidden /> : <ChevronRight size={16} aria-hidden />}
                     {unfolded ? m.collapse : m.showRest(rest.length, rest.map((id) => AGENT_SPECS[id].label))}
                   </button>
                 )}

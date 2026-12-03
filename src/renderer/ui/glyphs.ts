@@ -68,6 +68,7 @@ import gitPullRequestFill from '@phosphor-icons/core/assets/fill/git-pull-reques
 import globeFill from '@phosphor-icons/core/assets/fill/globe-fill.svg?raw'
 import imageFill from '@phosphor-icons/core/assets/fill/image-fill.svg?raw'
 import lightningFill from '@phosphor-icons/core/assets/fill/lightning-fill.svg?raw'
+import lightningRegular from '@phosphor-icons/core/assets/regular/lightning.svg?raw'
 import listBulletsFill from '@phosphor-icons/core/assets/fill/list-bullets-fill.svg?raw'
 import listChecksFill from '@phosphor-icons/core/assets/fill/list-checks-fill.svg?raw'
 import listNumbersFill from '@phosphor-icons/core/assets/fill/list-numbers-fill.svg?raw'
@@ -197,6 +198,8 @@ export const GLYPHS = {
   Wrench: wrenchFill,
   X: xBold,
   Zap: lightningFill,
+  // The off state of a switch whose on state is the filled glyph (快速 in the GUI composer).
+  ZapOutline: lightningRegular,
   // Drawn only by the iPhone app (phone-assets.test.ts).
   Camera: cameraFill,
   Image: imageFill,

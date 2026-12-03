@@ -201,7 +201,7 @@ function MenuPanel({ entries, placement, label, takeFocus, firstActive = false, 
       >
         {entry.type === 'item' && entry.icon && (
           <span className={styles.icon} aria-hidden>
-            <entry.icon size={16} strokeWidth={1.75} />
+            <entry.icon size={16} />
           </span>
         )}
         <span className={styles.label}>{entry.label}</span>
@@ -217,12 +217,12 @@ function MenuPanel({ entries, placement, label, takeFocus, firstActive = false, 
         )}
         {entry.type === 'item' && entry.checked && (
           <span className={styles.check} aria-hidden>
-            <Check size={16} strokeWidth={1.75} />
+            <Check size={16} />
           </span>
         )}
         {entry.type === 'submenu' && (
           <span className={styles.chevron} aria-hidden>
-            <ChevronRight size={16} strokeWidth={1.75} />
+            <ChevronRight size={16} />
           </span>
         )}
       </div>

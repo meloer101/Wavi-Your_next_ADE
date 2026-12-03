@@ -35,7 +35,7 @@ import { closeCommandPalette, usePaletteOpen } from './palette-store'
 import { runEntry } from './run'
 import { useGitGroup } from './useGitGroup'
 
-const ICON = { size: 16, strokeWidth: 1.75 } as const
+const ICON = { size: 16 } as const
 
 const ACTION_ICONS: Record<ActionIcon, IconComponent> = {
   plus: Plus,

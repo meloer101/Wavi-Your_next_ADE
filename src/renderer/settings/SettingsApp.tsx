@@ -88,7 +88,7 @@ export function SettingsApp({ onClose }: { onClose(): void }) {
               className={styles.item}
               onClick={() => setPane(id)}
             >
-              <Icon size={16} strokeWidth={1.75} aria-hidden />
+              <Icon size={16} aria-hidden />
               <span>{m.nav[id]}</span>
             </button>
           ))}
@@ -100,7 +100,7 @@ export function SettingsApp({ onClose }: { onClose(): void }) {
       <main className={styles.content} id="settings-pane" role="tabpanel" aria-labelledby={`tab-${pane}`} data-loaded={loaded}>
         <div className={styles.closeBar}>
           <IconButton label={m.close} onClick={onClose}>
-            <X size={16} strokeWidth={1.75} />
+            <X size={16} />
           </IconButton>
         </div>
         {pane === 'appearance' && loaded && <AppearancePane appearance={settings.appearance} update={updateAppearance} />}

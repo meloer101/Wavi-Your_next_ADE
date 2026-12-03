@@ -10,7 +10,7 @@ import { HoverCard, useHoverCard } from './HoverCard'
 import { siteOf } from './web-links'
 import styles from './Chat.module.css'
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
 
 /** The titles the conversation's searches found, by URL (Feed). */
 export const PageTitles = createContext<ReadonlyMap<string, string>>(new Map())

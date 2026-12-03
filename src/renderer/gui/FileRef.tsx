@@ -20,7 +20,7 @@ const M = defineMessages({
   en: { openInEditor: 'Open in default editor', copyPath: 'Copy path' }
 })
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
 
 /** The session whose worktree the references below are read against (ChatMarkdown, Feed). */
 export const RefSession = createContext<SessionId | null>(null)

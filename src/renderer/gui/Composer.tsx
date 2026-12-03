@@ -6,7 +6,7 @@
 // Before anything is said (`switchable`) the model menu lists the agents first, each with its models (Figma 65B).
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Editor } from '@tiptap/react'
-import { ArrowUp, Check, ChevronDown, ChevronRight, Gauge, ListTodo, Pencil, Plus, Shield, ShieldAlert, ShieldCheck, Square, Workflow, X, Zap } from '../ui/icons'
+import { ArrowUp, Check, ChevronDown, ChevronRight, Gauge, ListTodo, Pencil, Plus, Shield, ShieldAlert, ShieldCheck, Square, Workflow, X, Zap, ZapOutline } from '../ui/icons'
 import { agentName, type CliAgent } from '@shared/agents'
 import { guiAdapterOf } from '@shared/gui-agents'
 import { matchCommands, type GuiCatalogResult, type GuiCommand, type GuiConfigOption } from '@shared/gui-chat'
@@ -91,8 +91,8 @@ const M = defineMessages({
   }
 })
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
-const SMALL = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
+const SMALL = { size: 14, 'aria-hidden': true } as const
 
 /** Figma 65: each 模式 with its mark, on the button and in its list. */
 const MODE_ICON: Record<ModeChoice, typeof Shield> = { ask: Shield, 'accept-edits': Pencil, auto: ShieldCheck, 'full-access': ShieldAlert, plan: ListTodo }
@@ -313,7 +313,7 @@ export const Composer = memo(function Composer({ sessionId, agent, cwd, busy, co
                     </span>
                   ) : null
                 )}
-                <ChevronDown size={12} strokeWidth={1.75} aria-hidden />
+                <ChevronDown size={12} aria-hidden />
               </button>
             )
           )}
@@ -371,7 +371,8 @@ function buttonMark(button: PickerButton, agent: AgentKind): ReactNode {
 
 /** 快速's ⚡ (solid while on, the author 2026-11-08) and Ultracode's workflow mark (Figma 74A / 78). */
 function switchMark(category: GuiConfigOption['category'], on: boolean): ReactNode {
-  return category === 'ultracode' ? <Workflow {...SMALL} /> : <Zap {...SMALL} fill={on ? 'currentColor' : 'none'} />
+  if (category === 'ultracode') return <Workflow {...SMALL} />
+  return on ? <Zap {...SMALL} /> : <ZapOutline {...SMALL} />
 }
 
 /**
@@ -386,7 +387,7 @@ export function Attachment({ path, remove, galleryKey }: { path: string; remove?
   const name = path.slice(path.lastIndexOf('/') + 1)
   const button = remove && (
     <button type="button" className={styles.attachmentRemove} aria-label={m.remove(path)} onClick={remove}>
-      <X size={12} strokeWidth={1.75} aria-hidden />
+      <X size={12} aria-hidden />
     </button>
   )
   if (url) {

@@ -8,7 +8,7 @@ import { LEADER_FAILURE_M, type ActivityEvent, type ActivityKind } from './model
 import type { DeletedSummary } from './selection'
 import styles from './Panes.module.css'
 
-const ICON = { size: 16, strokeWidth: 1.75 } as const
+const ICON = { size: 16 } as const
 const SHOWN_EVENTS = 6
 
 const M = defineMessages({

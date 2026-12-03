@@ -289,7 +289,7 @@ export function Select({
         <span className={styles.selectValue} style={current.labelStyle}>
           {current.label}
         </span>
-        <ChevronDown size={16} strokeWidth={1.75} aria-hidden />
+        <ChevronDown size={16} aria-hidden />
       </button>
       {open && (
         <div className={styles.menu} onKeyDown={onMenuKeyDown}>
@@ -329,7 +329,7 @@ export function Select({
                   onPointerMove={() => setActive(index)}
                   onClick={() => choose(option.value)}
                 >
-                  <span className={styles.optionCheck}>{option.value === value && <Check size={16} strokeWidth={1.75} aria-hidden />}</span>
+                  <span className={styles.optionCheck}>{option.value === value && <Check size={16} aria-hidden />}</span>
                   <span className={styles.optionLabel} style={option.labelStyle}>
                     {option.label}
                   </span>

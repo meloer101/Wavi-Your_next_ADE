@@ -18,7 +18,7 @@ import { closeSchedules, openSheet, toggleExpanded, useNow, useSchedules } from 
 import sheet from '../new-session/NewSessionSheet.module.css'
 import styles from './SchedulesDialog.module.css'
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
 
 const M = defineMessages({
   zh: {
