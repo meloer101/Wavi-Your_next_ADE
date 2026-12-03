@@ -52,12 +52,8 @@ private func decoded<T: Decodable>(_ v: JSONValue?, _ type: T.Type, _ key: Strin
 // that the phone deliberately leaves alone. The test also fails when an entry is no longer in the samples or the app
 // starts reading it, so this list stays true.
 private let chatItemUnread = [
-  // Subagent grouping (Figma 59J): the phone draws a subagent's items in line with the session's.
-  "parent",
   // A shell call's exit code: the phone shows the tool's state (ok / error) and output.
   "exit",
-  // Every file of a multi-file change: the phone draws `diff`, the first file.
-  "files",
   // A task list (TodoWrite / plan): the phone shows the tool row only.
   "todos",
 ]
