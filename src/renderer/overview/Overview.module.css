@@ -138,10 +138,12 @@
 
 /* ---- board (Figma 11v2-C) ---- */
 
+/* Fills the body below the dispatch groups and never shrinks: a long column scrolls the body instead of squeezing its
+   header and cards. */
 .board {
+  flex: 1 0 auto;
   display: flex;
   gap: var(--space-12);
-  min-height: 100%;
 }
 
 .column {
