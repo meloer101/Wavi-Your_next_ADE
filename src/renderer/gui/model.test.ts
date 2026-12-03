@@ -168,6 +168,23 @@ describe('tool groups (Figma 70′B / 70C)', () => {
     })
   })
 
+  it('puts an argument or a tool’s name into a template as it is, never reading it as a place', () => {
+    const odd = 'a$&b {n} {name}'
+    expect(groupView([tool('1', { name: 'Skill', arg: odd }), tool('2', { name: odd, arg: '' })]).text).toBe(`用了 Skill ${odd}，用了 ${odd} 1 次`)
+  })
+
+  it('reads a tool named like an Object property as any other tool', () => {
+    expect(groupView([tool('1', { name: 'constructor', arg: 'x' })]).text).toBe('constructor x')
+    expect(groupView([tool('1', { name: 'constructor', arg: 'x' }), tool('2', { name: 'constructor', arg: 'y' })]).text).toBe('用了 constructor 2 次')
+  })
+
+  it('says another tool was used once or N times in English', () => {
+    withLang('en', () => {
+      expect(groupView([tool('1', { name: 'shoot', arg: '' }), tool('2', { name: 'Bash', arg: 'ls' })]).text).toBe('Used shoot once, Ran 1 command')
+      expect(groupView([tool('1', { name: 'shoot', arg: '' }), tool('2', { name: 'shoot', arg: '' })]).text).toBe('Used shoot 2 times')
+    })
+  })
+
   it('shows the call still running after the summary, and how many failed', () => {
     const view = groupView([tool('1', { name: 'Bash', arg: 'pnpm i', state: 'error' }), tool('2', { name: 'Bash', arg: 'pnpm test', state: 'running' })])
     expect(view).toMatchObject({ text: '运行了 2 条命令', live: { verb: '运行', arg: 'pnpm test' }, failed: 1 })

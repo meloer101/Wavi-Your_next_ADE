@@ -814,11 +814,12 @@ const SHIMMER_MS = 2000
 
 /**
  * Figma 94′: words for what is still happening (思考中, 运行 pnpm test), a band of light sweeping them left to right.
- * Its phase comes from the wall clock, so every row on screen sweeps together; `on` false leaves the words as they are.
+ * Its phase comes from the wall clock, so every row on screen sweeps together; `on` false leaves the words as they are,
+ * still in their `className` box when one is given, so they do not move when the sweep starts or ends.
  */
 function Shimmer({ on = true, className, role, children }: { on?: boolean; className?: string; role?: string; children: ReactNode }) {
   const [delay] = useState(() => `${-(Date.now() % SHIMMER_MS)}ms`)
-  if (!on) return <>{children}</>
+  if (!on) return className ? <span className={className}>{children}</span> : <>{children}</>
   return (
     <span className={`${styles.shimmer} ${className ?? styles.shimmerGroup}`} style={{ animationDuration: `${SHIMMER_MS}ms`, animationDelay: delay }} role={role}>
       {children}
@@ -856,7 +857,7 @@ function ToolGroup({ items, nested }: { items: readonly StepItem[]; nested: Read
   const thoughts = items.filter((item) => item.kind === 'thinking')
   // A lone thought is opened to its words, not listed as the row the summary already is.
   const thought = !call && items.length === 1 ? thoughts[0] : undefined
-  const callView = call ? toolView(call.item, false) : null
+  const callView = useLoneView(call?.item)
   const openable = callView ? callView.expandable || thoughts.length > 0 : thought ? !!thought.text : true
   const running = call ? call.item.state === 'running' : !!view.live
   const page = useFetchedPage(call?.item)
@@ -904,7 +905,7 @@ function ToolGroup({ items, nested }: { items: readonly StepItem[]; nested: Read
               {thoughts.map((item) => (
                 <Thinking key={item.id} item={item} />
               ))}
-              <CallContent item={call.item} />
+              <CallContent item={call.item} view={callView!} />
             </>
           ) : (
             items.map((item) => (item.kind === 'thinking' ? <Thinking key={item.id} item={item} /> : <Tool key={item.id} item={item} nested={nested} waitingTool={null} />))
@@ -915,9 +916,13 @@ function ToolGroup({ items, nested }: { items: readonly StepItem[]; nested: Read
   )
 }
 
+/** A lone call's view, once per change of the call: toolView reads its whole output, and the feed renders on every streamed delta. */
+function useLoneView(item: Extract<ChatItem, { kind: 'tool' }> | undefined): ToolView | null {
+  return useMemo(() => (item ? toolView(item, false) : null), [item])
+}
+
 /** Figma 119E: what a lone call shows once opened — its pictures, tasks, results, diff or output — without its row. */
-function CallContent({ item }: { item: Extract<ChatItem, { kind: 'tool' }> }) {
-  const view = toolView(item, false)
+function CallContent({ item, view }: { item: Extract<ChatItem, { kind: 'tool' }>; view: ToolView }) {
   const tests = useTestRun(item, view)
   const files = item.files ?? (item.diff ? [item.diff] : [])
   return (
