@@ -1,11 +1,12 @@
 ---
-/* The hero: the two headline lines (the one serif italic word inside), the sub, the two buttons, and the dotted
-   cradle art in the rest of the first screen. Nav + hero are one viewport; the art is 1/0.7 of the leftover space,
+/* The hero: the chrome WAVI (Figma R, 2100:110120; it comes together as the page opens, 合色), the two headline lines
+   (the one serif italic word inside), the sub, the two buttons, and the dotted cradle art in the rest of the first screen. Nav + hero are one viewport; the art is 1/0.7 of the leftover space,
    centred and cut by the hero's lower edge, or capped at 96vw and then bottom-anchored. */
 import { Image } from 'astro:assets'
 import { pic } from '../../home-art'
 import { copy, type Lang } from '../../i18n'
 import Ctas from '../Ctas.astro'
+import wordmark from '../../assets/home/wordmark.svg?raw'
 
 interface Props {
   lang: Lang
@@ -16,6 +17,7 @@ const t = copy[lang]
 
 <section class="hero">
   <div class="wrap hero-content">
+    <div class="hero-mark" data-hero-mark aria-hidden="true"><Fragment set:html={wordmark} /></div>
     <h1>
       {t.hero.title.map(([before, em, after], i) => (
         <span class="hero-line" data-hero style={`--i:${i}`}>

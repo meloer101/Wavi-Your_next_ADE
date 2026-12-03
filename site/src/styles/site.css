@@ -309,13 +309,13 @@ button.keycap {
 .logo {
   display: inline-flex;
   flex: none;
-  width: 28px;
   height: 28px;
 }
 .logo svg {
   display: block;
-  width: 100%;
+  width: auto;
   height: 100%;
+  overflow: visible;
 }
 .mark {
   display: inline-flex;
@@ -414,6 +414,15 @@ button.keycap {
   flex: none;
   flex-direction: column;
   align-items: center;
+}
+.hero-mark {
+  margin-bottom: 36px;
+}
+.hero-mark svg {
+  display: block;
+  width: auto;
+  height: clamp(72px, 11vw, 128px);
+  overflow: visible;
 }
 .hero-line {
   display: block;
@@ -602,7 +611,6 @@ button.keycap {
   color: var(--white);
 }
 .notice-tile .logo {
-  width: 24px;
   height: 24px;
 }
 .notice-text {
@@ -1348,8 +1356,113 @@ html.js .hero-art {
   opacity: 0;
   transform: translateY(24px);
   transition:
-    opacity 700ms var(--ease-out) 240ms,
-    transform 700ms var(--ease-out) 240ms;
+    opacity 700ms var(--ease-out) 900ms,
+    transform 700ms var(--ease-out) 900ms;
+}
+/* The hero's text waits for the wordmark to come together (合色, below): its reveal starts 700ms later. */
+html.js .hero [data-hero] {
+  transition-delay: calc(700ms + var(--i, 0) * var(--stagger, 50ms));
+}
+
+/* 合色 (wavi-logo.ts COMBINE; the app's boot screen plays the same): letter by letter, the blue, red and yellow copies
+   fly in from three sides and lock on, the silver face comes up white-hot and settles, the glow flares once. Units
+   inside the SVG are the wordmark's own. */
+html.js .hero-mark:not(.in) [data-layer] {
+  opacity: 0;
+}
+html.js .hero-mark.in [data-letter] {
+  --d: calc(var(--n, 0) * 60ms);
+}
+html.js .hero-mark.in [data-letter='1'] {
+  --n: 1;
+}
+html.js .hero-mark.in [data-letter='2'] {
+  --n: 2;
+}
+html.js .hero-mark.in [data-letter='3'] {
+  --n: 3;
+}
+html.js .hero-mark.in :is([data-layer='blue'], [data-layer='red'], [data-layer='yellow']) > path {
+  animation: 600ms cubic-bezier(0.16, 1, 0.3, 1) var(--d) both;
+}
+html.js .hero-mark.in [data-layer='blue'] > path {
+  animation-name: combine-blue;
+}
+html.js .hero-mark.in [data-layer='red'] > path {
+  animation-name: combine-red;
+}
+html.js .hero-mark.in [data-layer='yellow'] > path {
+  animation-name: combine-yellow;
+}
+html.js .hero-mark.in [data-layer='silver'] {
+  animation: combine-silver 280ms cubic-bezier(0.33, 1, 0.68, 1) calc(var(--d) + 480ms) both;
+}
+html.js .hero-mark.in [data-layer='glow'] {
+  animation: combine-glow 420ms cubic-bezier(0.33, 1, 0.68, 1) calc(var(--d) + 520ms) both;
+}
+@keyframes combine-blue {
+  from {
+    opacity: 0;
+    transform: translate(-320px, -90px);
+  }
+  15% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes combine-red {
+  from {
+    opacity: 0;
+    transform: translate(300px, 70px);
+  }
+  15% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes combine-yellow {
+  from {
+    opacity: 0;
+    transform: translate(40px, 190px);
+  }
+  15% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes combine-silver {
+  from {
+    opacity: 0;
+    filter: brightness(3);
+  }
+  43% {
+    opacity: 1;
+    filter: brightness(3);
+  }
+  to {
+    opacity: 1;
+    filter: brightness(1);
+  }
+}
+@keyframes combine-glow {
+  from {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.55;
+  }
 }
 html.js .hero-art.in {
   opacity: 1;
@@ -2250,6 +2363,16 @@ html.js .dg-teams .k2 {
     transform: none !important;
     transition: opacity 200ms linear !important;
     transition-delay: 0ms !important;
+  }
+  html.js .hero-mark :is([data-layer], [data-layer] > path) {
+    animation: none !important;
+  }
+  html.js .hero-mark {
+    opacity: 0;
+    transition: opacity 200ms linear;
+  }
+  html.js .hero-mark.in {
+    opacity: 1;
   }
   html.js .board .card,
   html.js .notice {
