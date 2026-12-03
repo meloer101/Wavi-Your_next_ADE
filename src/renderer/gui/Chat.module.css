@@ -154,7 +154,9 @@
   gap: var(--space-4);
   max-width: 100%;
   padding: var(--space-8) var(--space-12);
-  border-radius: var(--radius-window);
+  /* PRD v1.264: a superellipse, so the curve runs into the straight edge with no kink (an arc's curvature jumps there). */
+  border-radius: var(--radius-bubble);
+  corner-shape: superellipse(1.43);
   background: var(--bg-selected);
 }
 

@@ -30,6 +30,8 @@
   --radius-button-glass: 8px;
   /* The bend where the sidebar's dispatch line turns into a child's glyph (Figma 83B, like 68′'s fan-out curves). */
   --radius-tree: 8px;
+  /* Your message's bubble (PRD v1.264): drawn on `corner-shape: superellipse(1.43)`, where 15 reads like a 12 arc. */
+  --radius-bubble: 15px;
   --glass-scrim-blur: 4px;
   --glass-blur: 28px;
 
