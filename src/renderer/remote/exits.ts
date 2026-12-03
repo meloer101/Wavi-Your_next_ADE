@@ -8,14 +8,13 @@ import { defineMessages, pick } from '@shared/i18n'
 import type { Project, Session, Worktree } from '@shared/types'
 import { archiveTargetFor, archiveWorktree, blockerFor } from '../archive/actions'
 import { gitPlace, prStatusOf, readGit, type GitPlace } from '../git-actions/facts'
-import { gitRunning, runGitStep } from '../git-actions/run'
-import { usePullRequests } from '../pull-requests/store'
+import { runGitStep } from '../git-actions/run'
+import { gitRunning } from '../git-actions/runs'
 import { useWorkspace } from '../state/workspace'
 import { hidePaths } from './model'
 
 const M = defineMessages({
   zh: {
-    stopped: '自动修复停下了，在 Mac 上回答后才能用出口',
     readingPr: '正在读取 PR…',
     onMac: (label: string) => `在 Mac 上${label}`,
     joined: (line: string, where: string) => `${line}；${where}`,
@@ -30,7 +29,6 @@ const M = defineMessages({
     archiveAnyway: (message: string) => `${message}；可以在 Mac 上选择仍然归档`
   },
   en: {
-    stopped: 'Auto-fix stopped. Answer it on the Mac before using the exits',
     readingPr: 'Reading the PR…',
     onMac: (label: string) => `${label} on the Mac`,
     joined: (line: string, where: string) => `${line}; ${where}`,
@@ -73,12 +71,6 @@ async function planFor(place: Place) {
   return readGit(at)
 }
 
-/** Git · 变更 asks about a stopped 自动修复 first (PrRows.tsx `useStoppedFix`); the phone waits for it too. */
-function stoppedFix(worktreePath: string, prNumber: number | null): boolean {
-  const fix = usePullRequests.getState().automation[worktreePath]
-  return fix !== undefined && prNumber !== null && fix.number === prNumber && fix.run?.kind === 'stopped'
-}
-
 type PhoneKind = 'main' | 'pr' | 'push-pr' | 'push-base'
 /** The git button's step each of the phone's exits runs. */
 const STEP: Record<PhoneKind, GitStepId> = { main: 'merge', pr: 'pr', 'push-pr': 'push', 'push-base': 'push-base' }
@@ -104,11 +96,10 @@ function macMove(id: GitStepId): RemoteMacMove | null {
 }
 
 /** An exit the phone runs: the step's own label and blocker. */
-function runnable(place: Place, state: GitButtonState, kind: PhoneKind, stopped: boolean): RemoteExit | null {
+function runnable(place: Place, state: GitButtonState, kind: PhoneKind): RemoteExit | null {
   const step = gitStepOf(state, STEP[kind])
   if (!step) return null
-  const blocker = stopped ? pick(M).stopped : step.blocker
-  return { kind, label: step.label, blocker: blocker ? hide(place, blocker) : null }
+  return { kind, label: step.label, blocker: step.blocker ? hide(place, step.blocker) : null }
 }
 
 /** A next step only the Mac runs: shown blocked, with what it does and where. */
@@ -126,29 +117,28 @@ function openPr(place: Place, state: GitButtonState): RemoteExit | null {
 
 /** The phone's two exits for the button's state. 归档 is its own button there. */
 function exitsOf(place: Place, state: GitButtonState): [RemoteExit | null, RemoteExit | null] {
-  const stopped = stoppedFix(place.worktree.path, state.openPr)
-  const primary = state.primary
+  // Nothing to do (B12): no next step for the phone either.
+  const primary = state.idle ? null : state.primary
   const id = primary?.id
   // The exit beside 提交, once the branch has commits of its own to ship.
   const beside = (): RemoteExit | null => {
     if (state.openPr !== null) return null
-    const merge = runnable(place, state, 'main', stopped)
-    const pr = runnable(place, state, 'pr', stopped)
+    const merge = runnable(place, state, 'main')
+    const pr = runnable(place, state, 'pr')
     return merge && !merge.blocker ? merge : pr && !pr.blocker ? pr : null
   }
-  if (id === 'push-base') return [runnable(place, state, 'push-base', stopped), null]
+  if (id === 'push-base') return [runnable(place, state, 'push-base'), null]
   const mac = primary ? macMove(primary.id) : null
   if (primary && mac) return [onMac(place, mac, primary), beside()]
   if (state.openPr !== null) {
-    // Opening the PR is never held up by a stopped fix.
-    if (id === 'push') return [runnable(place, state, 'push-pr', stopped), null]
+    if (id === 'push') return [runnable(place, state, 'push-pr'), null]
     return state.done ? [null, null] : [openPr(place, state), null]
   }
   // A branch with no PR: a pushed one's 推送 is the Mac's; else the two exits, the suggested one first.
   if (primary && id === 'push') return [onMac(place, 'push', primary), beside()]
   if (id !== 'merge' && id !== 'pr') return [null, null]
-  const first = runnable(place, state, id === 'merge' ? 'main' : 'pr', stopped)
-  const other = runnable(place, state, id === 'merge' ? 'pr' : 'main', stopped)
+  const first = runnable(place, state, id === 'merge' ? 'main' : 'pr')
+  const other = runnable(place, state, id === 'merge' ? 'pr' : 'main')
   const pr = gitStepOf(state, 'pr')
   // No PR is possible (no remote, or not on GitHub): only 合并.
   const onlyMerge = id === 'merge' && pr?.blocker !== null && pr?.blocker !== undefined && other?.kind === 'pr'
@@ -192,7 +182,6 @@ async function start(place: Place, kind: PhoneKind): Promise<RemoteResult> {
   if (!found) return remoteFail(pick(M).notGit)
   const step = gitStepOf(found.state, STEP[kind])
   if (!step) return remoteFail(pick(M).exitUnavailable)
-  if (stoppedFix(path, found.state.openPr)) return remoteFail(pick(M).stopped)
   if (step.blocker) return fail(place, step.blocker)
   // Its progress and result reach the phone with the session list (bridge.ts).
   void runGitStep(path, step.id, { openIn: place.session.id })

@@ -3,8 +3,8 @@
    8 apart.
    Colour only on status. */
 
-/* The card on the window's glass, like a terminal pane (TerminalArea.module.css). Its text, column and opacity follow
-   设置 · 外观 · 对话 (appearance/map.ts sets the --chat-* variables on <html>). */
+/* The card, like a terminal pane (TerminalArea.module.css). Its text size and column follow 设置 · 外观 · 对话
+   (appearance/map.ts sets the --chat-* variables on <html>); the font is the interface's. */
 .pane {
   --column: var(--chat-column, 720px);
   /* The chat's type scale (Figma 59J), every step a ratio of 对话 · 字号 (14 by default): body 14 / 22, headings 18 / 26,
@@ -12,8 +12,8 @@
      turn, 8 between step rows. */
   --chat-px: var(--chat-size, 14px);
   --chat-line: var(--chat-leading, 22px);
-  --chat-family: var(--chat-font, var(--font-ui));
-  --text-composer: var(--chat-weight, 400) var(--chat-px) / var(--chat-line) var(--chat-family);
+  --chat-family: var(--font-ui);
+  --text-composer: 400 var(--chat-px) / var(--chat-line) var(--chat-family);
   --type-h1: 500 calc(var(--chat-px) * 18 / 14) / calc(var(--chat-px) * 26 / 14) var(--chat-family);
   --type-h2: 500 calc(var(--chat-px) * 16 / 14) / calc(var(--chat-px) * 24 / 14) var(--chat-family);
   --type-h3: 500 calc(var(--chat-px) * 15 / 14) / calc(var(--chat-px) * 22 / 14) var(--chat-family);
@@ -27,11 +27,8 @@
   --gap-turn: calc(var(--chat-px) * 24 / 14);
   --gap-block: calc(var(--chat-px) * 12 / 14);
   --gap-step: calc(var(--chat-px) * 8 / 14);
-  /* The agent's mark and the user's picture, outside the column: as tall as a one-line bubble (8 + line + 8), so the
-     picture's top and bottom are the bubble's and its middle is the first line's (38 at 14 / 22). */
-  --avatar: calc(var(--chat-line) + 2 * var(--space-8));
-  /* Each side of the column: room for a picture and its gap (38 + 12), at least 40. The scroller clips anything wider. */
-  --gutter: max(var(--space-40), var(--avatar) + var(--space-12));
+  /* Each side of the column (PRD v1.262: no pictures or marks there any more). */
+  --gutter: var(--space-40);
   /* Figma 65H: the empty session's welcome — the agent's mark and the line. */
   --avatar-welcome: 36px;
   --type-welcome: 500 calc(var(--chat-px) * 24 / 14) / calc(var(--chat-px) * 32 / 14) var(--chat-family);
@@ -40,7 +37,7 @@
   overflow: hidden;
   isolation: isolate;
   border-radius: var(--radius-window);
-  background: var(--tr-chat-bg, var(--bg-app));
+  background: var(--bg-app);
   box-shadow: var(--card-shadow);
 }
 
@@ -130,82 +127,15 @@
   margin-top: calc(var(--gap-turn) - var(--gap-block));
 }
 
-/* The row reaches out over the picture's place (--avatar + 8), so the bubble ends at the column's edge and the picture,
-   inside the row, is not cut by its paint containment. */
+/* The bubble ends at the column's edge (PRD v1.262: no picture beside it). */
 .userRow {
   display: flex;
-  align-items: flex-start;
   justify-content: flex-end;
-  gap: var(--space-8);
-  margin-right: calc(-1 * (var(--avatar) + var(--space-8)));
 }
 
-/* Figma 51A: the user's picture (设置 · 外观 · 对话 · 我的头像), top-aligned beside the bubble; none, none drawn. */
-.userAvatar {
-  flex: none;
-  width: var(--avatar);
-  height: var(--avatar);
-  border-radius: 50%;
-  background: var(--chat-avatar) center / cover no-repeat;
-}
-
-:global(:root[data-chat-avatar='off']) .userAvatar {
-  display: none;
-}
-
-:global(:root[data-chat-avatar='off']) .userRow {
-  margin-right: 0;
-}
-
-/* Figma 51A / 59J: the agent's mark 12 left of the column, beside the first line of its part of a turn. The block
-   reaches out over the mark's place (--avatar + 12) and keeps it as padding: its words start at the column's edge and the
-   mark, inside the block, is not cut by its paint containment. The first block is at least the mark's height, its
-   first line's middle on the mark's. */
+/* The agent's part of a turn starts at the column's edge (PRD v1.262: no mark beside it). */
 .agentTurn {
-  position: relative;
   min-width: 0;
-  margin-left: calc(-1 * (var(--avatar) + var(--space-12)));
-  padding-left: calc(var(--avatar) + var(--space-12));
-}
-
-.agentTurn[data-start] {
-  min-height: var(--avatar);
-  padding-top: max(0px, (var(--avatar) - var(--chat-line)) / 2);
-}
-
-.agentTurn[data-start]:has(> .steps, > .runRow) {
-  padding-top: max(0px, (var(--avatar) - var(--line-step)) / 2);
-}
-
-.agentTurn > .agentAvatar {
-  position: absolute;
-  top: 0;
-  left: 0;
-}
-
-/* The agent's icon in a solid circle (the author, 2026-11-05: black around the icon; it inverts in dark like the send
-   button). */
-.agentAvatar {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: var(--avatar);
-  height: var(--avatar);
-  border-radius: 50%;
-  background: var(--fill-primary);
-  color: var(--text-inverse);
-}
-
-/* The mark (AgentIcon) draws in the circle's colour, not its own text colour. */
-.agentAvatar.agentAvatar > * {
-  color: inherit;
-}
-
-/* In a turn the mark keeps its 16 : 28 share of the circle as the circle follows 对话 · 字号; AgentIcon sizes itself
-   inline, hence !important. */
-.agentTurn > .agentAvatar > * {
-  width: calc(var(--avatar) * 16 / 28) !important;
-  height: calc(var(--avatar) * 16 / 28) !important;
 }
 
 /* The bubble and, under it, its actions (Figma 54A), right-aligned. */
@@ -1012,10 +942,22 @@
   margin-bottom: var(--space-16);
 }
 
-/* Figma 65H: the agent's mark at 36, the line at 24 / 32 Medium. */
-.welcomeMark.welcomeMark {
+/* Figma 65H: the agent's mark at 36 in a solid circle (inverts in dark like the send button), the line at 24 / 32
+   Medium. */
+.welcomeMark {
+  flex: none;
+  display: grid;
+  place-items: center;
   width: var(--avatar-welcome);
   height: var(--avatar-welcome);
+  border-radius: 50%;
+  background: var(--fill-primary);
+  color: var(--text-inverse);
+}
+
+/* The mark (AgentIcon) draws in the circle's colour, not its own text colour. */
+.welcomeMark.welcomeMark > * {
+  color: inherit;
 }
 
 .welcomeLine {
@@ -1632,9 +1574,8 @@
   gap: var(--space-4);
 }
 
-/* Figma 79B: a see-through fill one step lighter than the card and a hairline round the box, drawn inside it so it
-   takes no room (59J, as Paseo); stronger while typing. 实色 keeps the opaque bg/section and adds a lit top line and a soft
-   shadow (--composer-finish, Figma 103; nothing in other materials). */
+/* Figma 79B / 123: a fill and a hairline round the box, drawn inside it so it takes no room (59J, as Paseo); stronger
+   while typing. Dark: bg/section with a lit top line and a soft shadow (Figma 103); light: white with a light shadow. */
 .composer {
   display: flex;
   flex-direction: column;
@@ -1642,7 +1583,7 @@
   padding: var(--space-8);
   border-radius: var(--radius-window);
   background: var(--composer-bg);
-  box-shadow: inset 0 0 0 1px var(--border-default), var(--composer-finish);
+  box-shadow: inset 0 0 0 1px var(--composer-border), var(--composer-finish);
 }
 
 .composer:focus-within {

@@ -103,7 +103,7 @@ test.describe('more agent CLIs', () => {
     await expect(menu.getByRole('option', { name: '终端' })).toBeVisible()
     mkdirSync(SHOTS, { recursive: true })
     for (const theme of ['dark', 'light'] as const) {
-      await page.evaluate((t) => (globalThis as unknown as Hooks).tr.settings.update({ appearance: { theme: t } }), theme)
+      await page.emulateMedia({ colorScheme: theme })
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
       await page.waitForTimeout(300)
       await page.screenshot({ path: `${SHOTS}/agent-menu-${theme}.png` })
@@ -133,7 +133,7 @@ test.describe('more agent CLIs', () => {
     await expect(pane.getByRole('group', { name: 'OpenCode' })).toBeVisible(WITHIN)
     await expect(pane.getByRole('button', { name: '复制安装命令' }).first()).toBeVisible()
     for (const theme of ['dark', 'light'] as const) {
-      await page.evaluate((t) => (globalThis as unknown as Hooks).tr.settings.update({ appearance: { theme: t } }), theme)
+      await page.emulateMedia({ colorScheme: theme })
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
       await page.waitForTimeout(300)
       await page.screenshot({ path: `${SHOTS}/settings-agents-${theme}.png` })

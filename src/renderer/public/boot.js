@@ -1,6 +1,6 @@
 // Wavi's boot screen (PRD F18 · Figma 39I/39J, "B1 聚"): from the window's first frame until React has drawn the shell.
 // A classic script outside the app bundle (index.html), so it runs while that bundle is still loading. It
-//  - sets <html data-theme> from the theme mirror (renderer/theme.ts), so the first frame has the right colours;
+//  - sets <html data-theme> from the system appearance (as renderer/theme.ts), so the first frame has the right colours;
 //  - draws the content card where the welcome page last measured it (the layout mirror, app-shell/boot.ts), and over it
 //    a canvas on which boot-worker.js condenses ~330 dots into the mark, turned −90° and at 96 px, on the greeting's row;
 //  - hands over through window.__waviBoot.claim (app-shell/boot.ts): to the welcome page, which turns that mark upright
@@ -8,9 +8,6 @@
 // The dots live in a worker on an OffscreenCanvas: they cost the main thread nothing while it runs the bundle (DOM dots
 // pushed the first interactive frame back by tens of ms).
 ;(() => {
-  const THEME_KEY = 'tr.theme.boot'
-  /** 实色 (PRD v1.139): the window is opaque from its first frame (mirrored by appearance/runtime.ts). */
-  const MATERIAL_KEY = 'tr.material.boot'
   const LAYOUT_KEY = 'tr.boot.layout'
   /** The last dot lands: up to 300 ms late, 800 ms each (boot-worker.js). */
   const FORMED = 1100
@@ -27,13 +24,10 @@
     }
   }
 
-  const pref = read(THEME_KEY)
-  const light = pref === 'light' || (pref !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches)
+  const light = matchMedia('(prefers-color-scheme: light)').matches
   document.documentElement.dataset.theme = light ? 'light' : 'dark'
-  // 'solid' is 实色; 'solid+glass' is 实心玻璃 (appearance/runtime.ts), whose tokens hang off data-finish.
-  const material = read(MATERIAL_KEY)
-  if (material === 'solid' || material === 'solid+glass') document.documentElement.dataset.material = 'solid'
-  if (material === 'solid+glass') document.documentElement.dataset.finish = 'glass'
+  // The window is opaque (PRD v1.263); the colours in tokens.css hang off this attribute.
+  document.documentElement.dataset.material = 'solid'
 
   let layout = null
   try {
@@ -53,8 +47,7 @@
 
   const style = document.createElement('style')
   style.textContent = `
-#wavi-boot { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; }
-:root[data-material='solid'] #wavi-boot { background: var(--glass-shell-color); }
+#wavi-boot { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; background: var(--glass-shell-color); }
 #wavi-boot .card { position: absolute; background: var(--bg-app); box-shadow: var(--card-edge), var(--card-shadow); }
 #wavi-boot canvas { position: absolute; inset: 0; width: 100%; height: 100%; }`
   document.head.appendChild(style)
@@ -82,10 +75,9 @@
     const offscreen = canvas.transferControlToOffscreen()
     worker = new Worker('./boot-worker.js')
     worker.postMessage({ init: { canvas: offscreen, dpr, card, at: { x: ax, y: ay }, color: colour(), started: performance.timeOrigin + performance.now() } }, [offscreen])
-    // The settings can name another theme or material than the mirror did (first launch): the dots follow. The same
-    // attributes re-theme xterm (terminal/xterm-surface.ts) and the 底色值 swatch (settings/useThemeBackground.ts).
+    // macOS can switch appearance while this is up: the dots follow, as does xterm (terminal/xterm-surface.ts).
     observer = new MutationObserver(() => worker.postMessage({ color: colour() }))
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-material', 'data-finish'] })
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
     // The canvas keeps its pixels in step with the window, so the dots never stretch.
     onResize = () => worker.postMessage({ size: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio || 1 } })
     addEventListener('resize', onResize)

@@ -58,10 +58,7 @@ const setSize = (app: ElectronApplication, width: number, height: number) =>
   )
 
 const setTheme = async (page: Page, theme: 'dark' | 'light') => {
-  await page.evaluate(
-    (t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }),
-    theme
-  )
+  await page.emulateMedia({ colorScheme: theme })
   await expect
     .poll(() => page.evaluate(() => (globalThis as unknown as { document: { documentElement: { dataset: { theme?: string } } } }).document.documentElement.dataset.theme))
     .toBe(theme)
@@ -222,7 +219,7 @@ test('B11: settings lists only panes with content', async () => {
   await page.waitForSelector('[data-region="sidebar"]')
   await page.evaluate(() => (globalThis as unknown as { tr: { ui: { openSettings(): void } } }).tr.ui.openSettings())
   const dialog = page.getByRole('dialog', { name: '设置' })
-  await expect(dialog.getByRole('tab')).toHaveText(['外观', '终端', '对话', '智能体', '额度', 'Worktree', '自动化', '手机', '快捷键'])
+  await expect(dialog.getByRole('tab')).toHaveText(['外观', '智能体', '额度', 'Worktree', '自动化', '手机', '快捷键'])
   await expect(dialog.getByText('即将推出')).toHaveCount(0)
   await shootAll(app, page, 'b11-settings')
   await app.close()

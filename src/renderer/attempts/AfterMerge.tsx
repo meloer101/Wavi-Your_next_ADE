@@ -55,7 +55,7 @@ export function AfterMerge({ groupId }: { groupId: string }) {
 
   return (
     <div ref={ref} className={styles.offer} data-testid="attempt-after-merge">
-      <Archive size={16} strokeWidth={1.75} aria-hidden className={styles.icon} />
+      <Archive size={16} aria-hidden className={styles.icon} />
       <span className={styles.text}>
         {outcome ?? m.left(left.length, left.map((b) => b.branch))}
       </span>

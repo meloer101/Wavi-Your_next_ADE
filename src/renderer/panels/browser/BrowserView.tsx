@@ -135,7 +135,7 @@ export function BrowserView({ worktree, sessionId, kind }: { worktree: string; s
       <div className={styles.wellArea}>
         {layout.well === 'empty' && (
           <div className={styles.empty} data-testid="browser-empty">
-            <Globe size={16} strokeWidth={1.75} aria-hidden />
+            <Globe size={16} aria-hidden />
             <p className={styles.emptyTitle}>{m.noPage}</p>
             <p className={styles.emptyHint}>{emptyHint(ports)}</p>
           </div>

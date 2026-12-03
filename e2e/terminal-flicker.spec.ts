@@ -89,8 +89,6 @@ function world() {
       drafts: {}
     })
   )
-  // Fixed light theme so "ink" is any channel below 200. Opaque, so the terminal uses WebGL rather than the DOM renderer.
-  writeFileSync(join(profile, 'settings.json'), JSON.stringify({ version: 1, appearance: { theme: 'light', terminalOpacity: 1 } }))
   const env = { ...outerClaudeEnv(), ZDOTDIR: zdot, SHELL: '/bin/zsh', CLAUDE_CONFIG_DIR: claudeConfig }
   return { profile, env, ids }
 }

@@ -2,7 +2,7 @@
 // white with an alpha (OpenAI Style, the author's design-system file), so they read on glass; the colours that mean
 // something (status, diff) come from the desktop's tokens.css through Resources/Shared.json, so a status reads the same
 // on phone and Mac. Type follows the iOS text styles and Dynamic Type (the system face, PingFang for CJK); JetBrains Mono
-// for code, paths and counts scales with them. Icons are the desktop's Hugeicons set.
+// for code, paths and counts scales with them. Icons are the desktop's Phosphor Fill set (filled paths).
 import SwiftUI
 
 extension Color {
@@ -152,7 +152,7 @@ extension Font {
   }
 }
 
-/// A Hugeicons icon at the desktop's stroke, in the colour of the text around it.
+/// A Phosphor Fill icon (filled paths, as on the desktop), in the colour of the text around it.
 /// Grows with the text (Dynamic Type), as SF Symbols do.
 struct Icon: View {
   let name: String

@@ -41,7 +41,7 @@ export function SetupStrip({ sessionId }: { sessionId: SessionId }) {
     return (
       <div className={styles.bar} role="status" data-testid="setup-strip">
         <span className={styles.icon}>
-          <AlertCircle size={16} strokeWidth={1.75} />
+          <AlertCircle size={16} />
         </span>
         <p className={styles.title}>{m.skipped(run.reason)}</p>
         <button type="button" className={styles.secondary} onClick={() => dismissSetupNote(id)}>

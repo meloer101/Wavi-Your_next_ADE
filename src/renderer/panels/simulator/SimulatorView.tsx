@@ -48,7 +48,7 @@ const M = defineMessages({
   }
 })
 
-const ICON = { size: 16, strokeWidth: 1.75 } as const
+const ICON = { size: 16 } as const
 
 type Listing = { kind: 'loading' } | { kind: 'no-xcode' } | { kind: 'devices'; runtimes: SimRuntimeGroup[] }
 
@@ -156,7 +156,7 @@ export function SimulatorView() {
               data-testid="simulator-picker"
             >
               <span className={styles.pickerLabel}>{device ? `${device.name} · ${device.runtime}` : m.chooseDevice}</span>
-              <ChevronDown size={12} strokeWidth={1.75} aria-hidden />
+              <ChevronDown size={12} aria-hidden />
             </button>
           )}
         </span>

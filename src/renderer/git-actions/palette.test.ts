@@ -7,7 +7,8 @@ const step = (id: GitStep['id'], blocker: string | null = null, count: GitStep['
 describe('paletteGitActions', () => {
   const state: GitButtonState = {
     primary: { ...step('push', null, { way: 'up', n: 2 }), hint: '', alert: false },
-    menu: [[step('commit', 'nothing'), step('push', null, { way: 'up', n: 2 })], [step('update', null, { way: 'down', n: 4 })]],
+    menu: [[step('commit', 'nothing'), step('push', null, { way: 'up', n: 2 }), step('review')], [step('update', null, { way: 'down', n: 4 })]],
+    idle: false,
     baseSteps: [],
     checking: false,
     base: 'main',
@@ -16,16 +17,16 @@ describe('paletteGitActions', () => {
   }
 
   it('lists the menu items that can run, the next step marked', () => {
-    const rows = paletteGitActions(state, { ticked: 0, branch: 'feat/x', remote: 'origin', reviewFiles: 3 })
+    const rows = paletteGitActions(state, { ticked: 0, branch: 'feat/x', remote: 'origin', changed: 3 })
     expect(rows.map((r) => [r.command, r.detail, r.primary])).toEqual([
       ['push', 'feat/x → origin', true],
-      ['update', '↓4', false],
-      ['review', '3 个文件', false]
+      ['review', '3 个文件', false],
+      ['update', '↓4', false]
     ])
   })
 
   it('leads with the diverged step, which is not a menu row', () => {
     const diverged: GitButtonState = { ...state, primary: { ...step('merge-remote'), hint: '', alert: true } }
-    expect(paletteGitActions(diverged, { ticked: 0, branch: 'b', remote: null, reviewFiles: null })[0]).toMatchObject({ command: 'merge-remote', primary: true })
+    expect(paletteGitActions(diverged, { ticked: 0, branch: 'b', remote: null, changed: 0 })[0]).toMatchObject({ command: 'merge-remote', primary: true })
   })
 })

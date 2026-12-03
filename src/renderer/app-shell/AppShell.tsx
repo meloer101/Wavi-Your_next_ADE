@@ -1,6 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { listenForBrowser } from '../panels/browser/store'
-import { listenForBackgroundReview } from '../review/background'
 import { startPullRequestBridge } from '../pull-requests/store'
 import { startConflictRadarBridge } from '../conflict-radar/store'
 import { startBranchSync } from '../state/branch-sync'
@@ -21,7 +20,6 @@ import { SchedulesDialog } from '../schedules/SchedulesDialog'
 import { NewSessionSheet } from '../new-session/NewSessionSheet'
 import { MergeSheet } from '../panels/merge/MergeSheet'
 import { startAutoArchive } from '../pull-requests/auto-archive'
-import { startPrAutomation } from '../pull-requests/auto-fix'
 import { startDispatchBridge } from '../dispatch/bridge'
 import { startRemoteBridge } from '../remote/bridge'
 import { startScheduleRunner } from '../schedules/runner'
@@ -98,11 +96,9 @@ export function AppShell() {
   }, [])
   useEffect(() => startActivityReporting(), [])
   useEffect(() => startSecondaryWindows(), [])
-  useEffect(() => listenForBackgroundReview(), [])
   useEffect(() => startSessionMetaBridge(), [])
   useEffect(() => startLimitResumeBridge(), [])
   useEffect(() => startPullRequestBridge(), [])
-  useEffect(() => startPrAutomation(), [])
   useEffect(() => startAutoArchive(), [])
   useEffect(() => startDispatchBridge(), [])
   useEffect(() => startRemoteBridge(), [])

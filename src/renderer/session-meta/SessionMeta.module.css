@@ -174,10 +174,10 @@ button.chip:hover {
   color: var(--text-primary);
 }
 
-/* UsageChip: vendor in the UI face, window and percentage in mono. */
+/* UsageChip: the vendor's mark (PRD v1.263, Figma 123E), then window and percentage in mono. */
 .usageVendor {
-  font: var(--text-caption);
-  color: var(--text-tertiary);
+  display: flex;
+  color: var(--text-primary);
 }
 
 .usageValue {

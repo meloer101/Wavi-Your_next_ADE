@@ -33,7 +33,7 @@ export function ClosePanelButton() {
   const setRightPanel = useWorkspace((s) => s.setRightPanel)
   return (
     <IconButton label={m.close} title={`${m.close} · ${formatAccelerator(SHORTCUTS['toggle-right-panel'])}`} onClick={() => setRightPanel(null)}>
-      <X size={16} strokeWidth={1.75} />
+      <X size={16} />
     </IconButton>
   )
 }

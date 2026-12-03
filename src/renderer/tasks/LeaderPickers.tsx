@@ -23,7 +23,7 @@ const M = defineMessages({
   en: { leader: 'Leader', model: 'Model', effort: 'Effort', none: 'Do not dispatch', missing: 'Not installed', default: 'Default', defaultModel: 'Default model', defaultEffort: 'Default effort', off: 'Off' }
 })
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
 
 /** Who leads and how: `agent` null = 暂不派发. */
 export interface LeaderSelection {

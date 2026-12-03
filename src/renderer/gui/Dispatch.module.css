@@ -1,5 +1,5 @@
 /* Dispatch in a GUI dispatcher's chat (Figma 68′): the fan-out graph, the strip above the composer, Wavi's report
-   cards and notices. Inside the chat pane: its type scale (--type-step, --line-step) and --avatar apply. Colour only on
+   cards and notices. Inside the chat pane: its type scale (--type-step, --line-step) applies. Colour only on
    status, and every state has its shape and its word too. */
 
 .dispatch {
@@ -168,7 +168,7 @@
 }
 
 .node {
-  fill: var(--tr-chat-bg, var(--bg-app));
+  fill: var(--bg-app);
   stroke-width: 1.5;
   stroke: var(--border-strong);
 }
@@ -412,7 +412,7 @@
   box-sizing: border-box;
   border: 1.5px solid var(--border-strong);
   border-radius: 50%;
-  background: var(--tr-chat-bg, var(--bg-app));
+  background: var(--bg-app);
 }
 
 .ring + .ring {
@@ -497,60 +497,12 @@
   color: var(--text-tertiary);
 }
 
-/* Like an agent's turn: the mark outside the column, on the left — the child's agent, never the user's picture. The
-   feed's block (this list) reaches out over the mark's place, as .agentTurn does, so its paint containment keeps it. */
+/* Like an agent's turn: from the column's edge, no mark beside it (PRD v1.262); the card's line names the agent. */
 .reports {
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
   min-width: 0;
-  margin-left: calc(-1 * (var(--avatar) + var(--space-12)));
-  padding-left: calc(var(--avatar) + var(--space-12));
-}
-
-.report {
-  position: relative;
-}
-
-.reportAvatar {
-  position: absolute;
-  top: 0;
-  left: calc(-1 * (var(--avatar) + var(--space-12)));
-  display: grid;
-  place-items: center;
-  width: var(--avatar);
-  height: var(--avatar);
-  box-sizing: border-box;
-  border: 1px solid var(--border-subtle);
-  border-radius: 50%;
-  background: var(--bg-raised);
-  color: var(--text-primary);
-}
-
-/* The mark keeps its 16 : 28 share of the circle, as in an agent's turn (Chat.module.css); AgentIcon sizes itself
-   inline, hence !important. */
-.reportAvatar > :not(.dot) {
-  width: calc(var(--avatar) * 16 / 28) !important;
-  height: calc(var(--avatar) * 16 / 28) !important;
-}
-
-.dot {
-  position: absolute;
-  right: -1px;
-  bottom: -1px;
-  width: 8px;
-  height: 8px;
-  border: 2px solid var(--tr-chat-bg, var(--bg-app));
-  border-radius: 50%;
-  background: var(--text-tertiary);
-}
-
-.dot[data-state='done'] {
-  background: var(--status-done);
-}
-
-.dot[data-state='error'] {
-  background: var(--status-error);
 }
 
 .reportCard {

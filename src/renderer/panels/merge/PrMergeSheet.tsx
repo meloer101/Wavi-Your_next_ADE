@@ -1,17 +1,13 @@
 // 合并到 GitHub PR (PRD F16 v1.63, Figma 22C 364:14009 / 22D 369:14631): the PR's checklist as main last read it —
-// checks, whether the PR is the code here, conflicts, approvals and threads (those only inform), Wavi's review and the
+// checks, whether the PR is the code here, conflicts, approvals and threads (those only inform) and the
 // agent's own checks — then the methods the repository allows and removing the remote branch. 合并 is pinned to the head
 // main checked; while checks run it becomes 检查通过后合并 (GitHub auto-merge; refused when the repository has it off).
 // Archiving after the merge is 合并后自动归档's (pull-requests/auto-archive.ts), not this sheet's.
-import { headlessAgent } from '@shared/agents'
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { ArrowRight, CircleX, GitBranch } from '../../ui/icons'
-import { severityCounts } from '@shared/background-review'
 import type { MergeMethod, PrStatus } from '@shared/pull-requests'
 import { defineMessages } from '@shared/i18n'
 import { useMessages } from '../../ui/i18n'
-import { loadSavedReview, reviewLine, useBackgroundReview } from '../../review/background'
-import { useReviewComments } from '../../state/review-comments'
 import { useWorkspace } from '../../state/workspace'
 import { useTurnCheckView } from '../../turn-checks/TurnChecksTag'
 import { Segmented } from '../../ui/Segmented'
@@ -54,7 +50,7 @@ const M = defineMessages({
   }
 })
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
 
 type Phase = { kind: 'ready' } | { kind: 'merging' } | { kind: 'done'; lines: CheckLine[] }
 
@@ -77,15 +73,10 @@ export function PrMergeSheet({ target, status, targetSwitch }: { target: MergeTa
   const [phase, setPhase] = useState<Phase>({ kind: 'ready' })
   const [failure, setFailure] = useState<string | null>(null)
 
-  const reviewAgent = headlessAgent(agent?.kind)
-  const review = useBackgroundReview((s) => s.byRoot[target.worktreePath])
-  const reviewComments = useReviewComments((s) => s.byRoot[target.worktreePath])
   const checksView = useTurnCheckView(agent?.id)
-  useEffect(() => loadSavedReview(target.worktreePath), [target.worktreePath])
   useEffect(() => sheetRef.current?.focus(), [])
 
   if (!view) return null
-  const reviewCheck = review ? reviewLine(review, severityCounts((reviewComments ?? []).filter((c) => c.origin === 'review')), reviewAgent ?? undefined) : null
   const busy = phase.kind === 'merging'
   const blocked = view.blockers.length > 0
   const methods = view.methods.length > 0 ? view.methods : (['merge'] as MergeMethod[])
@@ -162,9 +153,6 @@ export function PrMergeSheet({ target, status, targetSwitch }: { target: MergeTa
           {phase.kind === 'done'
             ? phase.lines.map((line) => <Line key={line.text} line={line} />)
             : view.lines.map((line) => <Line key={line.text} line={line} />)}
-          {phase.kind !== 'done' && reviewCheck && (
-            <Line line={{ tone: reviewCheck.tone === 'muted' ? 'warn' : reviewCheck.tone, text: reviewCheck.text, ...(reviewCheck.meta ? { meta: reviewCheck.meta } : {}) }} />
-          )}
           {phase.kind !== 'done' && agent && checksView && <TurnChecks view={checksView} kind={agent.kind} />}
         </div>
 

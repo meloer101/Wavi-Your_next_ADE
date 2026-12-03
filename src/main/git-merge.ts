@@ -365,14 +365,13 @@ async function squashCommits(cwd: string, base: string, head: string, ahead: num
     .filter((c) => c.subject !== '')
 }
 
-/** Pushes the local base to `remote` — `source` (a full commit id: the tip the review read) when given, so a commit that
- *  lands meanwhile is not sent — ; '' when it went through, else what git printed (all the stderr main keeps, its last
+/** Pushes the local base to `remote`; '' when it went through, else what git printed (all the stderr main keeps, its last
  *  8 KiB, so the failure can be classified). A base that tracks another branch name there is not pushed (see
  *  renamedUpstream). */
-export async function pushBase(realRoot: string, base: string, remote = 'origin', source = `refs/heads/${base}`): Promise<string> {
+export async function pushBase(realRoot: string, base: string, remote = 'origin'): Promise<string> {
   const renamed = await renamedUpstream(realRoot, base, remote)
   if (renamed) return pick(M).renamedUpstream(base, renamed)
-  const ran = await runGit(realRoot, pinned.push('--quiet', '--', remote, `${source}:refs/heads/${base}`), {
+  const ran = await runGit(realRoot, pinned.push('--quiet', '--', remote, `refs/heads/${base}:refs/heads/${base}`), {
     timeout: PUSH_TIMEOUT_MS,
     maxStdout: MAX_BUFFER,
     env: { GIT_EDITOR: 'true', ...(await pushEnv(realRoot)) }

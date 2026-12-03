@@ -10,7 +10,7 @@ import { prQueryFailed, useSessionPrStatus } from './store'
 import { useMessages } from '../ui/i18n'
 import styles from './PrTag.module.css'
 
-const MARK_ICON = { size: 12, strokeWidth: 2, 'aria-hidden': true } as const
+const MARK_ICON = { size: 12, 'aria-hidden': true } as const
 
 const M = defineMessages({
   zh: { failed: (number: number, failed: string, error: string) => `PR #${number} · ${failed}：${error}` },

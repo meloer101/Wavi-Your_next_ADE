@@ -35,7 +35,7 @@ import { closeSheet, useNow, useSchedules, type SheetState } from './store'
 import sheet from '../new-session/NewSessionSheet.module.css'
 import styles from './ScheduleSheet.module.css'
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
 
 type What = ScheduleAction['kind']
 type TimingKind = ScheduleTiming['kind']

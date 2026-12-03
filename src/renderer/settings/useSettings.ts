@@ -12,7 +12,6 @@ import {
   type PortSettings,
   type PrSettings,
   type RemoteSettings,
-  type ReviewSettings
 } from '@shared/settings'
 
 export interface SettingsHandle {
@@ -21,7 +20,6 @@ export interface SettingsHandle {
   loaded: boolean
   updateAppearance(patch: AppearancePatch): void
   updatePorts(patch: Partial<PortSettings>): void
-  updateReview(patch: Partial<ReviewSettings>): void
   updateArchive(patch: Partial<ArchiveSettings>): void
   updateAlerts(patch: Partial<AlertSettings>): void
   updatePr(patch: Partial<PrSettings>): void
@@ -67,10 +65,6 @@ export function useSettings(): SettingsHandle {
     void window.tr.settings.update({ ports: patch })
   }, [])
 
-  const updateReview = useCallback((patch: Partial<ReviewSettings>) => {
-    setSettings((current) => applySettingsPatch(current, { review: patch }))
-    void window.tr.settings.update({ review: patch })
-  }, [])
 
   const updateArchive = useCallback((patch: Partial<ArchiveSettings>) => {
     setSettings((current) => applySettingsPatch(current, { archive: patch }))
@@ -107,5 +101,5 @@ export function useSettings(): SettingsHandle {
     void window.tr.settings.update({ remote: patch })
   }, [])
 
-  return { settings, loaded, updateAppearance, updatePorts, updateReview, updateArchive, updateAlerts, updatePr, updateDispatch, updateRemote, updateSchedules, updatePower }
+  return { settings, loaded, updateAppearance, updatePorts, updateArchive, updateAlerts, updatePr, updateDispatch, updateRemote, updateSchedules, updatePower }
 }

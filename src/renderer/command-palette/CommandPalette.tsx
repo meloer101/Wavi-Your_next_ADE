@@ -14,14 +14,11 @@ import {
   GitMerge,
   GitPullRequest,
   LayoutList,
-  Monitor,
-  Moon,
   PanelLeft,
   PanelRight,
   Plus,
   RefreshCw,
   Search,
-  Sun,
   type IconComponent
 } from '../ui/icons'
 import { useShallow } from 'zustand/react/shallow'
@@ -38,7 +35,7 @@ import { closeCommandPalette, usePaletteOpen } from './palette-store'
 import { runEntry } from './run'
 import { useGitGroup } from './useGitGroup'
 
-const ICON = { size: 16, strokeWidth: 1.75 } as const
+const ICON = { size: 16 } as const
 
 const ACTION_ICONS: Record<ActionIcon, IconComponent> = {
   plus: Plus,
@@ -46,9 +43,6 @@ const ACTION_ICONS: Record<ActionIcon, IconComponent> = {
   sidebar: PanelLeft,
   overview: LayoutList,
   panel: PanelRight,
-  monitor: Monitor,
-  moon: Moon,
-  sun: Sun,
   archive: ArchiveRestore,
   compare: GitCompareArrows,
   clock: Clock,

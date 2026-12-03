@@ -2,7 +2,7 @@
 // per-launch hooks with the payloads Claude Code sends for Bash (PostToolUse = exit 0 with stdout, PostToolUseFailure =
 // `Exit code N`, PRD §6.6), so the checks travel the real path (hook → socket → main's classification → renderer).
 // Turn 1 runs the typecheck; turn 2 edits, passes the tests and fails lint, then says it is done. The overview's
-// 待审阅 row and Git · 变更's facts row both say `测试 ✓ · lint ✗ · 类型 未跑`, and the merge stays possible.
+// 待审阅 row says `测试 ✓ · lint ✗ · 类型 未跑`.
 // Screenshots in both themes go to test-results/turn-checks/.
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
@@ -132,19 +132,9 @@ test.describe('turn checks', () => {
     await expect(overview().getByTestId('turn-checks')).toHaveCount(1)
   })
 
-  test('Git · 变更 says the same checks in its facts row, and the exit stays open', async () => {
+  test('a turn that only talks keeps showing the last one, as 上一轮', async () => {
     await page.keyboard.press('Escape')
     await expect(overview()).toBeHidden()
-    await sidebarRow(ID).click()
-    const panel = page.locator('[data-region="panel"]')
-    await panel.getByRole('tab', { name: /^变更/ }).click()
-    await expect(panel.getByTestId('facts')).toContainText('这一轮跑过：测试 ✓ · lint ✗ · 类型 未跑', WITHIN)
-    // Information only: the agent's own checks never block 合并.
-    await expect(panel.getByRole('button', { name: /^合并( |$)/ })).toBeEnabled(WITHIN)
-    await shoot('facts-row')
-  })
-
-  test('a turn that only talks keeps showing the last one, as 上一轮', async () => {
     await sidebarRow('s-shell').click()
     agent.step({ hook: 'UserPromptSubmit', payload: { prompt: '改了哪些文件？' } })
     agent.step({ hook: 'Stop', payload: { last_assistant_message: '只改了 login.ts。' } })

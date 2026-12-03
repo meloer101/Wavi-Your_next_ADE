@@ -51,9 +51,9 @@ describe('requestSave', () => {
   it('adds what features keep of their own (unfinished runs) to every snapshot', async () => {
     const { addSnapshotPart, requestSave } = await load()
     let runs: unknown[] = [{ id: 1 }]
-    addSnapshotPart(() => (runs.length > 0 ? { fixRuns: runs as never } : {}))
+    addSnapshotPart(() => (runs.length > 0 ? { dispatch: runs as never } : {}))
     requestSave(true)
-    expect(save).toHaveBeenLastCalledWith({ n: 1, fixRuns: [{ id: 1 }] })
+    expect(save).toHaveBeenLastCalledWith({ n: 1, dispatch: [{ id: 1 }] })
     runs = []
     requestSave(true)
     expect(save).toHaveBeenLastCalledWith({ n: 2 })

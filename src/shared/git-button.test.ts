@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { GIT_TEXT, gitButton, gitInputFrom, gitStepOf, type GitButtonInput, type GitButtonState, type GitStepId } from './git-button'
+import { CLI_AGENTS } from './agents'
+import { GIT_TEXT, gitButton, gitInputFrom, gitStepOf, reviewText, withApproval, type GitButtonInput, type GitButtonState, type GitStepId } from './git-button'
 import { setLang } from './i18n'
 import type { PrStatus, PullRequestInfo } from './pull-requests'
 import type { ShipPreflight } from './ship'
@@ -74,10 +75,10 @@ const pr = (patch: Partial<NonNullable<GitButtonInput['pr']>> = {}): NonNullable
 
 const pushed = (ahead: number, behind: number, patch: Partial<Ok> = {}): Ok => ok({ pushed: true, upstream: { ahead, behind }, pullFrom: 'origin/feat/x', ...patch })
 
-/** The button as `label` or `label ↑N`; null: no button. */
-const shown = (state: GitButtonState): string | null => {
+/** The button as `label` or `label ↑N`; `idle`: nothing to take up (a greyed 提交). */
+const shown = (state: GitButtonState): string => {
   const p = state.primary
-  if (!p) return null
+  if (p.id === 'commit' && p.blocker === GIT_TEXT.nothingToCommit) return 'idle'
   return p.count ? `${p.label} ${p.count.way === 'up' ? '↑' : '↓'}${p.count.n}` : p.label
 }
 const blockerOf = (state: GitButtonState, id: GitStepId): string | null => gitStepOf(state, id)!.blocker
@@ -87,7 +88,7 @@ describe('gitButton · primary, first match (B1–B12)', () => {
   it('B1: uncommitted changes → 提交, without a number', () => {
     const state = gitButton(input({ local: local(3), preflight: pushed(2, 1, { uncommitted: 3 }) }))
     expect(shown(state)).toBe('提交')
-    expect(state.primary!.hint).toBe('提交 3 个文件')
+    expect(state.primary.hint).toBe('提交 3 个文件')
   })
 
   it('B1: nothing ticked leaves the next step', () => {
@@ -103,7 +104,7 @@ describe('gitButton · primary, first match (B1–B12)', () => {
   it('B3: unpushed commits on a pushed branch → 推送 ↑N', () => {
     const state = gitButton(input({ preflight: pushed(3, 0) }))
     expect(shown(state)).toBe('推送 ↑3')
-    expect(state.primary!.hint).toBe('推送 3 个提交到 origin/feat/x')
+    expect(state.primary.hint).toBe('推送 3 个提交到 origin/feat/x')
   })
 
   it('B4 / B5: the repository’s last exit, else the preflight’s suggestion', () => {
@@ -118,9 +119,9 @@ describe('gitButton · primary, first match (B1–B12)', () => {
     expect(shown(gitButton(input({ preflight: pushed(0, 0, { openPr: 12 }), pr: pr() })))).toBe('合并 PR #12')
   })
 
-  it('has no next step while GitHub merges the PR by itself; 打开 PR #N stays in the menu', () => {
+  it('is a greyed 提交 while GitHub merges the PR by itself; 打开 PR #N stays in the menu', () => {
     const state = gitButton(input({ preflight: pushed(0, 0, { openPr: 12 }), pr: pr({ autoMerge: true }) }))
-    expect(state.primary).toBeNull()
+    expect(state.primary).toMatchObject({ id: 'commit', label: '提交', blocker: GIT_TEXT.nothingToCommit })
     expect(gitStepOf(state, 'open-pr')).toMatchObject({ label: '打开 PR #12', blocker: null })
   })
 
@@ -141,7 +142,7 @@ describe('gitButton · primary, first match (B1–B12)', () => {
     expect(state.primary).toMatchObject({ id: 'commit', blocker: null })
     expect(blockerOf(state, 'commit')).toBeNull()
     expect(blockerOf(state, 'push')).toBe('读不到远程')
-    expect(shown(gitButton(input({ preflight: failed })))).toBeNull()
+    expect(shown(gitButton(input({ preflight: failed })))).toBe('idle')
   })
 
   it('B7: a local merge → 推送 <base> ↑N, then 拉取 <base> ↓N when the upstream moved', () => {
@@ -149,7 +150,7 @@ describe('gitButton · primary, first match (B1–B12)', () => {
     const state = gitButton(input({ preflight: landed }))
     expect(shown(state)).toBe('推送 main ↑1')
     // The 推送 row of the menu is the base's while that is the next step.
-    expect(state.menu[0]!.map((s) => s.id)).toEqual(['commit', 'pull-base', 'push-base'])
+    expect(state.menu[0]!.map((s) => s.id)).toEqual(['commit', 'pull-base', 'push-base', 'review'])
     expect(blockerOf(state, 'archive')).toBe(GIT_TEXT.pushBaseFirst('main'))
     expect(shown(gitButton(input({ preflight: ok({ merged: true, baseUnpushed: 1, baseBehindUpstream: 2 }) })))).toBe('拉取 main ↓2')
   })
@@ -157,23 +158,25 @@ describe('gitButton · primary, first match (B1–B12)', () => {
   it('B8: all merged → 归档, not while a session runs', () => {
     expect(shown(gitButton(input({ preflight: ok({ merged: true }) })))).toBe('归档')
     expect(shown(gitButton(input({ preflight: pushed(0, 0), prMerged: true })))).toBe('归档')
-    expect(shown(gitButton(input({ preflight: ok({ merged: true }), sessions: [{ status: 'running' }] })))).toBeNull()
+    expect(shown(gitButton(input({ preflight: ok({ merged: true }), sessions: [{ status: 'running' }] })))).toBe('idle')
   })
 
   it('B9: a stopped rebase → 让 <agent> 解决冲突, with the alert lead and the group on top of the menu', () => {
     const state = gitButton(input({ preflight: rebase(['a.ts', 'b.ts']), local: local(2) }))
     expect(shown(state)).toBe('让 Claude 解决冲突')
-    expect(state.primary!.alert).toBe(true)
-    expect(state.primary!.hint).toBe('rebase 停在 2 个文件的冲突上，把解决的说明放进 Claude 的输入行')
+    expect(state.primary.alert).toBe(true)
+    expect(state.primary.hint).toBe('rebase 停在 2 个文件的冲突上，把解决的说明放进 Claude 的输入行')
     expect(state.menu[0]!.map((s) => s.label)).toEqual(['让 Claude 解决冲突', '继续', '中止 rebase'])
-    expect(state.menu.slice(1).flat().every((s) => s.blocker !== null)).toBe(true)
+    expect(state.menu.slice(1).flat().filter((s) => s.id !== 'review').every((s) => s.blocker !== null)).toBe(true)
+    // 审阅 only reads: a stopped operation does not hold it.
+    expect(blockerOf(state, 'review')).toBeNull()
   })
 
   it('B9: a pull that found the branch diverged → 让 <agent> 合并远程改动, until the branch moves', () => {
     const preflight = pushed(1, 2)
     const state = gitButton(input({ preflight, divergedAt: 'c0ffee' }))
     expect(shown(state)).toBe('让 Claude 合并远程改动')
-    expect(state.primary!.alert).toBe(true)
+    expect(state.primary.alert).toBe(true)
     expect(blockerOf(state, 'pull')).toBe(GIT_TEXT.diverged)
     expect(shown(gitButton(input({ preflight, divergedAt: 'beef' })))).toBe('拉取 ↓2')
   })
@@ -182,8 +185,11 @@ describe('gitButton · primary, first match (B1–B12)', () => {
     expect(shown(gitButton(input({ preflight: rebase([]) })))).toBe('继续')
   })
 
-  it('B12: nothing of its own and no PR → no button', () => {
-    expect(shown(gitButton(input({ preflight: ok({ ahead: 0 }), local: local(0, { ahead: 0 }) })))).toBeNull()
+  it('B12: nothing of its own and no PR → 提交, blocked, so the button stays', () => {
+    const state = gitButton(input({ preflight: ok({ ahead: 0 }), local: local(0, { ahead: 0 }) }))
+    expect(state.primary).toMatchObject({ id: 'commit', label: '提交', count: null, blocker: GIT_TEXT.nothingToCommit })
+    // While the preflight runs, too.
+    expect(shown(gitButton(input({ preflight: null, local: local(0) })))).toBe('idle')
   })
 
   it('the main checkout on its base uses the same table without the exits and 归档', () => {
@@ -192,7 +198,7 @@ describe('gitButton · primary, first match (B1–B12)', () => {
     expect(shown(at(1, {}))).toBe('提交')
     expect(shown(at(0, { baseUnpushed: 2 }))).toBe('推送 main ↑2')
     expect(shown(at(0, { baseBehindUpstream: 3 }))).toBe('拉取 main ↓3')
-    expect(shown(at(0, {}))).toBeNull()
+    expect(shown(at(0, {}))).toBe('idle')
   })
 
   it('says both B9 labels in English too', () => {
@@ -207,8 +213,8 @@ describe('gitButton · primary, first match (B1–B12)', () => {
 })
 
 describe('gitButton · menu blockers', () => {
-  it('lists the eight items in the fixed order', () => {
-    expect(gitButton(input()).menu.map((g) => g.map((s) => s.id))).toEqual([['commit', 'pull', 'push'], ['update', 'merge', 'pr', 'merge-pr'], ['archive']])
+  it('lists the items in the fixed order', () => {
+    expect(gitButton(input()).menu.map((g) => g.map((s) => s.id))).toEqual([['commit', 'pull', 'push', 'review'], ['update', 'merge', 'pr', 'merge-pr'], ['archive']])
     expect(gitButton(input({ preflight: pushed(0, 0), pr: pr() })).menu[1]!.map((s) => s.id)).toEqual(['update', 'merge', 'open-pr', 'merge-pr'])
   })
 
@@ -354,5 +360,69 @@ describe('gitInputFrom', () => {
 
   it('defaults what the caller does not know', () => {
     expect(from()).toMatchObject({ gh: null, agent: null, sessions: [], radarConflicts: null })
+  })
+})
+
+describe('审阅 (PRD v1.261)', () => {
+  it('runs on uncommitted work or commits of the branch’s own', () => {
+    expect(gitStepOf(gitButton(input()), 'review')).toMatchObject({ label: '审阅', blocker: null })
+    const uncommittedOnly = gitButton(input({ preflight: ok({ ahead: 0, uncommitted: 1 }), local: local(1, { ahead: 0 }) }))
+    expect(blockerOf(uncommittedOnly, 'review')).toBeNull()
+  })
+
+  it('says why it cannot run: no agent, or nothing to read', () => {
+    expect(blockerOf(gitButton(input({ agent: null })), 'review')).toBe(GIT_TEXT.noAgent)
+    const clean = ok({ ahead: 0 })
+    expect(blockerOf(gitButton(input({ preflight: clean, local: local(0, { ahead: 0 }) })), 'review')).toBe(GIT_TEXT.nothingToReview)
+    expect(blockerOf(gitButton(input({ preflight: ok({ merged: true }) })), 'review')).toBe(GIT_TEXT.nothingToReview)
+  })
+
+  it('sends the agent’s own command, else a prompt that asks for a report only', () => {
+    expect(reviewText({ kind: 'claude' }, 'main')).toBe('/code-review')
+    expect(reviewText({ kind: 'codex' }, 'main')).toBe('/review')
+    expect(reviewText({ kind: 'opencode' }, 'main')).toBe('/review')
+    expect(reviewText({ kind: 'grok' }, 'main')).toBe('/code-review')
+    const prompt = '审阅这个分支相对 main 的全部改动（包括未提交的），只报告问题，不要改文件。'
+    for (const kind of CLI_AGENTS.filter((k) => !['claude', 'codex', 'opencode', 'grok'].includes(k))) expect(reviewText({ kind }, 'main')).toBe(prompt)
+    setLang('en')
+    try {
+      expect(reviewText({ kind: 'gemini' }, 'dev')).toBe('Review all changes on this branch against dev (uncommitted included). Report problems only; do not edit files.')
+    } finally {
+      setLang('zh')
+    }
+  })
+})
+
+describe('审阅 in a GUI session', () => {
+  const prompt = '审阅这个分支相对 main 的全部改动（包括未提交的），只报告问题，不要改文件。'
+
+  it('keeps Claude’s command', () => {
+    expect(reviewText({ kind: 'claude', ui: 'gui' }, 'main')).toBe('/code-review')
+  })
+
+  it('sends every other agent the prompt: their GUI takes a command as a plain message', () => {
+    for (const kind of CLI_AGENTS.filter((k) => k !== 'claude')) expect(reviewText({ kind, ui: 'gui' }, 'main')).toBe(prompt)
+  })
+})
+
+describe('idle (B12)', () => {
+  it('is true only when no step is there to take', () => {
+    expect(gitButton(input({ preflight: ok({ ahead: 0 }), local: local(0, { ahead: 0 }) })).idle).toBe(true)
+    expect(gitButton(input({ preflight: pushed(0, 0, { openPr: 12 }), pr: pr({ autoMerge: true }) })).idle).toBe(true)
+    expect(gitButton(input()).idle).toBe(false)
+    expect(gitButton(input({ local: local(1) })).idle).toBe(false)
+    // A step that is there but cannot run is not idle.
+    expect(gitButton(input({ preflight: ok({ gh: 'signed-out', baseConflicts: ['a'] }), remembered: 'pr' })).idle).toBe(false)
+    expect(withApproval(gitButton(input({ preflight: ok({ ahead: 0 }), local: local(0, { ahead: 0 }) })), 3).idle).toBe(false)
+  })
+})
+
+describe('批准 #N (PRD F26, v1.261)', () => {
+  it('takes the primary’s place while an issue waits; a stopped rebase comes first', () => {
+    const state = withApproval(gitButton(input()), 42)
+    expect(state.primary).toMatchObject({ id: 'approve', label: '批准 #42', blocker: null })
+    expect(gitStepOf(state, 'approve')).toBe(state.primary)
+    expect(withApproval(gitButton(input()), null).primary.id).toBe('pr')
+    expect(withApproval(gitButton(input({ preflight: rebase(['a']) })), 42).primary.id).toBe('resolve')
   })
 })

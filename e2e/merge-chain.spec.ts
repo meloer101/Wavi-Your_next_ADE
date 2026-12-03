@@ -1,10 +1,6 @@
-// F13 review block and a branch that would conflict, on a repository without a remote, with the fake hook agent
-// (e2e/fake-hook-claude.ts; also answers Wavi's background `claude -p` review). Worktrees: jacob/clean (three files, two
-// commits and a package.json change) and jacob/conflict (edits the README that main also edited). Checks the review block
-// (header, counts, summary, one row per finding, the P1 tag on the diff line, 发给 putting the ticked findings into the
-// input line without Enter), the facts row for a risk marker, the agent-command review mode, and that 从 main 更新 of
-// the conflicting branch starts nothing and puts the rebase into the agent's input line (sent only when the user presses
-// Enter), main untouched. Screenshots in both themes go to test-results/merge-chain/.
+// A branch that would conflict with main, on a repository without a remote, with the fake hook agent
+// (e2e/fake-hook-claude.ts): 合并 is held, and 从 main 更新 starts nothing and puts the rebase into the agent's input line
+// (sent only when the user presses Enter), main untouched. Screenshots in both themes go to test-results/merge-chain/.
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
@@ -63,15 +59,12 @@ function setup() {
 test.describe.configure({ mode: 'serial' })
 test.setTimeout(90_000)
 
-test.describe('F13 review block · F16 exit A', () => {
+test.describe('F16 exit A · a conflicting branch', () => {
   const profile = mkdtempSync(join(tmpdir(), 'tr-e2e-chain-profile-'))
   const repo = setup()
   let app: ElectronApplication
   let page: Page
 
-  const panel = () => page.locator('[data-region="panel"]')
-  const block = () => panel().getByTestId('review-block')
-  const cleanTyped = () => typedBy(repo.agents.clean)
   const conflictTyped = () => typedBy(repo.agents.conflict)
   const screen = () =>
     page.evaluate(
@@ -79,10 +72,7 @@ test.describe('F13 review block · F16 exit A', () => {
       's-conflict'
     )
   const setTheme = async (theme: 'dark' | 'light') => {
-    await page.evaluate(
-      (t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }),
-      theme
-    )
+    await page.emulateMedia({ colorScheme: theme })
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme)
   }
   const shoot = async (name: string) => {
@@ -112,7 +102,7 @@ test.describe('F13 review block · F16 exit A', () => {
         ],
         activeSessionId: 's-clean',
         sidebarCollapsed: false,
-        rightPanel: 'git',
+        rightPanel: null,
         drafts: {}
       })
     )
@@ -130,81 +120,6 @@ test.describe('F13 review block · F16 exit A', () => {
 
   test.afterAll(async () => {
     await app?.close().catch(() => {})
-  })
-
-  const updateSettings = (patch: unknown) =>
-    page.evaluate((p) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update(p), patch)
-
-  test('the facts row names a risk marker read off the diff: 改了依赖', async () => {
-    await panel().getByRole('tab', { name: /^变更/ }).click()
-    const facts = panel().getByTestId('facts')
-    await expect(facts).toContainText('改了依赖 · package.json', WITHIN)
-    await shoot('facts')
-  })
-
-  test('F13: 审阅全部改动 runs a background review; the block lists the findings, the diff line wears a P1 tag, 发给 puts the ticked ones into the input line', async () => {
-    const finding = { path: 'nav.ts', startLine: 1, endLine: 1, side: 'new', group: 'committed', confidence: 0.9 }
-    repo.reviewReply({
-      summary: '两处',
-      findings: [
-        { ...finding, severity: 'P1', title: 'sticky 会挡住锚点', explanation: '滚动到锚点时标题被导航盖住' },
-        { ...finding, severity: 'P3', title: '可以用常量', explanation: "把 'sticky' 提成常量" }
-      ]
-    })
-    const review = panel().getByRole('button', { name: '审阅全部改动' })
-    await expect(review).toBeEnabled(WITHIN)
-    await review.click()
-
-    await expect(block()).toContainText('Claude 审阅 · 3 个文件', WITHIN)
-    await expect(block()).toContainText('两处')
-    const rows = block().getByRole('list', { name: '审阅发现' }).getByRole('listitem')
-    await expect(rows).toHaveCount(2)
-    await expect(rows.nth(0)).toContainText('P1')
-    await expect(rows.nth(0)).toContainText('nav.ts:1')
-    await expect(rows.nth(0)).toContainText('sticky 会挡住锚点')
-    await expect(rows.nth(1)).toContainText('P3')
-    // P1 starts ticked, P3 unticked; the button counts the ticked ones.
-    await expect(rows.nth(0).getByRole('checkbox')).toHaveAttribute('aria-checked', 'true')
-    await expect(rows.nth(1).getByRole('checkbox')).toHaveAttribute('aria-checked', 'false')
-    await expect(block().getByRole('button', { name: '发给 Claude · 1' })).toBeEnabled()
-    await shoot('review-block')
-    // A read-only reviewer got the diff on stdin; nothing went into the coding session.
-    expect(repo.reviewPrompt()).toContain("+export const nav = 'sticky'")
-    expect(repo.reviewPrompt()).toContain('# wavi-group: committed')
-    expect(cleanTyped()).not.toContain('code-review')
-
-    // The finding's line in the diff wears its tag; clicking it points at the finding in the block.
-    await panel().locator('[data-path="nav.ts"][data-group="committed"] button').first().click()
-    const line = panel().locator('[data-owner="committed:nav.ts"][data-line="1"]')
-    const tag = line.getByRole('button', { name: /^审阅 P1、P3/ })
-    await expect(tag).toHaveText('P1')
-    await tag.click()
-    await expect(rows.nth(0)).toHaveAttribute('data-flash', 'true')
-    await shoot('review-diff-tag')
-
-    await block().getByRole('button', { name: '发给 Claude · 1' }).click()
-    await expect.poll(cleanTyped, WITHIN).toContain('P1 nav.ts:1')
-    expect(cleanTyped()).not.toContain('可以用常量')
-    // Put into the input line, not sent: Enter is the user's.
-    await page.waitForTimeout(500)
-    expect(cleanTyped().endsWith('改完后告诉我改了什么。')).toBe(true)
-    // The sent finding leaves the list; the unticked P3 stays for later.
-    await expect(rows).toHaveCount(1)
-    await expect(rows.nth(0)).toContainText('P3')
-    await expect(line.getByRole('button', { name: /^审阅 P3/ })).toBeVisible()
-    await expect(line.getByRole('button', { name: /^审阅 P1/ })).toHaveCount(0)
-  })
-
-  test('F13: 审阅方式 · agent 自带命令 types /code-review into the session', async () => {
-    // Review findings stay in the review block: the footer keeps the review button, never 发给 / 放弃 for them.
-    await expect(block().getByRole('listitem')).toHaveCount(1)
-    await expect(panel().getByRole('button', { name: '放弃' })).toHaveCount(0)
-    await updateSettings({ review: { mode: 'agent-command' } })
-    const review = panel().getByRole('button', { name: '让 agent 审阅' })
-    await expect(review).toHaveAttribute('title', '在终端里发送 /code-review', WITHIN)
-    await review.click()
-    await expect.poll(cleanTyped, WITHIN).toMatch(/\/code-review.*<ENTER>/s)
-    await updateSettings({ review: { mode: 'builtin' } })
   })
 
   test('a branch that would conflict with main: 合并 is held; ⌄ 从 main 更新 starts nothing and puts the rebase into the input line, not sent', async () => {

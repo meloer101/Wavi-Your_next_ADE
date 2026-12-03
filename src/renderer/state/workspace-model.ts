@@ -7,10 +7,9 @@ import type { WorktreeArchive } from '@shared/archive'
 import { pruneAttemptGroups, type AttemptGroup } from '@shared/attempt-groups'
 import { canLead } from '@shared/dispatch'
 import type { Workdir } from '@shared/new-session'
-import type { ReviewComment } from '@shared/review-comments'
 import { hasPane, paneIds, persistedSplit, PICKER_PANE, removePane, replacePane, sessionsIn, type SplitNode } from '@shared/split-layout'
 import type { AgentKind, Project, ProjectId, Session, SessionId, SessionStatus, SessionUi, Worktree, WorktreeId } from '@shared/types'
-import { MAX_RECENT_PROJECTS, sanitizeLeaders, WORKSPACE_FILE_VERSION, type DiffLayout, type PersistedRightPanel, type SidebarGroupBy, type WorkspaceFile } from '@shared/workspace-file'
+import { MAX_RECENT_PROJECTS, sanitizeLeaders, WORKSPACE_FILE_VERSION, type PersistedRightPanel, type SidebarGroupBy, type WorkspaceFile } from '@shared/workspace-file'
 import type { PersistedWindow } from '@shared/window-layout'
 
 export interface WorkspaceData {
@@ -372,7 +371,6 @@ export interface WorkspaceUi {
   rightPanelBySession: RightPanels
   lastRightPanel: PersistedRightPanel
   rightPanelWidth: number
-  diffLayout: DiffLayout
   collapsedProjectIds: ProjectId[]
   /** How the sidebar lists sessions (PRD §3.3); absent = by project. */
   sidebarGroupBy?: SidebarGroupBy
@@ -399,10 +397,8 @@ export interface WorkspaceUi {
 export function serializeWorkspace(
   data: WorkspaceData,
   ui: WorkspaceUi,
-  drafts: Readonly<Record<string, string>>,
-  reviewComments: Readonly<Record<string, readonly ReviewComment[]>> = {}
+  drafts: Readonly<Record<string, string>>
 ): WorkspaceFile {
-  const comments = Object.entries(reviewComments).filter(([path, list]) => list.length > 0 && data.worktrees.some((w) => w.path === path))
   const split = persistedSplit(data.split)
   const panels = pruneRightPanels(ui.rightPanelBySession, new Set(data.sessions.map((s) => s.id)))
   const attemptGroups = pruneAttemptGroups(ui.attemptGroups ?? [], new Set(data.sessions.map((s) => s.id)))
@@ -447,7 +443,6 @@ export function serializeWorkspace(
     ...(Object.keys(panels).length > 0 ? { rightPanelBySession: { ...panels } } : {}),
     lastRightPanel: ui.lastRightPanel,
     rightPanelWidth: ui.rightPanelWidth,
-    ...(ui.diffLayout === 'split' ? { diffLayout: 'split' as const } : {}),
     collapsedProjectIds: ui.collapsedProjectIds.filter((id) => data.projects.some((p) => p.id === id)),
     ...(ui.sidebarGroupBy === 'status' ? { sidebarGroupBy: 'status' as const } : {}),
     ...(ui.collapsedStatusGroups && ui.collapsedStatusGroups.length > 0 ? { collapsedStatusGroups: [...ui.collapsedStatusGroups] } : {}),
@@ -470,7 +465,6 @@ export function serializeWorkspace(
     drafts: Object.fromEntries(
       Object.entries(drafts).filter(([id, text]) => text.length > 0 && data.sessions.some((s) => s.id === id))
     ),
-    ...(comments.length > 0 ? { reviewComments: Object.fromEntries(comments.map(([path, list]) => [path, [...list]])) } : {}),
     ...(split ? { split } : {}),
     ...(ui.secondaryWindows && ui.secondaryWindows.length > 0 ? { windows: [...ui.secondaryWindows] } : {}),
     ...(attemptGroups.length > 0 ? { attemptGroups: attemptGroups.map((g) => ({ ...g, members: [...g.members] })) } : {}),
@@ -537,7 +531,6 @@ export function persistedStateChanged(next: PersistedView, prev: PersistedView):
     next.rightPanelBySession !== prev.rightPanelBySession ||
     next.lastRightPanel !== prev.lastRightPanel ||
     next.rightPanelWidth !== prev.rightPanelWidth ||
-    next.diffLayout !== prev.diffLayout ||
     next.collapsedProjectIds !== prev.collapsedProjectIds ||
     next.sidebarGroupBy !== prev.sidebarGroupBy ||
     next.collapsedStatusGroups !== prev.collapsedStatusGroups ||

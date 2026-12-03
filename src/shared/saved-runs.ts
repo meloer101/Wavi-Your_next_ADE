@@ -1,87 +1,21 @@
-// The runs a window drives that must outlive it (architecture review, batch 6): an unfinished 自动修复 fix, dispatch's
-// waiting 开始 and reports. The Ship blocks older builds saved (`shipRuns`) are read and dropped. They are saved with the workspace file (main validates them here)
-// and taken up again after a reload, a crash or a restart. The switches themselves stay the window's (PRD v1.65).
-import type { BrakeDecision, FixRun } from './auto-fix-brakes'
+// What a window drives that must outlive it (architecture review, batch 6): dispatch's waiting 开始 and reports. It is
+// saved with the workspace file (main validates it here) and taken up again after a reload, a crash or a restart. What
+// older builds saved here besides (`shipRuns`, `fixRuns`) is read and dropped.
 import { emptyQueue, type ChildReport, type HeldItem, type PendingStart, type ReportQueue } from './dispatch'
 import { isCliAgent } from './agents'
 import { parseCreateRequest } from './new-session'
-import type { RiskMarker } from './risk-markers'
 import type { SessionId } from './types'
 
 const MAX_RUNS = 100
 const MAX_TEXT = 100_000
 const MAX_LIST = 200
-const SHA = /^[0-9a-f]{7,64}$/
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isText = (v: unknown, max = MAX_TEXT): v is string => typeof v === 'string' && v.length <= max && !v.includes('\0')
 const isPath = (v: unknown): v is string => isText(v, 4096) && v.startsWith('/')
-const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0
 const isTime = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0
 const textList = (v: unknown, max = MAX_LIST): string[] | null => (Array.isArray(v) && v.length <= max && v.every((x) => isText(x, 4096)) ? [...v] : null)
 const optional = <K extends string, T>(key: K, value: T | undefined): Partial<Record<K, T>> => (value === undefined ? {} : ({ [key]: value } as Record<K, T>))
-
-// --- 自动修复 -------------------------------------------------------------------------------------------------------
-
-/** A fix that had not finished when the window went: it comes back stopped, its commits not pushed unchecked. */
-export interface SavedFixRun {
-  worktree: string
-  /** The PR's number. */
-  number: number
-  run: FixRun
-}
-
-const STOP_REASONS: ReadonlySet<unknown> = new Set(['weakened', 'repeated', 'limit', 'no-progress', 'interrupted', 'no-turn-end'])
-const RISK_KINDS: ReadonlySet<unknown> = new Set(['test-deleted', 'test-skipped', 'check-silenced', 'ci-config', 'dependencies', 'migration'])
-
-function sanitizeMarkers(raw: unknown): RiskMarker[] | undefined {
-  if (!Array.isArray(raw)) return undefined
-  const markers = raw.filter((m): m is RiskMarker => isRecord(m) && RISK_KINDS.has(m.kind) && isText(m.path, 4096) && isCount(m.count))
-  return markers.slice(0, MAX_LIST).map((m) => ({ kind: m.kind, path: m.path, count: m.count, ...(m.wholeFile === true ? { wholeFile: true } : {}) }))
-}
-
-function sanitizeStop(raw: unknown): Exclude<BrakeDecision, { kind: 'push' }> | null {
-  if (!isRecord(raw)) return null
-  if (raw.kind === 'ask') {
-    const checks = textList(raw.checks)
-    return raw.reason === 'base-broken' && checks ? { kind: 'ask', reason: 'base-broken', checks } : null
-  }
-  if (raw.kind !== 'stop' || !STOP_REASONS.has(raw.reason)) return null
-  const markers = sanitizeMarkers(raw.markers)
-  return {
-    kind: 'stop',
-    reason: raw.reason as Extract<BrakeDecision, { kind: 'stop' }>['reason'],
-    ...optional('markers', markers),
-    ...optional('attempts', isCount(raw.attempts) ? raw.attempts : undefined)
-  }
-}
-
-function sanitizeFixRun(raw: unknown): FixRun | null {
-  if (!isRecord(raw) || !isText(raw.sessionId, 256) || !isText(raw.key)) return null
-  const checks = textList(raw.checks)
-  const baseFailing = raw.baseFailing === null ? null : textList(raw.baseFailing)
-  if (!checks || (raw.baseFailing !== null && !baseFailing)) return null
-  const base = { sessionId: raw.sessionId, key: raw.key, checks, baseFailing }
-  const since = typeof raw.since === 'string' && SHA.test(raw.since) ? raw.since : null
-  if (raw.kind === 'fixing') return since && isTime(raw.sentAt) ? { ...base, kind: 'fixing', since, sentAt: raw.sentAt } : null
-  if (raw.kind === 'pushing') return since ? { ...base, kind: 'pushing', since } : null
-  if (raw.kind !== 'stopped' || (raw.since !== null && !since)) return null
-  const decision = sanitizeStop(raw.decision)
-  return decision ? { ...base, kind: 'stopped', since, decision } : null
-}
-
-export function sanitizeFixRuns(raw: unknown, worktrees: ReadonlySet<string>): SavedFixRun[] {
-  if (!Array.isArray(raw)) return []
-  const runs: SavedFixRun[] = []
-  for (const item of raw.slice(0, MAX_RUNS)) {
-    // An older build's fix of the base's CI (`scope: 'base'`) is not taken up: nothing watches the base any more.
-    if (!isRecord(item) || item.scope === 'base' || !isPath(item.worktree) || !worktrees.has(item.worktree)) continue
-    if (!isCount(item.number)) continue
-    const run = sanitizeFixRun(item.run)
-    if (run) runs.push({ worktree: item.worktree, number: item.number, run })
-  }
-  return runs
-}
 
 // --- dispatch ----------------------------------------------------------------------------------------------------
 

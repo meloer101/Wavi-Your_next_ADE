@@ -3,12 +3,15 @@
 // menu command, ⌘K and the phone read it once with readGitButton.
 import { useEffect, useMemo } from 'react'
 import type { GitChanges } from '@shared/git-graph/log'
-import { gitButton, type GitButtonState } from '@shared/git-button'
+import { gitButton, withApproval, type GitButtonState } from '@shared/git-button'
+import type { IssueRecord } from '@shared/issue-watch'
 import { livePr, type PrStatus } from '@shared/pull-requests'
 import type { ShipPreflight } from '@shared/ship'
 import { gitInputFrom } from '@shared/git-button'
-import type { Project, Session, Worktree } from '@shared/types'
+import type { Project, Session, SessionId, Worktree } from '@shared/types'
 import { markFor, useRadar, useRadarMark } from '../conflict-radar/store'
+import { recordForSession } from '../issue-watch/model'
+import { useIssueWatch } from '../issue-watch/store'
 import { commentTarget } from '../panels/git/comments'
 import { preflightKey, tickedPaths } from '../panels/git/changes-model'
 import { gitOf, listenForChanges, loadChanges, useGit } from '../panels/git/store'
@@ -77,6 +80,26 @@ export function gitPlanOf(place: GitPlace, sources: GitSources): GitPlan {
   return { state: gitButton({ ...input, divergedAt: useGitRuns.getState().divergedAt[worktree.path] ?? null }), ticked }
 }
 
+export interface WaitingIssue {
+  record: IssueRecord
+  /** The session that handled it: 批准 runs for it. */
+  sessionId: SessionId
+}
+
+/** The claimed issue of one of the worktree's sessions that waits for approval (PRD F26); null when none does — also
+ *  once 批准 has merged it in this window. */
+export function waitingIssue(
+  place: Pick<GitPlace, 'sessions'>,
+  records: readonly IssueRecord[] = useIssueWatch.getState().state?.issues ?? [],
+  approved: Readonly<Record<string, true>> = useGitRuns.getState().approved
+): WaitingIssue | null {
+  for (const session of place.sessions) {
+    const record = recordForSession(records, session.id)
+    if (record?.state === 'awaiting' && record.approval === undefined && !approved[record.key]) return { record, sessionId: session.id }
+  }
+  return null
+}
+
 /** The PR status while gh is ready, or null. */
 export function prStatusOf(worktree: string): PrStatus | null {
   const pr = usePullRequests.getState()
@@ -114,7 +137,12 @@ export function useGitButton(worktreePath: string): GitPlan | null {
   const generation = usePreflights((s) => s.generation[worktreePath] ?? 0)
   const diverged = useGitRuns((s) => s.divergedAt[worktreePath])
   const radar = useRadar((s) => (root ? s.byRoot[root] : undefined))
+  const issues = useIssueWatch((s) => s.state?.issues)
+  const approved = useGitRuns((s) => s.approved)
   useRadarMark(root, worktreePath)
+
+  // A worktree still being made cannot be read or watched yet: both are asked again as its sessions come up.
+  const waiting = changes ? null : (place?.sessions.map((s) => `${s.phase}:${s.status}`).join() ?? '')
 
   useEffect(() => {
     listenForChanges()
@@ -122,7 +150,7 @@ export function useGitButton(worktreePath: string): GitPlan | null {
     void loadChanges(worktreePath, { base: baseBranch })
     window.tr.pr.refresh(worktreePath)
     return () => window.tr.worktree.unwatch(worktreePath)
-  }, [worktreePath, baseBranch])
+  }, [worktreePath, baseBranch, waiting])
 
   const live = livePr(prStatus)
   const key = preflightKey({
@@ -136,8 +164,9 @@ export function useGitButton(worktreePath: string): GitPlan | null {
     if (root) void loadPreflight({ root, worktree: worktreePath })
   }, [root, worktreePath, key, generation])
 
-  return useMemo(
-    () => (place && changes ? gitPlanOf(place, { preflight, changes, prStatus, unticked: unticked ?? new Set() }) : null),
-    [place, preflight, changes, prStatus, unticked, gh, diverged, radar] // eslint-disable-line react-hooks/exhaustive-deps
-  )
+  return useMemo(() => {
+    if (!place || !changes) return null
+    const plan = gitPlanOf(place, { preflight, changes, prStatus, unticked: unticked ?? new Set() })
+    return { ...plan, state: withApproval(plan.state, waitingIssue(place, issues ?? [], approved)?.record.number ?? null) }
+  }, [place, preflight, changes, prStatus, unticked, gh, diverged, radar, issues, approved]) // eslint-disable-line react-hooks/exhaustive-deps
 }

@@ -21,10 +21,14 @@ export interface BasePush {
 
 export const useGitRuns = create<{
   running: Record<string, GitStepId>
+  /** 批准 in flight (PRD F26), by worktree: the issue's number. It spans the 合并 and the 推送 it runs. */
+  approving: Record<string, number>
+  /** Issue records whose 批准 merged in this window: not asked for again, whether or not main heard of it. */
+  approved: Record<string, true>
   toasts: Record<string, GitToast>
   divergedAt: Record<string, string>
   basePushes: Record<string, BasePush>
-}>()(() => ({ running: {}, toasts: {}, divergedAt: {}, basePushes: {} }))
+}>()(() => ({ running: {}, approving: {}, approved: {}, toasts: {}, divergedAt: {}, basePushes: {} }))
 
 let serial = 0
 
@@ -50,6 +54,28 @@ export function startRun(worktree: string, step: GitStepId): boolean {
 
 export function endRun(worktree: string): void {
   useGitRuns.setState((s) => ({ running: without(s.running, worktree) }))
+}
+
+/** Claims the worktree for one approval; false while one is in flight or a step runs. */
+export function startApproval(worktree: string, issue: number): boolean {
+  const { approving, running } = useGitRuns.getState()
+  if (approving[worktree] !== undefined || running[worktree]) return false
+  useGitRuns.setState({ approving: { ...approving, [worktree]: issue } })
+  return true
+}
+
+export function endApproval(worktree: string): void {
+  useGitRuns.setState((s) => ({ approving: without(s.approving, worktree) }))
+}
+
+export function noteApproved(key: string): void {
+  useGitRuns.setState((s) => ({ approved: { ...s.approved, [key]: true } }))
+}
+
+/** Whether a step or an approval is in flight in the worktree. */
+export const gitRunning = (worktreePath: string): boolean => {
+  const { running, approving } = useGitRuns.getState()
+  return running[worktreePath] !== undefined || approving[worktreePath] !== undefined
 }
 
 export function setDiverged(worktree: string, head: string | null): void {

@@ -11,9 +11,8 @@ import type { ProjectId, SessionId } from '@shared/types'
 import { archiveTargetFor, archiveWorktree } from '../archive/actions'
 import { setLaunch } from '../dispatch/store'
 import { createWorktreeFor, holdForWorktree, startEagerly } from '../new-session/creation'
-import { setTab } from '../panels/git/store'
 import { openMergeSheet, targetFor } from '../panels/merge/store'
-import { enterSession, showCompare, useOverviewStore } from '../overview/store'
+import { showCompare, useOverviewStore } from '../overview/store'
 import { submitPrompt, whenAgentReady } from '../session-io'
 import { addAttemptGroup, newGroupId, setMemberLaunch, useAttemptGroups } from '../state/attempt-groups'
 import { useWorkspace } from '../state/workspace'
@@ -122,17 +121,6 @@ export function resend(id: SessionId): void {
   const branch = state.worktrees.find((w) => w.id === session?.worktreeId)?.branch ?? ''
   const parent = group.reportTo ? state.sessions.find((s) => s.id === group.reportTo) : undefined
   void deliver(id, group.reportTo ? briefFor(group, parent?.title ?? '', branch) : group.prompt)
-}
-
-/** 看 diff: the member's session with Git · 变更 open (PRD F5). */
-export function openMemberDiff(id: SessionId): void {
-  const state = useWorkspace.getState()
-  const session = state.sessions.find((s) => s.id === id)
-  const worktree = session && state.worktrees.find((w) => w.id === session.worktreeId)
-  if (!worktree) return
-  enterSession(id)
-  setTab(worktree.path, 'changes')
-  useWorkspace.getState().setRightPanel('git', id)
 }
 
 /** 合并这个: the merge sheet for the member's worktree (PRD F4); the overlay gives its terminals back first. */
