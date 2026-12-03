@@ -17,7 +17,7 @@ import { preflightKey, tickedPaths } from '../panels/git/changes-model'
 import { gitOf, listenForChanges, loadChanges, useGit } from '../panels/git/store'
 import { agentLabel } from '../panels/merge/model'
 import { loadPreflight, usePreflights } from './preflight'
-import { readRemembered, readUndonePr } from './remembered'
+import { readRemembered, readUndonePr, rememberUndonePr } from './remembered'
 import { usePrStatus, usePullRequests } from '../pull-requests/store'
 import { useWorkspace } from '../state/workspace'
 import { useGitRuns } from './runs'
@@ -77,7 +77,8 @@ export function gitPlanOf(place: GitPlace, sources: GitSources): GitPlan {
     // Files past the list's cap cannot be ticked or committed from the panel.
     ticked: ticked.length
   })
-  const input = withoutUndonePr(read, readUndonePr(worktree.path))
+  const { facts: input, stale } = withoutUndonePr(read, readUndonePr(worktree.path), sources.prStatus)
+  if (stale) rememberUndonePr(worktree.path, null)
   return { state: gitButton({ ...input, divergedAt: useGitRuns.getState().divergedAt[worktree.path] ?? null }), ticked }
 }
 

@@ -229,11 +229,17 @@ export function gitInputFrom(sources: {
   }
 }
 
-/** The facts without the PR that 撤销 closed (v1.272): it does not count as closed, which would make the button 归档. */
-export function withoutUndonePr(facts: GitFacts, undone: number | null): GitFacts {
-  if (undone === null || facts.prClosed !== undone) return facts
+/**
+ * The facts without the PR that 撤销 closed (v1.272): it does not count as closed, which would make the button 归档.
+ * `stale`: a poll that worked shows that PR open again (reopened on GitHub), so the marker is to be forgotten and a later
+ * close counts.
+ */
+export function withoutUndonePr(facts: GitFacts, undone: number | null, status: PrStatus | null): { facts: GitFacts; stale: boolean } {
+  if (undone === null) return { facts, stale: false }
+  if (!status?.error && livePr(status)?.number === undone) return { facts, stale: true }
+  if (facts.prClosed !== undone) return { facts, stale: false }
   const { prClosed: _undone, ...rest } = facts
-  return rest
+  return { facts: rest, stale: false }
 }
 
 /**

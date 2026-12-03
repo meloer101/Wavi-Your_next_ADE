@@ -270,8 +270,9 @@ export type PrCommitResult =
   | { ok: false; reason: 'blocked' | 'failed'; message: string; output?: string; failure?: GitFailure }
 
 export type PrCreateResult =
-  /** `pushed`: this call put `branch` on the remote for the first time, so 撤销 may delete it there again (v1.272). */
-  | { ok: true; url: string; number: number | null; existed: boolean; pushed: boolean; branch: string }
+  /** `pushed`: this call put `branch` on the remote for the first time, so 撤销 may delete it there again (v1.272).
+   *  `head`: the commit the PR's remote branch was at when it was created. */
+  | { ok: true; url: string; number: number | null; existed: boolean; pushed: boolean; branch: string; head: string }
   /** `failure`: what git (the push) or gh (`pr create`) said, classified; absent when Wavi refused before running them.
    *  `step`: which of the two failed (absent when Wavi refused, or from an older main). */
   | { ok: false; reason: 'declined' | 'blocked' | 'failed'; message: string; failure?: GitFailure; step?: 'push' | 'create' }
@@ -281,6 +282,8 @@ export interface PrCloseRequest extends PrTarget {
   number: number
   /** The local branch the PR was created from; its remote branch is deleted only while the worktree is still on it. */
   branch: string
+  /** The commit that creation left on the remote branch: it is deleted only while still there. */
+  head: string
   deleteRemoteBranch: boolean
 }
 
@@ -626,10 +629,11 @@ export function parsePrCreateRequest(raw: unknown): PrCreateRequest | null {
 
 export function parsePrCloseRequest(raw: unknown): PrCloseRequest | null {
   if (!isRecord(raw) || !isPath(raw.root) || !isPath(raw.worktree)) return null
-  const { number, branch, deleteRemoteBranch } = raw
+  const { number, branch, head, deleteRemoteBranch } = raw
+  if (!isFullSha(head)) return null
   if (typeof number !== 'number' || !Number.isSafeInteger(number) || number <= 0 || typeof deleteRemoteBranch !== 'boolean') return null
   if (typeof branch !== 'string' || branch === '' || branch.length > 1024) return null
-  return { root: raw.root, worktree: raw.worktree, number, branch, deleteRemoteBranch }
+  return { root: raw.root, worktree: raw.worktree, number, branch, head, deleteRemoteBranch }
 }
 
 // ── 提交 (v1.68) ────────────────────────────────────────────────────────────────────────────────────────────────

@@ -323,7 +323,7 @@ async function createPr(c: Context): Promise<Outcome> {
   const outcome = done(pick(M).createdPr(number), prTitle(title, created.branch))
   return created.number === null
     ? outcome
-    : { ...outcome, undo: { kind: 'close-pr', number, branch: created.branch, deleteRemoteBranch: created.pushed, exit } }
+    : { ...outcome, undo: { kind: 'close-pr', number, branch: created.branch, head: created.head, deleteRemoteBranch: created.pushed, exit } }
 }
 
 /** 撤销 on 已创建 PR: the PR is closed, and the remote branch deleted when that click was its first push. */
@@ -331,24 +331,20 @@ export async function undoPr(worktreePath: string, undo: Extract<GitUndo, { kind
   const place = gitPlace(worktreePath)
   if (!place || !startRun(worktreePath, 'pr')) return
   const failedUndo = (detail: string): void => showToast(worktreePath, { ok: false, text: pick(M).undoFailed, detail })
-  // Noted before the call: main reports the PR closed while it still runs.
-  rememberUndonePr(worktreePath, undo.number)
-  let closed = false
   try {
-    const { number, branch, deleteRemoteBranch } = undo
-    const result = await window.tr.pr.close({ root: place.project.rootPath, worktree: worktreePath, number, branch, deleteRemoteBranch })
+    const { number, branch, head, deleteRemoteBranch } = undo
+    const result = await window.tr.pr.close({ root: place.project.rootPath, worktree: worktreePath, number, branch, head, deleteRemoteBranch })
     if (!result.ok) {
-      rememberUndonePr(worktreePath, null)
       failedUndo(result.message)
       return
     }
-    closed = true
+    // Noted once closed: while the poll still shows the PR open, the marker would read as stale.
+    rememberUndonePr(worktreePath, number)
     remember(place.project.rootPath, undo.exit)
     await refresh(place)
     const detail = result.branchError ? pick(M).branchKept(result.branchError) : result.branchDeleted ? pick(M).branchDeleted : null
     showToast(worktreePath, { ok: true, text: pick(M).closedPr(number), detail })
   } catch (error) {
-    if (!closed) rememberUndonePr(worktreePath, null)
     failedUndo(errorText(error))
   } finally {
     endRun(worktreePath)

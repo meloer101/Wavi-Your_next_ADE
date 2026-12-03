@@ -119,6 +119,10 @@ const M = defineMessages({
     autoMerge: (n: number) => `检查通过后 GitHub 会合并 PR #${n}`,
     mergeFailed: 'GitHub 没有合并',
     branchSwitched: 'worktree 已经切到别的分支',
+    otherUpstream: '分支的上游不是同名的远程分支',
+    branchMoved: '远程分支有别人推的新提交',
+    alreadyMerged: (n: number) => `PR #${n} 已经合并`,
+    notThisPr: (n: number) => `PR #${n} 不是这个分支打开的 PR`,
     merged: (n: number) => `已合并 PR #${n}`
   },
   en: {
@@ -166,6 +170,10 @@ const M = defineMessages({
     autoMerge: (n: number) => `GitHub will merge PR #${n} once the checks pass`,
     mergeFailed: "GitHub didn't merge",
     branchSwitched: 'The worktree has switched to another branch',
+    otherUpstream: "The branch's upstream is not the remote branch of the same name",
+    branchMoved: 'The remote branch has new commits from someone else',
+    alreadyMerged: (n: number) => `PR #${n} is already merged`,
+    notThisPr: (n: number) => `PR #${n} is not this branch's open PR`,
     merged: (n: number) => `Merged PR #${n}`
   }
 })
@@ -674,7 +682,7 @@ export async function createPullRequest(raw: unknown, parent?: BrowserWindow | n
       const existing = await listPr(where.repo, where.headOwner, headBranch)
       if ('pr' in existing && existing.pr && (existing.pr.state === 'open' || existing.pr.state === 'draft')) {
         await refreshAfterCreate(request.worktree)
-        return { ok: true, url: existing.pr.url, number: existing.pr.number, existed: true, pushed: false, branch }
+        return { ok: true, url: existing.pr.url, number: existing.pr.number, existed: true, pushed: false, branch, head: await remoteHead(cwd, remote, branch, headBranch) }
       }
     }
 
@@ -700,6 +708,7 @@ export async function createPullRequest(raw: unknown, parent?: BrowserWindow | n
       if (pushed.code !== 0) return { ok: false, reason: 'failed', message: pick(M).pushFailedWith(lastLines(pushed.stderr || pushed.stdout)), failure: classified('push', pushed, { base, remote }), step: 'push' }
     }
 
+    const sentHead = await remoteHead(cwd, remote, branch, headBranch)
     const subjects = (await gitOut(cwd, ['log', '--reverse', '--max-count=101', '--format=%s', `${baseRef}..refs/heads/${branch}`, '--'])).split('\n').filter(Boolean)
     const head = where.headOwner ? `${where.headOwner}:${headBranch}` : headBranch
     const body = request.body !== undefined ? request.body : prBody(subjects)
@@ -728,10 +737,26 @@ export async function createPullRequest(raw: unknown, parent?: BrowserWindow | n
       }
     }
     await refreshAfterCreate(request.worktree)
-    return { ok: true, url: url.url, number: url.number, existed: false, pushed: published, branch }
+    return { ok: true, url: url.url, number: url.number, existed: false, pushed: published, branch, head: sentHead }
   } finally {
     creating.delete(request.worktree)
   }
+}
+
+/** `gh pr view --json=headRefName,state`, or null when it printed something else. */
+function viewedPr(printed: string): { headRefName: string; state: string } | null {
+  try {
+    const { headRefName, state } = JSON.parse(printed) as Record<string, unknown>
+    return typeof headRefName === 'string' && typeof state === 'string' ? { headRefName, state } : null
+  } catch {
+    return null
+  }
+}
+
+/** The commit the remote branch is at, as the push (or the last fetch) left its tracking ref; else the local head. */
+async function remoteHead(cwd: string, remote: string, branch: string, headBranch: string): Promise<string> {
+  const read = async (ref: string): Promise<string> => (await gitOut(cwd, ['rev-parse', '--verify', '--quiet', ref])).trim()
+  return (await read(`refs/remotes/${remote}/${headBranch}`).catch(() => '')) || read(`refs/heads/${branch}`)
 }
 
 /** A failure's words; one no rule names is git's or gh's own line, as no step word in git-failures fits 撤销. */
@@ -763,6 +788,14 @@ export async function closePullRequest(raw: unknown): Promise<PrCloseResult> {
     const where = await prRepoFor(cwd, remote)
     if (!where) return refused(pick(M).notGitHub(remote))
     const context = { base, remote }
+    // Only this branch's own PR, while it is open: the number comes from the window.
+    const viewed = await gh(['pr', 'view', String(request.number), `--repo=${repoArg(where.repo)}`, '--json=headRefName,state'], { cwd })
+    if (viewed.code !== 0) return refused(closeError('pr-status', viewed, context))
+    const found = viewedPr(viewed.stdout)
+    if (found?.state === 'MERGED') return refused(pick(M).alreadyMerged(request.number))
+    // The head is named after the local branch, or after its upstream's branch when that is called otherwise.
+    const heads = [request.branch, ...(branch === request.branch && info.remoteRef ? [info.remoteRef.slice('refs/heads/'.length)] : [])]
+    if (found?.state !== 'OPEN' || !heads.includes(found.headRefName)) return refused(pick(M).notThisPr(request.number))
     const closed = await gh(['pr', 'close', String(request.number), `--repo=${repoArg(where.repo)}`], { cwd, timeout: 60_000 })
     if (closed.code !== 0) return refused(closeError('pr-status', closed, context))
     let branchDeleted = false
@@ -770,12 +803,12 @@ export async function closePullRequest(raw: unknown): Promise<PrCloseResult> {
     if (request.deleteRemoteBranch) {
       // Only the branch the creation pushed: never whatever the worktree has switched to since.
       const ref = `refs/heads/${request.branch}`
-      if (branch !== request.branch || (info.remoteRef && info.remoteRef !== ref) || request.branch === base) branchError = pick(M).branchSwitched
+      if (branch !== request.branch || request.branch === base) branchError = pick(M).branchSwitched
+      else if (info.remoteRef && info.remoteRef !== ref) branchError = pick(M).otherUpstream
       else {
-        // Leased on the local head: a branch someone else has pushed to since is left alone.
-        const head = (await gitOut(cwd, ['rev-parse', '--verify', '--quiet', ref])).trim()
-        const deleted = await git(cwd, pinned.push('--quiet', `--force-with-lease=${ref}:${head}`, '--delete', '--', remote, ref), { timeout: PUSH_TIMEOUT_MS, env: await pushEnv(cwd) })
-        if (deleted.code !== 0) branchError = closeError('push', deleted, context)
+        // Leased on what the creation left there: a branch someone has pushed to since is left alone.
+        const deleted = await git(cwd, pinned.push('--quiet', `--force-with-lease=${ref}:${request.head}`, '--delete', '--', remote, ref), { timeout: PUSH_TIMEOUT_MS, env: await pushEnv(cwd) })
+        if (deleted.code !== 0) branchError = /stale info|\[rejected\]/i.test(deleted.stderr) ? pick(M).branchMoved : closeError('push', deleted, context)
         else {
           branchDeleted = true
           // The branch reads as never pushed again.

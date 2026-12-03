@@ -69,7 +69,7 @@ describe('创建 PR', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     create.mockReset()
-    create.mockResolvedValue({ ok: true, url: 'https://github.com/acme/widget/pull/7', number: 7, existed: false, pushed: true, branch: 'feat' })
+    create.mockResolvedValue({ ok: true, url: 'https://github.com/acme/widget/pull/7', number: 7, existed: false, pushed: true, branch: 'feat', head: tip })
     cancelWrite.mockReset()
     const written = new Promise<object>((resolve) => (finishWriting = () => resolve({ ok: true, kind: 'pr', title: 'feat: x', body: 'why' })))
     vi.stubGlobal('window', {
@@ -102,7 +102,7 @@ describe('创建 PR', () => {
     await vi.advanceTimersByTimeAsync(1)
     await run.done
     expect(create).toHaveBeenCalledWith(expect.objectContaining({ title: 'feat: x', body: 'why', pushApproved: true }))
-    expect(toast()).toMatchObject({ text: '已创建 PR #7', detail: 'feat: x', undo: { kind: 'close-pr', number: 7, branch: 'feat', deleteRemoteBranch: true } })
+    expect(toast()).toMatchObject({ text: '已创建 PR #7', detail: 'feat: x', undo: { kind: 'close-pr', number: 7, branch: 'feat', head: tip, deleteRemoteBranch: true } })
   })
 
   it('waits for a writer slower than the undo time', async () => {
@@ -131,7 +131,7 @@ describe('创建 PR', () => {
   })
 
   it('offers no undo for a PR the branch already had', async () => {
-    create.mockResolvedValue({ ok: true, url: 'u', number: 7, existed: true, pushed: false, branch: 'feat' })
+    create.mockResolvedValue({ ok: true, url: 'u', number: 7, existed: true, pushed: false, branch: 'feat', head: tip })
     const run = await start()
     finishWriting()
     await vi.advanceTimersByTimeAsync(PR_UNDO_MS)

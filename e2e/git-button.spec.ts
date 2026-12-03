@@ -384,6 +384,7 @@ test.describe('会话头 git 按钮', () => {
     repo.reviewReply({ title, body: 'Why: because.' })
     repo.gh.afterCreate(branch, [{ number, state: 'OPEN', headOid }], url)
     repo.gh.setPlainDetails(number, headOid)
+    repo.gh.setView('pr', number, { headRefName: branch, state: 'OPEN' })
     repo.gh.afterClose(number, branch, [{ number, state: 'CLOSED', headOid }])
     await expect(primary()).toHaveText('创建 PR', WITHIN)
     await primary().click()
