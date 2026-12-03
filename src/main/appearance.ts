@@ -1,4 +1,4 @@
-// Main-side appearance effects (PRD §4 F7, v1.263 / v1.266): every window is opaque, filled with the theme's background.
+// Main-side appearance effects (PRD §4 F7, v1.263 / v1.267): every window is opaque, filled with the theme's background.
 // The theme setting is nativeTheme's source, so a picked theme wins over macOS (here and in every renderer's
 // prefers-color-scheme) and 'system' follows it live.
 import { nativeTheme } from 'electron'

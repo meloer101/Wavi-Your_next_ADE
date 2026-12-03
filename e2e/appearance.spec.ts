@@ -25,7 +25,7 @@ interface Hook {
 const FIRST = 's-cookie'
 const SECOND = 's-perf'
 const SHOTS = 'test-results'
-/** Opt-in: also save the screens of PRD v1.266 here. */
+/** Opt-in: also save the screens of PRD v1.267 here. */
 const SHOT_DIR = process.env.TR_SCREENSHOT_DIR
 
 let app: ElectronApplication
@@ -164,7 +164,7 @@ test('the theme and the window background follow macOS (PRD v1.263)', async () =
   }
 })
 
-test('a picked theme wins over macOS; 跟随系统 follows it live (PRD v1.266)', async () => {
+test('a picked theme wins over macOS; 跟随系统 follows it live (PRD v1.267)', async () => {
   const windowColor = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getBackgroundColor().toLowerCase())
   const themeSource = () => app.evaluate(({ nativeTheme }) => nativeTheme.themeSource)
   // The OS is light, as the page sees it.
@@ -226,7 +226,7 @@ test('the window is opaque: one material, nothing behind it shows through (PRD v
 })
 
 // 对话 · 字重 on a GUI session (fake headless Claude, as e2e/gui-session.spec.ts).
-test.describe('chat font weight (PRD v1.266)', () => {
+test.describe('chat font weight (PRD v1.267)', () => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'tr-e2e-weight-')))
   const [bin, zdot, project, profile] = [join(root, 'bin'), join(root, 'zdot'), join(root, 'demo'), join(root, 'profile')]
   let gui: ElectronApplication

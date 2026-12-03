@@ -1,5 +1,5 @@
 // Pure appearance helpers shared by main (window chrome) and the renderer (theme resolution). One light and one dark
-// palette in an opaque window (PRD v1.263); the theme is the user's pick or follows macOS (v1.266).
+// palette in an opaque window (PRD v1.263); the theme is the user's pick or follows macOS (v1.267).
 import type { ThemePreference } from './settings'
 
 export type ResolvedTheme = 'dark' | 'light'

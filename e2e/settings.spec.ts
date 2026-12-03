@@ -65,7 +65,7 @@ test('settings window edits appearance live and the preview follows', async () =
   await settings.getByRole('switch', { name: '连字' }).click()
   await expect.poll(async () => (await readSettings(settings)).appearance.ligatures).toBe(true)
 
-  // One appearance (PRD v1.263, v1.266): the sections of Figma 123G, a theme but no material or background to pick.
+  // One appearance (PRD v1.263, v1.267): the sections of Figma 123G, a theme but no material or background to pick.
   const pane = settings.locator('#settings-pane')
   await expect(pane.getByRole('heading', { level: 2 })).toHaveText(['通用', '终端', '对话', '辅助功能', '预览'])
   await expect(pane.getByRole('radiogroup', { name: '主题' }).getByRole('radio')).toHaveText(['跟随系统', '浅色', '深色'])

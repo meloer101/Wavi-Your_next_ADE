@@ -299,6 +299,13 @@ struct ChatItem: Codable, Hashable, Sendable, Identifiable {
   var output: String? = nil
   var diff: ToolDiff? = nil
   var type: String? = nil
+  /// A change to more than one file: every file, `diff` being the first.
+  var files: [ToolDiff]? = nil
+  /// A subagent's own item: the id of the call that started it.
+  var parent: String? = nil
+
+  /// Every file a call changed.
+  var changes: [ToolDiff] { files ?? diff.map { [$0] } ?? [] }
 }
 
 struct PermissionRule: Codable, Hashable, Sendable {

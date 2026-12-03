@@ -1757,22 +1757,6 @@
         }
       }
     },
-    "思考%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thought%@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "思考%@"
-          }
-        }
-      }
-    },
     "思考中" : {
       "localizations" : {
         "en" : {
@@ -1997,34 +1981,6 @@
         }
       }
     },
-    "搜索了 %lld 次" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Searched %lld time"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Searched %lld times"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "搜索了 %lld 次"
-          }
-        }
-      }
-    },
     "搜索网页" : {
       "localizations" : {
         "en" : {
@@ -2053,34 +2009,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "改为创建 PR"
-          }
-        }
-      }
-    },
-    "改了 %lld 个文件" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Edited %lld file"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Edited %lld files"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "改了 %lld 个文件"
           }
         }
       }
@@ -3401,62 +3329,6 @@
         }
       }
     },
-    "读了 %lld 个文件" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Read %lld file"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Read %lld files"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "读了 %lld 个文件"
-          }
-        }
-      }
-    },
-    "调用了 %lld 次其他工具" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Used other tools %lld time"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Used other tools %lld times"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "调用了 %lld 次其他工具"
-          }
-        }
-      }
-    },
     "超时" : {
       "localizations" : {
         "en" : {
@@ -3485,34 +3357,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "超时（%lld 秒没有回应）"
-          }
-        }
-      }
-    },
-    "跑了 %lld 条命令" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Ran %lld command"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Ran %lld commands"
-                }
-              }
-            }
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "跑了 %lld 条命令"
           }
         }
       }

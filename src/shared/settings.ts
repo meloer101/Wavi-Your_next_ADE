@@ -23,7 +23,7 @@ export interface ChatAppearance {
 }
 
 /**
- * 设置 · 外观 (PRD v1.263, v1.266): one light and one dark palette in an opaque window. What is left to choose is the
+ * 设置 · 外观 (PRD v1.263, v1.267): one light and one dark palette in an opaque window. What is left to choose is the
  * language, the theme, the terminal's type, the chat's size, weight and width, and screen reader mode.
  */
 export interface AppearanceSettings {

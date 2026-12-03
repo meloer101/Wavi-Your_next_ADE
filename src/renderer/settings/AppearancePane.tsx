@@ -1,4 +1,4 @@
-// 设置 · 外观 (Figma 123G, PRD v1.263 / v1.266): one page — the interface language and theme, the terminal's type, the
+// 设置 · 外观 (Figma 123G, PRD v1.263 / v1.267): one page — the interface language and theme, the terminal's type, the
 // chat's size, weight and width, screen reader mode — with a terminal preview beside it. Colours and material are not
 // choices: there is one light and one dark palette.
 import { useMemo } from 'react'

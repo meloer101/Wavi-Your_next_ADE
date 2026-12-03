@@ -49,7 +49,7 @@ describe('one appearance (PRD v1.263)', () => {
     }
   }
 
-  it('reads a v1.262 file, keeps the theme and chat weight (v1.266) and drops the retired keys', () => {
+  it('reads a v1.262 file, keeps the theme and chat weight (v1.267) and drops the retired keys', () => {
     expect(sanitizeSettings(saved).appearance).toStrictEqual({
       language: 'zh',
       theme: 'dark',
@@ -69,7 +69,7 @@ describe('one appearance (PRD v1.263)', () => {
   })
 })
 
-describe('theme and chat weight (PRD v1.266)', () => {
+describe('theme and chat weight (PRD v1.267)', () => {
   it('follows the system at weight 400 by default', () => {
     expect(DEFAULT_SETTINGS.appearance.theme).toBe('system')
     expect(DEFAULT_SETTINGS.appearance.chat.fontWeight).toBe(400)
@@ -171,7 +171,7 @@ describe('设置 · 手机 (PRD F22)', () => {
   })
 })
 
-describe('设置 · 外观 · 对话 (PRD v1.127; v1.263, v1.266)', () => {
+describe('设置 · 外观 · 对话 (PRD v1.127; v1.263, v1.267)', () => {
   it('starts with the narrow column at 14 px', () => {
     expect(DEFAULT_SETTINGS.appearance.chat).toEqual({ width: 'narrow', fontWeight: 400, fontSize: 14 })
   })
