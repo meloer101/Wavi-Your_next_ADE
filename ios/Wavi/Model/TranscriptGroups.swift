@@ -13,7 +13,7 @@ struct Receipt: Equatable, Sendable, Identifiable {
   let text: String
 }
 
-/// The thinking and tool calls between two of the agent's texts, drawn as one summary row (PRD v1.264). `items` are
+/// The thinking and tool calls between two of the agent's texts, drawn as one summary row (PRD v1.266). `items` are
 /// `thinking` and `tool`, in order.
 struct StepRun: Equatable, Sendable {
   let id: String

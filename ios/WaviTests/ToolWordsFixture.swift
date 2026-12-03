@@ -1,4 +1,4 @@
-// The tool words table (Shared.json `toolWords`, PRD v1.264 ⑦) as the tests have it: the desktop writes the bundled one,
+// The tool words table (Shared.json `toolWords`, PRD v1.266 ⑦) as the tests have it: the desktop writes the bundled one,
 // so the tests do not depend on it.
 import Foundation
 @testable import Wavi

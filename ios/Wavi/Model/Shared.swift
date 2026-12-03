@@ -35,7 +35,7 @@ struct Shared: Decodable, Sendable {
     let dark: String
     let light: String
   }
-  /// What a tool row and a summary row say (PRD v1.264 ⑦), from the desktop's gui/model.ts. Templates carry `{n}`,
+  /// What a tool row and a summary row say (PRD v1.266 ⑦), from the desktop's gui/model.ts. Templates carry `{n}`,
   /// `{arg}`, `{name}` and `{time}`.
   struct ToolWords: Decodable, Sendable {
     struct Kind: Decodable, Sendable {
@@ -63,7 +63,7 @@ struct Shared: Decodable, Sendable {
     let zh: Language
     let en: Language
   }
-  /// Nil in a Shared.json written before v1.264: rows show the tool's own name and plain numbers.
+  /// Nil in a Shared.json written before v1.266: rows show the tool's own name and plain numbers.
   let toolWords: ToolWords?
   let colors: [String: ThemedColor]
   /// By language (`zh`, `en`), then by status.
