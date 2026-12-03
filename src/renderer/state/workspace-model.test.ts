@@ -261,6 +261,15 @@ describe('persistence', () => {
     expect(restored.activeSessionId).toBe(data.activeSessionId)
   })
 
+  it('keeps every project colour across a restart (PRD v1.270)', () => {
+    const makeId = ids()
+    const three = ['/a', '/b', '/c'].reduce((d, path) => addProject(d, path, makeId).data, EMPTY_WORKSPACE)
+    const data = addProject(removeProject(three, three.projects[1]!.id), '/d', makeId).data
+    const file = serializeWorkspace(data, ui, {})
+    const restored = restoreWorkspace(sanitizeWorkspaceFile(JSON.parse(JSON.stringify(file)), 0))
+    expect(restored.projects.map((p) => p.color)).toEqual([0, 2, 1])
+  })
+
   it('drops drafts of sessions that do not exist', () => {
     const data = withSessions('claude')
     expect(serializeWorkspace(data, ui, { 's-3': 'keep', gone: 'drop', 's-4': '' }).drafts).toEqual({ 's-3': 'keep' })

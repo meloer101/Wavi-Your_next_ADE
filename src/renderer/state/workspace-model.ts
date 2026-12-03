@@ -405,7 +405,7 @@ export function serializeWorkspace(
   const attemptGroups = pruneAttemptGroups(ui.attemptGroups ?? [], new Set(data.sessions.map((s) => s.id)))
   return {
     version: WORKSPACE_FILE_VERSION,
-    projects: data.projects.map(({ id, name, rootPath }) => ({ id, name, rootPath })),
+    projects: data.projects.map(({ id, name, rootPath, color }) => ({ id, name, rootPath, ...(color === undefined ? {} : { color }) })),
     worktrees: data.worktrees.map(({ id, projectId, branch, path, isMain, baseBranch, archived }) => ({
       id,
       projectId,
