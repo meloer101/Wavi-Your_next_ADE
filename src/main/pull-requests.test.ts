@@ -380,6 +380,19 @@ describe('创建 PR', () => {
     expect(git(wt, 'rev-parse', '--abbrev-ref', 'HEAD').trim()).toBe('feat')
   })
 
+  it('撤销 leaves a remote branch that moved since: the leased delete is refused and the PR stays closed', async () => {
+    const { root, wt, bare } = setup()
+    await createPullRequest({ root, worktree: wt, title: 't', pushApproved: true })
+    // Someone else's commit lands on the remote branch.
+    const theirs = git(bare, 'commit-tree', 'refs/heads/feat^{tree}', '-p', 'refs/heads/feat', '-m', 'theirs').trim()
+    git(bare, 'update-ref', 'refs/heads/feat', theirs)
+    const result = await closePullRequest({ root, worktree: wt, number: 7, branch: 'feat', deleteRemoteBranch: true })
+    expect(result).toMatchObject({ ok: true, branchDeleted: false, branchError: expect.stringMatching(/\S/) })
+    expect(ghCalls('pr close')).toHaveLength(1)
+    expect(git(bare, 'rev-parse', 'refs/heads/feat').trim()).toBe(theirs)
+    expect(git(wt, 'rev-parse', '--abbrev-ref', '@{u}').trim()).toBe('origin/feat')
+  })
+
   it('a branch already on the remote without an upstream is not this creation’s push', async () => {
     const { root, wt } = setup()
     git(wt, 'push', '-q', 'origin', 'feat')

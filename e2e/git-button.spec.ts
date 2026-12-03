@@ -11,7 +11,7 @@
 //   widget (origin's fetch URL says github.com, its push URL is a bare repository; main is protected)
 //     jacob/pr      never pushed: 创建 PR pushes, writes the text and creates it
 //     jacob/cancel  never pushed: 创建 PR, 撤销 before it is sent (v1.272)
-//     jacob/undo    never pushed: 创建 PR, 撤销 afterwards closes it and deletes the remote branch → 推送
+//     jacob/undo    never pushed: 创建 PR, 撤销 afterwards closes it and deletes the remote branch → 创建 PR again
 //     jacob/kept    already pushed: 创建 PR, 撤销 closes it → 创建 PR again, not 归档
 // Screenshots of the header in both themes go to test-results/git-button/.
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
@@ -397,14 +397,14 @@ test.describe('会话头 git 按钮', () => {
     expect(ghCalled('pr', 'close', String(number))).toHaveLength(1)
   }
 
-  test('撤销 of a PR whose creation pushed the branch: closed, remote branch deleted, 推送 again', async () => {
+  test('撤销 of a PR whose creation pushed the branch: closed, remote branch deleted, 创建 PR again', async () => {
     await open('s-undo', repo.agents.undo)
     const head = gitIn(repo.paths.undo, 'rev-parse', 'HEAD')
     await createThenUndo(8, 'jacob/undo', repo.paths.undo, 'feat: add undo')
     await expect(toast()).toContainText('已删除远程分支')
     expect(remoteHas('jacob/undo')).toBe(false)
     expect(gitIn(repo.paths.undo, 'rev-parse', 'jacob/undo')).toBe(head)
-    await expect(primary()).toHaveText('推送↑1', WITHIN)
+    await expect(primary()).toHaveText('创建 PR', WITHIN)
     await shoot('pr-undone-pushed')
   })
 

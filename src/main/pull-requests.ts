@@ -772,7 +772,9 @@ export async function closePullRequest(raw: unknown): Promise<PrCloseResult> {
       const ref = `refs/heads/${request.branch}`
       if (branch !== request.branch || (info.remoteRef && info.remoteRef !== ref) || request.branch === base) branchError = pick(M).branchSwitched
       else {
-        const deleted = await git(cwd, pinned.push('--quiet', '--delete', '--', remote, ref), { timeout: PUSH_TIMEOUT_MS, env: await pushEnv(cwd) })
+        // Leased on the local head: a branch someone else has pushed to since is left alone.
+        const head = (await gitOut(cwd, ['rev-parse', '--verify', '--quiet', ref])).trim()
+        const deleted = await git(cwd, pinned.push('--quiet', `--force-with-lease=${ref}:${head}`, '--delete', '--', remote, ref), { timeout: PUSH_TIMEOUT_MS, env: await pushEnv(cwd) })
         if (deleted.code !== 0) branchError = closeError('push', deleted, context)
         else {
           branchDeleted = true

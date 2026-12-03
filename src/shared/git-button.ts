@@ -59,8 +59,6 @@ export interface GitFacts {
   /** The number of the branch's newest PR when it was closed on GitHub without a merge (and none is open), while the
    *  branch is still at its head; absent otherwise. */
   prClosed?: number
-  /** 撤销 of 创建 PR took the branch off the remote again (v1.272): 推送 is the next step while it stays off. */
-  pushUndone?: boolean
   /** The worktree is the project's main checkout. */
   isMain: boolean
   projectRoot: string | null
@@ -231,21 +229,11 @@ export function gitInputFrom(sources: {
   }
 }
 
-/** A PR this window's 撤销 closed (v1.272). `pushed`: the 创建 PR it undid had also put the branch on the remote. */
-export interface UndonePr {
-  number: number
-  pushed: boolean
-}
-
-/** The facts without the PR that 撤销 closed: it does not count as closed (which would make the button 归档). */
-export function withoutUndonePr(facts: GitFacts, undone: UndonePr | null): GitFacts {
-  if (!undone) return facts
-  const { prClosed, ...rest } = facts
-  return {
-    ...rest,
-    ...(prClosed !== undefined && prClosed !== undone.number ? { prClosed } : {}),
-    ...(undone.pushed ? { pushUndone: true } : {})
-  }
+/** The facts without the PR that 撤销 closed (v1.272): it does not count as closed, which would make the button 归档. */
+export function withoutUndonePr(facts: GitFacts, undone: number | null): GitFacts {
+  if (undone === null || facts.prClosed !== undone) return facts
+  const { prClosed: _undone, ...rest } = facts
+  return rest
 }
 
 /**
@@ -618,8 +606,6 @@ export function gitButton(input: GitButtonInput): GitButtonState {
     if (remoteAhead && pf.remote !== null && rb !== null) return state(primaryOf(pull, m.hintPull(behindCount, branchRemote)))
     if (rb !== null && rb !== undefined && (rb.ahead > 0 || unpushed)) return state(primaryOf(push, m.hintPush(aheadCount, pushTo)))
   }
-  // 撤销 of 创建 PR deleted the remote branch (v1.272): 推送, until the branch is on the remote again.
-  if (input.pushUndone && rb === null && !merged && !prDone && !push.blocker) return state(primaryOf(push, m.hintPush(aheadCount, pushTo)))
   // B6, unless GitHub merges it by itself (auto-merge, the merge queue): then there is nothing to take up (B12).
   if (pr) return state(pr.autoMerge ? null : primaryOf(mergePr, m.hintMergePr(pr.number)))
   // B4 / B5: the repository's last exit, else the preflight's suggestion; the other one while that cannot run; only

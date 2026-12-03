@@ -332,7 +332,7 @@ export async function undoPr(worktreePath: string, undo: Extract<GitUndo, { kind
   if (!place || !startRun(worktreePath, 'pr')) return
   const failedUndo = (detail: string): void => showToast(worktreePath, { ok: false, text: pick(M).undoFailed, detail })
   // Noted before the call: main reports the PR closed while it still runs.
-  rememberUndonePr(worktreePath, { number: undo.number, pushed: undo.deleteRemoteBranch })
+  rememberUndonePr(worktreePath, undo.number)
   let closed = false
   try {
     const { number, branch, deleteRemoteBranch } = undo
@@ -343,7 +343,6 @@ export async function undoPr(worktreePath: string, undo: Extract<GitUndo, { kind
       return
     }
     closed = true
-    rememberUndonePr(worktreePath, { number, pushed: result.branchDeleted })
     remember(place.project.rootPath, undo.exit)
     await refresh(place)
     const detail = result.branchError ? pick(M).branchKept(result.branchError) : result.branchDeleted ? pick(M).branchDeleted : null
