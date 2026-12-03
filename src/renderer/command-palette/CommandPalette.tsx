@@ -14,14 +14,11 @@ import {
   GitMerge,
   GitPullRequest,
   LayoutList,
-  Monitor,
-  Moon,
   PanelLeft,
   PanelRight,
   Plus,
   RefreshCw,
   Search,
-  Sun,
   type IconComponent
 } from '../ui/icons'
 import { useShallow } from 'zustand/react/shallow'
@@ -46,9 +43,6 @@ const ACTION_ICONS: Record<ActionIcon, IconComponent> = {
   sidebar: PanelLeft,
   overview: LayoutList,
   panel: PanelRight,
-  monitor: Monitor,
-  moon: Moon,
-  sun: Sun,
   archive: ArchiveRestore,
   compare: GitCompareArrows,
   clock: Clock,

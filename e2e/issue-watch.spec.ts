@@ -49,10 +49,7 @@ test.describe('自动领取 GitHub issue', () => {
     git(cwd, 'commit', '-q', '-m', message)
   }
   const setTheme = async (theme: 'dark' | 'light'): Promise<void> => {
-    await page.evaluate(
-      (t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }),
-      theme
-    )
+    await page.emulateMedia({ colorScheme: theme })
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme)
   }
   const shoot = async (name: string): Promise<void> => {

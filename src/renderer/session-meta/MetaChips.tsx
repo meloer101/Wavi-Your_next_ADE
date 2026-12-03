@@ -27,6 +27,7 @@ import { useMessages } from '../ui/i18n'
 import { insertSlashCommand } from '../session-io'
 import { subscribeClock } from '../sidebar/clock'
 import { StatusGlyph } from '../ui/StatusGlyph'
+import { AgentIcon } from '../ui/AgentIcon'
 import { Popover } from './Popover'
 import { useSessionMeta } from './store'
 import { UsageContext, UsageVendorBlock } from './UsageRows'
@@ -313,7 +314,7 @@ export function UsageChip({ usage, current, all, opensOnRequest = false }: { usa
         onClick={() => setOpen((v) => !v)}
       >
         <span className={styles.usageVendor} data-part="usage-vendor">
-          {label}
+          <AgentIcon kind={usage.vendor} />
         </span>
         {!pace.exhausted && <PaceMeter w={top} now={now} />}
         <span className={styles.usageValue}>{usageChipText(top, now)}</span>

@@ -1,6 +1,6 @@
 // Settings content (Figma 07 · 设置 · 外观), shown inside SettingsDialog over the main window.
 import { useRef, type KeyboardEvent } from 'react'
-import { Bot, Command, Gauge, GitBranch, MessageSquare, Palette, Smartphone, SquareTerminal, Workflow, X, type IconComponent } from '../ui/icons'
+import { Bot, Command, Gauge, GitBranch, Palette, Smartphone, Workflow, X, type IconComponent } from '../ui/icons'
 import { create } from 'zustand'
 import { defineMessages } from '@shared/i18n'
 import { UpdateStatus, usePendingUpdate } from '../sidebar/UpdateStatus'
@@ -9,19 +9,17 @@ import { useMessages } from '../ui/i18n'
 import { AgentsPane } from './AgentsPane'
 import { AppearancePane } from './AppearancePane'
 import { AutomationPane } from './AutomationPane'
-import { ChatPane } from './ChatPane'
 import { PhonePane } from './PhonePane'
 import { ShortcutsPane } from './ShortcutsPane'
-import { TerminalPane } from './TerminalPane'
 import { UsagePane } from './UsagePane'
 import { useSettings } from './useSettings'
 import { WorktreePane } from './WorktreePane'
 import styles from './SettingsApp.module.css'
 
 // 通用 comes back with its content; an empty "即将推出" pane is a dead end (B11). The version and 检查更新
-// are at the bottom of the nav, on every pane (Figma 121A, PRD v1.259). 外观 / 终端 / 对话 are three pages (Figma 66): the
-// window, the CLI sessions' terminal, the GUI sessions' chat. 快捷键 lists every shortcut (Figma 97E, PRD v1.210).
-export type SettingsPaneId = 'appearance' | 'terminal' | 'chat' | 'agents' | 'usage' | 'worktree' | 'automation' | 'phone' | 'shortcuts'
+// are at the bottom of the nav, on every pane (Figma 121A, PRD v1.259). 外观 is one page: language, terminal, chat and
+// accessibility (Figma 123D, PRD v1.263). 快捷键 lists every shortcut (Figma 97E, PRD v1.210).
+export type SettingsPaneId = 'appearance' | 'agents' | 'usage' | 'worktree' | 'automation' | 'phone' | 'shortcuts'
 type PaneId = SettingsPaneId
 
 /** The pane on show; openSettings('usage') (the sidebar's 额度, ⇧⌘U) sets it. */
@@ -32,19 +30,17 @@ const M = defineMessages({
   zh: {
     settings: '设置',
     close: '关闭设置（Esc）',
-    nav: { appearance: '外观', terminal: '终端', chat: '对话', agents: '智能体', usage: '额度', worktree: 'Worktree', automation: '自动化', phone: '手机', shortcuts: '快捷键' }
+    nav: { appearance: '外观', agents: '智能体', usage: '额度', worktree: 'Worktree', automation: '自动化', phone: '手机', shortcuts: '快捷键' }
   },
   en: {
     settings: 'Settings',
     close: 'Close settings (Esc)',
-    nav: { appearance: 'Appearance', terminal: 'Terminal', chat: 'Chat', agents: 'Agents', usage: 'Usage', worktree: 'Worktree', automation: 'Automation', phone: 'Phone', shortcuts: 'Shortcuts' }
+    nav: { appearance: 'Appearance', agents: 'Agents', usage: 'Usage', worktree: 'Worktree', automation: 'Automation', phone: 'Phone', shortcuts: 'Shortcuts' }
   }
 })
 
 const NAV: ReadonlyArray<{ id: PaneId; Icon: IconComponent }> = [
   { id: 'appearance', Icon: Palette },
-  { id: 'terminal', Icon: SquareTerminal },
-  { id: 'chat', Icon: MessageSquare },
   { id: 'agents', Icon: Bot },
   { id: 'usage', Icon: Gauge },
   { id: 'worktree', Icon: GitBranch },
@@ -108,8 +104,6 @@ export function SettingsApp({ onClose }: { onClose(): void }) {
           </IconButton>
         </div>
         {pane === 'appearance' && loaded && <AppearancePane appearance={settings.appearance} update={updateAppearance} />}
-        {pane === 'terminal' && loaded && <TerminalPane appearance={settings.appearance} update={updateAppearance} />}
-        {pane === 'chat' && loaded && <ChatPane appearance={settings.appearance} update={updateAppearance} />}
         {pane === 'worktree' && loaded && <WorktreePane
             base={settings.ports.base}
             update={(base) => updatePorts({ base })}

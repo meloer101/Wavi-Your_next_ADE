@@ -1,13 +1,10 @@
 // What the iPhone app (ios/, PRD F22) takes from the desktop instead of keeping its own copy: status words, agent names
-// and marks, the icons it uses (the desktop's Hugeicons set, src/renderer/ui/icons.tsx), the words of generated branch names and the
+// and marks, the icons it uses (the desktop's Phosphor set, src/renderer/ui/icons.tsx), the words of generated branch names and the
 // link's limits. This test writes them into ios/ from the
 // shared modules and fails when the files there differ, so the Swift app cannot drift;
 // `WAVI_WRITE_PHONE_ASSETS=1 npx vitest run src/main/remote/phone-assets.test.ts` writes them after a change here.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { HugeiconsIcon } from '@hugeicons/react'
-import { createElement } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { AGENT_ICON_SVG } from '../../shared/agent-icon-svg'
 import { agentName, CLI_AGENTS } from '../../shared/agents'
@@ -15,7 +12,7 @@ import { withLang, type Lang } from '../../shared/i18n'
 import { ADJECTIVES, NOUNS } from '../../shared/new-session'
 import { DEFAULT_REMOTE_PORT, PAIRING_ALPHABET, PAIRING_CODE_LENGTH, REMOTE_LIMITS, REMOTE_PROTOCOL } from '../../shared/remote'
 import { STATUS_LABEL } from '../../shared/session-status'
-import { GLYPHS, type GlyphName } from '../../renderer/ui/glyphs'
+import { GLYPH_VIEW_BOX, glyphPaths, type GlyphName } from '../../renderer/ui/glyphs'
 
 const IOS = join(__dirname, '../../../ios/Wavi')
 const SHARED = join(IOS, 'Resources/Shared.json')
@@ -44,7 +41,7 @@ const ICON_NAMES: Record<string, GlyphName> = {
   'message-square': 'MessageSquare',
   plus: 'Plus',
   smartphone: 'Smartphone',
-  square: 'Square',
+  square: 'SquareOutline',
   'square-check': 'SquareCheck',
   'square-terminal': 'SquareTerminal',
   'triangle-alert': 'TriangleAlert',
@@ -185,16 +182,13 @@ function spellPath(d: string): string {
 
 const marks = () => imagesets(Object.fromEntries(Object.entries(AGENT_ICON_SVG).filter((e): e is [string, string] => e[1] !== undefined).map(([id, svg]) => [id, forCoreSvg(svg)])))
 
-/** At the desktop's stroke (CLAUDE.md: 1.75), path data spelled for CoreSVG. */
-const icons = () =>
-  imagesets(
-    Object.fromEntries(
-      Object.entries(ICON_NAMES).map(([name, glyph]) => [
-        name,
-        forCoreSvg(renderToStaticMarkup(createElement(HugeiconsIcon, { icon: GLYPHS[glyph], size: 24, strokeWidth: 1.75 })).replace(/ class=""/, ''))
-      ])
-    )
-  )
+/** The desktop's glyphs at 24 pt, path data spelled for CoreSVG. */
+const iconSvg = (glyph: GlyphName) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="${GLYPH_VIEW_BOX}" fill="currentColor">${glyphPaths(glyph)
+    .map((d) => `<path d="${d}"/>`)
+    .join('')}</svg>`
+
+const icons = () => imagesets(Object.fromEntries(Object.entries(ICON_NAMES).map(([name, glyph]) => [name, forCoreSvg(iconSvg(glyph))])))
 
 function sync(dir: string, want: Record<string, string>): void {
   if (WRITE) {

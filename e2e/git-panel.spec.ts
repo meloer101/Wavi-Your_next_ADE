@@ -75,10 +75,7 @@ test.describe('F17 right panel · Git', () => {
   const commitRow = (subject: string) => graph().getByRole('listitem').filter({ hasText: subject })
   const pill = (name: string) => graph().locator('[data-kind]').filter({ hasText: new RegExp(`^${name}$`) })
   const setTheme = async (theme: 'dark' | 'light') => {
-    await page.evaluate(
-      (t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }),
-      theme
-    )
+    await page.emulateMedia({ colorScheme: theme })
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme)
   }
   const shoot = async (name: string) => {

@@ -5,8 +5,8 @@ import { defineMessages, pick } from '@shared/i18n'
 import { IPC } from '@shared/ipc'
 import { viewMenuItems } from '@shared/lifecycle'
 import { SHORTCUTS, stepFontSize, type FontSizeStep, type MenuCommand } from '@shared/shortcuts'
-import { nativeGlass } from './appearance'
 import { clearActivity } from './activity'
+import { windowBackground } from './appearance'
 import { appWindows, isAppWindow, isSecondaryWindow, rendererOf } from './app-windows'
 import { releaseSessionsOf } from './pty'
 import { isQuitting, quitEndingSessions } from './quit'
@@ -24,9 +24,7 @@ function baseOptions(): BrowserWindowConstructorOptions {
     titleBarStyle: 'hiddenInset',
     // Centred on the 36px title strip (--titlebar-height), which starts 6px (--card-gap) below the window's top.
     trafficLightPosition: { x: 16, y: 17 },
-    backgroundColor: '#0a0a0a',
-    // Liquid Glass (macOS 26) needs a transparent window (appearance.ts).
-    transparent: nativeGlass,
+    backgroundColor: windowBackground(),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,

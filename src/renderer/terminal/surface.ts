@@ -1,6 +1,5 @@
 // Terminal rendering abstraction (docs/PRD.md §6.3). xterm.js is the first implementation;
 // keeping callers on this interface leaves room for a libghostty-backed surface later.
-import type { ITheme } from '@xterm/xterm'
 import type { PathResolver, TerminalLink } from './links'
 
 export interface Disposable {
@@ -16,16 +15,6 @@ export interface TerminalAppearance {
   /** Multiple of the font's natural line height (xterm semantics); 1 = a normal terminal. */
   lineHeight: number
   ligatures: boolean
-  /**
-   * Alpha (0–1) of the default cell background; below 1 the surface turns transparent
-   * (`allowTransparency`). Optional, defaults to 1 (opaque).
-   */
-  backgroundAlpha?: number
-  /**
-   * The colors to use instead of the app theme's (设置 · 外观 · 终端底色 · 自定义, PRD F7 v1.71). Always passed, as
-   * `undefined` when the terminal follows the theme, so a later patch clears an earlier one.
-   */
-  customTheme?: ITheme | undefined
   /** xterm's screen reader mode: an accessible, live-announced copy of the output (B18). */
   screenReader?: boolean
 }

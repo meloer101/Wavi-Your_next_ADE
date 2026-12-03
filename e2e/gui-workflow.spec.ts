@@ -33,7 +33,7 @@ test.describe('F25 ultracode in a GUI session (Claude)', () => {
   const composer = () => page.getByTestId('gui-composer')
   const input = () => composer().getByRole('textbox', { name: '回复' })
   const theme = async (t: 'dark' | 'light') => {
-    await page.evaluate((v) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: v } }), t)
+    await page.emulateMedia({ colorScheme: t })
     await expect(page.locator('html')).toHaveAttribute('data-theme', t)
     await page.waitForTimeout(300)
   }

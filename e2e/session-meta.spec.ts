@@ -161,10 +161,7 @@ test.describe('session metrics: todo · context · usage', () => {
   const header = () => page.locator('[data-region="main"] header').first()
   const sidebarRow = (id: string) => page.locator(`[data-region="sidebar"] [data-session-id="${id}"]`)
   const setTheme = async (theme: 'dark' | 'light') => {
-    await page.evaluate(
-      (t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }),
-      theme
-    )
+    await page.emulateMedia({ colorScheme: theme })
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme)
   }
   const shoot = async (name: string) => {
@@ -224,7 +221,7 @@ test.describe('session metrics: todo · context · usage', () => {
     await expect(header().getByTestId('session-meta')).toHaveCount(0)
     repo.step(statusLine(62, { five: 13, seven: 26 }))
     await expect(header().getByTestId('context-chip')).toHaveText('context62%', WITHIN)
-    await expect(header().getByTestId('usage-chip-claude')).toHaveText('Claude7d 26%')
+    await expect(header().getByTestId('usage-chip-claude')).toHaveText('7d 26%')
     await expect.poll(repo.statusLines, WITHIN).toContain('USER-SL')
   })
 
@@ -427,7 +424,7 @@ test.describe('session metrics: todo · context · usage', () => {
     })
     repo.step(statusLine(62, { five: 13, seven: 84 }))
     const chip = header().getByTestId('usage-chip-claude')
-    await expect(chip).toHaveText('Claude7d 84%', WITHIN)
+    await expect(chip).toHaveText('7d 84%', WITHIN)
     await expect(chip).toHaveAttribute('data-level', 'high')
     await chip.click()
     const popover = page.getByTestId('usage-popover')
@@ -529,7 +526,7 @@ test.describe('session metrics: todo · context · usage', () => {
     await fromMain('agent:event', { sessionId: 's-graph', agent: 'codex', at: Date.now(), event: { type: 'context', context: { percent: 41, usedTokens: 105000, windowTokens: 258400 } } })
     await sidebarRow('s-graph').click()
     await expect(header().getByTestId('context-chip')).toHaveText('context41%')
-    await expect(header().getByTestId('usage-chip-codex')).toHaveText('Codex5h 40%')
+    await expect(header().getByTestId('usage-chip-codex')).toHaveText('5h 40%')
     await expect(header().getByTestId('todo-chip')).toHaveCount(0)
     await expect(header().getByTestId('usage-chip-claude')).toHaveCount(0)
     await shoot('17B-codex')
@@ -539,8 +536,8 @@ test.describe('session metrics: todo · context · usage', () => {
     await page.locator('[data-region="sidebar"]').getByText('看板').click()
     const overview = page.locator('[data-region="overview"]')
     await expect(overview.getByTestId('plan-usage')).toBeVisible()
-    await expect(overview.getByTestId('usage-chip-claude')).toHaveText('Claude7d 85%')
-    await expect(overview.getByTestId('usage-chip-codex')).toHaveText('Codex5h 40%')
+    await expect(overview.getByTestId('usage-chip-claude')).toHaveText('7d 85%')
+    await expect(overview.getByTestId('usage-chip-codex')).toHaveText('5h 40%')
     await overview.getByTestId('usage-chip-claude').click()
     await expect(page.getByTestId('usage-popover').getByRole('region')).toHaveCount(2)
     await shoot('17C-overview')
@@ -559,7 +556,7 @@ test.describe('session metrics: todo · context · usage', () => {
     })
     await page.locator('[data-region="sidebar"]').getByText('看板').click()
     const chip = page.locator('[data-region="overview"]').getByTestId('usage-chip-codex')
-    await expect(chip).toHaveText(/^Codex5h 用完 · (?:\d+ 月 \d+ 日 )?\d\d:\d\d 恢复$/, WITHIN)
+    await expect(chip).toHaveText(/^5h 用完 · (?:\d+ 月 \d+ 日 )?\d\d:\d\d 恢复$/, WITHIN)
     await expect(chip).toHaveAttribute('data-level', 'exhausted')
     await chip.click()
     await expect(page.getByTestId('usage-window-codex-300')).toContainText(/100%.*(?:\d+ 月 \d+ 日 )?\d\d:\d\d 恢复/)
@@ -624,7 +621,7 @@ test.describe('session metrics: todo · context · usage', () => {
     await page.keyboard.press('Enter')
     repo.shellStep(statusLine(55, { five: 20, seven: 85 }))
     await expect(header().getByTestId('context-chip')).toHaveText('context55%', WITHIN)
-    await expect(header().getByTestId('usage-chip-claude')).toHaveText('Claude7d 85%')
+    await expect(header().getByTestId('usage-chip-claude')).toHaveText('7d 85%')
     await expect(page.locator('[data-region="sidebar"] [data-session-id="s-main"]')).toContainText('main')
     await shoot('shell-claude')
     repo.shellStep({ exit: 0 })

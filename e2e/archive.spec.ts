@@ -49,10 +49,7 @@ test.describe('F15 archive', () => {
   const sheet = () => page.getByTestId('archive-sheet')
   const refs = () => repo.git(repo.project, 'for-each-ref', '--format=%(refname)', 'refs/wavi/archive').trim()
   const setTheme = async (theme: 'dark' | 'light') => {
-    await page.evaluate(
-      (t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }),
-      theme
-    )
+    await page.emulateMedia({ colorScheme: theme })
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme)
   }
   const shoot = async (name: string) => {

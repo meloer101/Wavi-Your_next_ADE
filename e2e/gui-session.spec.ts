@@ -88,15 +88,7 @@ test.describe('F23 GUI session (Claude)', () => {
     expect(Math.abs(hello!.x + hello!.width / 2 - (box!.x + box!.width / 2))).toBeLessThan(1)
     expect(box!.y).toBeGreaterThan(card!.y + card!.height / 3)
     await page.screenshot({ path: join(SHOTS, 'empty-dark.png') })
-    // PRD v1.179 / v1.183: beside a GUI session the base layer (the sidebar, the gaps and margins round the cards) is the
-    // chat card's opacity + 10%; the overview (which keeps this session active) takes the terminal's.
-    const setLook = (p: unknown) => page.evaluate((x) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update(x), p)
-    const baseAlpha = () =>
-      page.locator('[data-glass-base]').first().evaluate((el) => {
-        const m = /\/\s*([\d.]+)\)$/.exec(getComputedStyle(el).backgroundColor)
-        return m ? Number(m[1]) : 1
-      })
-    // Figma 84A: the base layer is cut out where each shown card is, so the card sits on the bare glass. Returns the
+    // Figma 84A: the base layer is cut out where each shown card is, so the card sits on its own fill. Returns the
     // number of holes (data-holes) and how far the first one's start (the end of its top-left arc: left + radius, top)
     // is from the chat card's, in the base layer's coordinates.
     const baseHoles = () =>
@@ -114,19 +106,11 @@ test.describe('F23 GUI session (Claude)', () => {
           dy: start ? Number(start[2]) - (card.top - origin.top) : NaN
         }
       }, '[data-glass-card][data-session-id="s1"]')
-    await setLook({ appearance: { terminalOpacity: 0.5, chat: { opacity: 0.3 } } })
-    await expect.poll(baseAlpha).toBeCloseTo(0.4)
     await expect.poll(async () => (await baseHoles()).holes).toBe(1)
     const hole = await baseHoles()
     expect(Math.abs(hole.dx)).toBeLessThan(1)
     expect(Math.abs(hole.dy)).toBeLessThan(1)
-    await page.locator('[data-region="sidebar"]').getByRole('button', { name: /^看板/ }).click()
-    await expect.poll(baseAlpha).toBeCloseTo(0.6)
-    await page.locator('[data-region="sidebar"] [data-session-id="s1"]').click()
-    await expect(chat()).toBeVisible(WITHIN)
-    await expect.poll(baseAlpha).toBeCloseTo(0.4)
     await page.screenshot({ path: join(SHOTS, 'base-layer-dark.png') })
-    await setLook({ appearance: { terminalOpacity: 0.85, chat: { opacity: 0.85 } } })
     // Figma 65B: nothing said yet — the model button lists the agents first, the current one's models beside them.
     await composer().locator('[data-picker="model"]').click()
     await expect(page.getByTestId('gui-agent-menu').getByRole('menuitem', { name: 'Claude Code' })).toBeVisible(WITHIN)
@@ -139,11 +123,11 @@ test.describe('F23 GUI session (Claude)', () => {
     // Polled: the menu pops in from scale(0.97) over --duration-pop, and a box measured mid-animation is 31.
     await expect.poll(async () => Math.round((await page.getByTestId('gui-agent-menu').getByRole('menuitem', { name: 'Codex' }).boundingBox())!.height)).toBe(32)
     for (const theme of ['dark', 'light'] as const) {
-      await page.evaluate((t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }), theme)
+      await page.emulateMedia({ colorScheme: theme })
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
       await page.screenshot({ path: join(SHOTS, `empty-agents-${theme}.png`) })
     }
-    await page.evaluate(() => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: 'dark' } }))
+    await page.emulateMedia({ colorScheme: 'dark' })
     await page.keyboard.press('Escape')
     await expect(page.getByTestId('gui-agent-menu')).toHaveCount(0)
     await expect.poll(() => existsSync(argsFile), WITHIN).toBe(true)
@@ -371,10 +355,10 @@ test.describe('F23 GUI session (Claude)', () => {
     await page.screenshot({ path: join(SHOTS, 'flight-0ms-dark.png') })
     await at(120)
     await page.screenshot({ path: join(SHOTS, 'flight-120ms-dark.png') })
-    await page.evaluate(() => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: 'light' } }))
+    await page.emulateMedia({ colorScheme: 'light' })
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
     await page.screenshot({ path: join(SHOTS, 'flight-120ms-light.png') })
-    await page.evaluate(() => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: 'dark' } }))
+    await page.emulateMedia({ colorScheme: 'dark' })
     await at(379)
     // The feed above rides the same spring and may scroll again (the run row): both read in one frame, once the
     // feed's scroll events are in.
@@ -434,12 +418,12 @@ test.describe('F23 GUI session (Claude)', () => {
     // The path is on the block's header, not repeated as the detail line.
     await expect(card.locator('pre').filter({ hasText: /^src\/auth\/refresh\.ts$/ })).toHaveCount(0)
     for (const theme of ['dark', 'light'] as const) {
-      await page.evaluate((t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }), theme)
+      await page.emulateMedia({ colorScheme: theme })
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
       await page.waitForTimeout(300)
       await page.screenshot({ path: join(SHOTS, `permission-diff-${theme}.png`) })
     }
-    await page.evaluate(() => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: 'dark' } }))
+    await page.emulateMedia({ colorScheme: 'dark' })
     await card.getByRole('button', { name: /^允许/ }).click()
     await expect(card).toHaveCount(0, WITHIN)
   })
@@ -485,7 +469,7 @@ test.describe('F23 GUI session (Claude)', () => {
     // Figma 59J: the output starts with the command it came from.
     await expect(output.getByTestId('gui-output-command')).toHaveText('$ pnpm vitest run server/auth\n')
     for (const theme of ['dark', 'light'] as const) {
-      await page.evaluate((t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }), theme)
+      await page.emulateMedia({ colorScheme: theme })
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
       const red = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--term-red').trim())
       expect(await failed.evaluate((el) => getComputedStyle(el).color)).toBe(await page.evaluate((hex) => {
@@ -498,14 +482,14 @@ test.describe('F23 GUI session (Claude)', () => {
       }, red))
       await page.screenshot({ path: join(SHOTS, `tools-${theme}.png`) })
     }
-    await page.evaluate(() => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: 'dark' } }))
+    await page.emulateMedia({ colorScheme: 'dark' })
     await bash.click()
   })
 
   test('file references, web results, colored code, test results and folded frames (Figma 90A–90E)', async () => {
     await send('show visuals')
     const theme = (t: 'dark' | 'light') =>
-      page.evaluate((x) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: x } }), t)
+      page.emulateMedia({ colorScheme: t })
     // 90A: an existing file named in the reply is a link; resting on it shows its first lines.
     const link = feed().getByTestId('gui-file-ref').filter({ hasText: 'README.md:1' }).first()
     await expect(link).toBeVisible(WITHIN)
@@ -563,12 +547,12 @@ test.describe('F23 GUI session (Claude)', () => {
     await row.click()
     await expect(feed().locator('li').filter({ hasText: '确认 Safari 的 SameSite 行为' })).toBeVisible()
     for (const theme of ['dark', 'light'] as const) {
-      await page.evaluate((t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }), theme)
+      await page.emulateMedia({ colorScheme: theme })
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
       await page.waitForTimeout(300)
       await page.screenshot({ path: join(SHOTS, `tasks-${theme}.png`) })
     }
-    await page.evaluate(() => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: 'dark' } }))
+    await page.emulateMedia({ colorScheme: 'dark' })
     await row.click()
     // Every task done: the card goes.
     await send('tasks done')
@@ -647,12 +631,12 @@ test.describe('F23 GUI session (Claude)', () => {
     expect(box.grepY).toBeGreaterThan(box.rowBottom)
     expect(await steps.evaluate((el) => [getComputedStyle(el).borderLeftWidth, getComputedStyle(el).borderLeftStyle])).toEqual(['1px', 'solid'])
     for (const theme of ['dark', 'light'] as const) {
-      await page.evaluate((t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }), theme)
+      await page.emulateMedia({ colorScheme: theme })
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
       await page.waitForTimeout(300)
       await page.screenshot({ path: join(SHOTS, `subagent-${theme}.png`) })
     }
-    await page.evaluate(() => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: 'dark' } }))
+    await page.emulateMedia({ colorScheme: 'dark' })
     await row.click()
     await expect(steps).toHaveCount(0)
     await expect(grep).toHaveCount(0)
@@ -715,12 +699,12 @@ test.describe('F23 GUI session (Claude)', () => {
     expect(picture!.y + picture!.height).toBeLessThanOrEqual(bubble!.y)
     await expect(composer().getByRole('img')).toHaveCount(0)
     for (const theme of ['dark', 'light'] as const) {
-      await page.evaluate((t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }), theme)
+      await page.emulateMedia({ colorScheme: theme })
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
       await page.waitForTimeout(300)
       await page.screenshot({ path: join(SHOTS, `sent-picture-${theme}.png`) })
     }
-    await page.evaluate(() => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: 'dark' } }))
+    await page.emulateMedia({ colorScheme: 'dark' })
   })
 
   test('a tool’s picture sits under its collapsed row and opens a preview of every picture of the session: ← goes to yours, ⎋ closes it and never interrupts (Figma 112F / 112G)', async () => {
@@ -760,12 +744,12 @@ test.describe('F23 GUI session (Claude)', () => {
 
     const screenshots = async (name: string): Promise<void> => {
       for (const theme of ['dark', 'light'] as const) {
-        await page.evaluate((t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }), theme)
+        await page.emulateMedia({ colorScheme: theme })
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
         await page.waitForTimeout(300)
         await page.screenshot({ path: join(SHOTS, `${name}-${theme}.png`) })
       }
-      await page.evaluate(() => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: 'dark' } }))
+      await page.emulateMedia({ colorScheme: 'dark' })
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     }
     await page.mouse.move(0, 0)
@@ -895,12 +879,12 @@ test.describe('F23 GUI session (Claude)', () => {
 
     const screenshots = async (name: string): Promise<void> => {
       for (const theme of ['dark', 'light'] as const) {
-        await page.evaluate((t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }), theme)
+        await page.emulateMedia({ colorScheme: theme })
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
         await page.waitForTimeout(300)
         await page.screenshot({ path: join(SHOTS, `${name}-${theme}.png`) })
       }
-      await page.evaluate(() => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: 'dark' } }))
+      await page.emulateMedia({ colorScheme: 'dark' })
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     }
     await screenshots('draft-hover')
@@ -1097,7 +1081,7 @@ test.describe('F23 GUI session (Claude)', () => {
     expect(Math.round(popBox.x + popBox.width)).toBe(Math.round(ringBox!.x + ringBox!.width))
     expect(popBox.y + popBox.height).toBeLessThanOrEqual(ringBox!.y)
     for (const theme of ['dark', 'light'] as const) {
-      await page.evaluate((t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }), theme)
+      await page.emulateMedia({ colorScheme: theme })
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
       await expect.poll(() => popover.evaluate((el) => getComputedStyle(el).opacity)).toBe('1')
       await page.screenshot({ path: join(SHOTS, `context-popover-${theme}.png`) })
@@ -1113,7 +1097,7 @@ test.describe('F23 GUI session (Claude)', () => {
     const menu = page.getByRole('dialog', { name: '模式' })
     await expect(menu.getByRole('menuitemradio')).toHaveText(['询问', '接受编辑', '自动', '完全访问', '计划'])
     for (const theme of ['dark', 'light'] as const) {
-      await page.evaluate((t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }), theme)
+      await page.emulateMedia({ colorScheme: theme })
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
       await page.screenshot({ path: join(SHOTS, `mode-menu-${theme}.png`) })
     }
@@ -1141,7 +1125,7 @@ test.describe('F23 GUI session (Claude)', () => {
     await expect(mode).toHaveText('接受编辑')
     await expect(onMark.locator('svg')).toHaveAttribute('fill', 'currentColor')
     await page.screenshot({ path: join(SHOTS, 'fast-on-light.png') })
-    await page.evaluate(() => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: 'dark' } }))
+    await page.emulateMedia({ colorScheme: 'dark' })
     // Saved with the session, and on the agent for its next session.
     type Saved = { sessions: { id: string; guiPermission?: string; guiPlan?: boolean }[]; guiPicks?: Record<string, { permission?: string; fast?: boolean }> }
     const saved = () => JSON.parse(readFileSync(join(profile, 'workspace.json'), 'utf8')) as Saved
@@ -1209,7 +1193,7 @@ test.describe('F23 GUI session (Claude)', () => {
 
     const box = await openEdit()
     for (const theme of ['dark', 'light'] as const) {
-      await page.evaluate((t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }), theme)
+      await page.emulateMedia({ colorScheme: theme })
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
       await page.screenshot({ path: join(SHOTS, `edit-message-${theme}.png`) })
     }
@@ -1291,16 +1275,13 @@ test.describe('F23 GUI session (Claude)', () => {
     await expect.poll(() => feed().evaluate((el) => el.textContent?.includes('Hello...') ?? false), WITHIN).toBe(false)
   })
 
-  test('reads like a chat: no mark or picture beside either side (PRD v1.262), and 对话 settings (Figma 51A)', async () => {
-    // A picture saved before v1.262 is not drawn either.
-    const avatar = `data:image/png;base64,${'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='}`
+  test('reads like a chat: no mark or picture beside either side (PRD v1.262), and 对话 settings (Figma 51A / 123D)', async () => {
     await page.evaluate(
       (chat) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { chat } }),
-      { width: 'medium', fontWeight: 500, fontSize: 16, opacity: 0.85, avatar }
+      { width: 'medium', fontSize: 16 }
     )
     const bubble = feed().locator('[data-item]').last()
     await expect.poll(() => bubble.evaluate((el) => getComputedStyle(el.querySelector('p, li')!).fontSize)).toBe('16px')
-    expect(await bubble.evaluate((el) => getComputedStyle(el.querySelector('p, li')!).fontWeight)).toBe('500')
     expect(await feed().evaluate((el) => el.querySelectorAll('[data-agent-mark]').length)).toBe(0)
     expect(await bubble.locator('> [aria-hidden]').count()).toBe(0)
     // The column is the composer's (960 for 中) with 40 each side.
@@ -1314,12 +1295,11 @@ test.describe('F23 GUI session (Claude)', () => {
     ])
     expect(Math.round(words!.x)).toBe(Math.round(boxEdge!.x))
     expect(Math.round(sent!.x + sent!.width)).toBe(Math.round(boxEdge!.x + boxEdge!.width))
-    expect(await chat().evaluate((el) => getComputedStyle(el.parentElement!).backgroundColor)).toMatch(/0\.85\)$|color\(srgb .* \/ 0\.85\)$/)
     await feed().evaluate((el) => el.scrollTo(0, 0))
     await page.screenshot({ path: join(SHOTS, 'chat-no-avatars.png') })
     await page.evaluate(() =>
       (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({
-        appearance: { chat: { width: 'narrow', fontWeight: 400, fontSize: 14, opacity: 1, avatar: '' } }
+        appearance: { chat: { width: 'narrow', fontSize: 14 } }
       })
     )
   })
@@ -1338,12 +1318,12 @@ test.describe('F23 GUI session (Claude)', () => {
     await input().press('ArrowDown')
     await expect(menu.locator('[aria-selected="true"]')).toContainText('research')
     for (const theme of ['dark', 'light'] as const) {
-      await page.evaluate((t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }), theme)
+      await page.emulateMedia({ colorScheme: theme })
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
       await page.waitForTimeout(300)
       await page.screenshot({ path: join(SHOTS, `slash-menu-${theme}.png`) })
     }
-    await page.evaluate(() => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: 'dark' } }))
+    await page.emulateMedia({ colorScheme: 'dark' })
     await input().fill('')
   })
 
@@ -1352,7 +1332,7 @@ test.describe('F23 GUI session (Claude)', () => {
     // The previous test just emptied it: the placeholder comes with the editor's next render.
     await expect.poll(() => input().locator('p').first().evaluate((p) => getComputedStyle(p, '::before').content)).toBe('"回复"')
     for (const theme of ['dark', 'light'] as const) {
-      await page.evaluate((t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }), theme)
+      await page.emulateMedia({ colorScheme: theme })
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
       await page.waitForTimeout(300)
       await page.screenshot({ path: join(SHOTS, `chat-${theme}.png`) })
@@ -1379,7 +1359,7 @@ test.describe('F23 GUI session (Claude)', () => {
     // In view first: a click scrolls a button that is not, and that is not the button moving.
     await fold.scrollIntoViewIfNeeded()
     for (const theme of ['dark', 'light'] as const) {
-      await page.evaluate((t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }), theme)
+      await page.emulateMedia({ colorScheme: theme })
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
       await page.waitForTimeout(300)
       await page.screenshot({ path: join(SHOTS, `long-message-folded-${theme}.png`) })
@@ -1412,12 +1392,12 @@ test.describe('F23 GUI session (Claude)', () => {
     await expect(shown.locator('[data-region="gui-feed"]').getByText('Hello: 看板里发的')).toBeVisible(WITHIN)
     await expect(overlay).toBeVisible()
     for (const theme of ['dark', 'light'] as const) {
-      await page.evaluate((t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }), theme)
+      await page.emulateMedia({ colorScheme: theme })
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
       await page.waitForTimeout(300)
       await page.screenshot({ path: join(SHOTS, `board-overlay-${theme}.png`) })
     }
-    await page.evaluate(() => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: 'dark' } }))
+    await page.emulateMedia({ colorScheme: 'dark' })
     await overlay.getByRole('button', { name: '关闭' }).click()
     await expect(overlay).toBeHidden()
     await page.keyboard.press('Meta+Shift+A')

@@ -1,17 +1,21 @@
-// Wavi's icons (PRD v1.204, Figma 94′): every icon the renderer draws comes from here, drawn by @hugeicons/react from
-// the glyphs chosen in ui/glyphs.ts, so the set is swapped in one place. Lint keeps @hugeicons/* out of every other
-// file. Call sites pass `size={16} strokeWidth={1.75}` (CLAUDE.md).
-import { HugeiconsIcon } from '@hugeicons/react'
+// Wavi's icons (PRD v1.263, Figma 123E): every icon the renderer draws comes from here, drawn from the glyphs chosen in
+// ui/glyphs.ts, so the set is swapped in one place. Lint keeps @phosphor-icons/* out of every other file. Icons take the
+// colour of the text around them; call sites pass `size={16}` (CLAUDE.md).
 import type { ComponentType, SVGProps } from 'react'
-import { GLYPHS, type GlyphName } from './glyphs'
+import { GLYPH_VIEW_BOX, glyphPaths, type GlyphName } from './glyphs'
 
-export type IconProps = Omit<SVGProps<SVGSVGElement>, 'ref'> & { size?: number; strokeWidth?: number }
+/** `strokeWidth` is taken and dropped: the glyphs are filled outlines. */
+export type IconProps = Omit<SVGProps<SVGSVGElement>, 'ref' | 'children'> & { size?: number; strokeWidth?: number }
 /** Any icon from this module (a tool row's, a menu item's, a nav entry's). */
 export type IconComponent = ComponentType<IconProps>
 
 function icon(name: GlyphName): IconComponent {
-  const glyph = GLYPHS[name]
-  const Icon = (props: IconProps) => <HugeiconsIcon icon={glyph} {...props} />
+  const paths = glyphPaths(name).map((d) => <path key={d} d={d} />)
+  const Icon = ({ size = 24, strokeWidth: _strokeWidth, ...props }: IconProps) => (
+    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox={GLYPH_VIEW_BOX} fill="currentColor" {...props}>
+      {paths}
+    </svg>
+  )
   Icon.displayName = name
   return Icon
 }
@@ -33,8 +37,8 @@ export const Check = icon('Check')
 export const ChevronDown = icon('ChevronDown')
 export const ChevronLeft = icon('ChevronLeft')
 export const ChevronRight = icon('ChevronRight')
-export const ChevronUp = icon('ChevronUp')
 export const ChevronsUpDown = icon('ChevronsUpDown')
+export const ChevronUp = icon('ChevronUp')
 export const Circle = icon('Circle')
 export const CircleArrowUp = icon('CircleArrowUp')
 export const CircleCheck = icon('CircleCheck')
@@ -45,8 +49,8 @@ export const CircleX = icon('CircleX')
 export const ClipboardList = icon('ClipboardList')
 export const Clock = icon('Clock')
 export const Code = icon('Code')
-export const Command = icon('Command')
 export const Columns2 = icon('Columns2')
+export const Command = icon('Command')
 export const Copy = icon('Copy')
 export const Ellipsis = icon('Ellipsis')
 export const ExternalLink = icon('ExternalLink')
@@ -56,8 +60,6 @@ export const FilePlus = icon('FilePlus')
 export const FileText = icon('FileText')
 export const Folder = icon('Folder')
 export const FolderOpen = icon('FolderOpen')
-/** The Folder glyph with its closed outline filled (the free Hugeicons set has no solid variant). */
-export const FolderSolid = (props: IconProps) => <Folder {...props} fill="currentColor" />
 export const FolderPlus = icon('FolderPlus')
 export const FolderSearch = icon('FolderSearch')
 export const Gauge = icon('Gauge')
@@ -80,12 +82,12 @@ export const ListTree = icon('ListTree')
 export const MessageSquare = icon('MessageSquare')
 export const MessageSquarePlus = icon('MessageSquarePlus')
 export const Minus = icon('Minus')
-export const Monitor = icon('Monitor')
-export const Moon = icon('Moon')
 export const OctagonAlert = icon('OctagonAlert')
 export const Palette = icon('Palette')
 export const PanelLeft = icon('PanelLeft')
-export const PanelRight = icon('PanelRight')
+const SidebarSimple = icon('PanelRight')
+/** The sidebar glyph mirrored: Phosphor draws only the left-hand one. */
+export const PanelRight = ({ style, ...props }: IconProps) => <SidebarSimple {...props} style={{ ...style, transform: 'scaleX(-1)' }} />
 export const Paperclip = icon('Paperclip')
 export const Pencil = icon('Pencil')
 export const Play = icon('Play')
@@ -104,7 +106,6 @@ export const Square = icon('Square')
 export const SquareCode = icon('SquareCode')
 export const SquareTerminal = icon('SquareTerminal')
 export const Strikethrough = icon('Strikethrough')
-export const Sun = icon('Sun')
 export const Terminal = icon('Terminal')
 export const TextQuote = icon('TextQuote')
 export const ToggleLeft = icon('ToggleLeft')
