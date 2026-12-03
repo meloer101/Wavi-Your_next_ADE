@@ -6,7 +6,7 @@ import { WorkspaceFileStore } from './workspace-file-store'
 
 const file = {
   version: 2,
-  projects: [{ id: 'p1', name: 'acme', rootPath: '/code/acme' }],
+  projects: [{ id: 'p1', name: 'acme', rootPath: '/code/acme', color: 0 }],
   worktrees: [{ id: 'w1', projectId: 'p1', branch: '', path: '/code/acme', isMain: true }],
   sessions: [{ id: 's1', worktreeId: 'w1', kind: 'claude', title: 'T', agentSessionId: 'abc', startedAt: 1, lastActivityAt: 2 }],
   activeSessionId: 's1',
