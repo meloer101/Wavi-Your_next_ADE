@@ -153,6 +153,15 @@
   --status-done: #3dd68c;
   --status-error: #ff5c5c;
   --status-idle: #6b6b6b;
+  /* Project folder colours (Figma 126): one per project, never a status. */
+  --project-1: #8b8dff;
+  --project-2: #f2c230;
+  --project-3: #3dd6c3;
+  --project-4: #ff8a57;
+  --project-5: #b98af0;
+  --project-6: #4ccce6;
+  --project-7: #9ad14b;
+  --project-8: #d0a57f;
   --diff-add-fg: #3dd68c;
   --diff-add-bg: #3dd68c1f;
   --diff-del-fg: #ff5c5c;
@@ -279,6 +288,15 @@
   --status-done: #1e8e5a;
   --status-error: #d23b3b;
   --status-idle: #808080;
+  /* Project folder colours (Figma 126): one per project, never a status. */
+  --project-1: #5b5bd6;
+  --project-2: #d9961a;
+  --project-3: #12a594;
+  --project-4: #e5612e;
+  --project-5: #8e4ec6;
+  --project-6: #0797b9;
+  --project-7: #5d9c1e;
+  --project-8: #a07553;
   --diff-add-fg: #1e8e5a;
   --diff-add-bg: #3dd68c1f;
   --diff-del-fg: #d23b3b;

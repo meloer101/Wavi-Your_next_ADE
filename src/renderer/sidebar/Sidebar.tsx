@@ -335,6 +335,7 @@ export function Sidebar() {
             ) : (
               <ProjectHeader
                 name={group.title}
+                color={projects.find((p) => p.id === group.id)?.color}
                 count={group.sessionCount}
                 collapsed={group.collapsed}
                 attention={group.attention}
