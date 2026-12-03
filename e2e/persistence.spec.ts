@@ -312,4 +312,28 @@ test.describe('collaboration groups', () => {
     await page.waitForTimeout(300)
     await expect(fold()).toHaveAttribute('aria-expanded', 'false')
   })
+
+  test('right-clicking a folded main session offers to close it with its members, after one confirmation', async () => {
+    await launch()
+    const menu = () => page.getByRole('menu')
+    const requests = () => app.evaluate(() => (globalThis as unknown as { __trDialogs: { requests: { message: string }[] } }).__trDialogs.requests)
+    // Open: the members are rows of their own, so only the one session is offered.
+    await fold().click()
+    await expect(fold()).toHaveAttribute('aria-expanded', 'true')
+    await row('g-main').click({ button: 'right' })
+    await expect(menu().getByRole('menuitem', { name: '关闭会话' })).toBeVisible()
+    await expect(menu().getByRole('menuitem', { name: '关闭 3 个会话' })).toHaveCount(0)
+    await page.mouse.click(700, 400)
+    await expect(menu()).toHaveCount(0)
+    // Folded: 关闭 3 个会话 closes the main session and both members; the other session stays.
+    await fold().click()
+    await expect(fold()).toHaveAttribute('aria-expanded', 'false')
+    await row('g-main').click({ button: 'right' })
+    await menu().getByRole('menuitem', { name: '关闭 3 个会话' }).click()
+    await expect.poll(async () => (await requests()).map((r) => r.message)).toEqual(['关闭 3 个会话？'])
+    await expect(row('g-main')).toHaveCount(0)
+    await expect(fold()).toHaveCount(0)
+    await expect(row('g-other')).toBeVisible()
+    await expect.poll(() => (readJson(workspaceFile).sessions as { id: string }[]).map((s) => s.id), { timeout: 5000 }).toEqual(['g-other'])
+  })
 })

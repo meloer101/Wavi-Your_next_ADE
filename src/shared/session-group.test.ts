@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildGroups, dispatchAncestors, type GroupSession } from './session-group'
+import { buildGroups, dispatchAncestors, dispatchDescendants, type GroupSession } from './session-group'
 
 const s = (id: string, status: GroupSession['status'] = 'idle', dispatchedBy?: string): GroupSession => ({ id, status, ...(dispatchedBy ? { dispatchedBy } : {}) })
 
@@ -70,5 +70,15 @@ describe('dispatchAncestors', () => {
     expect(dispatchAncestors(all, 'g')).toEqual(['c', 'main'])
     expect(dispatchAncestors(all, 'x')).toEqual([])
     expect(dispatchAncestors(all, 'main')).toEqual([])
+  })
+})
+
+describe('dispatchDescendants', () => {
+  it('lists every session below at any depth, survives a cycle and skips the rest', () => {
+    const all = [s('main'), s('c', 'idle', 'main'), s('other'), s('g', 'idle', 'c'), s('d', 'idle', 'main')]
+    expect(dispatchDescendants(all, 'main')).toEqual(['c', 'g', 'd'])
+    expect(dispatchDescendants(all, 'c')).toEqual(['g'])
+    expect(dispatchDescendants(all, 'other')).toEqual([])
+    expect(dispatchDescendants([s('a', 'idle', 'b'), s('b', 'idle', 'a')], 'a')).toEqual(['b'])
   })
 })

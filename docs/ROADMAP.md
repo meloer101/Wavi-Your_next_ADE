@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- 2026-12-03：右键收起的主对话可「关闭 N 个会话」，连同派出的子会话一起关闭（PRD v1.271）：`src/shared/session-group.ts` 的 `dispatchDescendants`、`state/session-actions.ts` 的 `openSessionContextMenu`。已验证：typecheck、lint、`session-group.test.ts`、`e2e/persistence.spec.ts` 的 collaboration groups 四条。
 - 2026-12-03：侧栏项目头的文件夹图标按项目上色（PRD v1.270，Figma 126 `2116:6782`）：`src/shared/project-color.ts`、`types.ts` 的 `Project.color`、`workspace-file.ts` 加载时补色、`workspace-model.ts` 的 `addProject`、`tokens.css` 的 `--project-1` … `--project-8`、`sidebar/ProjectHeader.tsx` / `.module.css`、`Sidebar.tsx`。`workspace-model.ts` 的 `serializeWorkspace` 存下颜色。已验证：`npm run check`（`issue-watch/watcher.test.ts` 超时一次，单独重跑通过）、真实 app 里 3 个项目深浅两套的颜色和截图、退出后颜色写进工作区文件、删掉中间项目重启后其他项目颜色不变。
 - 2026-12-03：镀银做强调色（PRD v1.269，Figma 125 `2112:5662`）：`tokens.css` 的 `--chrome` / `--chrome-finish` / `--iris-ring` 和实色深浅两套 `--drop-*`，`Chat.module.css` 的 `.round`（发送 / 停止）和 `.composer::after`（聚焦时的三色边）。已验证：深浅两套截图（空闲 / 输入中）、typecheck、lint。
 - 2026-12-03：新 logo 落地（PRD v1.268，Figma 字形 `2090:301`、母版 `2105:268`、启动 124 `2103:87197`、官网 R `2100:110120`）：`src/renderer/ui/wavi-logo.ts` 是唯一来源，`wavi-logo.test.ts` 写出 `build/icon.svg` / `icon-ios.svg`、`public/boot-logo.js`、官网 `logo.svg` / `wordmark.svg`，`scripts/make-icon.sh` 生成 icns、iPhone AppIcon、官网 favicon；`boot.js` 改播「合色」并把 W 交给欢迎页（删 `boot-worker.js`），欢迎页标志换成 `ChromeLogo`、入场改成合色（删 `mark-segments.ts`），官网首屏加镀银字标；全屏时侧栏左上角显示镀银 WAVI（`Sidebar.tsx`，`data-fullscreen` 下才显示）；字形和 `ChromeLogo` 放在 `src/renderer/ui/`，侧栏和欢迎页都能用。未做：OG 分享图里的旧 logo。
