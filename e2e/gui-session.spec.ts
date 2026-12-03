@@ -446,13 +446,20 @@ test.describe('F23 GUI session (Claude)', () => {
 
   test('tool rows read as icon · verb · target; a command’s output keeps its colors (Figma 59J)', async () => {
     await send('show colors')
-    // Figma 70′B: the read and the command fold into one row (the command failed); it opens to them.
+    // Figma 119B: the read and the command are one row (the command failed) with no icon at its start; it opens to them.
     const group = feed().getByRole('button', { name: /^读取了 1 个文件，运行了 1 条命令\s*1 个失败$/ })
     await expect(group).toBeVisible(WITHIN)
     await expect(group).toHaveAttribute('aria-expanded', 'false')
     await expect(feed().getByRole('button', { name: /运行\s*pnpm vitest run server\/auth/ })).toHaveCount(0)
+    // Its one mark is the chevron, after the words.
+    await expect(group.locator('svg')).toHaveCount(1)
+    expect(await group.evaluate((el) => el.firstElementChild?.querySelector('svg') === null)).toBe(true)
     await page.screenshot({ path: join(SHOTS, 'tool-group.png') })
     await group.click()
+    // Figma 119C: opened, each row has its own icon and no chevron.
+    const rows = feed().getByTestId('gui-tool-group-steps').last().locator('button')
+    await expect(rows).toHaveCount(2)
+    for (const row of await rows.all()) await expect(row.locator('svg')).toHaveCount(1)
     const bash = feed().getByRole('button', { name: /运行\s*pnpm vitest run server\/auth/ })
     await expect(bash).toBeVisible(WITHIN)
     await expect(feed().getByRole('button', { name: /读取\s*src\/auth\/session\.ts/ })).toBeVisible()
@@ -559,9 +566,11 @@ test.describe('F23 GUI session (Claude)', () => {
     // Directly above the composer.
     const [cardBox, box] = await Promise.all([card.boundingBox(), page.getByTestId('gui-composer-box').boundingBox()])
     expect(cardBox!.y + cardBox!.height).toBeLessThanOrEqual(box!.y)
+    // Figma 119E: a lone call's summary is its verb and target; opened, its content shows without the row again.
     const row = feed().getByRole('button', { name: /任务\s*3 项/ }).last()
     await row.click()
     await expect(feed().locator('li').filter({ hasText: '确认 Safari 的 SameSite 行为' })).toBeVisible()
+    await expect(feed().getByTestId('gui-tool-group-steps').last().locator('button')).toHaveCount(0)
     for (const theme of ['dark', 'light'] as const) {
       await page.evaluate((t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }), theme)
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)

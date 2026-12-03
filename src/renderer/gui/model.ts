@@ -14,15 +14,18 @@ import { binaryInstalled, listedAgents } from '../new-session/model'
 import { CUT_ESCAPE, ESCAPES } from './ansi'
 
 type GroupKind = 'run' | 'read' | 'edit' | 'search' | 'fetch' | 'todo' | 'output' | 'stop' | 'write' | 'delete' | 'move' | 'web-search' | 'skill' | 'think' | 'mode' | 'tool'
-type GroupSay = (n: number, args: readonly string[]) => string
 
-const times = (n: number): string => (n === 1 ? 'once' : `${n} times`)
-const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`
+/** A template with its `{name}` places filled, in one pass (what is put in is never read as a place). */
+const fill = (template: string, values: Readonly<Record<string, string | number>>): string =>
+  template.replace(/\{(\w+)\}/g, (place: string, name: string) => (Object.hasOwn(values, name) ? String(values[name]) : place))
 
+// The tool words are templates, not functions: the iPhone app gets the same ones (`phoneToolWords`).
 const M = defineMessages({
   zh: {
     thought: '思考了',
-    thoughtFor: (time: string) => `思考了 ${time}`,
+    thoughtFor: '思考了 {time}',
+    /** 「N 个失败」 at a summary row's end. */
+    failed: '{n} 个失败',
     /** Figma 59J: a tool row's verb, by the tool's name. */
     verbs: {
       Read: '读取',
@@ -55,24 +58,28 @@ const M = defineMessages({
       Tool: '工具'
     },
     group: {
-      run: (n: number) => `运行了 ${n} 条命令`,
-      read: (n: number) => `读取了 ${n} 个文件`,
-      edit: (n: number) => `编辑了 ${n} 个文件`,
-      search: (n: number) => `搜索了 ${n} 次`,
-      fetch: (n: number) => `读取了 ${n} 个网页`,
-      todo: () => '更新了任务',
-      output: (n: number) => `读取了 ${n} 次输出`,
-      stop: (n: number) => `停止了 ${n} 条命令`,
-      write: (n: number) => `写入了 ${n} 个文件`,
-      delete: (n: number) => `删除了 ${n} 个文件`,
-      move: (n: number) => `移动了 ${n} 个文件`,
-      'web-search': (n: number) => `搜索了 ${n} 次网页`,
-      skill: (n: number, args: readonly string[]) => (n === 1 && args[0] ? `用了 Skill ${args[0]}` : `用了 ${n} 个 Skill`),
-      think: (n: number) => `思考了 ${n} 次`,
-      mode: () => '切换了模式',
-      tool: (n: number) => `用了 ${n} 次工具`
-    } satisfies Record<GroupKind, GroupSay>,
-    otherTool: (name: string, n: number) => `用了 ${name} ${n} 次`,
+      run: '运行了 {n} 条命令',
+      read: '读取了 {n} 个文件',
+      edit: '编辑了 {n} 个文件',
+      search: '搜索了 {n} 次',
+      fetch: '读取了 {n} 个网页',
+      todo: '更新了任务',
+      output: '读取了 {n} 次输出',
+      stop: '停止了 {n} 条命令',
+      write: '写入了 {n} 个文件',
+      delete: '删除了 {n} 个文件',
+      move: '移动了 {n} 个文件',
+      'web-search': '搜索了 {n} 次网页',
+      skill: '用了 {n} 个 Skill',
+      think: '思考了 {n} 次',
+      mode: '切换了模式',
+      tool: '用了 {n} 次工具'
+    } satisfies Record<GroupKind, string>,
+    /** What `group` says of one, where the language says it another way (Chinese does not). */
+    groupOne: {} as Partial<Record<GroupKind, string>>,
+    skillOne: '用了 Skill {arg}',
+    otherTool: '用了 {name} {n} 次',
+    otherToolOne: '用了 {name} {n} 次',
     groupSeparator: '，',
     wantsRun: (agent: string) => `${agent} 要运行一条命令`,
     wantsEdit: (agent: string) => `${agent} 要修改文件`,
@@ -89,7 +96,8 @@ const M = defineMessages({
   },
   en: {
     thought: 'Thought',
-    thoughtFor: (time: string) => `Thought for ${time}`,
+    thoughtFor: 'Thought for {time}',
+    failed: '{n} failed',
     verbs: {
       Read: 'Read',
       Edit: 'Edit',
@@ -121,24 +129,42 @@ const M = defineMessages({
       Tool: 'Tool'
     },
     group: {
-      run: (n: number) => `Ran ${count(n, 'command', 'commands')}`,
-      read: (n: number) => `Read ${count(n, 'file', 'files')}`,
-      edit: (n: number) => `Edited ${count(n, 'file', 'files')}`,
-      search: (n: number) => `Searched ${times(n)}`,
-      fetch: (n: number) => `Read ${count(n, 'web page', 'web pages')}`,
-      todo: () => 'Updated tasks',
-      output: (n: number) => `Read output ${times(n)}`,
-      stop: (n: number) => `Stopped ${count(n, 'command', 'commands')}`,
-      write: (n: number) => `Wrote ${count(n, 'file', 'files')}`,
-      delete: (n: number) => `Deleted ${count(n, 'file', 'files')}`,
-      move: (n: number) => `Moved ${count(n, 'file', 'files')}`,
-      'web-search': (n: number) => `Searched the web ${times(n)}`,
-      skill: (n: number, args: readonly string[]) => (n === 1 && args[0] ? `Used Skill ${args[0]}` : `Used ${count(n, 'Skill', 'Skills')}`),
-      think: (n: number) => `Thought ${times(n)}`,
-      mode: () => 'Switched mode',
-      tool: (n: number) => `Used tools ${times(n)}`
+      run: 'Ran {n} commands',
+      read: 'Read {n} files',
+      edit: 'Edited {n} files',
+      search: 'Searched {n} times',
+      fetch: 'Read {n} web pages',
+      todo: 'Updated tasks',
+      output: 'Read output {n} times',
+      stop: 'Stopped {n} commands',
+      write: 'Wrote {n} files',
+      delete: 'Deleted {n} files',
+      move: 'Moved {n} files',
+      'web-search': 'Searched the web {n} times',
+      skill: 'Used {n} Skills',
+      think: 'Thought {n} times',
+      mode: 'Switched mode',
+      tool: 'Used tools {n} times'
     },
-    otherTool: (name: string, n: number) => `Used ${name} ${times(n)}`,
+    groupOne: {
+      run: 'Ran 1 command',
+      read: 'Read 1 file',
+      edit: 'Edited 1 file',
+      search: 'Searched once',
+      fetch: 'Read 1 web page',
+      output: 'Read output once',
+      stop: 'Stopped 1 command',
+      write: 'Wrote 1 file',
+      delete: 'Deleted 1 file',
+      move: 'Moved 1 file',
+      'web-search': 'Searched the web once',
+      skill: 'Used 1 Skill',
+      think: 'Thought once',
+      tool: 'Used tools once'
+    } as Partial<Record<GroupKind, string>>,
+    skillOne: 'Used Skill {arg}',
+    otherTool: 'Used {name} {n} times',
+    otherToolOne: 'Used {name} once',
     groupSeparator: ', ',
     wantsRun: (agent: string) => `${agent} wants to run a command`,
     wantsEdit: (agent: string) => `${agent} wants to edit files`,
@@ -519,7 +545,7 @@ export function flightOf(from: Point, to: Point, height: number, line: number, r
 export function thinkingLabel(ms: number | undefined): string {
   if (ms === undefined || !Number.isFinite(ms) || ms < 0) return pick(M).thought
   const seconds = Math.max(1, Math.round(ms / 1000))
-  return pick(M).thoughtFor(seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`)
+  return fill(pick(M).thoughtFor, { time: seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s` })
 }
 
 /** Tools whose result line is worth a summary under the row (Figma: Grep's 「14 处 · 6 个文件」, Bash's last words). */
@@ -534,7 +560,7 @@ export type ToolIcon = 'file-text' | 'file-plus' | 'pencil' | 'terminal' | 'squa
  * patch and search calls (named Bash / Edit / WebSearch by its parsers); the ACP tool kinds (acp.ts). Any other tool
  * (MCP, an agent's own) is a wrench with its own name.
  */
-const TOOL_ICONS: Readonly<Record<keyof (typeof M)['zh']['verbs'], ToolIcon>> = {
+export const TOOL_ICONS: Readonly<Record<keyof (typeof M)['zh']['verbs'], ToolIcon>> = {
   Read: 'file-text',
   Edit: 'pencil',
   MultiEdit: 'pencil',
@@ -639,20 +665,19 @@ export function toolView(item: Extract<ChatItem, { kind: 'tool' }>, waiting: boo
 /** Calls that ask the user (a question, a plan to approve): like a call waiting on a permission, never folded. */
 const ASKS_YOU: ReadonlySet<string> = new Set(['AskUserQuestion', 'ExitPlanMode'])
 
-/** A run of steps as drawn: a row, or calls folded into one summary row (`key` stays while the group grows). */
+/** A run of steps as drawn: a row, or the steps folded into one summary row (`key` stays while the group grows). */
 export type StepPart = { kind: 'step'; item: StepItem } | { kind: 'group'; key: string; items: StepItem[] }
 
 /**
- * Figma 70′B: the rows between two of the agent's words that hold two or more calls fold into one summary row; one call,
- * or thinking alone, stays as it is. A subagent's row, a question or plan the agent asks, and what `apart` says (the
- * call waiting on a permission, the dispatch graph) are never folded: they split the run.
+ * Figma 119 (PRD v1.261): the steps between two of the agent's words — calls and thinking — fold into one summary row. A
+ * subagent's row, a question or plan the agent asks, and what `apart` says (the call waiting on a permission, the
+ * dispatch graph) are never folded: they split the run.
  */
 export function stepParts(items: readonly StepItem[], apart: (item: StepItem) => boolean): StepPart[] {
   const parts: StepPart[] = []
   let run: StepItem[] = []
   const flush = (): void => {
-    if (run.filter((item) => item.kind === 'tool').length >= 2) parts.push({ kind: 'group', key: `group-${run[0]!.id}`, items: run })
-    else for (const item of run) parts.push({ kind: 'step', item })
+    if (run.length > 0) parts.push({ kind: 'group', key: `group-${run[0]!.id}`, items: run })
     run = []
   }
   for (const item of items) {
@@ -669,7 +694,7 @@ export function stepParts(items: readonly StepItem[], apart: (item: StepItem) =>
  * What a group's summary says of each kind of call, by the tool's name (the same names `TOOL_ICONS` reads, so every
  * agent's): `distinct` counts files or pages, not calls. Any other tool (MCP, an agent's own) is 用了 <name> N 次.
  */
-const GROUP_WORDS: Readonly<Record<string, { kind: GroupKind; distinct?: true }>> = (() => {
+export const GROUP_WORDS: Readonly<Record<string, { kind: GroupKind; distinct?: true }>> = (() => {
   const run = { kind: 'run' } as const
   const read = { kind: 'read', distinct: true } as const
   const edit = { kind: 'edit', distinct: true } as const
@@ -703,10 +728,15 @@ const GROUP_WORDS: Readonly<Record<string, { kind: GroupKind; distinct?: true }>
 })()
 
 export interface GroupView {
-  /** 「读取了 2 个文件，运行了 1 条命令」: each kind once, in the order it first came. */
+  /**
+   * Two or more calls: 「读取了 2 个文件，运行了 1 条命令」, each kind once, in the order it first came. One call: its
+   * 「动词 目标」. Thinking alone: 「思考了 3s」. Thinking is never counted.
+   */
   text: string
-  /** The last call in it still running (Figma 70C), its icon in the row's mark (Figma 94′); none when all are done. */
-  live?: { verb: string; arg: string; icon: ToolIcon }
+  /** The only call, when there is one: the row draws its verb and target apart, and opens to what it shows. */
+  call?: { item: Extract<ChatItem, { kind: 'tool' }>; verb: string; arg: string }
+  /** Of two or more, the last call still running (Figma 119D), after the summary; none when all are done. */
+  live?: { verb: string; arg: string }
   /** Calls that failed: 「N 个失败」 at the row's end. */
   failed: number
   /** Edits' `+N −M` over the group (each part only when non-zero). */
@@ -714,19 +744,40 @@ export interface GroupView {
   removed?: number
 }
 
+const verbOf = (name: string): string => toolWords(name)?.[1] ?? name
+
+/** What the summary says of one kind of call: `n` of them (files or pages for a `distinct` kind), `args` their targets. */
+function groupSay(kind: GroupKind, n: number, args: readonly string[]): string {
+  const m = pick(M)
+  if (kind === 'skill' && n === 1 && args[0]) return fill(m.skillOne, { arg: args[0] })
+  return fill((n === 1 ? m.groupOne[kind] : undefined) ?? m.group[kind], { n })
+}
+
+/** The 「N 个失败」 at a summary row's end. */
+export const failedLabel = (count: number): string => fill(pick(M).failed, { n: count })
+
 export function groupView(items: readonly StepItem[]): GroupView {
   const m = pick(M)
-  const kinds = new Map<string, { say: GroupSay; distinct: boolean; calls: number; args: Set<string> }>()
+  const kinds = new Map<string, { say(n: number, args: readonly string[]): string; distinct: boolean; calls: number; args: Set<string> }>()
+  const calls: Extract<ChatItem, { kind: 'tool' }>[] = []
+  let thought: number | undefined
   let live: GroupView['live']
   let failed = 0
   let added = 0
   let removed = 0
   for (const item of items) {
-    if (item.kind !== 'tool') continue
+    if (item.kind !== 'tool') {
+      if (item.ms !== undefined) thought = (thought ?? 0) + item.ms
+      continue
+    }
+    calls.push(item)
     const words = Object.hasOwn(GROUP_WORDS, item.name) ? GROUP_WORDS[item.name] : undefined
     const key = words?.kind ?? `other:${item.name}`
     let kind = kinds.get(key)
-    if (!kind) kinds.set(key, (kind = { say: words ? m.group[words.kind] : (n) => m.otherTool(item.name, n), distinct: !!words?.distinct, calls: 0, args: new Set() }))
+    if (!kind) {
+      const say = words ? (n: number, args: readonly string[]) => groupSay(words.kind, n, args) : (n: number) => fill(n === 1 ? m.otherToolOne : m.otherTool, { name: item.name, n })
+      kinds.set(key, (kind = { say, distinct: !!words?.distinct, calls: 0, args: new Set() }))
+    }
     kind.calls++
     const files = item.files ?? (item.diff ? [item.diff] : [])
     for (const arg of files.length > 0 ? files.map((f) => f.path) : [item.arg]) kind.args.add(arg)
@@ -735,13 +786,35 @@ export function groupView(items: readonly StepItem[]): GroupView {
       removed += file.removed
     }
     if (item.state === 'error') failed++
-    if (item.state === 'running') {
-      const [icon, verb] = toolWords(item.name) ?? ['wrench', item.name]
-      live = { verb, arg: item.arg, icon }
-    }
+    if (item.state === 'running') live = { verb: verbOf(item.name), arg: item.arg }
+  }
+  const counts = { failed, ...(added > 0 ? { added } : {}), ...(removed > 0 ? { removed } : {}) }
+  if (calls.length === 0) return { text: thinkingLabel(thought), ...counts }
+  if (calls.length === 1) {
+    const item = calls[0]!
+    const verb = verbOf(item.name)
+    return { text: `${verb} ${item.arg}`.trim(), call: { item, verb, arg: item.arg }, ...counts }
   }
   const text = [...kinds.values()].map((k) => k.say(k.distinct ? k.args.size : k.calls, [...k.args])).join(m.groupSeparator)
-  return { text, ...(live ? { live } : {}), failed, ...(added > 0 ? { added } : {}), ...(removed > 0 ? { removed } : {}) }
+  return { text, ...(live ? { live } : {}), ...counts }
+}
+
+/**
+ * The tool words the iPhone app draws a chat's rows with (PRD v1.261 ⑦), in the current language; icons and group kinds
+ * are `TOOL_ICONS` and `GROUP_WORDS`. `{n}`, `{arg}`, `{name}` and `{time}` are places to fill.
+ */
+export function phoneToolWords(): {
+  verbs: Readonly<Record<string, string>>
+  group: Readonly<Record<string, string>>
+  skillOne: string
+  otherTool: string
+  separator: string
+  thought: string
+  thoughtFor: string
+  failed: string
+} {
+  const m = pick(M)
+  return { verbs: m.verbs, group: m.group, skillOne: m.skillOne, otherTool: m.otherTool, separator: m.groupSeparator, thought: m.thought, thoughtFor: m.thoughtFor, failed: m.failed }
 }
 
 /**
