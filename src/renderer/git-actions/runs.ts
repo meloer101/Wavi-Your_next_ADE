@@ -2,6 +2,15 @@
 // the button, and where a 拉取 found the branch diverged. In memory only: after a reload the button is read from git.
 import { create } from 'zustand'
 import type { GitStepId } from '@shared/git-button'
+import type { ShipExitKind } from '@shared/ship'
+
+/** What 撤销 on a toast takes back. */
+export type GitUndo =
+  | { kind: 'commit'; commit: string }
+  /** 创建 PR still inside its undo time: nothing has been sent (v1.272). */
+  | { kind: 'cancel-pr' }
+  /** A created PR. `exit`: the repository's last exit before that click, restored with it. */
+  | { kind: 'close-pr'; number: number; branch: string; deleteRemoteBranch: boolean; exit: ShipExitKind | null }
 
 export interface GitToast {
   /** A fresh number per toast, so a new one restarts its clock. */
@@ -9,8 +18,9 @@ export interface GitToast {
   ok: boolean
   text: string
   detail: string | null
-  /** 撤销: the commit this takes back. */
-  undo?: { commit: string }
+  undo?: GitUndo
+  /** The step is still running: the toast stays until the step says how it ended. */
+  pending?: boolean
 }
 
 /** A 推送 of the base that went through from a worktree (合并后自动归档, PRD F15). */

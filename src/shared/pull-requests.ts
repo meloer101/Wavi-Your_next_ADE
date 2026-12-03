@@ -270,10 +270,24 @@ export type PrCommitResult =
   | { ok: false; reason: 'blocked' | 'failed'; message: string; output?: string; failure?: GitFailure }
 
 export type PrCreateResult =
-  | { ok: true; url: string; number: number | null; existed: boolean }
+  /** `pushed`: this call put `branch` on the remote for the first time, so 撤销 may delete it there again (v1.272). */
+  | { ok: true; url: string; number: number | null; existed: boolean; pushed: boolean; branch: string }
   /** `failure`: what git (the push) or gh (`pr create`) said, classified; absent when Wavi refused before running them.
    *  `step`: which of the two failed (absent when Wavi refused, or from an older main). */
   | { ok: false; reason: 'declined' | 'blocked' | 'failed'; message: string; failure?: GitFailure; step?: 'push' | 'create' }
+
+/** 撤销 of a PR just created (v1.272): closes it; with `deleteRemoteBranch` also deletes `branch` on its remote. */
+export interface PrCloseRequest extends PrTarget {
+  number: number
+  /** The local branch the PR was created from; its remote branch is deleted only while the worktree is still on it. */
+  branch: string
+  deleteRemoteBranch: boolean
+}
+
+export type PrCloseResult =
+  /** `branchError`: the PR is closed, but the remote branch it was asked to delete is still there, and why. */
+  | { ok: true; branchDeleted: boolean; branchError?: string }
+  | { ok: false; message: string }
 
 export interface PullRequestApi {
   /** gh installed and logged in (main checks it, cached; asking again re-checks a gh that was not ready). */
@@ -288,6 +302,8 @@ export interface PullRequestApi {
   onStatus(listener: (status: PrStatus) => void): () => void
   /** Pushes the branch (asking first when it was never pushed), then `gh pr create`. */
   create(request: PrCreateRequest): Promise<PrCreateResult>
+  /** `gh pr close`, then the remote branch when asked (never the local one). */
+  close(request: PrCloseRequest): Promise<PrCloseResult>
   /** The branch, base and starting body for 创建 PR 面板, or why no PR can be made. */
   draft(target: PrTarget): Promise<PrDraft>
   /** Commits ticked uncommitted files of the worktree's branch (v1.68). Never on the base branch. */
@@ -331,6 +347,8 @@ export const PR_IPC = {
   status: 'pr:status',
   /** invoke(PrCreateRequest) → PrCreateResult */
   create: 'pr:create',
+  /** invoke(PrCloseRequest) → PrCloseResult */
+  close: 'pr:close',
   /** invoke(PrTarget) → PrDraft */
   draft: 'pr:draft',
   /** invoke(PrCommitRequest) → PrCommitResult */
@@ -604,6 +622,14 @@ export function parsePrCreateRequest(raw: unknown): PrCreateRequest | null {
     ...(raw.draft === true ? { draft: true } : {}),
     ...(raw.pushApproved === true ? { pushApproved: true } : {})
   }
+}
+
+export function parsePrCloseRequest(raw: unknown): PrCloseRequest | null {
+  if (!isRecord(raw) || !isPath(raw.root) || !isPath(raw.worktree)) return null
+  const { number, branch, deleteRemoteBranch } = raw
+  if (typeof number !== 'number' || !Number.isSafeInteger(number) || number <= 0 || typeof deleteRemoteBranch !== 'boolean') return null
+  if (typeof branch !== 'string' || branch === '' || branch.length > 1024) return null
+  return { root: raw.root, worktree: raw.worktree, number, branch, deleteRemoteBranch }
 }
 
 // ── 提交 (v1.68) ────────────────────────────────────────────────────────────────────────────────────────────────

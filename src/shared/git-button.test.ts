@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CLI_AGENTS } from './agents'
-import { GIT_TEXT, gitButton, gitInputFrom, gitStepOf, reviewText, withApproval, type GitButtonInput, type GitButtonState, type GitStepId } from './git-button'
+import { GIT_TEXT, gitButton, gitInputFrom, gitStepOf, reviewText, withApproval, withoutUndonePr, type GitButtonInput, type GitButtonState, type GitStepId } from './git-button'
 import { setLang } from './i18n'
 import type { PrStatus, PullRequestInfo } from './pull-requests'
 import type { ShipPreflight } from './ship'
@@ -424,5 +424,26 @@ describe('批准 #N (PRD F26, v1.261)', () => {
     expect(gitStepOf(state, 'approve')).toBe(state.primary)
     expect(withApproval(gitButton(input()), null).primary.id).toBe('pr')
     expect(withApproval(gitButton(input({ preflight: rebase(['a']) })), 42).primary.id).toBe('resolve')
+  })
+})
+
+describe('撤销 of 创建 PR (v1.272)', () => {
+  const closed = (patch: Partial<GitButtonInput> = {}): GitButtonInput => input({ preflight: pushed(0, 0, { suggested: 'pr' }), remembered: 'pr', prClosed: 12, ...patch })
+
+  it('a PR closed on GitHub still counts as closed', () => {
+    expect(gitButton(withoutUndonePr(closed(), null)).primary.id).toBe('archive')
+    expect(gitButton(withoutUndonePr(closed(), { number: 11, pushed: false })).primary.id).toBe('archive')
+  })
+
+  it('the PR 撤销 closed does not: the button is 创建 PR again, not 归档', () => {
+    const facts = withoutUndonePr(closed(), { number: 12, pushed: false })
+    expect(facts.prClosed).toBeUndefined()
+    expect(shown(gitButton(facts))).toBe('创建 PR')
+  })
+
+  it('the remote branch deleted with it → 推送 ↑N until the branch is pushed again', () => {
+    const undone = { number: 12, pushed: true }
+    expect(shown(gitButton(withoutUndonePr(input({ remembered: 'pr' }), undone)))).toBe('推送 ↑2')
+    expect(shown(gitButton(withoutUndonePr(closed(), undone)))).toBe('创建 PR')
   })
 })

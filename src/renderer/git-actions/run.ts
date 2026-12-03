@@ -4,7 +4,7 @@ import { headlessAgent } from '@shared/agents'
 import { gitStepOf, reviewText, type GitStep, type GitStepId } from '@shared/git-button'
 import type { GitFailure } from '@shared/git-failures'
 import { defineMessages, pick } from '@shared/i18n'
-import { evidenceBlock, withEvidence } from '@shared/pull-requests'
+import { evidenceBlock, prTitle, withEvidence } from '@shared/pull-requests'
 import type { ShipPreflight } from '@shared/ship'
 import { agentHandoffPrompt, GIT_TEXT, divergedPrompt, mergeConflictPrompt } from '@shared/git-button'
 import { commitMessageOr, writerFor } from '@shared/ship-writer'
@@ -20,8 +20,8 @@ import { insertIntoTerminal, submitPrompt } from '../session-io'
 import { useWorkspace, showSessionKeepingPanel } from '../state/workspace'
 import { gitPlace, prStatusOf, readGit, type GitPlace, type GitPlan, type GitSources } from './facts'
 import { runOperation } from './operation'
-import { remember } from './remembered'
-import { endRun, noteBasePush, setDiverged, showToast, startRun } from './runs'
+import { readRemembered, remember, rememberUndonePr } from './remembered'
+import { endRun, noteBasePush, setDiverged, showToast, startRun, type GitUndo } from './runs'
 
 const M = defineMessages({
   zh: {
@@ -43,6 +43,11 @@ const M = defineMessages({
     handed: (agent: string) => `说明放进了 ${agent} 的输入行`,
     merged: (base: string) => `已合并到 ${base}`,
     createdPr: (n: number) => `已创建 PR #${n}`,
+    creatingPr: '正在创建 PR',
+    cancelledPr: '已取消创建 PR',
+    closedPr: (n: number) => `已关闭 PR #${n}`,
+    branchDeleted: '已删除远程分支',
+    branchKept: (why: string) => `远程分支没删掉：${why}`,
     existingPr: (n: number) => `分支已有 PR #${n}`,
     mergedPr: (n: number) => `已合并 PR #${n}`,
     continued: (op: string) => `已继续 ${op}`,
@@ -70,6 +75,11 @@ const M = defineMessages({
     handed: (agent: string) => `Instructions are in ${agent}’s input line`,
     merged: (base: string) => `Merged into ${base}`,
     createdPr: (n: number) => `Created PR #${n}`,
+    creatingPr: 'Creating the PR',
+    cancelledPr: 'PR not created',
+    closedPr: (n: number) => `Closed PR #${n}`,
+    branchDeleted: 'Remote branch deleted',
+    branchKept: (why: string) => `The remote branch wasn’t deleted: ${why}`,
     existingPr: (n: number) => `The branch already has PR #${n}`,
     mergedPr: (n: number) => `Merged PR #${n}`,
     continued: (op: string) => `Continued the ${op}`,
@@ -85,7 +95,7 @@ export interface Outcome {
   ok: boolean
   text: string
   detail?: string | null
-  undo?: { commit: string }
+  undo?: GitUndo
 }
 
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error))
@@ -143,7 +153,7 @@ async function commit(c: Context): Promise<Outcome> {
   const written = await window.tr.pr.write({ ...target(c), kind: 'commit', agent: await writerAgent(c), paths })
   const made = await window.tr.pr.commit({ ...target(c), message: commitMessageOr(written, paths), paths })
   if (!made.ok) return failed(c, made.message, made.failure)
-  return { ...done(pick(M).committed, made.subject), undo: { commit: made.sha } }
+  return { ...done(pick(M).committed, made.subject), undo: { kind: 'commit', commit: made.sha } }
 }
 
 /** 撤销 on the commit's toast: the commit is taken back and its changes are uncommitted again. */
@@ -239,25 +249,111 @@ async function evidence(c: Context): Promise<string> {
   return evidenceBlock({ checks: checks ? pick(M).checksLine(checksText(checks)) : null })
 }
 
-async function createPr(c: Context): Promise<Outcome> {
-  const written = await window.tr.pr.write({ ...target(c), kind: 'pr', agent: await writerAgent(c), paths: [] })
+/** How long 创建 PR waits for 撤销 before anything is sent (PRD F16 v1.272). */
+export const PR_UNDO_MS = 5_000
+
+/** The 创建 PR runs still inside their undo time, by worktree: what 撤销 calls. */
+const undoable = new Map<string, () => void>()
+
+/** 撤销 while the PR is not sent yet: it never will be. */
+export function cancelCreatePr(worktreePath: string): void {
+  undoable.get(worktreePath)?.()
+}
+
+/** The title and body the writer gives (null parts without one), with the evidence block. */
+async function prText(c: Context, cancelled: () => boolean, titled: (title: string) => void): Promise<{ title: string | null; body: string | undefined }> {
+  const agent = await writerAgent(c)
+  if (cancelled()) return { title: null, body: undefined }
+  const written = await window.tr.pr.write({ ...target(c), kind: 'pr', agent, paths: [] })
   const text = written.ok && written.kind === 'pr' ? written : null
+  if (text && !cancelled()) titled(text.title)
   const block = await evidence(c)
   // Without a writer: the session's title, and the repository's template or the commit subjects.
   const draft = !text && block ? await window.tr.pr.draft(target(c)) : null
   const body = text?.body ?? (draft?.ok ? draft.body : undefined)
+  return { title: text?.title ?? null, body: body !== undefined && block ? withEvidence(body, block) : body }
+}
+
+async function createPr(c: Context): Promise<Outcome> {
+  const path = c.place.worktree.path
+  let cancelled = false
+  let written: string | null = null
+  const toast = (undo: boolean): void =>
+    showToast(path, { ok: true, text: pick(M).creatingPr, detail: written, pending: true, ...(undo ? { undo: { kind: 'cancel-pr' } } : {}) })
+  let stop = (): void => {}
+  const stopped = new Promise<null>((resolve) => (stop = () => resolve(null)))
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const waited = new Promise<void>((resolve) => (timer = setTimeout(resolve, PR_UNDO_MS)))
+  toast(true)
+  undoable.set(path, () => {
+    cancelled = true
+    window.tr.pr.cancelWrite(path)
+    toast(false)
+    stop()
+  })
+  let text: Awaited<ReturnType<typeof prText>> | null
+  try {
+    const prepared = prText(c, () => cancelled, (title) => {
+      written = prTitle(title, branchOf(c))
+      toast(true)
+    })
+    text = await Promise.race([Promise.all([prepared, waited]).then(([ready]) => ready), stopped])
+  } finally {
+    clearTimeout(timer)
+    undoable.delete(path)
+  }
+  if (cancelled || !text) return done(pick(M).cancelledPr)
+  // From here the PR is being sent: nothing left to take back until it exists.
+  toast(false)
+  const exit = readRemembered(c.place.project.rootPath)
+  const title = text.title ?? c.place.agent?.title ?? ''
   const created = await window.tr.pr.create({
     ...target(c),
-    title: text?.title ?? c.place.agent?.title ?? '',
-    ...(body !== undefined ? { body: block ? withEvidence(body, block) : body } : {}),
+    title,
+    ...(text.body !== undefined ? { body: text.body } : {}),
     // The click said it: a branch never pushed is pushed first, without a second question.
     pushApproved: true
   })
   if (!created.ok) return failed(c, created.message, created.failure)
   remember(c.place.project.rootPath, 'pr')
+  rememberUndonePr(path, null)
   openPullRequest(c.openIn ?? c.place.agent?.id ?? null, created.url)
   const number = created.number ?? 0
-  return done(created.existed ? pick(M).existingPr(number) : pick(M).createdPr(number))
+  if (created.existed) return done(pick(M).existingPr(number))
+  const outcome = done(pick(M).createdPr(number), prTitle(title, created.branch))
+  return created.number === null
+    ? outcome
+    : { ...outcome, undo: { kind: 'close-pr', number, branch: created.branch, deleteRemoteBranch: created.pushed, exit } }
+}
+
+/** 撤销 on 已创建 PR: the PR is closed, and the remote branch deleted when that click was its first push. */
+export async function undoPr(worktreePath: string, undo: Extract<GitUndo, { kind: 'close-pr' }>): Promise<void> {
+  const place = gitPlace(worktreePath)
+  if (!place || !startRun(worktreePath, 'pr')) return
+  const failedUndo = (detail: string): void => showToast(worktreePath, { ok: false, text: pick(M).undoFailed, detail })
+  // Noted before the call: main reports the PR closed while it still runs.
+  rememberUndonePr(worktreePath, { number: undo.number, pushed: undo.deleteRemoteBranch })
+  let closed = false
+  try {
+    const { number, branch, deleteRemoteBranch } = undo
+    const result = await window.tr.pr.close({ root: place.project.rootPath, worktree: worktreePath, number, branch, deleteRemoteBranch })
+    if (!result.ok) {
+      rememberUndonePr(worktreePath, null)
+      failedUndo(result.message)
+      return
+    }
+    closed = true
+    rememberUndonePr(worktreePath, { number, pushed: result.branchDeleted })
+    remember(place.project.rootPath, undo.exit)
+    await refresh(place)
+    const detail = result.branchError ? pick(M).branchKept(result.branchError) : result.branchDeleted ? pick(M).branchDeleted : null
+    showToast(worktreePath, { ok: true, text: pick(M).closedPr(number), detail })
+  } catch (error) {
+    if (!closed) rememberUndonePr(worktreePath, null)
+    failedUndo(errorText(error))
+  } finally {
+    endRun(worktreePath)
+  }
 }
 
 /** `gh pr merge` with the repository's default method; GitHub's refusal is the answer. */

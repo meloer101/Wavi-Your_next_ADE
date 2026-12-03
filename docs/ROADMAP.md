@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- 2026-12-03：创建 PR 可以撤销（PRD v1.272，Figma 120″ `2149:5740`）：`git-actions/run.ts`（`cancelCreatePr`、`undoPr`）、`main/pull-requests.ts` 的 `closePullRequest`、`shared/git-button.ts` 的 `withoutUndonePr`。已验证：相关单测、`e2e/git-button.spec.ts`、深浅两套提示截图。未验证：真实 GitHub 上的 `gh pr close` 和删远程分支。
 - 2026-12-03：GUI 的 Claude 会话被停止后侧栏不再一直显示运行中：`-p` 下 `interrupt` 不发 Stop hook（PRD §6.17 实测），`src/main/gui/host.ts` 按 `result` 的 `error_during_execution` 补发 stop。已验证：typecheck、lint、`host.test.ts`、`claude-driver.test.ts`。
 - 2026-12-03：右键收起的主对话可「关闭 N 个会话」，连同派出的子会话一起关闭（PRD v1.271）：`src/shared/session-group.ts` 的 `dispatchDescendants`、`state/session-actions.ts` 的 `openSessionContextMenu`。已验证：typecheck、lint、`session-group.test.ts`、`e2e/persistence.spec.ts` 的 collaboration groups 四条。
 - 2026-12-03：侧栏项目头的文件夹图标按项目上色（PRD v1.270，Figma 126 `2116:6782`）：`src/shared/project-color.ts`、`types.ts` 的 `Project.color`、`workspace-file.ts` 加载时补色、`workspace-model.ts` 的 `addProject`、`tokens.css` 的 `--project-1` … `--project-8`、`sidebar/ProjectHeader.tsx` / `.module.css`、`Sidebar.tsx`。`workspace-model.ts` 的 `serializeWorkspace` 存下颜色。已验证：`npm run check`（`issue-watch/watcher.test.ts` 超时一次，单独重跑通过）、真实 app 里 3 个项目深浅两套的颜色和截图、退出后颜色写进工作区文件、删掉中间项目重启后其他项目颜色不变。
@@ -539,6 +540,7 @@ iPhone 上用 GUI 操作 Mac 上 Wavi 里的会话（PRD F22 v1.112）。作者 
 - [x] 去掉 Git · 变更 的出口区、Ship 块和存盘的运行（`saved-runs` 的 ship 部分）；⇧⌘M、⌘K Git 组、F26「批准」、自动归档改接新函数
 - [ ] 手机：这一版界面不改，出口文字从新函数读；手机的按钮和菜单另开一轮 Figma
 - [x] e2e：会话头按钮的提交 → 推送（被拒 → 拉取）→ 创建 PR、本地合并 → 推送 <base> → 归档、冲突交给 agent；两种主题截图
+- [x] 创建 PR 的撤销：建之前取消、建之后关闭 PR（PRD v1.272，Figma 120″）
 
 ## 进行中：任务看板（2026-11-25 定，PRD v1.249）
 

@@ -40,6 +40,9 @@ case "$1 $2" in
     echo "https://github.com/acme/widget/pull/7"; exit 0 ;;
   "run view")
     cat "$d/log-failed.txt"; exit 0 ;;
+  "pr close")
+    if [ -f "$d/close-fail" ]; then cat "$d/close-fail" >&2; exit 1; fi
+    exit 0 ;;
   "pr merge")
     if [ -f "$d/merge-fail" ]; then cat "$d/merge-fail" >&2; exit 1; fi
     [ -f "$d/after-merge.json" ] && cp "$d/after-merge.json" "$d/pr-list.json"
@@ -78,7 +81,7 @@ vi.mock('electron', () => ({
   BrowserWindow: { getAllWindows: () => [], getFocusedWindow: () => null, fromWebContents: () => null }
 }))
 
-const { catchUpBase, checkWorktree, commitWorktree, createPullRequest, detectGh, gh, ghLoggedInHosts, gitHubRepoFromUrl, mergePullRequest, prDraft, pushBranch, statusesFor, unwatch, watchTargets } =
+const { catchUpBase, checkWorktree, closePullRequest, commitWorktree, createPullRequest, detectGh, gh, ghLoggedInHosts, gitHubRepoFromUrl, mergePullRequest, prDraft, pushBranch, statusesFor, unwatch, watchTargets } =
   await import('./pull-requests')
 
 const identity = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }
@@ -348,7 +351,7 @@ describe('创建 PR', () => {
     const w = watcher()
     watchTargets(w, [{ root, worktree: wt }])
     const result = await createPullRequest({ root, worktree: wt, title: '导航吸顶\n' })
-    expect(result).toEqual({ ok: true, url: 'https://github.com/acme/widget/pull/7', number: 7, existed: false })
+    expect(result).toEqual({ ok: true, url: 'https://github.com/acme/widget/pull/7', number: 7, existed: false, pushed: true, branch: 'feat' })
     expect(confirmAnswer).toHaveBeenCalledTimes(1)
     expect(confirmAnswer.mock.calls[0]?.[0]).toMatchObject({ message: '把分支 feat 推送到 origin？', confirmLabel: '推送并创建 PR' })
     expect(git(bare, 'rev-parse', 'refs/heads/feat').trim()).toBe(git(wt, 'rev-parse', 'HEAD').trim())
@@ -361,6 +364,40 @@ describe('创建 PR', () => {
     // The new PR shows up without waiting for the next poll.
     expect(w.sent.at(-1)).toMatchObject({ worktree: wt, pr: { number: 7, checks: { state: 'none' } } })
     unwatch(w)
+  })
+
+  it('撤销 closes the PR, and deletes the remote branch only when asked, keeping the local one', async () => {
+    const { root, wt, bare } = setup()
+    expect(await createPullRequest({ root, worktree: wt, title: 't', pushApproved: true })).toMatchObject({ ok: true, pushed: true })
+    const close = { root, worktree: wt, number: 7, branch: 'feat' }
+    expect(await closePullRequest({ ...close, deleteRemoteBranch: false })).toEqual({ ok: true, branchDeleted: false })
+    expect(git(bare, 'rev-parse', '--verify', 'refs/heads/feat').trim()).toBe(git(wt, 'rev-parse', 'HEAD').trim())
+
+    expect(await closePullRequest({ ...close, deleteRemoteBranch: true })).toEqual({ ok: true, branchDeleted: true })
+    expect(ghCalls('pr close').at(-1)).toEqual(['pr', 'close', '7', '--repo=github.com/acme/widget'])
+    expect(() => git(bare, 'rev-parse', '--verify', '--quiet', 'refs/heads/feat')).toThrow()
+    expect(() => git(wt, 'rev-parse', '--abbrev-ref', '@{u}')).toThrow()
+    expect(git(wt, 'rev-parse', '--abbrev-ref', 'HEAD').trim()).toBe('feat')
+  })
+
+  it('a branch already on the remote without an upstream is not this creation’s push', async () => {
+    const { root, wt } = setup()
+    git(wt, 'push', '-q', 'origin', 'feat')
+    expect(await createPullRequest({ root, worktree: wt, title: 't', pushApproved: true })).toMatchObject({ ok: true, pushed: false })
+  })
+
+  it('撤销 that cannot close says why and leaves the branch; a switched worktree keeps the remote branch', async () => {
+    const { root, wt, bare } = setup()
+    await createPullRequest({ root, worktree: wt, title: 't', pushApproved: true })
+    const close = { root, worktree: wt, number: 7, branch: 'feat', deleteRemoteBranch: true }
+    writeFileSync(join(ghDir, 'close-fail'), 'error connecting to api.github.com\n')
+    expect(await closePullRequest(close)).toEqual({ ok: false, message: '连不上 GitHub：检查网络后重试' })
+    rmSync(join(ghDir, 'close-fail'))
+    git(wt, 'switch', '-q', '-c', 'other')
+    git(wt, 'push', '-q', '-u', 'origin', 'other')
+    expect(await closePullRequest(close)).toEqual({ ok: true, branchDeleted: false, branchError: 'worktree 已经切到别的分支' })
+    expect(git(bare, 'rev-parse', '--verify', 'refs/heads/feat').trim()).not.toBe('')
+    expect(await closePullRequest({ ...close, number: 0 })).toEqual({ ok: false, message: '请求无效' })
   })
 
   it('pushes nothing and creates nothing when the user says no', async () => {
