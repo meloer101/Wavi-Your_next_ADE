@@ -40,7 +40,7 @@ const M = defineMessages<{ files: string; mark: Record<NonNullable<TreeRow['mark
  * the theme's CSS shows one. */
 function TypeIcon({ name }: { name: string }) {
   const dark = fileIcon(name)
-  if (!dark) return <File size={16} strokeWidth={1.75} />
+  if (!dark) return <File size={16} />
   const light = fileIcon(name, 'light') ?? dark
   if (light === dark) return <img className={styles.typeIcon} src={fileIconUrl(dark)} alt="" draggable={false} />
   return (
@@ -169,14 +169,14 @@ export function FileTree({ ref, root, sessionId, rows, selected }: Props) {
           onDragStart={(e) => onDragStart(e, row)}
         >
           <span className={styles.chevron} aria-hidden>
-            {row.dir && (row.expanded ? <ChevronDown size={16} strokeWidth={1.75} /> : <ChevronRight size={16} strokeWidth={1.75} />)}
+            {row.dir && (row.expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />)}
           </span>
           <span className={styles.icon} aria-hidden>
             {row.dir ? (
               row.expanded ? (
-                <FolderOpen size={16} strokeWidth={1.75} />
+                <FolderOpen size={16} />
               ) : (
-                <Folder size={16} strokeWidth={1.75} />
+                <Folder size={16} />
               )
             ) : (
               <TypeIcon name={row.name} />

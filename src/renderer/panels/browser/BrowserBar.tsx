@@ -85,16 +85,16 @@ export function BrowserBar({
     <div className={styles.header}>
       <div className={styles.bar}>
         <IconButton label={m.back} disabled={!page?.canGoBack} onClick={() => browser.back(worktree)}>
-          <ArrowLeft size={16} strokeWidth={1.75} />
+          <ArrowLeft size={16} />
         </IconButton>
         <IconButton label={m.forward} disabled={!page?.canGoForward} onClick={() => browser.forward(worktree)}>
-          <ArrowRight size={16} strokeWidth={1.75} />
+          <ArrowRight size={16} />
         </IconButton>
         <IconButton label={m.reload} disabled={!url} onClick={() => browser.reload(worktree)}>
-          <RotateCw size={16} strokeWidth={1.75} />
+          <RotateCw size={16} />
         </IconButton>
         <label className={styles.address} data-editing={editing}>
-          <Globe className={styles.globe} size={16} strokeWidth={1.75} aria-hidden />
+          <Globe className={styles.globe} size={16} aria-hidden />
           <input
             ref={input}
             className={styles.addressInput}
@@ -129,10 +129,10 @@ export function BrowserBar({
           disabled={!url}
           onClick={() => browser.setMobile(worktree, !mobile)}
         >
-          <Smartphone size={16} strokeWidth={1.75} />
+          <Smartphone size={16} />
         </IconButton>
         <IconButton label={m.openExternal} disabled={!url} onClick={() => browser.openExternal(worktree)}>
-          <ExternalLink size={16} strokeWidth={1.75} />
+          <ExternalLink size={16} />
         </IconButton>
       </div>
       <ClosePanelButton />

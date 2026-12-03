@@ -83,7 +83,7 @@
   flex: 1;
   min-height: 0;
   overflow: clip;
-  background: var(--tr-terminal-backdrop, var(--term-bg));
+  background: var(--term-bg);
   user-select: text;
   cursor: text;
 }

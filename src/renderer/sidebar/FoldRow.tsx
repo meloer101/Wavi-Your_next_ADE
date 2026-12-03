@@ -38,7 +38,7 @@ export const FoldRow = memo(
         aria-expanded={row.expanded}
         onClick={() => onToggle(row.ownerId)}
       >
-        <span className={styles.chevron}>{row.expanded ? <ChevronDown size={16} strokeWidth={1.75} /> : <ChevronRight size={16} strokeWidth={1.75} />}</span>
+        <span className={styles.chevron}>{row.expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}</span>
         <span className={styles.label}>{m.members(row.total)}</span>
         <span className={styles.counts}>
           {row.counts.map((c) => (

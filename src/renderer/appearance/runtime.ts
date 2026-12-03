@@ -1,6 +1,5 @@
-// Applies AppSettings.appearance to the running window: CSS variables for the terminal background layers, and the
-// terminal appearance for every xterm surface. The window's glass is fixed (main/appearance.ts, AppShell).
-// Theme (<html data-theme>) is handled by ../theme.ts, which every window runs.
+// Applies AppSettings.appearance to the running window: the chat's CSS variables and the terminal appearance for every
+// xterm surface. Theme (<html data-theme>) is handled by ../theme.ts, which every window runs.
 import type { AppearanceSettings } from '@shared/settings'
 import { markAppearanceKnown } from '../terminal/appearance-ready'
 import { setTerminalAppearance } from '../terminal/registry'
@@ -8,36 +7,16 @@ import { toAppearanceDom, toTerminalAppearance } from './map'
 
 let lastTerminal = ''
 
-/** Mirrors <html data-material> and, for 实心玻璃, its data-finish ('solid+glass') for the boot screen (public/boot.js),
- * which paints before settings are read. */
-const MATERIAL_BOOT_KEY = 'tr.material.boot'
-
-function rememberMaterial(material: string): void {
-  try {
-    localStorage.setItem(MATERIAL_BOOT_KEY, material)
-  } catch {
-    // Storage unavailable: a 实色 window's boot screen shows the glass for its first frames.
-  }
-}
-
 /** Idempotent: unchanged parts are skipped, so slider drags only touch what moved. */
 export function applyAppearance(appearance: AppearanceSettings): void {
   const root = document.documentElement
-  const dom = toAppearanceDom(appearance, window.tr.liquidGlass)
+  const dom = toAppearanceDom(appearance)
   for (const [name, value] of Object.entries(dom.vars)) {
-    if (value === null) {
-      if (root.style.getPropertyValue(name) !== '') root.style.removeProperty(name)
-    } else if (root.style.getPropertyValue(name) !== value) {
-      root.style.setProperty(name, value)
-    }
+    if (root.style.getPropertyValue(name) !== value) root.style.setProperty(name, value)
   }
-  let material = false
   for (const [name, value] of Object.entries(dom.attrs)) {
-    if (root.getAttribute(name) === value) continue
-    root.setAttribute(name, value)
-    if (name === 'data-material' || name === 'data-finish') material = true
+    if (root.getAttribute(name) !== value) root.setAttribute(name, value)
   }
-  if (material) rememberMaterial(`${dom.attrs['data-material']}${dom.attrs['data-finish'] === 'glass' ? '+glass' : ''}`)
   const terminal = toTerminalAppearance(appearance)
   const key = JSON.stringify(terminal)
   if (key !== lastTerminal) {

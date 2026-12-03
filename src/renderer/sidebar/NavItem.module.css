@@ -32,11 +32,6 @@
 .icon {
   flex: none;
   display: flex;
-  color: var(--text-secondary);
-}
-
-.item:hover .icon,
-.item[data-selected='true'] .icon {
   color: var(--text-primary);
 }
 

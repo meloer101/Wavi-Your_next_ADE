@@ -213,7 +213,7 @@ function QuestionCard({ prompt, answer, pending, bindKeys }: CardProps<Extract<G
   const last = question.options.length
   const mark = (index: number): ReactNode => (
     <span className={styles.optionMark} data-multi={question.multiSelect} data-checked={picked(index)} aria-hidden>
-      {question.multiSelect && picked(index) && <Check size={16} strokeWidth={1.75} />}
+      {question.multiSelect && picked(index) && <Check size={16} />}
     </span>
   )
   const role = question.multiSelect ? 'checkbox' : 'radio'
@@ -229,7 +229,7 @@ function QuestionCard({ prompt, answer, pending, bindKeys }: CardProps<Extract<G
           </span>
         )}
         <button type="button" className={styles.trayButton} aria-label={m.skip} disabled={pending} onClick={skip}>
-          <X size={16} strokeWidth={1.75} />
+          <X size={16} />
         </button>
       </header>
       <h3 className={styles.trayQuestion}>{question.question}</h3>

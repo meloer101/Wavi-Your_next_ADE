@@ -3,8 +3,8 @@
    8 apart.
    Colour only on status. */
 
-/* The card on the window's glass, like a terminal pane (TerminalArea.module.css). Its text, column and opacity follow
-   设置 · 外观 · 对话 (appearance/map.ts sets the --chat-* variables on <html>). */
+/* The card, like a terminal pane (TerminalArea.module.css). Its text size and column follow 设置 · 外观 · 对话
+   (appearance/map.ts sets the --chat-* variables on <html>); the font is the interface's. */
 .pane {
   --column: var(--chat-column, 720px);
   /* The chat's type scale (Figma 59J), every step a ratio of 对话 · 字号 (14 by default): body 14 / 22, headings 18 / 26,
@@ -12,8 +12,8 @@
      turn, 8 between step rows. */
   --chat-px: var(--chat-size, 14px);
   --chat-line: var(--chat-leading, 22px);
-  --chat-family: var(--chat-font, var(--font-ui));
-  --text-composer: var(--chat-weight, 400) var(--chat-px) / var(--chat-line) var(--chat-family);
+  --chat-family: var(--font-ui);
+  --text-composer: 400 var(--chat-px) / var(--chat-line) var(--chat-family);
   --type-h1: 500 calc(var(--chat-px) * 18 / 14) / calc(var(--chat-px) * 26 / 14) var(--chat-family);
   --type-h2: 500 calc(var(--chat-px) * 16 / 14) / calc(var(--chat-px) * 24 / 14) var(--chat-family);
   --type-h3: 500 calc(var(--chat-px) * 15 / 14) / calc(var(--chat-px) * 22 / 14) var(--chat-family);
@@ -37,7 +37,7 @@
   overflow: hidden;
   isolation: isolate;
   border-radius: var(--radius-window);
-  background: var(--tr-chat-bg, var(--bg-app));
+  background: var(--bg-app);
   box-shadow: var(--card-shadow);
 }
 
@@ -1574,9 +1574,8 @@
   gap: var(--space-4);
 }
 
-/* Figma 79B: a see-through fill one step lighter than the card and a hairline round the box, drawn inside it so it
-   takes no room (59J, as Paseo); stronger while typing. 实色 keeps the opaque bg/section and adds a lit top line and a soft
-   shadow (--composer-finish, Figma 103; nothing in other materials). */
+/* Figma 79B / 123: a fill and a hairline round the box, drawn inside it so it takes no room (59J, as Paseo); stronger
+   while typing. Dark: bg/section with a lit top line and a soft shadow (Figma 103); light: white with a light shadow. */
 .composer {
   display: flex;
   flex-direction: column;
@@ -1584,7 +1583,7 @@
   padding: var(--space-8);
   border-radius: var(--radius-window);
   background: var(--composer-bg);
-  box-shadow: inset 0 0 0 1px var(--border-default), var(--composer-finish);
+  box-shadow: inset 0 0 0 1px var(--composer-border), var(--composer-finish);
 }
 
 .composer:focus-within {

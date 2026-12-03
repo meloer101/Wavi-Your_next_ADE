@@ -160,7 +160,7 @@ export function PhonePane({ remote, update }: { remote: RemoteSettings; update: 
             {status.devices.map((d) => (
               <div key={d.id} className={styles.line}>
                 <span className={styles.lead}>
-                  <Smartphone size={16} strokeWidth={1.75} className={styles.icon} />
+                  <Smartphone size={16} className={styles.icon} />
                   <span className={styles.name}>{d.name}</span>
                 </span>
                 {d.online ? (

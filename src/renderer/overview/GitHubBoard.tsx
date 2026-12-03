@@ -25,7 +25,7 @@ import { GitHubDetail } from './GitHubDetail'
 import { enterSession } from './store'
 import styles from './GitHubBoard.module.css'
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
 
 const M = defineMessages({
   zh: {
@@ -61,7 +61,7 @@ const M = defineMessages({
     toReview: 'To review'
   }
 })
-const SMALL = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
+const SMALL = { size: 14, 'aria-hidden': true } as const
 
 /** "Now" to the minute on the shared clock: `3h` changes without re-rendering every row each frame. */
 const minuteNow = (): number => Math.floor(Date.now() / 60_000) * 60_000

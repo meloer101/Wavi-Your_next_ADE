@@ -93,7 +93,7 @@ const M = defineMessages({
   }
 })
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
 const NO_ITEMS: never[] = []
 
 const GLYPH: Record<NodeState, SessionStatus> = { pending: 'idle', working: 'running', attention: 'needs_you', done: 'done_unread', error: 'error', exited: 'exited' }

@@ -122,7 +122,7 @@ const M = defineMessages({
   }
 })
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
 
 /** A tool row's icon key (model.ts `toolView`) → its icon (ui/icons). */
 const TOOL_ICONS: Readonly<Record<ToolIcon, IconComponent>> = {
@@ -714,7 +714,7 @@ function BubbleBody({ sessionId, messageId, markdown }: { sessionId: SessionId; 
       {foldable && (
         <button ref={toggleRef} type="button" className={styles.foldToggle} aria-expanded={expanded} onClick={toggle} data-testid="gui-message-fold">
           {expanded ? m.showLess : m.showMore}
-          {expanded ? <ChevronUp size={12} strokeWidth={1.75} aria-hidden /> : <ChevronDown size={12} strokeWidth={1.75} aria-hidden />}
+          {expanded ? <ChevronUp size={12} aria-hidden /> : <ChevronDown size={12} aria-hidden />}
         </button>
       )}
     </>

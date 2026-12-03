@@ -21,7 +21,7 @@ const M = defineMessages({
   }
 })
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
 
 export function Line({ line }: { line: CheckLine }) {
   const icon =
@@ -116,7 +116,7 @@ export function Checkbox({
         onClick={() => onChange(!checked)}
       >
         <span className={styles.box} aria-hidden>
-          {checked && <Check size={12} strokeWidth={2.5} />}
+          {checked && <Check size={12} />}
         </span>
         {label}
       </button>

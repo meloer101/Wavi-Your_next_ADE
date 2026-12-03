@@ -11,7 +11,7 @@ const M = defineMessages({
   en: { copy: 'Copy', copied: 'Copied' }
 })
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
 const DONE_MS = 1200
 
 export function CopyButton({ text, label: labelProp, className }: { text: string | (() => string); label?: string; className?: string }) {

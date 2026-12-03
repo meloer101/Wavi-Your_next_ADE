@@ -32,7 +32,7 @@
   /* Its own stacking context, so the edge overlay below never draws over a header's popover hanging into the card. */
   isolation: isolate;
   border-radius: var(--radius-window);
-  background: var(--tr-terminal-backdrop, var(--term-bg));
+  background: var(--term-bg);
   box-shadow: var(--card-shadow);
   user-select: text;
   cursor: text;

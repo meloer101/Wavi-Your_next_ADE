@@ -115,7 +115,7 @@ function GitPane({ worktree }: { worktree: Worktree }) {
           disabled={git.fetching}
           onClick={() => void fetchRemotes(root)}
         >
-          <RotateCw size={16} strokeWidth={1.75} className={git.fetching ? styles.spinning : undefined} />
+          <RotateCw size={16} className={git.fetching ? styles.spinning : undefined} />
         </IconButton>
         <IconButton
           label={m.more}
@@ -128,7 +128,7 @@ function GitPane({ worktree }: { worktree: Worktree }) {
             })
           }}
         >
-          <Ellipsis size={16} strokeWidth={1.75} />
+          <Ellipsis size={16} />
         </IconButton>
       </PaneHeader>
       <div className={styles.viewRow}>
@@ -152,7 +152,7 @@ function GitPane({ worktree }: { worktree: Worktree }) {
         >
           {m.scope[git.scope]}
           {git.scope === 'all' && !git.remotes ? m.noRemotes : ''}
-          <ChevronDown size={16} strokeWidth={1.75} />
+          <ChevronDown size={16} />
         </button>
       </div>
       {git.fetchError && (

@@ -279,7 +279,7 @@ function PanePicker({ rect, top, lead }: { rect: PaneBox; top: boolean; lead: bo
         <span className={styles.spacer} />
         <span className={styles.keys}>{m.keys}</span>
         <IconButton label={m.cancelPane} onClick={cancel}>
-          <X size={16} strokeWidth={1.75} />
+          <X size={16} />
         </IconButton>
       </header>
       <div className={styles.pickerBody}>

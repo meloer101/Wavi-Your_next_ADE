@@ -48,7 +48,7 @@ test.describe('F23 GUI session · Pi over its rpc mode', () => {
       .map((l) => JSON.parse(l) as { args?: string[]; command?: string })
   /** The launches of the session (not the model probe, which runs with --no-session). */
   const launches = () => piLines().flatMap((l) => (l.args && !l.args.includes('--no-session') ? [l.args] : []))
-  const theme = (t: 'dark' | 'light') => page.evaluate((x) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: x } }), t)
+  const theme = (t: 'dark' | 'light') => page.emulateMedia({ colorScheme: t })
 
   test.beforeAll(async () => {
     writeFileSync(

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isDarkColor, lightness, mixHex, normalizeHex, parseHex, toHex } from './color'
+import { isDarkColor, lightness, mixHex, parseHex, toHex } from './color'
 
 describe('hex colors', () => {
   it('parses six- and eight-digit hex and rejects anything else', () => {
@@ -27,15 +27,5 @@ describe('hex colors', () => {
     expect(isDarkColor('not a color')).toBe(true)
     expect(lightness('#ffffff')).toBeCloseTo(1)
     expect(lightness('nope')).toBeNull()
-  })
-
-  it('normalizes what people type or paste', () => {
-    expect(normalizeHex('#0A0A0A')).toBe('#0a0a0a')
-    expect(normalizeHex(' fdf6e3 ')).toBe('#fdf6e3')
-    expect(normalizeHex('#abc')).toBe('#aabbcc')
-    expect(normalizeHex('#12345')).toBeNull()
-    expect(normalizeHex('#5ea1ff47')).toBeNull()
-    expect(normalizeHex('#5EA1FF47', { alpha: true })).toBe('#5ea1ff47')
-    expect(normalizeHex(42)).toBeNull()
   })
 })

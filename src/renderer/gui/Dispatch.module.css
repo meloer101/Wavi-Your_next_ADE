@@ -168,7 +168,7 @@
 }
 
 .node {
-  fill: var(--tr-chat-bg, var(--bg-app));
+  fill: var(--bg-app);
   stroke-width: 1.5;
   stroke: var(--border-strong);
 }
@@ -412,7 +412,7 @@
   box-sizing: border-box;
   border: 1.5px solid var(--border-strong);
   border-radius: 50%;
-  background: var(--tr-chat-bg, var(--bg-app));
+  background: var(--bg-app);
 }
 
 .ring + .ring {

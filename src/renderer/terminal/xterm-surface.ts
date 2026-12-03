@@ -1,4 +1,4 @@
-import { Terminal, type IBufferRange, type ILink, type ITheme } from '@xterm/xterm'
+import { Terminal, type IBufferRange, type ILink } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { SearchAddon, type ISearchOptions, type ISearchResultChangeEvent } from '@xterm/addon-search'
 import { SerializeAddon } from '@xterm/addon-serialize'
@@ -10,7 +10,7 @@ import { whenAppearanceKnown } from './appearance-ready'
 import { atlasAction } from './atlas-guard'
 import { bufferEdgeFill } from './edge-fill'
 import { blankBottomRows, headroomFor, type Headroom } from './headroom'
-import { buildFontStack, DEFAULT_APPEARANCE, readThemeFromDocument, withAlpha } from './appearance'
+import { buildFontStack, DEFAULT_APPEARANCE, readThemeFromDocument } from './appearance'
 import { defersToTextInput, macKeyToBytes } from './keymap'
 import { isAutoPeriod, placePreedit } from './ime'
 import { findLigatureRanges } from './ligatures'
@@ -28,7 +28,6 @@ export interface SurfaceDebugInfo {
   fontFamily: string
   fontSize: number
   lineHeight: number
-  allowTransparency: boolean
   background: string
   renderer: 'webgl' | 'dom'
   ligatures: boolean
@@ -156,8 +155,7 @@ export class XtermSurface implements TerminalSurface {
       cursorBlink: false,
       // Agents' TUIs turn on mouse reporting, which takes plain drags; ⌥-drag still selects text there (B19).
       macOptionClickForcesSelection: true,
-      allowTransparency: this.isTransparent(),
-      theme: this.buildTheme(),
+      theme: readThemeFromDocument(),
       // OSC 8 hyperlinks: same rules as plain-text URLs (PRD F17).
       linkHandler: {
         activate: (event, uri) => this.activateUrl(event, uri),
@@ -207,10 +205,10 @@ export class XtermSurface implements TerminalSurface {
     this.term.onScroll(() => this.syncHeadroom())
     this.term.buffer.onBufferChange(() => this.syncHeadroom())
 
-    // Re-theme when <html data-theme> flips (theme.ts also follows the system setting), or data-material: 实色 has its
-    // own --term-bg / --term-fg (tokens.css).
+    // Re-theme when <html data-theme> flips (theme.ts follows the system), or when data-material lands: the window's own
+    // --term-bg / --term-fg hang off it (tokens.css).
     this.themeObserver = new MutationObserver(() => this.applyTheme())
-    this.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-material', 'data-finish'] })
+    this.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-material'] })
   }
 
   /**
@@ -409,9 +407,8 @@ export class XtermSurface implements TerminalSurface {
 
   private syncRenderer(): void {
     if (this.disposed || !this.term.element) return
-    // Translucent terminals use WebGL too: the DOM renderer measures and pads every glyph on its own and drifts off the
-    // cell grid for CJK (PRD §6.3). addon-webgl paints an opaque rectangle behind italic/dim cells on a transparent
-    // surface (xterm #6116); patches/@xterm+addon-webgl+*.patch fixes that. DOM is the fallback when WebGL is gone.
+    // WebGL where it can be: the DOM renderer measures and pads every glyph on its own and drifts off the cell grid for
+    // CJK (PRD §6.3). DOM is the fallback when WebGL is gone.
     const wantWebgl = this.visible && !this.webglUnavailable && !this.webglLost
     if (wantWebgl && !this.webgl) this.loadWebgl()
     else if (!wantWebgl && this.webgl) this.unloadWebgl()
@@ -553,24 +550,8 @@ export class XtermSurface implements TerminalSurface {
   }
 
   private applyTheme(): void {
-    this.term.options.theme = this.buildTheme()
+    this.term.options.theme = readThemeFromDocument()
     this.clearAtlas()
-  }
-
-  private get backgroundAlpha(): number {
-    return this.appearance.backgroundAlpha ?? 1
-  }
-
-  /** Transparent cells need allowTransparency (it disables subpixel AA, so only then). */
-  private isTransparent(): boolean {
-    return this.backgroundAlpha < 1
-  }
-
-  /** The document theme with the default background at the configured alpha. */
-  private buildTheme(): ITheme {
-    const theme = this.appearance.customTheme ?? readThemeFromDocument()
-    if (!this.isTransparent() || !theme.background) return theme
-    return { ...theme, background: withAlpha(theme.background, this.backgroundAlpha) }
   }
 
   /** Registers (or removes) the ligature joiner; needs an opened terminal. */
@@ -839,8 +820,7 @@ export class XtermSurface implements TerminalSurface {
       this.term.options.fontSize = cur.fontSize
       this.term.options.lineHeight = cur.lineHeight
       this.term.options.fontFamily = buildFontStack(cur)
-      this.term.options.allowTransparency = this.isTransparent()
-      this.term.options.theme = this.buildTheme()
+      this.term.options.theme = readThemeFromDocument()
       this.term.options.screenReaderMode = cur.screenReader === true
       return
     }
@@ -850,8 +830,7 @@ export class XtermSurface implements TerminalSurface {
       this.term.options.fontFamily = buildFontStack(cur)
       this.term.options.fontSize = cur.fontSize
       this.term.options.lineHeight = cur.lineHeight
-      this.term.options.allowTransparency = this.isTransparent()
-      this.term.options.theme = this.buildTheme()
+      this.term.options.theme = readThemeFromDocument()
       this.term.options.screenReaderMode = cur.screenReader === true
       this.syncLigatures()
       this.syncRenderer()
@@ -903,7 +882,6 @@ export class XtermSurface implements TerminalSurface {
       fontFamily: this.term.options.fontFamily ?? '',
       fontSize: this.term.options.fontSize ?? 0,
       lineHeight: this.term.options.lineHeight ?? 0,
-      allowTransparency: this.term.options.allowTransparency ?? false,
       background: this.term.options.theme?.background ?? '',
       renderer: this.webgl ? 'webgl' : 'dom',
       ligatures: this.ligatureJoinerId !== null,

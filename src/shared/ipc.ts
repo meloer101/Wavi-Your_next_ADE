@@ -335,23 +335,11 @@ export interface TerminalSnapshotApi {
   remove(sessionId: string): void
 }
 
-export type ThemeImportOutcome = { status: 'imported'; name: string } | { status: 'canceled' } | { status: 'failed' }
-
 export interface SettingsApi {
   get(): Promise<AppSettings>
   /** Merges and persists; resolves to the sanitized result. Every window gets onChange. */
   update(patch: SettingsPatch): Promise<AppSettings>
   onChange(listener: (settings: AppSettings) => void): Unsubscribe
-  /**
-   * 导入主题…: opens a file picker for a Ghostty / iTerm theme, applies it (terminal 底色 → custom, its colors) and
-   * resolves to what happened. A file that cannot be read is explained by a native dialog from main.
-   */
-  importTheme(): Promise<ThemeImportOutcome>
-  /**
-   * 背景图片 (PRD v1.189): stores a JPEG the settings page encoded from the picked file (shared/background-image.ts) and
-   * makes it the window's background. Resolves to false when main refused it (not a JPEG, too large, write failed).
-   */
-  setBackgroundImage(jpeg: Uint8Array): Promise<boolean>
   /** A settings write failed (disk full, permissions, …); the change is applied in memory but not saved. */
   onSaveError(listener: (error: SettingsSaveError) => void): Unsubscribe
 }
@@ -455,8 +443,6 @@ export interface AgentApi {
 
 export interface TrApi {
   platform: string
-  /** macOS 26 or later: 玻璃 (窗口 · 材质, PRD §5 v1.174) is Liquid Glass; before it, frosted vibrancy. */
-  liquidGlass: boolean
   /** User's home directory, for default cwd. */
   homeDir: string
   /** Name of the user's login shell (`zsh`), which a plain terminal runs: the 终端 view's tab label until the shell sets a title. */
@@ -580,8 +566,6 @@ export const IPC = {
   uiConfirm: 'ui:confirm',
   settingsGet: 'settings:get',
   settingsUpdate: 'settings:update',
-  settingsImportTheme: 'settings:import-theme',
-  settingsSetBackgroundImage: 'settings:set-background-image',
   /** main → every window, payload AppSettings */
   settingsChanged: 'settings:changed',
   /** main → every window, payload SettingsSaveError */

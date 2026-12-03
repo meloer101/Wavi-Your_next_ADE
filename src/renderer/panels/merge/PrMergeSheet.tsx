@@ -50,7 +50,7 @@ const M = defineMessages({
   }
 })
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
 
 type Phase = { kind: 'ready' } | { kind: 'merging' } | { kind: 'done'; lines: CheckLine[] }
 

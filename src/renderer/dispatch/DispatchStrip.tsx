@@ -36,7 +36,7 @@ const M = defineMessages({
   }
 })
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
 const NONE: PendingStart[] = []
 
 /** `active`: its pane has the keyboard. */

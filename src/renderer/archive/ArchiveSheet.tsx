@@ -38,7 +38,7 @@ const M = defineMessages({
   }
 })
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
 
 export function ArchiveSheet() {
   const target = useArchiveSheet((s) => s.target)

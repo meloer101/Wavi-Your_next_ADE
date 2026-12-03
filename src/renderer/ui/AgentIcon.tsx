@@ -16,7 +16,7 @@ interface Props {
  */
 export function AgentIcon({ kind, size = 14 }: Props) {
   const label = agentName(kind)
-  if (kind === 'shell') return <SquareTerminal className={styles.shell} size={size} strokeWidth={1.75} aria-hidden />
+  if (kind === 'shell') return <SquareTerminal className={styles.shell} size={size} aria-hidden />
   const svg = AGENT_ICON_SVG[kind]
   if (svg === undefined) {
     return (

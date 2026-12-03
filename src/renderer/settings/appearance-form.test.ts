@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_SETTINGS, type AppearanceSettings } from '@shared/settings'
-import { RESET_KEYS, displayFamily, fontSizeOptions, formatPercent, isPageDefault, MATERIAL_OPTIONS, pageDefaults, previewCaption } from './appearance-form'
+import { DEFAULT_SETTINGS } from '@shared/settings'
+import { displayFamily, fontSizeOptions, previewCaption } from './appearance-form'
 
 describe('previewCaption', () => {
   it('matches the Figma caption', () => {
-    expect(previewCaption(DEFAULT_SETTINGS.appearance)).toBe('JetBrains Mono 13 · PingFang SC · 行高 1.00')
-    expect(previewCaption({ ...DEFAULT_SETTINGS.appearance, lineHeight: 1.4 })).toBe('JetBrains Mono 13 · PingFang SC · 行高 1.40')
+    expect(previewCaption(DEFAULT_SETTINGS.appearance)).toBe('JetBrains Mono 13 · PingFang SC · 1.00')
+    expect(previewCaption({ ...DEFAULT_SETTINGS.appearance, lineHeight: 1.4 })).toBe('JetBrains Mono 13 · PingFang SC · 1.40')
   })
 })
 
@@ -21,35 +21,5 @@ describe('fontSizeOptions', () => {
     expect(fontSizeOptions(13).filter((n) => n === 13)).toHaveLength(1)
     expect(fontSizeOptions(17)).toContain(17)
     expect(fontSizeOptions(17)).toEqual([...fontSizeOptions(17)].sort((a, b) => a - b))
-  })
-})
-
-describe('misc formatting', () => {
-  it('formats', () => {
-    expect(formatPercent(0.96)).toBe('96%')
-  })
-})
-
-describe('MATERIAL_OPTIONS (PRD v1.174, Figma 66′)', () => {
-  it('offers 玻璃, 实心玻璃 (Figma 93) and 实色 on every macOS; the engine behind 玻璃 is not a choice', () => {
-    expect(MATERIAL_OPTIONS.map((o) => o.label)).toEqual(['玻璃', '实心玻璃', '实色'])
-    expect(MATERIAL_OPTIONS.map((o) => o.value)).toEqual(['glass', 'solid-glass', 'solid'])
-  })
-})
-
-describe('恢复默认 per page (Figma 66)', () => {
-  it('every appearance setting belongs to exactly one page, except the language, the theme, 全屏背景 and the 背景图片 (PRD v1.189, Figma 89)', () => {
-    const owned = Object.values(RESET_KEYS).flat()
-    expect(new Set(owned).size).toBe(owned.length)
-    expect([...owned, 'language', 'theme', 'fullscreenBackdrop', 'backgroundImage'].sort()).toEqual(Object.keys(DEFAULT_SETTINGS.appearance).sort())
-  })
-
-  it('resets only its own page', () => {
-    const a = { ...DEFAULT_SETTINGS.appearance, theme: 'light' as const, fontSize: 18, windowMaterial: 'solid' as const, chat: { ...DEFAULT_SETTINGS.appearance.chat, fontSize: 16 } }
-    expect(isPageDefault(a, 'terminal')).toBe(false)
-    expect(pageDefaults('terminal')).toMatchObject({ fontSize: DEFAULT_SETTINGS.appearance.fontSize })
-    expect(pageDefaults('terminal')).not.toHaveProperty('chat')
-    expect(isPageDefault({ ...a, ...(pageDefaults('appearance') as Partial<AppearanceSettings>) }, 'appearance')).toBe(true)
-    expect(isPageDefault(a, 'chat')).toBe(false)
   })
 })

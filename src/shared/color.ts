@@ -1,4 +1,4 @@
-// Hex color helpers shared by main (theme import) and the renderer (terminal theme). Pure.
+// Hex color helpers for the terminal theme. Pure.
 export type Rgb = [number, number, number]
 
 export function parseHex(color: string): Rgb | null {
@@ -31,17 +31,4 @@ export function lightness(color: string): number | null {
 export function isDarkColor(color: string): boolean {
   const value = lightness(color)
   return value === null ? true : value < 0.5
-}
-
-/**
- * `#rgb`, `rgb`, `#rrggbb` or `rrggbb` → `#rrggbb` (lower case); null for anything else. With `alpha`, an 8-digit
- * `#rrggbbaa` is kept as it is (selection colors carry one).
- */
-export function normalizeHex(value: unknown, options: { alpha?: boolean } = {}): string | null {
-  if (typeof value !== 'string') return null
-  const text = value.trim().replace(/^#/, '').toLowerCase()
-  if (/^[0-9a-f]{3}$/.test(text)) return `#${text[0]}${text[0]}${text[1]}${text[1]}${text[2]}${text[2]}`
-  if (/^[0-9a-f]{6}$/.test(text)) return `#${text}`
-  if (options.alpha && /^[0-9a-f]{8}$/.test(text)) return `#${text}`
-  return null
 }

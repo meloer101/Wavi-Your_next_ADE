@@ -56,7 +56,7 @@ test.describe('GUI 派活可视化 (Figma 68′)', () => {
   const input = () => page.getByTestId('gui-composer').getByRole('textbox', { name: '回复' })
   const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-c', 'user.email=e2e@example.com', '-c', 'user.name=e2e', '-c', 'commit.gpgsign=false', ...args], { cwd }).toString()
   const setTheme = (theme: 'dark' | 'light') =>
-    page.evaluate((t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }), theme)
+    page.emulateMedia({ colorScheme: theme })
   const shoot = async (name: string) => {
     mkdirSync(SHOTS, { recursive: true })
     for (const theme of ['dark', 'light'] as const) {

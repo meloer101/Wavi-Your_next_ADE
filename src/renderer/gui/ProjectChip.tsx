@@ -79,7 +79,7 @@ export function ProjectChip({ choices, current, onPick }: { choices: readonly Pr
       <span className={styles.projectName}>{choice.name}</span>
       {switchable && hover && (
         <>
-          <ChevronsUpDown size={16} strokeWidth={1.75} aria-hidden />
+          <ChevronsUpDown size={16} aria-hidden />
           {n > 2 && before && (
             <span className={styles.projectPeek} data-at="before" aria-hidden>
               {before.name}

@@ -90,10 +90,7 @@ describe('buildEntries', () => {
       'action:schedules',
       'action:toggle-overview',
       'action:toggle-sidebar',
-      'action:toggle-right-panel',
-      'action:theme-system',
-      'action:theme-dark',
-      'action:theme-light'
+      'action:toggle-right-panel'
     ])
   })
 
@@ -129,8 +126,6 @@ describe('rankEntries', () => {
     ['agents.ts', 'session:running-new'], // current action
     ['codex', 'action:new-codex'], // action title beats the session's agent kind
     ['等你处理', 'session:needs'], // status label
-    ['主题 深色', 'action:theme-dark'],
-    ['dark', 'action:theme-dark'],
     ['侧栏', 'action:toggle-sidebar'],
     ['右侧栏', 'action:toggle-right-panel'],
     ['文件', 'action:toggle-right-panel'],

@@ -20,7 +20,7 @@ const M = defineMessages({
   en: { team: (n: number) => (n === 1 ? 'Team · 1 member' : `Team · ${n} members`), handle: 'Go to it', collapse: 'Collapse team', expand: 'Expand team' }
 })
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
 /** Height of one lane, and where its line runs (the name line's centre), in px (Figma 83″B). */
 const LANE = 46
 const LINE = 9

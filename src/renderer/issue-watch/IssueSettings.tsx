@@ -112,7 +112,7 @@ const M = defineMessages({
 const INTERVALS = [2, 5, 10, 15, 30, 60]
 const CONCURRENTS = [1, 2, 3, 4, 5]
 const DAILLIES = [5, 10, 20, 50]
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
 
 const defaultDraft = (projectId: string): IssueWatchProjectSettings => ({
   projectId,

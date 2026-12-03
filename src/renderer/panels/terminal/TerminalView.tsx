@@ -45,7 +45,7 @@ export function TerminalView({ worktree }: { worktree: Worktree }) {
     <>
       <PaneHeader title={m.terminal} context={worktree.branch}>
         <IconButton label={m.newTerminal} onClick={() => setFocusId(openTab({ id: worktreeId, path }))}>
-          <Plus size={16} strokeWidth={1.75} />
+          <Plus size={16} />
         </IconButton>
       </PaneHeader>
       {ids && ids.length > 1 && (
@@ -56,7 +56,7 @@ export function TerminalView({ worktree }: { worktree: Worktree }) {
                 {titles[id] ?? window.tr.shellName}
               </button>
               <button type="button" className={styles.close} aria-label={m.closeTerminal} title={m.closeTerminal} onClick={() => closeTab(id)}>
-                <X size={12} strokeWidth={1.75} />
+                <X size={12} />
               </button>
             </div>
           ))}
