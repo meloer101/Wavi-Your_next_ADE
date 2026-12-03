@@ -29,6 +29,8 @@ const ICON = { size: 16 } as const
 
 interface Props {
   name: string
+  /** The project's folder colour, a palette index (project-color.ts). Absent on a status group. */
+  color?: number
   /** Sessions in the project — written only while it is collapsed, when its rows can't be counted (Figma 34P). */
   count: number
   collapsed: boolean
@@ -48,7 +50,7 @@ interface Props {
  * hover / keyboard focus swaps the count for ＋ and … (the status stays). A status group in the 按状态 view (Figma 53C)
  * draws the same header without ＋ and …, so its count stays.
  */
-export function ProjectHeader({ name, count, collapsed, attention, onToggle, onNewSession, onMenu }: Props) {
+export function ProjectHeader({ name, color, count, collapsed, attention, onToggle, onNewSession, onMenu }: Props) {
   const m = useMessages(M)
   return (
     <div
@@ -67,7 +69,7 @@ export function ProjectHeader({ name, count, collapsed, attention, onToggle, onN
         title={collapsed ? m.expand : m.collapse}
         onClick={onToggle}
       >
-        <span className={styles.chevron}><Folder {...ICON} /></span>
+        <span className={styles.chevron} data-color={color}><Folder {...ICON} /></span>
         <h2 className={styles.name}>{name}</h2>
       </button>
       {collapsed && attention && (

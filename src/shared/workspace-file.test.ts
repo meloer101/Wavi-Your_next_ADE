@@ -3,7 +3,7 @@ import { migrateLegacyWorkspace, restoredRightPanels, sanitizeWorkspaceFile, WOR
 
 const valid = {
   version: 2,
-  projects: [{ id: 'p1', name: 'acme', rootPath: '/code/acme' }],
+  projects: [{ id: 'p1', name: 'acme', rootPath: '/code/acme', color: 0 }],
   worktrees: [{ id: 'w1', projectId: 'p1', branch: 'main', path: '/code/acme', isMain: true }],
   sessions: [
     { id: 's1', worktreeId: 'w1', kind: 'claude', title: 'Claude Code', agentSessionId: 'abc-123', startedAt: 100, lastActivityAt: 200 },
@@ -139,6 +139,13 @@ describe('sanitizeWorkspaceFile', () => {
     expect(file.worktrees.map((w) => w.id)).toEqual(['w1'])
     expect(file.sessions.map((s) => s.id)).toEqual(['s1', 's2'])
     expect(file.drafts).toEqual({ s1: 'a' })
+  })
+
+  it('keeps a project colour from the palette and gives every other project one (PRD v1.270)', () => {
+    const projects = [undefined, 0, 8, '2', 1.5, -1, 3].map((color, i) => ({ id: `q${i}`, name: 'x', rootPath: `/x${i}`, color }))
+    const file = sanitizeWorkspaceFile({ ...structuredClone(valid), projects: [{ id: 'p1', name: 'acme', rootPath: '/code/acme' }, ...projects.slice(1)] }, 0)!
+    // acme has none, q1 stores 0, q6 stores 3; the rest are filled in list order.
+    expect(file.projects.map((p) => p.color)).toEqual([1, 0, 2, 4, 5, 6, 3])
   })
 
   it('drops malformed entries and duplicate ids', () => {

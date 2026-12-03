@@ -35,7 +35,40 @@
 .chevron {
   flex: none;
   display: flex;
-  color: var(--text-tertiary);
+  color: var(--folder-color, var(--text-tertiary));
+}
+
+/* The project's colour (Figma 126), at rest and on hover; a status group has none. */
+.chevron[data-color='0'] {
+  --folder-color: var(--project-1);
+}
+
+.chevron[data-color='1'] {
+  --folder-color: var(--project-2);
+}
+
+.chevron[data-color='2'] {
+  --folder-color: var(--project-3);
+}
+
+.chevron[data-color='3'] {
+  --folder-color: var(--project-4);
+}
+
+.chevron[data-color='4'] {
+  --folder-color: var(--project-5);
+}
+
+.chevron[data-color='5'] {
+  --folder-color: var(--project-6);
+}
+
+.chevron[data-color='6'] {
+  --folder-color: var(--project-7);
+}
+
+.chevron[data-color='7'] {
+  --folder-color: var(--project-8);
 }
 
 .name {
@@ -79,7 +112,7 @@
 .header:focus-within .chevron,
 .header[data-menu-open] .chevron,
 .header:has([data-menu-open]) .chevron {
-  color: var(--text-secondary);
+  color: var(--folder-color, var(--text-secondary));
 }
 
 .header:hover .count,

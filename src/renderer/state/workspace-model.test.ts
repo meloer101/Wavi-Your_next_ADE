@@ -45,8 +45,17 @@ function withSessions(...kinds: Array<'claude' | 'codex' | 'shell'>): WorkspaceD
 describe('addProject', () => {
   it('creates a project named after the folder, with a main worktree', () => {
     const { data, projectId } = addProject(EMPTY_WORKSPACE, '/Users/dev/code/acme/', ids())
-    expect(data.projects).toEqual([{ id: projectId, name: 'acme', rootPath: '/Users/dev/code/acme/' }])
+    expect(data.projects).toEqual([{ id: projectId, name: 'acme', rootPath: '/Users/dev/code/acme/', color: 0 }])
     expect(data.worktrees).toEqual([{ id: 'w-2', projectId, branch: '', path: '/Users/dev/code/acme/', isMain: true }])
+  })
+
+  it('gives each project a colour that removing another one does not change (PRD v1.270)', () => {
+    const makeId = ids()
+    const three = ['/a', '/b', '/c'].reduce((d, path) => addProject(d, path, makeId).data, EMPTY_WORKSPACE)
+    expect(three.projects.map((p) => p.color)).toEqual([0, 1, 2])
+    const without = removeProject(three, three.projects[1]!.id)
+    expect(without.projects.map((p) => p.color)).toEqual([0, 2])
+    expect(addProject(without, '/d', makeId).data.projects.map((p) => p.color)).toEqual([0, 2, 1])
   })
 
   it('reuses the project when the folder is already added', () => {

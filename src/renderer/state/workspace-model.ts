@@ -7,6 +7,7 @@ import type { WorktreeArchive } from '@shared/archive'
 import { pruneAttemptGroups, type AttemptGroup } from '@shared/attempt-groups'
 import { canLead } from '@shared/dispatch'
 import type { Workdir } from '@shared/new-session'
+import { nextProjectColor } from '@shared/project-color'
 import { hasPane, paneIds, persistedSplit, PICKER_PANE, removePane, replacePane, sessionsIn, type SplitNode } from '@shared/split-layout'
 import type { AgentKind, Project, ProjectId, Session, SessionId, SessionStatus, SessionUi, Worktree, WorktreeId } from '@shared/types'
 import { MAX_RECENT_PROJECTS, sanitizeLeaders, WORKSPACE_FILE_VERSION, type PersistedRightPanel, type SidebarGroupBy, type WorkspaceFile } from '@shared/workspace-file'
@@ -62,7 +63,7 @@ export function addProject(
 ): { data: WorkspaceData; projectId: ProjectId } {
   const existing = data.projects.find((p) => p.rootPath === rootPath)
   if (existing) return { data, projectId: existing.id }
-  const project: Project = { id: makeId('p'), name: basename(rootPath), rootPath }
+  const project: Project = { id: makeId('p'), name: basename(rootPath), rootPath, color: nextProjectColor(data.projects) }
   // Branch stays empty until git is read (syncWorktreeBranches); it stays so outside git.
   const worktree: Worktree = { id: makeId('w'), projectId: project.id, branch: '', path: rootPath, isMain: true }
   return {

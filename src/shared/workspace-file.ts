@@ -9,6 +9,7 @@ import { sanitizeAttemptGroups, type AttemptGroup } from './attempt-groups'
 import { isWorkdir, type Workdir } from './new-session'
 import { sanitizeSplit, sessionsIn, type SplitNode } from './split-layout'
 import { parseGitHubLink } from './github-board'
+import { isProjectColor, withProjectColors } from './project-color'
 import type { AgentKind, GitHubLink, Project, ScheduledBy, SessionStatus, SessionUi, TitleSource, Worktree } from './types'
 import { isScheduleId } from './schedule'
 import { sanitizeWindows, shownIn, type PersistedWindow } from './window-layout'
@@ -205,10 +206,12 @@ export function sanitizeWorkspaceFile(raw: unknown, now: number): WorkspaceFile 
 }
 
 function sanitizeBody(value: Record<string, unknown>, now: number): WorkspaceFile {
-  const projects: Project[] = dedupe(
-    list(value.projects)
-      .filter((p) => isText(p.id) && isText(p.name) && isText(p.rootPath))
-      .map((p) => ({ id: p.id as string, name: p.name as string, rootPath: p.rootPath as string }))
+  const projects: Project[] = withProjectColors(
+    dedupe(
+      list(value.projects)
+        .filter((p) => isText(p.id) && isText(p.name) && isText(p.rootPath))
+        .map((p) => ({ id: p.id as string, name: p.name as string, rootPath: p.rootPath as string, ...(isProjectColor(p.color) ? { color: p.color } : {}) }))
+    )
   )
   const projectIds = new Set(projects.map((p) => p.id))
 
