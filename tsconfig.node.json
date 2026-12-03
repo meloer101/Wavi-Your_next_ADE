@@ -31,6 +31,11 @@
     "src/renderer/styles/token-usage.test.ts",
     "src/renderer/ui/glass-cards.test.ts",
     // The glyphs the iPhone app's icons are rendered from (src/main/remote/phone-assets.test.ts).
-    "src/renderer/ui/glyphs.ts"
+    "src/renderer/ui/glyphs.ts",
+    // The tool words and icons the phone takes from the desktop (same test), and what that module imports.
+    "src/renderer/gui/model.ts",
+    "src/renderer/gui/ansi.ts",
+    "src/renderer/new-session/model.ts",
+    "src/renderer/ui/menu-model.ts"
   ]
 }

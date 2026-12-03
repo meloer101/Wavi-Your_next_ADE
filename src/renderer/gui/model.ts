@@ -147,18 +147,18 @@ const M = defineMessages({
       tool: 'Used tools {n} times'
     },
     groupOne: {
-      run: 'Ran 1 command',
-      read: 'Read 1 file',
-      edit: 'Edited 1 file',
+      run: 'Ran {n} command',
+      read: 'Read {n} file',
+      edit: 'Edited {n} file',
       search: 'Searched once',
-      fetch: 'Read 1 web page',
+      fetch: 'Read {n} web page',
       output: 'Read output once',
-      stop: 'Stopped 1 command',
-      write: 'Wrote 1 file',
-      delete: 'Deleted 1 file',
-      move: 'Moved 1 file',
+      stop: 'Stopped {n} command',
+      write: 'Wrote {n} file',
+      delete: 'Deleted {n} file',
+      move: 'Moved {n} file',
       'web-search': 'Searched the web once',
-      skill: 'Used 1 Skill',
+      skill: 'Used {n} Skill',
       think: 'Thought once',
       tool: 'Used tools once'
     } as Partial<Record<GroupKind, string>>,
@@ -806,15 +806,18 @@ export function groupView(items: readonly StepItem[]): GroupView {
 export function phoneToolWords(): {
   verbs: Readonly<Record<string, string>>
   group: Readonly<Record<string, string>>
+  /** The kinds whose one is said another way than `group` with 1 (none in Chinese). */
+  groupOne: Readonly<Record<string, string>>
   skillOne: string
   otherTool: string
+  otherToolOne: string
   separator: string
   thought: string
   thoughtFor: string
   failed: string
 } {
   const m = pick(M)
-  return { verbs: m.verbs, group: m.group, skillOne: m.skillOne, otherTool: m.otherTool, separator: m.groupSeparator, thought: m.thought, thoughtFor: m.thoughtFor, failed: m.failed }
+  return { verbs: m.verbs, group: m.group, groupOne: m.groupOne, skillOne: m.skillOne, otherTool: m.otherTool, otherToolOne: m.otherToolOne, separator: m.groupSeparator, thought: m.thought, thoughtFor: m.thoughtFor, failed: m.failed }
 }
 
 /**
