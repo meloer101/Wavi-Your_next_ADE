@@ -1614,16 +1614,14 @@
   content: '';
   position: absolute;
   inset: 0;
-  padding: 1px;
+  padding: var(--rim-width);
   border-radius: inherit;
   corner-shape: var(--corner-smooth);
   background: var(--iris-ring);
   opacity: 0;
   pointer-events: none;
   transition: opacity 400ms var(--ease-out);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
+  -webkit-mask: var(--rim-mask);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
 }
