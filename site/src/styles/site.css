@@ -309,13 +309,13 @@ button.keycap {
 .logo {
   display: inline-flex;
   flex: none;
-  width: 28px;
   height: 28px;
 }
 .logo svg {
   display: block;
-  width: 100%;
+  width: auto;
   height: 100%;
+  overflow: visible;
 }
 .mark {
   display: inline-flex;
@@ -414,6 +414,15 @@ button.keycap {
   flex: none;
   flex-direction: column;
   align-items: center;
+}
+.hero-mark {
+  margin-bottom: 36px;
+}
+.hero-mark svg {
+  display: block;
+  width: auto;
+  height: clamp(72px, 11vw, 128px);
+  overflow: visible;
 }
 .hero-line {
   display: block;
@@ -602,7 +611,6 @@ button.keycap {
   color: var(--white);
 }
 .notice-tile .logo {
-  width: 24px;
   height: 24px;
 }
 .notice-text {
@@ -1348,9 +1356,15 @@ html.js .hero-art {
   opacity: 0;
   transform: translateY(24px);
   transition:
-    opacity 700ms var(--ease-out) 240ms,
-    transform 700ms var(--ease-out) 240ms;
+    opacity 700ms var(--ease-out) 900ms,
+    transform 700ms var(--ease-out) 900ms;
 }
+/* The hero's text waits for the wordmark to come together (合色, below): its reveal starts 700ms later. */
+html.js .hero [data-hero] {
+  transition-delay: calc(700ms + var(--i, 0) * var(--stagger, 50ms));
+}
+
+/* The hero wordmark's 合色 lives in combine.css, written from wavi-logo.ts. */
 html.js .hero-art.in {
   opacity: 1;
   transform: none;

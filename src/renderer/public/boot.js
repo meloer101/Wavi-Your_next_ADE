@@ -1,19 +1,18 @@
-// Wavi's boot screen (PRD F18 · Figma 39I/39J, "B1 聚"): from the window's first frame until React has drawn the shell.
+// Wavi's boot screen (PRD F18 · Figma 124): from the window's first frame until React has drawn the shell.
 // A classic script outside the app bundle (index.html), so it runs while that bundle is still loading. It
 //  - sets <html data-theme> from the theme mirror (renderer/theme.ts), so the first frame has the right colours;
-//  - draws the content card where the welcome page last measured it (the layout mirror, app-shell/boot.ts), and over it
-//    a canvas on which boot-worker.js condenses ~330 dots into the mark, turned −90° and at 96 px, on the greeting's row;
-//  - hands over through window.__waviBoot.claim (app-shell/boot.ts): to the welcome page, which turns that mark upright
-//    and slides it home (app-shell/mark-entrance.ts), or 'away' when a session is shown, where the dots scatter outward.
-// The dots live in a worker on an OffscreenCanvas: they cost the main thread nothing while it runs the bundle (DOM dots
-// pushed the first interactive frame back by tens of ms).
+//  - draws the content card where the welcome page last measured it (the layout mirror, app-shell/boot.ts), and on it
+//    the chrome WAVI (boot-logo.js, written from ui/wavi-logo.ts) coming together on the greeting's row (合色:
+//    the coloured copies fly in and lock on, the face comes up white-hot, the glow flares, then breathes while loading);
+//  - hands over through window.__waviBoot.claim (app-shell/boot.ts): to the welcome page, for which A, V and I step out
+//    to the right and the W is handed on to settle beside the greeting (app-shell/mark-entrance.ts), or 'away' when a
+//    session is shown, where the wordmark fades where it is.
+// Only transform, opacity and filter animate (Web Animations), so the compositor carries it while the bundle runs.
 ;(() => {
   const THEME_KEY = 'tr.theme.boot'
   const LAYOUT_KEY = 'tr.boot.layout'
-  /** The last dot lands: up to 300 ms late, 800 ms each (boot-worker.js). */
-  const FORMED = 1100
-  /** The dotted mark's size (px); the welcome page's mark rests at 36. */
-  const MARK = 96
+  /** The wordmark's letters span this many px (Figma 124: 107 px tall). */
+  const WIDTH = 360
   /** The glass between the card and the window's top, right and bottom edges (= --card-gap). */
   const GAP = 6
 
@@ -51,7 +50,8 @@
   style.textContent = `
 #wavi-boot { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; background: var(--glass-shell-color); }
 #wavi-boot .card { position: absolute; background: var(--bg-app); box-shadow: var(--card-edge), var(--card-shadow); }
-#wavi-boot canvas { position: absolute; inset: 0; width: 100%; height: 100%; }`
+#wavi-boot .logo { position: absolute; transform: translate(-50%, -50%); }
+#wavi-boot .logo svg { display: block; width: 100%; height: 100%; overflow: visible; }`
   document.head.appendChild(style)
 
   const el = document.createElement('div')
@@ -63,57 +63,98 @@
   cardEl.style.cssText = `left:${inset.left}px;top:${inset.top}px;right:${inset.right}px;bottom:${inset.bottom}px;border-radius:var(--radius-window)`
   el.appendChild(cardEl)
 
-  let worker = null
-  let observer = null
-  let onResize = null
+  const logo = window.__waviBootLogo
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
-  const canvas = document.createElement('canvas')
-  if (!reduce && 'transferControlToOffscreen' in canvas) {
-    const dpr = devicePixelRatio || 1
-    canvas.width = Math.round(innerWidth * dpr)
-    canvas.height = Math.round(innerHeight * dpr)
-    el.appendChild(canvas)
-    const colour = () => getComputedStyle(document.documentElement).getPropertyValue('--text-primary').trim() || '#808080'
-    const offscreen = canvas.transferControlToOffscreen()
-    worker = new Worker('./boot-worker.js')
-    worker.postMessage({ init: { canvas: offscreen, dpr, card, at: { x: ax, y: ay }, color: colour(), started: performance.timeOrigin + performance.now() } }, [offscreen])
-    // The theme can change while this is up (macOS, or settings naming another than the mirror): the dots follow, as does xterm (terminal/xterm-surface.ts).
-    observer = new MutationObserver(() => worker.postMessage({ color: colour() }))
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
-    // The canvas keeps its pixels in step with the window, so the dots never stretch.
-    onResize = () => worker.postMessage({ size: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio || 1 } })
-    addEventListener('resize', onResize)
+  /** The wordmark: its box (px), its <svg> and how many px one wordmark unit is. */
+  let mark = null
+  if (!reduce && logo) {
+    const [vw, vh] = logo.viewBox
+    const scale = WIDTH / (vw - 2 * logo.pad)
+    const box = document.createElement('div')
+    box.className = 'logo'
+    // Centred on the anchor; the card's centre follows the window if it changes size while this is up.
+    const x = valid ? `calc(${inset.left}px + (100vw - ${inset.left + inset.right}px) / 2)` : `${ax}px`
+    box.style.cssText = `left:${x};top:${ay}px;width:${vw * scale}px;height:${vh * scale}px`
+    box.innerHTML = logo.markup
+    el.appendChild(box)
+    mark = { box, svg: box.firstElementChild, scale }
+    combine(mark.svg)
   }
   document.body.appendChild(el)
 
+  /**
+   * 合色, letter by letter: the tracks are wavi-logo.ts combineTracks (via boot-logo.js), the same the welcome page
+   * plays. Only the glow differs: here it holds and then breathes while the app is still loading.
+   */
+  function combine(svg) {
+    const c = logo.combine
+    svg.querySelectorAll('[data-letter]').forEach((letter, i) => {
+      const delay = i * c.letterStagger
+      for (const t of logo.tracks) {
+        const layer = letter.querySelector(`[data-layer="${t.layer}"]`)
+        const target = t.layer === 'silver' || t.layer === 'glow' ? layer : layer.firstElementChild
+        const options = { ...t.options, delay: t.options.delay + delay }
+        if (t.layer !== 'glow') {
+          target.animate(t.keyframes, options)
+          continue
+        }
+        const held = t.keyframes.map((k, n) => (n === t.keyframes.length - 1 ? { ...k, opacity: c.breatheTo } : k))
+        target.animate(held, { ...options, fill: 'both' })
+        target.animate([{ opacity: c.breatheTo }, { opacity: c.breatheFrom }], {
+          duration: c.breathe / 2,
+          delay: options.delay + options.duration,
+          direction: 'alternate',
+          iterations: Infinity,
+          easing: 'ease-in-out'
+        })
+      }
+    })
+  }
+
   const started = performance.now()
   let claimed = false
-  /** A 'welcome' claim still waiting for the dots to form. */
+  /** A 'welcome' claim still waiting for the wordmark to form. */
   let pending = null
-  const scatter = () => {
-    worker.postMessage({ scatter: true })
-    setTimeout(remove, 450)
-  }
-  const remove = () => {
-    el.remove()
-    observer?.disconnect()
-    if (onResize) removeEventListener('resize', onResize)
-    worker?.terminate()
-  }
+  const remove = () => el.remove()
   const fadeOut = (ms) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: 'forwards' }).finished.then(remove, remove)
 
+  /** A, V and I step out to the right (Figma 124 ④), and the W's box (px) is what the welcome page carries on from. */
+  function leaveW() {
+    const letters = mark.svg.querySelectorAll('[data-letter]')
+    const step = 24 / mark.scale
+    const exits = Array.from(letters)
+      .slice(1)
+      .map((letter, i) =>
+        letter.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translate(${step}px, 0)` }], {
+          duration: 160,
+          delay: i * 40,
+          easing: 'cubic-bezier(0.33, 1, 0.68, 1)',
+          fill: 'forwards'
+        }).finished
+      )
+    return Promise.all(exits).then(
+      () => {
+        const r = mark.svg.getBoundingClientRect()
+        // The W's own box: its letter plus the padding, from the wordmark's left edge.
+        const w = (logo.w.width + 2 * logo.pad) * mark.scale
+        return { x: r.left + w / 2, y: r.top + r.height / 2, size: w, angle: 0 }
+      },
+      () => null
+    )
+  }
+
   /**
-   * React takes over. 'welcome': the dots finish forming at `anchor` (viewport px), fade, and the promise resolves with
-   * the mark's pose for the welcome page to carry on from. 'away': the dots scatter outward. Null when there is nothing
-   * to hand over (claimed already, or reduced motion). 'away' while a 'welcome' claim waits (the welcome page went away
-   * first) scatters the dots and gives that claim null.
+   * React takes over. 'welcome': the wordmark finishes forming at `anchor` (viewport px), A, V and I step out, and the
+   * promise resolves with the W's pose for the welcome page to carry on from. 'away': the wordmark fades. Null when
+   * there is nothing to hand over (claimed already, or reduced motion). 'away' while a 'welcome' claim waits (the
+   * welcome page went away first) fades the wordmark and gives that claim null.
    */
   function claim(target, anchor) {
     if (pending && target === 'away') {
       clearTimeout(pending.timer)
       pending.resolve(null)
       pending = null
-      scatter()
+      fadeOut(160)
       return Promise.resolve(null)
     }
     if (claimed) return Promise.resolve(null)
@@ -121,28 +162,34 @@
     clearTimeout(giveUp)
     // React's own card is in place by now.
     cardEl.remove()
-    if (!worker || target !== 'welcome') {
-      if (worker) scatter()
-      else fadeOut(160)
+    if (!mark || target !== 'welcome') {
+      fadeOut(160)
       return Promise.resolve(null)
     }
     if (anchor) {
+      // React measured the greeting's row: the wordmark glides there, from wherever it is now (the window may have
+      // changed size since it was placed).
+      const r = mark.box.getBoundingClientRect()
+      const dx = anchor.x - (r.left + r.width / 2)
+      const dy = anchor.y - (r.top + r.height / 2)
       ax = anchor.x
       ay = anchor.y
-      worker.postMessage({ anchor })
+      if (dx || dy) mark.box.animate([{ translate: '0 0' }, { translate: `${dx}px ${dy}px` }], { duration: 360, easing: 'cubic-bezier(0.33, 1, 0.68, 1)', fill: 'forwards' })
     }
-    const wait = Math.max(0, started + FORMED - performance.now())
+    const wait = Math.max(0, started + logo.end - performance.now())
     return new Promise((resolve) => {
       const timer = setTimeout(() => {
         pending = null
-        fadeOut(220)
-        resolve({ x: ax, y: ay, size: MARK, angle: -90 })
+        void leaveW().then((pose) => {
+          fadeOut(220)
+          resolve(pose)
+        })
       }, wait)
       pending = { timer, resolve }
     })
   }
 
-  // Nothing took over (the page failed to start): don't leave the dots up.
+  // Nothing took over (the page failed to start): don't leave the wordmark up.
   const giveUp = setTimeout(() => claim('away'), 8000)
   window.__waviBoot = { claim }
 })()

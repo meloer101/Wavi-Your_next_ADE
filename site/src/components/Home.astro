@@ -46,7 +46,7 @@ const { lang } = Astro.props
     var root = document.documentElement
     var all = document.querySelectorAll('[data-reveal]')
     var items = document.querySelectorAll('[data-reveal]:not([data-board-notice])')
-    var hero = document.querySelectorAll('[data-hero], .hero-art')
+    var hero = document.querySelectorAll('[data-hero], .hero-art, [data-hero-mark]')
     root.classList.add('js')
     function show(list) {
       for (var i = 0; i < list.length; i++) list[i].classList.add('in')

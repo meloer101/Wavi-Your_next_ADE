@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- 2026-12-03：新 logo 落地（PRD v1.268，Figma 字形 `2090:301`、母版 `2105:268`、启动 124 `2103:87197`、官网 R `2100:110120`）：`src/renderer/ui/wavi-logo.ts` 是唯一来源，`wavi-logo.test.ts` 写出 `build/icon.svg` / `icon-ios.svg`、`public/boot-logo.js`、官网 `logo.svg` / `wordmark.svg`，`scripts/make-icon.sh` 生成 icns、iPhone AppIcon、官网 favicon；`boot.js` 改播「合色」并把 W 交给欢迎页（删 `boot-worker.js`），欢迎页标志换成 `ChromeLogo`、入场改成合色（删 `mark-segments.ts`），官网首屏加镀银字标；全屏时侧栏左上角显示镀银 WAVI（`Sidebar.tsx`，`data-fullscreen` 下才显示）；字形和 `ChromeLogo` 放在 `src/renderer/ui/`，侧栏和欢迎页都能用。未做：OG 分享图里的旧 logo。
 - 2026-12-03：主题和对话字重加回来（PRD v1.267，Figma 123G `2081:4902` / 123G′ `2081:5078`）：外观第一节「通用」有界面语言和主题（跟随系统 / 浅色 / 深色，`src/main/appearance.ts` 设 `nativeTheme.themeSource`，`src/renderer/theme.ts`、`public/boot.js`）；对话加字重（细 / 常规 / 中等）。已验证：`npm run check`（机器高负载时 3 个超时类用例失败，单独重跑通过）、`e2e/appearance.spec.ts`、`e2e/settings.spec.ts`。⌘K 里的主题命令没有加回。已合进 main（2026-12-03）；真实 app 里还没看过。
 - 2026-12-03：GUI 对话里两段文字之间只剩一行摘要（PRD v1.266 ①–⑤，Figma 第 119 节 `2027:2068`）桌面端做完：`src/renderer/gui/model.ts` 的 `stepParts` / `groupView`、`Feed.tsx` 的 `ToolGroup`；工具的词和图标经 `phone-assets.test.ts` 生成进手机的 `Shared.json`（`toolWords`，⑦）。已验证：相关单测、`e2e/gui-session.spec.ts`、深浅主题截图。没做：手机端界面（⑥，另一个会话）；手机端按 `toolWords` 的 `groupOne` / `otherToolOne` 写英文单数（另一个会话）。真实 app 里还没看过。
 - 2026-12-03：你的消息气泡、输入框和改消息的编辑框的圆角换成 superellipse（PRD v1.264 / v1.265）：`src/renderer/styles/tokens.css` 的 `--radius-smooth` / `--corner-smooth`，`src/renderer/gui/Chat.module.css` 的 `.bubble`、`.composer`、`.editBox`；内边距、底色和其他圆角不变，手机不变。

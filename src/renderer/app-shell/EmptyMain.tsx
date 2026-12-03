@@ -1,7 +1,7 @@
 // Welcome page: the main area when no session is selected (PRD F18 · Figma 14). A greeting, one short line and one
 // next step. The sidebar already carries navigation and projects, so nothing here repeats it; the agent install
-// block appears only when neither supported agent is installed. It comes in with the mark's entrance (Figma 39G,
-// mark-entrance.ts), carried on from the boot screen on a cold start (Figma 39I, boot.ts).
+// block appears only when neither supported agent is installed. It comes in with the chrome W's entrance (Figma 124,
+// mark-entrance.ts), carried on from the boot screen's wordmark on a cold start (boot.ts).
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type RefObject } from 'react'
 import { Copy } from '../ui/icons'
 import type { AgentAvailability } from '@shared/ipc'
@@ -17,8 +17,8 @@ import { StatusGlyph } from '../ui/StatusGlyph'
 import { formatAccelerator } from '../ui/menu-model'
 import { claimBoot, rememberBootLayout, type BootPose } from './boot'
 import { defaultAgent, greeting, INSTALLABLE_AGENTS, needsAgentInstall, pickQuote } from './empty-main'
+import { ChromeLogo } from '../ui/ChromeLogo'
 import { entranceTracks, type EntranceStart } from './mark-entrance'
-import { MARK_SEGMENTS, MARK_VIEW_BOX } from './mark-segments'
 import styles from './EmptyMain.module.css'
 
 /** Picked once per launch, so the line does not change every time the page reappears (in either language). */
@@ -111,8 +111,8 @@ let bootWaiting = false
 let letGo: ReturnType<typeof setTimeout> | undefined
 
 /**
- * Plays the entrance (mark-entrance.ts) once the name is known: from the boot screen's mark on a cold start, else the
- * full weave. A page that is not on screen (behind the overview, or drawn in another window) skips it.
+ * Plays the entrance (mark-entrance.ts) once the name is known: from the boot screen's W on a cold start, else the
+ * W comes together (合色). A page that is not on screen (behind the overview, or drawn in another window) skips it.
  */
 function useEntrance(cardRef: RefObject<HTMLDivElement | null>, welcomeRef: RefObject<HTMLDivElement | null>, nameKnown: boolean): void {
   useLayoutEffect(() => {
@@ -151,7 +151,7 @@ function useEntrance(cardRef: RefObject<HTMLDivElement | null>, welcomeRef: RefO
     if (!bootHandOff) {
       bootWaiting = true
       bootHandOff = claimBoot('welcome', anchor)
-      // Spent once it arrives, used or not: a later visit weaves instead of starting from a stale pose.
+      // Spent once it arrives, used or not: a later visit brings the W together instead of starting from a stale pose.
       void bootHandOff.then(() => {
         bootWaiting = false
         bootHandOff = Promise.resolve(null)
@@ -162,12 +162,18 @@ function useEntrance(cardRef: RefObject<HTMLDivElement | null>, welcomeRef: RefO
       const box = mark.getBoundingClientRect()
       const rest = Array.from(welcome.querySelectorAll<HTMLElement>('[data-entrance-rest]'))
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      const start: EntranceStart = reduce ? { kind: 'reduced' } : pose ? { kind: 'boot', scale: pose.size / box.width } : { kind: 'weave' }
+      const start: EntranceStart = reduce ? { kind: 'reduced' } : pose ? { kind: 'boot', scale: pose.size / box.width } : { kind: 'combine' }
       const from = pose ?? anchor
       const tracks = entranceTracks(start, { dx: from.x - centre(box).x, dy: from.y - centre(box).y, size: box.width, rest: rest.length })
       for (const { target, keyframes, options } of tracks) {
         const el =
-          target === 'mark' ? mark : target === 'greeting' ? text : 'segment' in target ? mark.children[target.segment] : rest[target.rest]
+          target === 'mark'
+            ? mark
+            : target === 'greeting'
+              ? text
+              : 'layer' in target
+                ? layerOf(mark, target.layer)
+                : rest[target.rest]
         if (el) animations.push(el.animate(keyframes, options))
       }
       welcome.dataset.entrance = 'play'
@@ -186,6 +192,15 @@ function useEntrance(cardRef: RefObject<HTMLDivElement | null>, welcomeRef: RefO
       if (welcome.dataset.entrance === 'play') welcome.dataset.entrance = 'hold'
     }
   }, [go, cardRef, welcomeRef])
+}
+
+/** The W's resting height beside the greeting (px; EmptyMain.module.css .mark). */
+const MARK_HEIGHT = 36
+
+/** The element of the W that a 合色 track moves: a coloured copy's path inside its offset group, else the layer. */
+function layerOf(mark: SVGSVGElement, layer: string): Element | null {
+  const group = mark.querySelector(`[data-layer="${layer}"]`)
+  return layer === 'blue' || layer === 'red' || layer === 'yellow' ? (group?.firstElementChild ?? null) : group
 }
 
 /** The folder in a drop, if the first dropped item is one. */
@@ -267,11 +282,7 @@ export function EmptyMain() {
     >
       <div ref={welcomeRef} className={styles.welcome}>
         <h2 className={styles.greeting}>
-          <svg className={styles.mark} viewBox={MARK_VIEW_BOX} aria-hidden data-entrance-part="mark">
-            {MARK_SEGMENTS.map((d) => (
-              <path key={d.slice(0, 16)} d={d} />
-            ))}
-          </svg>
+          <ChromeLogo letters="W" height={MARK_HEIGHT} className={styles.mark} data-entrance-part="mark" />
           <span data-entrance-part="greeting">{greeting(new Date().getHours(), name ?? '')}</span>
         </h2>
         <p className={styles.quote} data-entrance-rest>

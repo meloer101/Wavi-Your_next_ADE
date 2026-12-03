@@ -1,6 +1,11 @@
 ---
-/* The Wavi mark: build/icon.svg without its tile, inlined so `currentColor` lets CSS colour it. */
+/* The chrome W (src/renderer/ui/wavi-logo.ts writes logo.svg), inlined. Its ids are renamed per instance so
+   the nav, the board's notification and the footer do not share gradients. */
 import raw from '../../assets/home/logo.svg?raw'
+
+let count = (globalThis as { __waviLogos?: number }).__waviLogos ?? 0
+;(globalThis as { __waviLogos?: number }).__waviLogos = ++count
+const svg = raw.replaceAll('wl-', `wl${count}-`)
 ---
 
-<span class="logo" aria-hidden="true"><Fragment set:html={raw} /></span>
+<span class="logo" aria-hidden="true"><Fragment set:html={svg} /></span>

@@ -21,14 +21,16 @@ test('app window opens with the shell regions', async () => {
   await app.close()
 })
 
-test('the boot screen hands its mark to the welcome page and remembers where the card is (PRD F18 · Figma 39I)', async () => {
+test('the boot screen hands its W to the welcome page and remembers where the card is (PRD F18 · Figma 124)', async () => {
   const app = await launchApp()
   const page = await app.firstWindow()
   const welcome = page.getByTestId('empty-main').locator('> div')
-  // The dots form, the welcome page takes the mark over, turns it upright and slides it home; then everything is still.
+  // The chrome WAVI comes together, A, V and I step out, the welcome page takes the W over and slides it home; then
+  // everything is still.
   await expect(welcome).toHaveAttribute('data-entrance', 'done', { timeout: 10_000 })
   await expect(page.locator('#wavi-boot')).toHaveCount(0)
   await expect(page.locator('[data-entrance-part="greeting"]')).toBeVisible()
+  await expect(page.locator('[data-entrance-part="mark"] [data-layer="silver"]')).toHaveCount(1)
   const layout = await page.evaluate(() => JSON.parse(localStorage.getItem('tr.boot.layout') ?? 'null') as Record<string, number> | null)
   expect(layout).toMatchObject({ left: expect.any(Number), top: expect.any(Number), anchorY: expect.any(Number) })
   await app.close()
