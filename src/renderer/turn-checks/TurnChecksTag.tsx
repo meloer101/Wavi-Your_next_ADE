@@ -10,7 +10,7 @@ import { useLang, useMessages } from '../ui/i18n'
 import { useSessionMeta } from '../session-meta/store'
 import styles from './TurnChecks.module.css'
 
-const MARK_ICON = { size: 12, strokeWidth: 2, 'aria-hidden': true } as const
+const MARK_ICON = { size: 12, 'aria-hidden': true } as const
 
 const M = defineMessages({
   zh: { note: (note: string) => `（${note}）`, previous: '上一轮', none: '没跑检查', notRun: '未跑' },

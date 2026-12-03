@@ -8,9 +8,8 @@ import { openSameTaskForActive } from '../attempts/same-task-store'
 import { openNewSessionSheet } from '../new-session/sheet-store'
 import { openProjectInteractive } from '../state/session-actions'
 import { focusMainWindow, useWorkspace } from '../state/workspace'
-import { applyTheme, type ThemePreference } from '../theme'
 import type { PaletteGitCommand } from '../git-actions/palette'
-import { reviewAll, runGitStep } from '../git-actions/run'
+import { actOnStep } from '../git-actions/act'
 import { closeCommandPalette } from './palette-store'
 import { currentProject, type ActionId, type PaletteEntry } from './entries'
 
@@ -25,30 +24,12 @@ const NEW_KIND: Partial<Record<ActionId, AgentKind>> = {
   'new-shell': 'shell'
 }
 
-const THEME: Partial<Record<ActionId, ThemePreference>> = {
-  'theme-system': 'system',
-  'theme-dark': 'dark',
-  'theme-light': 'light'
-}
-
-let disposeTheme: (() => void) | null = null
-
-function setTheme(preference: ThemePreference): void {
-  disposeTheme?.()
-  disposeTheme = applyTheme(preference)
-}
-
 function runAction(action: ActionId): void {
   const state = useWorkspace.getState()
   const kind = NEW_KIND[action]
   if (kind) {
     const project = currentProject(state)
     if (project) state.addSession(project.id, kind)
-    return
-  }
-  const theme = THEME[action]
-  if (theme) {
-    setTheme(theme)
     return
   }
   switch (action) {
@@ -83,8 +64,7 @@ function runAction(action: ActionId): void {
  */
 function runGit(worktreePath: string, sessionId: string, command: PaletteGitCommand): void {
   useWorkspace.getState().setActiveSession(sessionId)
-  if (command === 'review') void reviewAll(worktreePath)
-  else void runGitStep(worktreePath, command, { openIn: sessionId, show: (id) => useWorkspace.getState().setActiveSession(id) })
+  void actOnStep(worktreePath, command, { openIn: sessionId, show: (id) => useWorkspace.getState().setActiveSession(id) })
 }
 
 export function runEntry(entry: PaletteEntry): void {

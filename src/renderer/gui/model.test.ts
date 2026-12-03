@@ -357,7 +357,7 @@ describe('rows', () => {
       ['NotebookEdit', 'pencil', '编辑'],
       ['Bash', 'terminal', '运行'],
       ['BashOutput', 'terminal', '读取输出'],
-      ['KillShell', 'square', '停止'],
+      ['KillShell', 'stop', '停止'],
       ['Grep', 'search', '搜索'],
       ['Glob', 'folder-search', '查找文件'],
       ['WebFetch', 'globe', '读取'],

@@ -1,6 +1,6 @@
 // The conversation column of a GUI session (PRD F23, Figma 49″C `Feed`, 51A, 59J): the composer's width, user bubbles
-// ending at its right edge with the user's picture outside it, the agent's part of each turn from its left edge with
-// the mark outside it — its Markdown, runs of tool and thinking rows grouped 8 apart (a subagent's under its row) — 12 between blocks, 24 between
+// ending at its right edge, the agent's part of each turn from its left edge — no pictures or marks beside either
+// (PRD v1.262) — its Markdown, runs of tool and thinking rows grouped 8 apart (a subagent's under its row) — 12 between blocks, 24 between
 // turns, and the block being streamed. Each
 // block is memoised on its items (applyGuiEvent keeps unchanged items by identity), so a streamed delta re-renders
 // the live block only; blocks scrolled far out of view skip layout and paint (`content-visibility`).
@@ -14,8 +14,7 @@ import { defineMessages } from '@shared/i18n'
 import { formatClock } from '@shared/session-meta'
 import { STATUS_LABEL } from '@shared/session-status'
 import type { ChatItem, FileDiff } from '@shared/transcript-chat'
-import type { AgentKind, SessionId } from '@shared/types'
-import { AgentIcon } from '../ui/AgentIcon'
+import type { SessionId } from '@shared/types'
 import { StatusGlyph } from '../ui/StatusGlyph'
 import { ansiSpans } from './ansi'
 import { ChatMarkdown } from './ChatMarkdown'
@@ -122,7 +121,7 @@ const M = defineMessages({
   }
 })
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
 
 /** A tool row's icon key (model.ts `toolView`) → its icon (ui/icons). */
 const TOOL_ICONS: Readonly<Record<ToolIcon, IconComponent>> = {
@@ -130,7 +129,7 @@ const TOOL_ICONS: Readonly<Record<ToolIcon, IconComponent>> = {
   'file-plus': FilePlus,
   pencil: Pencil,
   terminal: Terminal,
-  square: Square,
+  stop: Square,
   search: Search,
   'folder-search': FolderSearch,
   globe: Globe,
@@ -162,7 +161,6 @@ const STICK_PX = 48
 
 interface FeedProps {
   sessionId: SessionId
-  agent: AgentKind
   items: readonly ChatItem[]
   live: GuiLive | null
   /** Figma 91: the running turn's last row — what the agent does now and for how long (runRowOf). */
@@ -215,7 +213,7 @@ function workflowKey(block: FeedBlock, slot: WorkflowSlot, waitingTool: string |
   return parts.join('|')
 }
 
-export function Feed({ sessionId, agent, items: chatItems, live: liveBlock, run: runRow, waitingTool, busy, canEdit, onEdit, onRewind, branches = NO_BRANCHES, workflows, workflowAsk, onStopWorkflow, launch = null }: FeedProps) {
+export function Feed({ sessionId, items: chatItems, live: liveBlock, run: runRow, waitingTool, busy, canEdit, onEdit, onRewind, branches = NO_BRANCHES, workflows, workflowAsk, onStopWorkflow, launch = null }: FeedProps) {
   // Figma 90G′: the version chosen per edited message; back to the current ones when a message is sent.
   const users = useMemo(() => chatItems.filter((item) => item.kind === 'user').length, [chatItems])
   const [chosen, setChosen] = useState<{ users: number; versions: ReadonlyMap<string, number> }>({ users, versions: NO_VIEWING })
@@ -354,7 +352,7 @@ export function Feed({ sessionId, agent, items: chatItems, live: liveBlock, run:
               {...(onRewind ? { onRewind } : {})}
             />
           ) : (
-            <AgentTurn key={block.key} agent={agent} start={starts.has(block.key)} faded={editingAt >= 0 && i > editingAt} end={ends.get(block.key)}>
+            <AgentTurn key={block.key} start={starts.has(block.key)} faded={editingAt >= 0 && i > editingAt} end={ends.get(block.key)}>
               <Block
                 sessionId={sessionId}
                 block={block}
@@ -368,12 +366,12 @@ export function Feed({ sessionId, agent, items: chatItems, live: liveBlock, run:
           )
         )}
         {live?.kind === 'text' && (
-          <AgentTurn agent={agent} start={liveStartsTurn(blocks)} faded={editingAt >= 0}>
+          <AgentTurn start={liveStartsTurn(blocks)} faded={editingAt >= 0}>
             <ChatMarkdown sessionId={sessionId} text={live.text} className={`${styles.block} ${styles.live}`} />
           </AgentTurn>
         )}
         {run && (
-          <AgentTurn agent={agent} start={liveStartsTurn(blocks)} faded={editingAt >= 0}>
+          <AgentTurn start={liveStartsTurn(blocks)} faded={editingAt >= 0}>
             <RunLine run={run} />
           </AgentTurn>
         )}
@@ -481,17 +479,12 @@ function sameBlock(a: FeedBlock, b: FeedBlock): boolean {
 const timeOf = (at: number): string => (at > 0 ? formatClock(at, Date.now()) : '')
 
 /**
- * 51A: the agent's part of a turn, after its mark; the mark beside the first block only. 54B: after the last block of
+ * The agent's part of a turn, without a mark (PRD v1.262); `start` marks its first block. 54B: after the last block of
  * a finished turn, copy (the turn's Markdown) · time, shown on hover.
  */
-function AgentTurn({ agent, start, faded, end, children }: { agent: AgentKind; start: boolean; faded: boolean; end?: { text: string; at: number }; children: ReactNode }) {
+function AgentTurn({ start, faded, end, children }: { start: boolean; faded: boolean; end?: { text: string; at: number }; children: ReactNode }) {
   return (
     <div className={styles.agentTurn} data-start={start || undefined} data-faded={faded || undefined}>
-      {start && (
-        <span className={styles.agentAvatar} data-agent-mark aria-hidden>
-          <AgentIcon kind={agent} size={22} />
-        </span>
-      )}
       {children}
       {end && (
         <div className={styles.messageActions} data-testid="gui-turn-actions">
@@ -518,7 +511,7 @@ interface UserMessageProps {
 }
 
 /**
- * 51A: what the user sent, as Markdown, with their picture beside it when they set one (设置 · 外观 · 对话). 54A: time ·
+ * 51A: what the user sent, as Markdown, in a bubble with no picture beside it (PRD v1.262). 54A: time ·
  * copy · edit under it on hover; 54C: editing, a text box in its place. 71A: the pictures sent with it over the bubble
  * (71C: no bubble when it had no words; 71D: a file that is gone shows its name).
  */
@@ -572,7 +565,6 @@ const UserMessage = memo(function UserMessage({ sessionId, item, faded, editable
           </>
         )}
       </div>
-      <span className={styles.userAvatar} aria-hidden />
     </div>
   )
 })
@@ -585,7 +577,7 @@ const lastUserRow = (content: HTMLElement): HTMLElement | null => {
 /**
  * Figma 98 / 98D: the message `id` just sent, laid out where it lands, comes in from `from` (its first line in the
  * composer). A copy of its bubble flies there on --motion-spring while the bubble itself stays hidden; the copy's fill
- * and the user's picture fade in from 60 ms; the feed above, scrolled `shift` to make room, rides the same spring
+ * and the sent pictures fade in from 60 ms; the feed above, scrolled `shift` to make room, rides the same spring
  * instead of jumping. A long message, one with only pictures, or reduced motion fades in where it lands instead.
  * Returns what ends the flight at once; `done` runs when it ends.
  */
@@ -638,7 +630,7 @@ function flyIn(scroller: HTMLElement, content: HTMLElement, id: string, from: Po
     slideIn,
     // To the bubble's own fill, so it follows a theme changed on the way.
     copy.animate([{ backgroundColor: 'transparent', offset: 0 }], fadeIn),
-    ...[...row.querySelectorAll<HTMLElement>(`.${styles.userAvatar}, .${styles.sentPictures}`)].map((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], fadeIn)),
+    ...[...row.querySelectorAll<HTMLElement>(`.${styles.sentPictures}`)].map((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], fadeIn)),
     ...(shift ? [content.animate([{ transform: `translateY(${shift}px)` }, { transform: 'none' }], { duration: slide, easing: spring })] : []),
   ]
   // The feed may scroll again while it flies (the run row, the reply): the landing place moves with it, where it left
@@ -721,7 +713,7 @@ function BubbleBody({ sessionId, messageId, markdown }: { sessionId: SessionId; 
       {foldable && (
         <button ref={toggleRef} type="button" className={styles.foldToggle} aria-expanded={expanded} onClick={toggle} data-testid="gui-message-fold">
           {expanded ? m.showLess : m.showMore}
-          {expanded ? <ChevronUp size={12} strokeWidth={1.75} aria-hidden /> : <ChevronDown size={12} strokeWidth={1.75} aria-hidden />}
+          {expanded ? <ChevronUp size={12} aria-hidden /> : <ChevronDown size={12} aria-hidden />}
         </button>
       )}
     </>

@@ -50,7 +50,7 @@ export default tseslint.config(
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/renderer/ui/glyphs.ts', 'src/renderer/ui/icons.tsx', 'src/main/remote/phone-assets.test.ts'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [{ group: ['@hugeicons/*', 'lucide-react'], message: 'Icons come from src/renderer/ui/icons.tsx; choose a new glyph in ui/glyphs.ts.' }] }]
+      'no-restricted-imports': ['error', { patterns: [{ group: ['@phosphor-icons/*', '@hugeicons/*', 'lucide-react'], message: 'Icons come from src/renderer/ui/icons.tsx; choose a new glyph in ui/glyphs.ts.' }] }]
     }
   },
   {

@@ -1,11 +1,11 @@
 // One click, one git operation (PRD F16 v1.257): runs a step of the git button for a worktree, reading its state again
 // first, and says the result in one line under the button. Nothing is chained: the next step is the button's next label.
-import { agentName, headlessAgent } from '@shared/agents'
-import { gitStepOf, type GitStep, type GitStepId } from '@shared/git-button'
+import { headlessAgent } from '@shared/agents'
+import { gitStepOf, reviewText, type GitStep, type GitStepId } from '@shared/git-button'
 import type { GitFailure } from '@shared/git-failures'
 import { defineMessages, pick } from '@shared/i18n'
-import { evidenceBlock, reviewEvidence, withEvidence } from '@shared/pull-requests'
-import type { ShipPreflight, ShipPrepushRequest } from '@shared/ship'
+import { evidenceBlock, withEvidence } from '@shared/pull-requests'
+import type { ShipPreflight } from '@shared/ship'
 import { agentHandoffPrompt, GIT_TEXT, divergedPrompt, mergeConflictPrompt } from '@shared/git-button'
 import { commitMessageOr, writerFor } from '@shared/ship-writer'
 import { checksText, turnCheckView } from '@shared/turn-checks'
@@ -15,21 +15,18 @@ import { loadChanges } from '../panels/git/store'
 import { agentLabel } from '../panels/merge/model'
 import { openPullRequest } from '../pull-requests/actions'
 import { bumpPreflight } from './preflight'
-import { startBackgroundReview, useBackgroundReview } from '../review/background'
 import { useSessionMeta } from '../session-meta/store'
-import { insertIntoTerminal } from '../session-io'
-import { commentsOf } from '../state/review-comments'
+import { insertIntoTerminal, submitPrompt } from '../session-io'
 import { useWorkspace, showSessionKeepingPanel } from '../state/workspace'
 import { gitPlace, prStatusOf, readGit, type GitPlace, type GitPlan, type GitSources } from './facts'
 import { runOperation } from './operation'
 import { remember } from './remembered'
-import { endRun, noteBasePush, setDiverged, showToast, startRun, useGitRuns } from './runs'
+import { endRun, noteBasePush, setDiverged, showToast, startRun } from './runs'
 
 const M = defineMessages({
   zh: {
     notGit: '不是 git 仓库',
     notNow: '现在不能这样做',
-    review: '审阅',
     failed: (step: string) => `${step}失败`,
     handFailed: (agent: string) => `没能交给 ${agent}`,
     committed: '已提交',
@@ -39,10 +36,6 @@ const M = defineMessages({
     rejected: '推送被拒',
     remoteHas: (n: number) => `远程有 ${n} 个本地没有的提交`,
     pullStopped: '拉取停在冲突上',
-    reviewStopped: '审阅发现 P0 / P1，没有推送',
-    stale: '审阅期间有了新提交，没有推送',
-    staleDetail: '再点一次会重新审阅',
-    findings: (n: number) => `${n} 条，再点一次照样推送`,
     pushed: (n: number | null) => (n === null ? '已推送' : `已推送 ${n} 个提交`),
     pulled: (n: number | null) => (n === null ? '已拉取' : `已拉取 ${n} 个提交`),
     updated: (base: string) => `已从 ${base} 更新`,
@@ -61,7 +54,6 @@ const M = defineMessages({
   en: {
     notGit: 'Not a git repository',
     notNow: 'Can’t do that right now',
-    review: 'Review',
     failed: (step: string) => `${step} failed`,
     handFailed: (agent: string) => `Couldn’t hand to ${agent}`,
     committed: 'Committed',
@@ -71,10 +63,6 @@ const M = defineMessages({
     rejected: 'Push rejected',
     remoteHas: (n: number) => `The remote has ${n === 1 ? '1 commit' : `${n} commits`} you don’t`,
     pullStopped: 'The pull stopped on conflicts',
-    reviewStopped: 'The review found P0 / P1; not pushed',
-    stale: 'New commits since the review; not pushed',
-    staleDetail: 'Click again to review them',
-    findings: (n: number) => `${n} found; click again to push anyway`,
     pushed: (n: number | null) => (n === null ? 'Pushed' : `Pushed ${n === 1 ? '1 commit' : `${n} commits`}`),
     pulled: (n: number | null) => (n === null ? 'Pulled' : `Pulled ${n === 1 ? '1 commit' : `${n} commits`}`),
     updated: (base: string) => `Updated from ${base}`,
@@ -173,51 +161,6 @@ export async function undoCommit(worktreePath: string, commit: string): Promise<
   }
 }
 
-/** What the pre-push review leaves the push: `held` says why it does not go; else `expect`, the tip the review read,
- *  which main pushes exactly or refuses as moved. Without a review there is nothing to hold the push to. */
-type Reviewed = { held: Outcome } | { held?: undefined; expect?: string }
-
-/**
- * 推送前审阅 (F13), only while its switch is on: the built-in reviewer reads what the push sends, and a P0 / P1 stops it.
- * A second click at the same commit goes ahead: the findings have been seen.
- */
-async function reviewBefore(c: Context, push: ShipPrepushRequest['push']): Promise<Reviewed> {
-  const settings = await window.tr.settings.get()
-  const reviewer = headlessAgent(c.place.agent?.kind)
-  if (settings.review.mode !== 'builtin' || !settings.review.beforePush || !reviewer) return {}
-  const path = c.place.worktree.path
-  const outgoing = await window.tr.ship.prepush({ ...target(c), push })
-  if (!outgoing.ok) return { held: failed(c, outgoing.message) }
-  const expect = outgoing.tip
-  if (!outgoing.range || stopped.get(path) === expect) return { expect }
-  await startBackgroundReview(path, reviewer, 'push', baseOf(c), false, outgoing.range)
-  await reviewEnded(path)
-  const review = useBackgroundReview.getState().byRoot[path]
-  if (review?.phase === 'failed') return { held: failed(c, review.message) }
-  if (review?.phase !== 'done') return { expect }
-  const worst = commentsOf(path).filter((comment) => comment.origin === 'review' && (comment.severity === 'P0' || comment.severity === 'P1'))
-  if (worst.length === 0) return { expect }
-  stopped.set(path, expect)
-  return { held: refused(pick(M).reviewStopped, pick(M).findings(worst.length)) }
-}
-
-/** The branch moved past what the review read: nothing was pushed, and the next click reviews the new commits. */
-const movedSinceReview = (): Outcome => refused(pick(M).stale, pick(M).staleDetail)
-
-/** The commit each worktree's review last stopped a push at. */
-const stopped = new Map<string, string>()
-
-const reviewEnded = (path: string): Promise<void> =>
-  new Promise((resolve) => {
-    const running = (): boolean => useBackgroundReview.getState().byRoot[path]?.phase === 'running'
-    if (!running()) return resolve()
-    const off = useBackgroundReview.subscribe(() => {
-      if (running()) return
-      off()
-      resolve()
-    })
-  })
-
 async function pull(c: Context): Promise<Outcome> {
   const result = await window.tr.ship.pull(target(c))
   if (result.ok) return done(pick(M).pulled(c.step.count?.n ?? null), c.preflight?.pullFrom ?? null)
@@ -233,20 +176,14 @@ async function pull(c: Context): Promise<Outcome> {
 const rejected = (behind: number): Outcome => refused(pick(M).rejected, pick(M).remoteHas(behind))
 
 async function push(c: Context): Promise<Outcome> {
-  const reviewed = await reviewBefore(c, 'branch')
-  if (reviewed.held) return reviewed.held
-  const result = await window.tr.pr.push({ ...target(c), ...(reviewed.expect ? { expect: reviewed.expect } : {}) })
-  if (!result.ok && result.stale) return movedSinceReview()
+  const result = await window.tr.pr.push(target(c))
   if (!result.ok) return result.behind ? rejected(result.behind) : failed(c, result.message, result.failure)
   const to = c.preflight?.pullFrom ?? `${c.preflight?.remote ?? 'origin'}/${branchOf(c)}`
   return done(pick(M).pushed(c.step.count?.n ?? null), to)
 }
 
 async function pushBase(c: Context): Promise<Outcome> {
-  const reviewed = await reviewBefore(c, 'base')
-  if (reviewed.held) return reviewed.held
-  const result = await window.tr.ship.pushBase({ ...target(c), ...(reviewed.expect ? { expect: reviewed.expect } : {}) })
-  if (!result.ok && result.stale) return movedSinceReview()
+  const result = await window.tr.ship.pushBase(target(c))
   if (!result.ok) return failed(c, result.message, result.failure)
   if (!result.pushed) return result.behind ? rejected(result.behind) : failed(c, result.pushError ?? '', result.failure)
   noteBasePush(c.place.worktree.path, { sha: result.commit, at: Date.now() })
@@ -294,21 +231,15 @@ async function merge(c: Context): Promise<Outcome> {
   return done(pick(M).merged(base), result.commit.slice(0, 7))
 }
 
-/** The facts the PR text ends with: this turn's checks and the review's counts (PRD F16 v1.63's evidence block). */
+/** What the PR text ends with: this turn's checks (PRD F16 v1.63's evidence block). */
 async function evidence(c: Context): Promise<string> {
   const settings = await window.tr.settings.get()
   if (!settings.pr.evidence) return ''
   const checks = turnCheckView(c.place.agent ? useSessionMeta.getState().bySession[c.place.agent.id]?.checks : undefined)
-  const review = useBackgroundReview.getState().byRoot[c.place.worktree.path]
-  return evidenceBlock({
-    checks: checks ? pick(M).checksLine(checksText(checks)) : null,
-    review: review?.phase === 'done' ? reviewEvidence(agentName(review.agent), review.counts ?? {}) : null
-  })
+  return evidenceBlock({ checks: checks ? pick(M).checksLine(checksText(checks)) : null })
 }
 
 async function createPr(c: Context): Promise<Outcome> {
-  const reviewed = await reviewBefore(c, 'new-pr')
-  if (reviewed.held) return reviewed.held
   const written = await window.tr.pr.write({ ...target(c), kind: 'pr', agent: await writerAgent(c), paths: [] })
   const text = written.ok && written.kind === 'pr' ? written : null
   const block = await evidence(c)
@@ -319,11 +250,9 @@ async function createPr(c: Context): Promise<Outcome> {
     ...target(c),
     title: text?.title ?? c.place.agent?.title ?? '',
     ...(body !== undefined ? { body: block ? withEvidence(body, block) : body } : {}),
-    ...(reviewed.expect ? { expect: reviewed.expect } : {}),
     // The click said it: a branch never pushed is pushed first, without a second question.
     pushApproved: true
   })
-  if (!created.ok && created.stale) return movedSinceReview()
   if (!created.ok) return failed(c, created.message, created.failure)
   remember(c.place.project.rootPath, 'pr')
   openPullRequest(c.openIn ?? c.place.agent?.id ?? null, created.url)
@@ -356,6 +285,16 @@ function handoffText(c: Context): string | null {
   const stopped = c.sources.preflight?.operation
   if (c.step.id === 'resolve') return stopped ? agentHandoffPrompt({ kind: 'operation', operation: stopped.kind, files: stopped.unresolved }) : null
   return divergedPrompt({ branch: branchOf(c), remote: c.preflight?.remote ?? 'origin' })
+}
+
+/** 审阅: the agent's review command (or a prompt), sent. What it finds stays in the session. */
+async function sendReview(c: Context): Promise<void> {
+  const agent = c.place.agent
+  if (!agent) throw new Error(GIT_TEXT.noAgent)
+  c.show(agent.id)
+  await ensureAgentUp(agent.id)
+  await submitPrompt(agent.id, reviewText(agent, baseOf(c)), { user: true })
+  useWorkspace.getState().requestTerminalFocus()
 }
 
 const RUNS: Partial<Record<GitStepId, (c: Context) => Promise<Outcome | null>>> = {
@@ -408,6 +347,7 @@ export async function runGitStep(worktreePath: string, id: GitStepId, options: R
     return null
   }
   if (!startRun(worktreePath, id)) return null
+  let label: string = id
   const say = (outcome: Outcome): Outcome => {
     showToast(worktreePath, { ok: outcome.ok, text: outcome.text, detail: outcome.detail ?? null, ...(outcome.undo ? { undo: outcome.undo } : {}) })
     return outcome
@@ -416,8 +356,13 @@ export async function runGitStep(worktreePath: string, id: GitStepId, options: R
     const sources = await readGit(place)
     if (!sources) return say(refused(pick(M).notGit))
     const step = gitStepOf(sources.state, id)
+    label = step?.label ?? id
     if (!step || step.blocker) return say(refused(step?.label ?? pick(M).notNow, step?.blocker ?? null))
     const context: Context = { place, preflight: sources.preflight?.ok ? sources.preflight : null, sources, step, openIn, show, ...(closes !== undefined ? { closes } : {}) }
+    if (id === 'review') {
+      await sendReview(context)
+      return null
+    }
     if (id === 'resolve' || id === 'merge-remote') {
       const text = handoffText(context)
       if (text) await handToAgent(place, text, show)
@@ -427,32 +372,8 @@ export async function runGitStep(worktreePath: string, id: GitStepId, options: R
     await refresh(place)
     return outcome && say(outcome)
   } catch (error) {
-    return say(refused(pick(M).failed(id), errorText(error)))
+    return say(refused(pick(M).failed(label), errorText(error)))
   } finally {
     endRun(worktreePath)
   }
 }
-
-/** 审阅全部改动 of the worktree with the built-in reviewer (⌘K). */
-export async function reviewAll(worktreePath: string): Promise<void> {
-  const place = gitPlace(worktreePath)
-  const reviewer = headlessAgent(place?.agent?.kind)
-  if (!place || !reviewer) return showToast(worktreePath, { ok: false, text: GIT_TEXT.noAgent, detail: null })
-  await startBackgroundReview(worktreePath, reviewer, 'manual', place.worktree.baseBranch).catch((error: unknown) =>
-    showToast(worktreePath, { ok: false, text: pick(M).failed(pick(M).review), detail: errorText(error) })
-  )
-}
-
-/** ⇧⌘M (会话 › Git 下一步): the active session's git button. Nothing while a step runs or there is no next step. */
-export async function gitShortcut(): Promise<void> {
-  const state = useWorkspace.getState()
-  const session = state.sessions.find((s) => s.id === state.activeSessionId)
-  const worktree = session ? state.worktrees.find((w) => w.id === session.worktreeId && !w.archived) : undefined
-  const place = worktree ? gitPlace(worktree.path) : null
-  if (!place || useGitRuns.getState().running[place.worktree.path]) return
-  const primary = (await readGit(place))?.state.primary
-  if (primary && !primary.blocker) await runGitStep(place.worktree.path, primary.id, { openIn: session?.id ?? null })
-}
-
-/** Whether a step is running in the worktree. */
-export const gitRunning = (worktreePath: string): boolean => useGitRuns.getState().running[worktreePath] !== undefined

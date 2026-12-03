@@ -1,7 +1,6 @@
-/* The window's glass (PRD §5 玻璃外壳, Figma 28): native glass or vibrancy (main/appearance.ts). One base layer tints it
-   with the theme's shell colour — the sidebar, the gaps between the cards and the margins round them — and is cut out
-   where the cards are, so each card sits on the bare glass at its own opacity (ui/GlassBase, PRD v1.183, Figma 84A);
-   nothing a theme import or terminal colour changes. */
+/* The window (PRD v1.263, Figma 123): opaque. The base layer — the sidebar, the gaps between the cards and the margins
+   round them — is the theme's shell colour, and each card sits on it in its own (ui/GlassBase cuts the layer out at the
+   cards, PRD v1.183). */
 :global(html),
 :global(body) {
   background: transparent;
@@ -10,82 +9,14 @@
 /* The cards sit --card-gap in from the window's top, right and bottom edges (PRD §5 窗口留边, Figma 75), the left one
    too once the sidebar is hidden, so a card's corner never lands on the window's own. */
 .shell {
-  /* The shown session's pair (appearance/map.ts, PRD v1.179): a CLI session's or a GUI session's opacity. The base layer
-     (ui/GlassBase) reads --tr-sidebar-bg. The fallbacks are the theme's tokens, before the settings arrive. */
-  --tr-sidebar-bg: var(--tr-sidebar-cli, var(--glass-shell));
-  --tr-panel-bg: var(--tr-panel-cli, var(--bg-app));
+  /* Read by ui/GlassBase (the base layer) and the cards beside the sidebar. */
+  --tr-sidebar-bg: var(--glass-shell-color);
+  --tr-panel-bg: var(--bg-app);
   position: relative;
   display: flex;
   overflow: hidden;
   height: 100%;
-}
-
-.shell[data-session-ui='gui'] {
-  --tr-sidebar-bg: var(--tr-sidebar-gui, var(--glass-shell));
-  --tr-panel-bg: var(--tr-panel-gui, var(--bg-app));
-}
-
-/* 实色 (PRD v1.139): nothing of the desktop shows, the gaps between the cards included. */
-:global(:root[data-material='solid']) .shell {
   background: var(--glass-shell-color);
-}
-
-/* 背景图片 (PRD v1.189, Figma 86): the user's picture under everything in the shell, the base layer included, so it shows
-   where the desktop (or the full-screen field) would. A layer of its own, behind the in-flow content of an isolated shell,
-   so 模糊 blurs the picture and nothing else; it overhangs the shell by twice the blur, which hides the blur's soft rim. */
-:global(:root[data-bg-image='on']) .shell {
-  isolation: isolate;
-}
-
-:global(:root[data-bg-image='on']) .shell::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: calc(-2 * var(--tr-bg-blur, 0px));
-  pointer-events: none;
-  background: var(--tr-bg-image) center / cover no-repeat;
-  filter: blur(var(--tr-bg-blur, 0px));
-}
-
-/* 全屏背景 (PRD v1.97, Figma 38): full screen leaves no desktop behind the window for the glass to show, so the shell
-   draws its own field (the palette <html data-fs-backdrop> names; auto follows the theme), film grain, a veil that keeps
-   text readable and the light caught on the glass; cards get a lit top edge. */
-:global(:root[data-fs-backdrop='sky']),
-:global(:root[data-fs-backdrop='auto'][data-theme='light']) { --fs-field: var(--fsb-sky); }
-:global(:root[data-fs-backdrop='meadow']) { --fs-field: var(--fsb-meadow); }
-:global(:root[data-fs-backdrop='lake']) { --fs-field: var(--fsb-lake); }
-:global(:root[data-fs-backdrop='dune']) { --fs-field: var(--fsb-dune); }
-:global(:root[data-fs-backdrop='pine']) { --fs-field: var(--fsb-pine); }
-:global(:root[data-fs-backdrop='dusk']) { --fs-field: var(--fsb-dusk); }
-:global(:root[data-fs-backdrop='coral']) { --fs-field: var(--fsb-coral); }
-:global(:root[data-fs-backdrop='sunset']) { --fs-field: var(--fsb-sunset); }
-:global(:root[data-fs-backdrop='ember']),
-:global(:root[data-fs-backdrop='auto'][data-theme='dark']) { --fs-field: var(--fsb-ember); }
-:global(:root[data-fs-backdrop='plum']) { --fs-field: var(--fsb-plum); }
-
-/* 实色 (PRD v1.139) stays solid in full screen: no field, the shell's own colour. A 背景图片 (PRD v1.189) takes the field's
-   place, cards' lit edge included. */
-:global(:root:not([data-material='solid']):not([data-bg-image='on'])) .shell[data-fullscreen='true'] {
-  --card-edge: var(--fs-card-edge);
-  background: var(--fs-sheen), linear-gradient(var(--fs-veil), var(--fs-veil)), var(--fs-grain), var(--fs-field);
-  background-blend-mode: normal, normal, overlay, normal;
-}
-
-/* Text straight on the field — the sidebar (PRD v1.102, Figma 42C; the session headers are in the cards since Figma 55):
-   the field's brightness changes from top to bottom and from palette to palette, so a grey level always meets a stretch
-   it matches. On the field everything is the primary colour and the quiet text is a size smaller. With a 背景图片 full
-   screen looks like the window: the picture, the base layer, the usual text. */
-:global(:root:not([data-material='solid']):not([data-bg-image='on'])) .shell[data-fullscreen='true'] :global([data-region='sidebar']) {
-  --text-secondary: var(--text-primary);
-  --text-tertiary: var(--text-primary);
-  --text-caption: var(--fs-text-caption);
-  --text-mono-s: var(--fs-text-mono-s);
-  --text-mono-s-medium: var(--fs-text-mono-s-medium);
-}
-
-/* Full screen keeps the sidebar untinted on the field (Figma 42C): no base layer. */
-:global(:root:not([data-material='solid']):not([data-bg-image='on'])) .shell[data-fullscreen='true'] > :global([data-glass-base]) {
-  display: none;
 }
 
 .sidebar {

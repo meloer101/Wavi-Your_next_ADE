@@ -93,7 +93,7 @@ const M = defineMessages({
   }
 })
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
 const NO_ITEMS: never[] = []
 
 const GLYPH: Record<NodeState, SessionStatus> = { pending: 'idle', working: 'running', attention: 'needs_you', done: 'done_unread', error: 'error', exited: 'exited' }
@@ -505,11 +505,7 @@ function ReportCard({ report: r, time }: { report: Extract<WaviMessage, { kind: 
   const kind: AgentKind | undefined = useWorkspace((s) => s.sessions.find((x) => x.id === r.childId)?.kind)
   const state = r.event ? EVENT_STATE[r.event] : 'done'
   return (
-    <article className={styles.report} data-testid="dispatch-report">
-      <span className={styles.reportAvatar} aria-hidden>
-        {kind && <AgentIcon kind={kind} size={22} />}
-        <span className={styles.dot} data-state={state} />
-      </span>
+    <article data-testid="dispatch-report">
       <div className={styles.reportCard}>
         <div className={styles.line}>
           <span className={styles.reportAgent}>{r.agent}</span>

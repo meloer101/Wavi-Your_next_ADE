@@ -31,9 +31,6 @@ const M = defineMessages({
     closeRightPanel: '关闭右侧栏',
     openRightPanel: '打开右侧栏',
     rightPanelKeys: 'right panel files git browser worktree terminal shell ios simulator 文件 终端 模拟器 youcelan',
-    themeSystem: '主题：跟随系统',
-    themeDark: '主题：深色',
-    themeLight: '主题：浅色',
     historyKeys: '历史 归档 恢复 history archive restore lishi guidang'
   },
   en: {
@@ -55,9 +52,6 @@ const M = defineMessages({
     closeRightPanel: 'Close right panel',
     openRightPanel: 'Open right panel',
     rightPanelKeys: 'right panel files git browser worktree terminal shell ios simulator',
-    themeSystem: 'Theme: System',
-    themeDark: 'Theme: Dark',
-    themeLight: 'Theme: Light',
     historyKeys: 'history archive restore'
   }
 })
@@ -77,9 +71,6 @@ export type ActionId =
   | 'toggle-sidebar'
   | 'toggle-overview'
   | 'toggle-right-panel'
-  | 'theme-system'
-  | 'theme-dark'
-  | 'theme-light'
 
 export type ActionIcon =
   | 'plus'
@@ -87,9 +78,6 @@ export type ActionIcon =
   | 'sidebar'
   | 'overview'
   | 'panel'
-  | 'monitor'
-  | 'moon'
-  | 'sun'
   | 'archive'
   | 'compare'
   | 'clock'
@@ -167,6 +155,7 @@ const GIT_ICON: Partial<Record<PaletteGitCommand, ActionIcon>> = {
   'merge-pr': 'merge',
   archive: 'archive',
   review: 'review',
+  approve: 'merge',
   'open-pr': 'link'
 }
 
@@ -296,10 +285,7 @@ export function buildActionEntries(input: PaletteInput): PaletteEntry[] {
     action('schedules', m.schedules, 'clock', m.schedulesKeys),
     action('toggle-overview', input.mainView === 'overview' ? m.closeBoard : m.openBoard, 'overview', m.boardKeys),
     action('toggle-sidebar', m.toggleSidebar, 'sidebar', 'toggle sidebar'),
-    action('toggle-right-panel', input.rightPanel ? m.closeRightPanel : m.openRightPanel, 'panel', m.rightPanelKeys),
-    action('theme-system', m.themeSystem, 'monitor', 'theme system auto appearance'),
-    action('theme-dark', m.themeDark, 'moon', 'theme dark appearance'),
-    action('theme-light', m.themeLight, 'sun', 'theme light appearance')
+    action('toggle-right-panel', input.rightPanel ? m.closeRightPanel : m.openRightPanel, 'panel', m.rightPanelKeys)
   )
   return entries
 }
@@ -374,6 +360,6 @@ export function rankEntries(entries: readonly PaletteEntry[], query: string): Ra
 /** Moves the selection, stopping at both ends; with no results the index stays 0. */
 export function stepIndex(index: number, count: number, direction: 1 | -1): number {
   if (count <= 0) return 0
-  // Clamped, not wrapped: ↑ on the first row must not land on the theme actions at the end (B17).
+  // Clamped, not wrapped: ↑ on the first row must not land on the actions at the end (B17).
   return Math.min(count - 1, Math.max(0, index + direction))
 }

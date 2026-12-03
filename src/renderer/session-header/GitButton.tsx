@@ -1,12 +1,13 @@
 // The session header's git button (PRD F16 v1.257, Figma 120′): the label is the worktree's next git step and runs it;
-// ⌄ opens every step in a fixed order. No divider: each of the two lights up on its own. The result of a step is one
+// ⌄ opens every step in a fixed order. With nothing to do the label is 提交, greyed, and the ⌄ still opens. No divider: each of the two lights up on its own. The result of a step is one
 // line under the button, right-aligned with it.
 import { useEffect, useRef, useState } from 'react'
-import { gitStepOf, type GitStep } from '@shared/git-button'
+import { gitStepOf, withApproval, type GitStep } from '@shared/git-button'
 import { defineMessages } from '@shared/i18n'
 import { SHORTCUTS } from '@shared/shortcuts'
 import { useGitButton } from '../git-actions/facts'
-import { runGitStep, undoCommit } from '../git-actions/run'
+import { actOnStep } from '../git-actions/act'
+import { undoCommit } from '../git-actions/run'
 import { dismissToast, useGitRuns, type GitToast } from '../git-actions/runs'
 import { popupMenu } from '../ui/menu'
 import { formatAccelerator, type MenuEntry } from '../ui/menu-model'
@@ -26,16 +27,17 @@ export function GitButton({ worktreePath, sessionId }: { worktreePath: string; s
   const m = useMessages(M)
   const plan = useGitButton(worktreePath)
   const running = useGitRuns((s) => s.running[worktreePath])
+  const approving = useGitRuns((s) => s.approving[worktreePath])
   const toast = useGitRuns((s) => s.toasts[worktreePath])
   const box = useRef<HTMLDivElement>(null)
   const state = plan?.state
-  const primary = state?.primary ?? null
-  // While a step runs the button keeps that step's name; it is replaced by the next one when it ends.
-  const shown = running && state ? (gitStepOf(state, running) ?? primary) : primary
-  // With an open PR and no next step (GitHub merges it by itself) the ⌄ stays, so the menu is reachable (B12 hides the
-  // button only without a PR).
-  if (!state || (!shown && state.openPr === null)) return toast ? <span className={styles.wrap}><Toast worktreePath={worktreePath} toast={toast} /></span> : null
-  const busy = running !== undefined
+  // Unread yet (or not a git worktree): no button.
+  if (!state) return toast ? <span className={styles.wrap}><Toast worktreePath={worktreePath} toast={toast} /></span> : null
+  const primary = state.primary
+  // While a step runs the button keeps that step's name; it is replaced by the next one when it ends. 批准 keeps its own
+  // name over the whole of its 合并 and 推送.
+  const shown = approving !== undefined ? withApproval(state, approving).primary : running ? (gitStepOf(state, running) ?? primary) : primary
+  const busy = running !== undefined || approving !== undefined
 
   const openMenu = (): void => {
     if (!box.current) return
@@ -53,45 +55,43 @@ export function GitButton({ worktreePath, sessionId }: { worktreePath: string; s
           enabled: step.blocker === null,
           ...(step.blocker ? { reason: step.blocker } : {}),
           ...(step.id === 'abort' ? { danger: true } : {}),
-          ...(primary?.id === step.id ? { accelerator: SHORTCUTS['merge-worktree'] } : count ? { detail: count } : {})
+          ...(primary.id === step.id && !step.blocker ? { accelerator: SHORTCUTS['merge-worktree'] } : count ? { detail: count } : {})
         })
       }
     }
     void popupMenu(entries, box.current).then((id) => {
       const step = id ? state.menu.flat().find((s) => s.id === id) : undefined
-      if (step) void runGitStep(worktreePath, step.id, { openIn: sessionId })
+      if (step) void actOnStep(worktreePath, step.id, { openIn: sessionId })
     })
   }
 
   return (
     <span className={styles.wrap}>
       <div ref={box} className={styles.button} data-menu-align="end" role="group" aria-label={m.group} data-testid="git-button">
-        {shown && (
-          <button
-            type="button"
-            className={styles.main}
-            data-testid="git-primary"
-            data-step={shown.id}
-            data-running={busy || undefined}
-            aria-disabled={busy || shown.blocker !== null || undefined}
-            aria-describedby={primary ? 'git-button-hint' : undefined}
-            onClick={() => {
-              if (!busy && !shown.blocker) void runGitStep(worktreePath, shown.id, { openIn: sessionId })
-            }}
-          >
-            {busy ? (
-              <StatusGlyph status="running" />
-            ) : (
-              primary?.alert && <AlertCircle size={14} strokeWidth={1.75} className={styles.alert} aria-hidden />
-            )}
-            <span className={styles.label}>{shown.label}</span>
-            {!busy && shown.count && <span className={styles.count}>{countText(shown)}</span>}
-          </button>
-        )}
-        <button type="button" className={styles.chevron} data-alone={!shown || undefined} aria-label={m.more} aria-haspopup="menu" disabled={busy} data-testid="git-menu" onClick={openMenu}>
-          <ChevronDown size={14} strokeWidth={1.75} aria-hidden />
+        <button
+          type="button"
+          className={styles.main}
+          data-testid="git-primary"
+          data-step={shown.id}
+          data-running={busy || undefined}
+          aria-disabled={busy || shown.blocker !== null || undefined}
+          aria-describedby="git-button-hint"
+          onClick={() => {
+            if (!busy && !shown.blocker) void actOnStep(worktreePath, shown.id, { openIn: sessionId })
+          }}
+        >
+          {busy ? (
+            <StatusGlyph status="running" />
+          ) : (
+            primary.alert && <AlertCircle size={14} className={styles.alert} aria-hidden />
+          )}
+          <span className={styles.label}>{shown.label}</span>
+          {!busy && shown.count && <span className={styles.count}>{countText(shown)}</span>}
         </button>
-        {!busy && primary && !toast && (
+        <button type="button" className={styles.chevron} aria-label={m.more} aria-haspopup="menu" disabled={busy} data-testid="git-menu" onClick={openMenu}>
+          <ChevronDown size={14} aria-hidden />
+        </button>
+        {!busy && !toast && (
           <span className={styles.hint} id="git-button-hint" role="tooltip">
             <span>{primary.blocker ?? primary.hint}</span>
             {!primary.blocker && <span className={styles.shortcut}>{formatAccelerator(SHORTCUTS['merge-worktree'])}</span>}
@@ -125,9 +125,9 @@ function Toast({ worktreePath, toast }: { worktreePath: string; toast: GitToast 
       onPointerLeave={() => setHeld(false)}
     >
       {toast.ok ? (
-        <Check size={14} strokeWidth={1.75} className={styles.ok} aria-hidden />
+        <Check size={14} className={styles.ok} aria-hidden />
       ) : (
-        <AlertCircle size={14} strokeWidth={1.75} className={styles.alert} aria-hidden />
+        <AlertCircle size={14} className={styles.alert} aria-hidden />
       )}
       <span className={styles.toastText}>{toast.text}</span>
       {toast.detail && (

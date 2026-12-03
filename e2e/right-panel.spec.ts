@@ -78,10 +78,7 @@ test.describe('F17 right panel · 文件', () => {
   const screen = () =>
     page.evaluate((id) => (globalThis as unknown as { __trTerminals?: Hook }).__trTerminals?.readScreen(id, 50) ?? '', SESSION)
   const setTheme = async (theme: 'dark' | 'light') => {
-    await page.evaluate(
-      (t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }),
-      theme
-    )
+    await page.emulateMedia({ colorScheme: theme })
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme)
   }
   const shoot = async (name: string) => {
@@ -130,7 +127,7 @@ test.describe('F17 right panel · 文件', () => {
     await expect(switcher.getByRole('button')).toHaveText(['', '', '', ''])
     await switcher.getByRole('button', { name: 'Git' }).click()
     await expect(panel()).toBeVisible()
-    await expect(panel().getByRole('tab', { name: '图谱' })).toBeVisible()
+    await expect(panel().getByRole('heading', { name: 'Git' })).toBeVisible()
     await expect(switcher.getByRole('button', { name: 'Git' })).toHaveAttribute('aria-pressed', 'true')
 
     await switcher.getByRole('button', { name: '文件' }).click()

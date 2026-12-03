@@ -377,7 +377,7 @@
       "NotebookEdit": "pencil",
       "Bash": "terminal",
       "BashOutput": "terminal",
-      "KillShell": "square",
+      "KillShell": "stop",
       "Grep": "search",
       "Glob": "folder-search",
       "WebFetch": "globe",

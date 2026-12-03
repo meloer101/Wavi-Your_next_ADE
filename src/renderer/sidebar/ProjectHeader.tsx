@@ -1,4 +1,4 @@
-import { Ellipsis, FolderSolid, Plus } from '../ui/icons'
+import { Ellipsis, Folder, Plus } from '../ui/icons'
 import { defineMessages } from '@shared/i18n'
 import type { SessionStatus } from '@shared/types'
 import { useMessages } from '../ui/i18n'
@@ -25,7 +25,7 @@ const M = defineMessages({
   }
 })
 
-const ICON = { size: 16, strokeWidth: 1.75 } as const
+const ICON = { size: 16 } as const
 
 interface Props {
   name: string
@@ -67,7 +67,7 @@ export function ProjectHeader({ name, count, collapsed, attention, onToggle, onN
         title={collapsed ? m.expand : m.collapse}
         onClick={onToggle}
       >
-        <span className={styles.chevron}><FolderSolid {...ICON} /></span>
+        <span className={styles.chevron}><Folder {...ICON} /></span>
         <h2 className={styles.name}>{name}</h2>
       </button>
       {collapsed && attention && (

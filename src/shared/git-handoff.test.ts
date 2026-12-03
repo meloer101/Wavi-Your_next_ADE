@@ -1,6 +1,7 @@
 // The lines the git button's hand-offs put into an agent's input line (src/shared/git-button.ts), never sent by Wavi.
 import { describe, expect, it } from 'vitest'
-import { agentHandoffPrompt, divergedPrompt, isWaviText, MAX_PROMPT_CHARS, rebaseInstruction, shellWord } from './git-button'
+import { agentHandoffPrompt, divergedPrompt, MAX_PROMPT_CHARS, rebaseInstruction, shellWord } from './git-button'
+import { WAVI_TEXT_MARK } from './pull-requests'
 import { becomesPlaceholder } from './send-protocol'
 
 describe('hand-offs into the agent\'s input line', () => {
@@ -99,18 +100,15 @@ describe('hand-offs into the agent\'s input line', () => {
     expect(long).toContain('…"')
   })
 
-  // Review finding 26: the review's "what the user asked" recognises Wavi's own hand-offs by its markers.
   it('marks every hand-off that carries git\'s names or output as Wavi\'s own text', () => {
     for (const text of [
       agentHandoffPrompt({ kind: 'sync-rebase', base: 'main', branch: 'feat/x', behind: 3, conflicts: [] }),
       agentHandoffPrompt({ kind: 'sync-merge', base: 'main', branch: 'feat/x', behind: 3, conflicts: ['a.ts'] }),
       agentHandoffPrompt({ kind: 'operation', operation: 'merge', files: ['a.ts'] })
     ]) {
-      expect(isWaviText(text)).toBe(true)
+      expect(text.startsWith(WAVI_TEXT_MARK)).toBe(true)
       expect(becomesPlaceholder(text, 'claude')).toBe(false)
     }
-    expect(isWaviText('[Wavi 派活报告] x')).toBe(true)
-    expect(isWaviText('加一个登录页')).toBe(false)
   })
 })
 
@@ -122,7 +120,7 @@ describe('divergedPrompt (让 <agent> 合并远程改动)', () => {
     expect(text).toContain('运行 GIT_EDITOR=true git pull --no-rebase，')
     expect(text).toContain('GIT_EDITOR=true git pull --no-rebase origin refs/heads/feat，')
     expect(text.endsWith('不要推送。')).toBe(true)
-    expect(isWaviText(text)).toBe(true)
+    expect(text.startsWith(WAVI_TEXT_MARK)).toBe(true)
     expect(becomesPlaceholder(text, 'claude')).toBe(false)
     // A remote or branch git would read as an option is described, never quoted into the command.
     expect(divergedPrompt({ branch: 'feat', remote: '-r' })).toContain('git pull --no-rebase <远程仓库> refs/heads/feat')

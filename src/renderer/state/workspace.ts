@@ -65,9 +65,8 @@ import {
   type WorkspaceData
 } from './workspace-model'
 import { drafts, initialWorkspaceFile, requestSave, setSnapshotProvider } from './persistence'
-import { reviewCommentsSnapshot } from './review-comments'
 import { attemptGroupsSnapshot, pruneGroups } from './attempt-groups'
-import { clampPanelWidth, clampSidebarWidth, restoredRightPanels, PANEL_WIDTH_DEFAULT, SIDEBAR_WIDTH_DEFAULT, type DiffLayout, type PersistedRightPanel, type SidebarGroupBy } from '@shared/workspace-file'
+import { clampPanelWidth, clampSidebarWidth, restoredRightPanels, PANEL_WIDTH_DEFAULT, SIDEBAR_WIDTH_DEFAULT, type PersistedRightPanel, type SidebarGroupBy } from '@shared/workspace-file'
 
 /** The right panel's views (PRD F17), switched by the icons in the session header. */
 export type PanelView = PersistedRightPanel
@@ -96,8 +95,6 @@ interface WorkspaceState extends WorkspaceData {
   lastRightPanel: PanelView
   /** Card width in px (dragged by its left edge). */
   rightPanelWidth: number
-  /** Git · 变更 layout the user picked; split shows only while the panel is wide enough (PRD F5). */
-  diffLayout: DiffLayout
   /** Projects folded in the sidebar. */
   collapsedProjectIds: ProjectId[]
   /** How the sidebar lists sessions: under their projects, or in status groups (PRD §3.3, Figma 53C). */
@@ -152,7 +149,6 @@ interface WorkspaceState extends WorkspaceData {
   /** ⇧⌘B: closes the panel on screen, or reopens the last view in it. */
   toggleRightPanel(): void
   setRightPanelWidth(width: number): void
-  setDiffLayout(layout: DiffLayout): void
   toggleProjectCollapsed(id: ProjectId): void
   setSidebarGroupBy(groupBy: SidebarGroupBy): void
   toggleStatusGroupCollapsed(status: SessionStatus): void
@@ -365,7 +361,6 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => {
     rightPanelBySession: saved ? restoredRightPanels(saved) : {},
     lastRightPanel: saved?.lastRightPanel ?? saved?.rightPanel ?? 'files',
     rightPanelWidth: saved?.rightPanelWidth ?? PANEL_WIDTH_DEFAULT,
-    diffLayout: saved?.diffLayout ?? 'unified',
     collapsedProjectIds: saved?.collapsedProjectIds ?? [],
     sidebarGroupBy: saved?.sidebarGroupBy ?? 'project',
     collapsedStatusGroups: saved?.collapsedStatusGroups ?? [],
@@ -453,7 +448,6 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => {
       if (id !== null) get().setRightPanel(rightPanelBySession[id] ? null : lastRightPanel, id)
     },
     setRightPanelWidth: (width) => set({ rightPanelWidth: clampPanelWidth(width) }),
-    setDiffLayout: (layout) => set({ diffLayout: layout }),
     toggleProjectCollapsed: (id) =>
       set((s) => ({
         collapsedProjectIds: s.collapsedProjectIds.includes(id)
@@ -618,7 +612,6 @@ setSnapshotProvider(() => {
       rightPanelBySession: state.rightPanelBySession,
       lastRightPanel: state.lastRightPanel,
       rightPanelWidth: state.rightPanelWidth,
-      diffLayout: state.diffLayout,
       collapsedProjectIds: state.collapsedProjectIds,
       sidebarGroupBy: state.sidebarGroupBy,
       collapsedStatusGroups: state.collapsedStatusGroups,
@@ -630,8 +623,7 @@ setSnapshotProvider(() => {
       guiPicks: state.guiPicks,
       attemptGroups: attemptGroupsSnapshot()
     },
-    drafts.snapshot(),
-    reviewCommentsSnapshot()
+    drafts.snapshot()
   )
 })
 useWorkspace.subscribe((state, prev) => {

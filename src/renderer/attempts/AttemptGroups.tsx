@@ -3,7 +3,7 @@
 // and name — with 比较
 // (the overlay with the members side by side) and, once one was merged, 归档其余 N 份 (asks first). In the overlay each
 // member's window gets a compare bar under its title bar: what it changed, the checks it ran, how its launch went,
-// 看 diff and 合并这个. Status is the glyph's shape plus text, never color alone.
+// 合并这个. Status is the glyph's shape plus text, never color alone.
 import { memo, useEffect, useMemo, useState } from 'react'
 import { AlertCircle, GitCompareArrows, GitMerge } from '../ui/icons'
 import { useShallow } from 'zustand/react/shallow'
@@ -28,10 +28,10 @@ import { useAttemptGroups, type MemberLaunch } from '../state/attempt-groups'
 import { useWorkspace } from '../state/workspace'
 import { TurnChecksTag } from '../turn-checks/TurnChecksTag'
 import { StatusGlyph } from '../ui/StatusGlyph'
-import { archiveRemaining, mergeMember, openMemberDiff, remainingBranches, resend } from './actions'
+import { archiveRemaining, mergeMember, remainingBranches, resend } from './actions'
 import styles from './AttemptGroups.module.css'
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
 const DIFF_POLL_MS = 4000
 
 const M = defineMessages({
@@ -54,8 +54,6 @@ const M = defineMessages({
     notSent: (message: string) => `没发出去：${message}`,
     resendTitle: '把任务再发给这一份一次（用你自己的额度）',
     resend: '再发一次',
-    diffTitle: '进入这个会话，打开 Git · 变更',
-    diff: '看 diff',
     merged: '已合并',
     mergeTitle: (branch: string, base: string) => `把 ${branch} 合并到 ${base}（先预检）`,
     merge: '合并这个'
@@ -79,8 +77,6 @@ const M = defineMessages({
     notSent: (message: string) => `Not sent: ${message}`,
     resendTitle: 'Send the task to this try again (uses your own usage)',
     resend: 'Send again',
-    diffTitle: 'Open this session with Git · Changes',
-    diff: 'View diff',
     merged: 'Merged',
     mergeTitle: (branch: string, base: string) => `Merge ${branch} into ${base} (checks first)`,
     merge: 'Merge this'
@@ -175,7 +171,7 @@ function GroupRow({ group }: { group: AttemptGroup }) {
       </span>
       {group.merged && (
         <span className={styles.merged}>
-          <GitMerge size={12} strokeWidth={2} aria-hidden />
+          <GitMerge size={12} aria-hidden />
           {m.mergedBranch(group.merged.branch)}
         </span>
       )}
@@ -256,7 +252,7 @@ export const CompareBar = memo(function CompareBar({ groupId, sessionId }: { gro
       {launchLine && <span className={styles.launch}>{launchLine}</span>}
       {launch?.phase === 'failed' && (
         <span className={styles.failed} role="status" title={launch.message}>
-          <AlertCircle size={12} strokeWidth={2} aria-hidden />
+          <AlertCircle size={12} aria-hidden />
           {m.notSent(launch.message)}
         </span>
       )}
@@ -266,12 +262,9 @@ export const CompareBar = memo(function CompareBar({ groupId, sessionId }: { gro
           {m.resend}
         </button>
       )}
-      <button type="button" className={enterStyles.enter} title={m.diffTitle} onClick={() => openMemberDiff(sessionId)}>
-        {m.diff}
-      </button>
       {merged ? (
         <span className={styles.mergedTag}>
-          <GitMerge size={12} strokeWidth={2} aria-hidden />
+          <GitMerge size={12} aria-hidden />
           {m.merged}
         </span>
       ) : (

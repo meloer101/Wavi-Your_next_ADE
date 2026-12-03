@@ -51,7 +51,7 @@ const M = defineMessages({
   }
 })
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
 
 /** The run card's glyph for a phase or agent state: the same shapes as a session's (status is never colour only). */
 const GLYPH: Readonly<Record<WorkflowPhaseView['state'] | WorkflowAgent['state'], SessionStatus>> = {

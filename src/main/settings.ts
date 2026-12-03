@@ -1,5 +1,5 @@
 // Settings persistence (PRD F7): <userData>/settings.json, sanitized on read and write, broadcast to
-// every window on change. Main-process consumers (window vibrancy, …) subscribe with onSettingsChange.
+// every window on change. Main-process consumers (the language, keep-awake, …) subscribe with onSettingsChange.
 // Disk handling (corrupt-file backup, the write chain) lives in ./settings-file.ts.
 import { app, ipcMain } from 'electron'
 import { join } from 'node:path'

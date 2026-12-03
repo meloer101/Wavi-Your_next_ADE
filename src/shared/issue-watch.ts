@@ -145,8 +145,6 @@ export interface IssueApproval {
   merge: string
   /** The branch's commits at that moment (`2 个提交`). */
   commits: number
-  /** The push node had a pre-push review to run (设置 · 代码审阅 · 推送前审阅). */
-  review: boolean
   at: number
 }
 
@@ -596,7 +594,7 @@ export function parseApproval(raw: unknown): IssueApproval | null {
   const commits = count(r?.commits, 0, 100_000)
   const at = time(r?.at)
   if (!r || !merge || commits === null || at === null) return null
-  return { merge, commits, review: r.review === true, at }
+  return { merge, commits, at }
 }
 
 export function parseIssueRecord(raw: unknown): IssueRecord | null {
@@ -691,7 +689,7 @@ export type IssueWatchReport =
   /** The fix prompt went into the session (so a reload does not send it again). */
   | { key: string; type: 'fix-sent' }
   /** 批准's 合并 to the base is in: the three steps show it, and 推送 of the base follows. */
-  | { key: string; type: 'approved'; merge: string; commits: number; review: boolean }
+  | { key: string; type: 'approved'; merge: string; commits: number }
   /** 批准's chain finished: merged into the base and pushed. */
   | { key: string; type: 'merged' }
   /** The issue was closed on GitHub, or the session was archived: this one ends. */
@@ -770,7 +768,7 @@ export function parseReport(raw: unknown): IssueWatchReport | null {
     case 'approved': {
       if (typeof r.merge !== 'string' || !/^[0-9a-f]{7,64}$/i.test(r.merge)) return null
       const commits = count(r.commits, 0, 100_000)
-      return commits === null ? null : { key, type: 'approved', merge: r.merge, commits, review: r.review === true }
+      return commits === null ? null : { key, type: 'approved', merge: r.merge, commits }
     }
     case 'merged':
       return { key, type: 'merged' }

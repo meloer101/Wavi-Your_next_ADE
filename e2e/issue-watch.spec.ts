@@ -4,12 +4,11 @@
 // the project on 全部直接领, 2 at once and the acceptance command `test -f ok.txt`, and three issues exist as the app starts:
 //   all three are claimed at once; with 每个项目同时处理 = 1 only #7 starts, #8 and #9 wait in 排队.
 //   看板 · GitHub shows #9's 排队 row, the session header says 自动领取 #7; #7's turn ends with a change → the acceptance
-//   passes → the report says 验收通过; 批准 is the exit zone's primary (Figma 102B3) and sends 合并 (the squash message ending
-//   with `Closes #7`) then 推送 main to the bare remote, the three steps saying so (102B4: issue #7 已关闭).
-//   #8 has no ok.txt: its turn fails the acceptance, the fix prompt goes to the agent, two fix rounds fail, and the report
-//   stands at 验收没过 with the output.
-// Screenshots go to test-results/issue-watch/ in both themes: the settings section, the report passed, the report failed
-// with its output, 批准's three steps, done, the board's 排队 row and the session header.
+//   passes → the git button reads 批准 #7, which sends 合并 (the squash message ending with `Closes #7`) then 推送 main to
+//   the bare remote.
+//   #8 has no ok.txt: its turn fails the acceptance, the fix prompt goes to the agent, two fix rounds fail, and the button
+//   reads 批准 #8.
+// Screenshots go to test-results/issue-watch/ in both themes.
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -50,10 +49,7 @@ test.describe('自动领取 GitHub issue', () => {
     git(cwd, 'commit', '-q', '-m', message)
   }
   const setTheme = async (theme: 'dark' | 'light'): Promise<void> => {
-    await page.evaluate(
-      (t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }),
-      theme
-    )
+    await page.emulateMedia({ colorScheme: theme })
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme)
   }
   const shoot = async (name: string): Promise<void> => {
@@ -98,11 +94,7 @@ test.describe('自动领取 GitHub issue', () => {
     await expect(row).toBeVisible(WITHIN)
     await row.click()
   }
-  const panel = (): ReturnType<Page['locator']> => page.locator('[data-region="panel"]')
-  const openChanges = async (): Promise<void> => {
-    if ((await panel().count()) === 0) await page.getByRole('button', { name: 'Git', exact: true }).click()
-    await panel().getByRole('tab', { name: /^变更/ }).click()
-  }
+  const primary = (): ReturnType<Page['locator']> => page.getByTestId('git-primary')
 
   test.beforeAll(async () => {
     for (const dir of [home, profile, claudeConfig, project]) mkdirSync(dir, { recursive: true })
@@ -212,19 +204,15 @@ test.describe('自动领取 GitHub issue', () => {
     await shoot('header')
   })
 
-  test('a turn that changed something runs the acceptance; the report says 验收通过', async () => {
+  test('a turn that changed something runs the acceptance; the git button offers 批准', async () => {
     await openSession(PASS_ISSUE)
     await expect.poll(() => (existsSync(join(worktreeOf(PASS_ISSUE), '.fake-pid')) ? 1 : 0), WITHIN).toBe(1)
-    // The change the acceptance accepts (ok.txt, `test -f ok.txt`) and the commits 合并 squashes (2, as Figma shows).
+    // The change the acceptance accepts (ok.txt, `test -f ok.txt`) and the commits 合并 squashes (2).
     commit(worktreeOf(PASS_ISSUE), 'fix.ts', 'export const fixed = true\n', 'Fix the checkout page')
     commit(worktreeOf(PASS_ISSUE), 'ok.txt', 'ok\n', 'Add the acceptance marker')
     await endTurn(PASS_ISSUE, 'Fixed the checkout page; ok.txt marks the acceptance.')
-    await openChanges()
-    await expect(page.getByTestId('issue-report-acceptance')).toContainText('验收通过', WITHIN)
-    // The agent's last reply (Claude's Stop hook's `last_assistant_message`) is the report's last paragraph.
-    await expect(page.getByTestId('issue-report')).toContainText('Fixed the checkout page; ok.txt marks the acceptance.', WITHIN)
-    await expect(page.getByTestId('issue-report-acceptance')).toContainText('test -f ok.txt')
-    await shoot('report-passed')
+    await expect(primary()).toHaveText(`批准 #${PASS_ISSUE}`, WITHIN)
+    await shoot('waiting')
   })
 
   test('看板 · GitHub says 待审阅 for the reported issue and 排队 for the one still waiting', async () => {
@@ -259,15 +247,10 @@ test.describe('自动领取 GitHub issue', () => {
     await dialog.getByRole('button', { name: '关闭设置（Esc）' }).click()
   })
 
-  test('批准 is Git · 变更’s primary; it merges with Closes #7, pushes, and the three steps say so', async () => {
+  test('批准 is the git button’s primary; it merges with Closes #7 and pushes', async () => {
     await openSession(PASS_ISSUE)
-    await openChanges()
-    const approve = page.locator('[data-move="approve"]')
-    await expect(approve).toContainText('批准', WITHIN)
-    await approve.click()
-    // 102B3: 合并到 main → 推送前审阅 → 推送 main (the run is quick; the steps stay once it is done).
-    await expect(page.getByTestId('issue-approval')).toContainText('合并到 main', WITHIN)
-    await shoot('approved')
+    await expect(primary()).toHaveText(`批准 #${PASS_ISSUE}`, WITHIN)
+    await primary().click()
     // The base gains the squash commit, its message ending with the closing line exactly once.
     await expect.poll(() => git(project, 'log', '-1', '--format=%B', 'main'), WITHIN).toContain(`Closes #${PASS_ISSUE}`)
     const message = git(project, 'log', '-1', '--format=%B', 'main')
@@ -277,31 +260,23 @@ test.describe('自动领取 GitHub issue', () => {
     // And it was pushed: the bare remote's main is the same commit.
     await expect.poll(() => git(bare, 'log', '-1', '--format=%s', 'main'), WITHIN).toContain(`#${PASS_ISSUE}`)
     expect(git(bare, 'rev-parse', 'main').trim()).toBe(git(project, 'rev-parse', 'main').trim())
-    // 102B4: the three steps done, the last one's detail says the issue closed, 归档 is the only primary left.
-    await expect(page.getByTestId('issue-approval')).toContainText(`issue #${PASS_ISSUE} 已关闭`, WITHIN)
-    await expect(page.getByTestId('issue-approval')).toContainText('推送前审阅')
-    await expect(page.getByTestId('issue-archive')).toBeVisible(WITHIN)
+    await expect(primary()).toHaveText('归档', WITHIN)
     await shoot('done')
   })
 
-  test('a failed acceptance goes back to the agent twice, then the report stands at 验收没过 with the output', async () => {
+  test('a failed acceptance goes back to the agent twice, then waits for 批准', async () => {
     await openSession(FAIL_ISSUE)
     await expect.poll(() => (existsSync(join(worktreeOf(FAIL_ISSUE), '.fake-pid')) ? 1 : 0), WITHIN).toBe(1)
     commit(worktreeOf(FAIL_ISSUE), 'search.ts', 'export const search = true\n', 'Rework the search')
     await endTurn(FAIL_ISSUE)
-    await openChanges()
     // Round 1: failed, the fix prompt goes in, the turn ends; round 2 likewise; then 待批准 with the failure.
     for (let round = 1; round <= 2; round++) {
-      await expect(page.getByTestId('issue-report-acceptance')).toContainText(`修了 ${round} 轮`, WITHIN)
       await expect.poll(() => fixPrompts(FAIL_ISSUE), WITHIN).toBeGreaterThanOrEqual(round)
       // Enter pressed: the prompt is in and its turn has begun (a Stop before that is not the fix turn's end).
       await expect.poll(() => enters(FAIL_ISSUE), WITHIN).toBeGreaterThanOrEqual(round)
       await endTurn(FAIL_ISSUE, `Search rework, round ${round}: the acceptance still needs ok.txt.`)
     }
-    await expect(page.getByTestId('issue-report-acceptance')).toContainText('验收没过', WITHIN)
-    await expect(page.locator('[data-move="approve"]')).toBeVisible(WITHIN)
-    await page.getByRole('button', { name: '看输出' }).click()
-    await expect(page.locator('[data-region="panel"] pre')).toContainText('ok.txt is missing')
-    await shoot('report-failed')
+    await expect(primary()).toHaveText(`批准 #${FAIL_ISSUE}`, WITHIN)
+    await shoot('failed-waiting')
   })
 })

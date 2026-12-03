@@ -48,7 +48,7 @@ const M = defineMessages({
   }
 })
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
 
 /** Where the caret is, for the Composer's keys: ⏎ is a newline in a code block, ⇧⏎ a new item in a list. */
 export interface CaretContext {

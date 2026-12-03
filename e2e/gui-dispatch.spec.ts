@@ -56,7 +56,7 @@ test.describe('GUI 派活可视化 (Figma 68′)', () => {
   const input = () => page.getByTestId('gui-composer').getByRole('textbox', { name: '回复' })
   const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-c', 'user.email=e2e@example.com', '-c', 'user.name=e2e', '-c', 'commit.gpgsign=false', ...args], { cwd }).toString()
   const setTheme = (theme: 'dark' | 'light') =>
-    page.evaluate((t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }), theme)
+    page.emulateMedia({ colorScheme: theme })
   const shoot = async (name: string) => {
     mkdirSync(SHOTS, { recursive: true })
     for (const theme of ['dark', 'light'] as const) {
@@ -139,7 +139,7 @@ test.describe('GUI 派活可视化 (Figma 68′)', () => {
     await shoot('running')
   })
 
-  test('a child’s report is a card beside its agent’s mark, counted on the dispatcher', async () => {
+  test('a child’s report is a card with no mark beside it (PRD v1.262), counted on the dispatcher', async () => {
     const dir = worktreeOf('Write the login tests')
     appendFileSync(join(dir, '.fake-steps'), `${JSON.stringify({ args: ['report', 'Added 4 login tests; no app code changed.'] })}\n`)
     await expect.poll(() => (existsSync(join(dir, '.fake-wavi')) ? readFileSync(join(dir, '.fake-wavi'), 'utf8') : ''), WITHIN).toContain('"code":0')
@@ -147,6 +147,8 @@ test.describe('GUI 派活可视化 (Figma 68′)', () => {
     await expect(card).toHaveCount(1, WITHIN)
     await expect(card).toContainText('登录接口测试')
     await expect(card).toContainText('Added 4 login tests')
+    // No agent mark beside the card; its line names the agent.
+    await expect(card.locator('[class*="mark"]')).toHaveCount(0)
     await expect(bubbles().filter({ hasText: '你派出的会话有了结果' })).toHaveCount(0)
     await expect(bubbles()).toHaveCount(1)
     await expect(graph().locator('[class*="badge"]')).toHaveText('1')

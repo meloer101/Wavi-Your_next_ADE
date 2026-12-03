@@ -5,7 +5,7 @@
 //                   refused → 拉取 ↓1 → diverged → 让 Claude 合并远程改动 (no Enter)
 //     jacob/land    one commit: 合并到 main → 推送 main ↑1 (⇧⌘M) → 归档 opens the archive sheet
 //     jacob/rebase  a rebase left stopped on README.md: 让 Claude 解决冲突 puts the text into the input line, no Enter
-//     jacob/pick    only the ticked file is committed, from ⌘K        jacob/sync    ⌄ 从 main 更新 rebases it
+//     jacob/pick    its three files committed from ⌘K        jacob/sync    ⌄ 审阅, then ⌄ 从 main 更新 rebases it
 //     jacob/resume  resolved outside: 继续                            jacob/abort   中止 asks first
 //     the main checkout on main: 提交, then 推送 main
 //   widget (origin's fetch URL says github.com, its push URL is a bare repository; main is protected)
@@ -141,10 +141,7 @@ test.describe('会话头 git 按钮', () => {
   const primary = () => page.getByTestId('git-primary')
   const toast = () => page.getByTestId('git-toast')
   const setTheme = async (theme: 'dark' | 'light') => {
-    await page.evaluate(
-      (t) => (globalThis as unknown as { tr: { settings: { update(p: unknown): Promise<unknown> } } }).tr.settings.update({ appearance: { theme: t } }),
-      theme
-    )
+    await page.emulateMedia({ colorScheme: theme })
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme)
   }
   const shoot = async (name: string) => {
@@ -237,7 +234,7 @@ test.describe('会话头 git 按钮', () => {
 
     await page.getByTestId('git-menu').click()
     const menu = page.getByRole('menu')
-    await expect(menu.getByRole('menuitem')).toHaveText([/^提交/, /^拉取/, /^推送/, /^从 main 更新/, /^合并到 main/, /^创建 PR/, /^合并 PR/, /^归档/])
+    await expect(menu.getByRole('menuitem')).toHaveText([/^提交/, /^拉取/, /^推送/, /^审阅/, /^从 main 更新/, /^合并到 main/, /^创建 PR/, /^合并 PR/, /^归档/])
     // The menu's right edge is on the button's (Figma 120′C), once it has finished growing in.
     const right = async (target: typeof menu) => {
       const box = (await target.boundingBox())!
@@ -333,25 +330,32 @@ test.describe('会话头 git 按钮', () => {
     return page.getByRole('menu').getByRole('menuitem', { name })
   }
 
-  test('提交 takes only the ticked files; ⌘K lists the same operations', async () => {
+  test('⌘K lists the same operations; 提交 takes every uncommitted file', async () => {
     await open('s-pick', repo.agents.pick)
     await expect(primary()).toHaveText('提交', WITHIN)
-    await page.getByRole('group', { name: '右侧栏' }).getByRole('button', { name: 'Git' }).click()
-    const panel = page.locator('[data-region="panel"]')
-    await panel.getByRole('tab', { name: /^变更/ }).click()
-    for (const name of ['a.ts', 'b.ts']) await panel.getByRole('checkbox', { name: `提交 ${name}` }).click()
     await page.keyboard.press('Meta+k')
     const palette = page.getByTestId('command-palette')
     await expect(palette).toContainText('Git · jacob/pick', WITHIN)
-    await expect(palette.getByRole('option', { name: /^提交/ })).toContainText('1 个文件')
+    await expect(palette.getByRole('option', { name: /^提交/ })).toContainText('3 个文件')
+    await expect(palette.getByRole('option', { name: /^审阅/ })).toBeVisible()
     // Only what can run: 拉取 (never pushed) is not offered.
     await expect(palette.getByRole('option', { name: /^拉取/ })).toHaveCount(0)
-    repo.reviewReply({ message: 'feat: add c' })
+    repo.reviewReply({ message: 'feat: add three' })
     await palette.getByRole('option', { name: /^提交/ }).click()
-    await expect(toast()).toContainText('feat: add c', WITHIN)
-    expect(gitIn(repo.paths.pick, 'show', '--name-only', '--format=', 'HEAD').trim()).toBe('c.ts')
-    expect(gitIn(repo.paths.pick, 'status', '--porcelain').trim().split('\n')).toEqual(['?? a.ts', '?? b.ts'])
-    await page.getByRole('group', { name: '右侧栏' }).getByRole('button', { name: 'Git' }).click()
+    await expect(toast()).toContainText('feat: add three', WITHIN)
+    expect(gitIn(repo.paths.pick, 'show', '--name-only', '--format=', 'HEAD').trim().split('\n')).toEqual(['a.ts', 'b.ts', 'c.ts'])
+    expect(gitIn(repo.paths.pick, 'status', '--porcelain').trim()).toBe('')
+  })
+
+  test('⌄ 审阅 sends Claude’s /code-review into the session', async () => {
+    await open('s-sync', repo.agents.sync)
+    await expect(primary()).toBeVisible(WITHIN)
+    const review = await menuItem(/^审阅/)
+    await expect(review).not.toHaveAttribute('aria-disabled', 'true')
+    await shoot('review-menu')
+    await review.click()
+    // Typed and sent: the Enter follows the command.
+    await expect.poll(() => typedBy(repo.agents.sync), WITHIN).toMatch(/\/code-review.*<ENTER>/s)
   })
 
   test('⌄ 从 main 更新 rebases a branch that was never pushed', async () => {
@@ -360,7 +364,6 @@ test.describe('会话头 git 按钮', () => {
     await (await menuItem(/^从 main 更新/)).click()
     await expect(toast()).toContainText('已从 main 更新', WITHIN)
     gitIn(repo.paths.sync, 'merge-base', '--is-ancestor', 'main', 'HEAD')
-    expect(typedBy(repo.agents.sync)).toBe('')
   })
 
   test('a rebase resolved outside the app: 继续 finishes it', async () => {
@@ -400,6 +403,14 @@ test.describe('会话头 git 按钮', () => {
     await expect(primary()).toHaveText(/^推送 main↑\d+$/, WITHIN)
     await primary().click()
     await expect.poll(() => gitIn(repo.demo.bare, 'log', '-1', '--format=%s', 'main').trim(), WITHIN).toBe('docs: notes')
-    await expect(primary()).toHaveCount(0, WITHIN)
+    // Nothing left to do: the button stays, greyed, and its ⌄ still opens.
+    await expect(primary()).toHaveText('提交', WITHIN)
+    await expect(primary()).toHaveAttribute('aria-disabled', 'true')
+    await primary().hover()
+    await expect(page.getByRole('tooltip')).toContainText('没有')
+    await shoot('idle')
+    await expect(page.getByTestId('git-menu')).toBeEnabled()
+    await expect(await menuItem(/^审阅/)).toHaveAttribute('aria-disabled', 'true')
+    await page.keyboard.press('Escape')
   })
 })

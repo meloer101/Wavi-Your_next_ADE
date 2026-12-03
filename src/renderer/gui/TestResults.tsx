@@ -14,7 +14,7 @@ const M = defineMessages({
   en: { passed: (n: number) => `${n} passed`, output: 'Full output' }
 })
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
 
 /** An expected / received line: vitest's `- Expected` / `+ Received`, jest's `Expected:` / `Received:`. */
 function lineKind(line: string): 'expected' | 'received' | undefined {

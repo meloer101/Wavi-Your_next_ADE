@@ -172,7 +172,7 @@ export function SheetMenu({
     >
       {search !== undefined && (
         <label className={styles.menuSearch}>
-          <Search size={16} strokeWidth={1.75} aria-hidden />
+          <Search size={16} aria-hidden />
           <input
             ref={field}
             type="text"

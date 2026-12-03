@@ -132,7 +132,7 @@ export function FilesView({ root, sessionId }: { root: string; sessionId: Sessio
     <>
       <PaneHeader title={m.files} context={baseName(root)}>
         <IconButton label={m.openInFinder} onClick={() => window.tr.worktree.reveal(root, '')}>
-          <FolderOpen size={16} strokeWidth={1.75} />
+          <FolderOpen size={16} />
         </IconButton>
         <IconButton
           label={m.more}
@@ -150,12 +150,12 @@ export function FilesView({ root, sessionId }: { root: string; sessionId: Sessio
             })
           }}
         >
-          <Ellipsis size={16} strokeWidth={1.75} />
+          <Ellipsis size={16} />
         </IconButton>
       </PaneHeader>
       <div className={styles.filterRow}>
         <label className={styles.search}>
-          <Search size={16} strokeWidth={1.75} className={styles.searchIcon} aria-hidden />
+          <Search size={16} className={styles.searchIcon} aria-hidden />
           <input
             className={styles.input}
             type="search"

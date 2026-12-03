@@ -14,7 +14,7 @@ const M = defineMessages({
   en: { find: 'Find in terminal', matchCase: 'Match case', previous: 'Previous · ↵', next: 'Next · ⇧↵', close: 'Close · esc' }
 })
 
-const ICON = { size: 16, strokeWidth: 1.75 } as const
+const ICON = { size: 16 } as const
 
 /** Find bar over the active terminal (B18). ↵ goes up to older output, ⇧↵ down; Esc closes and returns to the terminal. */
 export function TerminalSearch({ sessionId }: { sessionId: SessionId }) {

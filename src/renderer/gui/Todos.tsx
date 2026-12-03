@@ -77,7 +77,7 @@ export function TodoCard({ sessionId, todos }: { sessionId: SessionId; todos: re
           ))}
         </span>
         <button type="button" className={styles.trayButton} aria-label={collapsed ? m.expand : m.collapse} aria-expanded={!collapsed} onClick={toggle}>
-          {collapsed ? <ChevronUp size={16} strokeWidth={1.75} /> : <ChevronDown size={16} strokeWidth={1.75} />}
+          {collapsed ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </button>
       </header>
       {!collapsed && (

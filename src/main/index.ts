@@ -7,7 +7,6 @@ import { registerBrowserHandlers } from './browser'
 import { registerSimulatorHandlers } from './simulator'
 import { registerUserName } from './user-name'
 import { registerAppearanceEffects } from './appearance'
-import { registerBackgroundImage, registerBackgroundScheme } from './background-image'
 import { registerConfirmHandlers } from './confirm'
 import { registerFileHandlers } from './files'
 import { registerHookHandlers } from './hooks'
@@ -23,7 +22,6 @@ import { installQuitGuard } from './quit'
 import { installKeepAwake } from './keep-awake'
 import { registerSettingsHandlers } from './settings'
 import { registerLanguage } from './language'
-import { registerThemeImportHandler } from './theme-import'
 import { registerUiHandlers } from './ui'
 import { appVersion, registerUpdateHandlers } from './updates'
 import { registerUsageStatsHandlers } from './usage-stats'
@@ -37,7 +35,6 @@ import { registerGitWorktreeHandlers } from './git-worktrees'
 import { registerWorktreeCreateHandlers } from './worktree-create'
 import { registerGitMergeHandlers } from './git-merge'
 import { registerRepoScriptHandlers } from './repo-scripts'
-import { registerBackgroundReviewHandlers } from './background-review'
 import { registerArchiveHandlers } from './archive'
 import { registerPrWriter } from './pr-writer'
 import { registerShipHandlers } from './ship'
@@ -50,8 +47,6 @@ import { followSystemProxy, scutilDeps } from './system-proxy'
 // Before anything reads userData (the single-instance lock included): dev runs, e2e runs (TR_USER_DATA_DIR) and the
 // installed app each get their own profile; the pre-rename "Terminal Reborn" profile moves to Wavi.
 selectProfile()
-// Custom schemes must be registered before app ready.
-registerBackgroundScheme()
 
 // A stray bug must not take every agent down: log and keep running.
 process.on('uncaughtException', (error) => console.error('[main] uncaughtException', error))
@@ -101,9 +96,7 @@ function boot(): void {
   registerConfirmHandlers()
   registerSettingsHandlers()
   registerLanguage(installAppMenu)
-  registerThemeImportHandler()
   registerAppearanceEffects()
-  registerBackgroundImage()
   registerFileHandlers()
   registerWorktreeFileHandlers()
   registerGitGraphHandlers()
@@ -111,7 +104,6 @@ function boot(): void {
   registerWorktreeCreateHandlers()
   registerGitMergeHandlers()
   registerRepoScriptHandlers()
-  registerBackgroundReviewHandlers()
   registerArchiveHandlers()
   registerPullRequestHandlers()
   registerGitHubBoardHandlers()

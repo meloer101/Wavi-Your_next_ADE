@@ -553,7 +553,7 @@ export function thinkingLabel(ms: number | undefined): string {
 const SUMMARY_SKIP: ReadonlySet<string> = new Set(['Read', 'Edit', 'MultiEdit', 'Write', 'NotebookEdit', 'TodoWrite', 'Plan', 'WebSearch'])
 
 /** A tool row's icon, by name; Feed draws it (the model stays free of React). */
-export type ToolIcon = 'file-text' | 'file-plus' | 'pencil' | 'terminal' | 'square' | 'search' | 'folder-search' | 'globe' | 'bot' | 'list-todo' | 'sparkles' | 'clipboard-list' | 'trash' | 'move-right' | 'brain' | 'toggle' | 'image' | 'wrench'
+export type ToolIcon = 'file-text' | 'file-plus' | 'pencil' | 'terminal' | 'stop' | 'search' | 'folder-search' | 'globe' | 'bot' | 'list-todo' | 'sparkles' | 'clipboard-list' | 'trash' | 'move-right' | 'brain' | 'toggle' | 'image' | 'wrench'
 
 /**
  * Figma 59J: what a tool row says — its icon and a Chinese verb, by the tool's name. Claude's tools; Codex's shell,
@@ -568,7 +568,7 @@ export const TOOL_ICONS: Readonly<Record<keyof (typeof M)['zh']['verbs'], ToolIc
   NotebookEdit: 'pencil',
   Bash: 'terminal',
   BashOutput: 'terminal',
-  KillShell: 'square',
+  KillShell: 'stop',
   Grep: 'search',
   Glob: 'folder-search',
   WebFetch: 'globe',
@@ -669,7 +669,7 @@ const ASKS_YOU: ReadonlySet<string> = new Set(['AskUserQuestion', 'ExitPlanMode'
 export type StepPart = { kind: 'step'; item: StepItem } | { kind: 'group'; key: string; items: StepItem[] }
 
 /**
- * Figma 119 (PRD v1.261): the steps between two of the agent's words — calls and thinking — fold into one summary row. A
+ * Figma 119 (PRD v1.264): the steps between two of the agent's words — calls and thinking — fold into one summary row. A
  * subagent's row, a question or plan the agent asks, and what `apart` says (the call waiting on a permission, the
  * dispatch graph) are never folded: they split the run.
  */
@@ -800,7 +800,7 @@ export function groupView(items: readonly StepItem[]): GroupView {
 }
 
 /**
- * The tool words the iPhone app draws a chat's rows with (PRD v1.261 ⑦), in the current language; icons and group kinds
+ * The tool words the iPhone app draws a chat's rows with (PRD v1.264 ⑦), in the current language; icons and group kinds
  * are `TOOL_ICONS` and `GROUP_WORDS`. `{n}`, `{arg}`, `{name}` and `{time}` are places to fill.
  */
 export function phoneToolWords(): {

@@ -1,15 +1,14 @@
 // Runs the Git view's main-process functions against throwaway repos.
 import { execFileSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({ ipcMain: { handle: vi.fn(), on: vi.fn() } }))
 
-const { changes, fileDiff, logPage, reviewDiff } = await import('./git-graph')
+const { changes, fileDiff, logPage } = await import('./git-graph')
 const { sshCommandFor } = await import('./git/run')
-const { parseUnifiedDiffFiles } = await import('@shared/background-review')
 
 function repo(): { dir: string; git(...args: string[]): string; write(path: string, text: string): void; commit(message: string): void } {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tr-git-graph-')))
@@ -150,131 +149,12 @@ describe('changes', () => {
     execFileSync('git', ['init', '-q'], { cwd: join(r.dir, 'nested') })
     writeFileSync(join(r.dir, 'nested', 'inner.txt'), 'inner\n')
     const result = await changes(r.dir, undefined)
-    expect(result?.uncommitted.map(({ stamp: _stamp, ...rest }) => rest)).toEqual([
+    expect(result?.uncommitted).toEqual([
       { path: 'nested', status: 'A', added: null, removed: null, untracked: true, nested: true },
       { path: 'new/file.ts', status: 'A', added: 3, removed: 0, untracked: true },
       { path: 'tracked.txt', status: 'M', added: 2, removed: 1 }
     ])
     expect(result).toMatchObject({ base: null, untrackedOmitted: 0 })
-  })
-})
-
-describe('changes · review stamps (合入链路 v2)', () => {
-  const stamps = async (dir: string, base?: string) => {
-    const result = await changes(dir, base)
-    const of = (rows: readonly { path: string; stamp?: string }[]) => Object.fromEntries(rows.map((c) => [c.path, c.stamp]))
-    return { uncommitted: of(result?.uncommitted ?? []), committed: of(result?.committed ?? []) }
-  }
-
-  it('stamps each changed file with its status, counts, size and mtime: an edit changes it, an untouched file keeps it', async () => {
-    const r = repo()
-    r.write('a.txt', 'a\n')
-    r.write('b.txt', 'b\n')
-    r.write('gone.txt', 'g\n')
-    r.commit('init')
-    r.write('a.txt', 'a2\n')
-    r.write('b.txt', 'b2\n')
-    r.write('new.txt', 'n\n')
-    r.git('rm', '-q', 'gone.txt')
-    const old = new Date('2026-01-01T00:00:00Z')
-    for (const path of ['a.txt', 'b.txt', 'new.txt']) utimesSync(join(r.dir, path), old, old)
-    const before = await stamps(r.dir)
-    expect(before.uncommitted['a.txt']).toBe(`M:1:1:3:${old.getTime()}`)
-    expect(before.uncommitted['new.txt']).toBe(`A:1:0:2:${old.getTime()}`)
-    // A deleted file has no size or mtime.
-    expect(before.uncommitted['gone.txt']).toBe('D:0:1:-:-')
-
-    // Same size and line counts: only the mtime tells the edit.
-    r.write('a.txt', 'a3\n')
-    const after = await stamps(r.dir)
-    expect(after.uncommitted['a.txt']).not.toBe(before.uncommitted['a.txt'])
-    expect(after.uncommitted['b.txt']).toBe(before.uncommitted['b.txt'])
-    expect(after.uncommitted['new.txt']).toBe(before.uncommitted['new.txt'])
-    expect(after.uncommitted['gone.txt']).toBe(before.uncommitted['gone.txt'])
-  })
-
-  it('stamps committed files by their diff against the base alone, not the working file', async () => {
-    const r = repo()
-    r.write('a.txt', 'a\n')
-    r.commit('init')
-    r.git('switch', '-q', '-c', 'feat')
-    r.write('a.txt', 'a\nb\n')
-    r.commit('feat')
-    const before = await stamps(r.dir, 'main')
-    expect(before.committed['a.txt']).toBe(`M:1:0:-:-:${r.git('rev-parse', 'HEAD:a.txt').trim()}`)
-    r.write('a.txt', 'a\nb\nc\n')
-    expect((await stamps(r.dir, 'main')).committed['a.txt']).toBe(before.committed['a.txt'])
-  })
-
-  it('drops a committed stamp when a later commit changes the diff but not its line counts', async () => {
-    const r = repo()
-    r.write('a.txt', 'a\n')
-    r.write('gone.txt', 'g\n')
-    r.commit('init')
-    r.git('switch', '-q', '-c', 'feat')
-    r.write('a.txt', 'a\nsafe()\n')
-    r.git('rm', '-q', 'gone.txt')
-    r.commit('feat')
-    const before = await stamps(r.dir, 'main')
-    // A deletion is stamped with the blob it removes.
-    expect(before.committed['gone.txt']).toBe(`D:0:1:-:-:${r.git('rev-parse', 'main:gone.txt').trim()}`)
-    r.write('a.txt', 'a\nrm -rf /\n')
-    r.commit('feat again')
-    const after = await stamps(r.dir, 'main')
-    expect(after.committed['a.txt']).toMatch(/^M:1:0:-:-:/)
-    expect(after.committed['a.txt']).not.toBe(before.committed['a.txt'])
-    expect(after.committed['gone.txt']).toBe(before.committed['gone.txt'])
-  })
-
-  it('drops a committed stamp when a later commit changes only the file mode', async () => {
-    const r = repo()
-    r.write('run.sh', 'echo one\n')
-    r.commit('init')
-    r.git('switch', '-q', '-c', 'feat')
-    r.write('run.sh', 'echo two\n')
-    r.commit('feat')
-    const before = await stamps(r.dir, 'main')
-    chmodSync(join(r.dir, 'run.sh'), 0o755)
-    r.commit('chmod +x run.sh')
-    expect(r.git('diff', '--raw', 'HEAD~1', 'HEAD').trim()).toMatch(/^:100644 100755 /)
-    const after = await stamps(r.dir, 'main')
-    expect(after.committed['run.sh']).toMatch(/^M:1:1:-:-:/)
-    expect(after.committed['run.sh']).not.toBe(before.committed['run.sh'])
-  })
-})
-
-describe('reviewDiff', () => {
-  it('names files with non-ASCII paths as they are (git quotes them by default)', async () => {
-    const r = repo()
-    r.write('中文.ts', 'a\n')
-    r.write('ascii.ts', 'a\n')
-    r.commit('init')
-    r.write('中文.ts', 'b\n')
-    r.write('ascii.ts', 'b\n')
-    r.write('新文件.ts', 'c\n')
-    const diff = await reviewDiff(r.dir, null)
-    expect(parseUnifiedDiffFiles(diff!.text).map((f) => f.path).sort()).toEqual(['ascii.ts', '中文.ts', '新文件.ts'].sort())
-  })
-  // The push node's review: only the commits the push sends, never what is uncommitted or untracked.
-  it('reads only the committed range from...to when given one', async () => {
-    const r = repo()
-    r.write('a.ts', 'a\n')
-    r.commit('init')
-    const from = r.git('rev-parse', 'HEAD').trim()
-    r.write('pushed.ts', 'p\n')
-    r.commit('the commit the push sends')
-    const to = r.git('rev-parse', 'HEAD').trim()
-    r.write('a.ts', 'edited, not committed\n')
-    r.write('untracked.ts', 'u\n')
-    const diff = await reviewDiff(r.dir, null, { from, to })
-    const files = parseUnifiedDiffFiles(diff!.text)
-    expect(files.map((f) => f.path)).toEqual(['pushed.ts'])
-    expect(diff!.text).toContain('# wavi-group: committed')
-    expect(diff!.text).not.toContain('# wavi-group: uncommitted')
-    // Nothing between the same commit; a range that is not two full commit ids is refused.
-    expect((await reviewDiff(r.dir, null, { from: to, to }))!.text).toBe('')
-    expect(await reviewDiff(r.dir, null, { from: 'HEAD~1', to: 'HEAD' })).toBeNull()
-    expect(await reviewDiff(r.dir, null, { from: `--output=/tmp/x`, to })).toBeNull()
   })
 })
 

@@ -42,8 +42,8 @@ test('wrapped Chinese text stays on the cell grid on the DOM renderer', async ()
   const screen = () => page.evaluate((id) => (globalThis as unknown as Globals).__trTerminals.readScreen(id, 0), SESSION)
   await expect.poll(screen, { timeout: 20_000 }).not.toBe('')
 
-  await page.evaluate(() => (globalThis as unknown as Globals).tr.settings.update({ appearance: { theme: 'dark', terminalOpacity: 0.8 } }))
-  // Translucent terminals draw with WebGL now; force the fallback this spec is about.
+  await page.emulateMedia({ colorScheme: 'dark' })
+  // Terminals draw with WebGL; force the fallback this spec is about.
   await expect.poll(() => page.evaluate((id) => (globalThis as unknown as Globals).__trTerminals.info(id)?.renderer, SESSION)).toBe('webgl')
   await page.evaluate((id) => (globalThis as unknown as Globals).__trTerminals.renderer(id, 'dom'), SESSION)
   await expect.poll(() => page.evaluate((id) => (globalThis as unknown as Globals).__trTerminals.info(id)?.renderer, SESSION)).toBe('dom')
