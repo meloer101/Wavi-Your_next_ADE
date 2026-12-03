@@ -196,3 +196,35 @@ export function bootLogoScript(): string {
     `window.__waviBootLogo = ${JSON.stringify(data)}\n`
   )
 }
+
+/**
+ * The website's 合色 (site/src/styles/combine.css): the same timing as CSS animations on the hero's wordmark, which
+ * runs once the reveal script adds `.in`. Before that, under html.js, the layers are hidden; without JavaScript the
+ * wordmark is simply there.
+ */
+export function combineCss(): string {
+  const c = COMBINE
+  const at = 'html.js .hero-mark'
+  const fly = (layer: 'blue' | 'red' | 'yellow') =>
+    `@keyframes combine-${layer} {\n  from {\n    opacity: 0;\n    transform: translate(${c.fly[layer][0]}px, ${c.fly[layer][1]}px);\n  }\n` +
+    `  15% {\n    opacity: 1;\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}\n`
+  const letters = [1, 2, 3].map((n) => `${at}.in [data-letter='${n}'] {\n  --n: ${n};\n}\n`).join('')
+  return (
+    `/* Written by src/renderer/app-shell/wavi-logo.test.ts (WAVI_WRITE_LOGO=1); do not edit. The hero wordmark's combine\n` +
+    `   (wavi-logo.ts COMBINE; the app's boot screen plays the same). Units inside the SVG are the wordmark's own. */\n` +
+    `${at}:not(.in) [data-layer] {\n  opacity: 0;\n}\n` +
+    `${at}.in [data-letter] {\n  --d: calc(var(--n, 0) * ${c.letterStagger}ms);\n}\n` +
+    letters +
+    `${at}.in :is([data-layer='blue'], [data-layer='red'], [data-layer='yellow']) > path {\n  animation: ${c.flyDuration}ms ${c.flyEase} var(--d) both;\n}\n` +
+    (['blue', 'red', 'yellow'] as const).map((l) => `${at}.in [data-layer='${l}'] > path {\n  animation-name: combine-${l};\n}\n`).join('') +
+    `${at}.in [data-layer='silver'] {\n  animation: combine-silver ${c.flash}ms cubic-bezier(0.33, 1, 0.68, 1) calc(var(--d) + ${c.silverAt}ms) both;\n}\n` +
+    `${at}.in [data-layer='glow'] {\n  animation: combine-glow ${c.glow}ms cubic-bezier(0.33, 1, 0.68, 1) calc(var(--d) + ${c.glowAt}ms) both;\n}\n` +
+    fly('blue') +
+    fly('red') +
+    fly('yellow') +
+    `@keyframes combine-silver {\n  from {\n    opacity: 0;\n    filter: brightness(3);\n  }\n  ${Math.round((c.silverFade / c.flash) * 100)}% {\n    opacity: 1;\n    filter: brightness(3);\n  }\n  to {\n    opacity: 1;\n    filter: brightness(1);\n  }\n}\n` +
+    `@keyframes combine-glow {\n  from {\n    opacity: 0;\n  }\n  30% {\n    opacity: 1;\n  }\n  to {\n    opacity: ${CHROME.glowOpacity};\n  }\n}\n` +
+    `@media (prefers-reduced-motion: reduce) {\n  ${at} :is([data-layer], [data-layer] > path) {\n    animation: none !important;\n  }\n` +
+    `  ${at} {\n    opacity: 0;\n    transition: opacity 200ms linear;\n  }\n  ${at}.in {\n    opacity: 1;\n  }\n}\n`
+  )
+}

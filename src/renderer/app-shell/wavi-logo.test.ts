@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { bootLogoScript, chromeSvg, chromeSvgFile, COMBINE_END, EDGE, edgeFor, iconSvg, LETTERS, WORD } from './wavi-logo'
+import { bootLogoScript, chromeSvg, chromeSvgFile, COMBINE_END, combineCss, EDGE, edgeFor, iconSvg, LETTERS, WORD } from './wavi-logo'
 
 const root = join(__dirname, '../../..')
 
@@ -11,7 +11,8 @@ const GENERATED: Record<string, () => string> = {
   'build/icon-ios.svg': () => iconSvg('full'),
   'src/renderer/public/boot-logo.js': bootLogoScript,
   'site/src/assets/home/logo.svg': () => chromeSvgFile('W', 'wl', 28),
-  'site/src/assets/home/wordmark.svg': () => chromeSvgFile('WAVI', 'ww', 128)
+  'site/src/assets/home/wordmark.svg': () => chromeSvgFile('WAVI', 'ww', 128),
+  'site/src/styles/combine.css': combineCss
 }
 
 describe('chromeSvg', () => {
