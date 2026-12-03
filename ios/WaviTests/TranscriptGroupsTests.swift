@@ -1,4 +1,4 @@
-// TranscriptGroups.swift: the thinking and calls between two of the agent's texts are one summary line (PRD v1.261), a
+// TranscriptGroups.swift: the thinking and calls between two of the agent's texts are one summary line (PRD v1.264), a
 // finished turn that changed files ends with its totals, answers are left where they happened (Figma 62E, 122′).
 import Foundation
 import Testing
