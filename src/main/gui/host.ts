@@ -185,7 +185,8 @@ class GuiSession<O extends GuiOwner> {
         if (!this.replay && (this.ready || this.protocol === 'claude-stream')) this.started()
       },
       turnEnd: (outcome) => {
-        if (!this.exited && this.synthStatus) this.status(this.tracker.turnEnd(outcome))
+        // An interrupted Claude turn sends no Stop hook (Claude 2.1.335 under -p): its end comes from here too.
+        if (!this.exited && (this.synthStatus || outcome.interrupted)) this.status(this.tracker.turnEnd(outcome))
       },
       fail: (reason) => this.fail(reason),
       title: (raw) => this.named(raw),

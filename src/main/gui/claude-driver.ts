@@ -254,8 +254,9 @@ export function createClaudeDriver(io: DriverIO, options: DriverOptions): GuiDri
           }
           if (!replay) {
             // An interrupt ends the turn with `error_during_execution`: stopped by the user, not failed.
-            const failed = message.is_error === true && message.subtype !== 'error_during_execution'
-            io.turnEnd({ failed, ...(failed && str(message.result) ? { message: str(message.result)! } : {}) })
+            const interrupted = message.subtype === 'error_during_execution'
+            const failed = message.is_error === true && !interrupted
+            io.turnEnd({ failed, ...(interrupted ? { interrupted } : {}), ...(failed && str(message.result) ? { message: str(message.result)! } : {}) })
           }
           break
         }
