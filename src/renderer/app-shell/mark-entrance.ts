@@ -4,7 +4,7 @@
 // the page fades in last. After a cold start the boot screen (public/boot.js) hands over a W that is already formed
 // and larger: the 合色 is skipped and the settle also shrinks it.
 // Pure: it turns timings and geometry into Web Animations keyframes; EmptyMain plays them.
-import { CHROME, COMBINE } from './wavi-logo'
+import { COMBINE, combineTracks } from './wavi-logo'
 
 export const ENTRANCE = {
   /** After a cold start: the handed-over W fades in, and the settle starts a little after. */
@@ -83,38 +83,9 @@ export function greetingOffset(dx: number, scale: number, size: number): number 
 
 const px = (x: number, y: number): string => `${x}px ${y}px`
 
-/** 合色 on one letter: each coloured copy flies in from its side; the face and the glow come up as they land. */
-export function combineTracks(delay = 0): EntranceTrack[] {
-  const c = COMBINE
-  const copies = (['blue', 'red', 'yellow'] as const).map(
-    (layer): EntranceTrack => ({
-      target: { layer },
-      keyframes: [
-        { opacity: 0, transform: `translate(${c.fly[layer][0]}px, ${c.fly[layer][1]}px)` },
-        { opacity: 1, offset: 0.15 },
-        { opacity: 1, transform: 'none' }
-      ],
-      options: { duration: c.flyDuration, delay, easing: c.flyEase, fill: 'backwards' }
-    })
-  )
-  return [
-    ...copies,
-    {
-      target: { layer: 'silver' },
-      keyframes: [
-        { opacity: 0, filter: 'brightness(3)' },
-        { opacity: 1, filter: 'brightness(3)', offset: c.silverFade / c.flash },
-        { opacity: 1, filter: 'brightness(1)' }
-      ],
-      options: { duration: c.flash, delay: delay + c.silverAt, easing: EASE_OUT, fill: 'backwards' }
-    },
-    {
-      // Ends on the glow's resting opacity, which the layer carries as an attribute once the animation is gone.
-      target: { layer: 'glow' },
-      keyframes: [{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: CHROME.glowOpacity }],
-      options: { duration: c.glow, delay: delay + c.glowAt, easing: EASE_OUT, fill: 'backwards' }
-    }
-  ]
+/** 合色 on the W (wavi-logo.ts combineTracks), aimed at its layers. */
+export function combineEntrance(delay = 0): EntranceTrack[] {
+  return combineTracks(delay).map((t) => ({ target: { layer: t.layer }, keyframes: t.keyframes as Keyframe[], options: t.options }))
 }
 
 export function entranceTracks(start: EntranceStart, g: EntranceGeometry): EntranceTrack[] {
@@ -144,7 +115,7 @@ export function entranceTracks(start: EntranceStart, g: EntranceGeometry): Entra
   if (start.kind === 'boot') {
     tracks.push({ target: 'mark', keyframes: [{ opacity: 0 }, { opacity: 1 }], options: { duration: ENTRANCE.bootFade, easing: 'linear', fill: 'backwards' } })
   } else {
-    tracks.push(...combineTracks())
+    tracks.push(...combineEntrance())
   }
   // The greeting travels with the mark's right edge and is revealed from behind it, with the slide's own easing.
   const from = greetingOffset(g.dx, ENTRANCE.settleScale, g.size)

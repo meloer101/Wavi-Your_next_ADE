@@ -44,12 +44,9 @@
   color: var(--text-primary);
 }
 
-/* The chrome W (ChromeLogo, wavi-logo.ts), the same in both themes. Its box is the W's 336 × 259 viewBox at 36 px tall
-   (MARK_HEIGHT in EmptyMain.tsx). */
+/* The chrome W (ChromeLogo, wavi-logo.ts), the same in both themes; ChromeLogo sizes it (MARK_HEIGHT in EmptyMain.tsx). */
 .mark {
   flex: none;
-  width: calc(36px * 336 / 259);
-  height: 36px;
   overflow: visible;
 }
 

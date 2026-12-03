@@ -10,7 +10,19 @@ interface Props extends Omit<SVGProps<SVGSVGElement>, 'viewBox' | 'dangerouslySe
 
 export function ChromeLogo({ letters, height, ...rest }: Props) {
   const id = `wl${useId().replace(/[^a-zA-Z0-9]/g, '')}`
-  const svg = useMemo(() => chromeSvg(letters, id, edgeFor((height * WORD.height) / chromeSvg('W', id).height)), [letters, id, height])
-  // The markup is wavi-logo.ts's own constant, not user content.
-  return <svg {...rest} viewBox={svg.viewBox} aria-hidden dangerouslySetInnerHTML={{ __html: svg.inner }} />
+  const svg = useMemo(() => {
+    const box = chromeSvg(letters, id)
+    return chromeSvg(letters, id, edgeFor((height * WORD.height) / box.height))
+  }, [letters, id, height])
+  // The markup is wavi-logo.ts's own constant, not user content. Sized from the viewBox, so its proportions follow it.
+  return (
+    <svg
+      {...rest}
+      width={(height * svg.width) / svg.height}
+      height={height}
+      viewBox={svg.viewBox}
+      aria-hidden
+      dangerouslySetInnerHTML={{ __html: svg.inner }}
+    />
+  )
 }

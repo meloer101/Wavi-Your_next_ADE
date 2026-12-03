@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COMBINED, combineTracks, ENTRANCE, entranceTimes, entranceTracks, greetingOffset, type EntranceTrack } from './mark-entrance'
+import { COMBINED, combineEntrance, ENTRANCE, entranceTimes, entranceTracks, greetingOffset, type EntranceTrack } from './mark-entrance'
 import { COMBINE } from './wavi-logo'
 
 const geometry = { dx: 140, dy: 0, size: 36, rest: 2 }
@@ -23,9 +23,9 @@ describe('entranceTimes', () => {
   })
 })
 
-describe('combineTracks', () => {
+describe('combineEntrance', () => {
   it('flies each coloured copy in from its own side and lands it on its resting offset', () => {
-    const copies = combineTracks().filter((t) => ['blue', 'red', 'yellow'].includes((t.target as { layer: string }).layer))
+    const copies = combineEntrance().filter((t) => ['blue', 'red', 'yellow'].includes((t.target as { layer: string }).layer))
     expect(copies).toHaveLength(3)
     for (const c of copies) {
       const layer = (c.target as { layer: 'blue' | 'red' | 'yellow' }).layer
@@ -35,7 +35,7 @@ describe('combineTracks', () => {
   })
 
   it('brings the face up white-hot as the copies land, and flares the glow after', () => {
-    const tracks = combineTracks(100)
+    const tracks = combineEntrance(100)
     const silver = tracks.find((t) => (t.target as { layer: string }).layer === 'silver')!
     expect(silver.options.delay).toBe(100 + COMBINE.silverAt)
     expect(silver.keyframes[0]!.filter).toBe('brightness(3)')

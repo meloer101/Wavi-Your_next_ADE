@@ -82,38 +82,32 @@
   }
   document.body.appendChild(el)
 
-  /** 合色 (app-shell/mark-entrance.ts combineTracks, the same timing): letter by letter. */
+  /**
+   * 合色, letter by letter: the tracks are wavi-logo.ts combineTracks (via boot-logo.js), the same the welcome page
+   * plays. Only the glow differs: here it holds and then breathes while the app is still loading.
+   */
   function combine(svg) {
     const c = logo.combine
-    const letters = svg.querySelectorAll('[data-letter]')
-    letters.forEach((letter, i) => {
+    svg.querySelectorAll('[data-letter]').forEach((letter, i) => {
       const delay = i * c.letterStagger
-      for (const layer of ['blue', 'red', 'yellow']) {
-        const [fx, fy] = c.fly[layer]
-        letter.querySelector(`[data-layer="${layer}"] > path`).animate(
-          [{ opacity: 0, transform: `translate(${fx}px, ${fy}px)` }, { opacity: 1, offset: 0.15 }, { opacity: 1, transform: 'none' }],
-          { duration: c.flyDuration, delay, easing: c.flyEase, fill: 'backwards' }
-        )
+      for (const t of logo.tracks) {
+        const layer = letter.querySelector(`[data-layer="${t.layer}"]`)
+        const target = t.layer === 'silver' || t.layer === 'glow' ? layer : layer.firstElementChild
+        const options = { ...t.options, delay: t.options.delay + delay }
+        if (t.layer !== 'glow') {
+          target.animate(t.keyframes, options)
+          continue
+        }
+        const held = t.keyframes.map((k, n) => (n === t.keyframes.length - 1 ? { ...k, opacity: c.breatheTo } : k))
+        target.animate(held, { ...options, fill: 'both' })
+        target.animate([{ opacity: c.breatheTo }, { opacity: c.breatheFrom }], {
+          duration: c.breathe / 2,
+          delay: options.delay + options.duration,
+          direction: 'alternate',
+          iterations: Infinity,
+          easing: 'ease-in-out'
+        })
       }
-      letter.querySelector('[data-layer="silver"]').animate(
-        [{ opacity: 0, filter: 'brightness(3)' }, { opacity: 1, filter: 'brightness(3)', offset: c.silverFade / c.flash }, { opacity: 1, filter: 'brightness(1)' }],
-        { duration: c.flash, delay: delay + c.silverAt, easing: 'cubic-bezier(0.33, 1, 0.68, 1)', fill: 'backwards' }
-      )
-      const glow = letter.querySelector('[data-layer="glow"]')
-      glow.animate([{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: c.breatheTo }], {
-        duration: c.glow,
-        delay: delay + c.glowAt,
-        easing: 'cubic-bezier(0.33, 1, 0.68, 1)',
-        fill: 'both'
-      })
-      // Still loading after that: the glow breathes until React takes over.
-      glow.animate([{ opacity: c.breatheTo }, { opacity: c.breatheFrom }], {
-        duration: c.breathe / 2,
-        delay: delay + c.glowAt + c.glow,
-        direction: 'alternate',
-        iterations: Infinity,
-        easing: 'ease-in-out'
-      })
     })
   }
 
@@ -173,9 +167,11 @@
       return Promise.resolve(null)
     }
     if (anchor) {
-      // React measured the greeting's row: the wordmark glides there.
-      const dx = anchor.x - ax
-      const dy = anchor.y - ay
+      // React measured the greeting's row: the wordmark glides there, from wherever it is now (the window may have
+      // changed size since it was placed).
+      const r = mark.box.getBoundingClientRect()
+      const dx = anchor.x - (r.left + r.width / 2)
+      const dy = anchor.y - (r.top + r.height / 2)
       ax = anchor.x
       ay = anchor.y
       if (dx || dy) mark.box.animate([{ translate: '0 0' }, { translate: `${dx}px ${dy}px` }], { duration: 360, easing: 'cubic-bezier(0.33, 1, 0.68, 1)', fill: 'forwards' })

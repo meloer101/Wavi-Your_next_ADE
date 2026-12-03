@@ -182,6 +182,48 @@ export const COMBINE = {
   breatheTo: 0.7
 } as const
 
+/** One 合色 animation on one letter's layer: plain data, so the boot screen can play it from boot-logo.js too. */
+export interface CombineTrack {
+  layer: 'blue' | 'red' | 'yellow' | 'silver' | 'glow'
+  keyframes: Record<string, string | number>[]
+  options: { duration: number; delay: number; easing: string; fill: 'backwards' }
+}
+
+/** 合色 on one letter starting at `delay`: each coloured copy flies in, the face and the glow come up as they land. */
+export function combineTracks(delay = 0): CombineTrack[] {
+  const c = COMBINE
+  const settle = 'cubic-bezier(0.33, 1, 0.68, 1)'
+  const copies = (['blue', 'red', 'yellow'] as const).map(
+    (layer): CombineTrack => ({
+      layer,
+      keyframes: [
+        { opacity: 0, transform: `translate(${c.fly[layer][0]}px, ${c.fly[layer][1]}px)` },
+        { opacity: 1, offset: 0.15 },
+        { opacity: 1, transform: 'none' }
+      ],
+      options: { duration: c.flyDuration, delay, easing: c.flyEase, fill: 'backwards' }
+    })
+  )
+  return [
+    ...copies,
+    {
+      layer: 'silver',
+      keyframes: [
+        { opacity: 0, filter: 'brightness(3)' },
+        { opacity: 1, filter: 'brightness(3)', offset: c.silverFade / c.flash },
+        { opacity: 1, filter: 'brightness(1)' }
+      ],
+      options: { duration: c.flash, delay: delay + c.silverAt, easing: settle, fill: 'backwards' }
+    },
+    {
+      // Ends on the glow's resting opacity, which the layer carries as an attribute once the animation is gone.
+      layer: 'glow',
+      keyframes: [{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: CHROME.glowOpacity }],
+      options: { duration: c.glow, delay: delay + c.glowAt, easing: settle, fill: 'backwards' }
+    }
+  ]
+}
+
 /** When the last letter has settled (ms). */
 export const COMBINE_END = 3 * COMBINE.letterStagger + COMBINE.silverAt + COMBINE.flash
 
@@ -189,7 +231,7 @@ export const COMBINE_END = 3 * COMBINE.letterStagger + COMBINE.silverAt + COMBIN
 export function bootLogoScript(): string {
   const svg = chromeSvg('WAVI', 'wb')
   const markup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${svg.viewBox}">${svg.inner}</svg>`
-  const data = { markup, viewBox: [svg.width, svg.height], w: W_BOX, pad: PAD, combine: COMBINE, end: COMBINE_END, edge: EDGE, offset: LAYER_OFFSET }
+  const data = { markup, viewBox: [svg.width, svg.height], w: W_BOX, pad: PAD, combine: COMBINE, tracks: combineTracks(), end: COMBINE_END }
   return (
     `// Written by src/renderer/app-shell/wavi-logo.test.ts (WAVI_WRITE_LOGO=1); do not edit. The chrome wordmark and the\n` +
     `// combine timing for the boot screen (boot.js), which runs before the app bundle and so cannot import wavi-logo.ts.\n` +
