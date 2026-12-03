@@ -4,75 +4,50 @@
 import { resolveTheme } from '@shared/appearance'
 import type { ThemePreference } from '@shared/settings'
 
-export type { ThemePreference }
-
+/** public/boot.js reads the same key. */
 const BOOT_KEY = 'tr.theme.boot'
-/**
- * The pre-settings storage key. It is only deleted now, never read: localStorage is per origin, so the dev build
- * (http://localhost) and the packaged app (file://) each kept their own old value while sharing one settings.json,
- * and migrating it on launch wrote a stale "dark" into settings whenever the theme was 跟随系统 (B17).
- */
-const LEGACY_KEY = 'tr.theme.v1'
-const query = window.matchMedia('(prefers-color-scheme: light)')
-
-let current: ThemePreference = 'system'
-
-function render(): void {
-  document.documentElement.dataset.theme = resolveTheme(current, !query.matches)
-}
-
-// One listener for the app's lifetime; it only matters while the preference is 'system'.
-query.addEventListener('change', () => {
-  if (current === 'system') render()
-})
 
 function isPreference(value: unknown): value is ThemePreference {
   return value === 'dark' || value === 'light' || value === 'system'
 }
 
-function remember(preference: ThemePreference): void {
-  try {
-    localStorage.setItem(BOOT_KEY, preference)
-  } catch {
-    // Storage unavailable: first paint may use the system theme for one frame.
-  }
-}
-
-function set(preference: ThemePreference): void {
-  current = preference
-  render()
-  remember(preference)
-}
-
-/**
- * Applies a theme preference immediately and persists it through settings (which then reaches every
- * window). A manual dark/light choice is not overridden by later OS appearance changes. The returned
- * disposer is a no-op kept for callers that manage their own lifecycles.
- */
-export function applyTheme(preference: ThemePreference): () => void {
-  set(preference)
-  void window.tr.settings.update({ appearance: { theme: preference } }).catch(() => {})
-  return () => {}
-}
-
-/**
- * Sets the theme synchronously from the boot mirror, then follows settings (and their changes). Only the user
- * writes the theme (settings page, ⌘K): nothing here ever saves one.
- */
+/** Sets the theme synchronously from the boot mirror, then follows settings (and their changes) and, on 'system', macOS. */
 export function initTheme(): void {
-  let boot: string | null = null
+  const query = window.matchMedia('(prefers-color-scheme: light)')
+  let current: ThemePreference = 'system'
+  const render = (): void => {
+    document.documentElement.dataset.theme = resolveTheme(current, !query.matches)
+  }
+  const set = (preference: ThemePreference): void => {
+    current = preference
+    render()
+    try {
+      localStorage.setItem(BOOT_KEY, preference)
+    } catch {
+      // Storage unavailable: first paint may use the system theme for one frame.
+    }
+  }
+
   try {
-    boot = localStorage.getItem(BOOT_KEY)
-    localStorage.removeItem(LEGACY_KEY)
+    const boot = localStorage.getItem(BOOT_KEY)
+    if (isPreference(boot)) current = boot
   } catch {
     // Fall through to the default.
   }
-  current = isPreference(boot) ? boot : 'system'
+  // One listener for the window's lifetime.
+  query.addEventListener('change', render)
   render()
 
-  window.tr.settings.onChange((settings) => set(settings.appearance.theme))
+  // A change that lands while the first read is in flight is newer than that read: the read then changes nothing.
+  let changed = false
+  window.tr.settings.onChange((settings) => {
+    changed = true
+    set(settings.appearance.theme)
+  })
   void window.tr.settings
     .get()
-    .then((settings) => set(settings.appearance.theme))
+    .then((settings) => {
+      if (!changed) set(settings.appearance.theme)
+    })
     .catch(() => {})
 }

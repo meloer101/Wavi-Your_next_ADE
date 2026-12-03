@@ -1,23 +1,16 @@
-// Pure appearance helpers shared by main (window chrome) and the renderer (theme resolution).
+// Pure appearance helpers shared by main (window chrome) and the renderer (theme resolution). One light and one dark
+// palette in an opaque window (PRD v1.263); the theme is the user's pick or follows macOS (v1.267).
 import type { ThemePreference } from './settings'
 
 export type ResolvedTheme = 'dark' | 'light'
 
-/** Window background per resolved theme; must equal `--bg-app` in tokens.css so there is no flash. */
+/** Window background per theme: the shell colour (`--glass-shell-color` in tokens.css), so the first frame matches the sidebar. */
 export const WINDOW_BACKGROUND: Record<ResolvedTheme, string> = {
-  dark: '#0a0a0a',
-  light: '#ffffff'
+  dark: '#070708',
+  light: '#f4f4f5'
 }
 
 export function resolveTheme(preference: ThemePreference, systemPrefersDark: boolean): ResolvedTheme {
-  if (preference === 'system') return systemPrefersDark ? 'dark' : 'light'
-  return preference
-}
-
-/**
- * Native window background. With vibrancy on it must be transparent, otherwise the opaque window
- * fill hides the blur behind the sidebar.
- */
-export function windowBackgroundColor(theme: ResolvedTheme, vibrancy: boolean): string {
-  return vibrancy ? '#00000000' : WINDOW_BACKGROUND[theme]
+  if (preference !== 'system') return preference
+  return systemPrefersDark ? 'dark' : 'light'
 }

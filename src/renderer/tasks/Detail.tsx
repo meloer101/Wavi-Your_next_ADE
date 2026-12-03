@@ -215,7 +215,7 @@ export function Detail({ card, children, edit, onDispatch, onDelete, projectName
             </>
           )}
           <button type="button" className={styles.close} aria-label={m.close} title={m.close} onClick={onClose}>
-            <X size={16} strokeWidth={1.75} />
+            <X size={16} />
           </button>
         </header>
         <div className={styles.body}>

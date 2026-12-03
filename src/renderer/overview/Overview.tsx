@@ -39,7 +39,7 @@ import styles from './Overview.module.css'
 import { formatAccelerator } from '../ui/menu-model'
 import { SHORTCUTS } from '@shared/shortcuts'
 
-const ICON = { size: 16, strokeWidth: 1.75 } as const
+const ICON = { size: 16 } as const
 
 const TICK_MS = 15_000
 
@@ -384,7 +384,7 @@ function PickMark({ picked }: { picked: boolean }) {
   const m = useMessages(M)
   return (
     <span className={styles.pick} data-testid="pick-mark" title={picked ? m.picked : undefined} aria-label={picked ? m.picked : undefined}>
-      {picked && <Check size={14} strokeWidth={2} aria-hidden />}
+      {picked && <Check size={14} aria-hidden />}
     </span>
   )
 }

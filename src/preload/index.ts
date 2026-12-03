@@ -82,8 +82,6 @@ const unwatchRoot = (root: string): void => {
 
 const api: TrApi = {
   platform: process.platform,
-  // The same test as main/appearance.ts `nativeGlass` (getSystemVersion works in a sandboxed preload).
-  liquidGlass: process.platform === 'darwin' && Number(process.getSystemVersion().split('.')[0]) >= 26,
   homeDir: process.env.HOME ?? '/',
   // The pty host's default (pty-host/env.ts resolveShell): an absolute $SHELL, else zsh.
   shellName: (process.env.SHELL?.startsWith('/') && process.env.SHELL.split('/').pop()) || 'zsh',
@@ -158,8 +156,6 @@ const api: TrApi = {
   settings: {
     get: () => ipcRenderer.invoke(IPC.settingsGet),
     update: (patch) => ipcRenderer.invoke(IPC.settingsUpdate, patch),
-    importTheme: () => ipcRenderer.invoke(IPC.settingsImportTheme),
-    setBackgroundImage: (jpeg) => ipcRenderer.invoke(IPC.settingsSetBackgroundImage, jpeg),
     onChange: (listener) => listen(IPC.settingsChanged, listener),
     onSaveError: (listener) => listen(IPC.settingsSaveFailed, listener)
   },

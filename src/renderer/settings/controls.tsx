@@ -1,28 +1,23 @@
-// Form atoms for the settings window — Figma components Select (12:126), Slider (12:137),
-// Toggle (12:136) and ThemeSwatch (12:162); Segment (9:54) is the shared ui/Segmented.
+// Form atoms for the settings window — Figma components Select (12:126), Slider (12:137) and
+// Toggle (12:136); Segment (9:54) is the shared ui/Segmented.
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { Check, ChevronDown } from '../ui/icons'
-import { normalizeHex } from '@shared/color'
 import { defineMessages } from '@shared/i18n'
 import { useMessages } from '../ui/i18n'
 import styles from './controls.module.css'
 
 const M = defineMessages({
   zh: {
-    reset: '恢复默认',
     preview: '预览',
     searchOrType: '搜索或输入名称',
     noMatches: '没有匹配项',
-    useTyped: (typed: string) => `使用 “${typed}”`,
-    picker: (label: string) => `${label}（取色器）`
+    useTyped: (typed: string) => `使用 “${typed}”`
   },
   en: {
-    reset: 'Restore defaults',
     preview: 'Preview',
     searchOrType: 'Search or type a name',
     noMatches: 'No matches',
-    useTyped: (typed: string) => `Use “${typed}”`,
-    picker: (label: string) => `${label} (color picker)`
+    useTyped: (typed: string) => `Use “${typed}”`
   }
 })
 
@@ -77,44 +72,21 @@ export function Button({ children, disabled = false, onClick }: { children: Reac
   )
 }
 
-/**
- * 外观 / 终端 / 对话 (Figma 66): the form, 恢复默认 at its end for this page's settings, and the page's live preview beside it.
- */
-export function PreviewPage({
-  title,
-  children,
-  preview,
-  caption,
-  isDefault,
-  onReset
-}: {
-  title: string
-  children: ReactNode
-  preview: ReactNode
-  caption?: string
-  isDefault: boolean
-  onReset: () => void
-}) {
+/** 外观 (Figma 123D): the form with the page's live preview beside it. */
+export function PreviewPage({ title, children, preview, caption }: { title: string; children: ReactNode; preview: ReactNode; caption: string }) {
   const m = useMessages(M)
   return (
     <div className={styles.page}>
       <div className={styles.form}>
         <h1 className={styles.title}>{title}</h1>
         {children}
-        <div className={styles.footer}>
-          <Button disabled={isDefault} onClick={onReset}>
-            {m.reset}
-          </Button>
-        </div>
       </div>
       <div className={styles.previewColumn}>
         <h2 className={styles.previewTitle}>{m.preview}</h2>
         {preview}
-        {caption !== undefined && (
-          <p className={styles.caption} data-testid="preview-caption">
-            {caption}
-          </p>
-        )}
+        <p className={styles.caption} data-testid="preview-caption">
+          {caption}
+        </p>
       </div>
     </div>
   )
@@ -166,75 +138,6 @@ export function Slider({
         onChange={(event) => push(Number(event.currentTarget.value))}
       />
       <output className={styles.sliderValue}>{format(shown)}</output>
-    </div>
-  )
-}
-
-/* ---------- ThemeSwatch ---------- */
-
-export type SwatchKind = 'dark' | 'light' | 'system'
-
-export function ThemeSwatches<T extends string>({
-  value,
-  options,
-  onChange,
-  label
-}: {
-  value: T
-  /** `kind` draws a theme miniature; `preview` draws anything else in the same frame (全屏背景, Figma 38). */
-  options: ReadonlyArray<{ value: T; label: string; kind?: SwatchKind; preview?: ReactNode }>
-  onChange: (value: T) => void
-  label: string
-}) {
-  const refs = useRef(new Map<T, HTMLButtonElement>())
-  // Arrows move the focus only; Space / Enter choose. Every choice is saved at once, so an arrow press meant to
-  // scroll the page right after clicking an option must not switch it (B17: the theme turned dark that way).
-  const move = (event: KeyboardEvent, delta: number): void => {
-    const focused = options.findIndex((option) => refs.current.get(option.value) === document.activeElement)
-    const from = focused >= 0 ? focused : options.findIndex((option) => option.value === value)
-    const next = options[(from + delta + options.length) % options.length]
-    if (!next) return
-    event.preventDefault()
-    refs.current.get(next.value)?.focus()
-  }
-  return (
-    <div
-      className={styles.swatches}
-      role="radiogroup"
-      aria-label={label}
-      onKeyDown={(event) => {
-        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') move(event, 1)
-        else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') move(event, -1)
-      }}
-    >
-      {options.map((option) => (
-        <button
-          key={option.value}
-          ref={(node) => {
-            if (node) refs.current.set(option.value, node)
-            else refs.current.delete(option.value)
-          }}
-          type="button"
-          role="radio"
-          aria-checked={option.value === value}
-          tabIndex={option.value === value ? 0 : -1}
-          className={styles.swatch}
-          data-selected={option.value === value}
-          onClick={() => onChange(option.value)}
-        >
-          <span className={styles.swatchPreview} data-kind={option.kind}>
-            {option.preview ?? (
-              <>
-                <span className={styles.swatchSidebar} />
-                <span className={styles.swatchLine} style={{ left: 32, top: 12, width: 36, background: 'var(--swatch-accent)' }} />
-                <span className={styles.swatchLine} style={{ left: 32, top: 22, width: 48, background: 'var(--swatch-blue)' }} />
-                <span className={styles.swatchLine} style={{ left: 32, top: 32, width: 28, background: 'var(--swatch-green)' }} />
-              </>
-            )}
-          </span>
-          <span className={styles.swatchName}>{option.label}</span>
-        </button>
-      ))}
     </div>
   )
 }
@@ -386,7 +289,7 @@ export function Select({
         <span className={styles.selectValue} style={current.labelStyle}>
           {current.label}
         </span>
-        <ChevronDown size={16} strokeWidth={1.75} aria-hidden />
+        <ChevronDown size={16} aria-hidden />
       </button>
       {open && (
         <div className={styles.menu} onKeyDown={onMenuKeyDown}>
@@ -426,7 +329,7 @@ export function Select({
                   onPointerMove={() => setActive(index)}
                   onClick={() => choose(option.value)}
                 >
-                  <span className={styles.optionCheck}>{option.value === value && <Check size={16} strokeWidth={1.75} aria-hidden />}</span>
+                  <span className={styles.optionCheck}>{option.value === value && <Check size={16} aria-hidden />}</span>
                   <span className={styles.optionLabel} style={option.labelStyle}>
                     {option.label}
                   </span>
@@ -448,61 +351,5 @@ export function Select({
         </div>
       )}
     </div>
-  )
-}
-
-/* ---------- ColorField ---------- */
-
-/**
- * 底色值 (Figma 07b): a swatch that opens the system color picker, and the hex typed or pasted beside it. A value
- * that is not a color is dropped when the field loses focus. Disabled it still shows the color in effect.
- */
-export function HexField({ value, onCommit, label, disabled = false }: { value: string; onCommit: (value: string) => void; label: string; disabled?: boolean }) {
-  const m = useMessages(M)
-  const { shown, push } = useDraft(value, onCommit)
-  const [typed, setTyped] = useState<string | null>(null)
-  const finish = (): void => {
-    const hex = normalizeHex(typed)
-    setTyped(null)
-    if (hex && hex !== value) onCommit(hex)
-  }
-  return (
-    <div className={styles.hex} data-disabled={disabled}>
-      <label className={styles.hexSwatch} style={{ background: shown }}>
-        <input
-          type="color"
-          className={styles.hexPicker}
-          value={shown}
-          disabled={disabled}
-          aria-label={m.picker(label)}
-          onChange={(event) => push(event.currentTarget.value)}
-        />
-      </label>
-      <input
-        type="text"
-        className={styles.hexInput}
-        value={typed ?? shown}
-        disabled={disabled}
-        aria-label={label}
-        spellCheck={false}
-        maxLength={9}
-        onChange={(event) => setTyped(event.currentTarget.value)}
-        onBlur={finish}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') event.currentTarget.blur()
-          else if (event.key === 'Escape') setTyped(null)
-        }}
-      />
-    </div>
-  )
-}
-
-export function ColorField({ value, onCommit, label }: { value: string; onCommit: (value: string) => void; label: string }) {
-  const { shown, push } = useDraft(value, onCommit)
-  return (
-    <label className={styles.color}>
-      <input type="color" className={styles.colorInput} value={shown} aria-label={label} onChange={(event) => push(event.currentTarget.value)} />
-      <span className={styles.colorHex}>{shown.toUpperCase()}</span>
-    </label>
   )
 }

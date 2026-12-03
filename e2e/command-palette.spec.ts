@@ -71,7 +71,8 @@ test('empty query lists sessions in sidebar order, then actions; screenshots in 
   await expect(options.first()).toContainText('⌘1')
   await expect(palette().getByText('操作', { exact: true })).toBeVisible()
   await expect(palette().getByRole('option', { name: /新建 Claude Code 会话/ })).toBeVisible()
-  await expect(palette().getByRole('option', { name: /主题：浅色/ })).toBeVisible()
+  // No theme actions: the theme follows macOS (PRD v1.263).
+  await expect(palette().getByRole('option', { name: /主题/ })).toHaveCount(0)
 
   for (const theme of ['dark', 'light'] as const) {
     await setTheme(theme)
@@ -139,17 +140,20 @@ test('Enter while an IME composition is active does nothing', async () => {
   await page.keyboard.press('Escape')
 })
 
-test('⌘K also works from the terminal, and an action runs (theme)', async () => {
+test('⌘K also works from the terminal, and an action runs (sidebar)', async () => {
   await page.locator('[data-region="terminal"] [data-active="true"]').click() // focus the terminal
   await page.keyboard.press('Meta+k')
   await expect(palette()).toBeVisible()
-  await paletteInput().fill('主题 浅色')
-  await expect(palette().getByRole('option').first()).toContainText('主题：浅色')
+  await paletteInput().fill('切换侧栏')
+  await expect(palette().getByRole('option').first()).toContainText('切换侧栏')
+  const sidebar = page.locator('[data-region="sidebar"]')
   await page.keyboard.press('Enter')
   await expect(palette()).toHaveCount(0)
-  await expect
-    .poll(() => page.evaluate(() => (globalThis as unknown as { document: { documentElement: { dataset: Record<string, string> } } }).document.documentElement.dataset.theme))
-    .toBe('light')
+  await expect(sidebar).toBeHidden()
+  await page.keyboard.press('Meta+k')
+  await paletteInput().fill('切换侧栏')
+  await page.keyboard.press('Enter')
+  await expect(sidebar).toBeVisible()
 })
 
 test('shows an empty state and clicking the scrim closes', async () => {

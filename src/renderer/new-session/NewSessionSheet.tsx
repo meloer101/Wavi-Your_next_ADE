@@ -39,7 +39,7 @@ import { closeNewSessionSheet, useNewSessionSheet, type SheetTask } from './shee
 import { SheetMenu, type SheetMenuSection } from './SheetMenu'
 import styles from './NewSessionSheet.module.css'
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
 
 const isKindChoice = (value: string): value is AgentKind => value === 'shell' || (CLI_AGENTS as readonly string[]).includes(value)
 
@@ -645,7 +645,7 @@ export function Field({
         {children}
         {error && (
           <p className={styles.error} role="alert">
-            <AlertCircle size={14} strokeWidth={1.75} aria-hidden />
+            <AlertCircle size={14} aria-hidden />
             {error}
           </p>
         )}

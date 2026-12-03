@@ -27,7 +27,7 @@ export function UpdateEntry() {
     <>
       <NavItem
         ref={anchor}
-        icon={<CircleArrowUp size={16} strokeWidth={1.75} />}
+        icon={<CircleArrowUp size={16} />}
         label={m.update}
         selected={open}
         aria-haspopup="dialog"

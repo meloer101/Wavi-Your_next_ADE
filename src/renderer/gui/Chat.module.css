@@ -3,8 +3,8 @@
    8 apart.
    Colour only on status. */
 
-/* The card on the window's glass, like a terminal pane (TerminalArea.module.css). Its text, column and opacity follow
-   设置 · 外观 · 对话 (appearance/map.ts sets the --chat-* variables on <html>). */
+/* The card, like a terminal pane (TerminalArea.module.css). Its text size, weight and column follow 设置 · 外观 · 对话
+   (appearance/map.ts sets the --chat-* variables on <html>); the font is the interface's. */
 .pane {
   --column: var(--chat-column, 720px);
   /* The chat's type scale (Figma 59J), every step a ratio of 对话 · 字号 (14 by default): body 14 / 22, headings 18 / 26,
@@ -12,7 +12,7 @@
      turn, 8 between step rows. */
   --chat-px: var(--chat-size, 14px);
   --chat-line: var(--chat-leading, 22px);
-  --chat-family: var(--chat-font, var(--font-ui));
+  --chat-family: var(--font-ui);
   --text-composer: var(--chat-weight, 400) var(--chat-px) / var(--chat-line) var(--chat-family);
   --type-h1: 500 calc(var(--chat-px) * 18 / 14) / calc(var(--chat-px) * 26 / 14) var(--chat-family);
   --type-h2: 500 calc(var(--chat-px) * 16 / 14) / calc(var(--chat-px) * 24 / 14) var(--chat-family);
@@ -37,7 +37,7 @@
   overflow: hidden;
   isolation: isolate;
   border-radius: var(--radius-window);
-  background: var(--tr-chat-bg, var(--bg-app));
+  background: var(--bg-app);
   box-shadow: var(--card-shadow);
 }
 
@@ -154,7 +154,8 @@
   gap: var(--space-4);
   max-width: 100%;
   padding: var(--space-8) var(--space-12);
-  border-radius: var(--radius-window);
+  border-radius: var(--radius-smooth);
+  corner-shape: var(--corner-smooth);
   background: var(--bg-selected);
 }
 
@@ -470,8 +471,9 @@
   border-left: 1px solid var(--border-subtle);
 }
 
-/* Figma 70′B: a run of calls folded into one row — the summary in the verb's style, the call still running after it in
-   the target's; opened, the rows under it as under a subagent's row, scrolling past 320. */
+/* Figma 119: the steps between two of the agent's words as one row with no icon — the summary in the verb's style, a
+   target in the code style, the chevron after the words; opened, right of a line as under a subagent's row, scrolling
+   past 320. */
 .groupText {
   flex: 0 1 auto;
   min-width: 0;
@@ -498,8 +500,22 @@
   translate: 0 calc(var(--space-2) / 2);
 }
 
+/* A lone call's verb and target, or the call running now: one box that does not stretch, so the chevron follows. */
+.summaryWords {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
 .groupFill {
   flex: 1;
+}
+
+/* Figma 119E: a lone call's content right of the line, with no row above it to be indented under. */
+.loneContent {
+  --step-indent: 0px;
 }
 
 .groupSteps {
@@ -1574,17 +1590,17 @@
   gap: var(--space-4);
 }
 
-/* Figma 79B: a see-through fill one step lighter than the card and a hairline round the box, drawn inside it so it
-   takes no room (59J, as Paseo); stronger while typing. 实色 keeps the opaque bg/section and adds a lit top line and a soft
-   shadow (--composer-finish, Figma 103; nothing in other materials). */
+/* Figma 79B / 123: a fill and a hairline round the box, drawn inside it so it takes no room (59J, as Paseo); stronger
+   while typing. Dark: bg/section with a lit top line and a soft shadow (Figma 103); light: white with a light shadow. */
 .composer {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--space-8);
-  border-radius: var(--radius-window);
+  border-radius: var(--radius-smooth);
+  corner-shape: var(--corner-smooth);
   background: var(--composer-bg);
-  box-shadow: inset 0 0 0 1px var(--border-default), var(--composer-finish);
+  box-shadow: inset 0 0 0 1px var(--composer-border), var(--composer-finish);
 }
 
 .composer:focus-within {
@@ -2096,7 +2112,8 @@ button.thumbButton:focus-visible {
   width: 480px;
   max-width: 100%;
   padding: var(--space-8) var(--space-8) var(--space-8) var(--space-12);
-  border-radius: var(--radius-window);
+  border-radius: var(--radius-smooth);
+  corner-shape: var(--corner-smooth);
   background: var(--bg-section);
   box-shadow: inset 0 0 0 1px var(--border-subtle);
 }

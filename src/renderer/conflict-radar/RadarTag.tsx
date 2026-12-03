@@ -10,7 +10,7 @@ import { useLang, useMessages } from '../ui/i18n'
 import { useSessionRadarMark } from './store'
 import styles from './RadarTag.module.css'
 
-const MARK_ICON = { size: 12, strokeWidth: 2, 'aria-hidden': true } as const
+const MARK_ICON = { size: 12, 'aria-hidden': true } as const
 
 const M = defineMessages<{ short: Record<RadarMark['tone'], string> }>({
   zh: { short: { conflict: '冲突', behind: '落后' } },

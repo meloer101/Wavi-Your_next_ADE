@@ -43,7 +43,7 @@ import { SHORTCUTS } from '@shared/shortcuts'
 import { defineMessages, pick } from '@shared/i18n'
 import { useLang, useMessages } from '../ui/i18n'
 
-const ICON = { size: 16, strokeWidth: 1.75 } as const
+const ICON = { size: 16 } as const
 
 const M = defineMessages({
   zh: {

@@ -152,7 +152,7 @@ export function FilePreview({ root, path, sessionId, letter, onBack }: Props) {
     <>
       <div className={styles.previewHeader}>
         <IconButton label={m.backToTree} title={`${m.backToTree} · Esc`} onClick={back}>
-          <ArrowLeft size={16} strokeWidth={1.75} />
+          <ArrowLeft size={16} />
         </IconButton>
         <span className={styles.path} title={path}>
           {dir && (
@@ -175,14 +175,14 @@ export function FilePreview({ root, path, sessionId, letter, onBack }: Props) {
               active={source}
               onClick={() => setView({ key: viewKey, source: !source })}
             >
-              {source ? <BookOpen size={16} strokeWidth={1.75} /> : <FileCode size={16} strokeWidth={1.75} />}
+              {source ? <BookOpen size={16} /> : <FileCode size={16} />}
             </IconButton>
           )}
           <IconButton label={m.openInEditor} title={`${m.openInEditor} · ${formatAccelerator(FILE_SHORTCUTS.open)}`} onClick={() => runFileAction('open', target)}>
-            <Code size={16} strokeWidth={1.75} />
+            <Code size={16} />
           </IconButton>
           <IconButton label={m.more} aria-haspopup="menu" onClick={(e) => void openFileMenu(target, e.currentTarget, { withPreview: false })}>
-            <Ellipsis size={16} strokeWidth={1.75} />
+            <Ellipsis size={16} />
           </IconButton>
           <ClosePanelButton />
         </span>

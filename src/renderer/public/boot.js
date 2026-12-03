@@ -10,8 +10,6 @@
 // Only transform, opacity and filter animate (Web Animations), so the compositor carries it while the bundle runs.
 ;(() => {
   const THEME_KEY = 'tr.theme.boot'
-  /** 实色 (PRD v1.139): the window is opaque from its first frame (mirrored by appearance/runtime.ts). */
-  const MATERIAL_KEY = 'tr.material.boot'
   const LAYOUT_KEY = 'tr.boot.layout'
   /** The wordmark's letters span this many px (Figma 124: 107 px tall). */
   const WIDTH = 360
@@ -29,10 +27,8 @@
   const pref = read(THEME_KEY)
   const light = pref === 'light' || (pref !== 'dark' && matchMedia('(prefers-color-scheme: light)').matches)
   document.documentElement.dataset.theme = light ? 'light' : 'dark'
-  // 'solid' is 实色; 'solid+glass' is 实心玻璃 (appearance/runtime.ts), whose tokens hang off data-finish.
-  const material = read(MATERIAL_KEY)
-  if (material === 'solid' || material === 'solid+glass') document.documentElement.dataset.material = 'solid'
-  if (material === 'solid+glass') document.documentElement.dataset.finish = 'glass'
+  // The window is opaque (PRD v1.263); the colours in tokens.css hang off this attribute.
+  document.documentElement.dataset.material = 'solid'
 
   let layout = null
   try {
@@ -52,8 +48,7 @@
 
   const style = document.createElement('style')
   style.textContent = `
-#wavi-boot { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; }
-:root[data-material='solid'] #wavi-boot { background: var(--glass-shell-color); }
+#wavi-boot { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; background: var(--glass-shell-color); }
 #wavi-boot .card { position: absolute; background: var(--bg-app); box-shadow: var(--card-edge), var(--card-shadow); }
 #wavi-boot .logo { position: absolute; transform: translate(-50%, -50%); }
 #wavi-boot .logo svg { display: block; width: 100%; height: 100%; overflow: visible; }`

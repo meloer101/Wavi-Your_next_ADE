@@ -83,13 +83,13 @@ export function GitButton({ worktreePath, sessionId }: { worktreePath: string; s
           {busy ? (
             <StatusGlyph status="running" />
           ) : (
-            primary.alert && <AlertCircle size={14} strokeWidth={1.75} className={styles.alert} aria-hidden />
+            primary.alert && <AlertCircle size={14} className={styles.alert} aria-hidden />
           )}
           <span className={styles.label}>{shown.label}</span>
           {!busy && shown.count && <span className={styles.count}>{countText(shown)}</span>}
         </button>
         <button type="button" className={styles.chevron} aria-label={m.more} aria-haspopup="menu" disabled={busy} data-testid="git-menu" onClick={openMenu}>
-          <ChevronDown size={14} strokeWidth={1.75} aria-hidden />
+          <ChevronDown size={14} aria-hidden />
         </button>
         {!busy && !toast && (
           <span className={styles.hint} id="git-button-hint" role="tooltip">
@@ -125,9 +125,9 @@ function Toast({ worktreePath, toast }: { worktreePath: string; toast: GitToast 
       onPointerLeave={() => setHeld(false)}
     >
       {toast.ok ? (
-        <Check size={14} strokeWidth={1.75} className={styles.ok} aria-hidden />
+        <Check size={14} className={styles.ok} aria-hidden />
       ) : (
-        <AlertCircle size={14} strokeWidth={1.75} className={styles.alert} aria-hidden />
+        <AlertCircle size={14} className={styles.alert} aria-hidden />
       )}
       <span className={styles.toastText}>{toast.text}</span>
       {toast.detail && (

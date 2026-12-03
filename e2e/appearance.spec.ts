@@ -1,14 +1,17 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { mkdirSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { WINDOW_BACKGROUND } from '../src/shared/appearance'
 import type { SettingsPatch } from '../src/shared/settings'
-import { launchApp } from './launch'
+import { outerClaudeEnv } from './fake-claude'
+import { launchApp, setWindowSize } from './launch'
 import { decodePng, type Raster } from './png'
 
 interface SurfaceInfo {
   fontFamily: string
   fontSize: number
   lineHeight: number
-  allowTransparency: boolean
   background: string
   renderer: 'webgl' | 'dom'
   ligatures: boolean
@@ -22,13 +25,14 @@ interface Hook {
 const FIRST = 's-cookie'
 const SECOND = 's-perf'
 const SHOTS = 'test-results'
+/** Opt-in: also save the screens of PRD v1.267 here. */
+const SHOT_DIR = process.env.TR_SCREENSHOT_DIR
 
 let app: ElectronApplication
 let page: Page
 
 const pane = (sessionId: string) => page.locator(`[data-region="terminal"] [data-session-id="${sessionId}"]`)
 const terminalRegion = () => page.locator('[data-region="terminal"]')
-const terminalCard = () => terminalRegion().locator('[data-session-id][data-shown="true"]').first()
 
 const hook = <T>(fn: (h: Hook, arg: string) => T, arg = '') =>
   page.evaluate(([source, a]) => (new Function('h', 'a', `return (${source})(h, a)`)(
@@ -56,7 +60,7 @@ async function run(sessionId: string, command: string): Promise<void> {
   await page.keyboard.press('Enter')
 }
 
-/** Text with italic, dim, underline, bold and colored backgrounds: the cells that glitch on transparent canvases. */
+/** Text with italic, dim, underline, bold and colored backgrounds. */
 const SAMPLE =
   "clear; printf '\\033[3mitalic\\033[0m \\033[2mdim text\\033[0m \\033[1;4mbold-ul\\033[0m \\033[1mbold\\033[0m \\033[41m red bg \\033[0m \\033[42m green bg \\033[0m\\n你好世界 0123456789 => != ===\\n\\033[3;2mitalic dim\\033[0m \\033[4munderline\\033[0m \\033[9mstrike\\033[0m\\n'; echo ready-$((40+2))"
 
@@ -70,7 +74,8 @@ async function shoot(name: string): Promise<Raster> {
   return decodePng(png)
 }
 
-const TERM_BG = { dark: [10, 10, 10], light: [255, 255, 255] } as const
+const TERM_BG = { dark: [13, 13, 16], light: [255, 255, 255] } as const
+const hex = (rgb: readonly number[]) => `#${rgb.map((c) => c.toString(16).padStart(2, '0')).join('')}`
 
 function pixel(raster: Raster, fx: number, fy: number): [number, number, number] {
   const x = Math.floor(raster.width * fx)
@@ -92,9 +97,6 @@ test.beforeAll(async () => {
   await page.reload()
   await expect(pane(FIRST)).toBeVisible()
   await expect.poll(() => screen(FIRST), { timeout: 20_000 }).not.toBe('')
-  // An opaque terminal to start from (85% by default since PRD v1.179): the pixel checks read the theme color.
-  await update({ appearance: { terminalOpacity: 1 } })
-  await expect.poll(async () => (await info(FIRST))?.allowTransparency).toBe(false)
 })
 
 test.afterAll(async () => {
@@ -133,47 +135,80 @@ test('ligatures toggle registers a joiner; line height applies', async () => {
   await expect.poll(async () => (await info(FIRST))?.ligatures).toBe(false)
 })
 
-test('terminal opacity makes the surface transparent only when below 1', async () => {
-  expect((await info(FIRST))?.allowTransparency).toBe(false)
-  await update({ appearance: { theme: 'dark', terminalOpacity: 0.8 } })
-  await expect.poll(async () => (await info(FIRST))?.allowTransparency).toBe(true)
-  expect((await info(FIRST))?.background.toLowerCase()).toBe('#0a0a0acc')
-  expect((await info(FIRST))?.renderer).toBe('webgl')
-  await shoot('appearance-opacity-dark')
-  await update({ appearance: { terminalOpacity: 1 } })
-  await expect.poll(async () => (await info(FIRST))?.allowTransparency).toBe(false)
-})
-
 for (const mode of ['dark', 'light'] as const) {
   test(`the terminal takes the theme's color: ${mode === 'light' ? 'white' : 'near-black'} in ${mode} mode`, async () => {
-    // A gradient saved by an older version is ignored: the terminal follows the theme (PRD v1.2).
-    await update({ appearance: { theme: mode, background: { kind: 'gradient', from: '#1f1f1f', to: '#050505', angle: 160 } } } as unknown as SettingsPatch)
+    // Colors saved by an older version are dropped: the terminal follows the theme (PRD v1.263).
+    await update({ appearance: { terminalBackground: { mode: 'custom', color: '#fdf6e3' } } } as unknown as SettingsPatch)
+    await page.emulateMedia({ colorScheme: mode })
     await expect.poll(theme).toBe(mode)
-    await expect.poll(async () => (await info(FIRST))?.background.toLowerCase()).toBe(mode === 'dark' ? '#0a0a0a' : '#ffffff')
-    expect((await info(FIRST))?.allowTransparency).toBe(false)
+    await expect.poll(async () => (await info(FIRST))?.background.toLowerCase()).toBe(hex(TERM_BG[mode]))
     await expect.poll(async () => (await info(FIRST))?.renderer).toBe('webgl')
     await run(FIRST, SAMPLE)
     await expect.poll(() => screen(FIRST), { timeout: 10_000 }).toMatch(/^ready-42$/m)
     const raster = await shoot(`appearance-theme-${mode}`)
-    expect(pixel(raster, 0.97, 0.9)).toEqual([...TERM_BG[mode]])
+    // Within one step: the display's color profile rounds a channel.
+    pixel(raster, 0.97, 0.9).forEach((channel, i) => expect(Math.abs(channel - TERM_BG[mode][i]!)).toBeLessThanOrEqual(1))
   })
 }
 
-test('theme setting flips data-theme, including the system preference', async () => {
-  await update({ appearance: { theme: 'light' } })
+test('the theme and the window background follow macOS (PRD v1.263)', async () => {
+  // Playwright emulates a color scheme of its own by default; without it the page reads what main's nativeTheme says.
+  await page.emulateMedia({ colorScheme: null })
+  const windowColor = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getBackgroundColor().toLowerCase())
+  for (const mode of ['light', 'dark', 'light'] as const) {
+    await app.evaluate(({ nativeTheme }, source) => {
+      nativeTheme.themeSource = source
+    }, mode)
+    await expect.poll(theme).toBe(mode)
+    await expect.poll(windowColor).toBe(WINDOW_BACKGROUND[mode])
+  }
+})
+
+test('a picked theme wins over macOS; 跟随系统 follows it live (PRD v1.267)', async () => {
+  const windowColor = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getBackgroundColor().toLowerCase())
+  const themeSource = () => app.evaluate(({ nativeTheme }) => nativeTheme.themeSource)
+  // The OS is light, as the page sees it.
+  await page.emulateMedia({ colorScheme: 'light' })
   await expect.poll(theme).toBe('light')
-  await update({ appearance: { theme: 'dark' } })
+  await page.evaluate(() => (globalThis as unknown as { tr: { ui: { openSettings(): void } } }).tr.ui.openSettings())
+  const dialog = page.getByRole('dialog', { name: '设置' })
+  await dialog.getByRole('tab', { name: '外观', exact: true }).click()
+  const pick = (name: string) => dialog.getByRole('radiogroup', { name: '主题' }).getByRole('radio', { name, exact: true }).click()
+  const shot = async (name: string) => {
+    if (!SHOT_DIR) return
+    await page.waitForTimeout(500)
+    await page.screenshot({ path: `${SHOT_DIR}/${name}.png` })
+  }
+  await shot('settings-appearance-light')
+
+  await pick('深色')
   await expect.poll(theme).toBe('dark')
-  await app.evaluate(({ nativeTheme }) => {
-    nativeTheme.themeSource = 'light'
-  })
-  await update({ appearance: { theme: 'system' } })
-  // main sets themeSource = system, which follows the OS; either way the attribute is a valid theme.
-  await expect.poll(theme).toMatch(/^(dark|light)$/)
+  await expect.poll(themeSource).toBe('dark')
+  await expect.poll(windowColor).toBe(WINDOW_BACKGROUND.dark)
+  // boot.js reads this before the first paint of the next launch.
+  expect(await page.evaluate(() => (globalThis as unknown as { localStorage: { getItem(key: string): string | null } }).localStorage.getItem('tr.theme.boot'))).toBe('dark')
+  await shot('settings-appearance-dark-picked-os-light')
+
+  await pick('浅色')
+  await expect.poll(theme).toBe('light')
+  await expect.poll(windowColor).toBe(WINDOW_BACKGROUND.light)
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.waitForTimeout(300)
+  expect(await theme()).toBe('light')
+
+  await pick('跟随系统')
+  await expect.poll(theme).toBe('dark')
+  await expect.poll(themeSource).toBe('system')
+  for (const mode of ['light', 'dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme: mode })
+    await expect.poll(theme).toBe(mode)
+  }
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
 })
 
 test('a terminal created after the change starts with the current appearance', async () => {
-  await update({ appearance: { theme: 'dark', fontSize: 15 } })
+  await update({ appearance: { fontSize: 15 } })
   await expect.poll(async () => (await info(FIRST))?.fontSize).toBe(15)
   expect(await info(SECOND)).toBeNull()
   await page.getByText('结算页性能优化').click()
@@ -182,26 +217,71 @@ test('a terminal created after the change starts with the current appearance', a
   await expect.poll(async () => (await info(SECOND))?.fontSize).toBe(13)
 })
 
-test('a custom terminal background and imported colors reach a live terminal, and clearing them restores the theme (F7 v1.71)', async () => {
-  const ansi = Array.from({ length: 16 }, (_, i) => `#${(i * 16 + 15).toString(16).padStart(2, '0').repeat(3)}`)
-  await update({ appearance: { theme: 'dark', terminalBackground: { mode: 'custom', color: '#fdf6e3' } } })
-  await expect.poll(async () => (await info(FIRST))?.background).toBe('#fdf6e3')
-  // The terminal's card uses the same color: what the terminal shows is the color that was set.
-  await expect
-    .poll(() => terminalCard().evaluate((el) => (globalThis as unknown as Dom).getComputedStyle(el).backgroundColor))
-    .toBe('rgb(253, 246, 227)')
-  await update({ appearance: { terminalBackground: { mode: 'custom', color: '#262427' }, terminalColors: { foreground: '#fcfcfa', cursor: '#fcfcfa', selection: '#5ea1ff47', ansi } } })
-  await expect.poll(async () => (await info(FIRST))?.background).toBe('#262427')
-  await update({ appearance: { terminalBackground: { mode: 'theme', color: '#262427' }, terminalColors: null } })
-  await expect.poll(async () => (await info(FIRST))?.background).toBe('#0a0a0a')
+test('the window is opaque: one material, nothing behind it shows through (PRD v1.263)', async () => {
+  const background = (selector: string) => page.locator(selector).first().evaluate((el) => (globalThis as unknown as Dom).getComputedStyle(el).backgroundColor)
+  expect(await page.evaluate(() => (globalThis as unknown as Dom).document.documentElement.dataset.material)).toBe('solid')
+  expect(await background('[data-glass-base]')).toBe('rgb(244, 244, 245)')
+  expect(await background('[data-region="terminal"] [data-session-id][data-shown="true"]')).toBe('rgb(255, 255, 255)')
+  await page.screenshot({ path: `${SHOTS}/appearance-window.png` })
 })
 
-test('the window is glass: one base layer one step over the card, the main area is see-through, the opaque terminal card is not (PRD v1.183)', async () => {
-  const background = (selector: string) => page.locator(selector).first().evaluate((el) => (globalThis as unknown as Dom).getComputedStyle(el).backgroundColor)
-  // The tint is the base layer's, under the sidebar and the gaps alike (Figma 84A); beside an opaque card it is opaque too.
-  expect(await background('[data-region="sidebar"]')).toBe('rgba(0, 0, 0, 0)')
-  expect(await background('[data-glass-base]')).not.toBe('rgba(0, 0, 0, 0)')
-  expect(await background('[data-region="main"]')).toBe('rgba(0, 0, 0, 0)')
-  expect(await background('[data-region="terminal"] [data-session-id][data-shown="true"]')).not.toBe('rgba(0, 0, 0, 0)')
-  await page.screenshot({ path: `${SHOTS}/appearance-glass-window.png` })
+// 对话 · 字重 on a GUI session (fake headless Claude, as e2e/gui-session.spec.ts).
+test.describe('chat font weight (PRD v1.267)', () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'tr-e2e-weight-')))
+  const [bin, zdot, project, profile] = [join(root, 'bin'), join(root, 'zdot'), join(root, 'demo'), join(root, 'profile')]
+  let gui: ElectronApplication
+  let chat: Page
+
+  test.beforeAll(async () => {
+    for (const dir of [bin, zdot, project, profile]) mkdirSync(dir)
+    writeFileSync(join(bin, 'claude'), `#!/bin/sh\nexec "${process.execPath}" "${join(process.cwd(), 'src', 'main', 'gui', 'fixtures', 'fake-claude.mjs')}" "$@"\n`)
+    chmodSync(join(bin, 'claude'), 0o755)
+    writeFileSync(join(zdot, '.zshrc'), `export PATH="${bin}:$PATH"\n`)
+    writeFileSync(
+      join(profile, 'workspace.json'),
+      JSON.stringify({
+        version: 2,
+        projects: [{ id: 'p1', name: 'demo', rootPath: project }],
+        worktrees: [{ id: 'w-main', projectId: 'p1', branch: 'main', path: project, isMain: true }],
+        sessions: [{ id: 's1', worktreeId: 'w-main', kind: 'claude', ui: 'gui', title: 'GUI 会话', startedAt: 1, lastActivityAt: 1 }],
+        activeSessionId: 's1',
+        sidebarCollapsed: false,
+        drafts: {}
+      })
+    )
+    gui = await launchApp({ ...outerClaudeEnv(), ZDOTDIR: zdot, SHELL: '/bin/zsh', CLAUDE_CONFIG_DIR: join(root, 'claude-config') }, { userDataDir: profile })
+    chat = await gui.firstWindow()
+    await setWindowSize(gui, chat, 1200, 800)
+  })
+
+  test.afterAll(async () => {
+    await gui?.close().catch(() => {})
+  })
+
+  test('字重 sets the weight of the message text and the composer', async () => {
+    const composer = chat.getByTestId('gui-composer')
+    const input = composer.getByRole('textbox', { name: '回复' })
+    await input.fill('帮我看一下登录态是怎么存的 session cookie')
+    await input.press('Enter')
+    const reply = chat.locator('[data-region="gui-feed"]').getByText(/^Hello: /)
+    await expect(reply).toBeVisible({ timeout: 20_000 })
+    await expect(composer.getByRole('button', { name: '停止' })).toHaveCount(0, { timeout: 20_000 })
+    const weight = (locator: typeof reply) => locator.evaluate((el) => (globalThis as unknown as Dom).getComputedStyle(el).fontWeight)
+    expect(await weight(reply)).toBe('400')
+
+    for (const [name, value, file] of [['细', '300', 'light'], ['中等', '500', 'medium']] as const) {
+      await chat.evaluate(() => (globalThis as unknown as { tr: { ui: { openSettings(): void } } }).tr.ui.openSettings())
+      const dialog = chat.getByRole('dialog', { name: '设置' })
+      await dialog.getByRole('tab', { name: '外观', exact: true }).click()
+      await dialog.getByRole('radiogroup', { name: '字重' }).getByRole('radio', { name, exact: true }).click()
+      await chat.keyboard.press('Escape')
+      await expect(dialog).toBeHidden()
+      await expect.poll(() => weight(reply)).toBe(value)
+      expect(await weight(input)).toBe(value)
+      if (SHOT_DIR) {
+        await chat.waitForTimeout(500)
+        await chat.screenshot({ path: `${SHOT_DIR}/gui-chat-weight-${file}.png` })
+      }
+    }
+  })
 })

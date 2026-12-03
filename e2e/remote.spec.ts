@@ -109,7 +109,7 @@ test.describe('手机远程', () => {
     await expect(page.getByRole('region', { name: '已配对的设备' })).toContainText('Jacoy 的 iPhone', WITHIN)
     await expect(page.getByRole('region', { name: '已配对的设备' })).toContainText('在线')
     for (const theme of ['dark', 'light'] as const) {
-      await page.evaluate((t) => (globalThis as unknown as Hooks).tr.settings.update({ appearance: { theme: t } }), theme)
+      await page.emulateMedia({ colorScheme: theme })
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
       await page.waitForTimeout(300)
       await page.screenshot({ path: `${SHOTS}/settings-phone-${theme}.png` })

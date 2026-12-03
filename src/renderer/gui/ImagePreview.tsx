@@ -43,7 +43,7 @@ const M = defineMessages({
   }
 })
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
 const COPIED_MS = 1200
 /** How long after the last wheel event a move still follows the cursor with no transition. */
 const LIVE_MS = 160

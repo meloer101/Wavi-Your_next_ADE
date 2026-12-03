@@ -66,7 +66,7 @@ const M = defineMessages({
   }
 })
 
-const ICON = { size: 16, strokeWidth: 1.75 } as const
+const ICON = { size: 16 } as const
 
 /** The space between windows, which is also where they resize (px; --space-12). */
 const GAP = 12

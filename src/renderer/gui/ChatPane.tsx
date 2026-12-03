@@ -444,7 +444,7 @@ function QueuedBar({ sessionId, id, text }: { sessionId: SessionId; id: string; 
         />
       )}
       <button type="button" className={styles.queuedRemove} aria-label={m.removeQueued} onClick={() => void window.tr.gui.editQueued(sessionId, id, '').catch(() => {})}>
-        <X size={16} strokeWidth={1.75} aria-hidden />
+        <X size={16} aria-hidden />
       </button>
     </div>
   )

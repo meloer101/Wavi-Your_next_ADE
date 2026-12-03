@@ -2,44 +2,11 @@
 // changes through TrApi.settings.onChange. Pure: sanitizing never throws, unknown/invalid values
 // fall back to defaults so a hand-edited file can't break the app.
 import { headlessAgent, type HeadlessAgent } from './agents'
-import { isBackgroundImageName } from './background-image'
-import { normalizeHex } from './color'
 import { isLanguagePreference, type LanguagePreference } from './i18n'
 import { DEFAULT_PORT_BASE, PORT_BASE_LIMITS } from './ports'
 import { DEFAULT_REMOTE_PORT } from './remote'
 
 export type ThemePreference = 'system' | 'dark' | 'light'
-
-/**
- * 终端底色 (PRD F7 v1.71). `theme`: the terminal follows the app theme (white in light, near-black in dark).
- * `custom`: the terminal uses `color`; `color` is kept while the mode is `theme`, so switching back restores it.
- */
-export interface TerminalBackground {
-  mode: 'theme' | 'custom'
-  /** `#rrggbb`. */
-  color: string
-}
-
-/**
- * The colors of an imported Ghostty / iTerm theme (设置 · 外观 · 导入主题…), used while the 底色 is `custom`. The
- * background is the 底色 itself. `selection` may carry an alpha (`#rrggbbaa`); `ansi` holds the 16 ANSI colors.
- */
-export interface TerminalColors {
-  foreground: string
-  cursor: string
-  selection: string
-  ansi: string[]
-}
-
-export const TERMINAL_ANSI_COUNT = 16
-
-/**
- * 设置 · 外观 · 全屏背景 (PRD v1.97, Figma 38): the light field drawn behind the glass in full screen, where there is no
- * desktop behind the window for the Liquid Glass to show. Palettes from the author's 配图底托; colours in tokens.css.
- * `auto` takes 晴空 in light mode and 夜火 in dark.
- */
-export const FULLSCREEN_BACKDROPS = ['sky', 'meadow', 'lake', 'dune', 'pine', 'dusk', 'coral', 'sunset', 'ember', 'plum'] as const
-export type FullscreenBackdrop = 'auto' | (typeof FULLSCREEN_BACKDROPS)[number]
 
 /** 对话宽度 (PRD F23 v1.127, Figma 51): the chat column's width; `full` fills the card. */
 export const CHAT_WIDTHS = ['narrow', 'medium', 'wide', 'full'] as const
@@ -47,37 +14,23 @@ export type ChatWidth = (typeof CHAT_WIDTHS)[number]
 export const CHAT_WEIGHTS = [300, 400, 500] as const
 export type ChatWeight = (typeof CHAT_WEIGHTS)[number]
 
-/** 设置 · 外观 · 对话 (PRD F23 v1.127, Figma 51D): how GUI sessions read. The terminal's own fonts stay apart. */
+/** 设置 · 外观 · 对话 (PRD F23 v1.127; v1.263): how GUI sessions read. Their text is in the interface font. */
 export interface ChatAppearance {
   width: ChatWidth
-  /** Latin family first in the stack; '' is the system UI font. */
-  latinFont: string
-  /** CJK family after it. */
-  cjkFont: string
   fontWeight: ChatWeight
   /** px */
   fontSize: number
-  /** Opacity of the chat card over the window's glass, 0.2–1 (as terminalOpacity). */
-  opacity: number
-  /** The user's picture beside their messages: a 256² data URL (webp / png / jpeg), or '' for none. */
-  avatar: string
 }
 
 /**
- * 窗口 · 材质 (PRD §5 v1.174, Figma 66′): 玻璃 shows the desktop through the window (macOS 26's Liquid Glass, vibrancy
- * before it: main/appearance.ts picks); 实色 (v1.139, Figma 57) is an opaque window in the softer solid palette; 实心玻璃
- * (Figma 93) is as opaque, its cards and menus thick glass whose finish is at the edge (deeplethe/solid-glass).
+ * 设置 · 外观 (PRD v1.263, v1.267): one light and one dark palette in an opaque window. What is left to choose is the
+ * language, the theme, the terminal's type, the chat's size, weight and width, and screen reader mode.
  */
-export type WindowMaterial = 'glass' | 'solid-glass' | 'solid'
-
-/** 实色 and 实心玻璃: nothing of the desktop shows, and the cards ignore their opacity. */
-export const isOpaqueMaterial = (material: WindowMaterial): boolean => material !== 'glass'
-
 export interface AppearanceSettings {
   /** 语言 · 界面语言 (Figma 89): 跟随系统 resolves in main from the system's preferred languages (shared/i18n.ts). */
   language: LanguagePreference
+  /** `system` follows macOS; `light` / `dark` stay fixed. */
   theme: ThemePreference
-  fullscreenBackdrop: FullscreenBackdrop
   /** Latin monospace family for the terminal. */
   latinFont: string
   /** CJK family placed right after latinFont in the stack. */
@@ -87,31 +40,10 @@ export interface AppearanceSettings {
   /** Terminal line height as a multiple of fontSize (xterm semantics). */
   lineHeight: number
   ligatures: boolean
-  // The terminal background is a plain color (PRD v1.71): the theme's own — white in light mode, near-black in
-  // dark — or one the user picks or imports. Old gradient / image values (PRD v1.2) are dropped on load.
-  terminalBackground: TerminalBackground
-  /** Colors of an imported theme; null until one is imported. Applied while terminalBackground.mode is custom. */
-  terminalColors: TerminalColors | null
-  /** Opacity of the terminal surface over the background, 0.2–1. */
-  terminalOpacity: number
   /** Terminal screen reader mode (VoiceOver reads the output). */
   screenReader: boolean
-  /** GUI sessions (Figma 51D). */
+  /** GUI sessions (Figma 123D). */
   chat: ChatAppearance
-  /**
-   * The window's base layer. On 玻璃 the base layer under the sidebar and between the cards is the theme's shell color one
-   * step (10%) more opaque than the shown session's card (terminalOpacity or chat.opacity, PRD v1.179 / v1.183); 实色 is
-   * opaque throughout.
-   */
-  windowMaterial: WindowMaterial
-  /**
-   * 背景图片 (PRD v1.189, Figma 86): the stored picture's name (`<sha256>.jpg`, shared/background-image.ts), or '' for none.
-   * It is drawn under the base layer of every window on 玻璃 (in place of the desktop, and of the full-screen field); not
-   * under 实色.
-   */
-  backgroundImage: string
-  /** 模糊 of that picture, 0–1. */
-  backgroundBlur: number
 }
 
 /** TR_PORT blocks (PRD F4 · 脚本与端口): worktree n gets `base + 10n` … `+ 9`. */
@@ -223,7 +155,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   appearance: {
     language: 'system',
     theme: 'system',
-    fullscreenBackdrop: 'auto',
     latinFont: 'JetBrains Mono Variable',
     cjkFont: 'PingFang SC',
     fontSize: 13,
@@ -231,14 +162,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
     // block-drawn art such as the Claude Code logo.
     lineHeight: 1,
     ligatures: false,
-    terminalBackground: { mode: 'theme', color: '#0a0a0a' },
-    terminalColors: null,
-    terminalOpacity: 0.85,
     screenReader: false,
-    chat: { width: 'narrow', latinFont: '', cjkFont: 'PingFang SC', fontWeight: 400, fontSize: 14, opacity: 0.85, avatar: '' },
-    windowMaterial: 'glass',
-    backgroundImage: '',
-    backgroundBlur: 0
+    chat: { width: 'narrow', fontWeight: 400, fontSize: 14 }
   },
   ports: { base: DEFAULT_PORT_BASE },
   archive: { afterMerge: false },
@@ -261,36 +186,19 @@ const MODEL_ID = /^[A-Za-z0-9._:@/-]{1,64}$/
 export const LIMITS = {
   fontSize: { min: 9, max: 28 },
   lineHeight: { min: 1, max: 2.2 },
-  terminalOpacity: { min: 0.2, max: 1 },
   fontName: 120,
-  chatFontSize: { min: 12, max: 18 },
-  chatOpacity: { min: 0.2, max: 1 },
-  backgroundBlur: { min: 0, max: 1 },
-  /** A 256² webp is ~10–40 KB; the cap keeps a stray big image out of settings.json. */
-  avatar: 400_000
+  chatFontSize: { min: 12, max: 18 }
 } as const
-
-const AVATAR = /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/
-
-const percent = (value: number): number => Math.round(value * 100) / 100
 
 function chat(value: unknown): ChatAppearance {
   const d = DEFAULT_SETTINGS.appearance.chat
   const v = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
-  const latin = typeof v.latinFont === 'string' && v.latinFont.trim().length <= LIMITS.fontName ? v.latinFont.trim() : d.latinFont
   return {
     width: (CHAT_WIDTHS as readonly unknown[]).includes(v.width) ? (v.width as ChatWidth) : d.width,
-    latinFont: latin,
-    cjkFont: str(v.cjkFont, d.cjkFont, LIMITS.fontName),
     fontWeight: (CHAT_WEIGHTS as readonly unknown[]).includes(v.fontWeight) ? (v.fontWeight as ChatWeight) : d.fontWeight,
-    fontSize: Math.round(num(v.fontSize, d.fontSize, LIMITS.chatFontSize)),
-    opacity: percent(num(v.opacity, d.opacity, LIMITS.chatOpacity)),
-    avatar: typeof v.avatar === 'string' && v.avatar.length <= LIMITS.avatar && (v.avatar === '' || AVATAR.test(v.avatar)) ? v.avatar : d.avatar
+    fontSize: Math.round(num(v.fontSize, d.fontSize, LIMITS.chatFontSize))
   }
 }
-
-/** 'liquid' and 'frosted' are what windowMaterial was called before v1.174; any other unknown value is 玻璃. */
-const windowMaterial = (value: unknown): WindowMaterial => (value === 'solid' || value === 'solid-glass' ? value : 'glass')
 
 function num(value: unknown, fallback: number, range: { min: number; max: number }): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return fallback
@@ -303,48 +211,19 @@ function str(value: unknown, fallback: string, max: number): string {
   return trimmed === '' || trimmed.length > max ? fallback : trimmed
 }
 
-function terminalBackground(value: unknown): TerminalBackground {
-  const d = DEFAULT_SETTINGS.appearance.terminalBackground
-  const v = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
-  return { mode: v.mode === 'custom' ? 'custom' : d.mode, color: normalizeHex(v.color) ?? d.color }
-}
-
-/** All or nothing: one bad color drops the whole imported set, so a half-read theme never reaches the terminal. */
-function terminalColors(value: unknown): TerminalColors | null {
-  if (typeof value !== 'object' || value === null) return null
-  const v = value as Record<string, unknown>
-  const foreground = normalizeHex(v.foreground)
-  const cursor = normalizeHex(v.cursor)
-  const selection = normalizeHex(v.selection, { alpha: true })
-  if (!foreground || !cursor || !selection || !Array.isArray(v.ansi) || v.ansi.length !== TERMINAL_ANSI_COUNT) return null
-  const ansi = v.ansi.map((color) => normalizeHex(color))
-  if (ansi.some((color) => color === null)) return null
-  return { foreground, cursor, selection, ansi: ansi as string[] }
-}
-
 function appearance(value: unknown): AppearanceSettings {
   const d = DEFAULT_SETTINGS.appearance
   const v = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
   return {
     language: isLanguagePreference(v.language) ? v.language : d.language,
     theme: v.theme === 'dark' || v.theme === 'light' || v.theme === 'system' ? v.theme : d.theme,
-    fullscreenBackdrop:
-      v.fullscreenBackdrop === 'auto' || (FULLSCREEN_BACKDROPS as readonly unknown[]).includes(v.fullscreenBackdrop)
-        ? (v.fullscreenBackdrop as FullscreenBackdrop)
-        : d.fullscreenBackdrop,
     latinFont: str(v.latinFont, d.latinFont, LIMITS.fontName),
     cjkFont: str(v.cjkFont, d.cjkFont, LIMITS.fontName),
     fontSize: Math.round(num(v.fontSize, d.fontSize, LIMITS.fontSize)),
     lineHeight: Math.round(num(v.lineHeight, d.lineHeight, LIMITS.lineHeight) * 100) / 100,
     ligatures: typeof v.ligatures === 'boolean' ? v.ligatures : d.ligatures,
-    terminalBackground: terminalBackground(v.terminalBackground),
-    terminalColors: terminalColors(v.terminalColors),
-    terminalOpacity: Math.round(num(v.terminalOpacity, d.terminalOpacity, LIMITS.terminalOpacity) * 100) / 100,
     screenReader: typeof v.screenReader === 'boolean' ? v.screenReader : d.screenReader,
-    chat: chat(v.chat),
-    windowMaterial: windowMaterial(v.windowMaterial),
-    backgroundImage: isBackgroundImageName(v.backgroundImage) ? v.backgroundImage : d.backgroundImage,
-    backgroundBlur: percent(num(v.backgroundBlur, d.backgroundBlur, LIMITS.backgroundBlur))
+    chat: chat(v.chat)
   }
 }
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { withLang } from '@shared/i18n'
 import { fastOption, matchCommands, permissionOption, planOption, ultracodeOption, type GuiConfigOption, type GuiPermissionOption, type GuiQuestion } from '@shared/gui-chat'
 import type { ChatItem } from '@shared/transcript-chat'
 import {
@@ -90,20 +91,24 @@ describe('tool groups (Figma 70′B / 70C)', () => {
   const ids = (parts: ReturnType<typeof stepParts>) => parts.map((p) => (p.kind === 'group' ? p.items.map((i) => i.id) : p.item.id))
   const never = () => false
 
-  it('folds a run with two or more calls into one group; one call, or thinking alone, stays a row', () => {
+  it('folds every run of steps into one group: one call, many, or thinking alone', () => {
     expect(ids(stepParts([thinking('t1'), tool('a'), tool('b')] as StepItem[], never))).toEqual([['t1', 'a', 'b']])
-    expect(ids(stepParts([thinking('t1'), tool('a'), thinking('t2')] as StepItem[], never))).toEqual(['t1', 'a', 't2'])
+    expect(ids(stepParts([tool('a')], never))).toEqual([['a']])
+    expect(ids(stepParts([thinking('t1')] as StepItem[], never))).toEqual([['t1']])
     expect(stepParts([tool('a'), tool('b')], never)[0]).toMatchObject({ kind: 'group', key: 'group-a' })
   })
 
   it('leaves a subagent, and what the caller sets apart (a call waiting on you, dispatch), out of any group', () => {
     const items = [tool('a'), tool('b'), tool('s', { name: 'Agent' }), tool('c'), tool('d'), tool('w', { state: 'running' })]
     expect(ids(stepParts(items, (item) => item.id === 'w'))).toEqual([['a', 'b'], 's', ['c', 'd'], 'w'])
+    // Thinking beside a call that stays apart is a summary of its own.
+    expect(ids(stepParts([thinking('t1'), tool('w'), thinking('t2'), tool('e')] as StepItem[], (item) => item.id === 'w'))).toEqual([['t1'], 'w', ['t2', 'e']])
   })
 
   it('leaves a question or a plan the agent asks out of any group', () => {
     const items = [tool('a'), tool('b'), tool('q', { name: 'AskUserQuestion', state: 'running' })]
     expect(ids(stepParts(items, never))).toEqual([['a', 'b'], 'q'])
+    expect(ids(stepParts([tool('a'), tool('q', { name: 'AskUserQuestion' }), tool('b')], never))).toEqual([['a'], 'q', ['b']])
   })
 
   it('reads ACP and Codex tool names the same way', () => {
@@ -133,9 +138,56 @@ describe('tool groups (Figma 70′B / 70C)', () => {
     expect(groupView([tool('1', { name: 'TodoWrite', arg: '3 项' }), tool('2', { name: 'TodoWrite', arg: '3 项' }), tool('3', { name: 'Skill', arg: 'figma-use' })]).text).toBe('更新了任务，用了 Skill figma-use')
   })
 
+  it('names a lone call by its verb and target, thinking beside it aside', () => {
+    const view = groupView([thinking('t'), tool('1', { name: 'Read', arg: 'playwright.config.ts' })] as StepItem[])
+    expect(view).toMatchObject({ text: '读取 playwright.config.ts', call: { verb: '读取', arg: 'playwright.config.ts' }, failed: 0 })
+    expect(view.live).toBeUndefined()
+    expect(groupView([tool('1', { name: 'get_screenshot', arg: '' })]).text).toBe('get_screenshot')
+    // Running, its own words are what is running: nothing is said after them.
+    expect(groupView([tool('1', { name: 'Bash', arg: 'ls', state: 'running' })]).live).toBeUndefined()
+    expect(groupView([tool('1', { name: 'Bash', arg: 'ls', state: 'error' })]).failed).toBe(1)
+  })
+
+  it('says how long the agent thought when there is no call, summed over the run', () => {
+    expect(groupView([{ ...thinking('t'), ms: 3000 }] as StepItem[]).text).toBe('思考了 3s')
+    expect(groupView([{ ...thinking('t'), ms: 40_000 }, { ...thinking('u'), ms: 25_000 }] as StepItem[]).text).toBe('思考了 1m 5s')
+    expect(groupView([{ ...thinking('t'), ms: undefined }] as StepItem[]).text).toBe('思考了')
+  })
+
+  it('does not count the thinking among two or more calls', () => {
+    const view = groupView([thinking('t'), tool('1', { name: 'Read', arg: 'a.ts' }), thinking('u'), tool('2', { name: 'Bash', arg: 'ls' })] as StepItem[])
+    expect(view.text).toBe('读取了 1 个文件，运行了 1 条命令')
+    expect(view.call).toBeUndefined()
+  })
+
+  it('says one and many in English as it did', () => {
+    withLang('en', () => {
+      expect(groupView([tool('1', { name: 'Read', arg: 'a' }), tool('2', { name: 'Bash', arg: 'ls' })]).text).toBe('Read 1 file, Ran 1 command')
+      expect(groupView([tool('1', { name: 'Grep', arg: 'a' }), tool('2', { name: 'Grep', arg: 'b' }), tool('3', { name: 'x', arg: '' })]).text).toBe('Searched 2 times, Used x once')
+      expect(groupView([tool('1', { name: 'Skill', arg: 'a' }), tool('2', { name: 'WebSearch', arg: 'q' })]).text).toBe('Used Skill a, Searched the web once')
+    })
+  })
+
+  it('puts an argument or a tool’s name into a template as it is, never reading it as a place', () => {
+    const odd = 'a$&b {n} {name}'
+    expect(groupView([tool('1', { name: 'Skill', arg: odd }), tool('2', { name: odd, arg: '' })]).text).toBe(`用了 Skill ${odd}，用了 ${odd} 1 次`)
+  })
+
+  it('reads a tool named like an Object property as any other tool', () => {
+    expect(groupView([tool('1', { name: 'constructor', arg: 'x' })]).text).toBe('constructor x')
+    expect(groupView([tool('1', { name: 'constructor', arg: 'x' }), tool('2', { name: 'constructor', arg: 'y' })]).text).toBe('用了 constructor 2 次')
+  })
+
+  it('says another tool was used once or N times in English', () => {
+    withLang('en', () => {
+      expect(groupView([tool('1', { name: 'shoot', arg: '' }), tool('2', { name: 'Bash', arg: 'ls' })]).text).toBe('Used shoot once, Ran 1 command')
+      expect(groupView([tool('1', { name: 'shoot', arg: '' }), tool('2', { name: 'shoot', arg: '' })]).text).toBe('Used shoot 2 times')
+    })
+  })
+
   it('shows the call still running after the summary, and how many failed', () => {
     const view = groupView([tool('1', { name: 'Bash', arg: 'pnpm i', state: 'error' }), tool('2', { name: 'Bash', arg: 'pnpm test', state: 'running' })])
-    expect(view).toMatchObject({ text: '运行了 2 条命令', live: { verb: '运行', arg: 'pnpm test', icon: 'terminal' }, failed: 1 })
+    expect(view).toMatchObject({ text: '运行了 2 条命令', live: { verb: '运行', arg: 'pnpm test' }, failed: 1 })
     expect(view.added).toBeUndefined()
   })
 })
@@ -322,7 +374,7 @@ describe('rows', () => {
       ['NotebookEdit', 'pencil', '编辑'],
       ['Bash', 'terminal', '运行'],
       ['BashOutput', 'terminal', '读取输出'],
-      ['KillShell', 'square', '停止'],
+      ['KillShell', 'stop', '停止'],
       ['Grep', 'search', '搜索'],
       ['Glob', 'folder-search', '查找文件'],
       ['WebFetch', 'globe', '读取'],

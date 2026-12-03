@@ -19,8 +19,8 @@ import { closeItem, type OpenItem } from './github-store'
 import markdownStyles from '../panels/files/MarkdownView.module.css'
 import styles from './GitHubBoard.module.css'
 
-const ICON = { size: 16, strokeWidth: 1.75, 'aria-hidden': true } as const
-const SMALL = { size: 14, strokeWidth: 1.75, 'aria-hidden': true } as const
+const ICON = { size: 16, 'aria-hidden': true } as const
+const SMALL = { size: 14, 'aria-hidden': true } as const
 const M = defineMessages({
   zh: {
     image: '图片',

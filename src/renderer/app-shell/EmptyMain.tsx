@@ -233,7 +233,7 @@ function InstallAgent() {
       <div className={styles.command}>
         <code>{selected.command}</code>
         <IconButton label={m.copyInstall(selected.name)} onClick={() => void navigator.clipboard.writeText(selected.command).catch(() => {})}>
-          <Copy size={16} strokeWidth={1.75} />
+          <Copy size={16} />
         </IconButton>
       </div>
     </section>

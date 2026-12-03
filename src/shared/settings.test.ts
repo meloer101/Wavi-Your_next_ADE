@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applySettingsPatch, DEFAULT_SETTINGS, isOpaqueMaterial, sanitizeSettings } from './settings'
+import { applySettingsPatch, DEFAULT_SETTINGS, sanitizeSettings } from './settings'
 
 describe('sanitizeSettings', () => {
   it('returns defaults for garbage', () => {
@@ -10,12 +10,10 @@ describe('sanitizeSettings', () => {
 
   it('clamps numbers and rejects bad values field by field', () => {
     const s = sanitizeSettings({
-      appearance: { fontSize: 100, lineHeight: 0.2, terminalOpacity: 0.1, theme: 'neon', latinFont: '  Menlo ', ligatures: 'yes' }
+      appearance: { fontSize: 100, lineHeight: 0.2, latinFont: '  Menlo ', ligatures: 'yes' }
     })
     expect(s.appearance.fontSize).toBe(28)
     expect(s.appearance.lineHeight).toBe(1)
-    expect(s.appearance.terminalOpacity).toBe(0.2)
-    expect(s.appearance.theme).toBe('system')
     expect(s.appearance.latinFont).toBe('Menlo')
     expect(s.appearance.ligatures).toBe(false)
   })
@@ -27,41 +25,61 @@ describe('sanitizeSettings', () => {
   })
 })
 
-describe('全屏背景 (PRD v1.97)', () => {
-  it('defaults to auto and keeps only the known palettes', () => {
-    expect(DEFAULT_SETTINGS.appearance.fullscreenBackdrop).toBe('auto')
-    expect(sanitizeSettings({ appearance: { fullscreenBackdrop: 'ember' } }).appearance.fullscreenBackdrop).toBe('ember')
-    expect(sanitizeSettings({ appearance: { fullscreenBackdrop: 'neon' } }).appearance.fullscreenBackdrop).toBe('auto')
-    expect(sanitizeSettings({ appearance: { fullscreenBackdrop: 3 } }).appearance.fullscreenBackdrop).toBe('auto')
+describe('one appearance (PRD v1.263)', () => {
+  /** What v1.262 saved: a theme, a material, a picture, an imported palette, opacities and the chat's own fonts. */
+  const saved = {
+    version: 1,
+    appearance: {
+      language: 'zh',
+      theme: 'dark',
+      fullscreenBackdrop: 'dune',
+      latinFont: 'Menlo',
+      cjkFont: 'PingFang SC',
+      fontSize: 15,
+      lineHeight: 1.1,
+      ligatures: true,
+      terminalBackground: { mode: 'custom', color: '#262427' },
+      terminalColors: { foreground: '#fcfcfa', cursor: '#fcfcfa', selection: '#5c5b5d', ansi: Array.from({ length: 16 }, () => '#123456') },
+      terminalOpacity: 0.6,
+      screenReader: true,
+      chat: { width: 'wide', latinFont: 'Inter', cjkFont: 'Songti SC', fontWeight: 500, fontSize: 16, opacity: 0.5, avatar: 'data:image/png;base64,AAAA' },
+      windowMaterial: 'glass',
+      backgroundImage: `${'0f'.repeat(32)}.jpg`,
+      backgroundBlur: 0.4
+    }
+  }
+
+  it('reads a v1.262 file, keeps the theme and chat weight (v1.267) and drops the retired keys', () => {
+    expect(sanitizeSettings(saved).appearance).toStrictEqual({
+      language: 'zh',
+      theme: 'dark',
+      latinFont: 'Menlo',
+      cjkFont: 'PingFang SC',
+      fontSize: 15,
+      lineHeight: 1.1,
+      ligatures: true,
+      screenReader: true,
+      chat: { width: 'wide', fontWeight: 500, fontSize: 16 }
+    })
+  })
+
+  it('does not take them back from a patch either', () => {
+    const patch = { appearance: { windowMaterial: 'solid', chat: { opacity: 0.5 } } }
+    expect(applySettingsPatch(DEFAULT_SETTINGS, patch)).toStrictEqual(DEFAULT_SETTINGS)
   })
 })
 
-describe('背景图片 (PRD v1.189)', () => {
-  const name = `${'0f'.repeat(32)}.jpg`
-
-  it('has no picture and no blur by default', () => {
-    expect(DEFAULT_SETTINGS.appearance.backgroundImage).toBe('')
-    expect(DEFAULT_SETTINGS.appearance.backgroundBlur).toBe(0)
+describe('theme and chat weight (PRD v1.267)', () => {
+  it('follows the system at weight 400 by default', () => {
+    expect(DEFAULT_SETTINGS.appearance.theme).toBe('system')
+    expect(DEFAULT_SETTINGS.appearance.chat.fontWeight).toBe(400)
   })
 
-  it('keeps a stored picture’s name and drops anything else, so a path never reaches the protocol', () => {
-    expect(sanitizeSettings({ appearance: { backgroundImage: name } }).appearance.backgroundImage).toBe(name)
-    expect(sanitizeSettings({ appearance: { backgroundImage: '/Users/me/wall.jpg' } }).appearance.backgroundImage).toBe('')
-    expect(sanitizeSettings({ appearance: { backgroundImage: '../settings.json' } }).appearance.backgroundImage).toBe('')
-  })
-
-  it('clamps the blur to 0–100 % in whole percent', () => {
-    expect(sanitizeSettings({ appearance: { backgroundBlur: 0.404 } }).appearance.backgroundBlur).toBe(0.4)
-    expect(sanitizeSettings({ appearance: { backgroundBlur: 2 } }).appearance.backgroundBlur).toBe(1)
-    expect(sanitizeSettings({ appearance: { backgroundBlur: -1 } }).appearance.backgroundBlur).toBe(0)
-    expect(sanitizeSettings({ appearance: { backgroundBlur: 'x' } }).appearance.backgroundBlur).toBe(0)
-  })
-
-  it('移除 is a patch to the empty name', () => {
-    const withPicture = sanitizeSettings({ appearance: { backgroundImage: name, backgroundBlur: 0.4 } })
-    const removed = applySettingsPatch(withPicture, { appearance: { backgroundImage: '' } })
-    expect(removed.appearance.backgroundImage).toBe('')
-    expect(removed.appearance.backgroundBlur).toBe(0.4)
+  it('takes each offered value and falls back to the default for anything else', () => {
+    for (const theme of ['system', 'light', 'dark']) expect(sanitizeSettings({ appearance: { theme } }).appearance.theme).toBe(theme)
+    for (const fontWeight of [300, 400, 500]) expect(sanitizeSettings({ appearance: { chat: { fontWeight } } }).appearance.chat.fontWeight).toBe(fontWeight)
+    for (const theme of ['sepia', '', 1, null]) expect(sanitizeSettings({ appearance: { theme } }).appearance.theme).toBe('system')
+    for (const fontWeight of [600, '500', 450, null]) expect(sanitizeSettings({ appearance: { chat: { fontWeight } } }).appearance.chat.fontWeight).toBe(400)
   })
 })
 
@@ -153,47 +171,18 @@ describe('设置 · 手机 (PRD F22)', () => {
   })
 })
 
-describe('设置 · 外观 · 对话 and the window material (PRD v1.127, Figma 51)', () => {
-  it('starts with narrow column, system UI font, 14 px, no avatar; glass; both cards at 85% (PRD v1.179)', () => {
-    expect(DEFAULT_SETTINGS.appearance.chat).toEqual({ width: 'narrow', latinFont: '', cjkFont: 'PingFang SC', fontWeight: 400, fontSize: 14, opacity: 0.85, avatar: '' })
-    expect(DEFAULT_SETTINGS.appearance.terminalOpacity).toBe(0.85)
-    expect(DEFAULT_SETTINGS.appearance.windowMaterial).toBe('glass')
+describe('设置 · 外观 · 对话 (PRD v1.127; v1.263, v1.267)', () => {
+  it('starts with the narrow column at 14 px', () => {
+    expect(DEFAULT_SETTINGS.appearance.chat).toEqual({ width: 'narrow', fontWeight: 400, fontSize: 14 })
   })
 
   it('clamps and rejects field by field', () => {
-    const { chat, windowMaterial } = sanitizeSettings({
-      appearance: { chat: { width: 'huge', latinFont: '  Inter ', fontWeight: 900, fontSize: 40, opacity: 0.1, avatar: 'javascript:alert(1)' }, windowMaterial: 'stone' }
-    }).appearance
-    expect(chat).toEqual({ width: 'narrow', latinFont: 'Inter', cjkFont: 'PingFang SC', fontWeight: 400, fontSize: 18, opacity: 0.2, avatar: '' })
-    expect(windowMaterial).toBe('glass')
-  })
-
-  it('takes a picture only as an image data URL under the cap', () => {
-    const webp = 'data:image/webp;base64,UklGRg=='
-    expect(sanitizeSettings({ appearance: { chat: { avatar: webp } } }).appearance.chat.avatar).toBe(webp)
-    expect(sanitizeSettings({ appearance: { chat: { avatar: 'data:image/svg+xml;base64,PHN2Zz4=' } } }).appearance.chat.avatar).toBe('')
-    expect(sanitizeSettings({ appearance: { chat: { avatar: `data:image/png;base64,${'A'.repeat(400_001)}` } } }).appearance.chat.avatar).toBe('')
+    expect(sanitizeSettings({ appearance: { chat: { width: 'huge', fontSize: 40 } } }).appearance.chat).toEqual({ width: 'narrow', fontWeight: 400, fontSize: 18 })
   })
 
   it('merges a patch of one chat field into the rest', () => {
     const next = applySettingsPatch(DEFAULT_SETTINGS, { appearance: { chat: { width: 'wide' } } })
     expect(next.appearance.chat).toEqual({ ...DEFAULT_SETTINGS.appearance.chat, width: 'wide' })
-    expect(next.appearance.windowMaterial).toBe('glass')
-  })
-
-  it('reads older settings: 液态玻璃 and 磨砂玻璃 become 玻璃, 实色 stays, and the dropped 窗口底层不透明度 is not kept (PRD v1.179)', () => {
-    const read = (windowMaterial: string, shellOpacity: unknown) => sanitizeSettings({ appearance: { windowMaterial, shellOpacity } }).appearance
-    expect(read('frosted', { liquid: 0, frosted: 0.6 }).windowMaterial).toBe('glass')
-    expect(read('liquid', 0.2).windowMaterial).toBe('glass')
-    expect(read('solid', 0.45).windowMaterial).toBe('solid')
-    expect('shellOpacity' in read('glass', 0.3)).toBe(false)
-  })
-
-  it('keeps 实心玻璃 (Figma 93); it and 实色 are the opaque materials', () => {
-    expect(sanitizeSettings({ appearance: { windowMaterial: 'solid-glass' } }).appearance.windowMaterial).toBe('solid-glass')
-    expect(isOpaqueMaterial('solid-glass')).toBe(true)
-    expect(isOpaqueMaterial('solid')).toBe(true)
-    expect(isOpaqueMaterial('glass')).toBe(false)
   })
 })
 
