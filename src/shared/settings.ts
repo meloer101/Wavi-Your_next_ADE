@@ -6,24 +6,31 @@ import { isLanguagePreference, type LanguagePreference } from './i18n'
 import { DEFAULT_PORT_BASE, PORT_BASE_LIMITS } from './ports'
 import { DEFAULT_REMOTE_PORT } from './remote'
 
+export type ThemePreference = 'system' | 'dark' | 'light'
+
 /** 对话宽度 (PRD F23 v1.127, Figma 51): the chat column's width; `full` fills the card. */
 export const CHAT_WIDTHS = ['narrow', 'medium', 'wide', 'full'] as const
 export type ChatWidth = (typeof CHAT_WIDTHS)[number]
+export const CHAT_WEIGHTS = [300, 400, 500] as const
+export type ChatWeight = (typeof CHAT_WEIGHTS)[number]
 
 /** 设置 · 外观 · 对话 (PRD F23 v1.127; v1.263): how GUI sessions read. Their text is in the interface font. */
 export interface ChatAppearance {
   width: ChatWidth
+  fontWeight: ChatWeight
   /** px */
   fontSize: number
 }
 
 /**
- * 设置 · 外观 (PRD v1.263): one appearance. The colours follow macOS light / dark and the window is opaque, so what is
- * left to choose is the language, the terminal's type, the chat's size and width, and screen reader mode.
+ * 设置 · 外观 (PRD v1.263, v1.266): one light and one dark palette in an opaque window. What is left to choose is the
+ * language, the theme, the terminal's type, the chat's size, weight and width, and screen reader mode.
  */
 export interface AppearanceSettings {
   /** 语言 · 界面语言 (Figma 89): 跟随系统 resolves in main from the system's preferred languages (shared/i18n.ts). */
   language: LanguagePreference
+  /** `system` follows macOS; `light` / `dark` stay fixed. */
+  theme: ThemePreference
   /** Latin monospace family for the terminal. */
   latinFont: string
   /** CJK family placed right after latinFont in the stack. */
@@ -147,6 +154,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   version: 1,
   appearance: {
     language: 'system',
+    theme: 'system',
     latinFont: 'JetBrains Mono Variable',
     cjkFont: 'PingFang SC',
     fontSize: 13,
@@ -155,7 +163,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     lineHeight: 1,
     ligatures: false,
     screenReader: false,
-    chat: { width: 'narrow', fontSize: 14 }
+    chat: { width: 'narrow', fontWeight: 400, fontSize: 14 }
   },
   ports: { base: DEFAULT_PORT_BASE },
   archive: { afterMerge: false },
@@ -187,6 +195,7 @@ function chat(value: unknown): ChatAppearance {
   const v = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
   return {
     width: (CHAT_WIDTHS as readonly unknown[]).includes(v.width) ? (v.width as ChatWidth) : d.width,
+    fontWeight: (CHAT_WEIGHTS as readonly unknown[]).includes(v.fontWeight) ? (v.fontWeight as ChatWeight) : d.fontWeight,
     fontSize: Math.round(num(v.fontSize, d.fontSize, LIMITS.chatFontSize))
   }
 }
@@ -207,6 +216,7 @@ function appearance(value: unknown): AppearanceSettings {
   const v = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
   return {
     language: isLanguagePreference(v.language) ? v.language : d.language,
+    theme: v.theme === 'dark' || v.theme === 'light' || v.theme === 'system' ? v.theme : d.theme,
     latinFont: str(v.latinFont, d.latinFont, LIMITS.fontName),
     cjkFont: str(v.cjkFont, d.cjkFont, LIMITS.fontName),
     fontSize: Math.round(num(v.fontSize, d.fontSize, LIMITS.fontSize)),

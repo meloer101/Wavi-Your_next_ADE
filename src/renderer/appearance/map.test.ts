@@ -19,13 +19,13 @@ describe('toTerminalAppearance', () => {
 })
 
 describe('toAppearanceDom', () => {
-  it('sets the chat column, size and leading', () => {
-    const vars = toAppearanceDom({ ...base, chat: { width: 'medium', fontSize: 16 } }).vars
-    expect(vars).toEqual({ '--chat-column': '960px', '--chat-size': '16px', '--chat-leading': '25px' })
+  it('sets the chat column, weight, size and leading', () => {
+    const vars = toAppearanceDom({ ...base, chat: { width: 'medium', fontWeight: 500, fontSize: 16 } }).vars
+    expect(vars).toEqual({ '--chat-column': '960px', '--chat-weight': '500', '--chat-size': '16px', '--chat-leading': '25px' })
   })
 
-  it('reads as 720 wide at 14 / 22 by default', () => {
-    expect(toAppearanceDom(base).vars).toEqual({ '--chat-column': '720px', '--chat-size': '14px', '--chat-leading': '22px' })
+  it('reads as 720 wide at 14 / 22, weight 400 by default', () => {
+    expect(toAppearanceDom(base).vars).toEqual({ '--chat-column': '720px', '--chat-weight': '400', '--chat-size': '14px', '--chat-leading': '22px' })
   })
 
   it('names the opaque window on <html>', () => {

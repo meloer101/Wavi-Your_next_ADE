@@ -1,8 +1,11 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { mkdirSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { WINDOW_BACKGROUND } from '../src/shared/appearance'
 import type { SettingsPatch } from '../src/shared/settings'
-import { launchApp } from './launch'
+import { outerClaudeEnv } from './fake-claude'
+import { launchApp, setWindowSize } from './launch'
 import { decodePng, type Raster } from './png'
 
 interface SurfaceInfo {
@@ -22,6 +25,8 @@ interface Hook {
 const FIRST = 's-cookie'
 const SECOND = 's-perf'
 const SHOTS = 'test-results'
+/** Opt-in: also save the screens of PRD v1.266 here. */
+const SHOT_DIR = process.env.TR_SCREENSHOT_DIR
 
 let app: ElectronApplication
 let page: Page
@@ -159,6 +164,49 @@ test('the theme and the window background follow macOS (PRD v1.263)', async () =
   }
 })
 
+test('a picked theme wins over macOS; 跟随系统 follows it live (PRD v1.266)', async () => {
+  const windowColor = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getBackgroundColor().toLowerCase())
+  const themeSource = () => app.evaluate(({ nativeTheme }) => nativeTheme.themeSource)
+  // The OS is light, as the page sees it.
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect.poll(theme).toBe('light')
+  await page.evaluate(() => (globalThis as unknown as { tr: { ui: { openSettings(): void } } }).tr.ui.openSettings())
+  const dialog = page.getByRole('dialog', { name: '设置' })
+  await dialog.getByRole('tab', { name: '外观', exact: true }).click()
+  const pick = (name: string) => dialog.getByRole('radiogroup', { name: '主题' }).getByRole('radio', { name, exact: true }).click()
+  const shot = async (name: string) => {
+    if (!SHOT_DIR) return
+    await page.waitForTimeout(500)
+    await page.screenshot({ path: `${SHOT_DIR}/${name}.png` })
+  }
+  await shot('settings-appearance-light')
+
+  await pick('深色')
+  await expect.poll(theme).toBe('dark')
+  await expect.poll(themeSource).toBe('dark')
+  await expect.poll(windowColor).toBe(WINDOW_BACKGROUND.dark)
+  // boot.js reads this before the first paint of the next launch.
+  expect(await page.evaluate(() => (globalThis as unknown as { localStorage: { getItem(key: string): string | null } }).localStorage.getItem('tr.theme.boot'))).toBe('dark')
+  await shot('settings-appearance-dark-picked-os-light')
+
+  await pick('浅色')
+  await expect.poll(theme).toBe('light')
+  await expect.poll(windowColor).toBe(WINDOW_BACKGROUND.light)
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.waitForTimeout(300)
+  expect(await theme()).toBe('light')
+
+  await pick('跟随系统')
+  await expect.poll(theme).toBe('dark')
+  await expect.poll(themeSource).toBe('system')
+  for (const mode of ['light', 'dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme: mode })
+    await expect.poll(theme).toBe(mode)
+  }
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+})
+
 test('a terminal created after the change starts with the current appearance', async () => {
   await update({ appearance: { fontSize: 15 } })
   await expect.poll(async () => (await info(FIRST))?.fontSize).toBe(15)
@@ -175,4 +223,65 @@ test('the window is opaque: one material, nothing behind it shows through (PRD v
   expect(await background('[data-glass-base]')).toBe('rgb(244, 244, 245)')
   expect(await background('[data-region="terminal"] [data-session-id][data-shown="true"]')).toBe('rgb(255, 255, 255)')
   await page.screenshot({ path: `${SHOTS}/appearance-window.png` })
+})
+
+// 对话 · 字重 on a GUI session (fake headless Claude, as e2e/gui-session.spec.ts).
+test.describe('chat font weight (PRD v1.266)', () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'tr-e2e-weight-')))
+  const [bin, zdot, project, profile] = [join(root, 'bin'), join(root, 'zdot'), join(root, 'demo'), join(root, 'profile')]
+  let gui: ElectronApplication
+  let chat: Page
+
+  test.beforeAll(async () => {
+    for (const dir of [bin, zdot, project, profile]) mkdirSync(dir)
+    writeFileSync(join(bin, 'claude'), `#!/bin/sh\nexec "${process.execPath}" "${join(process.cwd(), 'src', 'main', 'gui', 'fixtures', 'fake-claude.mjs')}" "$@"\n`)
+    chmodSync(join(bin, 'claude'), 0o755)
+    writeFileSync(join(zdot, '.zshrc'), `export PATH="${bin}:$PATH"\n`)
+    writeFileSync(
+      join(profile, 'workspace.json'),
+      JSON.stringify({
+        version: 2,
+        projects: [{ id: 'p1', name: 'demo', rootPath: project }],
+        worktrees: [{ id: 'w-main', projectId: 'p1', branch: 'main', path: project, isMain: true }],
+        sessions: [{ id: 's1', worktreeId: 'w-main', kind: 'claude', ui: 'gui', title: 'GUI 会话', startedAt: 1, lastActivityAt: 1 }],
+        activeSessionId: 's1',
+        sidebarCollapsed: false,
+        drafts: {}
+      })
+    )
+    gui = await launchApp({ ...outerClaudeEnv(), ZDOTDIR: zdot, SHELL: '/bin/zsh', CLAUDE_CONFIG_DIR: join(root, 'claude-config') }, { userDataDir: profile })
+    chat = await gui.firstWindow()
+    await setWindowSize(gui, chat, 1200, 800)
+  })
+
+  test.afterAll(async () => {
+    await gui?.close().catch(() => {})
+  })
+
+  test('字重 sets the weight of the message text and the composer', async () => {
+    const composer = chat.getByTestId('gui-composer')
+    const input = composer.getByRole('textbox', { name: '回复' })
+    await input.fill('帮我看一下登录态是怎么存的 session cookie')
+    await input.press('Enter')
+    const reply = chat.locator('[data-region="gui-feed"]').getByText(/^Hello: /)
+    await expect(reply).toBeVisible({ timeout: 20_000 })
+    await expect(composer.getByRole('button', { name: '停止' })).toHaveCount(0, { timeout: 20_000 })
+    const weight = (locator: typeof reply) => locator.evaluate((el) => (globalThis as unknown as Dom).getComputedStyle(el).fontWeight)
+    expect(await weight(reply)).toBe('400')
+
+    for (const [name, value, file] of [['细', '300', 'light'], ['中等', '500', 'medium']] as const) {
+      await chat.evaluate(() => (globalThis as unknown as { tr: { ui: { openSettings(): void } } }).tr.ui.openSettings())
+      const dialog = chat.getByRole('dialog', { name: '设置' })
+      await dialog.getByRole('tab', { name: '外观', exact: true }).click()
+      await dialog.getByRole('radiogroup', { name: '字重' }).getByRole('radio', { name, exact: true }).click()
+      await chat.keyboard.press('Escape')
+      await expect(dialog).toBeHidden()
+      await expect.poll(() => weight(reply)).toBe(value)
+      expect(await weight(input)).toBe(value)
+      if (SHOT_DIR) {
+        await chat.waitForTimeout(500)
+        await chat.screenshot({ path: `${SHOT_DIR}/gui-chat-weight-${file}.png` })
+      }
+    }
+  })
 })
