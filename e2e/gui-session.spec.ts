@@ -115,8 +115,9 @@ test.describe('F23 GUI session (Claude)', () => {
     await composer().locator('[data-picker="model"]').click()
     await expect(page.getByTestId('gui-agent-menu').getByRole('menuitem', { name: 'Claude Code' })).toBeVisible(WITHIN)
     await expect(page.getByTestId('gui-agent-menu').getByRole('menuitem', { name: 'Codex' })).toBeVisible()
-    // No 「Default (recommended)」: Claude's default is listed as the model it is (Opus here).
-    await expect(page.getByTestId('gui-agent-models').getByRole('menuitemradio')).toHaveText(['Opus 5.5', 'Haiku 5.5'])
+    // No 「Default (recommended)」: Claude's default is listed as the model it is (Opus here). Until the catalog arrives the
+    // list holds 默认 alone, and this check now runs seconds earlier than it did with the retired opacity steps before it.
+    await expect(page.getByTestId('gui-agent-models').getByRole('menuitemradio')).toHaveText(['Opus 5.5', 'Haiku 5.5'], WITHIN)
     await expect(page.getByTestId('gui-agent-models').getByRole('menuitemradio', { name: 'Opus 5.5' })).toHaveAttribute('aria-checked', 'true')
     // Rows are 32 high (the author, 2026-11-08: a little roomier).
     // Rounded: a display that is not at an integer scale lays the row out a fraction of a pixel short (31.98 on the CI runner).
