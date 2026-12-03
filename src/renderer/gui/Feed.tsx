@@ -47,6 +47,7 @@ import {
   FOLD_ROWS,
   foldsMessage,
   galleryOf,
+  failedLabel,
   groupView,
   imageKey,
   isSubagentTool,
@@ -87,7 +88,6 @@ const M = defineMessages({
     editMessage: '编辑消息',
     cancel: '取消',
     send: '发送',
-    failed: (count: number) => `${count} 个失败`,
     waiting: '等你确认',
     copyOutput: '复制输出',
     thinking: '思考中',
@@ -108,7 +108,6 @@ const M = defineMessages({
     editMessage: 'Edit message',
     cancel: 'Cancel',
     send: 'Send',
-    failed: (count: number) => `${count} failed`,
     waiting: 'Needs you',
     copyOutput: 'Copy output',
     thinking: 'Thinking',
@@ -130,7 +129,7 @@ const TOOL_ICONS: Readonly<Record<ToolIcon, IconComponent>> = {
   'file-plus': FilePlus,
   pencil: Pencil,
   terminal: Terminal,
-  square: Square,
+  stop: Square,
   search: Search,
   'folder-search': FolderSearch,
   globe: Globe,
@@ -420,7 +419,7 @@ const Block = memo(
     if (block.kind === 'steps') {
       return (
         <div className={styles.steps}>
-          {/* Figma 70′B: calls between two of the agent's words fold into one row; the dispatch graph and a call waiting on
+          {/* Figma 119: the steps between two of the agent's words fold into one row; the dispatch graph and a call waiting on
               you stay out, and the calls the graph draws are not there to split a run. */}
           {stepParts(
             block.items.filter((item) => dispatch.get(item.id)?.kind !== 'merged'),
@@ -815,11 +814,12 @@ const SHIMMER_MS = 2000
 
 /**
  * Figma 94′: words for what is still happening (思考中, 运行 pnpm test), a band of light sweeping them left to right.
- * Its phase comes from the wall clock, so every row on screen sweeps together; `on` false leaves the words as they are.
+ * Its phase comes from the wall clock, so every row on screen sweeps together; `on` false leaves the words as they are,
+ * still in their `className` box when one is given, so they do not move when the sweep starts or ends.
  */
 function Shimmer({ on = true, className, role, children }: { on?: boolean; className?: string; role?: string; children: ReactNode }) {
   const [delay] = useState(() => `${-(Date.now() % SHIMMER_MS)}ms`)
-  if (!on) return <>{children}</>
+  if (!on) return className ? <span className={className}>{children}</span> : <>{children}</>
   return (
     <span className={`${styles.shimmer} ${className ?? styles.shimmerGroup}`} style={{ animationDuration: `${SHIMMER_MS}ms`, animationDelay: delay }} role={role}>
       {children}
@@ -844,37 +844,91 @@ function Thinking({ item }: { item: Extract<StepItem, { kind: 'thinking' }> }) {
 }
 
 /**
- * Figma 70′B / 70C: a run of calls as one row — › · what they did (读取了 2 个文件，运行了 1 条命令) · +N −M · N 个失败; while
- * one runs, the mark turns and the call follows the summary (· 运行 pnpm test). Opened, its rows are listed right of a
- * line as under a subagent's row, up to 320 high.
+ * Figma 119: the steps between two of the agent's words as one row with no icon — what they did (读取了 2 个文件，运行了
+ * 1 条命令; one call: 读取 a.ts; thinking alone: 思考了 3s) · › after the words · +N −M · N 个失败 at the end. While a call
+ * runs it stays closed, the call after the summary (· 运行 pnpm test) swept by light; a lone call's own words are swept.
+ * Opened, right of a line as under a subagent's row, up to 320 high: the rows, each with its icon; a lone call's output,
+ * diff or tasks, under its thinking.
  */
 function ToolGroup({ items, nested }: { items: readonly StepItem[]; nested: ReadonlyMap<string, readonly NestedItem[]> }) {
-  const m = useMessages(M)
   const [open, setOpen] = useState(false)
   const view = groupView(items)
+  const { call } = view
+  const thoughts = items.filter((item) => item.kind === 'thinking')
+  // A lone thought is opened to its words, not listed as the row the summary already is.
+  const thought = !call && items.length === 1 ? thoughts[0] : undefined
+  const callView = useLoneView(call?.item)
+  const openable = callView ? callView.expandable || thoughts.length > 0 : thought ? !!thought.text : true
+  const running = call ? call.item.state === 'running' : !!view.live
+  const page = useFetchedPage(call?.item)
   return (
     <div className={styles.tool} data-testid="gui-tool-group">
-      <button type="button" className={styles.toolRow} aria-expanded={open} onClick={() => setOpen(!open)}>
-        <StepMark label={view.live ? STATUS_LABEL.running : undefined}>{view.live ? <ToolIconMark icon={view.live.icon} /> : open ? <ChevronDown {...ICON} className={styles.rowChevron} /> : <ChevronRight {...ICON} className={styles.rowChevron} />}</StepMark>
-        <span className={styles.groupText}>{view.text}</span>
+      <button type="button" className={styles.toolRow} aria-expanded={openable ? open : undefined} aria-description={running ? STATUS_LABEL.running : undefined} disabled={!openable} onClick={() => setOpen(!open)}>
+        {call ? (
+          // The same box swept or not, so the words stay put when the call ends.
+          <Shimmer on={running} className={styles.summaryWords}>
+            <span className={styles.toolVerb} title={call.item.name}>
+              {call.verb}
+            </span>
+            {page ? (
+              <>
+                <span className={styles.groupText}>{page.title}</span>
+                <span className={styles.groupArg}>{page.site}</span>
+              </>
+            ) : (
+              <span className={styles.groupArg}>{call.arg}</span>
+            )}
+          </Shimmer>
+        ) : (
+          <span className={styles.groupText}>{view.text}</span>
+        )}
         {view.live && (
-          <Shimmer>
+          <Shimmer className={styles.summaryWords}>
             <span className={styles.toolVerb}>· {view.live.verb}</span>
             <span className={styles.groupArg}>{view.live.arg}</span>
           </Shimmer>
         )}
+        {openable && <span className={styles.chevron}>{open ? <ChevronDown {...ICON} className={styles.rowChevron} /> : <ChevronRight {...ICON} className={styles.rowChevron} />}</span>}
         <span className={styles.groupFill} />
         {view.added !== undefined && <span className={styles.added}>+{view.added}</span>}
         {view.removed !== undefined && <span className={styles.removed}>−{view.removed}</span>}
-        {view.failed > 0 && <span className={styles.failed}>{m.failed(view.failed)}</span>}
+        {view.failed > 0 && <span className={styles.failed}>{failedLabel(view.failed)}</span>}
       </button>
-      {/* Figma 112F: closed, the group still shows the pictures of its calls (open, each row shows its own). */}
+      {/* Figma 112F: closed, the row still shows the pictures of its calls (open, each call shows its own). */}
       {!open && items.map((item) => (item.kind === 'tool' && item.images ? <ImageRow key={item.id} paths={item.images} itemId={item.id} indent /> : null))}
-      {open && (
+      {open && openable && (
         <div className={`${styles.subagentSteps} ${styles.groupSteps}`} data-testid="gui-tool-group-steps">
-          {items.map((item) => (item.kind === 'thinking' ? <Thinking key={item.id} item={item} /> : <Tool key={item.id} item={item} nested={nested} waitingTool={null} />))}
+          {thought ? (
+            <p className={`${styles.thinkingText} ${styles.loneContent}`}>{thought.text}</p>
+          ) : call ? (
+            <>
+              {thoughts.map((item) => (
+                <Thinking key={item.id} item={item} />
+              ))}
+              <CallContent item={call.item} view={callView!} />
+            </>
+          ) : (
+            items.map((item) => (item.kind === 'thinking' ? <Thinking key={item.id} item={item} /> : <Tool key={item.id} item={item} nested={nested} waitingTool={null} />))
+          )}
         </div>
       )}
+    </div>
+  )
+}
+
+/** A lone call's view, once per change of the call: toolView reads its whole output, and the feed renders on every streamed delta. */
+function useLoneView(item: Extract<ChatItem, { kind: 'tool' }> | undefined): ToolView | null {
+  return useMemo(() => (item ? toolView(item, false) : null), [item])
+}
+
+/** Figma 119E: what a lone call shows once opened — its pictures, tasks, results, diff or output — without its row. */
+function CallContent({ item, view }: { item: Extract<ChatItem, { kind: 'tool' }>; view: ToolView }) {
+  const tests = useTestRun(item, view)
+  const files = item.files ?? (item.diff ? [item.diff] : [])
+  return (
+    <div className={`${styles.tool} ${styles.loneContent}`}>
+      {item.images && <ImageRow paths={item.images} itemId={item.id} indent />}
+      <ToolBody item={item} open files={files} view={view} tests={tests} />
     </div>
   )
 }
@@ -884,6 +938,18 @@ const isFetch = (name: string): boolean => name === 'WebFetch' || name === 'Fetc
 
 const NO_NESTED: ReadonlyMap<string, readonly NestedItem[]> = new Map()
 const NO_CHILDREN: readonly NestedItem[] = []
+
+/** Figma 90D: a test command's results, read from what it printed. */
+function useTestRun(item: Extract<ChatItem, { kind: 'tool' }>, view: ToolView): TestRun | null {
+  return useMemo(() => (view.icon === 'terminal' && item.state !== 'running' && view.output ? testResults(view.output) : null), [view.icon, view.output, item.state])
+}
+
+/** Figma 90B: a fetched page by its title (when a search found it) and site, not its whole URL; null for any other call. */
+function useFetchedPage(item: Extract<ChatItem, { kind: 'tool' }> | undefined): { title: string; site: string } | null {
+  const titles = useContext(PageTitles)
+  if (!item || !isFetch(item.name) || !/^https?:\/\//i.test(item.arg)) return null
+  return { title: titles.get(item.arg) ?? shortUrl(item.arg), site: titles.has(item.arg) ? siteOf(item.arg) : '' }
+}
 
 /**
  * A tool row. Figma 59J: a subagent's row (Agent / Task, a Codex collab call) reads 子 agent · its task · ⌄ with how long
@@ -909,11 +975,8 @@ function Tool({
   const files = item.files ?? (item.diff ? [item.diff] : [])
   const hasChildren = children.length > 0
   const expandable = view.expandable || hasChildren
-  // Figma 90D: a test command's results, read from what it printed.
-  const tests = useMemo(() => (view.icon === 'terminal' && item.state !== 'running' && view.output ? testResults(view.output) : null), [view.icon, view.output, item.state])
-  // Figma 90B: a fetched page by its title (when a search found it) and site, not its whole URL.
-  const titles = useContext(PageTitles)
-  const fetched = isFetch(item.name) && /^https?:\/\//i.test(item.arg) ? { title: titles.get(item.arg) ?? shortUrl(item.arg), site: titles.has(item.arg) ? siteOf(item.arg) : '' } : null
+  const tests = useTestRun(item, view)
+  const fetched = useFetchedPage(item)
   return (
     <div className={styles.tool} data-subagent={subagent || undefined}>
       <button type="button" className={styles.toolRow} aria-expanded={expandable ? open : undefined} disabled={!expandable} onClick={() => setOpen(!open)}>

@@ -471,8 +471,9 @@
   border-left: 1px solid var(--border-subtle);
 }
 
-/* Figma 70′B: a run of calls folded into one row — the summary in the verb's style, the call still running after it in
-   the target's; opened, the rows under it as under a subagent's row, scrolling past 320. */
+/* Figma 119: the steps between two of the agent's words as one row with no icon — the summary in the verb's style, a
+   target in the code style, the chevron after the words; opened, right of a line as under a subagent's row, scrolling
+   past 320. */
 .groupText {
   flex: 0 1 auto;
   min-width: 0;
@@ -499,8 +500,22 @@
   translate: 0 calc(var(--space-2) / 2);
 }
 
+/* A lone call's verb and target, or the call running now: one box that does not stretch, so the chevron follows. */
+.summaryWords {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
 .groupFill {
   flex: 1;
+}
+
+/* Figma 119E: a lone call's content right of the line, with no row above it to be indented under. */
+.loneContent {
+  --step-indent: 0px;
 }
 
 .groupSteps {
