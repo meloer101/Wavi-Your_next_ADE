@@ -669,7 +669,7 @@ const ASKS_YOU: ReadonlySet<string> = new Set(['AskUserQuestion', 'ExitPlanMode'
 export type StepPart = { kind: 'step'; item: StepItem } | { kind: 'group'; key: string; items: StepItem[] }
 
 /**
- * Figma 119 (PRD v1.264): the steps between two of the agent's words — calls and thinking — fold into one summary row. A
+ * Figma 119 (PRD v1.266): the steps between two of the agent's words — calls and thinking — fold into one summary row. A
  * subagent's row, a question or plan the agent asks, and what `apart` says (the call waiting on a permission, the
  * dispatch graph) are never folded: they split the run.
  */
@@ -800,7 +800,7 @@ export function groupView(items: readonly StepItem[]): GroupView {
 }
 
 /**
- * The tool words the iPhone app draws a chat's rows with (PRD v1.264 ⑦), in the current language; icons and group kinds
+ * The tool words the iPhone app draws a chat's rows with (PRD v1.266 ⑦), in the current language; icons and group kinds
  * are `TOOL_ICONS` and `GROUP_WORDS`. `{n}`, `{arg}`, `{name}` and `{time}` are places to fill.
  */
 export function phoneToolWords(): {

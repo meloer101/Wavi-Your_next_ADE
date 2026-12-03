@@ -118,7 +118,7 @@ function meaningColors(): Record<string, { dark: string; light: string }> {
 /** `{ zh, en }`, each built with that language current. */
 const byLang = <T>(build: () => T): Record<Lang, T> => ({ zh: withLang('zh', build), en: withLang('en', build) })
 
-/** A chat's tool rows as the desktop words and draws them (PRD v1.264 ⑦): gui/model.ts is their one source. */
+/** A chat's tool rows as the desktop words and draws them (PRD v1.266 ⑦): gui/model.ts is their one source. */
 function toolWords(): unknown {
   return { icons: TOOL_ICONS, kinds: GROUP_WORDS, ...byLang(phoneToolWords) }
 }
