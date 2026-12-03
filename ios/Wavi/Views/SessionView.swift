@@ -71,14 +71,16 @@ struct SessionView: View {
     return ScrollView {
       LazyVStack(alignment: .leading, spacing: 12) {
         if conversation?.loading == true { Spinner(color: .textSecondary).frame(maxWidth: .infinity).accessibilityLabel("正在读取更早的消息") }
-        let blocks = transcriptBlocks(conversation?.feed.items ?? [], receipts: model.receipts[id] ?? [],
-          turnOpen: session.status == .running || session.status == .needsYou)
+        let items = conversation?.feed.items ?? []
+        let blocks = transcriptBlocks(items, receipts: model.receipts[id] ?? [],
+          turnOpen: session.status == .running || session.status == .needsYou, waiting: waitingToolId(items, prompts: prompts))
+        let runCall = runRowCall(items, running: session.status == .running, action: session.action)
         ForEach(Array(blocks.enumerated()), id: \.element.id) { index, block in
           VStack(alignment: .leading, spacing: 8) {
             // A fold carries the mark on its own row (104B1); the other blocks have it above them.
             let starts = startsTurn(blocks, at: index)
             if starts, !isFold(block) { AgentAvatar(agent: session.agent) }
-            BlockRow(block: block, session: id, agent: starts ? session.agent : nil)
+            BlockRow(block: block, session: id, agent: starts ? session.agent : nil, runCall: runCall)
           }
           .onAppear { if index == 0 { Task { await model.loadOlder() } } }
         }
@@ -333,7 +335,7 @@ private struct MyAvatarView: View {
   }
 }
 
-/// One block of the conversation (Figma 62E): an item, a folded run of tool calls, a turn's totals or an answer.
+/// One block of the conversation (Figma 62E): an item, a summary of steps, a turn's totals or an answer.
 struct BlockRow: View {
   let block: TranscriptBlock
   let session: String
@@ -341,6 +343,10 @@ struct BlockRow: View {
   var agent: String?
   /// A fold drawn open (the screenshots of 104B2).
   var foldOpen = false
+  /// A summary drawn open (the screenshots of 122′B).
+  var stepsOpen = false
+  /// The call the run row names.
+  var runCall: String?
 
   var body: some View {
     switch block {
@@ -351,7 +357,7 @@ struct BlockRow: View {
         MarkdownText(text: item.text ?? "")
         if meta { MessageMeta(item: item) }
       }
-    case .tools(let run): ToolGroupRow(run: run, session: session)
+    case .steps(let run): StepsRow(run: run, session: session, open: stepsOpen, runCall: runCall)
     case .turn(let turn):
       VStack(alignment: .leading, spacing: 8) {
         NavigationLink(value: Route.turn(session: session, tools: turn.tools)) { TurnRow(turn: turn) }.buttonStyle(.plain)
@@ -438,6 +444,7 @@ struct FoldRow: View {
             switch entry {
             case .item(let item) where item.kind == "text":
               Text(item.text ?? "").font(.ui(.subheadline)).lineSpacing(4).foregroundStyle(Color.textSecondary).padding(.vertical, 4)
+            case .steps(let run): StepsRow(run: run, session: session)
             case .item(let item) where item.kind == "tool":
               NavigationLink(value: Route.tool(session: session, item: item.id)) { ToolLine(item: item, compact: true) }.buttonStyle(.plain)
             case .item(let item): FeedRow(item: item, session: session)
@@ -455,42 +462,185 @@ struct FoldRow: View {
   }
 }
 
-/// Consecutive tool calls as one line that says what they did; open, the calls in an inset box that scrolls on its own
-/// past 156 (a running run starts open).
-private struct ToolGroupRow: View {
-  let run: ToolRun
+extension EnvironmentValues {
+  /// The tool rows' words; the screenshots bring their own table.
+  @Entry var toolText = ToolText.current
+}
+
+/// The thinking and calls between two of the agent's texts as one line (Figma 122′): › follows the words, `+N −M` and
+/// the failures end the row, and the call running now is swept by light. One call opens its detail; more open a row each
+/// beside a hairline; a lone thought opens its text in place.
+private struct StepsRow: View {
+  let run: StepRun
   let session: String
-  @State private var open: Bool?
-  @State private var height: CGFloat = 0
+  let runCall: String?
+  @State private var open: Bool
+  @Environment(\.toolText) private var words
+
+  init(run: StepRun, session: String, open: Bool = false, runCall: String? = nil) {
+    self.run = run
+    self.session = session
+    self.runCall = runCall
+    _open = State(initialValue: open)
+  }
 
   var body: some View {
-    let expanded = open ?? run.running
-    VStack(alignment: .leading, spacing: 8) {
-      Button { open = !expanded } label: {
+    let calls = run.calls
+    if calls.count == 1 {
+      NavigationLink(value: Route.tool(session: session, item: calls[0].id)) { line(open: false) }.buttonStyle(.plain)
+    } else {
+      VStack(alignment: .leading, spacing: 4) {
+        Button { open.toggle() } label: { line(open: open) }
+          .buttonStyle(.plain)
+          .disabled(!openable)
+          .accessibilityValue(open ? String(localized: "已展开") : String(localized: "已收起"))
+        if open, openable {
+          if let thought = run.loneThought {
+            ThoughtText(text: thought.text)
+          } else {
+            steps
+          }
+        }
+      }
+    }
+  }
+
+  /// A lone thought without text has nothing to open.
+  private var openable: Bool { run.loneThought.map { !($0.text ?? "").isEmpty } ?? true }
+
+  private func line(open: Bool) -> some View {
+    let summary = words.summary(run, runCall: runCall)
+    return HStack(spacing: 6) {
+      switch summary.head {
+      case .words(let text):
+        // Beside the call running now neither side takes the whole line.
+        Text(text).font(.ui(.subheadline)).lineLimit(1).layoutPriority(summary.live == nil ? 1 : 0)
+      case .call(let phrase):
+        PhraseText(phrase: phrase).modifier(Sweep(active: run.running)).layoutPriority(1)
+      }
+      if let live = summary.live {
+        HStack(spacing: 6) {
+          Text("·").font(.ui(.subheadline))
+          PhraseText(phrase: live)
+        }
+        .modifier(Sweep(active: true))
+      }
+      if openable { Icon(open ? "chevron-down" : "chevron-right", size: 14) }
+      Spacer(minLength: 0)
+      Counts(added: run.added, removed: run.removed).fixedSize()
+      if let failed = summary.failed { Text(failed).font(.ui(.subheadline)).foregroundStyle(Color.statusError).fixedSize() }
+    }
+    .foregroundStyle(Color.textSecondary)
+    .padding(.vertical, 4)
+    .contentShape(Rectangle())
+    .accessibilityElement(children: .combine)
+  }
+
+  private var steps: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      ForEach(run.items) { item in
+        if item.kind == "tool" {
+          NavigationLink(value: Route.tool(session: session, item: item.id)) { StepLine(item: item) }.buttonStyle(.plain)
+        } else {
+          ThoughtRow(item: item)
+        }
+      }
+    }
+    .padding(.leading, 15)
+    .overlay(alignment: .leading) { Color.hairline.frame(width: 1) }
+    .padding(.leading, 6)
+  }
+}
+
+/// 「动词 目标」, the target in the mono face.
+private struct PhraseText: View {
+  let phrase: ToolPhrase
+
+  var body: some View {
+    HStack(spacing: 6) {
+      Text(phrase.verb).font(.ui(.subheadline)).lineLimit(1).layoutPriority(1)
+      if !phrase.target.isEmpty { Text(phrase.target).font(.mono(.caption)).lineLimit(1) }
+    }
+  }
+}
+
+/// One call of an opened summary: its icon (the error mark when it failed) · verb · target.
+private struct StepLine: View {
+  let item: ChatItem
+  @Environment(\.toolText) private var words
+
+  var body: some View {
+    let phrase = words.phrase(item)
+    HStack(spacing: 8) {
+      if item.state == "error" {
+        ToolMark(state: item.state)
+      } else {
+        Icon(words.icon(item.name ?? ""), size: 14).foregroundStyle(Color.textPrimary)
+          .accessibilityLabel(item.state == "running" ? String(localized: "运行中") : String(localized: "完成"))
+      }
+      Text(phrase.verb).font(.ui(.subheadline, medium: true)).foregroundStyle(Color.textPrimary).lineLimit(1).layoutPriority(1)
+      Text(phrase.target).font(.mono(.caption)).foregroundStyle(Color.textSecondary).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .padding(.vertical, 6)
+    .contentShape(Rectangle())
+    .accessibilityElement(children: .combine)
+  }
+}
+
+/// A thought in an opened summary: brain · 思考了 Ns · ›, opening its text.
+private struct ThoughtRow: View {
+  let item: ChatItem
+  @State private var open = false
+  @Environment(\.toolText) private var words
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Button { open.toggle() } label: {
         HStack(spacing: 8) {
-          Icon("chevron-right", size: 14).rotationEffect(.degrees(expanded ? 90 : 0))
-          Text(run.summary).font(.ui(.subheadline)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-          if run.showCounts { Counts(added: run.added, removed: run.removed) }
+          Icon(words.icon("Think"), size: 14)
+          Text(words.thought(item.ms)).font(.ui(.subheadline))
+          Icon(open ? "chevron-down" : "chevron-right", size: 14)
         }
         .foregroundStyle(Color.textSecondary)
-        .padding(.vertical, 4)
+        .padding(.vertical, 6)
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .accessibilityValue(expanded ? String(localized: "已展开") : String(localized: "已收起"))
-      if expanded {
-        ScrollView {
-          VStack(alignment: .leading, spacing: 0) {
-            ForEach(run.items) { item in
-              NavigationLink(value: Route.tool(session: session, item: item.id)) { ToolLine(item: item, compact: true) }.buttonStyle(.plain)
-            }
-          }
-          .padding(.horizontal, 12)
-          .padding(.vertical, 4)
-          .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+      .accessibilityValue(open ? String(localized: "已展开") : String(localized: "已收起"))
+      if open { ThoughtText(text: item.text).padding(.leading, 22) }
+    }
+  }
+}
+
+private struct ThoughtText: View {
+  let text: String?
+
+  var body: some View {
+    if let text, !text.isEmpty { Text(text).font(.ui(.subheadline)).lineSpacing(4).foregroundStyle(Color.textSecondary) }
+  }
+}
+
+/// Words for what is still happening, as the desktop's `.shimmer` (Figma 94′): text/primary at 45% outside a band that
+/// crosses left to right in 80% of 2 s, then rests out of sight. Plain text/primary under Reduce Motion.
+private struct Sweep: ViewModifier {
+  let active: Bool
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  func body(content: Content) -> some View {
+    if !active {
+      content
+    } else if reduceMotion {
+      content.foregroundStyle(Color.textPrimary)
+    } else {
+      content.foregroundStyle(Color.textPrimary).mask {
+        TimelineView(.animation(minimumInterval: 1.0 / 60)) { context in
+          let phase = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2) / 2
+          // The band's middle, in widths of the words: from just left of them to just right.
+          let middle = -0.25 + 1.5 * min(1, phase / 0.8)
+          let dim = Color.black.opacity(0.45)
+          LinearGradient(stops: [.init(color: dim, location: 0.42), .init(color: .black, location: 0.5), .init(color: dim, location: 0.58)],
+            startPoint: UnitPoint(x: middle - 1.25, y: 0.5), endPoint: UnitPoint(x: middle + 1.25, y: 0.5))
         }
-        .frame(height: min(max(height, 1), 156))
-        .background(Color.bgGrouped, in: RoundedRectangle(cornerRadius: Metric.radiusControl))
       }
     }
   }
@@ -515,12 +665,12 @@ private struct TurnRow: View {
   }
 }
 
-/// One item of the conversation: the user's bubble, the agent's Markdown, thinking (folded), one row per tool call
-/// (tap for 45D) and system lines. Other kinds are filtered out in `transcriptBlocks`.
+/// One item of the conversation: the user's bubble, the agent's Markdown, the row of a call that stays apart (tap for
+/// 45D) and system lines. Thinking and the other calls are in `StepsRow`; other kinds are filtered out in
+/// `transcriptBlocks`.
 struct FeedRow: View {
   let item: ChatItem
   let session: String
-  @State private var open = false
 
   var body: some View {
     switch item.kind {
@@ -528,20 +678,6 @@ struct FeedRow: View {
       UserRow(item: item, session: session, meta: true)
     case "text":
       MarkdownText(text: item.text ?? "")
-    case "thinking":
-      VStack(alignment: .leading, spacing: 8) {
-        Button { open.toggle() } label: {
-          HStack(spacing: 8) {
-            Icon("chevron-right", size: 14).rotationEffect(.degrees(open ? 90 : 0))
-            Text("思考\(item.ms.map { " \(max(1, Int(($0 / 1000).rounded())))s" } ?? "")").font(.ui(.subheadline))
-          }
-          .foregroundStyle(Color.textSecondary)
-          .padding(.vertical, 4)
-        }
-        .buttonStyle(.plain)
-        .accessibilityValue(open ? String(localized: "已展开") : String(localized: "已收起"))
-        if open, let text = item.text { Text(text).font(.ui(.subheadline)).lineSpacing(4).foregroundStyle(Color.textSecondary).padding(.leading, 24) }
-      }
     case "tool":
       NavigationLink(value: Route.tool(session: session, item: item.id)) { ToolLine(item: item) }.buttonStyle(.plain)
     case "system":
@@ -607,7 +743,7 @@ private struct UserText: View {
 
 private struct ToolLine: View {
   let item: ChatItem
-  /// Inside a run's box: no MiniDiff.
+  /// Inside a fold's box: no MiniDiff.
   var compact = false
 
   var body: some View {

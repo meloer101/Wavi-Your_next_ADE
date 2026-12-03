@@ -1,5 +1,5 @@
 // What the app takes from the Mac's src/shared instead of its own copy (Resources/Shared.json, written and checked by
-// src/main/remote/phone-assets.test.ts): status words, agent names, branch-name words, the link's limits.
+// src/main/remote/phone-assets.test.ts): status words, agent names, tool words and icons, branch-name words, the link's limits.
 import Foundation
 
 struct Shared: Decodable, Sendable {
@@ -35,6 +35,36 @@ struct Shared: Decodable, Sendable {
     let dark: String
     let light: String
   }
+  /// What a tool row and a summary row say (PRD v1.261 ⑦), from the desktop's gui/model.ts. Templates carry `{n}`,
+  /// `{arg}`, `{name}` and `{time}`.
+  struct ToolWords: Decodable, Sendable {
+    struct Kind: Decodable, Sendable {
+      let kind: String
+      /// Counts distinct files or pages, not calls.
+      var distinct: Bool? = nil
+    }
+    struct Language: Decodable, Sendable {
+      let verbs: [String: String]
+      let group: [String: String]
+      /// By kind, what `group` says another way when the count is 1 (「Ran 1 command」).
+      var groupOne: [String: String]? = nil
+      let skillOne: String
+      let otherTool: String
+      var otherToolOne: String? = nil
+      let separator: String
+      let thought: String
+      let thoughtFor: String
+      let failed: String
+    }
+    /// By tool name: an asset in Assets.xcassets/Icons.
+    let icons: [String: String]
+    /// By tool name.
+    let kinds: [String: Kind]
+    let zh: Language
+    let en: Language
+  }
+  /// Nil in a Shared.json written before v1.261: rows show the tool's own name and plain numbers.
+  let toolWords: ToolWords?
   let colors: [String: ThemedColor]
   /// By language (`zh`, `en`), then by status.
   let statusLabel: [String: [String: String]]

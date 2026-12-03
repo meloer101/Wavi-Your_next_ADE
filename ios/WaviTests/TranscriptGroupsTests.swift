@@ -1,5 +1,5 @@
-// TranscriptGroups.swift: consecutive tool calls fold into one line, a finished turn that changed files ends with its
-// totals, answers are left where they happened (Figma 62E).
+// TranscriptGroups.swift: the thinking and calls between two of the agent's texts are one summary line (PRD v1.261), a
+// finished turn that changed files ends with its totals, answers are left where they happened (Figma 62E, 122′).
 import Foundation
 import Testing
 @testable import Wavi
@@ -20,9 +20,9 @@ private func tool(_ id: String, _ name: String, _ arg: String, at: Double, state
   @Test func consecutiveToolCallsFoldIntoOneLine() {
     let items = [user("u", at: 1), tool("a", "Read", "a.ts", at: 2), tool("b", "Read", "b.ts", at: 3), tool("c", "Grep", "x", at: 4), tool("d", "Bash", "pnpm test", at: 5), text("t", at: 6), tool("e", "Read", "c.ts", at: 7)]
     let blocks = transcriptBlocks(items, receipts: [], turnOpen: true)
-    #expect(blocks.map(\.id) == ["u", "run-a", "t", "e"])
-    guard case .tools(let run) = blocks[1] else { Issue.record("no run"); return }
-    #expect(run.summary == "读了 2 个文件，搜索了 1 次，跑了 1 条命令")
+    #expect(blocks.map(\.id) == ["u", "run-a", "t", "run-e"])
+    guard case .steps(let run) = blocks[1] else { Issue.record("no run"); return }
+    #expect(zhWords.summary(run) == StepSummary(head: .words("读取了 2 个文件，搜索了 1 次，运行了 1 条命令"), live: nil, failed: nil))
     #expect(run.items.map(\.id) == ["a", "b", "c", "d"])
     #expect(!run.running)
   }
@@ -31,10 +31,10 @@ private func tool(_ id: String, _ name: String, _ arg: String, at: Double, state
     let items = [user("u1", at: 1), tool("a", "Edit", "a.ts", at: 2, added: 10, removed: 2), tool("b", "Edit", "a.ts", at: 3, added: 4), tool("c", "Write", "b.ts", at: 4, added: 20),
       text("t", at: 5), user("u2", at: 6), tool("d", "Edit", "c.ts", at: 7, state: "running", added: 1)]
     let blocks = transcriptBlocks(items, receipts: [], turnOpen: true)
-    #expect(blocks.map(\.id) == ["u1", "fold-a", "t", "turn-u1", "u2", "d"])
+    #expect(blocks.map(\.id) == ["u1", "fold-a", "t", "turn-u1", "u2", "run-d"])
     guard case .turn(let turn) = blocks[3], case .fold(let fold) = blocks[1], case .reply(let reply, let meta) = blocks[2] else { Issue.record("no turn"); return }
     #expect(turn == TurnChange(id: "turn-u1", files: 2, added: 34, removed: 2, tools: ["a", "b", "c"], reply: text("t", at: 5)))
-    #expect(fold.entries.map(\.id) == ["a", "b", "c"])
+    #expect(fold.entries.map(\.id) == ["run-a"])
     #expect(reply.id == "t")
     // The turn has totals: its time and copy go under them, not under the reply.
     #expect(!meta)
@@ -45,15 +45,15 @@ private func tool(_ id: String, _ name: String, _ arg: String, at: Double, state
   @Test func theLastTurnGetsItsTotalsOnceTheAgentStops() {
     let items = [user("u1", at: 1), tool("a", "Edit", "a.ts", at: 2, added: 3, removed: 1), text("t", at: 3)]
     #expect(transcriptBlocks(items, receipts: [], turnOpen: false).map(\.id) == ["u1", "fold-a", "t", "turn-u1"])
-    #expect(transcriptBlocks(items, receipts: [], turnOpen: true).map(\.id) == ["u1", "a", "t"])
+    #expect(transcriptBlocks(items, receipts: [], turnOpen: true).map(\.id) == ["u1", "run-a", "t"])
   }
 
   @Test func answersSitWhereTheyHappened() {
     let items = [user("u", at: 1), tool("a", "Bash", "pnpm add -D msw", at: 2), tool("b", "Bash", "pnpm test", at: 10)]
     let receipt = Receipt(id: "r1", at: 5, onPhone: true, text: "在这台手机上允许 · pnpm add -D msw")
     let blocks = transcriptBlocks(items, receipts: [receipt], turnOpen: true)
-    // The answer splits the run: the call before it and the one after stay single rows.
-    #expect(blocks.map(\.id) == ["u", "a", "r1", "b"])
+    // The answer splits the run.
+    #expect(blocks.map(\.id) == ["u", "run-a", "r1", "run-b"])
   }
 
   @Test func answersAfterTheLastItemKeepTheirOrder() {
@@ -81,8 +81,8 @@ private func tool(_ id: String, _ name: String, _ arg: String, at: Double, state
     guard case .fold(let fold) = blocks[1], case .reply(_, let meta) = blocks[2] else { Issue.record("shape"); return }
     // No totals: the time and copy stay under the reply.
     #expect(meta)
-    // No ToolRun inside, the first text with the rest of the process, in order.
-    #expect(fold.entries.map(\.id) == ["k", "a", "b", "t1", "c"])
+    // The same summary rows inside, the first text with the rest of the process, in order.
+    #expect(fold.entries.map(\.id) == ["run-k", "t1", "run-c"])
     #expect(fold.ms == 75000)
   }
 
@@ -91,7 +91,7 @@ private func tool(_ id: String, _ name: String, _ arg: String, at: Double, state
     let blocks = transcriptBlocks(items, receipts: [], turnOpen: false)
     #expect(blocks.map(\.id) == ["u", "fold-t"])
     guard case .fold(let fold) = blocks[1] else { Issue.record("no fold"); return }
-    #expect(fold.entries.map(\.id) == ["t", "a"])
+    #expect(fold.entries.map(\.id) == ["t", "run-a"])
     #expect(fold.ms == 4000)
   }
 
@@ -115,7 +115,7 @@ private func tool(_ id: String, _ name: String, _ arg: String, at: Double, state
     let blocks = transcriptBlocks(items, receipts: [receipt], turnOpen: false)
     #expect(blocks.map(\.id) == ["u", "fold-a", "t"])
     guard case .fold(let fold) = blocks[1] else { Issue.record("no fold"); return }
-    #expect(fold.entries.map(\.id) == ["a", "r1", "b"])
+    #expect(fold.entries.map(\.id) == ["run-a", "r1", "run-b"])
   }
 
   @Test func aTurnWithoutItsUserMessageIsMeasuredFromItsFirstEntry() {
@@ -152,7 +152,7 @@ private func tool(_ id: String, _ name: String, _ arg: String, at: Double, state
     let blocks = transcriptBlocks(items, receipts: [receipt], turnOpen: false)
     #expect(blocks.map(\.id) == ["u", "fold-a", "t"])
     guard case .fold(let fold) = blocks[1], case .reply = blocks[2] else { Issue.record("shape"); return }
-    #expect(fold.entries.map(\.id) == ["a", "r1"])
+    #expect(fold.entries.map(\.id) == ["run-a", "r1"])
   }
 
   private func system(_ id: String, at: Double) -> ChatItem { ChatItem(kind: "system", id: id, at: at, text: "interrupted") }
@@ -169,7 +169,7 @@ private func tool(_ id: String, _ name: String, _ arg: String, at: Double, state
     let blocks = transcriptBlocks([user("u", at: 1), tool("a", "Read", "a.ts", at: 2), text("t", at: 3), system("s", at: 4)], receipts: [receipt], turnOpen: false)
     #expect(blocks.map(\.id) == ["u", "fold-a", "t"])
     guard case .fold(let fold) = blocks[1] else { Issue.record("no fold"); return }
-    #expect(fold.entries.map(\.id) == ["a", "s", "r1"])
+    #expect(fold.entries.map(\.id) == ["run-a", "s", "r1"])
   }
 
   @Test func aTrailingThinkingMeansNoAnswer() {
@@ -196,5 +196,140 @@ private func tool(_ id: String, _ name: String, _ arg: String, at: Double, state
     guard case .reply(_, let plainMeta) = plain[2] else { Issue.record("shape"); return }
     #expect(plainMeta)
     #expect(plain.count == 3)
+  }
+}
+
+@Suite struct StepSummaryTests {
+  private func thinking(_ id: String, ms: Double? = nil) -> ChatItem { ChatItem(kind: "thinking", id: id, at: 0, text: "hm", ms: ms) }
+  private func call(_ id: String, _ name: String, _ arg: String, state: String = "ok") -> ChatItem { tool(id, name, arg, at: 0, state: state) }
+  private func run(_ items: [ChatItem]) -> StepRun { StepRun(id: "run-\(items[0].id)", items: items) }
+
+  @Test func oneCallIsItsVerbAndTargetAndThinkingIsNotCounted() {
+    let summary = zhWords.summary(run([thinking("k", ms: 4000), call("a", "Read", "playwright.config.ts")]))
+    #expect(summary == StepSummary(head: .call(ToolPhrase(verb: "读取", target: "playwright.config.ts")), live: nil, failed: nil))
+  }
+
+  @Test func thinkingAloneSaysHowLong() {
+    func words(_ ms: Double?) -> StepSummary.Head { zhWords.summary(run([thinking("k", ms: ms)])).head }
+    #expect(words(2600) == .words("思考了 3s"))
+    #expect(words(100) == .words("思考了 1s"))
+    #expect(words(59_000) == .words("思考了 59s"))
+    #expect(words(65_000) == .words("思考了 1m 5s"))
+    #expect(words(nil) == .words("思考了"))
+    // Two thoughts in a row are one line, their time added up.
+    #expect(zhWords.summary(run([thinking("k", ms: 2000), thinking("l", ms: 3000)])).head == .words("思考了 5s"))
+  }
+
+  @Test func kindsComeInTheOrderTheyFirstDidAndFilesCountOnce() {
+    let items = [call("a", "Bash", "ls"), thinking("k", ms: 1000), call("b", "Read", "a.ts"), call("c", "Read", "a.ts"), call("d", "Read", "b.ts"),
+      call("e", "Bash", "ls"), call("f", "Glob", "*.ts"), call("g", "Grep", "x"), call("h", "Edit", "a.ts", state: "error")]
+    let summary = zhWords.summary(run(items))
+    #expect(summary.head == .words("运行了 2 条命令，读取了 2 个文件，搜索了 2 次，编辑了 1 个文件"))
+    #expect(summary.failed == "1 个失败")
+  }
+
+  @Test func anEditIsCountedByTheFileItsDiffNames() {
+    let items = [tool("a", "Edit", "one", at: 0, added: 1), ChatItem(kind: "tool", id: "b", at: 0, name: "Edit", arg: "two", state: "ok",
+      diff: ToolDiff(path: "one", hunks: [], added: 2, removed: 3, truncated: false))]
+    let steps = run(items)
+    #expect(zhWords.summary(steps).head == .words("编辑了 1 个文件"))
+    #expect(steps.added == 3)
+    #expect(steps.removed == 3)
+  }
+
+  @Test func anUnknownToolKeepsItsName() {
+    #expect(zhWords.summary(run([call("a", "figma", "node"), call("b", "figma", "node"), call("c", "Skill", "tdd")])).head
+      == .words("用了 figma 2 次，用了 Skill tdd"))
+    #expect(zhWords.phrase(call("a", "figma", "node")) == ToolPhrase(verb: "figma", target: "node"))
+    #expect(zhWords.icon("figma") == "wrench")
+    #expect(zhWords.icon("Read") == "file-text")
+    #expect(zhWords.group([call("a", "Skill", "tdd"), call("b", "Skill", "grill")]) == "用了 2 个 Skill")
+  }
+
+  @Test func withoutATableToolsKeepTheirNamesAndPlainNumbers() {
+    let words = ToolText(words: nil, language: .zh)
+    let summary = words.summary(run([call("a", "Read", "a.ts"), call("b", "Read", "b.ts", state: "error"), call("c", "Bash", "ls")]))
+    #expect(summary == StepSummary(head: .words("Read 2 · Bash 1"), live: nil, failed: "✕ 1"))
+    #expect(words.phrase(call("a", "Read", "a.ts")) == ToolPhrase(verb: "Read", target: "a.ts"))
+    #expect(words.icon("Read") == "wrench")
+    #expect(words.thought(4000) == "4s")
+  }
+
+  @Test func aRunningCallFollowsTheSummary() {
+    let two = run([call("a", "Edit", "a.ts"), call("b", "Bash", "xcodebuild test", state: "running")])
+    #expect(two.running)
+    #expect(zhWords.summary(two) == StepSummary(head: .words("编辑了 1 个文件，运行了 1 条命令"), live: ToolPhrase(verb: "运行", target: "xcodebuild test"), failed: nil))
+    // One call running is the line itself, not said twice.
+    let one = run([call("b", "Bash", "ls", state: "running")])
+    #expect(zhWords.summary(one) == StepSummary(head: .call(ToolPhrase(verb: "运行", target: "ls")), live: nil, failed: nil))
+  }
+
+  @Test func englishWords() {
+    let steps = run([call("a", "Read", "a.ts"), call("b", "Read", "b.ts", state: "error"), call("c", "Bash", "ls", state: "running")])
+    #expect(enWords.summary(steps) == StepSummary(head: .words("Read 2 files, Ran 1 command"), live: ToolPhrase(verb: "Run", target: "ls"), failed: "1 failed"))
+    #expect(enWords.thought(65_000) == "Thought for 1m 5s")
+  }
+
+  @Test func subagentsAndQuestionsKeepTheirOwnRowAndSplitARun() {
+    for name in ["Agent", "Task", "Subagent", "AskUserQuestion", "ExitPlanMode"] {
+      let items = [user("u", at: 1), tool("a", "Read", "a.ts", at: 2), tool("x", name, "…", at: 3), thinking("k"), tool("b", "Read", "b.ts", at: 4)]
+      let blocks = transcriptBlocks(items, receipts: [], turnOpen: true)
+      #expect(blocks.map(\.id) == ["u", "run-a", "x", "run-k"])
+      guard case .item = blocks[2] else { Issue.record("\(name) was folded"); return }
+    }
+  }
+
+  @Test func theCallAPermissionWaitsOnKeepsItsOwnRow() {
+    let items = [user("u", at: 1), tool("a", "Read", "a.ts", at: 2), tool("b", "Bash", "pnpm add", at: 3, state: "running"),
+      tool("c", "TodoWrite", "2 items", at: 4)]
+    let permission = RemotePrompt(kind: "permission", id: "p", sessionId: "s", createdAt: 0, answerable: true, tool: "Bash")
+    let question = RemotePrompt(kind: "question", id: "q", sessionId: "s", createdAt: 0, answerable: true)
+    #expect(waitingToolId(items, prompts: [permission]) == "b")
+    #expect(waitingToolId(items, prompts: [question]) == nil)
+    #expect(waitingToolId([tool("a", "Read", "a.ts", at: 1)], prompts: [permission]) == nil)
+    #expect(transcriptBlocks(items, receipts: [], turnOpen: true, waiting: "b").map(\.id) == ["u", "run-a", "b", "run-c"])
+  }
+
+  @Test func oneOfAKindHasItsOwnWords() {
+    let one = [call("a", "Bash", "ls"), call("b", "figma", "node"), call("c", "TodoWrite", "2 items")]
+    #expect(enWords.group(one) == "Ran 1 command, Used figma once, Updated tasks")
+    #expect(enWords.group(one + [call("d", "Bash", "ls"), call("e", "figma", "node")]) == "Ran 2 commands, Used figma 2 times, Updated tasks")
+    #expect(enWords.group([call("a", "Skill", "tdd"), call("b", "Read", "a.ts")]) == "Used Skill tdd, Read 1 file")
+  }
+
+  @Test func aTableWithoutTheWordsForOneUsesTheOthers() throws {
+    var table = try #require(JSONSerialization.jsonObject(with: Data(toolWordsJSON.utf8)) as? [String: Any])
+    var en = try #require(table["en"] as? [String: Any])
+    en["groupOne"] = nil
+    en["otherToolOne"] = nil
+    table["en"] = en
+    let words = try JSONDecoder().decode(Shared.ToolWords.self, from: JSONSerialization.data(withJSONObject: table))
+    #expect(ToolText(words: words, language: .en).group([call("a", "Bash", "ls"), call("b", "figma", "x")]) == "Ran 1 commands, Used figma 1 times")
+  }
+
+  @Test func onlyALoneThoughtOpensStraightToItsText() {
+    #expect(run([thinking("k", ms: 1000)]).loneThought?.id == "k")
+    #expect(run([thinking("k"), thinking("l")]).loneThought == nil)
+    #expect(run([thinking("k"), call("a", "Read", "a.ts")]).loneThought == nil)
+    #expect(run([call("a", "Read", "a.ts")]).loneThought == nil)
+  }
+
+  @Test func theEndOfASingleCallRowSaysOnlyItsFailure() {
+    let item = ChatItem(kind: "tool", id: "a", at: 0, name: "Bash", arg: "pnpm test", state: "error", output: "12 tests failed\nexit 1")
+    #expect(zhWords.summary(run([item])) == StepSummary(head: .call(ToolPhrase(verb: "运行", target: "pnpm test")), live: nil, failed: "1 个失败"))
+  }
+
+  @Test func theCallTheRunRowNamesIsNotSaidTwice() {
+    let items = [call("a", "Edit", "a.ts"), call("b", "Bash", "xcodebuild test", state: "running")]
+    #expect(runRowCall(items, running: true, action: "运行 xcodebuild test") == "b")
+    #expect(runRowCall(items, running: true, action: nil) == nil)
+    #expect(runRowCall(items, running: false, action: "运行 xcodebuild test") == nil)
+    #expect(runRowCall(items + [thinking("k")], running: true, action: "运行 xcodebuild test") == nil)
+    #expect(zhWords.summary(run(items), runCall: "b").live == nil)
+    // Another call still running is said.
+    let two = [call("c", "Bash", "sleep 9", state: "running")] + items
+    #expect(zhWords.summary(run(two), runCall: "b").live == ToolPhrase(verb: "运行", target: "sleep 9"))
+    // A lone running call stays the words of its row, which are swept.
+    #expect(zhWords.summary(run([items[1]]), runCall: "b").head == .call(ToolPhrase(verb: "运行", target: "xcodebuild test")))
   }
 }
