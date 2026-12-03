@@ -8,7 +8,7 @@
 
 ## 当前位置
 
-- 2026-12-03：你的消息气泡的圆角换成 superellipse（PRD v1.264）：`src/renderer/styles/tokens.css` 的 `--radius-bubble`、`src/renderer/gui/Chat.module.css` 的 `.bubble`；内边距、底色和其他圆角不变，手机不变。
+- 2026-12-03：你的消息气泡、输入框和改消息的编辑框的圆角换成 superellipse（PRD v1.264 / v1.265）：`src/renderer/styles/tokens.css` 的 `--radius-smooth` / `--corner-smooth`，`src/renderer/gui/Chat.module.css` 的 `.bubble`、`.composer`、`.editBox`；内边距、底色和其他圆角不变，手机不变。
 - 2026-12-03：唯一外观（PRD v1.263，Figma 123 `2059:91019`）已做完，分支 `jacoy/v1-263`，未合进 main：主题跟随 macOS（设置和 ⌘K 里没有主题选项）；窗口只有不透明一种（删 Liquid Glass / vibrancy、实心玻璃、背景图片、全屏光场、导入主题、两个不透明度，`electron-liquid-glass` 依赖删除）；浅色白纸黑字；设置的外观 / 终端 / 对话合成一页（123D，没有「恢复默认」）；图标换 Phosphor Fill（只有三点和单笔画的勾、加、减、叉、尖角、空心圆和方框、文字格式用 Bold，见 `src/renderer/ui/glyphs.ts`），手机图标一起换；额度标签用 agent 标志。真实 app 和 iPhone 上还没看过。
 - 2026-12-02：桌面 GUI 对话去掉 agent 和用户头像（PRD v1.262）：`src/renderer/gui/Feed.tsx`、`Chat.module.css`、派活报告卡、设置 · 对话的头像一节；手机不变。
 - 2026-12-01：git 减法（PRD v1.261）已做完，分支 `jacoy/git`，未合进 main：[x] 删 PR 自动修复和「通过后合并」；[x] 删后台审阅（推送前、一轮结束、审阅卡片）；[x] 删 Git · 变更 页签（行内评论、已看、勾选、PR 行、自动领取的报告块），Git 面板只留图谱；[x] git 按钮菜单加「审阅」、「批准 #N」移到主按钮、按钮始终显示；[x] 删掉因此没有调用方的 ship / pr IPC。未验证：真实 agent 收到审阅命令后的行为（e2e 用假 Claude；Codex、OpenCode、Grok 的 CLI 和各家 GUI 会话没实跑）；真实 app 里还没看过。下面 v1.257 及以前提到变更页签、后台审阅、自动修复的条目以本条为准。
