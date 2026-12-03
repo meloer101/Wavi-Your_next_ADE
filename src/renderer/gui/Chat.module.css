@@ -3,7 +3,7 @@
    8 apart.
    Colour only on status. */
 
-/* The card, like a terminal pane (TerminalArea.module.css). Its text size and column follow 设置 · 外观 · 对话
+/* The card, like a terminal pane (TerminalArea.module.css). Its text size, weight and column follow 设置 · 外观 · 对话
    (appearance/map.ts sets the --chat-* variables on <html>); the font is the interface's. */
 .pane {
   --column: var(--chat-column, 720px);
@@ -13,7 +13,7 @@
   --chat-px: var(--chat-size, 14px);
   --chat-line: var(--chat-leading, 22px);
   --chat-family: var(--font-ui);
-  --text-composer: 400 var(--chat-px) / var(--chat-line) var(--chat-family);
+  --text-composer: var(--chat-weight, 400) var(--chat-px) / var(--chat-line) var(--chat-family);
   --type-h1: 500 calc(var(--chat-px) * 18 / 14) / calc(var(--chat-px) * 26 / 14) var(--chat-family);
   --type-h2: 500 calc(var(--chat-px) * 16 / 14) / calc(var(--chat-px) * 24 / 14) var(--chat-family);
   --type-h3: 500 calc(var(--chat-px) * 15 / 14) / calc(var(--chat-px) * 22 / 14) var(--chat-family);

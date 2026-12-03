@@ -49,22 +49,37 @@ describe('one appearance (PRD v1.263)', () => {
     }
   }
 
-  it('reads a v1.262 file and drops the retired keys', () => {
+  it('reads a v1.262 file, keeps the theme and chat weight (v1.267) and drops the retired keys', () => {
     expect(sanitizeSettings(saved).appearance).toStrictEqual({
       language: 'zh',
+      theme: 'dark',
       latinFont: 'Menlo',
       cjkFont: 'PingFang SC',
       fontSize: 15,
       lineHeight: 1.1,
       ligatures: true,
       screenReader: true,
-      chat: { width: 'wide', fontSize: 16 }
+      chat: { width: 'wide', fontWeight: 500, fontSize: 16 }
     })
   })
 
   it('does not take them back from a patch either', () => {
-    const patch = { appearance: { theme: 'light', windowMaterial: 'solid', chat: { opacity: 0.5 } } }
+    const patch = { appearance: { windowMaterial: 'solid', chat: { opacity: 0.5 } } }
     expect(applySettingsPatch(DEFAULT_SETTINGS, patch)).toStrictEqual(DEFAULT_SETTINGS)
+  })
+})
+
+describe('theme and chat weight (PRD v1.267)', () => {
+  it('follows the system at weight 400 by default', () => {
+    expect(DEFAULT_SETTINGS.appearance.theme).toBe('system')
+    expect(DEFAULT_SETTINGS.appearance.chat.fontWeight).toBe(400)
+  })
+
+  it('takes each offered value and falls back to the default for anything else', () => {
+    for (const theme of ['system', 'light', 'dark']) expect(sanitizeSettings({ appearance: { theme } }).appearance.theme).toBe(theme)
+    for (const fontWeight of [300, 400, 500]) expect(sanitizeSettings({ appearance: { chat: { fontWeight } } }).appearance.chat.fontWeight).toBe(fontWeight)
+    for (const theme of ['sepia', '', 1, null]) expect(sanitizeSettings({ appearance: { theme } }).appearance.theme).toBe('system')
+    for (const fontWeight of [600, '500', 450, null]) expect(sanitizeSettings({ appearance: { chat: { fontWeight } } }).appearance.chat.fontWeight).toBe(400)
   })
 })
 
@@ -156,13 +171,13 @@ describe('设置 · 手机 (PRD F22)', () => {
   })
 })
 
-describe('设置 · 外观 · 对话 (PRD v1.127; v1.263)', () => {
+describe('设置 · 外观 · 对话 (PRD v1.127; v1.263, v1.267)', () => {
   it('starts with the narrow column at 14 px', () => {
-    expect(DEFAULT_SETTINGS.appearance.chat).toEqual({ width: 'narrow', fontSize: 14 })
+    expect(DEFAULT_SETTINGS.appearance.chat).toEqual({ width: 'narrow', fontWeight: 400, fontSize: 14 })
   })
 
   it('clamps and rejects field by field', () => {
-    expect(sanitizeSettings({ appearance: { chat: { width: 'huge', fontSize: 40 } } }).appearance.chat).toEqual({ width: 'narrow', fontSize: 18 })
+    expect(sanitizeSettings({ appearance: { chat: { width: 'huge', fontSize: 40 } } }).appearance.chat).toEqual({ width: 'narrow', fontWeight: 400, fontSize: 18 })
   })
 
   it('merges a patch of one chat field into the rest', () => {

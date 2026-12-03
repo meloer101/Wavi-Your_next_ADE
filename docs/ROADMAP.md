@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- 2026-12-03：主题和对话字重加回来（PRD v1.267，Figma 123G `2081:4902` / 123G′ `2081:5078`）：外观第一节「通用」有界面语言和主题（跟随系统 / 浅色 / 深色，`src/main/appearance.ts` 设 `nativeTheme.themeSource`，`src/renderer/theme.ts`、`public/boot.js`）；对话加字重（细 / 常规 / 中等）。已验证：`npm run check`（机器高负载时 3 个超时类用例失败，单独重跑通过）、`e2e/appearance.spec.ts`、`e2e/settings.spec.ts`。⌘K 里的主题命令没有加回。已合进 main（2026-12-03）；真实 app 里还没看过。
 - 2026-12-03：GUI 对话里两段文字之间只剩一行摘要（PRD v1.266 ①–⑤，Figma 第 119 节 `2027:2068`）桌面端做完：`src/renderer/gui/model.ts` 的 `stepParts` / `groupView`、`Feed.tsx` 的 `ToolGroup`；工具的词和图标经 `phone-assets.test.ts` 生成进手机的 `Shared.json`（`toolWords`，⑦）。已验证：相关单测、`e2e/gui-session.spec.ts`、深浅主题截图。没做：手机端界面（⑥，另一个会话）；手机端按 `toolWords` 的 `groupOne` / `otherToolOne` 写英文单数（另一个会话）。真实 app 里还没看过。
 - 2026-12-03：你的消息气泡、输入框和改消息的编辑框的圆角换成 superellipse（PRD v1.264 / v1.265）：`src/renderer/styles/tokens.css` 的 `--radius-smooth` / `--corner-smooth`，`src/renderer/gui/Chat.module.css` 的 `.bubble`、`.composer`、`.editBox`；内边距、底色和其他圆角不变，手机不变。
 - 2026-12-03：唯一外观（PRD v1.263，Figma 123 `2059:91019`）已做完，分支 `jacoy/v1-263`，未合进 main：主题跟随 macOS（设置和 ⌘K 里没有主题选项）；窗口只有不透明一种（删 Liquid Glass / vibrancy、实心玻璃、背景图片、全屏光场、导入主题、两个不透明度，`electron-liquid-glass` 依赖删除）；浅色白纸黑字；设置的外观 / 终端 / 对话合成一页（123D，没有「恢复默认」）；图标换 Phosphor Fill（只有三点和单笔画的勾、加、减、叉、尖角、空心圆和方框、文字格式用 Bold，见 `src/renderer/ui/glyphs.ts`），手机图标一起换；额度标签用 agent 标志。真实 app 和 iPhone 上还没看过。

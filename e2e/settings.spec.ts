@@ -6,7 +6,7 @@ interface TrWindow {
     ui: { openSettings(): void }
     settings: {
       get(): Promise<{
-        appearance: { fontSize: number; cjkFont: string; lineHeight: number; ligatures: boolean; chat: { width: string; fontSize: number } }
+        appearance: { fontSize: number; cjkFont: string; lineHeight: number; ligatures: boolean; chat: { width: string; fontWeight: number; fontSize: number } }
         ports: { base: number }
         pr: { evidence: boolean; writer: string }
       }>
@@ -65,17 +65,20 @@ test('settings window edits appearance live and the preview follows', async () =
   await settings.getByRole('switch', { name: '连字' }).click()
   await expect.poll(async () => (await readSettings(settings)).appearance.ligatures).toBe(true)
 
-  // One appearance (PRD v1.263): the sections of Figma 123D, no theme, material or background to pick.
+  // One appearance (PRD v1.263, v1.267): the sections of Figma 123G, a theme but no material or background to pick.
   const pane = settings.locator('#settings-pane')
-  await expect(pane.getByRole('heading', { level: 2 })).toHaveText(['语言', '终端', '对话', '辅助功能', '预览'])
-  for (const name of ['主题', '窗口', '背景', '全屏背景', '终端底色']) await expect(pane.getByRole('radiogroup', { name })).toHaveCount(0)
+  await expect(pane.getByRole('heading', { level: 2 })).toHaveText(['通用', '终端', '对话', '辅助功能', '预览'])
+  await expect(pane.getByRole('radiogroup', { name: '主题' }).getByRole('radio')).toHaveText(['跟随系统', '浅色', '深色'])
+  await expect(pane.getByRole('radiogroup', { name: '字重' }).getByRole('radio')).toHaveText(['细', '常规', '中等'])
+  for (const name of ['窗口', '背景', '全屏背景', '终端底色']) await expect(pane.getByRole('radiogroup', { name })).toHaveCount(0)
   await expect(pane.getByRole('button', { name: '恢复默认' })).toHaveCount(0)
 
-  // 对话: its size and width.
+  // 对话: its size, weight and width.
   await settings.getByRole('combobox', { name: '对话字号' }).click()
   await settings.getByRole('option', { name: '16', exact: true }).click()
+  await settings.getByRole('radiogroup', { name: '字重' }).getByRole('radio', { name: '细', exact: true }).click()
   await settings.getByRole('radiogroup', { name: '对话宽度' }).getByRole('radio', { name: '中', exact: true }).click()
-  await expect.poll(async () => (await readSettings(settings)).appearance.chat).toEqual({ width: 'medium', fontSize: 16 })
+  await expect.poll(async () => (await readSettings(settings)).appearance.chat).toEqual({ width: 'medium', fontWeight: 300, fontSize: 16 })
 
   await app.close()
 })
@@ -86,7 +89,7 @@ test('settings screenshots', async () => {
   test.skip(!shot, 'set TR_SCREENSHOT_DIR to capture screenshots')
   const app = await launchApp()
   const settings = await openSettings(app)
-  // 外观 in both themes (Figma 123D / 123D′).
+  // 外观 in both themes (Figma 123G / 123G′).
   for (const theme of ['dark', 'light'] as const) {
     await settings.emulateMedia({ colorScheme: theme })
     await expect(settings.locator('html')).toHaveAttribute('data-theme', theme)

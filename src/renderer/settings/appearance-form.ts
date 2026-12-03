@@ -1,5 +1,5 @@
 // Pure form ↔ settings mapping for the 外观 page (Figma 123D).
-import { LIMITS, type AppearanceSettings, type ChatWidth } from '@shared/settings'
+import { CHAT_WEIGHTS, LIMITS, type AppearanceSettings, type ChatWeight, type ChatWidth, type ThemePreference } from '@shared/settings'
 import { defineMessages, localized } from '@shared/i18n'
 import type { SelectOption } from './controls'
 import { CJK_SAMPLE, LATIN_SAMPLE, cssFamily, groupCjkFamilies, withCurrent } from './fonts'
@@ -26,6 +26,21 @@ export function formatLineHeight(value: number): string {
   return value.toFixed(2)
 }
 
+export const THEME_OPTIONS: ReadonlyArray<{ value: ThemePreference; label: string }> = localized(
+  defineMessages<ReadonlyArray<{ value: ThemePreference; label: string }>>({
+    zh: [
+      { value: 'system', label: '跟随系统' },
+      { value: 'light', label: '浅色' },
+      { value: 'dark', label: '深色' }
+    ],
+    en: [
+      { value: 'system', label: 'System' },
+      { value: 'light', label: 'Light' },
+      { value: 'dark', label: 'Dark' }
+    ]
+  })
+)
+
 // --- 对话 (PRD F23 v1.127, Figma 123D) ------------------------------------------------------------------------------
 
 export const CHAT_WIDTH_OPTIONS: ReadonlyArray<{ value: ChatWidth; label: string }> = localized(
@@ -44,6 +59,17 @@ export const CHAT_WIDTH_OPTIONS: ReadonlyArray<{ value: ChatWidth; label: string
     ]
   })
 )
+
+const WEIGHT_NAMES = defineMessages<Record<ChatWeight, string>>({
+  zh: { 300: '细', 400: '常规', 500: '中等' },
+  en: { 300: 'Light', 400: 'Regular', 500: 'Medium' }
+})
+const weightOptions = (names: Record<ChatWeight, string>): ReadonlyArray<{ value: `${ChatWeight}`; label: string }> =>
+  CHAT_WEIGHTS.map((weight) => ({ value: `${weight}` as const, label: names[weight] }))
+export const CHAT_WEIGHT_OPTIONS: ReadonlyArray<{ value: `${ChatWeight}`; label: string }> = localized({
+  zh: weightOptions(WEIGHT_NAMES.zh),
+  en: weightOptions(WEIGHT_NAMES.en)
+})
 
 export const CHAT_SIZE_OPTIONS: ReadonlyArray<{ value: string; label: string }> = Array.from(
   { length: LIMITS.chatFontSize.max - LIMITS.chatFontSize.min + 1 },

@@ -1,12 +1,13 @@
-// 设置 · 外观 (Figma 123D, PRD v1.263): one page — the interface language, the terminal's type, the chat's size and width,
-// screen reader mode — with a terminal preview beside it. Colours and material are not choices: there is one appearance.
+// 设置 · 外观 (Figma 123G, PRD v1.263 / v1.267): one page — the interface language and theme, the terminal's type, the
+// chat's size, weight and width, screen reader mode — with a terminal preview beside it. Colours and material are not
+// choices: there is one light and one dark palette.
 import { useMemo } from 'react'
-import { LIMITS, type AppearancePatch, type AppearanceSettings } from '@shared/settings'
+import { LIMITS, type AppearancePatch, type AppearanceSettings, type ChatWeight } from '@shared/settings'
 import { defineMessages, withLang, type LanguagePreference } from '@shared/i18n'
 import { Segmented } from '../ui/Segmented'
 import { useLang, useMessages } from '../ui/i18n'
 import { PreviewPage, Row, Section, Select, Slider, Toggle, type SelectOption } from './controls'
-import { CHAT_SIZE_OPTIONS, CHAT_WIDTH_OPTIONS, cjkOptions, fontSizeOptions, formatLineHeight, latinOption, previewCaption } from './appearance-form'
+import { CHAT_SIZE_OPTIONS, CHAT_WEIGHT_OPTIONS, CHAT_WIDTH_OPTIONS, THEME_OPTIONS, cjkOptions, fontSizeOptions, formatLineHeight, latinOption, previewCaption } from './appearance-form'
 import { withCurrent } from './fonts'
 import { useFontCatalog } from './local-fonts'
 import { PreviewTerminal } from './PreviewTerminal'
@@ -15,11 +16,12 @@ import styles from './AppearancePane.module.css'
 const M = defineMessages({
   zh: {
     title: '外观',
-    language: '语言',
+    general: '通用',
     interfaceLanguage: '界面语言',
     system: '跟随系统',
     chinese: '中文',
     english: 'English',
+    theme: '主题',
     terminal: '终端',
     latinFont: '英文字体',
     cjkFont: '中文字体',
@@ -30,17 +32,19 @@ const M = defineMessages({
     noFontList: '无法读取已安装的字体列表。可以直接在字体菜单中输入字体名称。',
     chat: '对话',
     chatSize: '对话字号',
+    weight: '字重',
     chatWidth: '对话宽度',
     accessibility: '辅助功能',
     screenReader: '读屏模式'
   },
   en: {
     title: 'Appearance',
-    language: 'Language',
+    general: 'General',
     interfaceLanguage: 'Interface language',
     system: 'System',
     chinese: '中文',
     english: 'English',
+    theme: 'Theme',
     terminal: 'Terminal',
     latinFont: 'English font',
     cjkFont: 'Chinese font',
@@ -51,6 +55,7 @@ const M = defineMessages({
     noFontList: 'Can’t read the list of installed fonts. You can type a font name in the font menu.',
     chat: 'Chat',
     chatSize: 'Chat font size',
+    weight: 'Weight',
     chatWidth: 'Chat width',
     accessibility: 'Accessibility',
     screenReader: 'Screen reader mode'
@@ -78,9 +83,12 @@ export function AppearancePane({ appearance, update }: { appearance: AppearanceS
 
   return (
     <PreviewPage title={m.title} preview={<PreviewTerminal appearance={appearance} />} caption={previewCaption(appearance)}>
-      <Section title={m.language}>
+      <Section title={m.general}>
         <Row label={m.interfaceLanguage} id="language">
           <Segmented label={m.interfaceLanguage} value={appearance.language} options={languageOptions} onChange={(language) => update({ language })} />
+        </Row>
+        <Row label={m.theme} id="theme">
+          <Segmented label={m.theme} value={appearance.theme} options={THEME_OPTIONS} onChange={(theme) => update({ theme })} />
         </Row>
       </Section>
 
@@ -128,6 +136,9 @@ export function AppearancePane({ appearance, update }: { appearance: AppearanceS
       <Section title={m.chat}>
         <Row label={m.chatSize} id="chatFontSize">
           <Select label={m.chatSize} value={String(chat.fontSize)} options={CHAT_SIZE_OPTIONS} onChange={(size) => update({ chat: { fontSize: Number(size) } })} />
+        </Row>
+        <Row label={m.weight} id="chatWeight">
+          <Segmented label={m.weight} value={`${chat.fontWeight}`} options={CHAT_WEIGHT_OPTIONS} onChange={(weight) => update({ chat: { fontWeight: Number(weight) as ChatWeight } })} />
         </Row>
         <Row label={m.chatWidth} id="chatWidth">
           <Segmented label={m.chatWidth} value={chat.width} options={CHAT_WIDTH_OPTIONS} onChange={(width) => update({ chat: { width } })} />
