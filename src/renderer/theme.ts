@@ -38,9 +38,16 @@ export function initTheme(): void {
   query.addEventListener('change', render)
   render()
 
-  window.tr.settings.onChange((settings) => set(settings.appearance.theme))
+  // A change that lands while the first read is in flight is newer than that read: the read then changes nothing.
+  let changed = false
+  window.tr.settings.onChange((settings) => {
+    changed = true
+    set(settings.appearance.theme)
+  })
   void window.tr.settings
     .get()
-    .then((settings) => set(settings.appearance.theme))
+    .then((settings) => {
+      if (!changed) set(settings.appearance.theme)
+    })
     .catch(() => {})
 }
