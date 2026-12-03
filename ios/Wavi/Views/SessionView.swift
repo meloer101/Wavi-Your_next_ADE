@@ -491,9 +491,9 @@ private struct StepsRow: View {
       VStack(alignment: .leading, spacing: 4) {
         Button { open.toggle() } label: { line(open: open) }
           .buttonStyle(.plain)
-          .disabled(!openable)
+          .disabled(!run.openable)
           .accessibilityValue(open ? String(localized: "已展开") : String(localized: "已收起"))
-        if open, openable {
+        if open, run.openable {
           if let thought = run.loneThought {
             ThoughtText(text: thought.text)
           } else {
@@ -504,14 +504,11 @@ private struct StepsRow: View {
     }
   }
 
-  /// A lone thought without text has nothing to open.
-  private var openable: Bool { run.loneThought.map { !($0.text ?? "").isEmpty } ?? true }
-
   private func line(open: Bool) -> some View {
     let summary = words.summary(run, runCall: runCall)
     // `+N −M` and the failures stay at the trailing edge, on the words' first line.
     return HStack(alignment: .firstTextBaseline, spacing: 6) {
-      SummaryWords(summary: summary, sweepHead: run.running && run.calls.count == 1, chevron: openable ? (open ? "chevron-down" : "chevron-right") : nil)
+      SummaryWords(summary: summary, sweepHead: run.running && run.calls.count == 1, chevron: run.openable ? (open ? "chevron-down" : "chevron-right") : nil)
         .frame(maxWidth: .infinity, alignment: .leading)
       Counts(added: run.added, removed: run.removed).fixedSize()
       if let failed = summary.failed { Text(failed).font(.ui(.subheadline)).foregroundStyle(Color.statusError).fixedSize() }
@@ -549,9 +546,10 @@ private struct SummaryWords: View {
 
   var body: some View {
     let sweeping = (sweepHead || summary.live != nil) && !reduceMotion
-    // The clock only runs while something is swept.
+    // Built once, not on each frame; the clock only runs while something is swept.
+    let words = text
     TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !sweeping)) { context in
-      text.textRenderer(SweepRenderer(phase: sweeping ? context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2) / 2 : nil))
+      words.textRenderer(SweepRenderer(phase: sweeping ? context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2) / 2 : nil))
     }
     .fixedSize(horizontal: false, vertical: true)
   }
@@ -578,11 +576,17 @@ private struct SummaryWords: View {
 
   private func swept(_ words: Text) -> Text { words.foregroundStyle(Color.textPrimary).customAttribute(Swept()) }
 
-  /// An asset icon at the size it has inside a line of text.
-  private static func image(_ name: String, side: CGFloat) -> UIImage? {
+  @MainActor private static var images: [String: UIImage] = [:]
+
+  /// An asset icon at the size it has inside a line of text, drawn once per name and size.
+  @MainActor private static func image(_ name: String, side: CGFloat) -> UIImage? {
+    let key = "\(name)@\(side)"
+    if let image = images[key] { return image }
     guard let asset = UIImage(named: "Icons/\(name)") else { return nil }
     let size = CGSize(width: side, height: side)
-    return UIGraphicsImageRenderer(size: size).image { _ in asset.draw(in: CGRect(origin: .zero, size: size)) }.withRenderingMode(.alwaysTemplate)
+    let image = UIGraphicsImageRenderer(size: size).image { _ in asset.draw(in: CGRect(origin: .zero, size: size)) }.withRenderingMode(.alwaysTemplate)
+    images[key] = image
+    return image
   }
 }
 
@@ -643,7 +647,7 @@ private struct StepLine: View {
   }
 }
 
-/// A thought in an opened summary: brain · 思考了 Ns · ›, opening its text.
+/// A thought in an opened summary: brain · 思考了 Ns · ›, opening its text. Without text it is only the line.
 private struct ThoughtRow: View {
   let item: ChatItem
   @State private var open = false
@@ -651,20 +655,27 @@ private struct ThoughtRow: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
-      Button { open.toggle() } label: {
-        HStack(spacing: 8) {
-          Icon(words.icon("Think"), size: 14)
-          Text(words.thought(item.ms)).font(.ui(.subheadline))
-          Icon(open ? "chevron-down" : "chevron-right", size: 14)
-        }
-        .foregroundStyle(Color.textSecondary)
-        .padding(.vertical, 6)
-        .contentShape(Rectangle())
+      if item.hasThought {
+        Button { open.toggle() } label: { line }
+          .buttonStyle(.plain)
+          .accessibilityValue(open ? String(localized: "已展开") : String(localized: "已收起"))
+        if open { ThoughtText(text: item.text).padding(.leading, 22) }
+      } else {
+        line
       }
-      .buttonStyle(.plain)
-      .accessibilityValue(open ? String(localized: "已展开") : String(localized: "已收起"))
-      if open { ThoughtText(text: item.text).padding(.leading, 22) }
     }
+  }
+
+  private var line: some View {
+    HStack(spacing: 8) {
+      Icon(words.icon("Think"), size: 14)
+      Text(words.thought(item.ms)).font(.ui(.subheadline))
+      if item.hasThought { Icon(open ? "chevron-down" : "chevron-right", size: 14) }
+    }
+    .foregroundStyle(Color.textSecondary)
+    .padding(.vertical, 6)
+    .contentShape(Rectangle())
+    .accessibilityElement(children: .combine)
   }
 }
 

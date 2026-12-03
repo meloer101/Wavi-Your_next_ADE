@@ -370,4 +370,31 @@ private func tool(_ id: String, _ name: String, _ arg: String, at: Double, state
     // The run row names the last call of the conversation itself.
     #expect(runRowCall([tool("b", "Bash", "ls", at: 1, state: "running"), words], running: true, action: "运行 ls") == "b")
   }
+
+  @Test func aDurationNoClockCouldGiveDoesNotTrap() {
+    #expect(zhWords.thought(1e30) == "思考了 16666666m 40s")
+    #expect(zhWords.thought(-5) == "思考了")
+    #expect(zhWords.thought(.nan) == "思考了")
+    #expect(zhWords.thought(.infinity) == "思考了")
+    #expect(workedFor(1e30) == "工作了 277,777 小时 46 分")
+    #expect(workedFor(-5) == "工作了 0 秒")
+    #expect(workedFor(.nan) == "工作了 0 秒")
+  }
+
+  @Test func callsWithoutATargetCountAsOne() {
+    let bare = [ChatItem(kind: "tool", id: "a", at: 0, name: "Read"), ChatItem(kind: "tool", id: "b", at: 0, name: "Read")]
+    #expect(zhWords.group(bare) == "读取了 1 个文件")
+  }
+
+  @Test func aThoughtWithoutWordsOpensNothing() {
+    let empty = ChatItem(kind: "thinking", id: "k", at: 0, text: "", ms: 1000)
+    let none = ChatItem(kind: "thinking", id: "l", at: 0)
+    #expect(!run([empty]).openable)
+    #expect(!run([empty, none]).openable)
+    #expect(run([empty, thinking("m")]).openable)
+    // Beside one call it is nothing to read: the tap goes to the call.
+    let steps = run([empty, call("a", "Read", "a.ts"), none])
+    #expect(steps.onlyCall?.id == "a")
+    #expect(steps.openable)
+  }
 }

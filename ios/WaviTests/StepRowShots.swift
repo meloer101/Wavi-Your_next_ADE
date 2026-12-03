@@ -1,3 +1,4 @@
+// A screenshot generator, not an assertion test: it only writes PNGs to be looked at.
 // The session page's thinking and tool rows, drawn to PNGs, dark and light (PRD v1.264 ⑥, Figma 122′): a running turn,
 // summaries opened with thinking inside, a failed run and a finished turn's 「工作了」 box. The words come from the
 // fixture table. `test-results/step-rows/` when the shell names WAVI_SHOT_DIR, the simulator's temporary folder

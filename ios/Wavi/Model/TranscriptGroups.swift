@@ -18,16 +18,42 @@ struct Receipt: Equatable, Sendable, Identifiable {
 struct StepRun: Equatable, Sendable {
   let id: String
   let items: [ChatItem]
+  // Read on every frame of a swept row: worked out once.
+  let calls: [ChatItem]
+  let running: Bool
+  let failed: Int
+  let added: Int
+  let removed: Int
 
-  var calls: [ChatItem] { items.filter { $0.kind == "tool" } }
-  var running: Bool { calls.contains { $0.state == "running" } }
-  var failed: Int { calls.filter { $0.state == "error" }.count }
-  var added: Int { calls.flatMap(\.changes).reduce(0) { $0 + $1.added } }
-  var removed: Int { calls.flatMap(\.changes).reduce(0) { $0 + $1.removed } }
-  /// The call a tap on the summary goes straight to: the run is that one call, with no thought beside it.
-  var onlyCall: ChatItem? { items.count == 1 ? calls.first : nil }
+  init(id: String, items: [ChatItem]) {
+    self.id = id
+    self.items = items
+    let calls = items.filter { $0.kind == "tool" }
+    self.calls = calls
+    running = calls.contains { $0.state == "running" }
+    failed = calls.filter { $0.state == "error" }.count
+    let changes = calls.flatMap(\.changes)
+    added = changes.reduce(0) { $0 + $1.added }
+    removed = changes.reduce(0) { $0 + $1.removed }
+  }
+
   /// A thought that is the whole run: opened, it is its text, not a row the summary already is.
   var loneThought: ChatItem? { items.count == 1 && calls.isEmpty ? items[0] : nil }
+  /// The call a tap on the summary goes straight to: the run is that one call, with no thought to read beside it.
+  var onlyCall: ChatItem? { calls.count == 1 && !items.contains(where: \.hasThought) ? calls[0] : nil }
+  /// Whether opening it shows anything: calls, or a thought with words.
+  var openable: Bool { !calls.isEmpty || items.contains(where: \.hasThought) }
+}
+
+extension ChatItem {
+  /// A thought with words to open.
+  var hasThought: Bool { kind == "thinking" && !(text ?? "").isEmpty }
+}
+
+/// Milliseconds as whole seconds, safe to convert for any number a transcript can hold.
+private func wholeSeconds(_ ms: Double) -> Int {
+  guard ms.isFinite else { return 0 }
+  return Int(min(max(ms / 1000, 0), 1e9).rounded())
 }
 
 /// What a finished turn changed: files, lines, and the tool calls with the diffs.
@@ -158,7 +184,7 @@ struct ToolText: Sendable {
   /// 「思考了 3s」, 「思考了 1m 5s」, 「思考了」 without a duration.
   func thought(_ ms: Double?) -> String {
     guard let ms, ms.isFinite, ms >= 0 else { return table?.thought ?? "…" }
-    let seconds = max(1, Int((ms / 1000).rounded()))
+    let seconds = max(1, wholeSeconds(ms))
     let time = seconds < 60 ? "\(seconds)s" : "\(seconds / 60)m \(seconds % 60)s"
     return table?.thoughtFor.replacingOccurrences(of: "{time}", with: time) ?? time
   }
@@ -184,7 +210,7 @@ struct ToolText: Sendable {
     }
     return order.compactMap { kinds[$0] }.map { entry in
       let distinct = entry.kind?.distinct == true
-      let targets = entry.calls.flatMap { call in call.changes.isEmpty ? [call.arg ?? call.id] : call.changes.map(\.path) }
+      let targets = entry.calls.flatMap { call in call.changes.isEmpty ? [call.arg ?? ""] : call.changes.map(\.path) }
       let count = distinct ? Set(targets).count : entry.calls.count
       var template = count == 1 ? table?.otherToolOne : nil
       if let kind = entry.kind?.kind {
@@ -332,7 +358,7 @@ private func foldedTurn(_ turn: [TranscriptBlock], totals: Bool, waiting: String
 
 /// 工作了 N 秒 / N 分 M 秒 / N 小时 M 分.
 func workedFor(_ ms: Double) -> String {
-  let seconds = max(0, Int((ms / 1000).rounded()))
+  let seconds = wholeSeconds(ms)
   if seconds < 60 { return String(localized: "工作了 \(seconds) 秒") }
   if seconds < 3600 { return String(localized: "工作了 \(seconds / 60) 分 \(seconds % 60) 秒") }
   return String(localized: "工作了 \(seconds / 3600) 小时 \(seconds % 3600 / 60) 分")
