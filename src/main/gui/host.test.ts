@@ -187,6 +187,8 @@ describe('GuiHost · Claude stream-json', () => {
     await until(() => (stateOf(h, 'c3').live?.text.length ?? 0) > 6)
     expect(h.host.interrupt('c3')).toBe(true)
     await until(() => !stateOf(h, 'c3').busy)
+    // Its hooks send no Stop for an interrupted turn: the host ends it, or the session shows running forever.
+    expect(h.status.at(-1)).toEqual({ type: 'stop' })
 
     await h.host.send('c3', { text: 'die', attachments: [] })
     await until(() => stateOf(h, 'c3').failure !== null)

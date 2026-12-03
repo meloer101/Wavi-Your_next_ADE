@@ -36,8 +36,11 @@ export interface DriverIO {
   context(context: ContextUsage | null): void
   /** Claude's workflow runs, the whole list each time one changes (ultracode, PRD F25): the run card and the sidebar. */
   workflows?(runs: WorkflowRun[]): void
-  /** A turn ended (status: Stop / StopFailure for the agents without hooks). */
-  turnEnd(outcome: { failed: boolean; message?: string }): void
+  /**
+   * A turn ended (status: Stop / StopFailure for the agents without hooks). `interrupted`: stopped by the user, which
+   * Claude's hooks do not report (no Stop under -p either, §6.17).
+   */
+  turnEnd(outcome: { failed: boolean; message?: string; interrupted?: boolean }): void
   /** The handshake failed; shown above the composer. */
   fail(reason: string): void
   /** An image attachment's bytes, or null when it is not an image Wavi sends as one (then its path goes in the text). */
