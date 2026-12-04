@@ -1,4 +1,5 @@
-// 派给主理人… (PRD F9 v1.252 补派, Figma 117F): beside a card that waits, its leader · model · effort and 派发. Esc or a
+// 派给主理人… (PRD F9 v1.252 补派, Figma 117F): beside a card that waits, its leader · model (one button, v1.273) ·
+// effort and 派发. Esc or a
 // press elsewhere closes it.
 import { useEffect, useRef, useState } from 'react'
 import { defineMessages } from '@shared/i18n'

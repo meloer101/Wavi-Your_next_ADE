@@ -42,6 +42,20 @@ export function modelsFor(agent: DispatchAgent, probed: readonly ModelChoice[] |
   return (probed ?? []).filter((m) => m.value !== 'default' && isLaunchModel(m.value))
 }
 
+/**
+ * The models column of the merged menu (PRD F9 v1.273, Figma 127B): 默认 (nothing passed) first, then the agent's
+ * models; only the chosen agent's column has a tick, on its picked model or on 默认.
+ */
+export function modelColumn(
+  agent: DispatchAgent,
+  listed: readonly ModelChoice[],
+  chosen: { agent: DispatchAgent | 'none'; model: string | undefined },
+  defaultLabel: string
+): { values: ModelChoice[]; current: string | undefined } {
+  const models = modelsFor(agent, listed)
+  return { values: [{ value: '', label: defaultLabel }, ...models], current: agent === chosen.agent ? (usedPick(chosen.model, models.map((m) => m.value)) ?? '') : undefined }
+}
+
 export const effortsOf = (agent: DispatchAgent): readonly string[] => AGENT_SPECS[agent].effort?.values ?? []
 
 /** What is really passed: a remembered value the menu no longer lists reads as 默认. */

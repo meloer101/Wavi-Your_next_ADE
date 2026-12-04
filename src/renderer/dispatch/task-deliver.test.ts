@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Task } from '@shared/task-board'
 import type { NewSessionInfo } from '@shared/new-session'
-import { handCardToLeader, planLeaderWorktree, taskBoardMessage, typeCard, type LeaderDeps } from './task-deliver'
+import { attachmentDir, handCardToLeader, planLeaderWorktree, taskBoardMessage, typeCard, type LeaderDeps } from './task-deliver'
 
 vi.mock('../state/workspace', () => ({ useWorkspace: { getState: () => ({ sessions: [] }) } }))
 vi.mock('../new-session/creation', () => ({ createWorktreeFor: async () => true, holdForWorktree: () => {}, startEagerly: () => {} }))
@@ -22,6 +22,15 @@ describe('taskBoardMessage', () => {
     expect(text).toContain('If the repository has no such rules, decide yourself.')
     expect(text).toContain('`wavi task add "<title>" --parent 12`')
     expect(text).toContain('`wavi run <agent> "<task>" --task <seq>`')
+  })
+  it('lists the attached files after the body, one absolute path a line', () => {
+    const text = taskBoardMessage({ seq: 2, title: 'T', body: 'Look.', attachments: ['/d/t1/a.png', '/d/t1/spec one.md'] })
+    expect(text).toContain('Look.\n\nAttached files:\n/d/t1/a.png\n/d/t1/spec one.md\n\n')
+    expect(taskBoardMessage({ seq: 2, title: 'T', body: '' })).not.toContain('Attached files:')
+  })
+  it('names the card’s attachment folder, or none', () => {
+    expect(attachmentDir({ attachments: ['/d/t1/a.png'] })).toBe('/d/t1')
+    expect(attachmentDir({})).toBeUndefined()
   })
   it('leaves out an empty body', () => {
     expect(taskBoardMessage({ seq: 1, title: 'T', body: '  ' })).not.toContain('\n\n\n')

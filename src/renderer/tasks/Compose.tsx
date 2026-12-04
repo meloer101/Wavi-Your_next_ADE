@@ -1,31 +1,38 @@
-// 「贴一张」 (N · PRD F9 v1.250 / v1.252, Figma 117D / 117D′ / 117E): a 460-wide note at the middle of the view, or where
-// the user right-clicked. The text grows to six lines and then scrolls; Enter pastes it, ⇧Enter starts a new line, Esc
-// drops it. The first line is the title (drawn Medium), the rest is the body. Below: the project (only with more than
-// one), the card's leader with its model and effort (./LeaderPickers.tsx) and 「贴上」. A sub-card added by hand
-// (加子任务) has neither: its parent's leader decides who does it.
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+// 「贴一张」 (N · PRD F9 v1.273, Figma 127A / 127A′ / 127C): the GUI session's composer, a 460-wide box at the middle of
+// the view, or where the user right-clicked — the same editor (gui/ComposerEditor.tsx), attachments and styles. The
+// first paragraph is the title (drawn Medium), the rest the body. Enter pastes it, ⇧Enter starts a new line, Esc drops
+// it. Below: + (attachments), the project (only with more than one), the card's leader with its model and effort
+// (./LeaderPickers.tsx) and send. A sub-card added by hand (加子任务) has only + and send: its parent's leader decides
+// who does it. Files picked, pasted or dropped are the card's; main copies them when it is pasted.
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import type { Editor } from '@tiptap/react'
 import { defineMessages } from '@shared/i18n'
 import { TASK_LIMITS } from '@shared/task-board'
 import type { Project, ProjectId } from '@shared/types'
+import chat from '../gui/Chat.module.css'
+import { Attachment } from '../gui/Composer'
+import { ComposerEditor, insertNewline, type CaretContext } from '../gui/ComposerEditor'
+import { ImageGalleryProvider } from '../gui/ImagePreview'
+import { composerKey, draftGalleryOf, draftImageKey } from '../gui/model'
 import { SheetMenu } from '../new-session/SheetMenu'
+import { attachFileInput } from '../terminal/file-input'
 import { useMessages } from '../ui/i18n'
-import { Check } from '../ui/icons'
-import { LeaderPickers, Picker, useLeaderPickers, type LeaderSelection } from './LeaderPickers'
+import { ArrowUp, Check, File, Plus } from '../ui/icons'
+import { LeaderPickers, MenuHost, Picker, useLeaderPickers, type LeaderSelection } from './LeaderPickers'
 import { splitCard } from './model'
 import styles from './Compose.module.css'
 
 const M = defineMessages({
-  zh: { placeholder: '任务标题', project: '项目', paste: '贴上' },
-  en: { placeholder: 'Task title', project: 'Project', paste: 'Paste' }
+  zh: { placeholder: '任务标题', project: '项目', paste: '贴上', attachments: '附件', addAttachment: '添加附件' },
+  en: { placeholder: 'Task title', project: 'Project', paste: 'Paste', attachments: 'Attachments', addAttachment: 'Add attachment' }
 })
-
-const LINE = 20
-const MAX_LINES = 6
 
 export interface ComposeResult {
   projectId: ProjectId
   title: string
   body: string
+  /** Files for main to copy onto the card. */
+  attachments: readonly string[]
   /** `agent` null: 暂不派发, and always for a sub-card. */
   leader: LeaderSelection
 }
@@ -45,97 +52,127 @@ interface Props {
 }
 
 const ICON = { size: 16, 'aria-hidden': true } as const
+/** The box's pictures are a preview group of their own. */
+const GALLERY = 'task-compose'
 
 export function Compose({ projects, initialProject, child = false, at, onSubmit, onCancel, leaving = false }: Props) {
   const m = useMessages(M)
   const [text, setText] = useState('')
+  const [attachments, setAttachments] = useState<readonly string[]>([])
   const [projectId, setProjectId] = useState(initialProject)
   const [busy, setBusy] = useState(false)
   const [projectMenu, setProjectMenu] = useState<HTMLElement | null>(null)
   const leader = useLeaderPickers(true)
-  const input = useRef<HTMLTextAreaElement>(null)
-  const mirror = useRef<HTMLDivElement>(null)
-  const focusInput = (): void => input.current?.focus()
-  useEffect(() => input.current?.focus(), [])
+  const editor = useRef<Editor | null>(null)
+  const box = useRef<HTMLDivElement>(null)
+  // At once: the editor's own `focus` command waits a frame, and could take the keyboard back from the board after the
+  // card was already pasted.
+  const focusInput = useCallback((): void => editor.current?.view.focus(), [])
 
-  // Grows with the text up to six lines, then scrolls; the mirror behind it follows the scroll.
-  useLayoutEffect(() => {
-    const el = input.current
-    if (!el) return
-    el.style.height = '0px'
-    el.style.height = `${Math.min(el.scrollHeight, LINE * MAX_LINES)}px`
-  }, [text])
+  const add = useCallback(
+    (paths: readonly string[]): void => {
+      if (paths.length === 0) return
+      setAttachments((now) => [...new Set([...now, ...paths])].slice(0, TASK_LIMITS.attachments))
+      focusInput()
+    },
+    [focusInput]
+  )
+  // Files pasted or dropped on the box, as in a session (PRD F19).
+  useEffect(() => (box.current ? attachFileInput(box.current, add) : undefined), [add])
+
+  const card = splitCard(text)
+  const ready = card !== null && card.body.length <= TASK_LIMITS.body
 
   const submit = async (): Promise<void> => {
-    const card = splitCard(text)
-    if (!card || busy || leaving) return
+    if (!card || !ready || busy || leaving) return
     setBusy(true)
     const selection = child ? { agent: null, options: {} } : await leader.resolve()
-    const made = await onSubmit({ projectId, ...card, leader: selection })
+    const made = await onSubmit({ projectId, ...card, attachments, leader: selection })
     // Pasted: the box is on its way out and stays shut (no second card from a key repeat or a double click).
     if (!made) {
       setBusy(false)
-      input.current?.focus()
+      focusInput()
     }
   }
 
-  const onKeyDown = (e: KeyboardEvent): void => {
-    if (e.nativeEvent.isComposing) return
-    // Typed keys are the box's: the board's own (N, ⇧1, ⌥D …) skip events from inputs, and Esc stops here.
-    e.stopPropagation()
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault()
+  const onEditorKey = (event: KeyboardEvent, caret: CaretContext): boolean => {
+    const { key, shiftKey, metaKey, ctrlKey, altKey, keyCode, isComposing } = event
+    // The composer's ⏎ rules; Esc (which there stops a turn) drops the box, in the handler below.
+    const action = composerKey({ key, shiftKey, metaKey, ctrlKey, altKey, keyCode, isComposing }, { menuOpen: false, busy: false, inCode: caret.inCode })
+    if (action === 'send') {
       void submit()
-    } else if (e.key === 'Escape') {
-      e.preventDefault()
+      return true
+    }
+    // ⏎ in a code block is the editor's (three in a row leave it).
+    if (action !== 'newline' || !editor.current || (caret.inCode && !shiftKey)) return false
+    insertNewline(editor.current, caret)
+    return true
+  }
+
+  const onKeyDown = (event: ReactKeyboardEvent): void => {
+    if (event.nativeEvent.isComposing) return
+    // Typed keys are the box's: the board's own (N, ⇧1, ⌥D …) skip events from it, and Esc stops here.
+    event.stopPropagation()
+    if (event.key === 'Escape') {
+      event.preventDefault()
       onCancel()
     }
   }
 
-  const [first, ...rest] = text.split('\n')
   const projectName = projects.find((p) => p.id === projectId)?.name ?? ''
   const place: CSSProperties | undefined = at ? { left: at.x, top: at.y } : undefined
 
   return (
-    <div className={styles.compose} style={place} data-placed={at !== undefined} data-testid="task-compose" data-no-pan="" data-own-keys="" data-leaving={leaving}>
-      <div className={styles.field}>
-        {/* The first line is Medium, the rest regular: a textarea has one weight, so the visible text is this mirror and
-            the textarea above it carries only the caret and the selection. */}
-        <div ref={mirror} className={styles.mirror} aria-hidden>
-          {text === '' ? <span className={styles.placeholder}>{m.placeholder}</span> : <span className={styles.first}>{first}</span>}
-          {rest.length > 0 && `\n${rest.join('\n')}`}
-          {'\n'}
-        </div>
-        <textarea
-          ref={input}
-          className={styles.input}
-          value={text}
-          rows={1}
-          disabled={busy}
-          maxLength={TASK_LIMITS.body}
-          aria-label={m.placeholder}
-          data-testid="task-compose-input"
-          spellCheck={false}
-          onChange={(e) => setText(e.target.value)}
-          onScroll={(e) => {
-            if (mirror.current) mirror.current.scrollTop = e.currentTarget.scrollTop
-          }}
-          onKeyDown={onKeyDown}
-        />
-      </div>
-      <div className={styles.row}>
-        {!child && projects.length > 1 && (
-          <Picker label={m.project} testId="task-compose-project" plain onClick={(el) => setProjectMenu(projectMenu ? null : el)}>
-            <span className={styles.pickerText}>{projectName}</span>
-          </Picker>
+    <div ref={box} className={styles.compose} style={place} data-placed={at !== undefined} data-testid="task-compose" data-no-pan="" data-own-keys="" data-leaving={leaving} onKeyDown={onKeyDown}>
+      <div className={`${chat.composer} ${styles.box}`}>
+        {attachments.length > 0 && (
+          // The preview is portalled to <body>.
+          <MenuHost>
+            <ImageGalleryProvider images={draftGalleryOf(GALLERY, attachments)}>
+              <ul className={`${chat.attachments} ${styles.attachments}`} aria-label={m.attachments}>
+                {attachments.map((path) => (
+                  <Attachment key={path} path={path} galleryKey={draftImageKey(GALLERY, path)} mark={<File size={14} aria-hidden />} remove={() => setAttachments((now) => now.filter((p) => p !== path))} />
+                ))}
+              </ul>
+            </ImageGalleryProvider>
+          </MenuHost>
         )}
-        {!child && <LeaderPickers state={leader} onClosed={focusInput} />}
-        <button type="button" className={styles.submit} disabled={busy || leaving || splitCard(text) === null} data-testid="task-compose-submit" onClick={() => void submit()}>
-          {m.paste}
-        </button>
+        <div className={`${chat.composerText} ${styles.text}`} data-testid="task-compose-input">
+          <ComposerEditor draft={text} onChange={setText} onKeyDown={onEditorKey} editorRef={editor} label={m.placeholder} autoFocus />
+        </div>
+        <div className={`${chat.controls} ${styles.controls}`}>
+          <button
+            type="button"
+            className={chat.barIcon}
+            aria-label={m.addAttachment}
+            title={m.addAttachment}
+            data-testid="task-compose-attach"
+            // The text keeps the keyboard and the caret.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => void window.tr.ui.pickFiles().then(add)}
+          >
+            <Plus {...ICON} />
+          </button>
+          {!child && projects.length > 1 && (
+            <Picker label={m.project} popup="listbox" open={projectMenu !== null} testId="task-compose-project" onClick={(el) => setProjectMenu(projectMenu ? null : el)}>
+              <span className={styles.project}>{projectName}</span>
+            </Picker>
+          )}
+          {!child && <LeaderPickers state={leader} onClosed={focusInput} />}
+          <button
+            type="button"
+            className={`${chat.round} ${styles.send}`}
+            aria-label={m.paste}
+            title={`${m.paste} ↵`}
+            disabled={busy || leaving || !ready}
+            data-testid="task-compose-submit"
+            onClick={() => void submit()}
+          >
+            <ArrowUp {...ICON} />
+          </button>
+        </div>
       </div>
-      {/* The menu is portalled to <body>, but React still bubbles its events up through here: keep them off the canvas. */}
-      <div className={styles.menuHost} onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()} onContextMenu={(e) => e.stopPropagation()}>
+      <MenuHost>
         {projectMenu && (
           <SheetMenu
             fit
@@ -154,7 +191,7 @@ export function Compose({ projects, initialProject, child = false, at, onSubmit,
             }}
           />
         )}
-      </div>
+      </MenuHost>
     </div>
   )
 }

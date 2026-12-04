@@ -161,6 +161,11 @@ export interface AgentLaunchOptions {
   /** Reasoning effort for this launch, for the CLIs with such a flag (agents.ts `effort`, PRD F9 v1.252); ignored otherwise and when resuming. */
   effort?: string
   /**
+   * A folder Claude may read besides the session's own (`--add-dir`): a task card's attachments (PRD F9 v1.273;
+   * without it a file outside the worktree asks first, measured with 2.1.336). The other CLIs ignore it.
+   */
+  addDir?: string
+  /**
    * A 定时任务's 权限 (PRD F24 v1.205): the CLI's flag or variable for it (CLI_PERMISSIONS); ignored for a level the
    * CLI does not have, when resuming, and when `extraArgs` name a mode of their own (a leader's, PRD F21 v1.198).
    */
@@ -212,6 +217,8 @@ export function agentArgv(kind: Exclude<AgentKind, 'shell'>, realCwd: string, op
       ...(resumeId ? ['--resume', resumeId] : []),
       ...(options.claudeSettingsPath ? ['--settings', options.claudeSettingsPath] : []),
       ...(options.extraArgs ?? []),
+      // It takes several folders: a flag or `--` follows it, never the first message bare.
+      ...(options.addDir && !resumeId ? ['--add-dir', options.addDir] : []),
       ...(model ? ['--model', model] : []),
       ...effortArgs(kind, effort),
       ...(ownMode ? [] : (permissionLaunch(kind, options).args ?? [])),

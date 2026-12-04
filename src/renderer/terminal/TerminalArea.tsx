@@ -22,7 +22,7 @@ import { useLang } from '../ui/i18n'
 import { borrowTerminal, useBorrowedTerminal } from './borrow'
 import { useLiveSessions } from './live-sessions'
 import { ensureTerminal, getSurface, getXtermSurface, pruneTerminals, resyncTerminal, setTerminalShown } from './registry'
-import { attachFileInput } from './file-input'
+import { addFiles, attachFileInput } from './file-input'
 import { closeTerminalSearch } from './search-store'
 import { TerminalSearch } from './TerminalSearch'
 import styles from './TerminalArea.module.css'
@@ -176,7 +176,7 @@ const TerminalPane = memo(function TerminalPane({ sessionId, cwd, agent, active,
   useEffect(() => {
     const host = borrowedHost ?? hostRef.current
     if (!everActive || held || !host) return
-    return attachFileInput(host, sessionId)
+    return attachFileInput(host, (paths) => addFiles(sessionId, paths))
   }, [everActive, held, sessionId, borrowedHost])
 
   return (

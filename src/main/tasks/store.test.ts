@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { TaskAttachments } from './attachments'
 import { parseTaskDraft, parseTaskPatch, parseTaskSnapshot } from './parse'
 import { TaskBoard, TasksFile } from './store'
 
@@ -21,7 +22,8 @@ function setup() {
     new TaskBoard(new TasksFile(path), {
       now: () => ++clock,
       newId: () => `t${++n}`,
-      changed: (list) => changes.push(list.length)
+      changed: (list) => changes.push(list.length),
+      attachments: new TaskAttachments(join(dir, 'task-attachments'))
     })
   return { dir, path, board: open(), open, changes }
 }
@@ -284,5 +286,19 @@ describe('a draft with a place (在这里贴一张, PRD F9 v1.252)', () => {
     expect(t.open().list()[0]?.pos).toEqual({ x: 4, y: -5 })
     for (const pos of [{ x: 1 }, { x: 1e7, y: 0 }, 'a', null]) expect(parseTaskDraft({ projectId: 'p', title: 't', pos })).toBeNull()
     expect(t.board.create({ projectId: 'p', title: 't', pos: { x: Number.NaN, y: 0 } })).toBeNull()
+  })
+})
+
+describe('attachments over IPC', () => {
+  it('takes up to 10 absolute paths in a draft and refuses anything else', () => {
+    const draft = (attachments: unknown) => parseTaskDraft({ projectId: 'p', title: 't', attachments })
+    expect(draft(['/a', '/b'])?.attachments).toEqual(['/a', '/b'])
+    expect(draft([])).not.toHaveProperty('attachments')
+    for (const bad of ['/a', ['rel'], [1], ['/a\0b'], Array(11).fill('/a')]) expect(draft(bad)).toBeNull()
+  })
+  it('keeps them in an undo’s snapshot', () => {
+    const card = { id: 'a', seq: 1, projectId: 'p', title: 't', body: '', createdBy: 'user', manual: 'todo', createdAt: 1, updatedAt: 1, attachments: ['/a'] }
+    expect(parseTaskSnapshot([card])?.[0]?.attachments).toEqual(['/a'])
+    expect(parseTaskSnapshot([{ ...card, attachments: ['rel'] }])).toBeNull()
   })
 })

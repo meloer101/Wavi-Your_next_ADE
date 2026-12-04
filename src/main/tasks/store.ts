@@ -1,18 +1,34 @@
 // 任务看板's store (PRD F9 v1.249): main is the only writer of `<userData>/tasks.json`. Windows and `wavi task` read and
 // change cards through it (IPC), so two writers never overwrite each other. No Electron imports: unit-tested with a
 // fake clock and ids.
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { basename, dirname } from 'node:path'
 import { checkDraft, parseTaskPos, parseTasksFile, taskDepth, TASK_LIMITS, withDescendants, type Task, type TaskDraft, type TaskId, type TaskPatch, type TasksFileData } from '@shared/task-board'
+import type { TaskAttachments } from './attachments'
 
 export class TasksFile {
   /** The file exists but could not be read: it is never written over (the board then lives in memory only). */
   private unreadable = false
+  /** The last `load` read the board's own cards, so a card it does not list is gone for good. */
+  private whole = false
 
   constructor(private readonly path: string) {}
 
   get memoryOnly(): boolean {
     return this.unreadable
+  }
+
+  /**
+   * Whether the cards loaded are all the cards there are: the file was read, and no damaged one was ever moved aside
+   * next to it (its cards, and their attachments, are still the user's to recover).
+   */
+  get complete(): boolean {
+    if (!this.whole) return false
+    try {
+      return !readdirSync(dirname(this.path)).some((name) => name.startsWith(`${basename(this.path)}.bad-`))
+    } catch {
+      return false
+    }
   }
 
   /**
@@ -41,6 +57,7 @@ export class TasksFile {
       this.moveAside('is not a tasks file', undefined)
       return parseTasksFile(null)
     }
+    this.whole = true
     return parseTasksFile(value)
   }
 
@@ -76,6 +93,8 @@ export interface TaskBoardDeps {
   newId(): string
   /** Every change, the whole list. */
   changed(tasks: Task[]): void
+  /** The cards' own copies of their files (v1.273). */
+  attachments: TaskAttachments
 }
 
 /** The height of the tree below a card: 0 for a leaf. */
@@ -96,13 +115,15 @@ export class TaskBoard {
     private readonly deps: TaskBoardDeps
   ) {
     this.data = file.load()
+    // A removed card's files stay for its undo; once the app starts again there is none, so they go (v1.273).
+    if (file.complete) deps.attachments.collect(new Set(this.data.tasks.map((t) => t.id)))
   }
 
   list(): Task[] {
     return this.data.tasks.map((t) => ({ ...t }))
   }
 
-  /** The new card, or null when `checkDraft` refuses it. */
+  /** The new card, or null when `checkDraft` refuses it or one of its files cannot be copied. */
   create(draft: TaskDraft): Task | null {
     if (!checkDraft(this.data.tasks, draft).ok) return null
     const now = this.deps.now()
@@ -123,7 +144,14 @@ export class TaskBoard {
       if (!pos) return null
       task.pos = pos
     }
-    return this.commit({ ...this.data, nextSeq: this.data.nextSeq + 1, tasks: [...this.data.tasks, task] }) ? { ...task } : null
+    if (draft.attachments && draft.attachments.length > 0) {
+      const copies = this.deps.attachments.copy(task.id, draft.attachments)
+      if (!copies) return null
+      task.attachments = copies
+    }
+    if (this.commit({ ...this.data, nextSeq: this.data.nextSeq + 1, tasks: [...this.data.tasks, task] })) return { ...task }
+    if (task.attachments) this.deps.attachments.discard(task.id)
+    return null
   }
 
   /** The changed card, or null when it does not exist or the patch is refused (nothing changes then). */
@@ -202,7 +230,12 @@ export class TaskBoard {
       seqs.add(card.seq)
     }
     if (cards.length === 0) return false
-    const tasks = [...this.data.tasks, ...cards.map((c) => ({ ...c }))]
+    // An attachment is only ever a file in its own card's folder: the leader is given that folder to read.
+    const own = ({ attachments, ...card }: Task): Task => {
+      const kept = attachments?.filter((path) => this.deps.attachments.owns(card.id, path)) ?? []
+      return kept.length > 0 ? { ...card, attachments: kept } : card
+    }
+    const tasks = [...this.data.tasks, ...cards.map(own)]
     const byId = new Map(tasks.map((t) => [t.id, t]))
     for (const card of tasks.slice(this.data.tasks.length)) {
       if (tasks.filter((t) => t.projectId === card.projectId).length > TASK_LIMITS.perProject) return false

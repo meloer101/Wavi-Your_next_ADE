@@ -25,6 +25,7 @@ import {
 } from '../hooks'
 import { dispatchLaunchFor, forgetInbox, keepInboxesOf, leaderArgsFor, type DispatchLaunch } from '../dispatch'
 import { approvedScript, portFor } from '../repo-scripts'
+import { isCardFolder } from '../tasks/attachments'
 import { daemonLocation, openDaemon } from './daemon-client'
 import { replacePendingStart, shouldKillLateSpawn } from './late-spawn'
 import { HostPipeLink, LocalPipeLink, PipeLinkRouter, pipeHosting, setPipeLink } from './pipes'
@@ -376,6 +377,8 @@ async function hostLaunch(
     ...(options.resumeAgentSessionId ? { resumeAgentSessionId: options.resumeAgentSessionId } : {}),
     ...(options.model ? { model: options.model } : {}),
     ...(options.effort ? { effort: options.effort } : {}),
+    // Only a task card's own attachment folder (PRD F9 v1.273): the page cannot widen what the agent reads.
+    ...(options.addDir && isCardFolder(app.getPath('userData'), options.addDir) ? { addDir: options.addDir } : {}),
     ...(options.permission ? { permission: options.permission, piGatePath: piGatePath() } : {}),
     ...(options.initialPrompt ? { initialPrompt: options.initialPrompt } : {}),
     ...(extraArgs.length > 0 ? { extraArgs } : {}),
@@ -448,7 +451,7 @@ async function spawnSession(owner: WebContents, options: PtySpawnOptions): Promi
       else reject(error)
     }, SPAWN_TIMEOUT_MS)
     replacePendingStart(pendingSpawns, id, { resolve, reject, timer })
-    const { sessionId: _sessionId, env: _env, script: _script, initialPrompt: _prompt, model: _model, effort: _effort, permission: _permission, dispatched: _dispatched, leader: _leader, ...rest } = options
+    const { sessionId: _sessionId, env: _env, script: _script, initialPrompt: _prompt, model: _model, effort: _effort, addDir: _addDir, permission: _permission, dispatched: _dispatched, leader: _leader, ...rest } = options
     send({
       type: 'spawn',
       id,

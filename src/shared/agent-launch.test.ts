@@ -317,3 +317,11 @@ describe('agentArgv effort (PRD F9 v1.252)', () => {
     }
   })
 })
+
+describe('agentArgv add-dir (PRD F9 v1.273)', () => {
+  it('names a card’s attachment folder to Claude only, ahead of the first message, and not when resuming', () => {
+    expect(agentArgv('claude', '/r', { addDir: '/u/task attachments/t1', initialPrompt: 'go' })).toEqual(['claude', '--add-dir', '/u/task attachments/t1', '--', 'go'])
+    expect(agentArgv('claude', '/r', { addDir: '/d', resumeAgentSessionId: 'abc' })).not.toContain('--add-dir')
+    for (const kind of ['codex', 'pi', 'grok', 'cursor'] as const) expect(agentArgv(kind, '/r', { addDir: '/d' })).not.toContain('--add-dir')
+  })
+})

@@ -12,7 +12,7 @@ import { defineMessages } from '@shared/i18n'
 import type { AgentKind, SessionId } from '@shared/types'
 import { useWorkspace } from '../state/workspace'
 import { useSecondaryWindow } from '../state/window-scope'
-import { attachFileInput } from '../terminal/file-input'
+import { addFiles, attachFileInput } from '../terminal/file-input'
 import { AgentIcon } from '../ui/AgentIcon'
 import { StatusGlyph } from '../ui/StatusGlyph'
 import { PromptCard, type CardKeys } from './Cards'
@@ -86,7 +86,7 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
   useEffect(() => {
     const root = rootRef.current
     if (!root) return
-    return attachFileInput(root, sessionId)
+    return attachFileInput(root, (paths) => addFiles(sessionId, paths))
   }, [sessionId])
 
   // An answer on its way disables that card's buttons; the next prompt (another id) starts usable.
