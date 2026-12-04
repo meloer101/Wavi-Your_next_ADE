@@ -7,7 +7,7 @@ import { gitButton, withApproval, type GitButtonState } from '@shared/git-button
 import type { IssueRecord } from '@shared/issue-watch'
 import { livePr, type PrStatus } from '@shared/pull-requests'
 import type { ShipPreflight } from '@shared/ship'
-import { gitInputFrom } from '@shared/git-button'
+import { gitInputFrom, withoutUndonePr } from '@shared/git-button'
 import type { Project, Session, SessionId, Worktree } from '@shared/types'
 import { markFor, useRadar, useRadarMark } from '../conflict-radar/store'
 import { recordForSession } from '../issue-watch/model'
@@ -17,7 +17,7 @@ import { preflightKey, tickedPaths } from '../panels/git/changes-model'
 import { gitOf, listenForChanges, loadChanges, useGit } from '../panels/git/store'
 import { agentLabel } from '../panels/merge/model'
 import { loadPreflight, usePreflights } from './preflight'
-import { readRemembered } from './remembered'
+import { readRemembered, readUndonePr, rememberUndonePr } from './remembered'
 import { usePrStatus, usePullRequests } from '../pull-requests/store'
 import { useWorkspace } from '../state/workspace'
 import { useGitRuns } from './runs'
@@ -63,7 +63,7 @@ export function gitPlanOf(place: GitPlace, sources: GitSources): GitPlan {
   const { worktree, project } = place
   const ticked = tickedPaths(sources.changes.uncommitted, sources.unticked)
   const mark = markFor(useRadar.getState().byRoot[project.rootPath], worktree.path)
-  const input = gitInputFrom({
+  const read = gitInputFrom({
     preflight: sources.preflight,
     remembered: readRemembered(project.rootPath),
     prStatus: sources.prStatus,
@@ -77,6 +77,8 @@ export function gitPlanOf(place: GitPlace, sources: GitSources): GitPlan {
     // Files past the list's cap cannot be ticked or committed from the panel.
     ticked: ticked.length
   })
+  const { facts: input, stale } = withoutUndonePr(read, readUndonePr(worktree.path), sources.prStatus)
+  if (stale) rememberUndonePr(worktree.path, null)
   return { state: gitButton({ ...input, divergedAt: useGitRuns.getState().divergedAt[worktree.path] ?? null }), ticked }
 }
 

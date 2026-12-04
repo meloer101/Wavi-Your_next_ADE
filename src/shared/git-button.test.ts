@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CLI_AGENTS } from './agents'
-import { GIT_TEXT, gitButton, gitInputFrom, gitStepOf, reviewText, withApproval, type GitButtonInput, type GitButtonState, type GitStepId } from './git-button'
+import { GIT_TEXT, gitButton, gitInputFrom, gitStepOf, reviewText, withApproval, withoutUndonePr, type GitButtonInput, type GitButtonState, type GitStepId } from './git-button'
 import { setLang } from './i18n'
 import type { PrStatus, PullRequestInfo } from './pull-requests'
 import type { ShipPreflight } from './ship'
@@ -424,5 +424,36 @@ describe('批准 #N (PRD F26, v1.261)', () => {
     expect(gitStepOf(state, 'approve')).toBe(state.primary)
     expect(withApproval(gitButton(input()), null).primary.id).toBe('pr')
     expect(withApproval(gitButton(input({ preflight: rebase(['a']) })), 42).primary.id).toBe('resolve')
+  })
+})
+
+describe('撤销 of 创建 PR (v1.272)', () => {
+  const closed = input({ preflight: pushed(0, 0, { suggested: 'pr' }), remembered: 'pr', prClosed: 5 })
+  const status = (state: PullRequestInfo['state'], patch: Partial<PrStatus> = {}): PrStatus => ({
+    worktree: '/w',
+    branch: 'feat/x',
+    pr: { number: 5, state, url: 'u', title: 't', checks: { state: 'none', total: 0, passed: 0, pending: 0, failing: [] } },
+    checkedAt: 0,
+    ...patch
+  })
+
+  it('a PR closed on GitHub still counts as closed', () => {
+    expect(gitButton(withoutUndonePr(closed, null, status('closed')).facts).primary.id).toBe('archive')
+    expect(gitButton(withoutUndonePr(closed, 4, status('closed')).facts).primary.id).toBe('archive')
+  })
+
+  it('the PR 撤销 closed does not: the button is 创建 PR again, not 归档', () => {
+    const { facts, stale } = withoutUndonePr(closed, 5, status('closed'))
+    expect(stale).toBe(false)
+    expect(facts.prClosed).toBeUndefined()
+    expect(shown(gitButton(facts))).toBe('创建 PR')
+  })
+
+  it('open again, the marker is stale and masks nothing; not on a failed poll’s old answer', () => {
+    const open = input({ pr: pr({ number: 5 }) })
+    expect(withoutUndonePr(open, 5, status('open'))).toEqual({ facts: open, stale: true })
+    expect(withoutUndonePr(open, 5, status('draft')).stale).toBe(true)
+    expect(withoutUndonePr(open, 4, status('open')).stale).toBe(false)
+    expect(withoutUndonePr(open, 5, status('open', { error: { message: 'x', since: 0 } })).stale).toBe(false)
   })
 })

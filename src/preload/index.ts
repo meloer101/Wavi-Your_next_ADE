@@ -280,6 +280,7 @@ const api: TrApi = {
     statuses: () => ipcRenderer.invoke(PR_IPC.statuses),
     onStatus: (listener) => listen(PR_IPC.status, listener),
     create: (request) => ipcRenderer.invoke(PR_IPC.create, request),
+    close: (request) => ipcRenderer.invoke(PR_IPC.close, request),
     draft: (target) => ipcRenderer.invoke(PR_IPC.draft, target),
     commit: (request) => ipcRenderer.invoke(PR_IPC.commit, request),
     push: (target) => ipcRenderer.invoke(PR_IPC.push, target),

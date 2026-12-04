@@ -1,6 +1,7 @@
 // A fake `gh` for e2e (PRD F16): a shell script put next to the fake claude on the login shell's PATH. It answers
 // `auth status`, `pr list --head=<branch>` (from pr-<branch>.json, `/` written as `_`), `pr create` (prints the URL
-// and turns after-create-<branch>.json into that branch's list) and `run view` (log-failed.txt), and logs each call.
+// and turns after-create-<branch>.json into that branch's list), `pr close <N>` (turns after-close-<N>.json into the list
+// of the branch named in after-close-<N>.branch; v1.272) and `run view` (log-failed.txt), and logs each call.
 // PRD F16 v1.63: `api graphql` answers the PR details query from graphql-<number>.json and takes mutations on stdin
 // (saved as input-<n>.json); `pr merge` is logged and succeeds. Without graphql-<number>.json the details query gets
 // `{"data":null}`, which Wavi reports as a failed poll: every open or draft PR a test shows gets details (setDetails,
@@ -36,6 +37,9 @@ case "$1 $2" in
   "pr create")
     [ -f "$d/after-create-$head.json" ] && cp "$d/after-create-$head.json" "$d/pr-$head.json"
     cat "$d/create-url"; exit 0 ;;
+  "pr close")
+    if [ -f "$d/after-close-$3.json" ]; then cp "$d/after-close-$3.json" "$d/pr-$(cat "$d/after-close-$3.branch").json"; fi
+    exit 0 ;;
   "run view") cat "$d/log-failed.txt"; exit 0 ;;
   "pr merge") exit 0 ;;
   "api repos/"*)
@@ -70,6 +74,7 @@ export interface FakePr {
   state: 'OPEN' | 'MERGED' | 'CLOSED'
   isDraft?: boolean
   title?: string
+  headOid?: string
   checks?: { name: string; status: string; conclusion: string | null; job?: number }[]
 }
 
@@ -82,6 +87,7 @@ export function prList(prs: FakePr[]): string {
       url: `https://github.com/acme/widget/pull/${pr.number}`,
       title: pr.title ?? `PR ${pr.number}`,
       isCrossRepository: false,
+      ...(pr.headOid ? { headRefOid: pr.headOid } : {}),
       headRepositoryOwner: { login: 'acme' },
       statusCheckRollup: (pr.checks ?? []).map((c) => ({
         __typename: 'CheckRun',
@@ -107,6 +113,11 @@ export function fakeGh(bin: string, dir: string) {
     afterCreate: (branch: string, prs: FakePr[], url: string) => {
       writeFileSync(join(dir, `after-create-${file(branch)}.json`), prList(prs))
       writeFileSync(join(dir, 'create-url'), `${url}\n`)
+    },
+    /** After `gh pr close <number>`, the branch's list is `prs` (the closed PR). */
+    afterClose: (number: number, branch: string, prs: FakePr[]) => {
+      writeFileSync(join(dir, `after-close-${number}.json`), prList(prs))
+      writeFileSync(join(dir, `after-close-${number}.branch`), file(branch))
     },
     /** Whether the base branch is protected on GitHub: 200 (yes) or 404 (no, the default). */
     setProtection: (code: 200 | 404) => writeFileSync(join(dir, 'protection.txt'), String(code)),

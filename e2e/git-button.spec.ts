@@ -10,6 +10,9 @@
 //     the main checkout on main: 提交, then 推送 main
 //   widget (origin's fetch URL says github.com, its push URL is a bare repository; main is protected)
 //     jacob/pr      never pushed: 创建 PR pushes, writes the text and creates it
+//     jacob/cancel  never pushed: 创建 PR, 撤销 before it is sent (v1.272)
+//     jacob/undo    never pushed: 创建 PR, 撤销 afterwards closes it and deletes the remote branch → 创建 PR again
+//     jacob/kept    already pushed: 创建 PR, 撤销 closes it → 创建 PR again, not 归档
 // Screenshots of the header in both themes go to test-results/git-button/.
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
@@ -105,6 +108,19 @@ function setup() {
   gitIn(widget.root, 'push', '-q', 'origin', 'main')
   const pr = worktree(widget.root, 'wt-pr', 'jacob/pr')
   commitIn(pr, 'pr.ts', 'export const pr = 1\n', 'Add pr')
+  // 撤销 of 创建 PR (v1.272): PRs #8 and #9, closed by the fake with their head still the branch's (which alone would
+  // make the button 归档).
+  const proposed = (name: string): string => {
+    const path = join(fake.root, `wt-${name}`)
+    gitIn(widget.root, 'worktree', 'add', '-q', '-b', `jacob/${name}`, path, 'main')
+    gitIn(widget.root, 'config', `branch.jacob/${name}.base`, 'main')
+    commitIn(path, `${name}.ts`, `export const ${name} = 1\n`, `Add ${name}`)
+    return path
+  }
+  const cancel = proposed('cancel')
+  const undo = proposed('undo')
+  const kept = proposed('kept')
+  gitIn(kept, 'push', '-q', '-u', 'origin', 'jacob/kept')
   gh.setProtection(200)
   gh.afterCreate('jacob/pr', [{ number: 7, state: 'OPEN', checks: [{ name: 'test', status: 'COMPLETED', conclusion: 'SUCCESS' }] }], 'https://github.com/acme/widget/pull/7')
 
@@ -114,7 +130,7 @@ function setup() {
     gh,
     demo,
     widget,
-    paths: { push, land, rebase, pr, pick, sync, resume, abort },
+    paths: { push, land, rebase, pr, pick, sync, resume, abort, cancel, undo, kept },
     agents: {
       push: fake.folder('wt-push'),
       land: fake.folder('wt-land'),
@@ -124,6 +140,9 @@ function setup() {
       sync: fake.folder('wt-sync'),
       resume: fake.folder('wt-resume'),
       abort: fake.folder('wt-abort'),
+      cancel: fake.folder('wt-cancel'),
+      undo: fake.folder('wt-undo'),
+      kept: fake.folder('wt-kept'),
       main: fake.folder('demo')
     }
   }
@@ -178,7 +197,10 @@ test.describe('会话头 git 按钮', () => {
           worktree('w-pick', 'p1', 'jacob/pick', repo.paths.pick),
           worktree('w-sync', 'p1', 'jacob/sync', repo.paths.sync),
           worktree('w-resume', 'p1', 'jacob/resume', repo.paths.resume),
-          worktree('w-abort', 'p1', 'jacob/abort', repo.paths.abort)
+          worktree('w-abort', 'p1', 'jacob/abort', repo.paths.abort),
+          worktree('w-cancel', 'p2', 'jacob/cancel', repo.paths.cancel),
+          worktree('w-undo', 'p2', 'jacob/undo', repo.paths.undo),
+          worktree('w-kept', 'p2', 'jacob/kept', repo.paths.kept)
         ],
         sessions: [
           session('s-push', 'w-push', '推送这个分支', 1),
@@ -189,7 +211,10 @@ test.describe('会话头 git 按钮', () => {
           session('s-sync', 'w-sync', '跟上主干', 6),
           session('s-resume', 'w-resume', '继续变基', 7),
           session('s-abort', 'w-abort', '放弃变基', 8),
-          session('s-main', 'w-main', '主目录', 9)
+          session('s-main', 'w-main', '主目录', 9),
+          session('s-cancel', 'w-cancel', '误点创建', 10),
+          session('s-undo', 'w-undo', '建完撤销', 11),
+          session('s-kept', 'w-kept', '推送过的分支', 12)
         ],
         activeSessionId: 's-push',
         sidebarCollapsed: false,
@@ -323,6 +348,80 @@ test.describe('会话头 git 按钮', () => {
     expect(gitIn(repo.widget.bare, 'rev-parse', 'jacob/pr')).toBe(gitIn(repo.paths.pr, 'rev-parse', 'HEAD'))
     const call = repo.gh.calls().find((c) => c[0] === 'pr' && c[1] === 'create')!
     expect(call).toEqual(expect.arrayContaining(['--repo=github.com/acme/widget', '--head=jacob/pr', '--base=main', '--title=feat: add pr']))
+  })
+
+  const remoteHas = (branch: string): boolean => gitIn(repo.widget.bare, 'branch', '--list', branch).trim() !== ''
+  const ghCalled = (...head: string[]) => repo.gh.calls().filter((c) => head.every((part, i) => c[i] === part))
+  const creates = (branch: string) => ghCalled('pr', 'create').filter((c) => c.includes(`--head=${branch}`))
+
+  test('撤销 while 创建 PR waits: nothing is pushed or created', async () => {
+    await open('s-cancel', repo.agents.cancel)
+    repo.reviewReply({ title: 'feat: add cancel', body: 'Why: because.' })
+    await expect(primary()).toHaveText('创建 PR', WITHIN)
+    await primary().click()
+    await expect(toast()).toContainText('正在创建 PR')
+    await expect(primary()).toHaveAttribute('data-running', 'true')
+    await expect(toast()).toContainText('feat: add cancel')
+    // One shot per theme, quickly: the undo time is 5 s.
+    mkdirSync(SHOTS, { recursive: true })
+    for (const theme of ['dark', 'light'] as const) {
+      await setTheme(theme)
+      await page.screenshot({ path: join(SHOTS, `pr-pending-${theme}.png`) })
+    }
+    await page.getByTestId('git-undo').click()
+    await expect(toast()).toContainText('已取消创建 PR', WITHIN)
+    await setTheme('dark')
+    await expect(primary()).toHaveText('创建 PR')
+    // Past the undo time: still nothing sent.
+    await page.waitForTimeout(6_000)
+    expect(creates('jacob/cancel')).toHaveLength(0)
+    expect(remoteHas('jacob/cancel')).toBe(false)
+  })
+
+  const createThenUndo = async (number: number, branch: string, path: string, title: string) => {
+    const url = `https://github.com/acme/widget/pull/${number}`
+    const headOid = gitIn(path, 'rev-parse', 'HEAD').trim()
+    repo.reviewReply({ title, body: 'Why: because.' })
+    repo.gh.afterCreate(branch, [{ number, state: 'OPEN', headOid }], url)
+    repo.gh.setPlainDetails(number, headOid)
+    repo.gh.setView('pr', number, { headRefName: branch, state: 'OPEN' })
+    repo.gh.afterClose(number, branch, [{ number, state: 'CLOSED', headOid }])
+    await expect(primary()).toHaveText('创建 PR', WITHIN)
+    await primary().click()
+    await expect(toast()).toContainText(`已创建 PR #${number}`, WITHIN)
+    await expect(toast()).toContainText(title)
+    await expect(primary()).toHaveText(`合并 PR #${number}`, WITHIN)
+    await toast().hover()
+    await shoot(`pr-created-${number}`)
+    await expect(page.getByTestId('browser-page')).toBeVisible(WITHIN)
+    await page.getByTestId('git-undo').click()
+    await expect(toast()).toContainText(`已关闭 PR #${number}`, WITHIN)
+    // The 浏览器 view 创建 PR opened on the PR closes with it.
+    await expect(page.getByTestId('browser-page')).toBeHidden(WITHIN)
+    expect(ghCalled('pr', 'close', String(number))).toHaveLength(1)
+  }
+
+  test('撤销 of a PR whose creation pushed the branch: closed, remote branch deleted, 创建 PR again', async () => {
+    await open('s-undo', repo.agents.undo)
+    const head = gitIn(repo.paths.undo, 'rev-parse', 'HEAD')
+    await createThenUndo(8, 'jacob/undo', repo.paths.undo, 'feat: add undo')
+    await expect(toast()).toContainText('已删除远程分支')
+    expect(remoteHas('jacob/undo')).toBe(false)
+    expect(gitIn(repo.paths.undo, 'rev-parse', 'jacob/undo')).toBe(head)
+    await expect(primary()).toHaveText('创建 PR', WITHIN)
+    await shoot('pr-undone-pushed')
+  })
+
+  test('撤销 of a PR on an already pushed branch: closed, the branch stays, 创建 PR and not 归档', async () => {
+    await open('s-kept', repo.agents.kept)
+    await createThenUndo(9, 'jacob/kept', repo.paths.kept, 'feat: add kept')
+    await expect(toast()).not.toContainText('远程分支')
+    expect(remoteHas('jacob/kept')).toBe(true)
+    await expect(primary()).toHaveText('创建 PR', WITHIN)
+    // Once the poll has answered with the closed PR, it is still not 归档.
+    await page.waitForTimeout(2_000)
+    await expect(primary()).toHaveText('创建 PR')
+    await shoot('pr-undone-kept')
   })
 
   const menuItem = async (name: RegExp) => {

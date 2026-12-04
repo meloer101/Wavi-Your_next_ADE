@@ -7,8 +7,9 @@ import { defineMessages } from '@shared/i18n'
 import { SHORTCUTS } from '@shared/shortcuts'
 import { useGitButton } from '../git-actions/facts'
 import { actOnStep } from '../git-actions/act'
-import { undoCommit } from '../git-actions/run'
-import { dismissToast, useGitRuns, type GitToast } from '../git-actions/runs'
+import { cancelCreatePr, undoCommit, undoPr } from '../git-actions/run'
+import { dismissToast, useGitRuns, type GitToast, type GitUndo } from '../git-actions/runs'
+import { usePrStatus } from '../pull-requests/store'
 import { popupMenu } from '../ui/menu'
 import { formatAccelerator, type MenuEntry } from '../ui/menu-model'
 import { AlertCircle, Check, ChevronDown } from '../ui/icons'
@@ -103,18 +104,28 @@ export function GitButton({ worktreePath, sessionId }: { worktreePath: string; s
   )
 }
 
-/** How long a result stays; one with 撤销 stays longer. It does not go while the pointer is on it. */
+function takeBack(worktreePath: string, undo: GitUndo): void {
+  if (undo.kind === 'commit') void undoCommit(worktreePath, undo.commit)
+  else if (undo.kind === 'cancel-pr') cancelCreatePr(worktreePath)
+  else void undoPr(worktreePath, undo)
+}
+
+/** How long a result stays; one with 撤销 stays longer. It does not go while the pointer is on it, nor while its step
+ *  still runs. */
 const TOAST_MS = 4_000
 const UNDO_TOAST_MS = 8_000
 
 function Toast({ worktreePath, toast }: { worktreePath: string; toast: GitToast }) {
   const m = useMessages(M)
   const [held, setHeld] = useState(false)
+  const pr = usePrStatus(worktreePath)?.pr
+  // A PR merged meanwhile cannot be closed.
+  const undo = toast.undo?.kind === 'close-pr' && pr?.number === toast.undo.number && pr.state === 'merged' ? undefined : toast.undo
   useEffect(() => {
-    if (held) return
+    if (held || toast.pending) return
     const timer = window.setTimeout(() => dismissToast(worktreePath), toast.undo ? UNDO_TOAST_MS : TOAST_MS)
     return () => window.clearTimeout(timer)
-  }, [worktreePath, toast.serial, toast.undo, held])
+  }, [worktreePath, toast.serial, toast.undo, toast.pending, held])
   return (
     <div
       className={styles.toast}
@@ -124,7 +135,9 @@ function Toast({ worktreePath, toast }: { worktreePath: string; toast: GitToast 
       onPointerEnter={() => setHeld(true)}
       onPointerLeave={() => setHeld(false)}
     >
-      {toast.ok ? (
+      {toast.pending ? (
+        <StatusGlyph status="running" />
+      ) : toast.ok ? (
         <Check size={14} className={styles.ok} aria-hidden />
       ) : (
         <AlertCircle size={14} className={styles.alert} aria-hidden />
@@ -135,8 +148,8 @@ function Toast({ worktreePath, toast }: { worktreePath: string; toast: GitToast 
           {toast.detail}
         </span>
       )}
-      {toast.undo && (
-        <button type="button" className={styles.undo} data-testid="git-undo" onClick={() => void undoCommit(worktreePath, toast.undo!.commit)}>
+      {undo && (
+        <button type="button" className={styles.undo} data-testid="git-undo" onClick={() => takeBack(worktreePath, undo)}>
           {m.undo}
         </button>
       )}
