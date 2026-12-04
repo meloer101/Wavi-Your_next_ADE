@@ -222,7 +222,8 @@ footer h2{margin:36px 0 0}
 /* the drawing's still: what shows without JavaScript and with reduced motion; the script takes it away when the drawing starts */
 .poster{position:absolute;inset:0;display:block}
 .poster img{display:block;width:100%;height:100%;object-fit:cover;border-radius:12px}
-@media (prefers-reduced-motion:no-preference){html.js .tabs{display:flex}}
+html.drawn .tabs{display:flex}
+.altimg{position:absolute;inset:0;pointer-events:none}
 .hl{display:block}
 .nav .lang{flex:none;font-size:14px;font-weight:500;color:#ffffffb8;padding:0 4px}
 .nav .lang:hover{color:#fff}

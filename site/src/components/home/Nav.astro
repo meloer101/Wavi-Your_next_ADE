@@ -12,9 +12,11 @@ const { lang } = Astro.props
 const t = copy[lang]
 ---
 
-<nav class="nav" aria-label={t.nav.label}>
+<header class="nav-bar">
+  <nav class="nav" aria-label={t.nav.label}>
   <a class="brand" href="#top"><Logo />Wavi</a>
   <div class="links">{t.nav.links.map(([label, id]) => <a href={`#${id}`}>{label}</a>)}</div>
   <a class="lang" href={withBase(otherPath(lang))} hreflang={lang === 'en' ? 'zh-CN' : 'en'} aria-label={t.nav.otherLabel}>{t.nav.other}</a>
   <Ctas download={t.nav.download} github={t.nav.github} />
 </nav>
+</header>

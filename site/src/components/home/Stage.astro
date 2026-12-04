@@ -32,9 +32,9 @@ const still = stills[ids[0]!]!
 <div class:list={['x', { rv: reveal }]} data-x={ids.join(',')} data-tabs={tabs.join(',') || undefined}>
   {
     tabs.length > 1 && (
-      <div class="tabs" role="tablist">
+      <div class="tabs" role="tablist" aria-label={alt}>
         {ids.map((id, i) => (
-          <button role="tab" data-id={id} aria-selected={i === 0 ? 'true' : 'false'}>
+          <button role="tab" id={`tab-${id}`} data-id={id} aria-controls={`stage-${ids[0]}`} tabindex={i === 0 ? 0 : -1} aria-selected={i === 0 ? 'true' : 'false'}>
             <span>{tabs[i]}</span>
             <i />
           </button>
@@ -42,7 +42,7 @@ const still = stills[ids[0]!]!
       </div>
     )
   }
-  <div class="stage">
+  <div class="stage" id={`stage-${ids[0]}`} role={tabs.length > 1 ? 'tabpanel' : undefined} aria-labelledby={tabs.length > 1 ? `tab-${ids[0]}` : undefined}>
     <picture class="poster">
       <Image
         src={still}

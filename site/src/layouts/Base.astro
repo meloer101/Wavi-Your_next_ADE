@@ -61,6 +61,12 @@ const app = JSON.stringify({
     <script is:inline>
       // Entrance hidden states exist only under html.js, so the page is complete without JavaScript; set before the first paint.
       document.documentElement.classList.add('js')
+      // If the page script has not started 2.5 s after the document loads (bundle blocked or broken), show everything.
+      document.addEventListener('DOMContentLoaded', function () {
+        setTimeout(function () {
+          if (!document.documentElement.dataset.entered) document.documentElement.classList.remove('js')
+        }, 2500)
+      })
     </script>
     <Analytics />
   </head>

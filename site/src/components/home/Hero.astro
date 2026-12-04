@@ -45,7 +45,7 @@ for (const s of [0.16, 0.31, 0.45, 0.58, 0.7, 0.8, 0.89, 1]) {
 const room = lines.map(([a, c, d, e]) => `M${a.toFixed(0)} ${c.toFixed(0)}L${d.toFixed(0)} ${e.toFixed(0)}`).join('')
 ---
 
-<header class="hero">
+<div class="hero">
   <div class="room" aria-hidden="true">
     <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMin slice"><path d={room} stroke="#ffffff" stroke-opacity=".08" fill="none"></path></svg>
   </div>
@@ -60,4 +60,4 @@ const room = lines.map(([a, c, d, e]) => `M${a.toFixed(0)} ${c.toFixed(0)}L${d.t
     </div>
   </div>
   <div class="hero-x"><Stage ids={['PA1']} alt={t.hero.alt} eager reveal={false} /></div>
-</header>
+</div>
