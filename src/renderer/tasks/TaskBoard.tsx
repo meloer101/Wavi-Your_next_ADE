@@ -333,8 +333,11 @@ export function TaskBoard() {
       }
     }
     if (rippled.length > 0) setRipples((now) => [...now, ...rippled].slice(-8))
-    // ① A card pasted out of sight: the view goes to it first (300 ms).
-    const pasted = events.land.map(at).find((placed) => placed && cardById.get(placed.id)?.task.createdBy === 'user')
+    // ① A card pasted out of sight: the view goes to it first (300 ms). Not for one made along with a session (v1.276).
+    const pasted = events.land.map(at).find((placed) => {
+      const task = placed && cardById.get(placed.id)?.task
+      return task?.createdBy === 'user' && !task.followsSession
+    })
     if (pasted) panIntoView(pasted)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a diff of the cards; the layout it reads is this render's
   }, [cards, loaded])

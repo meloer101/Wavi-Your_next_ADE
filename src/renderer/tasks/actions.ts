@@ -36,10 +36,9 @@ export async function dispatchLeader(task: Task, agent: DispatchAgent, options: 
   }
 }
 
-// Deletes and undos run in turn: a ⌘Z right after ⌫ waits for main's answer, and each ⌘Z takes the next one.
-
 /**
- * Deletes the cards and everything below them, without asking. What ⌘Z puts back is what main says it removed, so a
+ * Deletes the cards and everything below them, without asking. Deletes and undos run in turn (`inTurn`), so a ⌘Z
+ * right after ⌫ waits for main's answer, and each ⌘Z takes the next one. What ⌘Z puts back is what main says it removed, so a
  * card an agent added a moment ago comes back too.
  */
 export function deleteCards(ids: readonly TaskId[]): Promise<void> {

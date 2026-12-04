@@ -15,7 +15,7 @@ import { planCreate, type CreatePlan } from '../new-session/model'
 import { submitPrompt, whenAgentReady } from '../session-io'
 import { useWorkspace } from '../state/workspace'
 import { randomId } from '../state/workspace-model'
-import { expectOwnCard } from '../tasks/session-cards'
+import { expectOwnCard, forgetOwnCard } from '../tasks/session-cards'
 import { setLaunch } from './store'
 
 /** The card's attachment folder (main keeps all its copies in one), for the leader that needs it named. */
@@ -119,7 +119,10 @@ async function startSession(task: Task, agent: DispatchAgent, options: LeaderOpt
     const sessionId = randomId('s')
     expectOwnCard(sessionId)
     const id = useWorkspace.getState().addBackgroundSession(project.id, { path: plan.path, branch: plan.request.branch, baseBranch: plan.request.base }, agent, sessionId, 'cli')
-    if (!id) return { ok: false, reason: 'no-session' }
+    if (!id) {
+      forgetOwnCard(sessionId)
+      return { ok: false, reason: 'no-session' }
+    }
     useWorkspace.getState().patchSession(id, { title: task.title, titleSource: 'prompt' })
     // Its terminal waits for the worktree, which `launch` creates once the card is bound.
     holdForWorktree(id)

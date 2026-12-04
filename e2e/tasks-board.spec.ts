@@ -523,6 +523,22 @@ test('motion: a pasted card lands with a ripple, a held card tilts, and what is 
   await expect(note(before)).not.toHaveAttribute('data-tilt', /./, WITHIN)
 })
 
+test('motion: the view goes to a card pasted out of sight, but not to one made along with a session (PRD v1.276)', async () => {
+  await openTasks({ x: 24, y: 24, zoom: 1 })
+  const paste = (title: string, extra: object) =>
+    page.evaluate(
+      ([title, extra]) =>
+        (globalThis as unknown as { tr: { tasks: { create(d: unknown): Promise<{ id: string; seq: number; title: string }> } } }).tr.tasks.create({ projectId: 'p-acme', title, pos: { x: 6000, y: 4000 }, ...(extra as object) }),
+      [title, extra] as const
+    )
+  const own = await paste('跟会话一起建的卡', { followsSession: true })
+  await expect(note(own)).toHaveCount(1, WITHIN)
+  await page.waitForTimeout(800)
+  await expect(note(own)).not.toBeInViewport()
+  const typed = await paste('贴在视野外的卡', {})
+  await expect(note(typed)).toBeInViewport(WITHIN)
+})
+
 test('motion: a child slides out along a line that draws in; a deleted card leaves as a ghost', async () => {
   const parent = await make('p-acme', '会拆分的卡')
   await openTasks({ x: 24, y: 24, zoom: 1 })

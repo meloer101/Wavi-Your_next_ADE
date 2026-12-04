@@ -3,9 +3,9 @@
 // right after it was added has its card bound before the cleanup (actions.ts) looks for it.
 import { TASK_LIMITS, taskDepth, type Task, type TaskDraft } from '@shared/task-board'
 import type { Session, SessionId } from '@shared/types'
-import { boundCardOf } from '../dispatch/task-commands'
 import { projectOfSession, removedSessionIds, type WorkspaceData } from '../state/workspace-model'
 import { useWorkspace } from '../state/workspace'
+import { boundCardOf } from './selection'
 
 let queue: Promise<void> = Promise.resolve()
 
@@ -18,6 +18,11 @@ const ownCard = new Set<SessionId>()
 /** Called before such a session is added to the workspace, so that no root card is made for it. */
 export function expectOwnCard(sessionId: SessionId): void {
   ownCard.add(sessionId)
+}
+
+/** The session was not added after all. */
+export function forgetOwnCard(sessionId: SessionId): void {
+  ownCard.delete(sessionId)
 }
 
 /** Whether a session just added to the workspace gets a root card. */
@@ -40,36 +45,48 @@ const cardTitle = (title: string): string => title.trim().slice(0, TASK_LIMITS.t
 export function planSubCard(tasks: readonly Task[], callerId: SessionId, child: { title: string; task: string }): TaskDraft | null {
   const parent = boundCardOf(tasks, callerId)
   if (!parent || taskDepth(tasks, parent.id) + 1 > TASK_LIMITS.maxDepth) return null
-  return { projectId: parent.projectId, parentId: parent.id, title: cardTitle(child.title), body: child.task.slice(0, TASK_LIMITS.body), createdBy: callerId }
+  return { projectId: parent.projectId, parentId: parent.id, title: cardTitle(child.title), body: child.task.slice(0, TASK_LIMITS.body), createdBy: callerId, followsSession: true }
 }
 
 type TasksApi = Pick<Window['tr']['tasks'], 'list' | 'create' | 'update' | 'remove'>
 
-async function paste(tasks: TasksApi, draft: TaskDraft, sessionId: SessionId): Promise<void> {
-  const card = await tasks.create(draft)
-  if (!card) return console.warn('[tasks] no card for session', sessionId)
-  // Unbound, it would sit on the board as a task nobody started.
-  if (!(await tasks.update(card.id, { sessionId }))) await tasks.remove(card.id)
+/** A root card as it is made for a session. */
+const rootDraft = (projectId: string, title: string, sessionId: SessionId): TaskDraft => ({ projectId, title, createdBy: 'user', sessionId, followsSession: true })
+
+async function paste(tasks: TasksApi, draft: TaskDraft): Promise<void> {
+  if (!(await tasks.create(draft))) console.warn('[tasks] no card for session', draft.sessionId)
 }
 
 /** An empty GUI session was pointed at another project (`retargetSession`): its card goes with it. */
 async function move(tasks: TasksApi, sessionId: SessionId, projectId: string, from: string, to: string): Promise<void> {
   const all = await tasks.list()
   const card = boundCardOf(all, sessionId)
-  // Only a card as it was pasted: one with cards below it stays where it is.
-  if (!card || card.createdBy !== 'user' || card.parentId !== undefined || all.some((t) => t.parentId === card.id)) return
+  // Only a card as it was made: one with cards below it stays where it is.
+  if (!card?.followsSession || card.parentId !== undefined || all.some((t) => t.parentId === card.id)) return
   const title = card.title === cardTitle(from) ? cardTitle(to) : card.title
-  const next = await tasks.create({ projectId, title, body: card.body, createdBy: 'user' })
-  if (!next) return console.warn('[tasks] the card of session', sessionId, 'could not move to its project')
+  // The old one first: a session is bound to one card.
   await tasks.remove(card.id)
-  await tasks.update(next.id, { sessionId })
+  if (!(await tasks.create({ ...rootDraft(projectId, title, sessionId), body: card.body }))) {
+    console.warn('[tasks] the card of session', sessionId, 'could not move to its project')
+  }
 }
 
 async function retitle(tasks: TasksApi, sessionId: SessionId, from: string, to: string): Promise<void> {
   const card = boundCardOf(await tasks.list(), sessionId)
-  // A title the user typed on the card is theirs: it no longer equals the session's, and stays.
+  // Only cards made for their session. A title the user typed on one no longer equals the session's, and stays.
   const title = cardTitle(to)
-  if (card && title !== '' && title !== card.title && card.title === cardTitle(from)) await tasks.update(card.id, { title })
+  if (card?.followsSession && title !== '' && title !== card.title && card.title === cardTitle(from)) await tasks.update(card.id, { title })
+}
+
+/** Whether no session was added or removed, renamed or moved: status changes are frequent and need nothing here. */
+function sameCards(next: readonly Session[], prev: readonly Session[]): boolean {
+  return (
+    next.length === prev.length &&
+    next.every((s, i) => {
+      const was = prev[i]!
+      return s === was || (s.id === was.id && s.title === was.title && s.worktreeId === was.worktreeId)
+    })
+  )
 }
 
 /**
@@ -81,12 +98,12 @@ export function startSessionCards(
   tasks: () => TasksApi = () => window.tr.tasks
 ): () => void {
   return store.subscribe((state, prev) => {
-    if (state.sessions === prev.sessions) return
+    if (state.sessions === prev.sessions || sameCards(state.sessions, prev.sessions)) return
     for (const id of removedSessionIds(prev, state)) {
       const session = state.sessions.find((s) => s.id === id)
       const projectId = projectOfSession(state, id)
       if (!session || projectId === null || !wantsCard(session, { leaderSessions: state.leaderSessions, ownCard })) continue
-      void inTurn(() => paste(tasks(), { projectId, title: cardTitle(session.title), createdBy: 'user' }, id))
+      void inTurn(() => paste(tasks(), rootDraft(projectId, cardTitle(session.title), id)))
     }
     const before = new Map(prev.sessions.map((s) => [s.id, s]))
     for (const session of state.sessions) {

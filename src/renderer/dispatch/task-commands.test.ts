@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Task } from '@shared/task-board'
 import type { Session } from '@shared/types'
-import { boundCardOf, claimCard, releaseCard, listText, mayTouch, planAdd, planRunCard, showText, type TaskCaller } from './task-commands'
+import { claimCard, releaseCard, listText, mayTouch, planAdd, planRunCard, showText, type TaskCaller } from './task-commands'
+import { boundCardOf } from '../tasks/selection'
 
 vi.mock('../state/workspace', () => ({ useWorkspace: { getState: () => ({ sessions: [], projects: [] }) } }))
 

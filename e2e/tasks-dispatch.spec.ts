@@ -91,6 +91,7 @@ interface Card {
   manual: string
   note?: string
   attachments?: string[]
+  followsSession?: boolean
 }
 
 test.describe('任务看板 · wavi task', () => {
@@ -491,7 +492,7 @@ test.describe('任务看板 · wavi task', () => {
     await strip.getByRole('button', { name: /^开始/ }).click()
     await expect(strip).toBeHidden()
     await expect.poll(async () => (await cards()).find((c) => c.parentId === parent.id)?.sessionId, WITHIN).toBeTruthy()
-    expect((await cards()).filter((c) => c.parentId === parent.id)).toMatchObject([{ title: 'Child job', body: 'child job', createdBy: own, projectId: 'p1' }])
+    expect((await cards()).filter((c) => c.parentId === parent.id)).toMatchObject([{ title: 'Child job', body: 'child job', createdBy: own, projectId: 'p1', followsSession: true }])
     await page.waitForTimeout(2000)
     // The child got that card only, no root card of its own.
     expect(await cards()).toHaveLength(count + 1)

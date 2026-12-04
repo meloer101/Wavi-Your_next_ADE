@@ -1,9 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TASK_LIMITS, type Task, type TaskDraft, type TaskPatch } from '@shared/task-board'
 import type { Session } from '@shared/types'
-import { expectOwnCard, inTurn, planSubCard, startSessionCards, wantsCard } from './session-cards'
+import { startSessionCardCleanup } from './actions'
+import { expectOwnCard, forgetOwnCard, inTurn, planSubCard, startSessionCards, wantsCard } from './session-cards'
 
-vi.mock('../state/workspace', () => ({ useWorkspace: {} }))
+// What the real cleanup (actions.ts) subscribes to.
+const workspace = vi.hoisted(() => ({ listeners: [] as ((next: never, prev: never) => void)[] }))
+vi.mock('../state/workspace', () => ({ useWorkspace: { subscribe: (l: (next: never, prev: never) => void) => (workspace.listeners.push(l), () => {}) } }))
+vi.mock('../dispatch/task-deliver', () => ({ startCardLeader: async () => ({ ok: true }) }))
 
 const session = (id: string, over: Partial<Session> = {}): Session => ({ id, worktreeId: 'w1', kind: 'claude', title: 'Claude Code', status: 'idle', startedAt: 1, lastActivityAt: 1, ...over })
 const card = (id: string, over: Partial<Task> = {}): Task => ({ id, seq: 1, projectId: 'p1', title: 'Card', body: '', createdBy: 'user', manual: 'todo', createdAt: 1, updatedAt: 1, ...over })
@@ -25,7 +29,7 @@ describe('wantsCard', () => {
 describe('planSubCard', () => {
   const child = { title: 'Child', task: 'Do the thing' }
   it('puts the child under the caller’s card, written by the caller', () => {
-    expect(planSubCard([card('root', { sessionId: 'me' })], 'me', child)).toEqual({ projectId: 'p1', parentId: 'root', title: 'Child', body: 'Do the thing', createdBy: 'me' })
+    expect(planSubCard([card('root', { sessionId: 'me' })], 'me', child)).toEqual({ projectId: 'p1', parentId: 'root', title: 'Child', body: 'Do the thing', createdBy: 'me', followsSession: true })
   })
   it('only under a card with depth room', () => {
     const tree = [card('r'), card('c', { parentId: 'r', sessionId: 'mid' }), card('g', { parentId: 'c', sessionId: 'deep' })]
@@ -59,30 +63,35 @@ describe('startSessionCards', () => {
     let listener: (next: State, prev: State) => void = () => {}
     let n = 0
     const board = [...cards]
+    const calls: string[] = []
     const api = {
-      list: async () => board.map((t) => ({ ...t })),
+      list: async () => (calls.push('list'), board.map((t) => ({ ...t }))),
       create: async (draft: TaskDraft) => {
+        calls.push('create')
         const made = card(`t${++n}`, { ...draft, body: draft.body ?? '' })
         board.push(made)
         return made
       },
       update: async (id: string, patch: TaskPatch) => {
+        calls.push('update')
         const found = board.find((t) => t.id === id)
         if (found) Object.assign(found, patch)
         return found ?? null
       },
-      remove: async (id: string) => board.splice(board.findIndex((t) => t.id === id), 1)
+      remove: async (id: string) => (calls.push('remove'), board.splice(board.findIndex((t) => t.id === id), 1))
     }
     stop = startSessionCards({ subscribe: ((l: typeof listener) => ((listener = l), () => {})) as never }, () => api)
     const set = async (next: Partial<State>): Promise<void> => {
       const prev = state
       state = { ...state, ...next }
       listener(state, prev)
+      for (const other of workspace.listeners) other(state as never, prev as never)
       await inTurn(async () => {})
     }
     const patch = (id: string, over: Partial<Session>): Promise<void> => set({ sessions: state.sessions.map((s) => (s.id === id ? { ...s, ...over } : s)) })
     const add = (s: Session, leaderSessions?: Record<string, string>): Promise<void> => set({ sessions: [...state.sessions, s], ...(leaderSessions ? { leaderSessions } : {}) })
-    return { board, add, patch }
+    const close = (id: string): Promise<void> => set({ sessions: state.sessions.filter((s) => s.id !== id) })
+    return { board, add, patch, close, calls, api, set, sessions: () => state.sessions }
   }
 
   it('makes no card for the sessions restored from disk, only for ones added later', async () => {
@@ -91,7 +100,7 @@ describe('startSessionCards', () => {
     await patch('old', { title: 'Renamed' })
     expect(board).toEqual([])
     await add(session('new'))
-    expect(board).toMatchObject([{ projectId: 'p1', title: 'Claude Code', createdBy: 'user', sessionId: 'new' }])
+    expect(board).toMatchObject([{ projectId: 'p1', title: 'Claude Code', createdBy: 'user', sessionId: 'new', followsSession: true }])
   })
 
   it('makes a card for the first session of an empty workspace', async () => {
@@ -121,6 +130,44 @@ describe('startSessionCards', () => {
     board[0]!.title = 'My own words'
     await patch('s', { title: 'Another name' })
     expect(board[0]?.title).toBe('My own words')
+  })
+
+  it('leaves the title of a card that was not made for its session', async () => {
+    const { board, patch, calls } = setup([session('s')], [card('lead', { title: 'Claude Code', sessionId: 's' })])
+    await patch('s', { title: 'Renamed by the agent' })
+    expect(calls).toEqual(['list'])
+    expect(board[0]?.title).toBe('Claude Code')
+  })
+
+  it('asks main nothing when only a status changed', async () => {
+    const { add, patch, calls } = setup()
+    await add(session('s'))
+    calls.length = 0
+    await patch('s', { status: 'running', lastActivityAt: 2 })
+    expect(calls).toEqual([])
+  })
+
+  it('leaves no card of a session closed right after it was added', async () => {
+    const { board, calls, api, set, sessions } = setup()
+    vi.stubGlobal('window', { tr: { tasks: api } })
+    const stopCleanup = startSessionCardCleanup()
+    // Both changes before main has answered anything.
+    const added = set({ sessions: [...sessions(), session('brief')] })
+    const closed = set({ sessions: [] })
+    await Promise.all([added, closed])
+    expect(calls).toEqual(['create', 'list', 'remove'])
+    expect(board).toEqual([])
+    stopCleanup()
+    workspace.listeners.length = 0
+    vi.unstubAllGlobals()
+  })
+
+  it('gives a session its card again once it is no longer expected to bring one', async () => {
+    const { board, add } = setup()
+    expectOwnCard('retry')
+    forgetOwnCard('retry')
+    await add(session('retry'))
+    expect(board).toHaveLength(1)
   })
 
   it('moves the card of a session pointed at another project', async () => {
