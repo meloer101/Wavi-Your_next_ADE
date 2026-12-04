@@ -79,7 +79,7 @@ const { lang } = Astro.props
         })
       })
     }
-    // The five diagrams loop while they are on screen and hold where they are otherwise (PRD v1.227 ②); the class also
+    // The six diagrams loop while they are on screen and hold where they are otherwise (PRD v1.227 ②); the class also
     // gets them going for the first time. The board runs its own loop, in Board.astro.
     var diagrams = document.querySelectorAll('[data-loop]')
     var loop = 'IntersectionObserver' in window && diagrams.length

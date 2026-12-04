@@ -541,11 +541,6 @@ button.keycap {
   background: var(--white);
   padding: 24px;
 }
-/* Five cells: the sixth slot stays white, not the grid's line colour. */
-.cells3::after {
-  content: '';
-  background: var(--white);
-}
 .cell-art {
   display: block;
   width: auto;
@@ -1568,15 +1563,16 @@ html.js .cell4.in .layout-branch .link-red {
   opacity: 1;
 }
 
-/* ---------------------------------------------------------------- the five agent diagrams (PRD v1.227 ②) */
+/* ---------------------------------------------------------------- the six agent diagrams (PRD v1.227 ②) */
 
 /* Each diagram loops while it is in the viewport — Home.astro's observer toggles `in-view` on every [data-loop] on
    enter and on leave — and holds where it was otherwise. Every loop ends on the picture the site has always shown, and
    the parts that appeared fade back out in the last 6%, so the restart reads as a fade and not a cut. Timings are
-   percentages of the diagram's --dg-t; only transform, opacity, stroke-dashoffset and the fill that swaps (a
-   child being taken over) move anything else. */
+   percentages of the diagram's --dg-t; only transform, opacity, stroke-dashoffset and the two fills that swap (a
+   child being taken over, the kept result) move anything else. */
 html.js .dg-dispatch,
-html.js .dg-leader {
+html.js .dg-leader,
+html.js .dg-same-task {
   --dg-t: 3800ms;
 }
 html.js .dg-subagents {
@@ -2149,6 +2145,115 @@ html.js .dg-teams .k2 {
       scale: 0 1;
     }
   }
+
+  /* Same task, several hands: the three results land one after another, then the middle one — the kept one — turns
+     black, its bar white and the check arrives. */
+  html.js .dg-same-task .u1 {
+    animation: dg-same-task-u1 var(--dg-t) var(--ease-out) infinite;
+  }
+  html.js .dg-same-task .u2 {
+    animation: dg-same-task-u2 var(--dg-t) var(--ease-out) infinite;
+  }
+  html.js .dg-same-task .u3 {
+    animation: dg-same-task-u3 var(--dg-t) var(--ease-out) infinite;
+  }
+  /* The kept result and its bar land with the middle unit and then swap, so each needs both animations in one rule. */
+  html.js .dg-same-task .u2.k {
+    animation:
+      dg-same-task-u2 var(--dg-t) var(--ease-out) infinite,
+      dg-same-task-k var(--dg-t) var(--ease-in-out) infinite;
+  }
+  html.js .dg-same-task .u2.k2 {
+    animation:
+      dg-same-task-u2 var(--dg-t) var(--ease-out) infinite,
+      dg-same-task-k2 var(--dg-t) var(--ease-in-out) infinite;
+  }
+  html.js .dg-same-task .chk {
+    animation: dg-same-task-chk var(--dg-t) var(--ease-out) infinite;
+  }
+  @keyframes dg-same-task-u1 {
+    0%,
+    3% {
+      opacity: 0;
+      translate: 0 3px;
+    }
+    14%,
+    94% {
+      opacity: 1;
+      translate: 0 0;
+    }
+    100% {
+      opacity: 0;
+      translate: 0 3px;
+    }
+  }
+  @keyframes dg-same-task-u2 {
+    0%,
+    20% {
+      opacity: 0;
+      translate: 0 3px;
+    }
+    31%,
+    94% {
+      opacity: 1;
+      translate: 0 0;
+    }
+    100% {
+      opacity: 0;
+      translate: 0 3px;
+    }
+  }
+  @keyframes dg-same-task-u3 {
+    0%,
+    37% {
+      opacity: 0;
+      translate: 0 3px;
+    }
+    48%,
+    94% {
+      opacity: 1;
+      translate: 0 0;
+    }
+    100% {
+      opacity: 0;
+      translate: 0 3px;
+    }
+  }
+  @keyframes dg-same-task-k {
+    0%,
+    54% {
+      fill: #fff;
+    }
+    64%,
+    100% {
+      fill: #0b0b14;
+    }
+  }
+  @keyframes dg-same-task-k2 {
+    0%,
+    54% {
+      fill: #0b0b14;
+      fill-opacity: 0.7;
+    }
+    64%,
+    100% {
+      fill: #fff;
+      fill-opacity: 1;
+    }
+  }
+  @keyframes dg-same-task-chk {
+    0%,
+    54% {
+      opacity: 0;
+    }
+    64%,
+    94% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
 }
 
 /* Reduced motion: no transforms and no drawing, a 200ms opacity fade only, and the board and line in their final
@@ -2370,9 +2475,6 @@ html.js .dg-teams .k2 {
   .cells4,
   .steps {
     grid-template-columns: 1fr;
-  }
-  .cells3::after {
-    display: none;
   }
   .nav-brand {
     padding: 0 16px;

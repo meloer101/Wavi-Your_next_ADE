@@ -60,7 +60,7 @@ const en = {
     label: '01 Agents',
     title: ['One task,', 'many hands.'],
     intro:
-      'Dispatch, a leader, subagents, agent teams or workflows. Wavi runs each of them and draws who is doing what.',
+      'Dispatch, a leader, subagents, agent teams, workflows, or one task given to several agents. Wavi runs each of them and draws who is doing what.',
     alt: 'A chat session in Wavi: one agent dispatches three sessions to Codex, Claude Code and Gemini CLI, drawn as a fan of lines, with a report card from Codex underneath.',
     cells: [
       [
@@ -73,7 +73,8 @@ const en = {
         'Agent teams',
         'A Claude Code team gets lanes under its lead: who is on it, who passed what to whom, who is waiting on you.'
       ],
-      ['Workflows', 'Every phase of a workflow is a row: done out of total, tokens, time.']
+      ['Workflows', 'Every phase of a workflow is a row: done out of total, tokens, time.'],
+      ['Same task, several hands', 'Give one task to two to four agents, line up the diffs and test runs, keep the best.']
     ]
   },
   board: {
@@ -327,14 +328,15 @@ const zh: Copy = {
     label: '01 Agents',
     title: ['一个任务，', '几双手。'],
     intro:
-      '派活、leader、subagent、agent teams、workflow。每一种 Wavi 都能跑，并且把谁在做什么画出来。',
+      '派活、leader、subagent、agent teams、workflow，或者把同一个任务交给几个 agent。每一种 Wavi 都能跑，并且把谁在做什么画出来。',
     alt: 'Wavi 的聊天会话：一个 agent 把三个会话派给 Codex、Claude Code 和 Gemini CLI，画成扇形的连线，下面是 Codex 发回的报告卡片。',
     cells: [
       ['派活', '让一个 agent 拆活，把各块交给 Codex、Gemini 或另外十七家里的任何一家，各在各的分支上。'],
       ['Leader', 'leader 会话只派活。你点一次头，它就能接管你自己开的会话。'],
       ['Subagents', 'Claude Code 的 subagent 挂在启动它的会话下面。'],
       ['Agent teams', 'Claude Code 的队伍在 lead 下面一人一条泳道：谁在队里、谁把什么传给了谁、谁在等你。'],
-      ['Workflows', 'workflow 每个 phase 一行：完成数 / 总数、token、耗时。']
+      ['Workflows', 'workflow 每个 phase 一行：完成数 / 总数、token、耗时。'],
+      ['同任务多解', '把一个任务交给两到四个 agent，diff 和测试结果并排摆开，留最好的。']
     ]
   },
   board: {
