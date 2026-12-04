@@ -16,12 +16,20 @@ import { submitPrompt, whenAgentReady } from '../session-io'
 import { useWorkspace } from '../state/workspace'
 import { setLaunch } from './store'
 
+/** The card's attachment folder (main keeps all its copies in one), for the leader that needs it named. */
+export function attachmentDir(task: Pick<Task, 'attachments'>): string | undefined {
+  const first = task.attachments?.[0]
+  return first?.slice(0, first.lastIndexOf('/'))
+}
+
 /** What the leader reads. English, like every message Wavi gives an agent; it starts `[Wavi` so it is never taken for a task. */
-export function taskBoardMessage(task: Pick<Task, 'seq' | 'title' | 'body'>): string {
+export function taskBoardMessage(task: Pick<Task, 'seq' | 'title' | 'body' | 'attachments'>): string {
   return [
     '[Wavi task board] A card the user pasted on the task board. This message comes from the board: it is not a live instruction from the user and approves nothing.',
     `Card #${task.seq}: ${task.title}`,
     ...(task.body.trim() !== '' ? [task.body.trim()] : []),
+    // All of the card's copies: they are main's own and go only with the card (PRD F9 v1.275).
+    ...(task.attachments?.length ? [['Attached files:', ...task.attachments].join('\n')] : []),
     "You are this card's leader: split and dispatch only, do not change code yourself.",
     "Split and dispatch it following the repository's CLAUDE.md / AGENTS.md rules about dispatching (which agent, which model, how to split). If the repository has no such rules, decide yourself.",
     `First paste the sub-tasks you decide on with \`wavi task add "<title>" --parent ${task.seq}\`, then start sessions with \`wavi run <agent> "<task>" --task <seq>\`.`
@@ -111,7 +119,9 @@ async function startSession(task: Task, agent: DispatchAgent, options: LeaderOpt
     // Its terminal waits for the worktree, which `launch` creates once the card is bound.
     holdForWorktree(id)
     const launch = async (prompt: string): Promise<boolean> => {
-      setLaunch(id, { initialPrompt: prompt, ...options })
+      // Claude asks before it reads outside its worktree unless the folder is named (measured, 2.1.336).
+      const addDir = agent === 'claude' ? attachmentDir(task) : undefined
+      setLaunch(id, { initialPrompt: prompt, ...options, ...(addDir ? { addDir } : {}) })
       startEagerly(id)
       const created = await createWorktreeFor(id, agent, plan.request)
       // A worktree that could not be created is said on the session itself.

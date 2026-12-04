@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- 2026-12-04：看板「任务」的 贴一张 / 加子任务 框改用 GUI 输入框的部件，卡片可带附件（PRD v1.275，Figma 127 `2157:7075`）：`tasks/Compose.tsx`、`tasks/LeaderPickers.tsx`（厂商和模型合成一个 agent · 模型菜单）、`gui/Composer.tsx` 导出 `AgentModels`、`shared/task-board.ts` 的 `Task.attachments`、`main/tasks/attachments.ts`（复制到 `<userData>/task-attachments/<taskId>/`）、`dispatch/task-deliver.ts`（`Attached files:`，Claude 主理人加 `--add-dir`）。已验证：typecheck、lint、相关单测、`tasks-board` / `tasks-dispatch` / `gui-session` / `gui-switch` e2e（假 agent；`gui-session`「回到最新」一条改动前就失败）。未验证：交互式 TUI 里读附件是否弹权限框（无头实测 Claude 需要 `--add-dir`，Pi / Cursor / Grok 不需要；Codex 因服务端 503 只测了 sandbox）。
 - 2026-12-04：重开 app 后 GUI 会话报「Couldn't start claude: session already exists」：启动时所有 GUI 会话同时向 daemon `attach`，回答按顺序排在其他会话最多 16 MB 的保留行和 main 的重放之后，`src/main/pty/pipes.ts` 的 list / attach 5 秒超时先到，`GuiSession.begin` 转去 `spawn`，被还活着的同 id 会话拒绝。三个超时改为 60 秒（daemon 死掉由 `lost()` 立即结束等待）。已验证：typecheck、lint、`pipes.test.ts`（新增一条，旧超时下失败）、`gui/host.test.ts`。未验证：真实 app 里 10 个以上 GUI 会话重开。
 - 2026-12-04：删除同任务多解（PRD v1.274；作者认为没用）：入口、弹框、汇报、看板那一节和对比条、合并后那一行、`attemptGroups`（读取时忽略）、⇧⌘N。官网暂不改（01 Agents 仍列着这一项）。已验证：`npm run check`、`e2e/menu-keys.spec.ts`、`e2e/cjk-input.spec.ts`、`e2e/no-dead-ends.spec.ts`、`e2e/dispatch.spec.ts`。
 - 2026-12-04：智能体标志改成铬金属（PRD v1.273）：桌面 `src/renderer/ui/AgentIcon.tsx` 和官网 `site/src/components/home/AgentMark.astro` 用 SVG filter，手机 `ios/Wavi/Views/Glyphs.swift` 用 SwiftUI。已验证：typecheck、lint、设置 · 智能体 19 家深浅截图；官网 `npm run check`、`npm test`、构建后截图；手机 `xcodebuild` 构建、12–28 pt 深浅截图。
@@ -559,6 +560,7 @@ iPhone 上用 GUI 操作 Mac 上 Wavi 里的会话（PRD F22 v1.112）。作者 
 - [ ] 主理人菜单（Figma 114C：换 agent 和模型、「打开主理人会话」、「不再由它派发」、派发依据一行）；详情浮层的「最近活动」多行和「派发依据」
 - [x] e2e：`e2e/tasks-board.spec.ts`（16 条，真实 handler：含拖动、新建框、动效）、`e2e/tasks-dispatch.spec.ts`（5 条：贴卡带 agent 新开会话并只送一次、暂不派发不开会话、`wavi task add`、`wavi run --task` 绑定、`--done` / `--note`）；点阵帧率：执行者实测 e2e 构建下约 60 fps（约 9,968 个点，100%，持续移动鼠标），我没有复测
 - [x] v1.251：主理人会话把卡片当启动命令里的第一条消息（`setLaunch`，同 `wavi run`），贴上即开工；之前在真实 Claude 上卡片被挂在终端下等「送进去」
+- [x] v1.275（Figma 127）：新建框复用 GUI 输入框，卡片带附件，agent · 模型合成一个菜单（见「当前位置」2026-12-04）
 - 已验证（2026-11-25，v1.250 分支）：`npm run check` 通过；两个任务 e2e 共 23 条通过（假 `claude`，只验证了 Claude Code 的主理人会话；e2e 里 Codex 没装，菜单里是灰的「没装」）。未验证：真实 Wavi 里让真 agent 走一遍整条链（贴卡 → 主理人拆分 → `wavi run --task`）；Codex 当主理人；动效的观感只看了截图、没有录屏对过；触控板双指平移和捏合缩放（只测了 ⌘ 滚轮）；点阵在真机上的帧率
 
 ## 进行中：F26 自动领取 GitHub issue（2026-11-20 定）

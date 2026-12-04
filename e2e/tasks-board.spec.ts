@@ -4,7 +4,8 @@
 // `window.tr.tasks`; every test starts from an empty board and finds notes by the id `create` returned. Screenshots go
 // to test-results/tasks/.
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { launchApp, setWindowSize } from './launch'
 
@@ -18,6 +19,10 @@ const overview = () => page.locator('[data-region="overview"]')
 const board = () => page.getByTestId('task-board')
 const note = (card: Made) => board().locator(`[data-task-id="${card.id}"]`)
 const zoom = () => page.getByTestId('task-zoom')
+const composeText = () => page.getByTestId('task-compose-input').getByRole('textbox')
+const leaderMenu = () => page.getByTestId('task-leader-menu')
+const agentMenu = () => leaderMenu().getByTestId('gui-agent-menu')
+const noneRow = () => leaderMenu().getByRole('menuitemradio', { name: '暂不派发' })
 
 interface Made {
   id: string
@@ -114,7 +119,7 @@ test('贴一张 (N) pastes a card: type a title, Enter, and the note shows', asy
   await openTasks()
   await board().click({ position: { x: 300, y: 300 } })
   await page.keyboard.press('n')
-  const input = page.getByTestId('task-compose-input')
+  const input = composeText()
   await expect(input).toBeVisible()
   await input.fill('梳理 auth 中间件的依赖')
   await page.keyboard.press('Enter')
@@ -195,7 +200,7 @@ test('Enter opens the card; 删除 there removes it with what is below, without 
 test('the board has the keyboard when the tab opens: N works without a click on the canvas', async () => {
   await openTasks({ x: 24, y: 24, zoom: 1 })
   await page.keyboard.press('n')
-  await expect(page.getByTestId('task-compose-input')).toBeVisible()
+  await expect(composeText()).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('task-compose')).toHaveCount(0)
 })
@@ -253,7 +258,7 @@ test('a card pasted in the UI comes back after a reload, from tasks.json through
   await openTasks({ x: 24, y: 24, zoom: 1 })
   await board().click({ position: { x: 300, y: 300 } })
   await page.keyboard.press('n')
-  await page.getByTestId('task-compose-input').fill('重载后还在的任务')
+  await composeText().fill('重载后还在的任务')
   await page.keyboard.press('Enter')
   const shown = board().locator('[data-task-id]', { hasText: '重载后还在的任务' })
   await expect(shown).toBeVisible(WITHIN)
@@ -326,50 +331,134 @@ test('dragging a card moves it and its children, a reload keeps the place, and a
   await shoot('board-moved')
 })
 
-test('the new-card box: ⇧Enter is a new line, Enter pastes, the first line is the title and the rest the body; the leader menu lists the agents and 暂不派发', async () => {
+test('the new-card box: ⇧Enter is a new line, Enter pastes, the first paragraph is the title and the rest the body; one menu holds the agents, their models and 暂不派发', async () => {
   await openTasks({ x: 24, y: 24, zoom: 1 })
+  await seedModels()
   await board().click({ position: { x: 300, y: 300 } })
   await page.keyboard.press('n')
-  const input = page.getByTestId('task-compose-input')
+  const input = composeText()
   await expect(page.getByTestId('task-compose')).toBeVisible()
   await expect(page.getByTestId('task-compose')).toHaveCSS('width', '460px')
+  await expect(input).toBeFocused()
   await input.fill('梳理 auth 中间件的依赖')
   await input.press('Shift+Enter')
-  await input.pressSequentially('先列出所有调用点，再按风险排序。')
+  // A list, as in the chat's composer: the body is its markdown.
+  await input.pressSequentially('- 先列出所有调用点')
   await input.press('Shift+Enter')
-  await input.pressSequentially('只读，不改代码。')
+  await input.pressSequentially('只读，不改代码')
   await expect(page.getByTestId('task-compose')).toBeVisible()
-  expect(await input.inputValue()).toBe('梳理 auth 中间件的依赖\n先列出所有调用点，再按风险排序。\n只读，不改代码。')
+  await expect(input.locator('li')).toHaveText(['先列出所有调用点', '只读，不改代码'])
+  await expect(input.locator('p').first()).toHaveCSS('font-weight', '500')
 
-  // The leader menu: every CLI agent, the ones not installed greyed, then 暂不派发; the chosen one is ticked.
+  // The menu: the installed agents and the others under 没装, with 暂不派发 between; the chosen one's models beside it.
   await page.getByTestId('task-leader').click()
-  const options = page.getByRole('option')
-  // Installed agents, then 暂不派发, then the ones not installed.
-  await expect(options).toHaveCount(20)
-  const texts = await options.allTextContents()
-  const none = texts.indexOf('暂不派发')
-  expect(texts.slice(0, none).filter((t) => t.endsWith('没装'))).toEqual([])
-  expect(texts.slice(none + 1).filter((t) => !t.endsWith('没装'))).toEqual([])
-  await expect(page.getByRole('option', { name: /Claude Code/ })).toHaveAttribute('aria-selected', 'true')
-  await shoot('compose-leader-menu')
-  await page.getByRole('option', { name: '暂不派发' }).click()
+  await expect(noneRow()).toBeVisible()
+  const rows = await agentMenu().locator('button').allTextContents()
+  expect(rows.length).toBe(20)
+  expect(rows.indexOf('暂不派发')).toBeGreaterThan(0)
+  await expect(agentMenu()).toContainText('没装')
+  const models = leaderMenu().getByTestId('gui-agent-models')
+  await expect(models.getByRole('menuitemradio')).toHaveText(['默认', 'Fable 5.2', 'Opus 5.5', 'Sonnet 5.5', 'Haiku 5.5'])
+  await expect(models.getByRole('menuitemradio', { name: '默认' })).toHaveAttribute('aria-checked', 'true')
+  await shoot('127B-menu')
+  // ⎋ closes the menu only; the box stays and the keyboard is back in its text.
+  await page.keyboard.press('Escape')
+  await expect(leaderMenu()).toHaveCount(0)
+  await expect(page.getByTestId('task-compose')).toBeVisible()
+  await page.getByTestId('task-leader').click()
+  await noneRow().click()
   await expect(page.getByTestId('task-leader')).toContainText('暂不派发')
-  await expect(page.getByTestId('task-model')).toHaveCount(0)
   await expect(page.getByTestId('task-effort')).toHaveCount(0)
+  await expect(input).toBeFocused()
   expect(await page.evaluate(() => globalThis.localStorage?.getItem('tr.tasks.leader.v1'))).toBe('none')
 
   await input.press('Enter')
   await expect(page.getByTestId('task-compose')).toHaveCount(0)
   await expect.poll(async () => ((await listTasks()) as Array<{ title: string; body: string }>)[0], WITHIN).toMatchObject({
     title: '梳理 auth 中间件的依赖',
-    body: '先列出所有调用点，再按风险排序。\n只读，不改代码。'
+    body: '- 先列出所有调用点\n- 只读，不改代码'
   })
   // Esc drops the box; the leader choice is the last one made.
   await page.keyboard.press('n')
   await expect(page.getByTestId('task-leader')).toContainText('暂不派发')
-  await page.getByTestId('task-compose-input').press('Escape')
+  await composeText().press('Escape')
   await expect(page.getByTestId('task-compose')).toHaveCount(0)
-  await page.evaluate(() => globalThis.localStorage?.removeItem('tr.tasks.leader.v1'))
+  await forgetPicks()
+})
+
+test('a card pasted with attachments keeps its own copies, shown in the detail; the box previews its pictures', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wavi-e2e-attach-'))
+  await openTasks({ x: 24, y: 24, zoom: 1 })
+  await seedModels()
+  const files = [join(dir, 'login.png'), join(dir, 'session.png'), join(dir, 'auth-spec.md')]
+  await page.screenshot({ path: files[0]!, clip: { x: 0, y: 0, width: 480, height: 320 } })
+  await page.screenshot({ path: files[1]!, clip: { x: 480, y: 0, width: 480, height: 320 } })
+  writeFileSync(files[2]!, '# auth\n')
+  await app.evaluate(({ dialog }, picked) => {
+    dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: picked })) as typeof dialog.showOpenDialog
+  }, files)
+  await board().click({ position: { x: 300, y: 300 } })
+  await page.keyboard.press('n')
+  const compose = page.getByTestId('task-compose')
+  await composeText().fill('重构登录模块')
+  await composeText().press('Shift+Enter')
+  await composeText().pressSequentially('- 把 cookie 迁到 session')
+  await composeText().press('Shift+Enter')
+  await composeText().pressSequentially('旧的 localStorage 读写全部去掉，补上过期自动刷新的单测')
+  await page.getByTestId('task-compose-attach').click()
+  await expect(compose.getByRole('button', { name: /^预览图片 / })).toHaveCount(2)
+  await expect(compose.getByText('auth-spec.md')).toBeVisible()
+  await expect(composeText()).toBeFocused()
+  // A picture opens the preview; ⎋ closes that and leaves the box.
+  await compose.getByRole('button', { name: '预览图片 login.png' }).click()
+  await expect(page.getByTestId('gui-image-preview-picture')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('gui-image-preview-picture')).toHaveCount(0)
+  await expect(compose).toBeVisible()
+  // × removes one; picking again adds it back once.
+  await compose.getByRole('button', { name: `移除 ${files[1]}` }).click()
+  await expect(compose.getByRole('button', { name: /^预览图片 / })).toHaveCount(1)
+  await page.getByTestId('task-compose-attach').click()
+  await expect(compose.getByRole('button', { name: /^预览图片 / })).toHaveCount(2)
+  await page.getByTestId('task-leader').click()
+  await leaderMenu().getByRole('menuitemradio', { name: 'Opus 5.5' }).click()
+  await page.getByTestId('task-effort').click()
+  await page.getByRole('option', { name: '高', exact: true }).click()
+  await shoot('127A-compose')
+  // 暂不派发: no leader is started from this test.
+  await page.getByTestId('task-leader').click()
+  await noneRow().click()
+  // A file that is gone: main refuses the card, the box stays, and the text can be written in again.
+  rmSync(files[2]!)
+  await composeText().press('Enter')
+  await expect(composeText()).toBeFocused()
+  await expect(composeText()).toHaveAttribute('contenteditable', 'true')
+  expect(await cardsNow()).toHaveLength(0)
+  writeFileSync(files[2]!, '# auth\n')
+  await composeText().press('Enter')
+  await expect(compose).toHaveCount(0)
+  await expect.poll(async () => (await cardsNow())[0]?.attachments?.length, WITHIN).toBe(3)
+  const card = (await cardsNow())[0]!
+  for (const [i, copy] of card.attachments!.entries()) {
+    expect(copy).toContain(join('task-attachments', card.id))
+    expect(readFileSync(copy).length, copy).toBeGreaterThan(0)
+    expect(copy).not.toBe(files[i])
+  }
+  // The originals may go: the card has its own.
+  rmSync(dir, { recursive: true, force: true })
+  await note(card).dblclick()
+  const detail = page.getByTestId('task-detail')
+  const shown = detail.getByTestId('task-detail-attachments')
+  await expect(shown.getByRole('button', { name: /^预览图片 / })).toHaveCount(2)
+  await expect(shown.getByText('auth-spec.md')).toBeVisible()
+  await expect(shown.getByRole('button', { name: /^移除/ })).toHaveCount(0)
+  await shoot('127D-detail')
+  await shown.getByRole('button', { name: '预览图片 login.png' }).click()
+  await expect(page.getByTestId('gui-image-preview-picture')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('gui-image-preview-picture')).toHaveCount(0)
+  await expect(detail).toBeVisible()
+  await forgetPicks()
 })
 
 /** Records every `data-tilt` and `data-fx` value a note takes (they last 90 ms / 1.2 s: polling could miss them). */
@@ -474,7 +563,7 @@ test('motion: with the system’s reduced motion there is no ripple, no tilt and
 
 // ── PRD F9 v1.252: menus, marquee, keys, the new-card box, undo, detail ──
 
-type Listed = { id: string; seq: number; title: string; body: string; parentId?: string; manual: string; pos?: { x: number; y: number } }
+type Listed = { id: string; seq: number; title: string; body: string; parentId?: string; manual: string; pos?: { x: number; y: number }; attachments?: string[] }
 const cardsNow = async (): Promise<Listed[]> => (await listTasks()) as Listed[]
 const place = (card: Made, x: number, y: number) =>
   page.evaluate(([id, x, y]) => (globalThis as unknown as { tr: { tasks: { update(id: string, p: unknown): Promise<unknown> } } }).tr.tasks.update(id as string, { pos: { x, y } }), [card.id, x, y] as const)
@@ -606,8 +695,8 @@ test('the canvas menu pastes where it was asked; ⇥ and 加子任务 add a sub-
   expect(composeBox.x - boardBox.x).toBeCloseTo(120, 0)
   expect(composeBox.y - boardBox.y).toBeCloseTo(140, 0)
   await page.getByTestId('task-leader').click()
-  await page.getByRole('option', { name: '暂不派发' }).click()
-  await page.getByTestId('task-compose-input').fill('贴在这里')
+  await noneRow().click()
+  await composeText().fill('贴在这里')
   await page.keyboard.press('Enter')
   await expect(compose).toHaveCount(0)
   await expect.poll(async () => (await cardsNow())[0]?.pos, WITHIN).toEqual({ x: 96, y: 116 })
@@ -617,20 +706,24 @@ test('the canvas menu pastes where it was asked; ⇥ and 加子任务 add a sub-
   await page.keyboard.press('Tab')
   await expect(compose).toBeVisible()
   await expect(page.getByTestId('task-leader')).toHaveCount(0)
+  await expect(page.getByTestId('task-effort')).toHaveCount(0)
+  await expect(page.getByTestId('task-compose-attach')).toBeVisible()
+  await composeText().fill('补一个刷新失败的回归测试')
+  await shoot('127C-subcard')
   // A key on one of the box's buttons is not about the selected card behind it.
-  await page.getByTestId('task-compose-input').fill('x')
+  await composeText().fill('x')
   await page.getByTestId('task-compose-submit').focus()
   await page.keyboard.press('Backspace')
   await expect(note(root as unknown as Made)).toBeVisible()
   expect(await cardsNow()).toHaveLength(1)
-  await page.getByTestId('task-compose-input').fill('手动子卡')
+  await composeText().fill('手动子卡')
   await page.keyboard.press('Enter')
   await expect.poll(async () => (await cardsNow()).find((c) => c.title === '手动子卡')?.parentId, WITHIN).toBe(root.id)
   await expect(compose).toHaveCount(0)
   await forgetPicks()
 })
 
-test('the new-card box shows full project and agent names: no picker label is cut off', async () => {
+test('the new-card box shows full project and model names: no picker label is cut off, and the menus stay in the window', async () => {
   await forgetPicks()
   await openTasks({ x: 24, y: 24, zoom: 1 })
   await seedModels()
@@ -639,40 +732,30 @@ test('the new-card box shows full project and agent names: no picker label is cu
     ws.setState({ projects: ws.getState().projects.map((p, i) => (i === 0 ? { ...p, name: 'personal-website-2026-redesign' } : p)) })
   })
   await page.keyboard.press('n')
-  const input = page.getByTestId('task-compose-input')
-  await input.fill('给 iOS 推送加静默通知\n锁屏不响铃，只更新灵动岛。')
+  const input = composeText()
+  await input.fill('给 iOS 推送加静默通知')
+  await input.press('Shift+Enter')
+  await input.pressSequentially('锁屏不响铃，只更新灵动岛。')
   await page.getByTestId('task-compose-project').click()
   await page.getByRole('option', { name: 'personal-website-2026-redesign' }).click()
-  await expect(page.getByTestId('task-leader')).toContainText('Claude Code', WITHIN)
-  await page.getByTestId('task-model').click()
-  await shoot('117D-compose-model-menu')
-  await page.getByRole('option', { name: 'Opus 5.5' }).click()
+  await expect(page.getByTestId('task-leader')).toHaveAttribute('aria-label', /Claude Code/, WITHIN)
+  await expect(page.getByTestId('task-leader')).toContainText('默认模型')
+  await page.getByTestId('task-leader').click()
+  const list = (await agentMenu().boundingBox())!
+  const height = await page.evaluate(() => (globalThis as unknown as { innerHeight: number }).innerHeight)
+  expect(list.y).toBeGreaterThanOrEqual(0)
+  expect(list.y + list.height).toBeLessThanOrEqual(height)
+  await leaderMenu().getByRole('menuitemradio', { name: 'Opus 5.5' }).click()
   await page.getByTestId('task-effort').click()
   await expect(page.getByRole('option')).toHaveText(['默认', '低', '中', '高', '更高', '最高'])
   await page.getByRole('option', { name: '高', exact: true }).click()
-  await expect(page.getByTestId('task-model')).toContainText('Opus 5.5')
-  await page.getByTestId('task-leader').click()
-  await expect(page.getByRole('option', { name: '暂不派发' })).toBeVisible()
-  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('task-leader')).toContainText('Opus 5.5')
 
-  const labels = page.getByTestId('task-compose').locator('[aria-haspopup="listbox"] span:not([aria-hidden])')
+  const labels = page.getByTestId('task-compose').locator('button[aria-haspopup] span:not([aria-hidden])')
   const sizes = await labels.evaluateAll((els) => els.map((el) => ({ text: el.textContent ?? '', scroll: el.scrollWidth, client: el.clientWidth })))
-  expect(sizes.map((s) => s.text).filter(Boolean)).toEqual(['personal-website-2026-redesign', 'Claude Code', 'Opus 5.5', '高'])
+  expect(sizes.map((s) => s.text).filter(Boolean)).toEqual(['personal-website-2026-redesign', 'Opus 5.5', '高'])
   for (const s of sizes.filter((s) => s.text !== '')) expect(s.scroll, s.text).toBeLessThanOrEqual(s.client)
-  await page.getByTestId('task-leader').click()
-  const cut = await page.getByRole('option').evaluateAll((els) => els.flatMap((el) => Array.from(el.querySelectorAll('span'))).filter((el) => el.scrollWidth > el.clientWidth + 1 && el.textContent !== '').map((el) => el.textContent))
-  expect(cut).toEqual([])
-  const list = page.getByRole('listbox')
-  await expect(page.getByRole('option', { name: '暂不派发' })).toBeInViewport({ ratio: 1 })
-  expect(await list.evaluate((el) => el.scrollTop)).toBe(0)
-  const [listBox, noneBox] = [(await list.boundingBox())!, (await page.getByRole('option', { name: '暂不派发' }).boundingBox())!]
-  expect(noneBox.y + noneBox.height).toBeLessThanOrEqual(listBox.y + listBox.height)
-  const height = await page.evaluate(() => (globalThis as unknown as { innerHeight: number }).innerHeight)
-  expect(listBox.y).toBeGreaterThanOrEqual(0)
-  expect(listBox.y + listBox.height).toBeLessThanOrEqual(height)
-  await shoot('117E-compose-agent-menu')
-  await page.keyboard.press('Escape')
-  await shoot('117D2-compose')
+  await shoot('127A-compose-long')
   // The picks are remembered per agent.
   expect(JSON.parse((await page.evaluate(() => globalThis.localStorage?.getItem('tr.tasks.picks.v1'))) ?? 'null')).toEqual({ models: { claude: 'opus' }, efforts: { claude: 'high' } })
   await input.press('Escape')
@@ -766,7 +849,13 @@ test('117A / B / C / F: the menus, the marquee, 派发 beside a card, the failur
   await item('派给主理人…').click()
   const popover = page.getByTestId('task-redispatch')
   await expect(popover).toBeVisible()
-  await expect(popover.getByTestId('task-leader')).toContainText('Claude Code', WITHIN)
+  await expect(popover.getByTestId('task-leader')).toHaveAttribute('aria-label', /Claude Code/, WITHIN)
+  // 派发's menu has no 暂不派发, and a pick in it leaves the popover open.
+  await popover.getByTestId('task-leader').click()
+  await expect(agentMenu()).toBeVisible()
+  await expect(noneRow()).toHaveCount(0)
+  await leaderMenu().getByTestId('gui-agent-models').getByRole('menuitemradio', { name: '默认' }).click()
+  await expect(popover).toBeVisible()
   await shoot('117F-redispatch-undo')
   await page.keyboard.press('Escape')
   await expect(popover).toHaveCount(0)

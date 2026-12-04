@@ -1,5 +1,5 @@
 // Validation of what the renderer sends over `TASK_IPC` (main never trusts it). Pure.
-import { parseTaskPos, TASK_LIMITS, type Task, type TaskDraft, type TaskId, type TaskManual, type TaskPatch } from '@shared/task-board'
+import { isAttachmentPath, parseTaskPos, TASK_LIMITS, type Task, type TaskDraft, type TaskId, type TaskManual, type TaskPatch } from '@shared/task-board'
 
 const record = (v: unknown): Record<string, unknown> | null => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null)
 const idText = (v: unknown): v is string => typeof v === 'string' && v !== '' && v.length <= 128 && !v.includes('\0')
@@ -9,16 +9,20 @@ export function parseTaskId(raw: unknown): TaskId {
   return raw
 }
 
+const attachmentList = (v: unknown): v is string[] => Array.isArray(v) && v.length <= TASK_LIMITS.attachments && v.every(isAttachmentPath)
+
 export function parseTaskDraft(raw: unknown): TaskDraft | null {
   const v = record(raw)
   if (!v || !idText(v.projectId) || typeof v.title !== 'string') return null
   if (v.body !== undefined && typeof v.body !== 'string') return null
   if (v.parentId !== undefined && !idText(v.parentId)) return null
   if (v.createdBy !== undefined && !idText(v.createdBy)) return null
+  if (v.attachments !== undefined && !attachmentList(v.attachments)) return null
   const pos = v.pos === undefined ? undefined : parseTaskPos(v.pos)
   if (pos === null) return null
   return {
     ...(pos ? { pos } : {}),
+    ...(attachmentList(v.attachments) && v.attachments.length > 0 ? { attachments: [...v.attachments] } : {}),
     projectId: v.projectId,
     title: v.title,
     ...(typeof v.body === 'string' ? { body: v.body } : {}),
@@ -83,6 +87,7 @@ function parseCard(raw: unknown): Task | null {
   if (v.parentId !== undefined && !idText(v.parentId)) return null
   if (v.sessionId !== undefined && !idText(v.sessionId)) return null
   if (v.note !== undefined && !text(v.note, TASK_LIMITS.note)) return null
+  if (v.attachments !== undefined && !attachmentList(v.attachments)) return null
   const pos = v.pos === undefined ? undefined : parseTaskPos(v.pos)
   if (pos === null) return null
   return {
@@ -98,6 +103,7 @@ function parseCard(raw: unknown): Task | null {
     ...(v.parentId !== undefined ? { parentId: v.parentId } : {}),
     ...(v.sessionId !== undefined ? { sessionId: v.sessionId } : {}),
     ...(v.note !== undefined ? { note: v.note } : {}),
+    ...(attachmentList(v.attachments) && v.attachments.length > 0 ? { attachments: [...v.attachments] } : {}),
     ...(pos ? { pos } : {})
   }
 }

@@ -4,7 +4,7 @@
 // is a newline — a new item in a list; in a code block ⏎ is a newline too (an input method's Enter is left to it).
 // Formats are always on: there is no 格式 button, a selection gets the format buttons over it (50E).
 // Before anything is said (`switchable`) the model menu lists the agents first, each with its models (Figma 65B).
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react'
 import type { Editor } from '@tiptap/react'
 import { ArrowUp, Check, ChevronDown, ChevronRight, Gauge, ListTodo, Pencil, Plus, Shield, ShieldAlert, ShieldCheck, Square, Workflow, X, Zap, ZapOutline } from '../ui/icons'
 import { agentName, type CliAgent } from '@shared/agents'
@@ -379,7 +379,7 @@ function switchMark(category: GuiConfigOption['category'], on: boolean): ReactNo
  * 50C: a picture as a 64 px thumbnail (× on hover), any other file — or a picture that cannot be read — as its name.
  * 71A / 71D: the same over a sent message's bubble, without ×. A picture opens the preview in both places (112F).
  */
-export function Attachment({ path, remove, galleryKey }: { path: string; remove?: () => void; galleryKey?: string }) {
+export function Attachment({ path, remove, galleryKey, mark }: { path: string; remove?: () => void; galleryKey?: string; /** Before a file's name (the task board's, Figma 127). */ mark?: ReactNode }) {
   const m = useMessages(M)
   const open = useOpenImage()
   const [broken, setBroken] = useState(false)
@@ -404,6 +404,7 @@ export function Attachment({ path, remove, galleryKey }: { path: string; remove?
   }
   return (
     <li className={styles.attachment} title={path} data-fixed={remove ? undefined : 'true'}>
+      {mark}
       <span className={styles.attachmentName}>{name}</span>
       {button}
     </li>
@@ -468,6 +469,40 @@ interface PickerMenuProps {
   onClose(): void
 }
 
+/** Closes a picker's menu on a press outside it and its button, and on ⎋. */
+export function useMenuDismiss(ref: RefObject<HTMLElement | null>, anchor: HTMLElement, onClose: () => void): void {
+  useEffect(() => {
+    const doc = anchor.ownerDocument
+    const onDown = (e: MouseEvent): void => {
+      const target = e.target as Node
+      if (!ref.current?.contains(target) && !anchor.contains(target)) onClose()
+    }
+    // ⎋ closes it wherever the keyboard is (the menu may not have it: a theme change, a click on its gap).
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape') return
+      e.preventDefault()
+      e.stopPropagation()
+      onClose()
+    }
+    doc.addEventListener('mousedown', onDown, true)
+    doc.addEventListener('keydown', onKey, true)
+    return () => {
+      doc.removeEventListener('mousedown', onDown, true)
+      doc.removeEventListener('keydown', onKey, true)
+    }
+  }, [ref, anchor, onClose])
+}
+
+/** ↑ ↓ walk the column of the menu the focus is in (a family's versions are a column of their own). */
+export function walkMenu(e: ReactKeyboardEvent<HTMLElement>): void {
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+  const active = e.currentTarget.ownerDocument.activeElement as HTMLElement
+  const rows = [...(active.closest('[role="menu"]') ?? e.currentTarget).querySelectorAll<HTMLElement>('[role="menuitemradio"], [role="menuitem"], [role="switch"]')]
+  const at = rows.indexOf(active)
+  rows[stepIndex(at, e.key === 'ArrowDown' ? 1 : -1, rows.length)]?.focus()
+  e.preventDefault()
+}
+
 /**
  * A picker's choices by its button, left-aligned with it. Model: before anything is said, the agents (Figma 65B) — the
  * hovered one's models beside the list; afterwards the agent's models under its name (65C). 模式: one list, each with
@@ -488,26 +523,7 @@ function PickerMenu({ button, anchor, below, agent, switchable, onPick, onMode, 
     menu.querySelector<HTMLElement>('[aria-checked="true"], [role="menuitemradio"], [role="menuitem"]')?.focus({ preventScroll: true })
   }, [anchor, below])
 
-  useEffect(() => {
-    const doc = anchor.ownerDocument
-    const onDown = (e: MouseEvent): void => {
-      const target = e.target as Node
-      if (!ref.current?.contains(target) && !anchor.contains(target)) onClose()
-    }
-    // ⎋ closes it wherever the keyboard is (the menu may not have it: a theme change, a click on its gap).
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key !== 'Escape') return
-      e.preventDefault()
-      e.stopPropagation()
-      onClose()
-    }
-    doc.addEventListener('mousedown', onDown, true)
-    doc.addEventListener('keydown', onKey, true)
-    return () => {
-      doc.removeEventListener('mousedown', onDown, true)
-      doc.removeEventListener('keydown', onKey, true)
-    }
-  }, [anchor, onClose])
+  useMenuDismiss(ref, anchor, onClose)
 
   const option = button.options[0]
   const label = button.mode ? m.mode : option ? pickerSectionTitle(option) : m.model
@@ -516,7 +532,7 @@ function PickerMenu({ button, anchor, below, agent, switchable, onPick, onMode, 
   // 65B: the agents and the hovered one's models, two menus side by side.
   const pair = isModelButton(button) && switchable && agent !== 'shell'
   if (pair) {
-    body = <AgentModels agent={agent} models={option?.values ?? []} current={option?.current} onAgent={onAgent} />
+    body = <SessionAgentModels agent={agent} models={option?.values ?? []} current={option?.current} onAgent={onAgent} />
   } else if (button.mode) {
     const mode = button.mode
     body = (
@@ -597,16 +613,7 @@ function PickerMenu({ button, anchor, below, agent, switchable, onPick, onMode, 
       role="dialog"
       aria-label={label}
       style={place ?? { visibility: 'hidden' }}
-      onKeyDown={(e) => {
-        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-          // ↑ ↓ walk the column the focus is in (a family's versions are a column of their own).
-          const active = e.currentTarget.ownerDocument.activeElement as HTMLElement
-          const rows = [...((active.closest('[role="menu"]') ?? ref.current)?.querySelectorAll<HTMLElement>('[role="menuitemradio"], [role="menuitem"], [role="switch"]') ?? [])]
-          const at = rows.indexOf(active)
-          rows[stepIndex(at, e.key === 'ArrowDown' ? 1 : -1, rows.length)]?.focus()
-          e.preventDefault()
-        }
-      }}
+      onKeyDown={walkMenu}
     >
       {body}
     </div>
@@ -754,19 +761,9 @@ function FamilyColumns({ values, current, label, header, testId, onPick }: { val
   )
 }
 
-/**
- * Figma 65B: the agents an empty session can run — installed ones (› their models), Pi-like ones whose GUI needs an
- * adapter (their models show; a pick opens 设置 · 智能体 for it), then 没装 in grey. The hovered agent's models stand
- * beside the list: the current agent's as it reports them; another's as it listed them in a session before, else as
- * main asks it without a conversation (catalog.ts, as T3 Code / Paseo) — 加载中 meanwhile, the reason and 重试 if it
- * could not say, just its default for an agent that only lists models in a session.
- */
-function AgentModels({ agent, models, current, onAgent }: { agent: AgentKind; models: readonly { value: string; label: string }[]; current: string | undefined; onAgent(agent: CliAgent, model: string | undefined): void }) {
-  const m = useMessages(M)
+/** The menu of an empty session's model button: the GUI agents, the running one's models as it reports them. */
+function SessionAgentModels({ agent, models, current, onAgent }: { agent: CliAgent; models: readonly ModelChoice[]; current: string | undefined; onAgent(agent: CliAgent, model: string | undefined): void }) {
   const [found, setFound] = useState<AgentAvailability | null>(null)
-  const [hovered, setHovered] = useState<CliAgent | null>(agent === 'shell' ? null : agent)
-  const [asked, setAsked] = useState<Partial<Record<CliAgent, GuiCatalogResult | 'loading'>>>({})
-  const picks = useWorkspace((s) => s.guiPicks)
   useEffect(() => {
     let live = true
     void installedAgents().then((next) => live && setFound(next))
@@ -774,7 +771,41 @@ function AgentModels({ agent, models, current, onAgent }: { agent: AgentKind; mo
       live = false
     }
   }, [])
-  const { installed, adapter, missing } = guiAgentMenu(found)
+  return <AgentModels menu={guiAgentMenu(found)} agent={agent} own={{ models, current }} onAgent={onAgent} />
+}
+
+type ModelChoice = { value: string; label: string }
+
+interface AgentModelsProps {
+  /** The agents listed: installed ones, ones whose GUI needs an adapter, then 没装 in grey. */
+  menu: { installed: readonly CliAgent[]; adapter?: readonly CliAgent[]; missing: readonly CliAgent[] }
+  /** Whose models show as the menu opens. */
+  agent: CliAgent | null
+  /** `agent`'s models and current one as its running session reports them; it is then not asked. */
+  own?: { models: readonly ModelChoice[]; current: string | undefined }
+  /** Which agents are asked for their models (default: all). */
+  asks?(id: CliAgent): boolean
+  /** What the models column lists and ticks for an agent, from what it listed (default: just that). */
+  column?(id: CliAgent, listed: readonly ModelChoice[], chosen: string | undefined): { values: readonly ModelChoice[]; current: string | undefined }
+  /** A row between the installed agents and 没装 that picks no agent (the task board's 暂不派发). */
+  none?: { label: string; checked: boolean; onPick(): void }
+  onAgent(agent: CliAgent, model: string | undefined): void
+}
+
+/**
+ * Figma 65B: the agents an empty session can run — installed ones (› their models), Pi-like ones whose GUI needs an
+ * adapter (their models show; a pick opens 设置 · 智能体 for it), then 没装 in grey. The hovered agent's models stand
+ * beside the list: `own`'s as its session reports them; another's as it listed them in a session before, else as
+ * main asks it without a conversation (catalog.ts, as T3 Code / Paseo) — 加载中 meanwhile, the reason and 重试 if it
+ * could not say, just its default for an agent that only lists models in a session. The task board's card box and
+ * 派给主理人 use it for its CLI agents (PRD F9 v1.275, Figma 127B).
+ */
+export function AgentModels({ menu, agent, own, asks, column, none, onAgent }: AgentModelsProps) {
+  const m = useMessages(M)
+  const [hovered, setHovered] = useState<CliAgent | null>(agent)
+  const [asked, setAsked] = useState<Partial<Record<CliAgent, GuiCatalogResult | 'loading'>>>({})
+  const picks = useWorkspace((s) => s.guiPicks)
+  const { installed, adapter = [], missing } = menu
 
   const probe = useCallback((id: CliAgent) => {
     void window.tr.gui
@@ -789,17 +820,20 @@ function AgentModels({ agent, models, current, onAgent }: { agent: AgentKind; mo
       })
   }, [])
   // Every installed agent but the running one, asked once the menu opens (main keeps answers a few minutes).
-  const toAsk = [...installed, ...adapter].filter((id) => id !== agent).join(',')
+  const running = own ? agent : null
+  const toAsk = [...installed, ...adapter].filter((id) => id !== running && (asks?.(id) ?? true)).join(',')
   useEffect(() => {
     for (const id of toAsk ? (toAsk.split(',') as CliAgent[]) : []) probe(id)
   }, [toAsk, probe])
 
   const needsAdapter = hovered !== null && adapter.includes(hovered)
   // Not answered yet (asked as the menu opened, or again by 重试): 加载中.
-  const answer = hovered ? (asked[hovered] ?? (hovered !== agent && toAsk.split(',').includes(hovered) ? 'loading' : undefined)) : undefined
+  const answer = hovered ? (asked[hovered] ?? (toAsk.split(',').includes(hovered) ? 'loading' : undefined)) : undefined
   const catalog = answer && answer !== 'loading' && answer.ok ? answer.catalog : undefined
-  const listed = hovered === agent ? models : (hovered ? picks[hovered]?.models : undefined) ?? catalog?.models ?? []
-  const chosen = hovered === agent ? current : hovered ? (picks[hovered]?.model ?? catalog?.current) : undefined
+  const isOwn = own !== undefined && hovered === agent
+  const reported = isOwn ? own.models : (hovered ? picks[hovered]?.models : undefined) ?? catalog?.models ?? []
+  const ticked = isOwn ? own.current : hovered ? (picks[hovered]?.model ?? catalog?.current) : undefined
+  const { values: listed, current: chosen } = hovered && column ? column(hovered, reported, ticked) : { values: reported, current: ticked }
   const pick = (id: CliAgent, model: string | undefined) => (needsAdapter ? openSettings('agents', id) : onAgent(id, model))
   const agentRow = (id: CliAgent) => (
     <button
@@ -847,6 +881,16 @@ function AgentModels({ agent, models, current, onAgent }: { agent: AgentKind; mo
       <div className={`${styles.popover} ${styles.pickerColumn}`} role="menu" aria-label={m.agents} data-testid="gui-agent-menu">
         {installed.map(agentRow)}
         {adapter.map(agentRow)}
+        {none && (
+          <>
+            <span className={styles.menuDivider} role="separator" />
+            <button type="button" role="menuitemradio" aria-checked={none.checked} className={styles.pickerRow} onMouseEnter={() => setHovered(null)} onFocus={() => setHovered(null)} onClick={none.onPick}>
+              <span className={styles.rowBlank} aria-hidden />
+              <span className={styles.pickerLabel}>{none.label}</span>
+              {none.checked && <Check {...ICON} />}
+            </button>
+          </>
+        )}
         {missing.length > 0 && (
           <>
             <span className={styles.menuDivider} role="separator" />

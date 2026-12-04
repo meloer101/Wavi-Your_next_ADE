@@ -44,6 +44,11 @@ export interface Task {
   /** The last sentence an agent left on the card (`wavi task update --note`). */
   note?: string
   /**
+   * Files the card was pasted with (v1.275): absolute paths of main's own copies, in this card's folder under
+   * `<userData>/task-attachments/`.
+   */
+  attachments?: string[]
+  /**
    * Where the user dragged it (v1.250): a root's canvas position, a child's offset from its parent's top-left. Without
    * it the card keeps the tree's automatic place, following its parent.
    */
@@ -58,6 +63,8 @@ export interface TaskDraft {
   title: string
   body?: string
   createdBy?: 'user' | SessionId
+  /** Absolute paths of the files to copy for the card (v1.275); the card keeps the copies' paths. */
+  attachments?: string[]
   /** Where it is pasted (在这里贴一张, v1.252), as `Task.pos`; without it the tree places it. */
   pos?: TaskPos
 }
@@ -78,6 +85,9 @@ export const TASK_LIMITS = {
   title: 120,
   body: 8_000,
   note: 500,
+  /** Files on a card, and the largest of one (v1.275). */
+  attachments: 10,
+  attachmentBytes: 20 * 1024 * 1024,
   /** Levels below a root: a root is 0, its children 1, theirs 2. */
   maxDepth: 2,
   perProject: 300
@@ -183,6 +193,9 @@ export interface TasksFileData {
 const str = (v: unknown): v is string => typeof v === 'string'
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 
+/** Whether `v` can be an attachment's path: absolute, of a sane length, without NUL. */
+export const isAttachmentPath = (v: unknown): v is string => typeof v === 'string' && v.startsWith('/') && v.length <= 4096 && !v.includes('\0')
+
 function parseTask(raw: unknown): Task | null {
   if (typeof raw !== 'object' || raw === null) return null
   const r = raw as Record<string, unknown>
@@ -201,6 +214,8 @@ function parseTask(raw: unknown): Task | null {
   if (str(r.parentId) && r.parentId !== '') task.parentId = r.parentId
   if (str(r.sessionId) && r.sessionId !== '') task.sessionId = r.sessionId
   if (str(r.note) && r.note !== '') task.note = r.note.slice(0, TASK_LIMITS.note)
+  const attachments = Array.isArray(r.attachments) ? r.attachments.filter(isAttachmentPath).slice(0, TASK_LIMITS.attachments) : []
+  if (attachments.length > 0) task.attachments = attachments
   const pos = parseTaskPos(r.pos)
   if (pos) task.pos = pos
   return task

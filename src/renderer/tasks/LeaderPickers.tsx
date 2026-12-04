@@ -1,26 +1,30 @@
-// 主理人 · 模型 · effort (PRD F9 v1.252 新建框 and 派发, Figma 117D / 117E / 117F): three pickers, each as wide as its
-// text and never cut off. 模型 shows only for a CLI with a model flag whose models are known (probed once, as 定时任务
-// does, kept in the workspace's `guiPicks`); effort only for a CLI with an effort flag. The menus are the new-session
-// sheet's. The row, its project picker and its button belong to the caller.
-import { useEffect, useState, type ReactNode } from 'react'
+// 主理人 · 模型 · effort (PRD F9 v1.275 新建框 and 派发, Figma 127A / 127B): two buttons drawn like the GUI composer's —
+// the agent's mark with its model, which opens chat's agent · model menu (gui/Composer.tsx `AgentModels`, Figma 65B)
+// with the installed CLI agents, 暂不派发 and 没装; and the effort, only for a CLI with an effort flag. Names are never
+// cut off. The models are asked without starting a conversation (kept in the workspace's `guiPicks`). The row, its
+// project picker and its send button belong to the caller.
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { AGENT_SPECS, agentName } from '@shared/agents'
 import type { DispatchAgent } from '@shared/dispatch'
 import { effortLabel } from '@shared/gui-chat'
 import { defineMessages } from '@shared/i18n'
 import type { LeaderOptions } from '../dispatch/task-deliver'
-import { SheetMenu, type SheetMenuSection } from '../new-session/SheetMenu'
+import chat from '../gui/Chat.module.css'
+import { AgentModels, useMenuDismiss, walkMenu } from '../gui/Composer'
+import { SheetMenu } from '../new-session/SheetMenu'
 import { useWorkspace } from '../state/workspace'
 import { AgentIcon } from '../ui/AgentIcon'
 import { useMessages } from '../ui/i18n'
-import { Check, ChevronDown } from '../ui/icons'
+import { Check, ChevronDown, Gauge } from '../ui/icons'
 import { usableLeader, type LeaderChoice } from './model'
-import { effortsOf, leaderAgents, modelsFor, usedPick } from './picks'
+import { effortsOf, leaderAgents, modelColumn, modelsFor, usedPick } from './picks'
 import { useTaskBoard } from './store'
 import styles from './LeaderPickers.module.css'
 
 const M = defineMessages({
-  zh: { leader: '主理人', model: '模型', effort: '推理强度', none: '暂不派发', missing: '没装', default: '默认', defaultModel: '默认模型', defaultEffort: '默认推理强度', off: '关' },
-  en: { leader: 'Leader', model: 'Model', effort: 'Effort', none: 'Do not dispatch', missing: 'Not installed', default: 'Default', defaultModel: 'Default model', defaultEffort: 'Default effort', off: 'Off' }
+  zh: { leader: '主理人', effort: '推理强度', none: '暂不派发', default: '默认', defaultModel: '默认模型', defaultEffort: '默认推理强度', off: '关' },
+  en: { leader: 'Leader', effort: 'Effort', none: 'Do not dispatch', default: 'Default', defaultModel: 'Default model', defaultEffort: 'Default effort', off: 'Off' }
 })
 
 const ICON = { size: 16, 'aria-hidden': true } as const
@@ -65,7 +69,8 @@ export function useLeaderPickers(allowNone: boolean) {
   const models = agent === 'none' ? [] : modelsFor(agent, probed)
   const efforts = agent === 'none' ? [] : effortsOf(agent)
 
-  // The agent's models, asked without starting a conversation; only an installed CLI with a model flag is asked.
+  // The agent's models, asked without starting a conversation (the button names the picked one); only an installed CLI
+  // with a model flag is asked.
   const ask = agent !== 'none' && found?.[agent] === true && !probed?.length && AGENT_SPECS[agent].modelFlag !== null ? agent : null
   useEffect(() => {
     if (ask === null) return
@@ -110,85 +115,151 @@ export function useLeaderPickers(allowNone: boolean) {
 
 export type LeaderPickersState = ReturnType<typeof useLeaderPickers>
 
-type Kind = 'leader' | 'model' | 'effort'
+type Kind = 'leader' | 'effort'
 
 export function LeaderPickers({ state, onClosed }: { state: LeaderPickersState; onClosed(): void }) {
   const m = useMessages(M)
   const [menu, setMenu] = useState<{ kind: Kind; anchor: HTMLElement } | null>(null)
-  const { agent, models, efforts, model, effort, found } = state
+  const { agent, models, efforts, model, effort } = state
   const toggle = (kind: Kind, anchor: HTMLElement): void => setMenu(menu?.kind === kind ? null : { kind, anchor })
   const effortText = (value: string): string => (value === 'off' ? m.off : effortLabel(value))
-  const tick = (on: boolean): ReactNode => (on ? <Check {...ICON} /> : null)
-
-  const sections = (): SheetMenuSection[] => {
-    if (menu?.kind === 'model' && agent !== 'none') {
-      return [{ items: [{ value: '', label: m.default, icon: tick(model === undefined) }, ...models.map((x) => ({ value: x.value, label: x.label, icon: tick(model === x.value) }))] }]
-    }
-    if (menu?.kind === 'effort') {
-      return [{ items: [{ value: '', label: m.default, icon: tick(effort === undefined) }, ...efforts.map((value) => ({ value, label: effortText(value), icon: tick(effort === value) }))] }]
-    }
-    const { installed, missing } = leaderAgents(found)
-    const item = (id: DispatchAgent) => ({ value: id, label: agentName(id), icon: agent === id ? <Check {...ICON} /> : <AgentIcon kind={id} size={12} /> })
-    return [
-      { items: installed.map(item) },
-      ...(state.allowNone ? [{ items: [{ value: 'none', label: m.none, icon: agent === 'none' ? <Check {...ICON} /> : <span className={styles.noMark} /> }] }] : []),
-      { items: missing.map((id) => ({ ...item(id), meta: m.missing, disabled: true })) }
-    ].filter((section) => section.items.length > 0)
-  }
-
-  const pickValue = (value: string): void => {
-    const store = useTaskBoard.getState()
-    if (menu?.kind === 'leader') {
-      store.setLeaderChoice(value === 'none' ? 'none' : (leaderAgents(found).installed.find((id) => id === value) ?? store.leaderChoice))
-    } else if (menu && agent !== 'none') {
-      store.setLeaderPick(menu.kind === 'model' ? 'models' : 'efforts', agent, value === '' ? null : value)
-    }
+  const modelText = agent === 'none' ? m.none : model === undefined ? m.defaultModel : (models.find((x) => x.value === model)?.label ?? model)
+  const close = (): void => {
     setMenu(null)
     onClosed()
   }
 
   return (
     <>
-      <Picker label={m.leader} testId="task-leader" onClick={(el) => toggle('leader', el)}>
-        {agent !== 'none' && <AgentIcon kind={agent} size={12} />}
-        <span className={styles.text}>{agent === 'none' ? m.none : agentName(agent)}</span>
+      <Picker label={agent === 'none' ? m.leader : `${m.leader}: ${agentName(agent)}`} popup="dialog" open={menu?.kind === 'leader'} testId="task-leader" onClick={(el) => toggle('leader', el)}>
+        {agent !== 'none' && <AgentIcon kind={agent} size={14} />}
+        <span className={styles.text}>{modelText}</span>
       </Picker>
-      {models.length > 0 && (
-        <Picker label={m.model} testId="task-model" onClick={(el) => toggle('model', el)}>
-          <span className={styles.text}>{model === undefined ? m.defaultModel : (models.find((x) => x.value === model)?.label ?? model)}</span>
-        </Picker>
-      )}
       {efforts.length > 0 && (
-        <Picker label={m.effort} testId="task-effort" onClick={(el) => toggle('effort', el)}>
+        <Picker label={m.effort} popup="listbox" open={menu?.kind === 'effort'} testId="task-effort" onClick={(el) => toggle('effort', el)}>
+          <Gauge size={14} aria-hidden />
           <span className={styles.text}>{effort === undefined ? m.defaultEffort : effortText(effort)}</span>
         </Picker>
       )}
-      {/* The menu is portalled to <body>, but React still bubbles its events up through here: keep them off the canvas. */}
-      <div className={styles.menuHost} onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()} onContextMenu={(e) => e.stopPropagation()}>
-        {menu && (
+      <MenuHost>
+        {menu?.kind === 'leader' && <LeaderMenu anchor={menu.anchor} state={state} onClose={close} />}
+        {menu?.kind === 'effort' && agent !== 'none' && (
           <SheetMenu
             fit
             anchor={menu.anchor}
-            label={m[menu.kind]}
-            sections={sections}
-            selected={menu.kind === 'leader' ? agent : ((menu.kind === 'model' ? model : effort) ?? '')}
-            onPick={pickValue}
+            label={m.effort}
+            sections={() => [
+              { items: [{ value: '', label: m.default, icon: effort === undefined ? <Check {...ICON} /> : null }, ...efforts.map((value) => ({ value, label: effortText(value), icon: effort === value ? <Check {...ICON} /> : null }))] }
+            ]}
+            selected={effort ?? ''}
+            onPick={(value) => {
+              useTaskBoard.getState().setLeaderPick('efforts', agent, value === '' ? null : value)
+              close()
+            }}
             onClose={(refocus) => {
               setMenu(null)
               if (refocus) onClosed()
             }}
           />
         )}
-      </div>
+      </MenuHost>
     </>
   )
 }
 
-export function Picker({ label, testId, plain, onClick, children }: { label: string; testId: string; plain?: boolean; onClick(anchor: HTMLElement): void; children: ReactNode }) {
+const GAP = 4
+const EDGE = 16
+/** The chat menu's height and the width of its two columns (Chat.module.css `.pickerColumn`). */
+const MENU_HEIGHT = 360
+const MENU_WIDTH = 220 + 2 + 180
+
+function menuPlace(button: DOMRect): { left: number; top?: number; bottom?: number; room: number } {
+  const below = window.innerHeight - button.bottom - GAP - EDGE
+  const above = button.top - GAP - EDGE
+  const up = below < MENU_HEIGHT && above > below
+  const left = Math.max(EDGE, Math.min(button.left, window.innerWidth - EDGE - MENU_WIDTH))
+  const room = Math.min(MENU_HEIGHT, up ? above : below)
+  return up ? { left, bottom: window.innerHeight - button.top + GAP, room } : { left, top: button.bottom + GAP, room }
+}
+
+/**
+ * Chat's agent · model menu (Figma 127B) under its button, over it when the room below is the smaller one; never
+ * taller than that room (it scrolls). A pick is an agent with one of its models, or 暂不派发.
+ */
+function LeaderMenu({ anchor, state, onClose }: { anchor: HTMLElement; state: LeaderPickersState; onClose(): void }) {
+  const m = useMessages(M)
+  const ref = useRef<HTMLDivElement>(null)
+  // Placed once, as it opens.
+  const [place] = useState(() => menuPlace(anchor.getBoundingClientRect()))
+  const { agent, found, model, allowNone } = state
+  const { installed, missing } = leaderAgents(found)
+  const dismiss = (): void => {
+    anchor.focus()
+    onClose()
+  }
+  useMenuDismiss(ref, anchor, dismiss)
+
+  useEffect(() => {
+    ref.current?.querySelector<HTMLElement>('[aria-checked="true"], [role="menuitemradio"], [role="menuitem"]')?.focus({ preventScroll: true })
+  }, [])
+
+  const store = useTaskBoard.getState()
+  return createPortal(
+    <div
+      ref={ref}
+      className={`${chat.pickerPair} ${styles.menu}`}
+      data-up={place?.bottom !== undefined || undefined}
+      role="dialog"
+      aria-label={m.leader}
+      data-testid="task-leader-menu"
+      // 派发's popover and the board leave a press in here alone.
+      data-new-session-menu
+      style={{ left: place.left, top: place.top, bottom: place.bottom, ['--menu-room' as string]: `${place.room}px` }}
+      onKeyDown={walkMenu}
+    >
+      <AgentModels
+        menu={{ installed, missing }}
+        agent={agent === 'none' ? null : agent}
+        asks={(id) => AGENT_SPECS[id].modelFlag !== null}
+        column={(id, listed) => modelColumn(id, listed, { agent, model }, m.default)}
+        {...(allowNone
+          ? {
+              none: {
+                label: m.none,
+                checked: agent === 'none',
+                onPick: () => {
+                  store.setLeaderChoice('none')
+                  onClose()
+                }
+              }
+            }
+          : {})}
+        onAgent={(next, picked) => {
+          store.setLeaderChoice(next)
+          store.setLeaderPick('models', next, picked ? picked : null)
+          onClose()
+        }}
+      />
+    </div>,
+    document.body
+  )
+}
+
+/** The menus are portalled to <body>, but React still bubbles their events up through here: keep them off the canvas. */
+export function MenuHost({ children }: { children: ReactNode }) {
   return (
-    <button type="button" className={plain ? `${styles.picker} ${styles.plain}` : styles.picker} aria-label={label} aria-haspopup="listbox" data-testid={testId} onClick={(e) => onClick(e.currentTarget)}>
+    <div className={styles.menuHost} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()} onContextMenu={(e) => e.stopPropagation()}>
       {children}
-      <ChevronDown {...ICON} />
+    </div>
+  )
+}
+
+/** One of the box's pickers, drawn like the GUI composer's. */
+export function Picker({ label, popup, open, testId, onClick, children }: { label: string; popup: 'dialog' | 'listbox'; open: boolean; testId: string; onClick(anchor: HTMLElement): void; children: ReactNode }) {
+  return (
+    <button type="button" className={`${chat.picker} ${styles.picker}`} aria-label={label} aria-haspopup={popup} aria-expanded={open} data-testid={testId} onClick={(e) => onClick(e.currentTarget)}>
+      {children}
+      <ChevronDown size={12} aria-hidden />
     </button>
   )
 }

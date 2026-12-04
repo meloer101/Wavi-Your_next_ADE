@@ -1,17 +1,21 @@
 // A card opened (Figma 114B / 117G): a modal over the board. Title bar: 停止 and 进入会话, or 派给主理人… for a card
-// that waits, and close. Body: the task, its subtasks, the agent's latest words, who dispatched it. The title and the
+// that waits, and close. Body: the task, its attachments, its subtasks, the agent's latest words, who dispatched it. The title and the
 // text are edited in place (Enter saves, Esc drops; ⇧Enter is a new line in the text). 取消任务 / 恢复任务 and 删除 sit
 // at the bottom; a delete is not asked about, it can be undone (PRD F9 v1.252).
 import { useEffect, useRef, useState } from 'react'
 import { defineMessages } from '@shared/i18n'
 import { TASK_LIMITS } from '@shared/task-board'
 import type { Session, Worktree } from '@shared/types'
+import chat from '../gui/Chat.module.css'
+import { Attachment } from '../gui/Composer'
+import { ImageGalleryProvider } from '../gui/ImagePreview'
+import { draftGalleryOf, draftImageKey } from '../gui/model'
 import { enterSession } from '../overview/store'
 import { interruptAgent } from '../session-io'
 import { useSessionMeta } from '../session-meta/store'
 import { sessionTime } from '../sidebar/format-elapsed'
 import { AgentIcon } from '../ui/AgentIcon'
-import { X } from '../ui/icons'
+import { File, X } from '../ui/icons'
 import { useMessages } from '../ui/i18n'
 import { StatusGlyph } from '../ui/StatusGlyph'
 import { GLYPH_OF, NOTE_M, useActionText } from './Note'
@@ -33,7 +37,8 @@ const M = defineMessages({
     delete: '删除',
     dispatchTo: '派给主理人…',
     title: '任务标题',
-    body: '正文'
+    body: '正文',
+    attachments: '附件'
   },
   en: {
     stop: 'Stop',
@@ -49,7 +54,8 @@ const M = defineMessages({
     delete: 'Delete',
     dispatchTo: 'Dispatch to leader…',
     title: 'Task title',
-    body: 'Details'
+    body: 'Details',
+    attachments: 'Attachments'
   }
 })
 
@@ -232,6 +238,16 @@ export function Detail({ card, children, edit, onDispatch, onDelete, projectName
             <button type="button" className={`${styles.editable} ${styles.text}`} data-testid="task-detail-body" data-empty={task.body.trim() === ''} onClick={() => setEditing('body')}>
               {task.body.trim() !== '' ? task.body : m.body}
             </button>
+          )}
+          {task.attachments && (
+            // Figma 127D: read-only; a picture opens the preview.
+            <ImageGalleryProvider images={draftGalleryOf(`task-${task.id}`, task.attachments)}>
+              <ul className={chat.attachments} aria-label={m.attachments} data-testid="task-detail-attachments">
+                {task.attachments.map((path) => (
+                  <Attachment key={path} path={path} galleryKey={draftImageKey(`task-${task.id}`, path)} mark={<File size={14} aria-hidden />} />
+                ))}
+              </ul>
+            </ImageGalleryProvider>
           )}
           {children.length > 0 && (
             <section className={styles.section}>

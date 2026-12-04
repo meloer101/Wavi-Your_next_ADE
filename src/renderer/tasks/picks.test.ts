@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { effortsOf, leaderAgents, modelsFor, parseLeaderPicks, usedPick } from './picks'
+import { effortsOf, leaderAgents, modelColumn, modelsFor, parseLeaderPicks, usedPick } from './picks'
 
 describe('leader picks', () => {
   it('lists the installed agents first, then the others, both in CLI_AGENTS order', () => {
@@ -13,6 +13,16 @@ describe('leader picks', () => {
     expect(modelsFor('claude', probed)).toEqual([{ value: 'opus', label: 'Opus' }])
     expect(modelsFor('droid', probed)).toEqual([])
     expect(modelsFor('claude', undefined)).toEqual([])
+  })
+  it('lists 默认 first in the merged menu’s models column, ticked only for the chosen agent', () => {
+    const listed = [{ value: 'default', label: 'Default' }, { value: 'opus', label: 'Opus 5.5' }]
+    const claude = { agent: 'claude', model: 'opus' } as const
+    expect(modelColumn('claude', listed, claude, '默认')).toEqual({ values: [{ value: '', label: '默认' }, { value: 'opus', label: 'Opus 5.5' }], current: 'opus' })
+    expect(modelColumn('claude', listed, { agent: 'claude', model: 'gone' }, '默认').current).toBe('')
+    expect(modelColumn('codex', listed, claude, '默认').current).toBeUndefined()
+    // No model flag, or no agent chosen: only 默认.
+    expect(modelColumn('droid', listed, { agent: 'droid', model: undefined }, '默认')).toEqual({ values: [{ value: '', label: '默认' }], current: '' })
+    expect(modelColumn('claude', listed, { agent: 'none', model: undefined }, '默认').current).toBeUndefined()
   })
   it('offers effort levels per agent, none where there is no flag', () => {
     expect(effortsOf('claude')).toEqual(['low', 'medium', 'high', 'xhigh', 'max'])

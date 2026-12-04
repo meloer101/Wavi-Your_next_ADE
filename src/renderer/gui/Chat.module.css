@@ -2277,6 +2277,12 @@ button.thumbButton:focus-visible {
   transform-origin: top right;
 }
 
+/* Where a row without a mark starts its label (the task board's 暂不派发, Figma 127B). */
+.rowBlank {
+  flex: none;
+  width: 14px;
+}
+
 .pickerRow[data-muted] {
   color: var(--text-disabled);
 }

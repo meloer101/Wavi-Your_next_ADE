@@ -1,19 +1,23 @@
-/* Figma 117D / 117E: 460 wide, the note's solid glass with the menu's shadow; text 14/20, the first line Medium. */
+/* Figma 127A / 127C: the GUI composer's box (Chat.module.css) 460 wide on the canvas — here only its place, an opaque
+   ground (a card may be under it), the menu's shadow and the leave animation. */
 .compose {
+  /* The composer's text, which the chat defines on its pane (设置 · 对话 · 字号 and 字重). */
+  --text-composer: var(--chat-weight, 400) var(--chat-size, 14px) / var(--chat-leading, 22px) var(--font-ui);
   position: absolute;
   z-index: 4;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
   width: min(460px, calc(100% - var(--space-16)));
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-12);
-  padding: calc(var(--space-12) + var(--space-2)) var(--space-16) var(--space-12);
-  border-radius: var(--radius-note);
-  background: var(--card-idle);
-  box-shadow: var(--tile-edge), inset 0 0 0 1px var(--border-default), var(--shadow-glass-menu);
+  border-radius: var(--radius-smooth);
+  corner-shape: var(--corner-smooth);
+  background: var(--bg-app);
+  box-shadow: var(--shadow-glass-menu);
+}
+
+/* Focused only while the card is being pasted (the text is read-only then): nothing to show. */
+.compose:focus {
+  outline: none;
 }
 
 /* 在这里贴一张 and 加子任务 open it at a point instead of the middle. */
@@ -21,86 +25,33 @@
   transform: none;
 }
 
-/* The mirror shows the text; the textarea above it, transparent, takes the typing. Same box, same font, same wrap. */
-.field {
-  position: relative;
-  min-height: 20px;
+.compose[data-file-drop] {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
-.mirror,
-.input {
-  box-sizing: border-box;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  font: var(--text-body);
-  letter-spacing: normal;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+/* Figma 127A: the attachments start where the text does. */
+.box .attachments {
+  padding: var(--space-2) var(--space-8) 0;
 }
 
-.mirror {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  color: var(--text-primary);
-  pointer-events: none;
+/* The first paragraph is the card's title. */
+.text [data-gui-input] > p:first-child {
+  font-weight: 500;
 }
 
-.first {
-  font: var(--text-body-strong);
-}
-
-.placeholder {
-  font: var(--text-body-strong);
-  color: var(--card-idle-meta);
-}
-
-.input {
-  position: relative;
-  display: block;
-  resize: none;
-  outline: none;
-  background: transparent;
-  color: transparent;
-  caret-color: var(--text-primary);
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-
-.input::selection {
-  background: var(--bg-selected);
-}
-
-.row {
-  display: flex;
+/* A long project or model name wraps the row; send stays at the right end of the last one. */
+.box .controls {
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-4) var(--space-2);
-  min-height: 24px;
 }
 
-.pickerText {
+.controls .send {
+  margin-left: auto;
+}
+
+.project {
   min-width: 0;
   overflow-wrap: anywhere;
-}
-
-.submit {
-  flex: none;
-  margin-left: auto;
-  height: 24px;
-  padding: 0 var(--space-12);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--text-primary);
-  color: var(--text-inverse);
-  font: var(--text-caption-strong);
-  cursor: default;
-}
-
-.submit:disabled {
-  opacity: 0.35;
 }
 
 .compose[data-leaving='true'] {
@@ -137,8 +88,4 @@
       opacity: 0;
     }
   }
-}
-
-.menuHost {
-  display: contents;
 }

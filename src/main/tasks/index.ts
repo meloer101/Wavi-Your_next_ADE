@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { app, ipcMain, type IpcMainInvokeEvent } from 'electron'
 import { TASK_IPC, type Task } from '@shared/task-board'
 import { getMainWindow } from '../windows'
+import { attachmentsRoot, TaskAttachments } from './attachments'
 import { parseTaskDraft, parseTaskId, parseTaskPatch, parseTaskSnapshot } from './parse'
 import { TaskBoard, TasksFile } from './store'
 
@@ -16,7 +17,13 @@ function publish(tasks: Task[]): void {
 }
 
 export function registerTaskHandlers(): void {
-  const board = new TaskBoard(new TasksFile(join(app.getPath('userData'), 'tasks.json')), { now: () => Date.now(), newId: () => randomUUID(), changed: publish })
+  const userData = app.getPath('userData')
+  const board = new TaskBoard(new TasksFile(join(userData, 'tasks.json')), {
+    now: () => Date.now(),
+    newId: () => randomUUID(),
+    changed: publish,
+    attachments: new TaskAttachments(attachmentsRoot(userData))
+  })
   const handle = (channel: string, action: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event, ...args: unknown[]) => {
       if (!isMainPage(event)) throw new Error('not the main window')

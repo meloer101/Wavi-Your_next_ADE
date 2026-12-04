@@ -161,3 +161,13 @@ describe('withDescendants', () => {
     expect(withDescendants(tasks, '4')).toEqual(['4'])
   })
 })
+
+describe('a card’s attachments in the file', () => {
+  const stored = (attachments: unknown) => parseTasksFile({ tasks: [{ id: 'a', seq: 1, projectId: 'p', title: 't', attachments }] }).tasks[0]!
+
+  it('reads back absolute paths only, at most 10, and a card without any has none', () => {
+    expect(stored(['/a/x.png', 'rel', 7, '/b/y']).attachments).toEqual(['/a/x.png', '/b/y'])
+    expect(stored(Array.from({ length: 12 }, (_, i) => `/f${i}`)).attachments).toHaveLength(TASK_LIMITS.attachments)
+    for (const none of [undefined, [], 'x', ['rel']]) expect(stored(none)).not.toHaveProperty('attachments')
+  })
+})

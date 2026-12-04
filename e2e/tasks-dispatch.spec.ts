@@ -6,7 +6,7 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fakeHookClaude } from './fake-hook-claude'
 import { launchApp, setWindowSize } from './launch'
 
@@ -88,6 +88,7 @@ interface Card {
   sessionId?: string
   manual: string
   note?: string
+  attachments?: string[]
 }
 
 test.describe('任务看板 · wavi task', () => {
@@ -212,6 +213,8 @@ test.describe('任务看板 · wavi task', () => {
   })
 
   const board = () => page.getByTestId('task-board')
+  const composeText = () => page.getByTestId('task-compose-input').getByRole('textbox')
+  const leaderMenu = () => page.getByTestId('task-leader-menu')
   const openBoard = async (): Promise<void> => {
     await page.locator('[data-region="sidebar"]').getByRole('button', { name: /^看板/ }).first().click()
     await page.locator('[data-region="overview"]').getByRole('tab', { name: '任务' }).click()
@@ -225,17 +228,25 @@ test.describe('任务看板 · wavi task', () => {
     await openBoard()
     const before = await sessionIds()
     await page.keyboard.press('n')
-    const input = page.getByTestId('task-compose-input')
+    const input = composeText()
     await input.fill('Ship the login')
     // ⇧Enter is a new line, not a paste.
     await input.press('Shift+Enter')
     await expect(page.getByTestId('task-compose')).toBeVisible()
     await input.pressSequentially('Make it work in Safari too.')
-    await expect(page.getByTestId('task-leader')).toContainText('Claude Code')
-    await page.getByTestId('task-model').click()
-    await page.getByRole('option', { name: 'Opus 5.5' }).click()
+    await expect(page.getByTestId('task-leader')).toHaveAttribute('aria-label', /Claude Code/)
+    await page.getByTestId('task-leader').click()
+    await leaderMenu().getByRole('menuitemradio', { name: 'Opus 5.5' }).click()
     await page.getByTestId('task-effort').click()
     await page.getByRole('option', { name: '高', exact: true }).click()
+    // A file outside any worktree, picked with + (v1.275).
+    const spec = join(fake.root, 'auth spec.md')
+    writeFileSync(spec, 'The login must keep the session.\n')
+    await app.evaluate(({ dialog }, file) => {
+      dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [file] })) as typeof dialog.showOpenDialog
+    }, spec)
+    await page.getByTestId('task-compose-attach').click()
+    await expect(page.getByTestId('task-compose').getByText('auth spec.md')).toBeVisible()
     await input.press('Enter')
     await expect(page.getByTestId('task-compose')).toHaveCount(0)
     await expect.poll(async () => (await cards()).find((c) => c.title === 'Ship the login')?.sessionId, WITHIN).toBeTruthy()
@@ -256,6 +267,12 @@ test.describe('任务看板 · wavi task', () => {
     expect(first).toContain('Ship the login')
     expect(first).toContain('Make it work in Safari too.')
     expect(first).toContain("You are this card's leader")
+    // The card's own copy of the file: listed in the message, and its folder is one Claude may read.
+    const copy = root.attachments?.[0] ?? ''
+    expect(copy).toContain(join('task-attachments', root.id, 'auth spec.md'))
+    expect(readFileSync(copy, 'utf8')).toBe('The login must keep the session.\n')
+    expect(first).toContain(`Attached files:\n${copy}\n`)
+    expect(argv[argv.indexOf('--add-dir') + 1]).toBe(dirname(copy))
     // With the model and effort picked in the box.
     expect(argv[argv.indexOf('--model') + 1]).toBe('opus')
     expect(argv[argv.indexOf('--effort') + 1]).toBe('high')
@@ -274,8 +291,8 @@ test.describe('任务看板 · wavi task', () => {
     await board().click({ position: { x: 300, y: 300 } })
     const before = await sessionIds()
     await page.keyboard.press('n')
-    const input = page.getByTestId('task-compose-input')
-    await expect(page.getByTestId('task-leader')).toContainText('Claude Code')
+    const input = composeText()
+    await expect(page.getByTestId('task-leader')).toHaveAttribute('aria-label', /Claude Code/)
     await input.fill('Pasted once')
     await input.press('Enter')
     await page.keyboard.press('Enter')
@@ -292,10 +309,10 @@ test.describe('任务看板 · wavi task', () => {
     await board().click({ position: { x: 300, y: 300 } })
     await page.keyboard.press('n')
     await page.getByTestId('task-leader').click()
-    await page.getByRole('option', { name: '暂不派发' }).click()
+    await leaderMenu().getByRole('menuitemradio', { name: '暂不派发' }).click()
     await expect(page.getByTestId('task-leader')).toContainText('暂不派发')
-    await page.getByTestId('task-compose-input').fill('Nobody leads')
-    await page.getByTestId('task-compose-input').press('Enter')
+    await composeText().fill('Nobody leads')
+    await composeText().press('Enter')
     await expect.poll(async () => (await cards()).find((c) => c.title === 'Nobody leads'), WITHIN).toMatchObject({ manual: 'todo' })
     await page.waitForTimeout(3000)
     expect((await cards()).find((c) => c.title === 'Nobody leads')?.sessionId).toBeUndefined()
@@ -311,7 +328,7 @@ test.describe('任务看板 · wavi task', () => {
     await note.click({ button: 'right' })
     await page.getByRole('menuitem', { name: '派给主理人…' }).click()
     const popover = page.getByTestId('task-redispatch')
-    await expect(popover.getByTestId('task-leader')).toContainText('Claude Code')
+    await expect(popover.getByTestId('task-leader')).toHaveAttribute('aria-label', /Claude Code/)
     await popover.getByTestId('task-redispatch-submit').click()
     await expect(popover).toHaveCount(0)
     await expect.poll(async () => (await cardBySeq(waiting.seq))?.sessionId, WITHIN).toBeTruthy()
@@ -347,8 +364,8 @@ test.describe('任务看板 · wavi task', () => {
     const before = await sessionIds()
     await page.keyboard.press('n')
     await expect(page.getByTestId('task-leader')).toContainText('暂不派发', WITHIN)
-    await page.getByTestId('task-compose-input').fill('Remembered but missing')
-    await page.getByTestId('task-compose-input').press('Enter')
+    await composeText().fill('Remembered but missing')
+    await composeText().press('Enter')
     await expect.poll(async () => (await cards()).find((c) => c.title === 'Remembered but missing'), WITHIN).toMatchObject({ manual: 'todo' })
     await page.waitForTimeout(3000)
     expect((await cards()).find((c) => c.title === 'Remembered but missing')?.sessionId).toBeUndefined()

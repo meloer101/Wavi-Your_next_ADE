@@ -65,7 +65,7 @@ const M = defineMessages({
 
 /** The new-card box and 派发 popover are kept this far inside the board; their room is what they need at most. */
 const INSET = 8
-const COMPOSE_ROOM = { w: 460, h: 200 }
+const COMPOSE_ROOM = { w: 460, h: 220 }
 const REDISPATCH_ROOM = { w: 420, h: 80 }
 const ZOOM_STEP = 1.25
 const DRAG_SLOP = 3
@@ -411,11 +411,11 @@ export function TaskBoard() {
     },
     [projectIds]
   )
-  const paste = async ({ projectId, title, body, leader }: ComposeResult): Promise<boolean> => {
+  const paste = async ({ projectId, title, body, attachments, leader }: ComposeResult): Promise<boolean> => {
     // The box stays up for its 200 ms exit: a second Enter or click in that time is not a second card.
     if (composeLeaving || !composing) return false
     const { parentId, pos } = composing
-    const made = await window.tr.tasks.create({ projectId, title, ...(body !== '' ? { body } : {}), ...(parentId !== undefined ? { parentId } : {}), ...(pos ? { pos } : {}) })
+    const made = await window.tr.tasks.create({ projectId, title, ...(body !== '' ? { body } : {}), ...(attachments.length > 0 ? { attachments: [...attachments] } : {}), ...(parentId !== undefined ? { parentId } : {}), ...(pos ? { pos } : {}) })
     if (!made) return false
     const state = useTaskBoard.getState()
     state.setLastProject(projectId)

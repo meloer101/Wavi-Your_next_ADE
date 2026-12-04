@@ -1,39 +1,13 @@
-/* Figma 117D: each picker as wide as its text. Nothing is cut off: the row wraps, and only a name wider than the whole
-   row breaks onto a second line inside its picker. */
-.picker {
-  display: inline-flex;
+/* The GUI composer's pickers (Chat.module.css `.picker`), except that nothing is cut off: the row wraps, and only a
+   name wider than the whole row breaks onto a second line inside its picker. */
+.picker.picker {
   flex: none;
-  align-items: center;
-  gap: var(--space-6);
-  min-height: 24px;
   max-width: 100%;
-  padding: 0 var(--space-4) 0 var(--space-8);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-secondary);
-  font: var(--text-caption);
+  height: auto;
+  min-height: 24px;
   text-align: left;
+  white-space: normal;
   cursor: default;
-}
-
-.plain {
-  padding-left: 0;
-}
-
-.picker:hover,
-.picker[aria-expanded='true'] {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
-
-.picker:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
-}
-
-.picker > svg {
-  flex: none;
 }
 
 .text {
@@ -41,10 +15,18 @@
   overflow-wrap: anywhere;
 }
 
-.noMark {
-  display: block;
-  width: 12px;
-  height: 12px;
+/* Chat's agent · model menu, here on <body>: above the board's boxes, no taller than the room beside its button. */
+.menu.menu {
+  position: fixed;
+  z-index: 101;
+}
+
+.menu.menu[data-up] {
+  align-items: flex-end;
+}
+
+.menu [role='menu'] {
+  max-height: var(--menu-room);
 }
 
 .menuHost {

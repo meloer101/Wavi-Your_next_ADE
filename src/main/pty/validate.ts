@@ -113,6 +113,11 @@ export function parseSpawnOptions(raw: unknown): PtySpawnOptions {
     if (!isLaunchEffort(effort)) throw new Error('invalid effort')
     result.effort = effort
   }
+  if (o.addDir !== undefined) {
+    const dir = parseString(o.addDir, 'folder')
+    if (!dir.startsWith('/')) throw new Error('invalid folder')
+    result.addDir = dir
+  }
   if (o.permission !== undefined) {
     if (!isCliPermission(o.permission)) throw new Error('invalid permission')
     result.permission = o.permission
