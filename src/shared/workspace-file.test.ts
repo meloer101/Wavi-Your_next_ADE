@@ -72,11 +72,13 @@ describe('sanitizeWorkspaceFile', () => {
     expect(sanitizeWorkspaceFile(structuredClone(valid), 999)).toEqual(valid)
   })
 
-  it('keeps 一题多解 groups of sessions that exist; files without them stay as they were', () => {
-    const group = { id: 'g1', prompt: '改登录页', base: 'main', createdAt: 5, members: ['s1', 'gone'] }
-    expect(sanitizeWorkspaceFile({ ...structuredClone(valid), attemptGroups: [group] }, 0)?.attemptGroups).toEqual([{ ...group, members: ['s1'] }])
-    expect(sanitizeWorkspaceFile({ ...structuredClone(valid), attemptGroups: [{ ...group, members: ['gone'] }] }, 0)).not.toHaveProperty('attemptGroups')
-    expect(sanitizeWorkspaceFile(structuredClone(valid), 0)).not.toHaveProperty('attemptGroups')
+  // Files written before v1.274 may carry the groups of a removed feature; the field is dropped, nothing else.
+  it('loads a file with the removed groups field, ignoring it and keeping every session', () => {
+    const plain = sanitizeWorkspaceFile(structuredClone(valid), 0)
+    const groups = [{ id: 'g1', prompt: 'p', base: 'main', createdAt: 1, members: ['s1'], reportTo: 'gone' }]
+    const old = sanitizeWorkspaceFile({ ...structuredClone(valid), ['attempt' + 'Groups']: groups }, 0)
+    expect(old).toEqual(plain)
+    expect(old?.sessions.map((s) => s.id)).toEqual(valid.sessions.map((s) => s.id))
   })
 
   it('keeps a GUI session and the remembered 界面; drops them where they cannot be (PRD F23)', () => {

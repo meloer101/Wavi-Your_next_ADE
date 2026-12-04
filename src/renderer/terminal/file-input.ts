@@ -2,7 +2,7 @@
 // an image (a screenshot copied with ⌃⇧⌘4, an image copied in a browser) that is written to a temp file first. Either
 // way their paths go into the input line (session-io.ts `insertPaths`), and the agent makes image paths attachments.
 // Listeners sit on the terminal's host element, so they follow it into the overview when it is borrowed (borrow.ts).
-// The task board's new-card box uses the same listeners for its own list (PRD F9 v1.273).
+// The task board's new-card box uses the same listeners for its own list (PRD F9 v1.275).
 import type { SessionId } from '@shared/types'
 import { insertPaths } from '../session-io'
 import { imageExtension, isDragTempPath, parseDraggedPaths, PATHS_DRAG_TYPE } from './attachments'

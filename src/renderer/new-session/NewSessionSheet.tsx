@@ -5,8 +5,7 @@
 // after the item and 创建并发送 sends it. Text appears only when something is limited or wrong (15E, 15F). Glass
 // material from PRD §5; solid under "reduce transparency".
 // 智能体 (Figma 24A, PRD F4 v1.68): a pop-up menu — 已安装 (Claude Code and Codex always, the other CLIs when found, each
-// with its version) and 其他 (终端); remembered per project; the hint says how many are not installed. Several agents
-// on one task start from a session instead (同任务多解, attempts/SameTaskSheet).
+// with its version) and 其他 (终端); remembered per project; the hint says how many are not installed.
 // 作为 leader (PRD F21 v1.198, Figma 81C / 81C′): a toggle under 项目 while 设置 · 派活 · leader 会话 is on and the project
 // has no leader. On, the session opens in the main checkout (当前目录, 基于 dimmed), CLI only, with no 高级; the agent
 // menu lists the agents that can lead, one that cannot here dimmed with `<version> · <reason>` on its right.

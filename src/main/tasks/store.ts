@@ -93,7 +93,7 @@ export interface TaskBoardDeps {
   newId(): string
   /** Every change, the whole list. */
   changed(tasks: Task[]): void
-  /** The cards' own copies of their files (v1.273). */
+  /** The cards' own copies of their files (v1.275). */
   attachments: TaskAttachments
 }
 
@@ -115,7 +115,7 @@ export class TaskBoard {
     private readonly deps: TaskBoardDeps
   ) {
     this.data = file.load()
-    // A removed card's files stay for its undo; once the app starts again there is none, so they go (v1.273).
+    // A removed card's files stay for its undo; once the app starts again there is none, so they go (v1.275).
     if (file.complete) deps.attachments.collect(new Set(this.data.tasks.map((t) => t.id)))
   }
 

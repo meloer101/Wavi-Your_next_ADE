@@ -19,9 +19,6 @@ import { useTurnCheckView } from '../../turn-checks/TurnChecksTag'
 import { Line, TestResult, TurnChecks } from './parts'
 import { PrMergeSheet } from './PrMergeSheet'
 import { usePrStatus } from '../../pull-requests/store'
-import { AfterMerge } from '../../attempts/AfterMerge'
-import { attemptForWorktrees } from '../../attempts/actions'
-import { markGroupMerged } from '../../state/attempt-groups'
 import {
   agentLabel,
   agentSessionFor,
@@ -144,8 +141,6 @@ function Sheet({ target, targetSwitch }: { target: MergeTarget; targetSwitch: Re
   const activeId = useWorkspace((s) => s.activeSessionId)
   const here = sessions.filter((s) => ids.includes(s.worktreeId))
   const agent = agentSessionFor(here, activeId)
-  // 一题多解: read when the sheet opens.
-  const [attemptGroup] = useState(() => attemptForWorktrees(ids))
 
   // The precheck: once when the sheet opens, again after recheck() (the sheet opens in 'checking').
   const [attempt, setAttempt] = useState(0)
@@ -258,7 +253,6 @@ function Sheet({ target, targetSwitch }: { target: MergeTarget; targetSwitch: Re
       setPhase({ kind: 'ready', check: ready })
       return
     }
-    if (attemptGroup) markGroupMerged(attemptGroup.groupId, attemptGroup.sessionId, ready.branch)
     setPhase({ kind: 'done', check: ready, lines: resultLines(result, ready.base) })
   }
 
@@ -351,7 +345,6 @@ function Sheet({ target, targetSwitch }: { target: MergeTarget; targetSwitch: Re
           {phase.kind === 'checking' && <p className={styles.muted}>{m.checking}</p>}
           {phase.kind === 'failed-check' && <Line line={{ tone: 'error', text: m.checkFailed(phase.message) }} />}
           {phase.kind === 'done' && phase.lines.map((line) => <Line key={line.text} line={line} />)}
-          {phase.kind === 'done' && attemptGroup && <AfterMerge groupId={attemptGroup.groupId} />}
           {shown && phase.kind !== 'done' && checkLines(shown).map((line) => <Line key={line.text} line={line} />)}
           {shown && phase.kind !== 'done' && !settled && agent && checksView && <TurnChecks view={checksView} kind={agent.kind} />}
           {shown && phase.kind !== 'done' && testState && (

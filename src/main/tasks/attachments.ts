@@ -1,4 +1,4 @@
-// The files a card was pasted with (PRD F9 v1.273): main copies each into the card's own folder,
+// The files a card was pasted with (PRD F9 v1.275): main copies each into the card's own folder,
 // `<userData>/task-attachments/<taskId>/`, and the card keeps the copies' paths, so the original may go. A removed
 // card's folder stays while its delete can be undone and goes at the next start. No Electron imports: unit-tested.
 import { constants, readdirSync, rmSync } from 'node:fs'

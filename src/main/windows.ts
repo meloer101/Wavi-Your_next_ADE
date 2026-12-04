@@ -166,7 +166,6 @@ const MENU = defineMessages({
     board: '看板',
     nextAttention: '下一个需要你的会话',
     rename: '重命名会话',
-    sameTask: '同任务多解…',
     gitNext: 'Git 下一步',
     view: '显示',
     toggleSidebar: '显示 / 隐藏侧栏',
@@ -220,7 +219,6 @@ const MENU = defineMessages({
     board: 'Board',
     nextAttention: 'Next Session That Needs You',
     rename: 'Rename Session',
-    sameTask: 'Same Task, Several Tries…',
     gitNext: 'Git Next Step',
     view: 'View',
     toggleSidebar: 'Show / Hide Sidebar',
@@ -334,7 +332,6 @@ export function installAppMenu(): void {
         { label: m.nextAttention, accelerator: SHORTCUTS['next-attention'], ...command('next-attention') },
         { type: 'separator' },
         { label: m.rename, ...command('rename-session') },
-        { label: m.sameTask, accelerator: SHORTCUTS['same-task'], ...command('same-task') },
         { label: m.gitNext, accelerator: SHORTCUTS['merge-worktree'], ...command('merge-worktree') }
       ]
     },

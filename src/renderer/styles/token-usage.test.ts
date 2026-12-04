@@ -37,8 +37,6 @@ export function violations(css: string): number {
 
 /** Counts when this check was added (2026-11-06): lower one when you fix a file, never raise it. */
 const BASELINE: Record<string, number> = {
-  'attempts/AfterMerge.module.css': 2,
-  'attempts/AttemptGroups.module.css': 2,
   'dispatch/DispatchStrip.module.css': 1,
   'gui/Chat.module.css': 12,
   'overview/Overview.module.css': 2,

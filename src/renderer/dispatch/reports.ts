@@ -4,11 +4,9 @@
 // has three tiers by vendor: its own channel (Claude's inbox, `codex queue`, Pi's extension); typing it in with the
 // §6.9 send protocol for the CLIs whose status is exact, only while nobody is typing there; else — and whenever the
 // first two cannot — it waits under the session's terminal for the user's 送进去. Never resent when unsure (Solo).
-import { diffSummary, diffSummaryText, groupOfSession } from '@shared/attempt-groups'
-import { childEvent, enqueueReport, isDispatchAgent, maySendNow, reportChannelOf, reportText, takeDue, type ChildEvent, type ChildReport, type DeliverResult } from '@shared/dispatch'
+import { childEvent, diffSummary, diffSummaryText, enqueueReport, isDispatchAgent, maySendNow, reportChannelOf, reportText, takeDue, type ChildEvent, type ChildReport, type DeliverResult } from '@shared/dispatch'
 import type { Session, SessionId } from '@shared/types'
 import { submitPrompt } from '../session-io'
-import { useAttemptGroups } from '../state/attempt-groups'
 import { useWorkspace } from '../state/workspace'
 import { lastSubmitIn, typingIn } from '../terminal/typing'
 import { checksOf, conflictsOf, childrenOf, isLeaderSession, leaderOfProject, placeOf } from './places'
@@ -52,14 +50,13 @@ export async function deliverMessage(session: Session, text: string, held: { key
 
 /**
  * A child's finished turn needs no notification of its own when its report goes into the dispatcher (PRD F21 回报 ·
- * 不打扰人): the dispatcher is there and has a channel or the typed send. 同任务多解's members report differently.
+ * 不打扰人): the dispatcher is there and has a channel or the typed send.
  */
 export function finishGoesToDispatcher(id: SessionId): boolean {
   const { sessions } = useWorkspace.getState()
   const child = sessions.find((s) => s.id === id)
   const parent = child?.dispatchedBy ? sessions.find((s) => s.id === child.dispatchedBy) : undefined
   if (!child || !parent || !isDispatchAgent(parent.kind) || gone(parent)) return false
-  if (groupOfSession(useAttemptGroups.getState().groups, child.id)?.reportTo === parent.id) return false
   return reportChannelOf(parent.kind) !== 'manual'
 }
 
@@ -86,8 +83,6 @@ export function leaderTurnQuiet(id: SessionId): boolean {
 export function queueReport(child: Session, event: ChildEvent, own?: string): void {
   const parentId = child.dispatchedBy
   if (!parentId || !isDispatchAgent(child.kind)) return
-  // 同任务多解's members report together once they have all stopped (attempts/report.ts).
-  if (groupOfSession(useAttemptGroups.getState().groups, child.id)?.reportTo === parentId) return
   const queue = queueOf(parentId)
   // The child's own report says more than Wavi could: a settle right after it does not replace it.
   if (event !== 'report' && queue.pending.some((r) => r.childId === child.id && r.event === 'report')) return

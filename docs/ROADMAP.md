@@ -8,7 +8,10 @@
 
 ## 当前位置
 
-- 2026-12-04：看板「任务」的 贴一张 / 加子任务 框改用 GUI 输入框的部件，卡片可带附件（PRD v1.273，Figma 127 `2157:7075`）：`tasks/Compose.tsx`、`tasks/LeaderPickers.tsx`（厂商和模型合成一个 agent · 模型菜单）、`gui/Composer.tsx` 导出 `AgentModels`、`shared/task-board.ts` 的 `Task.attachments`、`main/tasks/attachments.ts`（复制到 `<userData>/task-attachments/<taskId>/`）、`dispatch/task-deliver.ts`（`Attached files:`，Claude 主理人加 `--add-dir`）。已验证：typecheck、lint、相关单测、`tasks-board` / `tasks-dispatch` / `gui-session` / `gui-switch` e2e（假 agent；`gui-session`「回到最新」一条改动前就失败）。未验证：交互式 TUI 里读附件是否弹权限框（无头实测 Claude 需要 `--add-dir`，Pi / Cursor / Grok 不需要；Codex 因服务端 503 只测了 sandbox）。
+- 2026-12-04：看板「任务」的 贴一张 / 加子任务 框改用 GUI 输入框的部件，卡片可带附件（PRD v1.275，Figma 127 `2157:7075`）：`tasks/Compose.tsx`、`tasks/LeaderPickers.tsx`（厂商和模型合成一个 agent · 模型菜单）、`gui/Composer.tsx` 导出 `AgentModels`、`shared/task-board.ts` 的 `Task.attachments`、`main/tasks/attachments.ts`（复制到 `<userData>/task-attachments/<taskId>/`）、`dispatch/task-deliver.ts`（`Attached files:`，Claude 主理人加 `--add-dir`）。已验证：typecheck、lint、相关单测、`tasks-board` / `tasks-dispatch` / `gui-session` / `gui-switch` e2e（假 agent；`gui-session`「回到最新」一条改动前就失败）。未验证：交互式 TUI 里读附件是否弹权限框（无头实测 Claude 需要 `--add-dir`，Pi / Cursor / Grok 不需要；Codex 因服务端 503 只测了 sandbox）。
+- 2026-12-04：重开 app 后 GUI 会话报「Couldn't start claude: session already exists」：启动时所有 GUI 会话同时向 daemon `attach`，回答按顺序排在其他会话最多 16 MB 的保留行和 main 的重放之后，`src/main/pty/pipes.ts` 的 list / attach 5 秒超时先到，`GuiSession.begin` 转去 `spawn`，被还活着的同 id 会话拒绝。三个超时改为 60 秒（daemon 死掉由 `lost()` 立即结束等待）。已验证：typecheck、lint、`pipes.test.ts`（新增一条，旧超时下失败）、`gui/host.test.ts`。未验证：真实 app 里 10 个以上 GUI 会话重开。
+- 2026-12-04：删除同任务多解（PRD v1.274；作者认为没用）：入口、弹框、汇报、看板那一节和对比条、合并后那一行、`attemptGroups`（读取时忽略）、⇧⌘N。官网暂不改（01 Agents 仍列着这一项）。已验证：`npm run check`、`e2e/menu-keys.spec.ts`、`e2e/cjk-input.spec.ts`、`e2e/no-dead-ends.spec.ts`、`e2e/dispatch.spec.ts`。
+- 2026-12-04：智能体标志改成铬金属（PRD v1.273）：桌面 `src/renderer/ui/AgentIcon.tsx` 和官网 `site/src/components/home/AgentMark.astro` 用 SVG filter，手机 `ios/Wavi/Views/Glyphs.swift` 用 SwiftUI。已验证：typecheck、lint、设置 · 智能体 19 家深浅截图；官网 `npm run check`、`npm test`、构建后截图；手机 `xcodebuild` 构建、12–28 pt 深浅截图。
 - 2026-12-03：发布 v0.24.0（唯一外观、镀银 logo 和强调色、git 改成会话头一个按钮并可撤销创建 PR、看板「任务」页签、协作队伍折叠、GUI 摘要行和图片预览、额度刻度条，PRD v1.243–v1.272）。
 - 2026-12-03：创建 PR 可以撤销（PRD v1.272，Figma 120″ `2149:5740`）：`git-actions/run.ts`（`cancelCreatePr`、`undoPr`）、`main/pull-requests.ts` 的 `closePullRequest`、`shared/git-button.ts` 的 `withoutUndonePr`。已验证：相关单测、`e2e/git-button.spec.ts`、深浅两套提示截图。未验证：真实 GitHub 上的 `gh pr close` 和删远程分支。
 - 2026-12-03：GUI 的 Claude 会话被停止后侧栏不再一直显示运行中：`-p` 下 `interrupt` 不发 Stop hook（PRD §6.17 实测），`src/main/gui/host.ts` 按 `result` 的 `error_during_execution` 补发 stop。已验证：typecheck、lint、`host.test.ts`、`claude-driver.test.ts`。
@@ -390,7 +393,7 @@ PR 闭环（2026-10-21 定，PRD F16 / F13 v1.63；排在第三批之前；外�
    - [x] Figma 先画新建会话面板的 agent 选择（现在是 Claude Code / Codex / 多个三段，放不下十几家）和设置里的 agent 列表，作者审过再写界面。2026-10-24 画了第 24 节 `412:16282`（24A 智能体菜单 · 24E 浅色；24B 多个待重画，24C 被 25B 取代，24D 接入地址作废）和设置的智能体页（25B），待作者确认
 
 8. [x] 设置去掉分隔线（作者 2026-10-24 定，2026-10-24 完成）：行与行之间、导航和内容之间、输入框和按钮的描边、外观页预览框都不画线，分组靠留白和分组标题。Figma 第 25 节 `416:17440`（25A 外观 · 25B 智能体 · 25C Worktree · 25D 自动化 · 25E 关于 · 25F 浅色，作者已确认）。行高 40、分组间距 40，输入框 / 按钮 / 开关 / 预览框 / 字体菜单的分组线都去掉；只留主题色板选中时的一圈和弹窗外沿
-9. [x] 同任务多解（原一题多解）改从对话里发起（作者 2026-10-24 定方向、2026-10-25 定细节，2026-10-25 完成，PRD v1.69）：会话头「…」/ ⌘K / 「会话」菜单、终端右键（新加：复制 · 同任务多解… · 全选）、出计划时终端下方那条，都叫「同任务多解…」，⇧⌘N；弹框任务取选中的文字、计划或说过的话；原会话不算一份，几份都开新 worktree、基于原会话的分支，所有已安装的智能体都能选，侧栏缩进在原会话下；都停下后合成一条汇报送给原会话（Claude 收件箱 / `codex queue`，别家点「送进去」）；去掉新建会话面板的「多个智能体一起做」。Figma 第 26 节 `425:19405`（26A–26J）。还没做：汇报只在 Claude / Codex 会话上自动送达；说过的话不跨重启；真 CLI 上没跑过（e2e 用假 Claude / Codex）
+9. ~~同任务多解（原一题多解）改从对话里发起（作者 2026-10-24 定方向、2026-10-25 定细节，2026-10-25 完成，PRD v1.69）：会话头「…」/ ⌘K / 「会话」菜单、终端右键（新加：复制 · 同任务多解… · 全选）、出计划时终端下方那条，都叫「同任务多解…」，⇧⌘N；弹框任务取选中的文字、计划或说过的话；原会话不算一份，几份都开新 worktree、基于原会话的分支，所有已安装的智能体都能选，侧栏缩进在原会话下；都停下后合成一条汇报送给原会话（Claude 收件箱 / `codex queue`，别家点「送进去」）；去掉新建会话面板的「多个智能体一起做」。Figma 第 26 节 `425:19405`（26A–26J）。还没做：汇报只在 Claude / Codex 会话上自动送达；说过的话不跨重启；真 CLI 上没跑过（e2e 用假 Claude / Codex）~~（v1.274 删除：作者认为没用）
 
 不做：中途换 provider（作者 2026-10-24 定）；消息排队（原生 TUI 本来就能排队，最多补“⌘Q 后排着的消息由 Wavi 补发”）；桌面上的聊天界面（手机上的见 F22）。
 
@@ -557,7 +560,7 @@ iPhone 上用 GUI 操作 Mac 上 Wavi 里的会话（PRD F22 v1.112）。作者 
 - [ ] 主理人菜单（Figma 114C：换 agent 和模型、「打开主理人会话」、「不再由它派发」、派发依据一行）；详情浮层的「最近活动」多行和「派发依据」
 - [x] e2e：`e2e/tasks-board.spec.ts`（16 条，真实 handler：含拖动、新建框、动效）、`e2e/tasks-dispatch.spec.ts`（5 条：贴卡带 agent 新开会话并只送一次、暂不派发不开会话、`wavi task add`、`wavi run --task` 绑定、`--done` / `--note`）；点阵帧率：执行者实测 e2e 构建下约 60 fps（约 9,968 个点，100%，持续移动鼠标），我没有复测
 - [x] v1.251：主理人会话把卡片当启动命令里的第一条消息（`setLaunch`，同 `wavi run`），贴上即开工；之前在真实 Claude 上卡片被挂在终端下等「送进去」
-- [x] v1.273（Figma 127）：新建框复用 GUI 输入框，卡片带附件，agent · 模型合成一个菜单（见「当前位置」2026-12-04）
+- [x] v1.275（Figma 127）：新建框复用 GUI 输入框，卡片带附件，agent · 模型合成一个菜单（见「当前位置」2026-12-04）
 - 已验证（2026-11-25，v1.250 分支）：`npm run check` 通过；两个任务 e2e 共 23 条通过（假 `claude`，只验证了 Claude Code 的主理人会话；e2e 里 Codex 没装，菜单里是灰的「没装」）。未验证：真实 Wavi 里让真 agent 走一遍整条链（贴卡 → 主理人拆分 → `wavi run --task`）；Codex 当主理人；动效的观感只看了截图、没有录屏对过；触控板双指平移和捏合缩放（只测了 ⌘ 滚轮）；点阵在真机上的帧率
 
 ## 进行中：F26 自动领取 GitHub issue（2026-11-20 定）
@@ -832,7 +835,7 @@ PRD F25 / §6.20，Figma 74（`1177:54922`）。
 | 15 新建会话（⌘N，玻璃材质） | M4 | 已实现，待验收（2026-10-18） |
 | 21 主区分屏（F20；Figma 的 20 节是 F19） | 多 agent 第二批 | 已实现，待验收（2026-10-20） |
 | 冲突雷达：总览冲突列、浮层标题栏、Worktree 行和详情、“让 agent rebase”（还没有 Figma 节） | 多 agent 第二批 | 未设计，照现有样式实现（2026-10-21），待补 Figma |
-| 一题多解 + 广播：新建会话面板「多个」、总览的一题多解组行、浮层对比条、合并后「归档其余 N 份」、批量条（还没有 Figma 节） | 多 agent 第二批 | 未设计，照 15 / 11 v2 现有样式实现（2026-10-21），待补 Figma |
+| 广播的批量条（还没有 Figma 节） | 多 agent 第二批 | 未设计，照 15 / 11 v2 现有样式实现（2026-10-21），待补 Figma |
 | 派活与回报（F21）：确认条、侧栏子会话和连线、会话头“由 … 派出”（Figma 第 40 节）；总览“派出的会话”、待送报告条照 11 v2 / 脚本条现有样式 | 第三批 | 已设计并实现（2026-10-29，PRD v1.99） |
 | 30 已合并的 worktree · 合并面板只写结果（30A–30G，含浅色） | 合入链路 | 已实现（2026-10-27） |
 | 「Git 操作 · 会话头一个按钮」页 120 `2041:3`（第一稿）· 120′ `2047:2308`（定稿：会话头按钮 B1–B12、⌄ 菜单、悬停提示、结果提示、Git · 变更 去掉出口区，含浅色） | 会话头 git 按钮（PRD v1.257） | 未实现 |

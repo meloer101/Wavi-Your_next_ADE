@@ -135,6 +135,21 @@ describe('HostPipeLink', () => {
     expect(posted).toEqual([{ type: 'detach', id: 'g2' }])
   })
 
+  it('waits for a host busy answering other sessions’ attaches before giving up on a list or an attach', async () => {
+    // At app start every GUI session attaches at once; an answer can queue for seconds behind the others' kept lines.
+    vi.useFakeTimers()
+    const posted: HostRequest[] = []
+    const link = new HostPipeLink((message) => posted.push(message), true)
+    const listed = link.list()
+    const attach = link.attach('g1', recorder().handlers)
+    vi.advanceTimersByTime(20_000)
+    link.handleEvent({ type: 'sessions', sessions: [{ id: 'g1', pid: 7, agent: 'claude', pipe: true }] })
+    link.handleEvent({ type: 'pipe-attached', id: 'g1', pid: 7, agent: 'claude', seq: 1, lines: ['{"a":1}'], truncated: false })
+    await expect(listed).resolves.toEqual([{ id: 'g1', pid: 7, agent: 'claude' }])
+    await expect(attach).resolves.toMatchObject({ pid: 7, lines: ['{"a":1}'] })
+    expect(posted.filter((m) => m.type === 'detach')).toEqual([])
+  })
+
   it('lists the host’s pipe sessions from its `sessions` answer, leaving that answer to the terminals too', async () => {
     const { link, posted } = fake()
     const listed = link.list()

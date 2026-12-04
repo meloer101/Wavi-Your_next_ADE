@@ -798,7 +798,7 @@ interface AgentModelsProps {
  * beside the list: `own`'s as its session reports them; another's as it listed them in a session before, else as
  * main asks it without a conversation (catalog.ts, as T3 Code / Paseo) — 加载中 meanwhile, the reason and 重试 if it
  * could not say, just its default for an agent that only lists models in a session. The task board's card box and
- * 派给主理人 use it for its CLI agents (PRD F9 v1.273, Figma 127B).
+ * 派给主理人 use it for its CLI agents (PRD F9 v1.275, Figma 127B).
  */
 export function AgentModels({ menu, agent, own, asks, column, none, onAgent }: AgentModelsProps) {
   const m = useMessages(M)

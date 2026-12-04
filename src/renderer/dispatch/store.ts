@@ -73,7 +73,7 @@ export interface DispatchLaunch {
   model?: string
   /** A card leader's reasoning effort (PRD F9 v1.252). */
   effort?: string
-  /** A card leader's attachment folder (PRD F9 v1.273), for Claude's `--add-dir`. */
+  /** A card leader's attachment folder (PRD F9 v1.275), for Claude's `--add-dir`. */
   addDir?: string
   permission?: CliPermission
 }

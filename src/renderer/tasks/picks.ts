@@ -43,7 +43,7 @@ export function modelsFor(agent: DispatchAgent, probed: readonly ModelChoice[] |
 }
 
 /**
- * The models column of the merged menu (PRD F9 v1.273, Figma 127B): 默认 (nothing passed) first, then the agent's
+ * The models column of the merged menu (PRD F9 v1.275, Figma 127B): 默认 (nothing passed) first, then the agent's
  * models; only the chosen agent's column has a tick, on its picked model or on 默认.
  */
 export function modelColumn(

@@ -377,7 +377,7 @@ async function hostLaunch(
     ...(options.resumeAgentSessionId ? { resumeAgentSessionId: options.resumeAgentSessionId } : {}),
     ...(options.model ? { model: options.model } : {}),
     ...(options.effort ? { effort: options.effort } : {}),
-    // Only a task card's own attachment folder (PRD F9 v1.273): the page cannot widen what the agent reads.
+    // Only a task card's own attachment folder (PRD F9 v1.275): the page cannot widen what the agent reads.
     ...(options.addDir && isCardFolder(app.getPath('userData'), options.addDir) && existsSync(options.addDir) ? { addDir: options.addDir } : {}),
     ...(options.permission ? { permission: options.permission, piGatePath: piGatePath() } : {}),
     ...(options.initialPrompt ? { initialPrompt: options.initialPrompt } : {}),

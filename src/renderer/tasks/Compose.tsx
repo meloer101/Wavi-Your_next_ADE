@@ -1,4 +1,4 @@
-// 「贴一张」 (N · PRD F9 v1.273, Figma 127A / 127A′ / 127C): the GUI session's composer, a 460-wide box at the middle of
+// 「贴一张」 (N · PRD F9 v1.275, Figma 127A / 127A′ / 127C): the GUI session's composer, a 460-wide box at the middle of
 // the view, or where the user right-clicked — the same editor (gui/ComposerEditor.tsx), attachments and styles. The
 // first paragraph is the title (drawn Medium), the rest the body. Enter pastes it, ⇧Enter starts a new line, Esc drops
 // it. Below: + (attachments), the project (only with more than one), the card's leader with its model and effort

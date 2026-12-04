@@ -1,6 +1,6 @@
 // 看板 (PRD F9 v1.184 · Figma 77): two tabs over the main area, the terminals mounted behind it. 进度 is the status
 // board (Figma 11v2-C / D): a card opens the session's own terminal in an overlay; ↑↓ move · Space opens / closes ·
-// ↵ enter · Esc closes, then leaves. ⌘ / ⇧ click picks sessions for a batch action (BatchBar); 一题多解 groups sit
+// ↵ enter · Esc closes, then leaves. ⌘ / ⇧ click picks sessions for a batch action (BatchBar); dispatched groups sit
 // above the columns and open the overlay with their members side by side. GitHub lists each project's open issues and
 // PRs (GitHubBoard). The list view and its in-place terminal were removed in v1.184.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type KeyboardEvent, type MouseEvent } from 'react'
@@ -26,7 +26,6 @@ import { buildOverview, moveSelection, orderedIds, overviewSummary, type Overvie
 import { layoutIds } from './pane-layout'
 import { SessionOverlay } from './SessionOverlay'
 import { BatchBar } from './BatchBar'
-import { AttemptGroups } from '../attempts/AttemptGroups'
 import { DispatchGroups } from '../dispatch/DispatchGroups'
 import { GitHubBoard } from './GitHubBoard'
 import { TaskBoard } from '../tasks/TaskBoard'
@@ -152,7 +151,7 @@ export function Overview() {
     if (kept.length !== picked.length) setPicked(kept)
   }, [ids, picked, setPicked])
   const pickedSet = useMemo(() => new Set(picked), [picked])
-  // Opened on a comparison (一题多解), the overlay keeps the keyboard it took.
+  // Opened on a comparison (比较), the overlay keeps the keyboard it took.
   useEffect(() => {
     if (!useOverviewStore.getState().layout) bodyRef.current?.focus()
   }, [])
@@ -273,7 +272,6 @@ export function Overview() {
             aria-label={m.sessions}
             aria-activedescendant={selectedId ? `overview-row-${selectedId}` : undefined}
           >
-            {sessions.length > 0 && !filter && <AttemptGroups />}
             {sessions.length > 0 && !filter && <DispatchGroups />}
             {sessions.length === 0 ? (
               <p className={styles.empty}>{m.noSessions}</p>
@@ -297,7 +295,7 @@ export function Overview() {
             onSettled={() => bodyRef.current?.focus()}
           />
         )}
-        {/* The board's overlay; also 一题多解's comparison. */}
+        {/* The board's overlay; also 比较's side by side. */}
         {layout && (
           <SessionOverlay layout={layout} rows={rows} candidates={rows.filter((r) => !paneIds.includes(r.session.id))} onClose={closeOverlay} />
         )}

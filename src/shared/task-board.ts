@@ -44,7 +44,7 @@ export interface Task {
   /** The last sentence an agent left on the card (`wavi task update --note`). */
   note?: string
   /**
-   * Files the card was pasted with (v1.273): absolute paths of main's own copies, in this card's folder under
+   * Files the card was pasted with (v1.275): absolute paths of main's own copies, in this card's folder under
    * `<userData>/task-attachments/`.
    */
   attachments?: string[]
@@ -63,7 +63,7 @@ export interface TaskDraft {
   title: string
   body?: string
   createdBy?: 'user' | SessionId
-  /** Absolute paths of the files to copy for the card (v1.273); the card keeps the copies' paths. */
+  /** Absolute paths of the files to copy for the card (v1.275); the card keeps the copies' paths. */
   attachments?: string[]
   /** Where it is pasted (在这里贴一张, v1.252), as `Task.pos`; without it the tree places it. */
   pos?: TaskPos
@@ -85,7 +85,7 @@ export const TASK_LIMITS = {
   title: 120,
   body: 8_000,
   note: 500,
-  /** Files on a card, and the largest of one (v1.273). */
+  /** Files on a card, and the largest of one (v1.275). */
   attachments: 10,
   attachmentBytes: 20 * 1024 * 1024,
   /** Levels below a root: a root is 0, its children 1, theirs 2. */

@@ -1,4 +1,4 @@
-// 主理人 · 模型 · effort (PRD F9 v1.273 新建框 and 派发, Figma 127A / 127B): two buttons drawn like the GUI composer's —
+// 主理人 · 模型 · effort (PRD F9 v1.275 新建框 and 派发, Figma 127A / 127B): two buttons drawn like the GUI composer's —
 // the agent's mark with its model, which opens chat's agent · model menu (gui/Composer.tsx `AgentModels`, Figma 65B)
 // with the installed CLI agents, 暂不派发 and 没装; and the effort, only for a CLI with an effort flag. Names are never
 // cut off. The models are asked without starting a conversation (kept in the workspace's `guiPicks`). The row, its

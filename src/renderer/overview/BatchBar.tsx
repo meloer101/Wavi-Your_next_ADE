@@ -72,7 +72,7 @@ export function BatchBar({ ids, onClear, onSettled }: { ids: readonly SessionId[
   const { sessions, worktrees } = useWorkspace(useShallow((s) => ({ sessions: s.sessions, worktrees: s.worktrees })))
   const candidates = useMemo(() => {
     const picked = ids.flatMap((id) => sessions.filter((x) => x.id === id))
-    // 一题多解's members share a title: their branch tells them apart in the recipients and the confirmation.
+    // Sessions can share a title: their branch tells them apart in the recipients and the confirmation.
     const repeated = (title: string) => picked.filter((x) => x.title === title).length > 1
     return picked.map((s): BatchCandidate => {
       const branch = worktrees.find((w) => w.id === s.worktreeId)?.branch

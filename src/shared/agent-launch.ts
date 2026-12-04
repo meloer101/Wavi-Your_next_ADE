@@ -161,7 +161,7 @@ export interface AgentLaunchOptions {
   /** Reasoning effort for this launch, for the CLIs with such a flag (agents.ts `effort`, PRD F9 v1.252); ignored otherwise and when resuming. */
   effort?: string
   /**
-   * A folder Claude may read besides the session's own (`--add-dir`): a task card's attachments (PRD F9 v1.273;
+   * A folder Claude may read besides the session's own (`--add-dir`): a task card's attachments (PRD F9 v1.275;
    * without it a file outside the worktree asks first, measured with 2.1.336). The other CLIs ignore it.
    */
   addDir?: string

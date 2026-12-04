@@ -65,7 +65,6 @@ import {
   type WorkspaceData
 } from './workspace-model'
 import { drafts, initialWorkspaceFile, requestSave, setSnapshotProvider } from './persistence'
-import { attemptGroupsSnapshot, pruneGroups } from './attempt-groups'
 import { clampPanelWidth, clampSidebarWidth, restoredRightPanels, PANEL_WIDTH_DEFAULT, SIDEBAR_WIDTH_DEFAULT, type PersistedRightPanel, type SidebarGroupBy } from '@shared/workspace-file'
 
 /** The right panel's views (PRD F17), switched by the icons in the session header. */
@@ -170,7 +169,7 @@ interface WorkspaceState extends WorkspaceData {
   /** Starts a session in one of the project's worktree folders (Worktree view) and selects it. */
   addSessionInWorktree(projectId: ProjectId, target: { path: string; branch: string; baseBranch?: string }, kind: AgentKind, ui?: SessionUi): SessionId | null
   /**
-   * 一题多解: starts a session in a new worktree folder without selecting it (the overview shows the group). The
+   * Starts a session in a new worktree folder without selecting it. The
    * selection stays where it was; with none, the new session takes it. `ui`: a `wavi run` child opens as GUI (PRD F21 v1.163).
    */
   addBackgroundSession(projectId: ProjectId, target: { path: string; branch: string; baseBranch?: string }, kind: AgentKind, sessionId?: SessionId, ui?: SessionUi): SessionId | null
@@ -620,8 +619,7 @@ setSnapshotProvider(() => {
       newSessionWorkdir: state.newSessionWorkdir,
       newSessionAgent: state.newSessionAgent,
       newSessionUi: state.newSessionUi,
-      guiPicks: state.guiPicks,
-      attemptGroups: attemptGroupsSnapshot()
+      guiPicks: state.guiPicks
     },
     drafts.snapshot()
   )
@@ -630,7 +628,6 @@ useWorkspace.subscribe((state, prev) => {
   if (!persistedStateChanged(state, prev) && state.windows === prev.windows && state.windowViews === prev.windowViews) return
   const removed = removedSessionIds(state, prev)
   for (const id of removed) drafts.remove(id)
-  if (removed.length > 0) pruneGroups(new Set(state.sessions.map((s) => s.id)))
   // A new project or worktree reaches main before anything asks main to act on its folder.
   requestSave(state.projects !== prev.projects || state.worktrees !== prev.worktrees)
 })

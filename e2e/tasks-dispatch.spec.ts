@@ -239,7 +239,7 @@ test.describe('任务看板 · wavi task', () => {
     await leaderMenu().getByRole('menuitemradio', { name: 'Opus 5.5' }).click()
     await page.getByTestId('task-effort').click()
     await page.getByRole('option', { name: '高', exact: true }).click()
-    // A file outside any worktree, picked with + (v1.273).
+    // A file outside any worktree, picked with + (v1.275).
     const spec = join(fake.root, 'auth spec.md')
     writeFileSync(spec, 'The login must keep the session.\n')
     await app.evaluate(({ dialog }, file) => {

@@ -88,8 +88,8 @@ export function createWorktreeFor(id: SessionId, kind: AgentKind, request: Workt
 }
 
 /**
- * Sessions whose terminal starts now even though nothing shows it (一题多解: the prompt has to reach every member, not
- * only the ones on screen). Not persisted.
+ * Sessions whose terminal starts now even though nothing shows it (a dispatched or scheduled session: its prompt has to
+ * reach it, on screen or not). Not persisted.
  */
 export const useEagerStarts = create<{ ids: Record<SessionId, true | undefined> }>(() => ({ ids: {} }))
 

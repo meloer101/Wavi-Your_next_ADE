@@ -19,7 +19,6 @@ vi.mock('../state/workspace', () => ({
     subscribe: () => () => {}
   }
 }))
-vi.mock('../state/attempt-groups', () => ({ useAttemptGroups: { getState: () => ({ groups: [] }) } }))
 vi.mock('../session-io', () => ({ submitPrompt: async () => {} }))
 vi.mock('../session-meta/store', () => ({ useSessionMeta: { getState: () => ({ bySession: {} }) } }))
 vi.mock('../conflict-radar/store', () => ({ markFor: () => null, useRadar: { getState: () => ({ byRoot: {} }) } }))
