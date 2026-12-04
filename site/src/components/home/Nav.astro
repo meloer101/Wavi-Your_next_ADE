@@ -1,9 +1,8 @@
 ---
-/* The top bar: brand, the five section anchors, the language link, GitHub and the download button. Brand ground, one
-   hairline under it, a vertical hairline between cells; it does not stick. */
+/* The top bar: the W and the name, the five section anchors, the language link, and the download and GitHub buttons. */
 import { copy, otherPath, type Lang } from '../../i18n'
-import { dmg, gh, withBase } from '../../site'
-import BtnIcon from './BtnIcon.astro'
+import { withBase } from '../../site'
+import Ctas from '../Ctas.astro'
 import Logo from './Logo.astro'
 
 interface Props {
@@ -11,28 +10,11 @@ interface Props {
 }
 const { lang } = Astro.props
 const t = copy[lang]
-const home = withBase(lang === 'en' ? '' : 'zh/')
 ---
 
-<header class="nav">
-  <a class="nav-brand" href={home}>
-    <Logo />
-    <span>Wavi</span>
-  </a>
-  <nav class="nav-links" aria-label={t.nav.label}>
-    {t.nav.links.map(([label, section]) => <a href={`#${section}`}>{label}</a>)}
-  </nav>
-  <span class="nav-gap"></span>
-  <a
-    class="nav-cell"
-    href={withBase(otherPath(lang))}
-    hreflang={lang === 'en' ? 'zh-CN' : 'en'}
-    aria-label={t.nav.otherLabel}>{t.nav.other}</a
-  >
-  <a class="nav-cell nav-github" href={gh()} rel="noopener">{t.nav.github}</a>
-  <span class="nav-dl">
-    <a class="btn btn-nav" href={dmg('arm64')} data-intel={dmg('x64')} rel="noopener">
-      <BtnIcon name="download" />{t.nav.download}
-    </a>
-  </span>
-</header>
+<nav class="nav" aria-label={t.nav.label}>
+  <a class="brand" href="#top"><Logo />Wavi</a>
+  <div class="links">{t.nav.links.map(([label, id]) => <a href={`#${id}`}>{label}</a>)}</div>
+  <a class="lang" href={withBase(otherPath(lang))} hreflang={lang === 'en' ? 'zh-CN' : 'en'} aria-label={t.nav.otherLabel}>{t.nav.other}</a>
+  <Ctas download={t.nav.download} github={t.nav.github} />
+</nav>

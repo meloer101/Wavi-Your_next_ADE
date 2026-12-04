@@ -1,0 +1,57 @@
+---
+/* One drawing's place on the page: an optional pair of tabs, and the stage with the drawing's still. Without JavaScript and
+   with reduced motion the still is the picture; otherwise the script draws the live window over it (scripts/home/stages.ts).
+   `ids` are the drawings in tab order; the still is the first one's. */
+import { Image } from 'astro:assets'
+import e3 from '../../assets/home/still-e3.webp'
+import pa1 from '../../assets/home/still-pa1.webp'
+import pb1 from '../../assets/home/still-pb1.webp'
+import pc2 from '../../assets/home/still-pc2.webp'
+import pd2 from '../../assets/home/still-pd2.webp'
+import pf3 from '../../assets/home/still-pf3.webp'
+import pg1 from '../../assets/home/still-pg1.webp'
+import ph2 from '../../assets/home/still-ph2.webp'
+import pk2 from '../../assets/home/still-pk2.webp'
+
+interface Props {
+  ids: string[]
+  tabs?: string[]
+  alt: string
+  /** The hero's still is the first thing on the page: load it first. */
+  eager?: boolean
+  /** Fade the stage in as it scrolls into view (the hero's is there from the start). */
+  reveal?: boolean
+  /** The width the stage has on a wide screen, for the image's `sizes`. */
+  width?: number
+}
+const { ids, tabs = [], alt, eager = false, reveal = true, width = 1180 } = Astro.props
+const stills: Record<string, ImageMetadata> = { PA1: pa1, PB1: pb1, PC2: pc2, PK2: pk2, PD2: pd2, PF3: pf3, E3: e3, PG1: pg1, PH2: ph2 }
+const still = stills[ids[0]!]!
+---
+
+<div class:list={['x', { rv: reveal }]} data-x={ids.join(',')} data-tabs={tabs.join(',') || undefined}>
+  {
+    tabs.length > 1 && (
+      <div class="tabs" role="tablist">
+        {ids.map((id, i) => (
+          <button role="tab" data-id={id} aria-selected={i === 0 ? 'true' : 'false'}>
+            <span>{tabs[i]}</span>
+            <i />
+          </button>
+        ))}
+      </div>
+    )
+  }
+  <div class="stage">
+    <picture class="poster">
+      <Image
+        src={still}
+        alt={alt}
+        widths={[width, width * 2]}
+        sizes={`(max-width: ${width + 60}px) 100vw, ${width}px`}
+        loading={eager ? 'eager' : 'lazy'}
+        fetchpriority={eager ? 'high' : 'auto'}
+      />
+    </picture>
+  </div>
+</div>

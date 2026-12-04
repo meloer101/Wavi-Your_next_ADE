@@ -1,0 +1,28 @@
+---
+/* The band under the hero: the nineteen agent CLIs and a plain terminal, each as its chrome mark and name, drifting
+   sideways (the list twice, so the loop has no seam; the second copy is hidden from assistive technology). */
+import { AGENT_NAMES, AGENT_ORDER } from '../../agent-marks'
+import { copy, type Lang } from '../../i18n'
+
+interface Props {
+  lang: Lang
+}
+const { lang } = Astro.props
+const t = copy[lang]
+const marks = import.meta.glob<ImageMetadata>('../../assets/home/marks/*.webp', { eager: true, import: 'default' })
+const mark = (id: string): ImageMetadata => marks[`../../assets/home/marks/${id}.webp`]!
+const items = [...AGENT_ORDER.map((id) => ({ id, name: AGENT_NAMES[id] })), { id: 'terminal', name: t.marquee.terminal }]
+---
+
+<div class="marq">
+  <p>{t.marquee.label.map((line, i) => (i ? [<br />, line] : line))}</p>
+  <div class="rail">
+    <div class="track">
+      {[0, 1].map((copyIndex) => items.map(({ id, name }) => (
+        <div class="it" aria-hidden={copyIndex ? 'true' : undefined}>
+          <img src={mark(id).src} width={mark(id).width} height={mark(id).height} alt="" loading="lazy" />{name}
+        </div>
+      )))}
+    </div>
+  </div>
+</div>
