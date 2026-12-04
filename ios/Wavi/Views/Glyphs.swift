@@ -78,28 +78,67 @@ extension View {
   func glyphScale(_ scale: CGFloat) -> some View { scaleEffect(scale).frame(width: 14 * scale, height: 14 * scale) }
 }
 
-/// The CLI's own one-colour logo in the text colour, the terminal glyph for a shell, the first letter for the few
-/// CLIs without a logo (as the desktop's AgentIcon).
+/// The CLI's own logo, chrome-plated, or its first letter for the few CLIs without a logo; the terminal glyph in
+/// `color` for a shell (as the desktop's AgentIcon, PRD v1.273).
 struct AgentMark: View {
   let agent: String
   var size: CGFloat = 12
+  /// The shell glyph's colour; the agents' marks are chrome in every theme.
   var color: Color = .textPrimary
 
   var body: some View {
     let info = Shared.agent(agent)
     Group {
       if agent == "shell" {
-        Icon("square-terminal", size: size)
+        Icon("square-terminal", size: size).foregroundStyle(color)
       } else if info.mark {
-        Image("Agents/\(agent)").resizable().renderingMode(.template).scaledToFit().frame(width: size, height: size)
+        Chrome(size: size) { Image("Agents/\(agent)").resizable().renderingMode(.template).scaledToFit() }
       } else {
-        Text(String(info.name.prefix(1))).font(.fixed(size * 0.68, medium: true))
-          .frame(width: size, height: size)
-          .background(Color.fillSubtle, in: RoundedRectangle(cornerRadius: 3))
+        Chrome(size: size) {
+          Text(String(info.name.prefix(1))).font(.system(size: size * 1.05, weight: .heavy)).minimumScaleFactor(0.5)
+        }
       }
     }
-    .foregroundStyle(color)
     .accessibilityLabel(info.name)
+  }
+}
+
+/// The silver of chrome-plated marks: light at the top left, a dark band across the middle, light again.
+private let chromeSilver = LinearGradient(
+  stops: [
+    .init(color: Color(white: 1), location: 0),
+    .init(color: Color(red: 0.831, green: 0.843, blue: 0.863), location: 0.26),
+    .init(color: Color(red: 0.482, green: 0.498, blue: 0.525), location: 0.44),
+    .init(color: Color(red: 0.204, green: 0.212, blue: 0.231), location: 0.5),
+    .init(color: Color(red: 0.62, green: 0.635, blue: 0.663), location: 0.58),
+    .init(color: Color(red: 0.945, green: 0.949, blue: 0.957), location: 0.76),
+    .init(color: Color(red: 0.541, green: 0.557, blue: 0.584), location: 1)
+  ],
+  startPoint: UnitPoint(x: 4 / 24, y: 0),
+  endPoint: UnitPoint(x: 20 / 24, y: 1)
+)
+
+/// Chrome plating for a mark's shape, the desktop's SVG lighting redrawn with SwiftUI's means: a slanted silver
+/// gradient through the shape, a light rim on its top-left edges, a dark rim on its bottom-right ones and a small drop
+/// shadow. The same in both themes.
+private struct Chrome<Shape: View>: View {
+  let size: CGFloat
+  @ViewBuilder let shape: () -> Shape
+
+  var body: some View {
+    // One unit of the 24-unit mark, at least half a point so the rims survive at 12 pt.
+    let unit = max(size / 24, 0.5)
+    chromeSilver
+      .overlay(rim(.white.opacity(0.85), dx: unit, dy: unit))
+      .overlay(rim(.black.opacity(0.4), dx: -unit, dy: -unit))
+      .mask(shape())
+      .frame(width: size, height: size)
+      .shadow(color: .black.opacity(0.3), radius: unit * 0.55, y: unit * 0.6)
+  }
+
+  /// The edges the shape loses when moved by (dx, dy): its top left for a move down-right.
+  private func rim(_ color: Color, dx: CGFloat, dy: CGFloat) -> some View {
+    color.mask(ZStack { shape(); shape().offset(x: dx, y: dy).blendMode(.destinationOut) }.compositingGroup())
   }
 }
 

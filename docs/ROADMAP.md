@@ -8,7 +8,7 @@
 
 ## 当前位置
 
-- 2026-12-04：智能体标志改成铬金属（PRD v1.273）：`src/renderer/ui/AgentIcon.tsx` 的 SVG filter。已验证：typecheck、lint、设置 · 智能体 19 家深浅两套截图。未做：手机、官网的标志。
+- 2026-12-04：智能体标志改成铬金属（PRD v1.273）：桌面 `src/renderer/ui/AgentIcon.tsx` 和官网 `site/src/components/home/AgentMark.astro` 用 SVG filter，手机 `ios/Wavi/Views/Glyphs.swift` 用 SwiftUI。已验证：typecheck、lint、设置 · 智能体 19 家深浅截图；官网 `npm run check`、`npm test`、构建后截图；手机 `xcodebuild` 构建、12–28 pt 深浅截图。
 - 2026-12-03：发布 v0.24.0（唯一外观、镀银 logo 和强调色、git 改成会话头一个按钮并可撤销创建 PR、看板「任务」页签、协作队伍折叠、GUI 摘要行和图片预览、额度刻度条，PRD v1.243–v1.272）。
 - 2026-12-03：创建 PR 可以撤销（PRD v1.272，Figma 120″ `2149:5740`）：`git-actions/run.ts`（`cancelCreatePr`、`undoPr`）、`main/pull-requests.ts` 的 `closePullRequest`、`shared/git-button.ts` 的 `withoutUndonePr`。已验证：相关单测、`e2e/git-button.spec.ts`、深浅两套提示截图。未验证：真实 GitHub 上的 `gh pr close` 和删远程分支。
 - 2026-12-03：GUI 的 Claude 会话被停止后侧栏不再一直显示运行中：`-p` 下 `interrupt` 不发 Stop hook（PRD §6.17 实测），`src/main/gui/host.ts` 按 `result` 的 `error_during_execution` 补发 stop。已验证：typecheck、lint、`host.test.ts`、`claude-driver.test.ts`。
