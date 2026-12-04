@@ -1,7 +1,8 @@
 // The files a card was pasted with (PRD F9 v1.273): main copies each into the card's own folder,
 // `<userData>/task-attachments/<taskId>/`, and the card keeps the copies' paths, so the original may go. A removed
 // card's folder stays while its delete can be undone and goes at the next start. No Electron imports: unit-tested.
-import { constants, copyFileSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { constants, readdirSync, rmSync } from 'node:fs'
+import { copyFile, mkdir, stat } from 'node:fs/promises'
 import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path'
 import { TASK_LIMITS } from '@shared/task-board'
 
@@ -32,23 +33,25 @@ export class TaskAttachments {
    * Copies the files into the card's folder and returns the copies, in order; null, with nothing left behind, when one
    * is not an absolute path to a regular file of at most 20 MB or cannot be copied.
    */
-  copy(taskId: string, paths: readonly string[]): string[] | null {
+  async copy(taskId: string, paths: readonly string[]): Promise<string[] | null> {
     const folder = this.folder(taskId)
     if (!folder || paths.length > TASK_LIMITS.attachments) return null
     try {
       for (const path of paths) {
         if (!isAbsolute(path)) return null
-        const stat = statSync(path)
-        if (!stat.isFile() || stat.size > TASK_LIMITS.attachmentBytes) return null
+        const found = await stat(path)
+        if (!found.isFile() || found.size > TASK_LIMITS.attachmentBytes) return null
       }
-      mkdirSync(folder, { recursive: true })
+      await mkdir(folder, { recursive: true })
       const taken = new Set<string>()
-      return paths.map((path) => {
+      const copies: string[] = []
+      for (const path of paths) {
         const copy = join(folder, freeName(basename(path), taken))
-        // A clone where the disk can (APFS): nothing is read, so the main process does not stall.
-        copyFileSync(path, copy, constants.COPYFILE_FICLONE)
-        return copy
-      })
+        // A clone where the disk can (APFS), a full copy elsewhere (another volume): off the main thread either way.
+        await copyFile(path, copy, constants.COPYFILE_FICLONE)
+        copies.push(copy)
+      }
+      return copies
     } catch (error) {
       console.error('[tasks] could not copy the attachments', error)
       this.discard(taskId)

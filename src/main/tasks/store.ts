@@ -123,12 +123,30 @@ export class TaskBoard {
     return this.data.tasks.map((t) => ({ ...t }))
   }
 
-  /** The new card, or null when `checkDraft` refuses it or one of its files cannot be copied. */
-  create(draft: TaskDraft): Task | null {
+  /**
+   * The new card, or null when `checkDraft` refuses it or one of its files cannot be copied. A draft without files is
+   * on the board when this returns; one with files once they are copied, and the board may have changed meanwhile.
+   */
+  async create(draft: TaskDraft): Promise<Task | null> {
     if (!checkDraft(this.data.tasks, draft).ok) return null
+    const pos = draft.pos === undefined ? undefined : parseTaskPos(draft.pos)
+    if (pos === null) return null
+    const id = this.deps.newId()
+    let attachments: string[] | undefined
+    if (draft.attachments && draft.attachments.length > 0) {
+      const copies = await this.deps.attachments.copy(id, draft.attachments)
+      if (!copies) return null
+      // Checked again: the parent may be gone, or the project full, since the copies began.
+      if (!checkDraft(this.data.tasks, draft).ok) {
+        this.deps.attachments.discard(id)
+        return null
+      }
+      attachments = copies
+    }
+    // Nothing is awaited from here to the commit, so no other create takes this `seq` or is written over.
     const now = this.deps.now()
     const task: Task = {
-      id: this.deps.newId(),
+      id,
       seq: this.data.nextSeq,
       projectId: draft.projectId,
       title: draft.title.trim(),
@@ -137,17 +155,9 @@ export class TaskBoard {
       manual: 'todo',
       createdAt: now,
       updatedAt: now,
-      ...(draft.parentId !== undefined ? { parentId: draft.parentId } : {})
-    }
-    if (draft.pos !== undefined) {
-      const pos = parseTaskPos(draft.pos)
-      if (!pos) return null
-      task.pos = pos
-    }
-    if (draft.attachments && draft.attachments.length > 0) {
-      const copies = this.deps.attachments.copy(task.id, draft.attachments)
-      if (!copies) return null
-      task.attachments = copies
+      ...(draft.parentId !== undefined ? { parentId: draft.parentId } : {}),
+      ...(pos ? { pos } : {}),
+      ...(attachments ? { attachments } : {})
     }
     if (this.commit({ ...this.data, nextSeq: this.data.nextSeq + 1, tasks: [...this.data.tasks, task] })) return { ...task }
     if (task.attachments) this.deps.attachments.discard(task.id)

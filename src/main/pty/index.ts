@@ -3,7 +3,7 @@
 // When the daemon cannot be reached, the pty-host utilityProcess takes over for this run (sessions then end with
 // the app). Main relays renderer IPC <-> host messages and validates every renderer payload.
 import { app, ipcMain, utilityProcess, type WebContents } from 'electron'
-import { realpathSync } from 'node:fs'
+import { existsSync, realpathSync } from 'node:fs'
 import { join } from 'node:path'
 import { AGENT_SPECS } from '@shared/agents'
 import { agentShellArgs } from '@shared/agent-launch'
@@ -378,7 +378,7 @@ async function hostLaunch(
     ...(options.model ? { model: options.model } : {}),
     ...(options.effort ? { effort: options.effort } : {}),
     // Only a task card's own attachment folder (PRD F9 v1.273): the page cannot widen what the agent reads.
-    ...(options.addDir && isCardFolder(app.getPath('userData'), options.addDir) ? { addDir: options.addDir } : {}),
+    ...(options.addDir && isCardFolder(app.getPath('userData'), options.addDir) && existsSync(options.addDir) ? { addDir: options.addDir } : {}),
     ...(options.permission ? { permission: options.permission, piGatePath: piGatePath() } : {}),
     ...(options.initialPrompt ? { initialPrompt: options.initialPrompt } : {}),
     ...(extraArgs.length > 0 ? { extraArgs } : {}),

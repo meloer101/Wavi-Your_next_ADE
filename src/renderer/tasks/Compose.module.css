@@ -16,6 +16,11 @@
 }
 
 /* 在这里贴一张 and 加子任务 open it at a point instead of the middle. */
+/* Focused only while the card is being pasted (the text is read-only then): nothing to show. */
+.compose:focus {
+  outline: none;
+}
+
 .compose[data-placed='true'] {
   transform: none;
 }

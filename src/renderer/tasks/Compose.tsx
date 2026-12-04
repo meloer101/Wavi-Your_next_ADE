@@ -80,18 +80,28 @@ export function Compose({ projects, initialProject, child = false, at, onSubmit,
   // Files pasted or dropped on the box, as in a session (PRD F19).
   useEffect(() => (box.current ? attachFileInput(box.current, add) : undefined), [add])
 
+  // Refused: the keyboard goes back to the text, once it can be written in again.
+  const refused = useRef(false)
+  useEffect(() => {
+    if (busy || !refused.current) return
+    refused.current = false
+    focusInput()
+  }, [busy, focusInput])
+
   const card = splitCard(text)
   const ready = card !== null && card.body.length <= TASK_LIMITS.body
 
   const submit = async (): Promise<void> => {
     if (!card || !ready || busy || leaving) return
+    // The text goes read-only, which drops the keyboard: the box holds it, so Esc and typed keys stay here.
+    box.current?.focus({ preventScroll: true })
     setBusy(true)
     const selection = child ? { agent: null, options: {} } : await leader.resolve()
     const made = await onSubmit({ projectId, ...card, attachments, leader: selection })
     // Pasted: the box is on its way out and stays shut (no second card from a key repeat or a double click).
     if (!made) {
+      refused.current = true
       setBusy(false)
-      focusInput()
     }
   }
 
@@ -123,7 +133,7 @@ export function Compose({ projects, initialProject, child = false, at, onSubmit,
   const place: CSSProperties | undefined = at ? { left: at.x, top: at.y } : undefined
 
   return (
-    <div ref={box} className={styles.compose} style={place} data-placed={at !== undefined} data-testid="task-compose" data-no-pan="" data-own-keys="" data-leaving={leaving} onKeyDown={onKeyDown}>
+    <div ref={box} className={styles.compose} style={place} data-placed={at !== undefined} data-testid="task-compose" data-no-pan="" data-own-keys="" data-leaving={leaving} tabIndex={-1} onKeyDown={onKeyDown}>
       <div className={`${chat.composer} ${styles.box}`}>
         {attachments.length > 0 && (
           // The preview is portalled to <body>.
@@ -138,7 +148,7 @@ export function Compose({ projects, initialProject, child = false, at, onSubmit,
           </MenuHost>
         )}
         <div className={`${chat.composerText} ${styles.text}`} data-testid="task-compose-input">
-          <ComposerEditor draft={text} onChange={setText} onKeyDown={onEditorKey} editorRef={editor} label={m.placeholder} autoFocus />
+          <ComposerEditor draft={text} onChange={setText} onKeyDown={onEditorKey} editorRef={editor} label={m.placeholder} autoFocus editable={!busy && !leaving} />
         </div>
         <div className={`${chat.controls} ${styles.controls}`}>
           <button

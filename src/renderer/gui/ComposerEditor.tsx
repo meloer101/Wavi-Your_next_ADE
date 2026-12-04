@@ -67,6 +67,8 @@ interface Props {
   label?: string
   /** Takes the keyboard, the caret at the end, as soon as it is there (an inline edit). */
   autoFocus?: boolean
+  /** False: the text cannot be changed (default true). */
+  editable?: boolean
 }
 
 const caretOf = (editor: Editor): CaretContext => ({ inCode: editor.isActive('codeBlock'), inList: editor.isActive('listItem'), inQuote: editor.isActive('blockquote') })
@@ -80,7 +82,7 @@ export function insertNewline(editor: Editor, caret: CaretContext): void {
   else editor.commands.splitBlock({ keepMarks: false })
 }
 
-export function ComposerEditor({ draft, onChange, onKeyDown, editorRef, label: labelProp, autoFocus = false }: Props) {
+export function ComposerEditor({ draft, onChange, onKeyDown, editorRef, label: labelProp, autoFocus = false, editable = true }: Props) {
   const m = useMessages(M)
   const label = labelProp ?? m.reply
   // The text the editor last reported: a draft equal to it came from the editor itself.
@@ -145,6 +147,11 @@ export function ComposerEditor({ draft, onChange, onKeyDown, editorRef, label: l
       editorRef.current = null
     }
   }, [editor, editorRef])
+
+  useLayoutEffect(() => {
+    // No update event: the text did not change.
+    if (editor.isEditable !== editable) editor.setEditable(editable, false)
+  }, [editable, editor])
 
   // A draft set from outside: text added after what is there goes in at the end (the formatting stays); anything else
   // replaces the text.

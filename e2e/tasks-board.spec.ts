@@ -428,6 +428,13 @@ test('a card pasted with attachments keeps its own copies, shown in the detail; 
   // 暂不派发: no leader is started from this test.
   await page.getByTestId('task-leader').click()
   await noneRow().click()
+  // A file that is gone: main refuses the card, the box stays, and the text can be written in again.
+  rmSync(files[2]!)
+  await composeText().press('Enter')
+  await expect(composeText()).toBeFocused()
+  await expect(composeText()).toHaveAttribute('contenteditable', 'true')
+  expect(await cardsNow()).toHaveLength(0)
+  writeFileSync(files[2]!, '# auth\n')
   await composeText().press('Enter')
   await expect(compose).toHaveCount(0)
   await expect.poll(async () => (await cardsNow())[0]?.attachments?.length, WITHIN).toBe(3)
