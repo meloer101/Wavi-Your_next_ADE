@@ -25,6 +25,7 @@ import { startRemoteBridge } from '../remote/bridge'
 import { startScheduleRunner } from '../schedules/runner'
 import { startIssueWatchRunner } from '../issue-watch/runner'
 import { startSessionCardCleanup } from '../tasks/actions'
+import { startSessionCards } from '../tasks/session-cards'
 import { ArchiveSheet } from '../archive/ArchiveSheet'
 import { RightPanel } from '../panels/RightPanel'
 import { Overview } from '../overview/Overview'
@@ -102,6 +103,7 @@ export function AppShell() {
   useEffect(() => startRemoteBridge(), [])
   useEffect(() => startScheduleRunner(), [])
   useEffect(() => startIssueWatchRunner(), [])
+  useEffect(() => startSessionCards(), [])
   useEffect(() => startSessionCardCleanup(), [])
   useEffect(() => startConflictRadarBridge(), [])
   useEffect(() => startBranchSync(), [])

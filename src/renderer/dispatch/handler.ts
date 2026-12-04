@@ -44,6 +44,7 @@ import { binaryInstalled } from '../new-session/model'
 import { interruptAgent } from '../session-io'
 import { useWorkspace } from '../state/workspace'
 import { randomId } from '../state/workspace-model'
+import { expectOwnCard, inTurn, planSubCard } from '../tasks/session-cards'
 import { handleScheduleCommand } from '../schedules/agent-requests'
 import { checksOf, childrenOf, conflictsOf, isLeaderSession, placeOf, type Place } from './places'
 import { claimCard, duplicateCard, handleTaskCommand, planRunCard, releaseCard, taskCaller } from './task-commands'
@@ -295,7 +296,7 @@ async function startNow(
     const started = launch(caller, plan, childId, base ?? 'HEAD', depth + 1, card)
     if (!started) return waviFail('failed', 'Wavi could not add the session.')
     // The session is running with the card in its brief: a failed binding is told, never thrown.
-    const bound = card ? await bindCard(card, started.id) : ''
+    const { said: bound } = card ? await bindCard(card, started.id) : await addSubCard(caller.session.id, started.id, plan)
     return waviOk(
       `Started session ${started.id} (${command.agent}${model}, ${where(plan)}).${bound}${note} It works on its own: Wavi sends you its report when it finishes a turn, fails or exits. End your turn now instead of waiting.`
     )
@@ -309,13 +310,30 @@ async function startNow(
   )
 }
 
-async function bindCard(card: Task, sessionId: SessionId): Promise<string> {
+/** Binds the card to the session; what to tell the agent, a failure included. */
+async function bindCard(card: Task, sessionId: SessionId): Promise<{ said: string; failed: boolean }> {
   try {
-    if (await window.tr.tasks.update(card.id, { sessionId })) return ` It is bound to card #${card.seq}.`
+    if (await window.tr.tasks.update(card.id, { sessionId })) return { said: ` It is bound to card #${card.seq}.`, failed: false }
   } catch {
     // Told below, like a refusal.
   }
-  return ` Wavi could not bind it to card #${card.seq} (the board shows the card unstarted); tell the user.`
+  return { said: ` Wavi could not bind it to card #${card.seq} (the board shows the card unstarted); tell the user.`, failed: true }
+}
+
+/**
+ * A `wavi run` without `--task` from a session that has a card: the child gets a card under it (PRD F9 v1.276). What
+ * to tell the dispatcher, '' when its card takes none.
+ */
+async function addSubCard(callerId: SessionId, childId: SessionId, plan: ChildPlan): Promise<{ said: string; failed: boolean }> {
+  let result = { said: '', failed: false }
+  await inTurn(async () => {
+    const draft = planSubCard(await window.tr.tasks.list(), callerId, plan.item)
+    if (!draft) return
+    const card = await window.tr.tasks.create(draft).catch(() => null)
+    if (!card) result = { said: ' Wavi could not add a card for it under yours; tell the user.', failed: true }
+    else result = await bindCard(card, childId)
+  })
+  return result
 }
 
 /** A request waits for 开始 under the dispatcher's terminal (10 minutes), with a notification when Wavi is not in front. */
@@ -472,7 +490,12 @@ function decide(callIds: readonly string[], outcome: 'started' | 'declined' | 't
         else children.push(adopted)
       } else {
         const started = launch(parent, c.plan, c.childId, c.base, depthOf(parent.session) + 1)
-        if (started) children.push(started)
+        if (!started) continue
+        children.push(started)
+        // The card is made now that it runs; only a failure is worth another message.
+        void addSubCard(parentId, started.id, c.plan).then(({ said, failed }) => {
+          if (failed) void deliverMessage(parent.session, `[Wavi] Session ${started.id}:${said}`, { key: `card:${c.callId}`, title: pick(M).noticeTitle })
+        })
       }
     }
     void deliverMessage(parent.session, noticeText(outcome, children, notAdopted), { key: `notice:${confirms[0]!.callId}`, title: pick(M).noticeTitle })
@@ -485,6 +508,8 @@ function launch(caller: Place, plan: ChildPlan, childId: SessionId, base: string
   const workspace = useWorkspace.getState()
   const target = { path: plan.path, branch: plan.branch, ...(snapshot ? {} : { baseBranch: base }) }
   const ui = plan.item.ui ?? 'cli'
+  // Its card is the one `--task` names, or one under the dispatcher's: never a root card (PRD F9 v1.276).
+  expectOwnCard(childId)
   const id = workspace.addBackgroundSession(caller.project.id, target, plan.item.agent, childId, ui)
   if (!id) return null
   // It starts at the dispatcher's 权限 as it is now (PRD F21 v1.209): a GUI child's picker, a terminal child's launch flag.

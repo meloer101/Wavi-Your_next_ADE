@@ -33,6 +33,8 @@ process.stdin.on('data', (d) => {
 `
 
 const FAKE_CLAUDE = `#!/usr/bin/env node
+// Wavi's version probe runs outside any session: answer it and leave no .fake-* files where it ran.
+if (process.argv[2] === '--version') { console.log('9.9.9 (Claude Code)'); process.exit(0) }
 ${COMMON}
 const net = require('node:net')
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null }
@@ -427,5 +429,84 @@ test.describe('任务看板 · wavi task', () => {
     const viaLeader = await wavi(project, 'task', 'update', String(sub.seq), '--note', 'y')
     expect(viaLeader.code).toBe(0)
     expect((await cardBySeq(sub.seq))).toMatchObject({ note: 'y', manual: 'done' })
+  })
+
+  /** ⌘N from the leader's terminal: the sheet's own project and a new worktree, with this agent. The new session's id. */
+  const newSession = async (agent: 'Claude Code' | '终端'): Promise<string> => {
+    await page.locator('[data-region="sidebar"] [data-session-id="s-lead"]').click()
+    const before = await sessionIds()
+    await page.keyboard.press('Meta+n')
+    const sheet = page.getByTestId('new-session-sheet')
+    await expect(sheet).toBeVisible(WITHIN)
+    await sheet.getByRole('button', { name: '智能体' }).click()
+    await page.getByRole('listbox', { name: '智能体' }).getByRole('option', { name: agent, exact: true }).click()
+    const cli = sheet.getByRole('radio', { name: 'CLI', exact: true })
+    if (agent !== '终端') await cli.click()
+    await sheet.getByRole('button', { name: /创建/ }).click()
+    await expect(sheet).toHaveCount(0, WITHIN)
+    await expect.poll(sessionIds, WITHIN).toHaveLength(before.length + 1)
+    return (await sessionIds()).find((id) => !before.includes(id))!
+  }
+  const cardOf = async (sessionId: string): Promise<Card | undefined> => (await cards()).find((c) => c.sessionId === sessionId)
+
+  let own = ''
+  let ownDir = ''
+
+  test('a session made with ⌘N gets a card bound to it, which follows its name; a shell session gets none (PRD v1.276)', async () => {
+    // The sessions restored from workspace.json at the start have no card.
+    expect((await cards()).filter((c) => ['s-lead', 's-member', 's-plain'].includes(c.sessionId ?? ''))).toEqual([])
+    const count = (await cards()).length
+    own = await newSession('Claude Code')
+    await expect.poll(async () => cardOf(own), WITHIN).toMatchObject({ title: 'Claude Code', createdBy: 'user', projectId: 'p1' })
+    await expect.poll(() => childWorktree(own, '.fake-env'), { timeout: 60_000 }).not.toBe('')
+    ownDir = childWorktree(own, '.fake-env')
+
+    await page.locator('[data-region="main"] h1').dblclick()
+    const field = page.getByRole('textbox', { name: '会话名称' })
+    await field.fill('Tidy the router')
+    await field.press('Enter')
+    await expect.poll(async () => (await cardOf(own))?.title, WITHIN).toBe('Tidy the router')
+
+    const shell = await newSession('终端')
+    await page.waitForTimeout(2000)
+    expect(await cardOf(shell)).toBeUndefined()
+    expect(await cards()).toHaveLength(count + 1)
+
+    const card = (await cardOf(own))!
+    await openBoard()
+    await page.getByTestId('task-fit').click()
+    await expect(board().locator(`[data-task-id="${card.id}"]`)).toContainText('Tidy the router')
+  })
+
+  test('wavi run without --task from a session with a card makes a sub-card bound to the child, once it starts (PRD v1.276)', async () => {
+    const parent = (await cardOf(own))!
+    const count = (await cards()).length
+    await page.locator('[data-region="sidebar"] [data-session-id="' + own + '"]').click()
+    const run = await wavi(ownDir, 'run', 'claude', 'child job', '--title', 'Child job')
+    expect(run.code).toBe(0)
+    // The user's own session: the run waits for 开始, and until then there is no card.
+    const strip = page.getByTestId('dispatch-strip')
+    await expect(strip).toBeVisible(WITHIN)
+    expect(await cards()).toHaveLength(count)
+    await strip.getByRole('button', { name: /^开始/ }).click()
+    await expect(strip).toBeHidden()
+    await expect.poll(async () => (await cards()).find((c) => c.parentId === parent.id)?.sessionId, WITHIN).toBeTruthy()
+    expect((await cards()).filter((c) => c.parentId === parent.id)).toMatchObject([{ title: 'Child job', body: 'child job', createdBy: own, projectId: 'p1' }])
+    await page.waitForTimeout(2000)
+    // The child got that card only, no root card of its own.
+    expect(await cards()).toHaveLength(count + 1)
+  })
+
+  test('closing that session takes its card and the sub-card off the board (PRD v1.255)', async () => {
+    const parent = (await cardOf(own))!
+    const child = (await cards()).find((c) => c.parentId === parent.id)!
+    await app.evaluate(({ dialog }) => {
+      dialog.showMessageBox = (async () => ({ response: 0, checkboxChecked: false })) as typeof dialog.showMessageBox
+    })
+    await page.locator('[data-region="sidebar"] [data-session-id="' + own + '"]').click()
+    await page.getByRole('button', { name: '会话菜单' }).click()
+    await page.getByRole('menu').getByRole('menuitem', { name: '关闭会话' }).click()
+    await expect.poll(sessionIds, WITHIN).not.toContain(own)
+    await expect.poll(async () => (await cards()).filter((c) => c.id === parent.id || c.id === child.id), WITHIN).toEqual([])
   })
 })

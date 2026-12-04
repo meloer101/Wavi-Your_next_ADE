@@ -495,6 +495,35 @@ describe('wavi task and --task in a window (PRD F21 v1.249)', () => {
     expect(addBackgroundSession).toHaveBeenCalledTimes(2)
   })
 
+  it('gives a run without --task a card under the caller’s, bound to the child (PRD F9 v1.276)', async () => {
+    const result = await call('kid', runCmd('Split off the parser', { agent: 'claude', title: 'Parser' }))
+    expect(result.text).toContain('It is bound to card #3.')
+    expect(create).toHaveBeenCalledWith({ projectId: 'p1', parentId: 't2', title: 'Parser', body: 'Split off the parser', createdBy: 'kid' })
+    expect(board[2]?.sessionId).toBe(addBackgroundSession.mock.calls[0]![3])
+  })
+
+  it('makes no card for a run from a session without one, and says when it could not make one', async () => {
+    await call('grand', runCmd('x'))
+    await call('lead', runCmd('No card of its own', { agent: 'claude' }))
+    decideConfirms('lead', true)
+    await vi.waitFor(() => expect(addBackgroundSession).toHaveBeenCalled())
+    expect(create).not.toHaveBeenCalled()
+    create.mockImplementationOnce(async () => null as never)
+    const failed = await call('kid', runCmd('Build it', { agent: 'claude' }))
+    expect(failed).toMatchObject({ ok: true, text: expect.stringContaining('could not add a card') })
+  })
+
+  it('makes a held run’s card only once it starts, none when declined', async () => {
+    board.push(card(3, { sessionId: 'top' }))
+    await call('top', runCmd('Not wanted'))
+    decideConfirms('top', false)
+    await call('top', runCmd('Wanted'))
+    expect(create).not.toHaveBeenCalled()
+    decideConfirms('top', true)
+    await vi.waitFor(() => expect(board.find((t) => t.parentId === 't3')?.sessionId).toBeDefined())
+    expect(create).toHaveBeenCalledTimes(1)
+  })
+
   it('lists only the caller’s own card and below for an agent, and the whole project for a leader', async () => {
     board.push(card(3, { projectId: 'p2' }), card(4))
     expect((await call('kid', { name: 'task-ls' })).text).not.toContain('Card 4')
