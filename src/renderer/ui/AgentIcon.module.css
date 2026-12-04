@@ -1,29 +1,20 @@
-/* Every mark draws in currentColor: black or white, never a brand colour or a grey (Figma 34K · K1). */
+/* Agent marks are chrome-plated (AgentIcon.tsx), the same in both themes; the shell glyph stays in the text colour. */
 .mark {
   flex: none;
   display: inline-flex;
-  color: var(--text-primary);
 }
 
 .mark svg {
   width: 100%;
   height: 100%;
+  overflow: visible;
+}
+
+.mark text {
+  font-family: var(--font-ui);
 }
 
 .shell {
   flex: none;
   color: var(--text-primary);
-}
-
-/* CLIs with no logo to bundle: the first letter in a small rounded square. */
-.letter {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-sm);
-  background: var(--bg-hover);
-  color: var(--text-primary);
-  font-weight: 600;
-  line-height: 1;
 }
