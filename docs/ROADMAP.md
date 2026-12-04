@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- 2026-12-03：发布 v0.24.0（唯一外观、镀银 logo 和强调色、git 改成会话头一个按钮并可撤销创建 PR、看板「任务」页签、协作队伍折叠、GUI 摘要行和图片预览、额度刻度条，PRD v1.243–v1.272）。
 - 2026-12-03：创建 PR 可以撤销（PRD v1.272，Figma 120″ `2149:5740`）：`git-actions/run.ts`（`cancelCreatePr`、`undoPr`）、`main/pull-requests.ts` 的 `closePullRequest`、`shared/git-button.ts` 的 `withoutUndonePr`。已验证：相关单测、`e2e/git-button.spec.ts`、深浅两套提示截图。未验证：真实 GitHub 上的 `gh pr close` 和删远程分支。
 - 2026-12-03：GUI 的 Claude 会话被停止后侧栏不再一直显示运行中：`-p` 下 `interrupt` 不发 Stop hook（PRD §6.17 实测），`src/main/gui/host.ts` 按 `result` 的 `error_during_execution` 补发 stop。已验证：typecheck、lint、`host.test.ts`、`claude-driver.test.ts`。
 - 2026-12-03：右键收起的主对话可「关闭 N 个会话」，连同派出的子会话一起关闭（PRD v1.271）：`src/shared/session-group.ts` 的 `dispatchDescendants`、`state/session-actions.ts` 的 `openSessionContextMenu`。已验证：typecheck、lint、`session-group.test.ts`、`e2e/persistence.spec.ts` 的 collaboration groups 四条。

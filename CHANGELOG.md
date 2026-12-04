@@ -4,6 +4,73 @@ All notable changes to Wavi (named Terminal Reborn until v0.1.1). Format: [Keep 
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-03
+
+A new look with one appearance, a chrome logo and chrome accents; git becomes one button in the session header; the board gets a 任务 tab of sticky notes for a leader agent to split and dispatch.
+新外观：只剩一种外观，镀银 logo 和镀银强调色；git 变成会话头的一个按钮；看板新增「任务」页签，在便利贴上写任务，交给主理人 agent 拆分派发。
+
+### Appearance / 外观
+- One appearance: an opaque window in a light and a dark palette (Liquid Glass, solid glass, background images and the full-screen light field are gone), Phosphor Fill icons, and Appearance / Terminal / Chat settings on one page; the theme picker (follow system / light / dark) and the chat font weight stay.
+  只剩一种外观：不透明窗口，深浅两套配色（去掉 Liquid Glass、实心玻璃、背景图片和全屏光场），图标换成 Phosphor Fill，设置的外观 / 终端 / 对话合成一页；主题（跟随系统 / 浅色 / 深色）和对话字重保留。
+- A new chrome WAVI logo; the boot screen and the welcome page open with one combined entrance.
+  新的镀银 WAVI logo；启动画面和欢迎页合成一段出场动画。
+- Chrome as the accent: the send button, the selected session in the sidebar, and the composer's border while you type. Each project's folder icon in the sidebar gets its own colour.
+  镀银做强调色：发送按钮、侧栏选中的会话、输入时的输入框边框。侧栏每个项目的文件夹图标有自己的颜色。
+- Your message bubbles, the composer and the message edit box have smooth (superellipse) corners.
+  你的消息气泡、输入框和改消息的编辑框换成平滑的 superellipse 圆角。
+
+### Git
+- Git is one button in the session header, one git operation per click (commit, pull, push, merge, create PR, review); the Git panel keeps only the graph, and the Changes tab, background reviews and PR auto-fix / auto-merge are gone.
+  git 改成会话头的一个按钮，一次点击只做一件 git 操作（提交、拉取、推送、合并、创建 PR、审阅）；Git 面板只留图谱，去掉变更页签、后台审阅和 PR 自动修复 / 通过后合并。
+- 创建 PR can be undone: before it is sent (at least 5 s), and for 8 s after it is created (closes the PR and deletes a branch that click first pushed).
+  创建 PR 可以撤销：发出前至少留 5 秒；建好后 8 秒内撤销会关闭 PR，并删掉这次点击第一次推送的分支。
+
+### Board / 看板
+- A 任务 tab: sticky notes on an infinite canvas, a leader agent per root note that splits and dispatches it (`wavi task`, `wavi run --task`), free dragging, marquee select, context menus, undo, and agent · model · effort when creating. Closing a session removes its notes (⌘Z brings them back).
+  「任务」页签：无限画布上的便利贴，每张根卡有一个主理人 agent 负责拆分和派发（`wavi task`、`wavi run --task`），可自由拖动、框选、右键菜单、撤销，新建时选 agent · 模型 · effort。关闭会话时它的便利贴一起删除（⌘Z 可恢复）。
+- Board columns keep their header height.
+  看板各列的列头高度保持一致。
+
+### Sidebar / 侧栏
+- Collaboration groups fold: a main session's dispatched members collapse into one line until opened (sidebar, board and phone); right-click a folded main session to close all N sessions at once.
+  协作队伍默认折叠：主对话派出的成员收成一行，点开才显示（侧栏、看板、手机）；右键收起的主对话可以一次关闭全部 N 个会话。
+- Session rows are always two lines, and times no longer say "ago".
+  会话行固定两行，时间不再写「前 / ago」。
+- 更新 shows only when a new version is out; the version and Check for updates moved to the bottom of the settings navigation.
+  侧栏「更新」只在有新版本时出现；版本号和检查更新挪到设置导航底部。
+
+### GUI sessions / GUI 会话
+- Between two of the agent's texts, its tool calls and thinking fold into one summary line; icons show when opened.
+  agent 两段文字之间的工具调用和思考收成一行摘要，展开后才显示图标。
+- Images agents return show in the chat, and every thumbnail (sent, returned, or still in the composer) opens a zoomable preview.
+  agent 回传的图片显示在对话里；所有缩略图（发出的、回传的、输入框里还没发的）都能点开缩放预览。
+- Claude's task list is back, and the task list and question cards sit as trays on the composer.
+  Claude 的任务清单恢复；任务清单和提问卡片改成贴在输入框上的托盘。
+- Desktop chats no longer draw the agent mark or your picture.
+  桌面对话不再画 agent 图标和你的头像。
+- Stopping a Claude GUI turn no longer leaves the session shown as running.
+  停止 Claude GUI 会话的一轮后，侧栏不再一直显示运行中。
+
+### Usage / 额度
+- Plan usage and context are 40-tick gauges on desktop and phone, with a tick for how much of the window has passed; the phone shows per-model windows too.
+  额度和 context 改成 40 根刻度条，桌面和手机一致，套餐窗口带一根表示时间过了多少的粗刻度；手机也显示按模型的窗口。
+
+### Panels and terminal / 右侧栏和终端
+- The right panel is remembered per session; a new session opens with only its main area.
+  右侧栏按会话记住；新会话只显示主界面。
+- In full screen with the sidebar folded, the header's fold button lines up with the terminal text.
+  全屏且侧栏折叠时，会话头的折叠按钮和终端文字左对齐。
+- A right-click on a terminal link opens only the link menu.
+  终端里右键链接只弹出菜单，不再同时打开网页。
+
+### Dispatch / 派活
+- `wavi send` reaches a Claude session after Wavi restarts, and says whether the message was delivered.
+  Wavi 重启后 `wavi send` 仍能送进 Claude 会话，并说明有没有送到。
+
+### Phone / 手机
+- The phone's thinking and tool rows follow the desktop's summary lines.
+  手机的思考行和工具行与桌面的摘要行一致。
+
 ## [0.23.0] - 2026-11-25
 
 Wavi can claim GitHub issues on its own, the interface is set in Google Sans one step larger, and Wavi keeps the Mac awake while it runs.
@@ -811,7 +878,8 @@ First public release. Unsigned (ad-hoc signature): see the README for the one-ti
 - The app tells you when a newer GitHub release exists (one notification per version; nothing is downloaded or installed automatically). No telemetry.
   有新版本时提示一次（不会自动下载或安装）；无任何遥测。
 
-[Unreleased]: https://github.com/meloer101/Wavi-Your_next_ADE/compare/v0.23.0...HEAD
+[Unreleased]: https://github.com/meloer101/Wavi-Your_next_ADE/compare/v0.24.0...HEAD
+[0.24.0]: https://github.com/meloer101/Wavi-Your_next_ADE/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/meloer101/Wavi-Your_next_ADE/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/meloer101/Wavi-Your_next_ADE/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/meloer101/Wavi-Your_next_ADE/compare/v0.20.0...v0.21.0
