@@ -12,6 +12,7 @@
 import { AGENT_SPECS, isCliAgent, type CliAgent } from './agents'
 import { guiAvailability } from './gui-agents'
 import { CLAUDE_MODE_OF, type GuiPermission } from './gui-chat'
+import type { GitChanges } from './git-graph/log'
 import { defineMessages, LANGS, pick, type Lang } from './i18n'
 import { isScheduleId } from './schedule'
 import { TASK_LIMITS } from './task-board'
@@ -46,7 +47,6 @@ const M = defineMessages({
       '做完后在 shell 里运行 `wavi report "<结果>"` 把结果报给派活方：先写结果，再写改了哪些文件、跑了哪些检查和结果、还有什么没做；结果很长时写进文件，报文件路径。做不下去时运行 `wavi report "BLOCKED: <原因>"`。',
     reportHeader: '[Wavi 派活报告]',
     noticeHeader: '[Wavi 派活]',
-    attemptReportHeader: '[Wavi 同任务多解汇报]',
     event: { report: '报告', done: '一轮结束', error: '出错', exited: 'agent 已退出' } as Record<ChildEvent, string>,
     eventEstimated: '一轮结束（估计）',
     branch: (branch: string) => `分支 ${branch}`,
@@ -70,8 +70,6 @@ const M = defineMessages({
     leaderGui: 'GUI 会话还不能当 leader',
     leaderAgents: '只有终端里的 Claude Code 和 Codex 能当 leader',
     leaderSandboxMode: 'config.toml 设了 sandbox_mode',
-    adoptAttemptMember:
-      'That session is one of several trying the same task (同任务多解); it reports to the session the task came from and cannot be adopted.',
     briefLeaderQuestions: '有问题写在回复里，然后结束这一轮，不要用提问工具。',
     briefCard: (seq: number, title: string) => `这是 Wavi 任务看板上的卡片 #${seq}「${title}」。做完用 \`wavi report\` 汇报。`,
     adoptBriefHead: (title: string, agent: string) =>
@@ -79,6 +77,8 @@ const M = defineMessages({
     noticeAdopted: ' · 已接管（用户开的会话，任务已送进去）',
     noticeAdopt: ' · 接管',
     mainCheckout: '主 checkout',
+    noChanges: '还没有改动',
+    diffFiles: (n: number) => `${n} 个文件`,
     notAdoptedRow: (id: string, title: string, reason: string) => `- 没有接管 ${id}「${title}」：${reason}`,
     notAdoptedRetry: '没有接管的会话不要重试，除非用户要求；wavi ls --all 看它们现在的样子。',
     notAdoptedHead: '这些没能接管（等待期间会话变了）：',
@@ -104,7 +104,6 @@ const M = defineMessages({
       'When done, run `wavi report "<result>"` in the shell to report to the dispatcher: the result first, then which files you changed, which checks you ran and their results, and what is left undone; if the result is long, write it to a file and report the path. If you cannot go on, run `wavi report "BLOCKED: <reason>"`.',
     reportHeader: '[Wavi dispatch report]',
     noticeHeader: '[Wavi dispatch]',
-    attemptReportHeader: '[Wavi same-task report]',
     event: { report: 'report', done: 'turn ended', error: 'error', exited: 'agent exited' },
     eventEstimated: 'turn ended (estimated)',
     branch: (branch: string) => `branch ${branch}`,
@@ -129,7 +128,6 @@ const M = defineMessages({
     leaderGui: "GUI sessions can't be the leader yet",
     leaderAgents: 'Only Claude Code and Codex in a terminal can be the leader',
     leaderSandboxMode: 'config.toml sets sandbox_mode',
-    adoptAttemptMember: 'That session is one of several trying the same task; it reports to the session the task came from and cannot be adopted.',
     briefLeaderQuestions: "If you have a question, put it in your reply and end the turn; don't use a question tool.",
     briefCard: (seq: number, title: string) => `This is card #${seq} "${title}" on the Wavi task board. When you finish, report with \`wavi report\`.`,
     adoptBriefHead: (title: string, agent: string) =>
@@ -137,6 +135,8 @@ const M = defineMessages({
     noticeAdopted: ' · taken over (a session the user opened; the task has been sent in)',
     noticeAdopt: ' · take over',
     mainCheckout: 'main checkout',
+    noChanges: 'No changes yet',
+    diffFiles: (n: number) => (n === 1 ? '1 file' : `${n} files`),
     notAdoptedRow: (id: string, title: string, reason: string) => `- Not taken over: ${id} “${title}”: ${reason}`,
     notAdoptedRetry: "Don't retry the sessions that were not taken over unless the user asks; wavi ls --all shows them as they are now.",
     notAdoptedHead: 'These could not be taken over (the session changed while waiting):',
@@ -710,7 +710,7 @@ const tomlBasic = (value: string): string => `"${value.replaceAll('\\', '\\\\').
 
 // --- depth, limits, duplicates ---------------------------------------------------------------------------------------
 
-const sameTask = (a: string, b: string): boolean => a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim()
+const isDuplicateTask = (a: string, b: string): boolean => a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim()
 
 /**
  * Why a dispatcher may not start this session now, or null. `depth`: the dispatcher's own (0 = the user's session);
@@ -726,7 +726,7 @@ export function startRefusal(input: { depth: number; toolsOn: boolean; openTasks
   if (input.treeSize >= DISPATCH_LIMITS.tree) {
     return waviFail('limit', `This tree of sessions already has ${input.treeSize} (the limit is ${DISPATCH_LIMITS.tree}). Use wavi send on one of yours, or do the work yourself.`)
   }
-  if (input.openTasks.some((t) => sameTask(t, input.task))) return waviFail('duplicate', 'That task is already dispatched. Use wavi send to that session instead.')
+  if (input.openTasks.some((t) => isDuplicateTask(t, input.task))) return waviFail('duplicate', 'That task is already dispatched. Use wavi send to that session instead.')
   return null
 }
 
@@ -741,8 +741,6 @@ export function adoptRefusal(input: {
   self: boolean
   kind: AgentKind
   dispatchedBy: boolean
-  /** A member of a 同任务多解 group (PRD F4): it reports to the session the task came from. Absent: not one. */
-  attemptMember?: boolean
   archived: boolean
   exited: boolean
   subtreeSize: number
@@ -756,7 +754,6 @@ export function adoptRefusal(input: {
   if (input.self) return waviFail('not_allowed', 'That is your own session.')
   if (input.kind === 'shell') return waviFail('not_allowed', 'That is a plain terminal, not an agent session; it cannot take a task.')
   if (input.dispatchedBy) return waviFail('not_allowed', 'That session already reports to a dispatcher (wavi ls --all shows which); it cannot be adopted.')
-  if (input.attemptMember) return waviFail('not_allowed', pick(M).adoptAttemptMember)
   if (input.archived || input.exited) return waviFail('not_allowed', 'That session is archived or its agent has exited.')
   if (input.subtreeDepth + 1 > DISPATCH_LIMITS.depth) {
     return waviFail('not_allowed', `That session's own sessions dispatch further, so adopting it would make the tree deeper than ${DISPATCH_LIMITS.depth} levels.`)
@@ -768,7 +765,7 @@ export function adoptRefusal(input: {
   if (after > DISPATCH_LIMITS.tree) {
     return waviFail('limit', `Adopting it${input.subtreeSize > 0 ? ` with its ${input.subtreeSize} sessions` : ''} would make your tree ${after} sessions (the limit is ${DISPATCH_LIMITS.tree}).`)
   }
-  if (input.openTasks.some((t) => sameTask(t, input.task))) return waviFail('duplicate', 'That task is already dispatched. Use wavi send to that session instead.')
+  if (input.openTasks.some((t) => isDuplicateTask(t, input.task))) return waviFail('duplicate', 'That task is already dispatched. Use wavi send to that session instead.')
   return null
 }
 
@@ -886,13 +883,36 @@ export function adoptBrief(input: { task: string; leaderTitle: string; leaderAge
 // --- reports ---------------------------------------------------------------------------------------------------------
 
 // The headers live in M: `reportHeader` starts a report; `noticeHeader` what became of a `wavi run` that waited for the
-// user; `attemptReportHeader` 同任务多解's report to the session its task came from (attempt-groups.ts). All start `[Wavi`.
-
-/** The header of 同任务多解's report, in the current language. */
-export const attemptReportHeader = (): string => pick(M).attemptReportHeader
+// user. Both start `[Wavi`.
 
 /** Wavi's own messages fed back as a task would make a loop (Nimbalyst's guard). */
 export const looksLikeReport = (text: string): boolean => text.trimStart().startsWith('[Wavi')
+
+export interface DiffSummary {
+  added: number
+  removed: number
+  files: number
+}
+
+/** Committed (vs the base) plus uncommitted work, each file counted once. Binary files count as a file without lines. */
+export function diffSummary(changes: Pick<GitChanges, 'committed' | 'uncommitted'>): DiffSummary {
+  const paths = new Set<string>()
+  let added = 0
+  let removed = 0
+  for (const file of [...changes.committed, ...changes.uncommitted]) {
+    paths.add(file.path)
+    added += file.added ?? 0
+    removed += file.removed ?? 0
+  }
+  return { added, removed, files: paths.size }
+}
+
+/** `+12 −3 · 2 个文件`, or `还没有改动`. */
+export function diffSummaryText(summary: DiffSummary): string {
+  const m = pick(M)
+  if (summary.files === 0) return m.noChanges
+  return `+${summary.added} −${summary.removed} · ${m.diffFiles(summary.files)}`
+}
 
 /** `report`: the child ran `wavi report`. The others are Wavi's fallback. */
 export type ChildEvent = 'report' | 'done' | 'error' | 'exited'

@@ -296,20 +296,6 @@
   {
     "type": "dependency",
     "from": "src/renderer/state/session-actions.ts",
-    "to": "src/renderer/attempts/same-task-store.ts",
-    "unresolvedTo": "../attempts/same-task-store",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "renderer-state-under-features"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/renderer/state/session-actions.ts",
     "to": "src/renderer/new-session/model.ts",
     "unresolvedTo": "../new-session/model",
     "dependencyTypes": [

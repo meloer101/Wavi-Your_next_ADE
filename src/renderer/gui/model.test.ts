@@ -217,7 +217,6 @@ describe('dispatch in the feed (Figma 68′)', () => {
   it('tells Wavi’s report and notice from the user’s own words', () => {
     expect(waviMessage('[Wavi 派活报告] 你派出的会话有了结果\n\n— 「T」 · Codex · 一轮结束 · 快照 · id s-1')?.kind).toBe('report')
     expect(waviMessage('[Wavi 派活] 用户同意了，下面的会话已经开始：\n- id s-1 · codex · 「T」 · 快照')?.kind).toBe('notice')
-    expect(waviMessage('[Wavi 同任务多解汇报] …')).toBeNull()
     expect(waviMessage('hello')).toBeNull()
   })
 

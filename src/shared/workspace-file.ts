@@ -5,7 +5,6 @@ import { CLI_AGENTS } from './agents'
 import { canLead } from './dispatch'
 import { isGuiPermission, sanitizeGuiPicks, type GuiPermission, type GuiPicks } from './gui-chat'
 import { archiveRefName, type WorktreeArchive } from './archive'
-import { sanitizeAttemptGroups, type AttemptGroup } from './attempt-groups'
 import { isWorkdir, type Workdir } from './new-session'
 import { sanitizeSplit, sessionsIn, type SplitNode } from './split-layout'
 import { parseGitHubLink } from './github-board'
@@ -148,8 +147,6 @@ export interface WorkspaceFile {
    * main window only (every file written before windows existed).
    */
   windows?: PersistedWindow[]
-  /** 一题多解 groups (PRD v1.59): sessions launched together with one prompt. Absent when there are none. */
-  attemptGroups?: AttemptGroup[]
   /** Dispatch's waiting 开始 and reports on their way (saved-runs.ts); only sessions that exist. Absent when none. */
   dispatch?: SavedDispatch
   /**
@@ -316,7 +313,6 @@ function sanitizeBody(value: Record<string, unknown>, now: number): WorkspaceFil
     ? SESSION_STATUSES.filter((status) => (value.collapsedStatusGroups as unknown[]).includes(status))
     : []
   const expandedGroups = Array.isArray(value.expandedGroups) ? [...new Set(value.expandedGroups.filter((id): id is string => isString(id) && sessionIds.has(id)))] : []
-  const attemptGroups = sanitizeAttemptGroups(value.attemptGroups, sessionIds)
   const dispatch = sanitizeSavedDispatch(value.dispatch, sessionIds)
 
   const rightPanelBySession: Record<string, PersistedRightPanel> = {}
@@ -377,7 +373,6 @@ function sanitizeBody(value: Record<string, unknown>, now: number): WorkspaceFil
     ...(Object.keys(guiPicks).length > 0 ? { guiPicks } : {}),
     ...(split ? { split } : {}),
     ...(windows.length > 0 ? { windows } : {}),
-    ...(attemptGroups.length > 0 ? { attemptGroups } : {}),
     ...(dispatch ? { dispatch } : {}),
     ...(Object.keys(leaderSessions).length > 0 ? { leaderSessions } : {})
   }

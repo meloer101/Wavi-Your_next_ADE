@@ -61,7 +61,6 @@ import folderPlusFill from '@phosphor-icons/core/assets/fill/folder-plus-fill.sv
 import gaugeFill from '@phosphor-icons/core/assets/fill/gauge-fill.svg?raw'
 import gitBranchFill from '@phosphor-icons/core/assets/fill/git-branch-fill.svg?raw'
 import gitCommitFill from '@phosphor-icons/core/assets/fill/git-commit-fill.svg?raw'
-import gitDiffFill from '@phosphor-icons/core/assets/fill/git-diff-fill.svg?raw'
 import gitForkFill from '@phosphor-icons/core/assets/fill/git-fork-fill.svg?raw'
 import gitMergeFill from '@phosphor-icons/core/assets/fill/git-merge-fill.svg?raw'
 import gitPullRequestFill from '@phosphor-icons/core/assets/fill/git-pull-request-fill.svg?raw'
@@ -150,7 +149,6 @@ export const GLYPHS = {
   Gauge: gaugeFill,
   GitBranch: gitBranchFill,
   GitCommitHorizontal: gitCommitFill,
-  GitCompareArrows: gitDiffFill,
   GitFork: gitForkFill,
   GitMerge: gitMergeFill,
   GitPullRequest: gitPullRequestFill,

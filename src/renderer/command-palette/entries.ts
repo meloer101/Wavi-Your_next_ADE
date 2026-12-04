@@ -19,8 +19,6 @@ const M = defineMessages({
     newCodex: '新建 Codex 会话',
     newShell: '新建终端',
     newShellKeys: 'new shell terminal session zhongduan',
-    sameTask: '同任务多解…',
-    sameTaskKeys: 'best of n attempts compare same task 一题多解 再开几份 tongrenwu duojie',
     openProject: '打开项目…',
     schedules: '定时任务',
     schedulesKeys: 'schedule scheduled task cron loop automation 定时 dingshi renwu',
@@ -40,8 +38,6 @@ const M = defineMessages({
     newCodex: 'New Codex session',
     newShell: 'New terminal',
     newShellKeys: 'new shell terminal session',
-    sameTask: 'Same task, several tries…',
-    sameTaskKeys: 'best of n attempts compare same task several tries',
     openProject: 'Open project…',
     schedules: 'Scheduled tasks',
     schedulesKeys: 'schedule scheduled task cron loop automation',
@@ -66,7 +62,6 @@ export type ActionId =
   | 'new-codex'
   | 'new-shell'
   | 'open-project'
-  | 'same-task'
   | 'schedules'
   | 'toggle-sidebar'
   | 'toggle-overview'
@@ -79,7 +74,6 @@ export type ActionIcon =
   | 'overview'
   | 'panel'
   | 'archive'
-  | 'compare'
   | 'clock'
   | 'commit'
   | 'sync'
@@ -232,7 +226,6 @@ export function buildSessionEntries(input: PaletteInput): PaletteEntry[] {
 const ACTION_SHORTCUT: Partial<Record<ActionId, string>> = {
   'new-session': SHORTCUTS['new-session'],
   'open-project': SHORTCUTS['open-project'],
-  'same-task': SHORTCUTS['same-task'],
   'toggle-overview': SHORTCUTS['toggle-overview'],
   'toggle-sidebar': SHORTCUTS['toggle-sidebar'],
   'toggle-right-panel': SHORTCUTS['toggle-right-panel']
@@ -274,11 +267,6 @@ export function buildActionEntries(input: PaletteInput): PaletteEntry[] {
       action('new-codex', m.newCodex, 'plus', 'new codex session', project.name),
       action('new-shell', m.newShell, 'plus', m.newShellKeys, project.name)
     )
-  }
-  // 同任务多解 (PRD F4 v1.68) from the session with the keyboard: an agent session's.
-  const active = input.sessions.find((s) => s.id === input.activeSessionId)
-  if (active && active.kind !== 'shell') {
-    entries.push(action('same-task', m.sameTask, 'compare', m.sameTaskKeys, active.title))
   }
   entries.push(
     action('open-project', m.openProject, 'folder-plus', 'open add project folder'),

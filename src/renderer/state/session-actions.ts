@@ -10,7 +10,6 @@ import { batchConfirmation, batchFailureNotice, batchPlan } from '@shared/batch-
 import { dispatchDescendants } from '@shared/session-group'
 import type { AgentKind, ProjectId, SessionId } from '@shared/types'
 import { defineMessages, pick } from '@shared/i18n'
-import { canRunSameTask, closeSameTask, isSameTaskOpen, openSameTask } from '../attempts/same-task-store'
 import { hereChoice, hereMenu } from '../new-session/model'
 import { closeNewSessionSheet, installedAgents, isNewSessionSheetOpen, openNewSessionSheet } from '../new-session/sheet-store'
 import { closeArchiveSheet, openArchiveSheet, useArchiveSheet } from '../archive/store'
@@ -36,8 +35,7 @@ const M = defineMessages({
     closeSession: '关闭会话',
     closeSessions: (n: number) => `关闭 ${n} 个会话`,
     archiveWorktree: '归档 worktree…',
-    rename: '重命名…',
-    sameTask: '同任务多解…'
+    rename: '重命名…'
   },
   en: {
     newSession: 'New session…',
@@ -49,8 +47,7 @@ const M = defineMessages({
     closeSession: 'Close session',
     closeSessions: (n: number) => `Close ${n} sessions`,
     archiveWorktree: 'Archive worktree…',
-    rename: 'Rename…',
-    sameTask: 'Same task, several tries…'
+    rename: 'Rename…'
   }
 })
 
@@ -260,7 +257,7 @@ export async function openSessionContextMenu(sessionId: SessionId, anchor: MenuA
 }
 
 /**
- * The session header's … (B11): 重命名 · 在 Finder 中显示 · 复制路径 · 同任务多解… · 移到新窗口 · 关闭会话 (Figma 26A).
+ * The session header's … (B11): 重命名 · 在 Finder 中显示 · 复制路径 · 移到新窗口 · 关闭会话 (Figma 26A).
  * With `panels` (the focused pane in the main window) the right panel's 终端 and iOS 模拟器 views come first, the open one
  * ticked: the header's icon row keeps only browser, Git, Worktree and files (PRD F17).
  * Renaming is inline in the header, so that choice is handed back to it.
@@ -282,14 +279,12 @@ export async function openSessionHeaderMenu(sessionId: SessionId, anchor: MenuAn
     { type: 'item', id: 'rename', label: m.rename },
     { type: 'item', id: 'reveal', label: m.revealInFinder, enabled: path !== undefined },
     { type: 'item', id: 'copy-path', label: m.copyPath, enabled: path !== undefined },
-    { type: 'item', id: 'same-task', label: m.sameTask, accelerator: 'Shift+CmdOrCtrl+N', enabled: canRunSameTask(sessionId) },
     { type: 'item', id: 'window', label: m.moveToNewWindow },
     { type: 'item', id: 'close', label: m.closeSession, accelerator: 'CmdOrCtrl+W' }
   ]
   const choice = await popupMenu(entries, anchor)
   if (choice === 'rename') return 'rename'
   if (choice === 'panel:terminal' || choice === 'panel:simulator') useWorkspace.getState().togglePanelView(choice === 'panel:terminal' ? 'terminal' : 'simulator', sessionId)
-  if (choice === 'same-task') openSameTask(sessionId)
   if (choice === 'window') moveSessionToNewWindow(sessionId)
   if (choice === 'reveal' && path) window.tr.ui.revealInFinder(path)
   else if (choice === 'copy-path' && path) void navigator.clipboard.writeText(path).catch(() => {})
@@ -319,10 +314,6 @@ export async function closeActiveSession(): Promise<void> {
   }
   if (isMergeSheetOpen()) {
     closeMergeSheet(true)
-    return
-  }
-  if (isSameTaskOpen()) {
-    closeSameTask(true)
     return
   }
   if (useArchiveSheet.getState().target) {

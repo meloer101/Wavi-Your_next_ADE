@@ -1,5 +1,5 @@
 // What a terminal does with a link, a right-click and a Run start belongs to the features that own them (the 文件
-// view and browser, 同任务多解, repository scripts). They are handed over here at startup (main.tsx), so the terminal
+// view and browser, repository scripts). They are handed over here at startup (main.tsx), so the terminal
 // does not import those features, which themselves reach terminals through the registry.
 import type { SessionId } from '@shared/types'
 import type { TerminalLink } from './links'
