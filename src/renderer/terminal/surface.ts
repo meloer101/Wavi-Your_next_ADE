@@ -44,6 +44,6 @@ export interface TerminalSurface extends Disposable {
   /** The text selected in the terminal, '' when none. */
   getSelection(): string
   selectAll(): void
-  /** A right-click away from a link (the terminal's own menu: 复制 · 同任务多解… · 全选), in client coordinates. */
+  /** A right-click away from a link (the terminal's own menu: 复制 · 全选), in client coordinates. */
   onContextMenu(listener: (at: { x: number; y: number }) => void): Disposable
 }

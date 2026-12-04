@@ -339,7 +339,7 @@ export function TerminalArea({ placements }: { placements: Readonly<Record<Sessi
   const live = useLiveSessions((s) => s.live)
   // A session whose new worktree is still being created (or failed) has no folder to start in yet (PRD F4).
   const waitingForWorktree = useWorktreeCreations((s) => s.held)
-  // 一题多解: every member starts at once, shown or not, so its prompt can be sent.
+  // Sessions started eagerly (dispatch, schedules, the phone) start shown or not, so their prompt can be sent.
   const eager = useEagerStarts((s) => s.ids)
   // The Run button's terminal starts its script only when the button is pressed (PRD F4).
   const runStarts = useRunScripts((s) => s.started)

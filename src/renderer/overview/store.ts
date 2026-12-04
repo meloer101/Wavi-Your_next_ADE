@@ -51,8 +51,6 @@ interface OverviewState extends Prefs {
   /** The overlay shows one more tile for picking the next session to add; it sits in `layout` as PICKER_SLOT. */
   picking: boolean
   filter: string
-  /** 一题多解: the attempt group the overlay compares (its members' tiles get a compare bar); null otherwise. */
-  compareGroup: string | null
   /** Sessions picked with ⌘ / ⇧ for a batch action (F9 批量操作), in the order they were picked. */
   picked: SessionId[]
   /** Where a ⇧-click range starts: the last session clicked with or without ⌘. */
@@ -68,8 +66,8 @@ interface OverviewState extends Prefs {
   setPicking(picking: boolean): void
   setFilter(filter: string): void
   setOverlayRect(rect: Rect | null): void
-  /** Opens the overlay on an attempt group's members, side by side. */
-  openCompare(groupId: string, ids: readonly SessionId[]): void
+  /** Opens the overlay on these sessions, side by side. */
+  openCompare(ids: readonly SessionId[]): void
   setPicked(ids: SessionId[], anchor?: SessionId | null): void
 }
 
@@ -79,17 +77,16 @@ export const useOverviewStore = create<OverviewState>()((set, get) => ({
   layout: null,
   picking: false,
   filter: '',
-  compareGroup: null,
   picked: [],
   pickAnchor: null,
 
   setTab(tab) {
     // The session overlay belongs to 进度: switching to GitHub closes it.
-    set({ tab, layout: null, picking: false, compareGroup: null, filter: '' })
+    set({ tab, layout: null, picking: false, filter: '' })
     savePrefs({ ...prefsOf(get()), tab })
   },
   select: (id) => set({ selectedId: id }),
-  openOverlay: (id) => set({ layout: id ? singleLayout(id) : null, picking: false, compareGroup: null, ...(id ? { selectedId: id } : {}) }),
+  openOverlay: (id) => set({ layout: id ? singleLayout(id) : null, picking: false, ...(id ? { selectedId: id } : {}) }),
   setLayout: (layout) => set({ layout }),
   addPane(id) {
     const { layout, picking } = get()
@@ -100,7 +97,7 @@ export const useOverviewStore = create<OverviewState>()((set, get) => ({
     const layout = get().layout
     const next = layout ? removeFromLayout(layout, id) : null
     // Closing the last terminal closes the overlay, picker included.
-    set(next && layoutIds(next).length > 0 ? { layout: next } : { layout: null, picking: false, compareGroup: null })
+    set(next && layoutIds(next).length > 0 ? { layout: next } : { layout: null, picking: false })
   },
   setPicking(picking) {
     const layout = get().layout
@@ -113,11 +110,11 @@ export const useOverviewStore = create<OverviewState>()((set, get) => ({
     set({ overlayRect })
     savePrefs({ ...prefsOf(get()), overlayRect })
   },
-  openCompare(groupId, ids) {
+  openCompare(ids) {
     const [first, ...rest] = ids.slice(0, MAX_PANES)
     if (!first) return
     // A comparison is a 进度 overlay: it opens there whichever tab was showing.
-    set({ tab: 'progress', layout: rest.reduce(addToLayout, singleLayout(first)), picking: false, compareGroup: groupId, selectedId: first })
+    set({ tab: 'progress', layout: rest.reduce(addToLayout, singleLayout(first)), picking: false, selectedId: first })
   },
   setPicked: (picked, anchor) => set({ picked, ...(anchor !== undefined ? { pickAnchor: anchor } : {}) })
 }))
@@ -134,12 +131,12 @@ export function toggleOverview(): void {
 
 /** Leaves the overview for a session's terminal. */
 export function enterSession(id: SessionId): void {
-  useOverviewStore.setState({ layout: null, picking: false, compareGroup: null })
+  useOverviewStore.setState({ layout: null, picking: false })
   useWorkspace.getState().setActiveSession(id)
 }
 
-/** 一题多解: the overview, with the overlay comparing the group's members (the main window comes forward). */
-export function showCompare(groupId: string, ids: readonly SessionId[]): void {
-  useOverviewStore.getState().openCompare(groupId, ids)
+/** 比较: the overview, with the overlay showing these sessions side by side (the main window comes forward). */
+export function showCompare(ids: readonly SessionId[]): void {
+  useOverviewStore.getState().openCompare(ids)
   useWorkspace.getState().setMainView('overview')
 }

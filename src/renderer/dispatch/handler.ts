@@ -5,7 +5,6 @@
 // branch off the dispatcher's, or a snapshot of its working tree — with Wavi's brief as their first message (§6.14).
 import { childPermission, dispatcherPermission } from '@shared/agent-launch'
 import { CLI_AGENTS } from '@shared/agents'
-import { diffSummary, diffSummaryText, groupOfSession } from '@shared/attempt-groups'
 import {
   ackReport,
   adoptBrief,
@@ -31,7 +30,9 @@ import {
   type PendingAdopt,
   type StartedChild,
   type WaviCommand,
-  type WaviResult
+  type WaviResult,
+  diffSummary,
+  diffSummaryText
 } from '@shared/dispatch'
 import { defineMessages, pick } from '@shared/i18n'
 import { DEFAULT_SETTINGS, type DispatchSettings } from '@shared/settings'
@@ -41,7 +42,6 @@ import { createWorktreeFor, holdForWorktree, startEagerly } from '../new-session
 import { useSessionMeta } from '../session-meta/store'
 import { binaryInstalled } from '../new-session/model'
 import { interruptAgent } from '../session-io'
-import { useAttemptGroups } from '../state/attempt-groups'
 import { useWorkspace } from '../state/workspace'
 import { randomId } from '../state/workspace-model'
 import { handleScheduleCommand } from '../schedules/agent-requests'
@@ -354,7 +354,6 @@ function adoptCheck(leader: Place, target: Place | null, task: string): WaviResu
     self: target?.session.id === leader.session.id,
     kind: target?.session.kind ?? 'shell',
     dispatchedBy: target?.session.dispatchedBy !== undefined,
-    attemptMember: target ? groupOfSession(useAttemptGroups.getState().groups, target.session.id) !== undefined : false,
     archived: Boolean(target?.worktree.archived),
     exited: target ? gone(target.session) : false,
     subtreeSize: target ? treeOf(target.session.id).length : 0,

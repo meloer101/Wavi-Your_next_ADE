@@ -2,8 +2,6 @@
 // --card-gap below it (80A, 80C), or in a chat's column above the composer (80B′) — never under the whole main area.
 // Each renders nothing until its session has something to say.
 import type { SessionId } from '@shared/types'
-import { HeldAttemptReportStrip } from '../attempts/HeldAttemptReportStrip'
-import { PlanStrip } from '../attempts/PlanStrip'
 import { DispatchStrip } from '../dispatch/DispatchStrip'
 import { HeldReportsStrip } from '../dispatch/HeldReportsStrip'
 import { ScheduleConfirmStrip } from '../schedules/ScheduleConfirmStrip'
@@ -22,8 +20,6 @@ export function PaneStrips({ sessionId, active }: { sessionId: SessionId; active
       <DispatchStrip sessionId={sessionId} active={active} />
       <ScheduleConfirmStrip sessionId={sessionId} active={active} />
       <HeldReportsStrip sessionId={sessionId} />
-      <HeldAttemptReportStrip sessionId={sessionId} />
-      <PlanStrip sessionId={sessionId} />
       <TeamStrip sessionId={sessionId} />
     </>
   )

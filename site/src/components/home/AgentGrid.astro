@@ -1,5 +1,5 @@
 ---
-/* Screen 4: 01 Agents, part two — the intro as the lead, then the six diagrams, one per way of running several
+/* Screen 4: 01 Agents, part two — the intro as the lead, then the five diagrams, one per way of running several
    agents. Each diagram is inlined (AgentDiagram.astro) so it can loop through its own architecture while the screen is
    in the viewport (PRD v1.227 ②); the diagrams scale with the viewport height. */
 import { copy, type Lang } from '../../i18n'
@@ -10,7 +10,7 @@ interface Props {
 }
 const { lang } = Astro.props
 const t = copy[lang]
-const diagrams: DiagramKind[] = ['dispatch', 'leader', 'subagents', 'teams', 'workflows', 'same-task']
+const diagrams: DiagramKind[] = ['dispatch', 'leader', 'subagents', 'teams', 'workflows']
 ---
 
 <section class="screen section-light">

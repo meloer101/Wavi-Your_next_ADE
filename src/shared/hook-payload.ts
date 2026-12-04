@@ -4,7 +4,7 @@
 // small and read by name somewhere (session ids, transcript paths, prompts, replies).
 import { isTodoTool } from './todo-progress'
 
-/** Long enough for an attempt's plan (MAX_ATTEMPT_PROMPT in ./attempt-groups) and every one-line summary. */
+/** Long enough for a plan (20 000 characters) and every one-line summary. */
 export const INPUT_HEAD_CHARS = 20_000
 /** A Bash call's checks read the last 16 000 chars of its output (src/main/hooks/normalize.ts). */
 export const RESPONSE_TAIL_CHARS = 16_000

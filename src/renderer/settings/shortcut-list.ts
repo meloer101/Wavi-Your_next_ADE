@@ -29,7 +29,6 @@ export const SHORTCUT_GROUPS = [
     id: 'sessions',
     rows: [
       { id: 'new-session', keys: [S['new-session']] },
-      { id: 'same-task', keys: [S['same-task']] },
       { id: 'close-session', keys: [S['close-session']] },
       { id: 'command-palette', keys: [S['command-palette']] },
       { id: 'nth', keys: ['CmdOrCtrl+1', 'CmdOrCtrl+9'], range: true },

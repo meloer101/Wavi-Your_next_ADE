@@ -4,7 +4,6 @@ import { AGENT_SPECS, CLI_AGENTS, type CliAgent } from '@shared/agents'
 import type { GuiPicks } from '@shared/gui-chat'
 import { defineMessages, localized } from '@shared/i18n'
 import type { WorktreeArchive } from '@shared/archive'
-import { pruneAttemptGroups, type AttemptGroup } from '@shared/attempt-groups'
 import { canLead } from '@shared/dispatch'
 import type { Workdir } from '@shared/new-session'
 import { nextProjectColor } from '@shared/project-color'
@@ -390,8 +389,6 @@ export interface WorkspaceUi {
   guiPicks?: Readonly<Partial<Record<CliAgent, GuiPicks>>>
   /** Secondary windows (F20 · 多窗口); `data` holds the main window's panes. */
   secondaryWindows?: readonly PersistedWindow[]
-  /** 一题多解 groups; members are kept only while their session exists. */
-  attemptGroups?: readonly AttemptGroup[]
 }
 
 /** Only what defines the workspace; live status is rebuilt at runtime. */
@@ -402,7 +399,6 @@ export function serializeWorkspace(
 ): WorkspaceFile {
   const split = persistedSplit(data.split)
   const panels = pruneRightPanels(ui.rightPanelBySession, new Set(data.sessions.map((s) => s.id)))
-  const attemptGroups = pruneAttemptGroups(ui.attemptGroups ?? [], new Set(data.sessions.map((s) => s.id)))
   return {
     version: WORKSPACE_FILE_VERSION,
     projects: data.projects.map(({ id, name, rootPath, color }) => ({ id, name, rootPath, ...(color === undefined ? {} : { color }) })),
@@ -468,7 +464,6 @@ export function serializeWorkspace(
     ),
     ...(split ? { split } : {}),
     ...(ui.secondaryWindows && ui.secondaryWindows.length > 0 ? { windows: [...ui.secondaryWindows] } : {}),
-    ...(attemptGroups.length > 0 ? { attemptGroups: attemptGroups.map((g) => ({ ...g, members: [...g.members] })) } : {}),
     ...(data.leaderSessions && Object.keys(data.leaderSessions).length > 0 ? { leaderSessions: { ...data.leaderSessions } } : {})
   }
 }

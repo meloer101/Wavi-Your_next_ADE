@@ -48,7 +48,7 @@ export interface SideItem extends SubagentInfo {
 
 export interface SessionRowModel {
   session: Session
-  /** The title drawn: a nested session named `<its parent's title> · Codex` (同任务多解) shows only `Codex`. */
+  /** The title drawn: a nested session named `<its parent's title> · Codex` shows only `Codex`. */
   title: string
   /**
    * Second line: the agent's lifecycle or current action; once a turn is over, its last reply

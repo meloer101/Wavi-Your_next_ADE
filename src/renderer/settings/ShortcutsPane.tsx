@@ -23,7 +23,6 @@ const M = defineMessages<Strings>({
     groups: { sessions: '会话', window: '窗口与面板', split: '分屏', terminal: '终端', browser: '浏览器', files: '文件', sheets: '面板、看板与对话' },
     rows: {
       'new-session': '新建会话',
-      'same-task': '同任务多解…',
       'close-session': '关闭会话',
       'command-palette': '跳转到…',
       nth: '切换到第 1–9 个会话',
@@ -74,7 +73,6 @@ const M = defineMessages<Strings>({
     groups: { sessions: 'Sessions', window: 'Window and panels', split: 'Split', terminal: 'Terminal', browser: 'Browser', files: 'Files', sheets: 'Sheets, board and chat' },
     rows: {
       'new-session': 'New session',
-      'same-task': 'Same task, several tries…',
       'close-session': 'Close session',
       'command-palette': 'Jump to…',
       nth: 'Go to session 1–9',

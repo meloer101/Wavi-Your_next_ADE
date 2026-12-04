@@ -42,7 +42,9 @@ import {
   titleFor,
   waviRunIds,
   isWaviRun,
-  type ChildReport
+  type ChildReport,
+  diffSummary,
+  diffSummaryText
 } from './dispatch'
 
 describe('who can take part (PRD F21 覆盖)', () => {
@@ -599,5 +601,20 @@ describe('canLeadCard (PRD F9 v1.252)', () => {
     expect(canLeadCard('shell')).toBe(false)
     expect(canLeadCard('claude', 'gui')).toBe(false)
     expect(CLI_AGENTS.filter((kind) => canLead(kind))).toEqual(['claude', 'codex'])
+  })
+})
+
+describe('diff summary', () => {
+  it('counts each file once and sums committed and uncommitted lines', () => {
+    const summary = diffSummary({
+      committed: [
+        { path: 'a.ts', status: 'M', added: 10, removed: 2 },
+        { path: 'logo.png', status: 'A', added: null, removed: null }
+      ],
+      uncommitted: [{ path: 'a.ts', status: 'M', added: 2, removed: 1 }]
+    })
+    expect(summary).toEqual({ added: 12, removed: 3, files: 2 })
+    expect(diffSummaryText(summary)).toBe('+12 −3 · 2 个文件')
+    expect(diffSummaryText({ added: 0, removed: 0, files: 0 })).toBe('还没有改动')
   })
 })

@@ -1,6 +1,5 @@
-// 派出的会话 in the overview (PRD F21, Figma 81B — drawn like the 同任务多解 section, its Split icon text-primary): one row per dispatcher
-// with sessions still open (同任务多解's members have their own row there, so not here), its name and each session it started as status glyph and name, then 比较 to put them
-// side by side. Clicking a name goes to that session. Status is the glyph's shape plus text, never color alone.
+// 派出的会话 in the overview (PRD F21, Figma 81B; its Split icon text-primary): one row per dispatcher with sessions
+// still open, its name and each session it started as status glyph and name, then 比较 to put them side by side. Clicking a name goes to that session. Status is the glyph's shape plus text, never color alone.
 import { useMemo } from 'react'
 import { Split } from '../ui/icons'
 import { useShallow } from 'zustand/react/shallow'
@@ -10,12 +9,10 @@ import { glyphStatus } from '../lifecycle/present'
 import { GROUP_LABEL } from '../overview/model'
 import { enterSession, showCompare } from '../overview/store'
 import enterStyles from '../overview/EnterButton.module.css'
-import { useAttemptGroups } from '../state/attempt-groups'
 import { useWorkspace } from '../state/workspace'
 import { StatusGlyph } from '../ui/StatusGlyph'
 import { useMessages } from '../ui/i18n'
-import styles from '../attempts/AttemptGroups.module.css'
-import local from './DispatchGroups.module.css'
+import styles from './DispatchGroups.module.css'
 
 const M = defineMessages({
   zh: {
@@ -42,16 +39,14 @@ interface Group {
 export function DispatchGroups() {
   const m = useMessages(M)
   const { sessions, worktrees } = useWorkspace(useShallow((s) => ({ sessions: s.sessions, worktrees: s.worktrees })))
-  const attempts = useAttemptGroups((s) => s.groups)
   const groups = useMemo((): Group[] => {
     const archived = new Set(worktrees.filter((w) => w.archived).map((w) => w.id))
-    const inAttempts = new Set(attempts.flatMap((g) => g.members))
     const open = sessions.filter((s) => !archived.has(s.worktreeId))
     return open.flatMap((parent) => {
-      const children = open.filter((s) => s.dispatchedBy === parent.id && !inAttempts.has(s.id))
+      const children = open.filter((s) => s.dispatchedBy === parent.id)
       return children.length > 0 ? [{ parent, children }] : []
     })
-  }, [sessions, worktrees, attempts])
+  }, [sessions, worktrees])
   if (groups.length === 0) return null
   return (
     <section className={styles.section} aria-label={m.heading} data-testid="dispatch-groups">
@@ -61,10 +56,10 @@ export function DispatchGroups() {
       </div>
       {groups.map((g) => (
         <div key={g.parent.id} className={styles.row} data-testid="dispatch-group" data-parent-id={g.parent.id}>
-          <span className={`${styles.icon} ${local.icon}`}>
+          <span className={styles.icon}>
             <Split {...ICON} />
           </span>
-          <button type="button" className={`${styles.task} ${local.link}`} title={m.goTo(g.parent.title)} onClick={() => enterSession(g.parent.id)}>
+          <button type="button" className={`${styles.task} ${styles.link}`} title={m.goTo(g.parent.title)} onClick={() => enterSession(g.parent.id)}>
             {g.parent.title}
           </button>
           <span className={styles.members}>
@@ -75,7 +70,7 @@ export function DispatchGroups() {
                 <button
                   key={child.id}
                   type="button"
-                  className={`${styles.member} ${local.link}`}
+                  className={`${styles.member} ${styles.link}`}
                   title={text}
                   aria-label={text}
                   data-member-id={child.id}
@@ -93,7 +88,7 @@ export function DispatchGroups() {
               type="button"
               className={enterStyles.enter}
               title={m.compareTitle}
-              onClick={() => showCompare(`dispatch:${g.parent.id}`, g.children.slice(0, 4).map((c) => c.id))}
+              onClick={() => showCompare(g.children.slice(0, 4).map((c) => c.id))}
             >
               {m.compare}
             </button>

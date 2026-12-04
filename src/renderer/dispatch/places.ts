@@ -1,5 +1,5 @@
 // Where a session sits in the workspace (session, worktree, project) and what the dispatch reports say about it:
-// read by the wavi handler, the reports it sends and the 同任务多解 report.
+// read by the wavi handler and the reports it sends.
 import type { Project, Session, SessionId, Worktree } from '@shared/types'
 import { checksText, turnCheckView } from '@shared/turn-checks'
 import { markFor, useRadar } from '../conflict-radar/store'

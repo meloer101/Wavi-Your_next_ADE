@@ -196,7 +196,7 @@ describe('dispatched sessions (PRD F21)', () => {
     expect(groups[0]?.rows.map((r) => r.tree)).toEqual(['parent', 'child', 'last', undefined, undefined])
   })
 
-  it('shows a nested 同任务多解 part by the name after its parent’s title', () => {
+  it('shows a nested part by the name after its parent’s title', () => {
     const groups = buildSidebarGroups({
       projects,
       worktrees,
