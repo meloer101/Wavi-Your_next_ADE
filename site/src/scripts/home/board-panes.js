@@ -282,7 +282,7 @@ import { wv } from './shell.js'
             const x = from.x + (to.x - from.x) * e, y = from.y + (to.y - from.y) * e - Math.sin(q * Math.PI) * 40
             el.forEach((n, i) => { n.style.transform = `translate(${x + (i ? 12 : 0)}px,${y + (i ? 12 : 0)}px)` })
             each?.(x, y, q)
-            q < 1 ? requestAnimationFrame(f) : res()
+            if (q < 1) requestAnimationFrame(f); else res()
           }
           requestAnimationFrame(f)
         })

@@ -27,7 +27,7 @@ export const GHOST = `<svg class="ghost" viewBox="0 0 24 24"><path d="M5 2.5v17.
 export class Run {
   constructor(cv) { this.cv = cv; this.alive = true; this.anims = []; this.timers = new Set(); this.cleanups = [] }
   check() { if (!this.alive) throw STOP }
-  wait(ms) { return new Promise((res, rej) => { const t = setTimeout(() => { this.timers.delete(t); this.alive ? res() : rej(STOP) }, ms); this.timers.add(t) }) }
+  wait(ms) { return new Promise((res, rej) => { const t = setTimeout(() => { this.timers.delete(t); if (this.alive) res(); else rej(STOP) }, ms); this.timers.add(t) }) }
   anim(el, kf, o = {}) {
     const a = el.animate(kf, { duration: 520, easing: EASE, fill: 'forwards', ...o }); this.anims.push(a)
     return a.finished.then(() => { if (!this.alive) throw STOP }, () => { throw STOP })
@@ -36,7 +36,7 @@ export class Run {
   fx(el, kf, o = {}) { this.anim(el, kf, o).catch(() => {}) }
   every(ms, f) { const t = setInterval(() => this.alive && f(), ms); this.cleanups.push(() => clearInterval(t)) }
   on(el, ev, f, opt) { el.addEventListener(ev, f, opt); this.cleanups.push(() => el.removeEventListener(ev, f, opt)) }
-  stop() { this.alive = false; this.timers.forEach(clearTimeout); this.anims.forEach(a => { try { a.cancel() } catch {} }); this.cleanups.forEach(f => f()) }
+  stop() { this.alive = false; this.timers.forEach(clearTimeout); this.anims.forEach(a => { try { a.cancel() } catch { /* already finished */ } }); this.cleanups.forEach(f => f()) }
   add(html, parent = this.cv) { const el = typeof html === 'string' ? h(html) : html; parent.appendChild(el); return el }
   svg(paths = '') { const W = this.cv.offsetWidth, H = this.cv.offsetHeight; const s = this.add(`<svg class="ov" viewBox="0 0 ${W} ${H}" style="width:${W}px;height:${H}px">${paths}</svg>`); return s }
   path(svg, d, attrs = '') { svg.insertAdjacentHTML('beforeend', `<path d="${d}" fill="none" ${attrs}/>`); return svg.lastElementChild }
@@ -51,7 +51,7 @@ export class Run {
         const p = Math.min(1, (now - t0) / dur), e = p < .5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2
         const pt = path.getPointAtLength(L * (rev ? 1 - e : e))
         el.style.transform = `translate(${pt.x}px,${pt.y}px) translate(-50%,-50%)`
-        p < 1 ? requestAnimationFrame(step) : res()
+        if (p < 1) requestAnimationFrame(step); else res()
       }
       requestAnimationFrame(step)
     })

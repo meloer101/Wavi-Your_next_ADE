@@ -55,7 +55,7 @@ const xcTween = (run, from, to, dur, f, stop = () => false) => new Promise((res,
     if (stop()) return res(false)
     const p = Math.min(1, (now - t0) / dur), e = p < .5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2
     f(from + (to - from) * e)
-    p < 1 ? requestAnimationFrame(step) : res(true)
+    if (p < 1) requestAnimationFrame(step); else res(true)
   }
   requestAnimationFrame(step)
 })

@@ -357,7 +357,7 @@ import { wv } from './shell.js'
       const order = ['pricing', 'cookie', 'checkout', 'nav', 'graph']
       for (const id of order) {
         const row = sb.rows.get(id)
-        row && run.fx(row, [{ background: '#ffffff1f' }, { background: '#ffffff00' }], { duration: 600 })
+        if (row) run.fx(row, [{ background: '#ffffff1f' }, { background: '#ffffff00' }], { duration: 600 })
         await packet()
         list.push(id); render()
         await run.wait(90)
