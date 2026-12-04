@@ -11,6 +11,7 @@
 // menu lists the agents that can lead, one that cannot here dimmed with `<version> · <reason>` on its right.
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Check, ChevronDown, ChevronRight, AlertCircle, GitBranch, GitFork, Globe } from '../ui/icons'
+import { AgentIcon } from '../ui/AgentIcon'
 import {
   defaultBase,
   generateBranchName,
@@ -335,7 +336,7 @@ function Sheet() {
             items: LEADER_KINDS.map((id) => {
               const blocked = leaderBlock(id, 'cli', leaderCheck)
               const meta = version(id)
-              return { value: id, label: agentName(id), icon: check(id), meta: blocked ? (meta ? `${meta} · ${blocked}` : blocked) : meta, ...(blocked ? { disabled: true } : {}) }
+              return { value: id, label: agentName(id), icon: check(id), mark: <AgentIcon kind={id} size={16} />, meta: blocked ? (meta ? `${meta} · ${blocked}` : blocked) : meta, ...(blocked ? { disabled: true } : {}) }
             })
           }
         ]
@@ -346,9 +347,10 @@ function Sheet() {
           value: id,
           label: agentName(id),
           icon: check(id),
+          mark: <AgentIcon kind={id} size={16} />,
           meta: version(id)
         }))
-      const others = [{ value: 'shell', label: m.terminal, icon: check('shell') }].filter((item) => matches(item.label))
+      const others = [{ value: 'shell', label: m.terminal, icon: check('shell'), mark: <AgentIcon kind="shell" size={16} /> }].filter((item) => matches(item.label))
       return [
         { title: m.installed, items: installed },
         { title: m.others, items: others }
