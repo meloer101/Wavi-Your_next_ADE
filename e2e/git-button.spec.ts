@@ -393,8 +393,11 @@ test.describe('会话头 git 按钮', () => {
     await expect(primary()).toHaveText(`合并 PR #${number}`, WITHIN)
     await toast().hover()
     await shoot(`pr-created-${number}`)
+    await expect(page.getByTestId('browser-page')).toBeVisible(WITHIN)
     await page.getByTestId('git-undo').click()
     await expect(toast()).toContainText(`已关闭 PR #${number}`, WITHIN)
+    // The 浏览器 view 创建 PR opened on the PR closes with it.
+    await expect(page.getByTestId('browser-page')).toBeHidden(WITHIN)
     expect(ghCalled('pr', 'close', String(number))).toHaveLength(1)
   }
 

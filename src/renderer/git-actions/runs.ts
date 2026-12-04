@@ -10,7 +10,7 @@ export type GitUndo =
   /** 创建 PR still inside its undo time: nothing has been sent (v1.272). */
   | { kind: 'cancel-pr' }
   /** A created PR. `exit`: the repository's last exit before that click, restored with it. */
-  | { kind: 'close-pr'; number: number; branch: string; head: string; deleteRemoteBranch: boolean; exit: ShipExitKind | null }
+  | { kind: 'close-pr'; number: number; url: string; branch: string; head: string; deleteRemoteBranch: boolean; exit: ShipExitKind | null }
 
 export interface GitToast {
   /** A fresh number per toast, so a new one restarts its clock. */

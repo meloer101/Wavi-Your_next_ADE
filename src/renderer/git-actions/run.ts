@@ -14,6 +14,7 @@ import { ensureAgentUp } from '../lifecycle/agent-up'
 import { loadChanges } from '../panels/git/store'
 import { agentLabel } from '../panels/merge/model'
 import { openPullRequest } from '../pull-requests/actions'
+import { useBrowser } from '../panels/browser/store'
 import { bumpPreflight } from './preflight'
 import { useSessionMeta } from '../session-meta/store'
 import { insertIntoTerminal, submitPrompt } from '../session-io'
@@ -323,7 +324,23 @@ async function createPr(c: Context): Promise<Outcome> {
   const outcome = done(pick(M).createdPr(number), prTitle(title, created.branch))
   return created.number === null
     ? outcome
-    : { ...outcome, undo: { kind: 'close-pr', number, branch: created.branch, head: created.head, deleteRemoteBranch: created.pushed, exit } }
+    : { ...outcome, undo: { kind: 'close-pr', number, url: created.url, branch: created.branch, head: created.head, deleteRemoteBranch: created.pushed, exit } }
+}
+
+/** The browser page is the PR's own (its tabs such as /files included), not another one under the same path. */
+export function isPrPage(pageUrl: string, prUrl: string): boolean {
+  return pageUrl === prUrl || ['/', '?', '#'].some((next) => pageUrl.startsWith(prUrl + next))
+}
+
+/** 撤销 closes the 浏览器 view that 创建 PR opened on the PR, wherever the worktree's sessions show it (v1.272). */
+function closePrPage(worktreePath: string, prUrl: string): void {
+  const page = useBrowser.getState().pages[worktreePath]
+  if (!page || !isPrPage(page.url, prUrl)) return
+  const state = useWorkspace.getState()
+  const trees = new Set(state.worktrees.filter((w) => w.path === worktreePath).map((w) => w.id))
+  for (const s of state.sessions) {
+    if (trees.has(s.worktreeId) && state.rightPanelBySession[s.id] === 'browser') state.setRightPanel(null, s.id)
+  }
 }
 
 /** 撤销 on 已创建 PR: the PR is closed, and the remote branch deleted when that click was its first push. */
@@ -341,6 +358,7 @@ export async function undoPr(worktreePath: string, undo: Extract<GitUndo, { kind
     // Noted once closed: while the poll still shows the PR open, the marker would read as stale.
     rememberUndonePr(worktreePath, number)
     remember(place.project.rootPath, undo.exit)
+    closePrPage(worktreePath, undo.url)
     await refresh(place)
     const detail = result.branchError ? pick(M).branchKept(result.branchError) : result.branchDeleted ? pick(M).branchDeleted : null
     showToast(worktreePath, { ok: true, text: pick(M).closedPr(number), detail })

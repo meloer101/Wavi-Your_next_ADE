@@ -15,7 +15,7 @@ vi.mock('../session-io', () => ({ submitPrompt, insertIntoTerminal: vi.fn(), whe
 vi.mock('../lifecycle/agent-up', () => ({ ensureAgentUp: vi.fn() }))
 vi.mock('../pull-requests/actions', () => ({ openPullRequest: vi.fn() }))
 
-const { cancelCreatePr, PR_UNDO_MS, runGitStep } = await import('./run')
+const { cancelCreatePr, isPrPage, PR_UNDO_MS, runGitStep } = await import('./run')
 const { useGitRuns } = await import('./runs')
 const { useWorkspace } = await import('../state/workspace')
 
@@ -137,5 +137,16 @@ describe('创建 PR', () => {
     await vi.advanceTimersByTimeAsync(PR_UNDO_MS)
     await run.done
     expect(toast()?.undo).toBeUndefined()
+  })
+})
+
+describe('isPrPage', () => {
+  const pr = 'https://github.com/acme/widget/pull/8'
+  it('is the PR page and its tabs, not another PR with a longer number', () => {
+    expect(isPrPage(pr, pr)).toBe(true)
+    expect(isPrPage(`${pr}/files`, pr)).toBe(true)
+    expect(isPrPage(`${pr}#issuecomment-1`, pr)).toBe(true)
+    expect(isPrPage('https://github.com/acme/widget/pull/80', pr)).toBe(false)
+    expect(isPrPage('http://localhost:5173/', pr)).toBe(false)
   })
 })
