@@ -63,11 +63,11 @@ EXP.PG1 = {
     const box = run.add(`<div style="left:0;top:0;width:1280px;height:648px;transform-origin:0 0"></div>`)
     const w = wv.window(box, { x: 0, y: 0, w: 1280, h: 648 })
     const SES = [
-      { title: 'Cookie session migration', branch: 'jacob/session-cookie', status: 'running', agent: 'claude', time: '4m', selected: true },
-      { title: 'Refresh token tests', branch: 'jacob/refresh-tests', status: 'running', agent: 'codex', time: '6m' },
-      { title: 'Checkout performance', branch: 'jacob/checkout-perf', status: 'running', agent: 'cursor', time: '11m' }]
-    wv.sidebar(w.side, { projects: [{ name: 'acme-web', colour: 1, sessions: SES }, { name: 'terminal-reborn', colour: 2, sessions: [{ title: 'Git graph layout', branch: 'jacob/graph-layout', status: 'done_unread', agent: 'kimi', time: '21m' }] }] })
-    wv.header(w.main, { title: 'Cookie session migration', branch: 'jacob/session-cookie', git: 'Commit' })
+      { title: 'Cookie session migration', branch: 'you/session-cookie', status: 'running', agent: 'claude', time: '4m', selected: true },
+      { title: 'Refresh token tests', branch: 'you/refresh-tests', status: 'running', agent: 'codex', time: '6m' },
+      { title: 'Checkout performance', branch: 'you/checkout-perf', status: 'running', agent: 'cursor', time: '11m' }]
+    wv.sidebar(w.side, { projects: [{ name: 'acme-web', colour: 1, sessions: SES }, { name: 'terminal-reborn', colour: 2, sessions: [{ title: 'Git graph layout', branch: 'you/graph-layout', status: 'done_unread', agent: 'kimi', time: '21m' }] }] })
+    wv.header(w.main, { title: 'Cookie session migration', branch: 'you/session-cookie', git: 'Commit' })
     const pre = ['<span class="d">›</span> move the session store to signed cookies and add a migration', '',
       '<span class="g">⏺</span> Read(src/auth/session.ts)', '  <span class="d">⎿  Read 84 lines</span>',
       '<span class="g">⏺</span> Update(src/auth/session.ts)', '  <span class="d">⎿  Updated with</span> <span class="g">42</span> <span class="d">additions and</span> <span class="r">17</span> <span class="d">removals</span>',

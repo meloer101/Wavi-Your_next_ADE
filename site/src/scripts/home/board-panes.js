@@ -32,13 +32,13 @@ import { wv } from './shell.js'
   const COLS = [['needs_you', 'Needs you'], ['error', 'Error'], ['done_unread', 'To review'], ['running', 'Running'], ['idle', 'Idle']]
   const CW = 186, GAP = 12
   const SESS = [
-    { id: 'a', title: 'Auth cookies', project: 'acme-web', branch: 'jacob/auth-cookies', agent: 'claude', status: 'running', time: '3m', summary: 'Editing src/auth/session.ts', add: 42, del: 18 },
-    { id: 'b', title: 'Token tests', project: 'acme-web', branch: 'jacob/token-tests', agent: 'codex', status: 'running', time: '5m', summary: 'Running pnpm vitest refresh', add: 88, del: 4 },
-    { id: 'c', title: 'Checkout speed', project: 'acme-web', branch: 'jacob/checkout-perf', agent: 'cursor', status: 'running', time: '11m', summary: 'Running pnpm bench', add: 128, del: 35 },
-    { id: 'e', title: 'Search index', project: 'acme-web', branch: 'jacob/search-index', agent: 'qwen', status: 'idle', time: '29m ago', summary: 'Idle', add: null },
-    { id: 'f', title: 'Graph layout', project: 'terminal-reborn', branch: 'jacob/graph-layout', agent: 'kimi', status: 'running', time: '3m', summary: 'Reading src/git/graph.ts', add: 210, del: 12 },
-    { id: 'g', title: 'Status groups', project: 'terminal-reborn', branch: 'jacob/status-groups', agent: 'gemini', status: 'done_unread', time: '1m ago', summary: 'Rows group by status now', add: 61, del: 4 },
-    { id: 'h', title: 'Rate limiter', project: 'terminal-reborn', branch: 'jacob/rate-limit', agent: 'opencode', status: 'error', time: '2m ago', summary: 'pnpm build failed · 2 errors', add: 17, del: 3 },
+    { id: 'a', title: 'Auth cookies', project: 'acme-web', branch: 'you/auth-cookies', agent: 'claude', status: 'running', time: '3m', summary: 'Editing src/auth/session.ts', add: 42, del: 18 },
+    { id: 'b', title: 'Token tests', project: 'acme-web', branch: 'you/token-tests', agent: 'codex', status: 'running', time: '5m', summary: 'Running pnpm vitest refresh', add: 88, del: 4 },
+    { id: 'c', title: 'Checkout speed', project: 'acme-web', branch: 'you/checkout-perf', agent: 'cursor', status: 'running', time: '11m', summary: 'Running pnpm bench', add: 128, del: 35 },
+    { id: 'e', title: 'Search index', project: 'acme-web', branch: 'you/search-index', agent: 'qwen', status: 'idle', time: '29m ago', summary: 'Idle', add: null },
+    { id: 'f', title: 'Graph layout', project: 'terminal-reborn', branch: 'you/graph-layout', agent: 'kimi', status: 'running', time: '3m', summary: 'Reading src/git/graph.ts', add: 210, del: 12 },
+    { id: 'g', title: 'Status groups', project: 'terminal-reborn', branch: 'you/status-groups', agent: 'gemini', status: 'done_unread', time: '1m ago', summary: 'Rows group by status now', add: 61, del: 4 },
+    { id: 'h', title: 'Rate limiter', project: 'terminal-reborn', branch: 'you/rate-limit', agent: 'opencode', status: 'error', time: '2m ago', summary: 'pnpm build failed · 2 errors', add: 17, del: 3 },
   ]
   const cardData = (s) => ({ id: s.id, status: s.status, title: s.title, time: s.time, where: `${s.project} › ${s.branch}`, summary: s.summary, add: s.add, del: s.del })
 
@@ -138,7 +138,7 @@ import { wv } from './shell.js'
         '   2. Yes, and don’t ask again for <span class="f3w">pnpm prisma</span> commands in this project',
         '   3. No, and tell Claude what to do differently <span class="f3d">(esc)</span>',
       ]
-      const t = wv.tile(win.el, { x: 48, y: 32, w: 1184, h: 704, status: 'needs_you', title: 'Auth cookies', path: 'acme-web › jacob/auth-cookies', state: 'Needs you · waiting <1m', sideBySide: true, lines })
+      const t = wv.tile(win.el, { x: 48, y: 32, w: 1184, h: 704, status: 'needs_you', title: 'Auth cookies', path: 'acme-web › you/auth-cookies', state: 'Needs you · waiting <1m', sideBySide: true, lines })
       const r0 = run.at(card)
       run.fx(t.el, [{ transform: `translate(${r0.x - 640}px,${r0.y - 384}px) scale(.16)`, opacity: 0 }, { opacity: 1, offset: .4 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,.7,.2,1)' })
       await run.wait(who === 'you' ? 900 : 1100)
@@ -175,11 +175,11 @@ import { wv } from './shell.js'
     kimi: ['<span class="f3c">></span> fix the graph layout overlap', '<span class="f3w">•</span> ReadFile graph/layout.ts', '<span class="f3w">•</span> Shell pnpm build', '  <span class="f3r">2 errors</span>', '<span class="f3w">•</span> Retrying with lane offsets…', '<span class="f3w">•</span> Shell pnpm build', '  <span class="f3g">built in 1.84s</span>'],
   }
   const PS = [
-    { id: 'a', title: 'Auth cookies', branch: 'jacob/auth-cookies', agent: 'claude', status: 'running', time: '4m' },
-    { id: 'b', title: 'Token tests', branch: 'jacob/token-tests', agent: 'codex', status: 'running', time: '12m' },
-    { id: 'c', title: 'Drop localStorage', branch: 'jacob/cleanup', agent: 'gemini', status: 'running', time: '2m' },
-    { id: 'd', title: 'Checkout speed', branch: 'jacob/checkout-perf', agent: 'cursor', status: 'running', time: '6m' },
-    { id: 'e', title: 'Graph layout', branch: 'jacob/graph-layout', agent: 'kimi', status: 'running', time: '3m' },
+    { id: 'a', title: 'Auth cookies', branch: 'you/auth-cookies', agent: 'claude', status: 'running', time: '4m' },
+    { id: 'b', title: 'Token tests', branch: 'you/token-tests', agent: 'codex', status: 'running', time: '12m' },
+    { id: 'c', title: 'Drop localStorage', branch: 'you/cleanup', agent: 'gemini', status: 'running', time: '2m' },
+    { id: 'd', title: 'Checkout speed', branch: 'you/checkout-perf', agent: 'cursor', status: 'running', time: '6m' },
+    { id: 'e', title: 'Graph layout', branch: 'you/graph-layout', agent: 'kimi', status: 'running', time: '3m' },
   ]
 
   EXP.PD2 = {

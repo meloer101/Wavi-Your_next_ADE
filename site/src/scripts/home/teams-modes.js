@@ -132,13 +132,13 @@ EXP.PB2 = {
     const sb = wv.sidebar(W.side, {
       projects: [
         { name: 'acme-web', colour: 1, sessions: [
-          { id: 'lead', title: 'Refunds by order', branch: 'jacob/refunds', status: 'running', agent: 'claude', time: '12m', selected: true, members: { n: 4, counts: [] } },
-          { title: 'Checkout performance', branch: 'jacob/checkout-perf', status: 'running', agent: 'codex', time: '9m' },
-          { title: 'Fix mobile nav jitter', branch: 'jacob/mobile-nav', status: 'done', agent: 'gemini', time: '21m' },
-          { title: 'Git graph layout', branch: 'jacob/graph-layout', status: 'error', agent: 'claude', time: '34m' },
+          { id: 'lead', title: 'Refunds by order', branch: 'you/refunds', status: 'running', agent: 'claude', time: '12m', selected: true, members: { n: 4, counts: [] } },
+          { title: 'Checkout performance', branch: 'you/checkout-perf', status: 'running', agent: 'codex', time: '9m' },
+          { title: 'Fix mobile nav jitter', branch: 'you/mobile-nav', status: 'done', agent: 'gemini', time: '21m' },
+          { title: 'Git graph layout', branch: 'you/graph-layout', status: 'error', agent: 'claude', time: '34m' },
         ] },
         { name: 'wavi-site', colour: 2, sessions: [
-          { title: 'Pricing page copy', branch: 'jacob/pricing', status: 'idle', agent: 'opencode', time: '1h' },
+          { title: 'Pricing page copy', branch: 'you/pricing', status: 'idle', agent: 'opencode', time: '1h' },
         ] },
       ],
     })
@@ -153,7 +153,7 @@ EXP.PB2 = {
       fold.querySelectorAll('.wv-cnt').forEach(e => e.remove())
       fold.insertAdjacentHTML('beforeend', [['asking', 'needs_you'], ['working', 'running'], ['idle', 'idle']].filter(([k]) => c[k]).map(([k, g]) => `<span class="wv-cnt">${wv.glyph(g)}${c[k]}</span>`).join(''))
     }
-    wv.header(W.main, { title: 'Refunds by order', branch: 'jacob/refunds', git: 'Commit' })
+    wv.header(W.main, { title: 'Refunds by order', branch: 'you/refunds', git: 'Commit' })
 
     // ---- the lead's terminal: Claude Code ----
     const term = run.add('<div class="f2-term"></div>', W.main)
@@ -341,18 +341,18 @@ EXP.PF3 = {
     wv.sidebar(W.side, {
       projects: [
         { name: 'acme-web', colour: 1, sessions: [
-          { title: 'Cookie session migration', branch: 'jacob/session-cookie', status: 'needs_you', agent: 'claude', time: '4m', selected: true },
-          { title: 'Auth tests', branch: 'jacob/auth-tests', status: 'running', agent: 'codex', time: '6m' },
-          { title: 'Checkout performance', branch: 'jacob/checkout-perf', status: 'running', agent: 'cursor', time: '12m' },
-          { title: 'Git graph layout', branch: 'jacob/graph-layout', status: 'error', agent: 'kimi', time: '3m' },
+          { title: 'Cookie session migration', branch: 'you/session-cookie', status: 'needs_you', agent: 'claude', time: '4m', selected: true },
+          { title: 'Auth tests', branch: 'you/auth-tests', status: 'running', agent: 'codex', time: '6m' },
+          { title: 'Checkout performance', branch: 'you/checkout-perf', status: 'running', agent: 'cursor', time: '12m' },
+          { title: 'Git graph layout', branch: 'you/graph-layout', status: 'error', agent: 'kimi', time: '3m' },
         ] },
         { name: 'wavi-site', colour: 2, sessions: [
-          { title: 'Fix mobile nav jitter', branch: 'jacob/mobile-nav', status: 'done', agent: 'copilot', time: '2m' },
-          { title: 'Pricing page copy', branch: 'jacob/pricing', status: 'idle', agent: 'opencode', time: '1h' },
+          { title: 'Fix mobile nav jitter', branch: 'you/mobile-nav', status: 'done', agent: 'copilot', time: '2m' },
+          { title: 'Pricing page copy', branch: 'you/pricing', status: 'idle', agent: 'opencode', time: '1h' },
         ] },
       ],
     })
-    wv.header(W.main, { title: 'Cookie session migration', branch: 'jacob/session-cookie', git: 'Commit', gitCount: '3' })
+    wv.header(W.main, { title: 'Cookie session migration', branch: 'you/session-cookie', git: 'Commit', gitCount: '3' })
     const MW = 1280 - 264 - 6, CH = 768 - 12 - 36
     const termL = run.add('<div class="f2-layer"></div>', W.main)
     const chatL = run.add('<div class="f2-layer"></div>', W.main)

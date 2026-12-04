@@ -116,7 +116,7 @@ import { wv } from './shell.js'
 </style>`)
 
   const W = wv
-  const MAC = 'Jacob’s MacBook Pro', IPHONE = 'Jacob’s iPhone'
+  const MAC = 'My MacBook Pro', IPHONE = 'My iPhone'
   const PI = (d, s = 16, extra = '') => `<svg width="${s}" height="${s}" viewBox="0 0 256 256" fill="currentColor" ${extra}><path d="${d}"/></svg>`
   // Phosphor Fill (MIT) glyphs the shell does not carry: settings nav (glyphs.ts Palette/Bot/Command), lock
   const P = {
@@ -151,11 +151,11 @@ import { wv } from './shell.js'
 
   const age = (sec) => sec < 60 ? `${sec}s` : sec < 3600 ? `${Math.floor(sec / 60)}m` : `${Math.floor(sec / 3600)}h`
   const SESS0 = [
-    { id: 'cookie', project: 'acme-web', title: 'Auth cookies', branch: 'jacob/cookies', agent: 'claude', status: 'running', action: 'Editing src/auth/session.ts', ask: 'Allow pnpm prisma migrate dev?', t: 240 },
-    { id: 'checkout', project: 'acme-web', title: 'Checkout performance', branch: 'jacob/checkout-perf', agent: 'codex', status: 'running', action: 'Running pnpm test checkout', ask: 'Allow pnpm bench?', t: 720 },
-    { id: 'nav', project: 'acme-web', title: 'Fix mobile nav jitter', branch: 'jacob/mobile-nav', agent: 'gemini', status: 'done_unread', action: null, ask: 'Allow pnpm e2e mobile?', t: 120 },
-    { id: 'pricing', project: 'wavi-site', title: 'Pricing page copy', branch: 'jacob/pricing', agent: 'claude', status: 'needs_you', action: 'Allow pnpm build?', ask: 'Allow pnpm build?', t: 180, run: 'Building the pricing page' },
-    { id: 'graph', project: 'wavi-site', title: 'Git graph layout', branch: 'jacob/graph-layout', agent: 'cursor', status: 'error', action: 'pnpm build failed · 2 errors', ask: 'Allow pnpm build?', t: 180 }
+    { id: 'cookie', project: 'acme-web', title: 'Auth cookies', branch: 'you/cookies', agent: 'claude', status: 'running', action: 'Editing src/auth/session.ts', ask: 'Allow pnpm prisma migrate dev?', t: 240 },
+    { id: 'checkout', project: 'acme-web', title: 'Checkout performance', branch: 'you/checkout-perf', agent: 'codex', status: 'running', action: 'Running pnpm test checkout', ask: 'Allow pnpm bench?', t: 720 },
+    { id: 'nav', project: 'acme-web', title: 'Fix mobile nav jitter', branch: 'you/mobile-nav', agent: 'gemini', status: 'done_unread', action: null, ask: 'Allow pnpm e2e mobile?', t: 120 },
+    { id: 'pricing', project: 'wavi-site', title: 'Pricing page copy', branch: 'you/pricing', agent: 'claude', status: 'needs_you', action: 'Allow pnpm build?', ask: 'Allow pnpm build?', t: 180, run: 'Building the pricing page' },
+    { id: 'graph', project: 'wavi-site', title: 'Git graph layout', branch: 'you/graph-layout', agent: 'cursor', status: 'error', action: 'pnpm build failed · 2 errors', ask: 'Allow pnpm build?', t: 180 }
   ]
   const PROJ = [['acme-web', 1], ['wavi-site', 2]]
   const RUN_ACTION = { cookie: 'Editing src/auth/session.ts', checkout: 'Running pnpm bench', nav: 'Reading src/components/Nav.tsx', pricing: 'Building the pricing page', graph: 'Reading src/git/layout.ts' }
@@ -173,7 +173,7 @@ import { wv } from './shell.js'
       win.el.style.opacity = '0'
       const projects = PROJ.map(([name, colour]) => ({ name, colour, sessions: S.filter((s) => s.project === name).map((s) => ({ id: s.id, title: s.title, branch: s.status === 'needs_you' ? s.ask : s.branch, status: s.status, agent: s.agent, time: age(s.t), selected: s.id === 'cookie' })) }))
       const sb = W.sidebar(win.side, { projects })
-      W.header(win.main, { title: 'Auth cookies', branch: 'jacob/cookies', git: 'Commit' })
+      W.header(win.main, { title: 'Auth cookies', branch: 'you/cookies', git: 'Commit' })
       W.terminal(win.main, { lines: [
         '<span class="w">Claude Code</span> <span class="d">v2.1.304</span>',
         '',
@@ -204,7 +204,7 @@ import { wv } from './shell.js'
             <div class="f6-pairing" style="display:none"><div class="f6-pair"><div class="f6-qr">${qrSvg(7)}</div>
               <div class="f6-code"><span class="f6-cap">Pairing code</span><span class="f6-ct">7KQ-4MX</span><span class="f6-exp">Expires in 5:00</span><span class="f6-btn">New code</span></div></div>
               <div class="f6-sec"><h5>Addresses</h5>
-                <div class="f6-line"><span class="f6-lead"><span>Tailscale</span><span class="f6-mono">jacobs-macbook-pro.tail4c2e.ts.net</span></span><span class="f6-meta">Published</span></div>
+                <div class="f6-line"><span class="f6-lead"><span>Tailscale</span><span class="f6-mono">my-macbook-pro.tail4c2e.ts.net</span></span><span class="f6-meta">Published</span></div>
                 <div class="f6-line"><span class="f6-lead"><span>Local network</span><span class="f6-mono">192.168.1.24:64840</span></span><span class="f6-meta">Same Wi-Fi</span></div></div>
               <div class="f6-sec f6-devs" style="display:none"><h5>Paired devices</h5>
                 <div class="f6-line"><span class="f6-lead"><span class="f6-dev">${W.icon('Smartphone')}</span><span>${IPHONE}</span></span><span class="f6-on">${W.glyph('done_unread')}<span>Online</span></span><span class="f6-ghost">Revoke</span></div></div>

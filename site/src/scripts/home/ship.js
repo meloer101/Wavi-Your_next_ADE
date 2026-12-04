@@ -39,13 +39,13 @@ async function relabel(run, btn, text) {
 const xcSide = (side) => {
   side.insertAdjacentHTML('beforeend',
     `<div class="proj" style="top:96px">${ic('folder', 14, 'style="position:static;color:#9b8afb"')}acme-web</div>` +
-    sessionRow({ t: 'Cookie session migration', b: 'jacob/session-cookie', agent: 'claude', st: 'done', sel: true, top: 120 }) +
-    sessionRow({ t: 'Auth tests', b: 'jacob/auth-tests', agent: 'codex', st: 'running', top: 180 }) +
-    sessionRow({ t: 'Checkout performance', b: 'jacob/checkout-perf', agent: 'cursor', st: 'need', word: 'Allow pnpm bench?', top: 240 }) +
-    sessionRow({ t: 'Git graph layout', b: 'jacob/graph-layout', agent: 'kimi', st: 'err', top: 300 }) +
+    sessionRow({ t: 'Cookie session migration', b: 'you/session-cookie', agent: 'claude', st: 'done', sel: true, top: 120 }) +
+    sessionRow({ t: 'Auth tests', b: 'you/auth-tests', agent: 'codex', st: 'running', top: 180 }) +
+    sessionRow({ t: 'Checkout performance', b: 'you/checkout-perf', agent: 'cursor', st: 'need', word: 'Allow pnpm bench?', top: 240 }) +
+    sessionRow({ t: 'Git graph layout', b: 'you/graph-layout', agent: 'kimi', st: 'err', top: 300 }) +
     `<div class="proj" style="top:376px">${ic('folder', 14, 'style="position:static;color:#9b8afb"')}wavi-site</div>` +
-    sessionRow({ t: 'Fix mobile nav jitter', b: 'jacob/mobile-nav', agent: 'copilot', st: 'done', top: 400 }) +
-    sessionRow({ t: 'Pricing page copy', b: 'jacob/pricing', agent: 'opencode', st: 'idle', top: 460 }))
+    sessionRow({ t: 'Fix mobile nav jitter', b: 'you/mobile-nav', agent: 'copilot', st: 'done', top: 400 }) +
+    sessionRow({ t: 'Pricing page copy', b: 'you/pricing', agent: 'opencode', st: 'idle', top: 460 }))
 }
 /** rAF tween on a number; resolves early when `stop()` turns true */
 const xcTween = (run, from, to, dur, f, stop = () => false) => new Promise((res, rej) => {
@@ -68,7 +68,7 @@ EXP.E3 = {
   async play(cv, run) {
     const { side, main } = windowShell(run)
     xcSide(side)
-    main.insertAdjacentHTML('beforeend', `<div class="hdr"></div><div class="ttl">Cookie session migration <small>${ic('branch', 12, 'style="position:static;vertical-align:-1px"')} jacob/session-cookie</small></div>`)
+    main.insertAdjacentHTML('beforeend', `<div class="hdr"></div><div class="ttl">Cookie session migration <small>${ic('branch', 12, 'style="position:static;vertical-align:-1px"')} you/session-cookie</small></div>`)
     const btn = run.add(`<button class="gbtn" style="right:14px;top:9px"><span class="lb" style="position:static;display:inline-block">Commit</span>${ic('down', 9, 'style="position:static"')}</button>`, main)
     const undo = run.add(`<button class="gbtn" style="right:168px;top:9px;opacity:0;pointer-events:none">${ic('undo', 12, 'style="position:static"')}Undo</button>`, main)
     // git graph, canvas coordinates
@@ -80,8 +80,8 @@ EXP.E3 = {
     run.fx(mainLine, [{ opacity: 0 }, { opacity: 1 }], { duration: 400 })
     run.draw(branch, 700).then(() => { branch.style.strokeDasharray = '' }).catch(() => {})
     run.add(`<span class="lbl" style="left:300px;top:452px">main</span>`)
-    run.add(`<span class="lbl" style="left:460px;top:332px;color:#5ea1ff">jacob/session-cookie</span>`)
-    run.add(`<span class="lbl" style="left:440px;top:162px">origin/jacob/session-cookie</span>`)
+    run.add(`<span class="lbl" style="left:460px;top:332px;color:#5ea1ff">you/session-cookie</span>`)
+    run.add(`<span class="lbl" style="left:440px;top:162px">origin/you/session-cookie</span>`)
     ;[500, 580].forEach(x => run.add(`<div style="left:${x - 6}px;top:314px;width:12px;height:12px;border-radius:50%;background:#5ea1ff"></div>`))
     const wip = run.add(`<div style="left:654px;top:314px;width:12px;height:12px;border-radius:50%;border:1.5px dashed #ededed"></div>`)
     const wipL = run.add(`<span class="lbl" style="left:680px;top:310px;color:#ededed">3 files <span style="color:#3dd68c">+42</span> <span style="color:#ff5c5c">−17</span></span>`)
@@ -106,7 +106,7 @@ EXP.E3 = {
     const slide = (to, dur = 560, withGhost = false) => xcTween(run, bx, to, dur, (x) => { setBead(x); if (withGhost) ghostTo(x, RY) })
     const ghost = () => run.ghostEl || (run.ghostEl = run.add(GHOST))
     const ghostTo = (x, y) => { ghost().style.transform = `translate(${x}px,${y}px)`; run.ghostAt = { x, y } }
-    const prCard = () => run.add(`<div class="card" style="left:910px;top:150px;width:340px;height:178px;padding:14px 16px"><span class="s" style="margin:0">${ic('pr', 14, 'style="position:static;color:#3dd68c"')}<b style="font-weight:500">#128 Migrate sessions to signed cookies</b></span><span class="p" style="margin-top:4px">jacob/session-cookie → main</span><div class="ck" style="position:static;margin-top:12px;display:grid;gap:7px"></div></div>`)
+    const prCard = () => run.add(`<div class="card" style="left:910px;top:150px;width:340px;height:178px;padding:14px 16px"><span class="s" style="margin:0">${ic('pr', 14, 'style="position:static;color:#3dd68c"')}<b style="font-weight:500">#128 Migrate sessions to signed cookies</b></span><span class="p" style="margin-top:4px">you/session-cookie → main</span><div class="ck" style="position:static;margin-top:12px;display:grid;gap:7px"></div></div>`)
     const step = async (to) => {
       if (to === 1) {
         wip.style.border = '0'; wip.style.background = '#5ea1ff'
@@ -224,7 +224,7 @@ EXP.E2 = {
     const win = run.add(`<div class="layer" style="left:380px;top:0;width:620px;height:600px"></div>`)
     const W = h(`<div class="win" style="width:620px"><div class="lights"><i></i><i></i><i></i></div><div class="side" style="width:180px"></div><div class="main" style="left:180px"></div></div>`); win.appendChild(W)
     const side = W.querySelector('.side'), main = W.querySelector('.main')
-    side.insertAdjacentHTML('beforeend', `<div class="proj" style="top:4px">${ic('folder', 14, 'style="position:static;color:#9b8afb"')}acme-web</div>` + sessionRow({ t: 'Checkout performance', b: 'jacob/checkout-perf', agent: 'codex', top: 28 }))
+    side.insertAdjacentHTML('beforeend', `<div class="proj" style="top:4px">${ic('folder', 14, 'style="position:static;color:#9b8afb"')}acme-web</div>` + sessionRow({ t: 'Checkout performance', b: 'you/checkout-perf', agent: 'codex', top: 28 }))
     await run.wait(1200)
     // claim
     const as = rows[0].querySelector('.as'); as.textContent = '· assigned to you by Wavi'
@@ -236,7 +236,7 @@ EXP.E2 = {
     const svg = run.svg(); const p = run.path(svg, `M${a.x} ${a.y} C ${a.x + 160} ${a.y - 120}, ${to.x - 40} ${to.y - 140}, ${to.x} ${to.y}`, 'stroke="#8fb6ff55" stroke-width="1.2" stroke-dasharray="3 5"')
     run.draw(p, 700).catch(() => {})
     await run.travel(fly, p, 900); fly.remove()
-    const r = h(sessionRow({ t: '#141 Upload fails over 10 MB', b: 'jacob/issue-141', agent: 'claude', sel: true, top: 88 })); side.appendChild(r)
+    const r = h(sessionRow({ t: '#141 Upload fails over 10 MB', b: 'you/issue-141', agent: 'claude', sel: true, top: 88 })); side.appendChild(r)
     run.fx(r, [{ opacity: 0, transform: 'scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: SPRING })
     main.insertAdjacentHTML('beforeend', `<div class="hdr"></div><div class="ttl">#141 Upload fails over 10 MB</div>`)
     const t = run.add(`<div class="term" style="left:20px;top:64px;font-size:12px;line-height:18px"></div>`, main)

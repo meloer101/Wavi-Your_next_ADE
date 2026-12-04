@@ -164,18 +164,18 @@ EXP.PA1 = {
     run.fx(W.el, [{ opacity: 0, transform: 'scale(1.035)' }, { opacity: 1, transform: 'none' }], { duration: 800 })
     run.fx(svg, [{ opacity: 1 }, { opacity: 0 }], { duration: 400 })
     const KIDS = [
-      { title: 'Auth tests', branch: 'jacob/auth-tests', agent: 'codex', task: 'Add tests for the refresh-token flow' },
-      { title: 'Remove localStorage reads', branch: 'jacob/cleanup', agent: 'gemini', task: 'Drop the localStorage reads' },
-      { title: 'Session docs', branch: 'jacob/session-docs', agent: 'claude', task: 'Document the signed session cookie' }
+      { title: 'Auth tests', branch: 'you/auth-tests', agent: 'codex', task: 'Add tests for the refresh-token flow' },
+      { title: 'Remove localStorage reads', branch: 'you/cleanup', agent: 'gemini', task: 'Drop the localStorage reads' },
+      { title: 'Session docs', branch: 'you/session-docs', agent: 'claude', task: 'Document the signed session cookie' }
     ]
     const sb = wv.sidebar(W.side, {
       projects: [
         { name: 'acme-web', colour: 1, sessions: [
           { id: 'lead', title: 'Auth refactor', branch: 'main', agent: 'claude', status: 'running', selected: true },
-          { title: 'Checkout performance', branch: 'jacob/checkout-perf', agent: 'cursor', status: 'needs_you', time: '12m' },
-          { title: 'Git graph layout', branch: 'jacob/graph-layout', agent: 'kimi', status: 'error', time: '3m' }
+          { title: 'Checkout performance', branch: 'you/checkout-perf', agent: 'cursor', status: 'needs_you', time: '12m' },
+          { title: 'Git graph layout', branch: 'you/graph-layout', agent: 'kimi', status: 'error', time: '3m' }
         ] },
-        { name: 'wavi-site', colour: 2, sessions: [{ title: 'Fix mobile nav jitter', branch: 'jacob/mobile-nav', agent: 'copilot', status: 'done', time: '2m' }] }
+        { name: 'wavi-site', colour: 2, sessions: [{ title: 'Fix mobile nav jitter', branch: 'you/mobile-nav', agent: 'copilot', status: 'done', time: '2m' }] }
       ]
     })
     const lead = sb.rows.get('lead')
@@ -238,7 +238,7 @@ EXP.PA1 = {
 
     // right card: Codex picks up the tests
     kidRows[0].classList.add('sel')
-    const rh = wv.header(W.right, { title: 'Auth tests', branch: 'jacob/auth-tests', git: null, tools: false })
+    const rh = wv.header(W.right, { title: 'Auth tests', branch: 'you/auth-tests', git: null, tools: false })
     rh.el.insertAdjacentHTML('beforeend', `<span class="wv-ib">${wv.icon('Ellipsis')}</span><span class="wv-ib">${wv.icon('X')}</span>`)
     const term = wv.terminal(W.right, { lines: [] })
     run.fx(W.right.firstElementChild, [{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 300 })
@@ -265,9 +265,9 @@ EXP.PA1 = {
       fade(run, r, 0, 12); follow(W.main)
     }
     await run.wait(2600)
-    await finish(2, { agent: 'claude', title: 'Session docs', branch: 'jacob/session-docs', changes: '+38 −6', summary: 'README and SECURITY.md describe the signed session cookie.', time: '12:24' })
+    await finish(2, { agent: 'claude', title: 'Session docs', branch: 'you/session-docs', changes: '+38 −6', summary: 'README and SECURITY.md describe the signed session cookie.', time: '12:24' })
     await run.wait(2400)
-    await finish(1, { agent: 'gemini', title: 'Remove localStorage reads', branch: 'jacob/cleanup', changes: '+12 −31', summary: 'Removed 6 localStorage reads in 3 files; lint is clean.', time: '12:25' })
+    await finish(1, { agent: 'gemini', title: 'Remove localStorage reads', branch: 'you/cleanup', changes: '+12 −31', summary: 'Removed 6 localStorage reads in 3 files; lint is clean.', time: '12:25' })
     await run.wait(5200)
   }
 }
@@ -285,8 +285,8 @@ EXP.PB1 = {
       projects: [
         { name: 'acme-web', colour: 1, sessions: [
           { id: 'lead', title: 'Login page cleanup', branch: 'main', agent: 'claude', status: 'idle', selected: true },
-          { title: 'Checkout performance', branch: 'jacob/checkout-perf', agent: 'cursor', status: 'idle', time: '1h' },
-          { title: 'Fix mobile nav jitter', branch: 'jacob/mobile-nav', agent: 'copilot', status: 'done', time: '2m' }
+          { title: 'Checkout performance', branch: 'you/checkout-perf', agent: 'cursor', status: 'idle', time: '1h' },
+          { title: 'Fix mobile nav jitter', branch: 'you/mobile-nav', agent: 'copilot', status: 'done', time: '2m' }
         ] },
         { name: 'docs', colour: 2, sessions: [{ title: 'Pricing page copy', branch: 'main', agent: 'opencode', status: 'idle', time: '3h' }] }
       ]
@@ -309,8 +309,8 @@ EXP.PB1 = {
 
     // it asks first: Wants to open 2 sessions · Based on main · Deny / Start 2
     const KIDS = [
-      { title: 'Login tests', agent: 'cursor', branch: 'jacob/login-tests', task: 'Write the login tests' },
-      { title: 'Remove localStorage reads', agent: 'gemini', branch: 'jacob/cleanup', task: 'Drop the localStorage reads' }
+      { title: 'Login tests', agent: 'cursor', branch: 'you/login-tests', task: 'Write the login tests' },
+      { title: 'Remove localStorage reads', agent: 'gemini', branch: 'you/cleanup', task: 'Drop the localStorage reads' }
     ]
     const d = wv.dispatch(col, { lead: 'claude', kids: KIDS.map((k) => ({ title: k.title, agent: k.agent, state: 'pending' })), timer: '0:00' })
     head(d, { pending: true, n: 2 })
@@ -374,9 +374,9 @@ EXP.PB1 = {
       fade(run, r, 0, 12); follow(W.main)
     }
     await run.wait(4200)
-    await finish(0, { agent: 'cursor', title: 'Login tests', short: '6 tests added', branch: 'jacob/login-tests', changes: '+64 −0', summary: 'Added 6 login tests; all pass. No app code changed.', time: '12:31' })
+    await finish(0, { agent: 'cursor', title: 'Login tests', short: '6 tests added', branch: 'you/login-tests', changes: '+64 −0', summary: 'Added 6 login tests; all pass. No app code changed.', time: '12:31' })
     await run.wait(2200)
-    await finish(1, { agent: 'gemini', title: 'Remove localStorage reads', short: '6 reads removed', branch: 'jacob/cleanup', changes: '+12 −31', summary: 'Removed 6 localStorage reads in 3 files; lint is clean.', time: '12:32' })
+    await finish(1, { agent: 'gemini', title: 'Remove localStorage reads', short: '6 reads removed', branch: 'you/cleanup', changes: '+12 −31', summary: 'Removed 6 localStorage reads in 3 files; lint is clean.', time: '12:32' })
     await run.wait(4000)
   }
 }

@@ -52,14 +52,14 @@ import { wv } from './shell.js'
       const WX = 360, WW = 920, RIGHT = 366
       const w = wv.window(cv, { x: WX, y: 6, w: WW, h: 756, right: RIGHT })
       const S = [
-        { id: 'cookie', title: 'Sign cookies', branch: 'jacob/cookies', agent: 'claude', status: 'running', time: '4m', ahead: '↑5' },
-        { id: 'tests', title: 'Auth tests', branch: 'jacob/auth-tests', agent: 'codex', status: 'running', time: '6m', ahead: '↑3' },
-        { id: 'clean', title: 'Remove localStorage reads', branch: 'jacob/cleanup', agent: 'gemini', status: 'done', time: '9m', ahead: '↑2' },
-        { id: 'perf', title: 'Checkout performance', branch: 'jacob/checkout-perf', agent: 'cursor', status: 'need', time: '12m', ahead: '↑1' },
-        { id: 'graph', title: 'Git graph layout', branch: 'jacob/graph-layout', agent: 'kimi', status: 'running', time: '3m', ahead: '↑4' }
+        { id: 'cookie', title: 'Sign cookies', branch: 'you/cookies', agent: 'claude', status: 'running', time: '4m', ahead: '↑5' },
+        { id: 'tests', title: 'Auth tests', branch: 'you/auth-tests', agent: 'codex', status: 'running', time: '6m', ahead: '↑3' },
+        { id: 'clean', title: 'Remove localStorage reads', branch: 'you/cleanup', agent: 'gemini', status: 'done', time: '9m', ahead: '↑2' },
+        { id: 'perf', title: 'Checkout performance', branch: 'you/checkout-perf', agent: 'cursor', status: 'need', time: '12m', ahead: '↑1' },
+        { id: 'graph', title: 'Git graph layout', branch: 'you/graph-layout', agent: 'kimi', status: 'running', time: '3m', ahead: '↑4' }
       ]
       wv.sidebar(w.side, { projects: [{ name: 'acme-web', colour: 1, sessions: S.map((s, i) => ({ ...s, branch: s.status === 'need' ? 'Allow pnpm bench?' : s.branch, selected: i === 0 })) }] })
-      wv.header(w.main, { title: 'Sign cookies', branch: 'jacob/cookies', git: null, tools: false })
+      wv.header(w.main, { title: 'Sign cookies', branch: 'you/cookies', git: null, tools: false })
       const tw = wv.put(w.main, '<div class="f4-tw"></div>')
       const COLS = 29
       const lines = [
@@ -95,14 +95,14 @@ import { wv } from './shell.js'
       for (const b of B) {
         const s = S.find((x) => x.id === b.id); b.s = s; b.p = pos(b.a, b.r)
         b.el = run.add(`<div class="f4-blip" style="left:${b.p.x - 17}px;top:${b.p.y - 17}px;opacity:.25">${wv.mark(s.agent, 14)}</div>`)
-        b.lb = run.add(`<span class="f4-lbl" style="left:${b.p.x}px;top:${b.p.y + 20}px;opacity:.25">${s.branch.replace('jacob/', '')}</span>`)
+        b.lb = run.add(`<span class="f4-lbl" style="left:${b.p.x}px;top:${b.p.y + 20}px;opacity:.25">${s.branch.replace('you/', '')}</span>`)
       }
 
       // the Worktree rows the sweep marks
       const tag = (id, tone) => { const slot = rowEl[id].querySelector('.wv-wrad'); slot.innerHTML = wv.radarTag(tone); run.fx(slot.firstElementChild, [{ opacity: 0, transform: 'translateX(6px)' }, { opacity: 1, transform: 'none' }], { duration: 380 }) }
       const DETAIL = {
-        cookie: { lines: [['Conflicts with jacob/auth-tests', 'src/auth/session.ts, src/auth/cookie.ts']], actions: ['Merge into main…', 'Open folder'] },
-        tests: { lines: [['Conflicts with jacob/cookies', 'src/auth/session.ts, src/auth/cookie.ts']], actions: ['Merge into main…', 'Open folder'] },
+        cookie: { lines: [['Conflicts with you/auth-tests', 'src/auth/session.ts, src/auth/cookie.ts']], actions: ['Merge into main…', 'Open folder'] },
+        tests: { lines: [['Conflicts with you/cookies', 'src/auth/session.ts, src/auth/cookie.ts']], actions: ['Merge into main…', 'Open folder'] },
         perf: { lines: [['main moved on, 4 commits behind']], actions: ['Merge into main…', 'Open folder', 'Let agent rebase'] }
       }
       const tags = {}
