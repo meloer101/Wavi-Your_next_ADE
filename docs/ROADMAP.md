@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- 2026-12-04：重开 app 后 GUI 会话报「Couldn't start claude: session already exists」：启动时所有 GUI 会话同时向 daemon `attach`，回答按顺序排在其他会话最多 16 MB 的保留行和 main 的重放之后，`src/main/pty/pipes.ts` 的 list / attach 5 秒超时先到，`GuiSession.begin` 转去 `spawn`，被还活着的同 id 会话拒绝。三个超时改为 60 秒（daemon 死掉由 `lost()` 立即结束等待）。已验证：typecheck、lint、`pipes.test.ts`（新增一条，旧超时下失败）、`gui/host.test.ts`。未验证：真实 app 里 10 个以上 GUI 会话重开。
 - 2026-12-04：删除同任务多解（PRD v1.274；作者认为没用）：入口、弹框、汇报、看板那一节和对比条、合并后那一行、`attemptGroups`（读取时忽略）、⇧⌘N。官网暂不改（01 Agents 仍列着这一项）。已验证：`npm run check`、`e2e/menu-keys.spec.ts`、`e2e/cjk-input.spec.ts`、`e2e/no-dead-ends.spec.ts`、`e2e/dispatch.spec.ts`。
 - 2026-12-04：智能体标志改成铬金属（PRD v1.273）：桌面 `src/renderer/ui/AgentIcon.tsx` 和官网 `site/src/components/home/AgentMark.astro` 用 SVG filter，手机 `ios/Wavi/Views/Glyphs.swift` 用 SwiftUI。已验证：typecheck、lint、设置 · 智能体 19 家深浅截图；官网 `npm run check`、`npm test`、构建后截图；手机 `xcodebuild` 构建、12–28 pt 深浅截图。
 - 2026-12-03：发布 v0.24.0（唯一外观、镀银 logo 和强调色、git 改成会话头一个按钮并可撤销创建 PR、看板「任务」页签、协作队伍折叠、GUI 摘要行和图片预览、额度刻度条，PRD v1.243–v1.272）。

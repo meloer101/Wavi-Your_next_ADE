@@ -115,7 +115,13 @@ export interface HostPipeTimeouts {
   listMs: number
 }
 
-const DEFAULT_TIMEOUTS: HostPipeTimeouts = { spawnMs: 10_000, attachMs: 5_000, listMs: 5_000 }
+/**
+ * Only a hung host is waited out: one that died is `lost()`, and a live one answers every request in order. At app start
+ * every GUI session attaches at once, and each answer queues behind the earlier sessions' kept lines (up to
+ * PIPE_KEEP_CHARS each) and main's replay of them, so a short limit gave up on a session that was still there and the
+ * spawn that followed was refused ("session already exists").
+ */
+const DEFAULT_TIMEOUTS: HostPipeTimeouts = { spawnMs: 60_000, attachMs: 60_000, listMs: 60_000 }
 const HOST_GONE = 'the agent host exited'
 
 interface PendingSpawn {
