@@ -337,6 +337,8 @@ test.describe('手机远程 · GUI sessions', () => {
     expect(await phone.request({ type: 'permission', prompt: prompt.id, decision: 'allow-once' })).toMatchObject({ ok: true })
     await expect(card()).toHaveCount(0, SOON)
     await expect.poll(() => phonePrompts(), SOON).toEqual([])
+    // The call is folded into its summary line (PRD v1.266): opened, it shows the output.
+    await feed().getByRole('button', { name: /运行\s*ls/ }).last().click()
     await expect(feed()).toContainText('a.txt', WITHIN)
   })
 })

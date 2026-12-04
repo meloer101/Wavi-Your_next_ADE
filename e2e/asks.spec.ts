@@ -3,7 +3,7 @@
 // answering the first turned the session back to 运行中 while the second was still on screen. A subagent's or a
 // background agent's calls (`agent_id`, Claude 2.1.304) never move the main turn; only their dialogs count.
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { alive, fakeHookClaude } from './fake-hook-claude'
 import { launchApp } from './launch'
@@ -22,6 +22,14 @@ test.describe('asks', () => {
 
   const row = (id: string) => page.locator(`[data-region="sidebar"] [data-session-id="${id}"]`)
   const status = (id: string, name: string) => row(id).getByRole('img', { name })
+  // The row has no activity line (PRD v1.247); ⌘K still says what a session is asking.
+  const asking = async (id: string, label: string) => {
+    await page.keyboard.press('Meta+k')
+    const option = page.getByTestId('command-palette').getByRole('option', { name: new RegExp(`会话 ${id}`) })
+    await expect(option).toContainText(label, WITHIN)
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('command-palette')).toHaveCount(0)
+  }
   const b = agents['s-b']
   const fetchA = { tool_name: 'WebFetch', tool_input: { url: 'https://a.example', prompt: 'x' } }
   const fetchB = { tool_name: 'WebFetch', tool_input: { url: 'https://b.example', prompt: 'x' } }
@@ -63,10 +71,11 @@ test.describe('asks', () => {
     b.step({ hook: 'PermissionRequest', payload: fetchA })
     b.step({ hook: 'PermissionRequest', payload: fetchB })
     await expect(status('s-b', '等你处理')).toBeVisible(WITHIN)
-    await expect(row('s-b')).toContainText('等你确认：抓取 a.example（共 2 项）')
+    await expect(row('s-b')).toHaveAttribute('data-attention', 'true')
+    await asking('s-b', '等你确认：抓取 a.example（共 2 项）')
 
     b.step({ hook: 'PostToolUse', payload: { ...fetchA, tool_use_id: 't1', tool_response: {} } })
-    await expect(row('s-b')).toContainText('等你确认：抓取 b.example', WITHIN)
+    await asking('s-b', '等你确认：抓取 b.example')
     await expect(status('s-b', '等你处理')).toBeVisible()
 
     b.step({ hook: 'PostToolUse', payload: { ...fetchB, tool_use_id: 't2', tool_response: {} } })
@@ -86,10 +95,12 @@ test.describe('asks', () => {
     b.step({ hook: 'PreToolUse', payload: { ...make, tool_use_id: 't4' } })
     b.step({ hook: 'PermissionRequest', payload: make })
     await expect(status('s-b', '等你处理')).toBeVisible(WITHIN)
-    await expect(row('s-b')).toContainText('等你确认：运行 make check')
+    await expect(row('s-b')).toHaveAttribute('data-attention', 'true')
+    await asking('s-b', '等你确认：运行 make check')
 
     b.step({ hook: 'PostToolUse', payload: { ...make, tool_use_id: 't4', tool_response: {} } })
     await expect(status('s-b', '已完成')).toBeVisible(WITHIN)
-    await expect(row('s-b')).toContainText('两个网站都查好了。')
+    // The turn's last reply is what the session keeps (the board and the phone show it).
+    await expect.poll(() => readFileSync(join(profile, 'workspace.json'), 'utf8'), WITHIN).toContain('"lastReply":"两个网站都查好了。"')
   })
 })

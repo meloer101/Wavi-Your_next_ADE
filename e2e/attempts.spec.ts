@@ -225,11 +225,21 @@ test.describe('同任务多解 + 广播', () => {
     for (const b of branches) expect(git(project, 'merge-base', 'main', b).trim()).toBe(git(project, 'rev-parse', 'main').trim())
     await expect(overlay().getByText('等 agent 启动后发送…')).toHaveCount(0, WITHIN)
     await expect.poll(() => readFileSync(join(profile, 'workspace.json'), 'utf8'), WITHIN).toContain('"reportTo":"s-orig"')
-    // In the sidebar they follow the session, one step in, by their agent's name.
-    const nested = sidebar().locator('[data-depth="1"]')
+    await shoot('compare')
+    // The comparison covers the sidebar: closed for the sidebar check, opened again for the next test.
+    await page.keyboard.press('Escape')
+    await expect(overlay()).toHaveCount(0)
+    // In the sidebar they are folded into one line under the session (PRD v1.243); opened, they follow it, one step
+    // in, by their agent's name.
+    const fold = sidebar().locator('[data-testid="fold-row"][data-group-owner="s-orig"]')
+    const nested = sidebar().locator('[data-session-id][data-depth="1"]')
+    await expect(fold).toContainText('3 个成员', WITHIN)
+    await expect(nested).toHaveCount(0)
+    await fold.click()
     await expect(nested).toHaveCount(3, WITHIN)
     await expect(nested.first()).toContainText('Claude Code 1')
-    await shoot('compare')
+    await overview().getByTestId('attempt-group').getByRole('button', { name: '比较' }).click()
+    await expect(overlay().getByTestId('attempt-compare')).toHaveCount(3, WITHIN)
   })
 
   test('each member’s compare bar shows what it changed and the checks it ran', async () => {

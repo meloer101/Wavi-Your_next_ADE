@@ -107,7 +107,12 @@ test.describe('F25 ultracode in a GUI session (Claude)', () => {
     await expect(card).toContainText('刷新 · 过期前续期')
     await expect(card).toContainText('排队')
     await expect(card.getByRole('button', { name: '停止' })).toBeVisible()
+    // The run is a member of the session, folded into one line until opened (PRD v1.243).
+    const fold = page.locator('[data-testid="fold-row"][data-group-owner="s1"]')
+    await expect(fold).toContainText('1 个成员', WITHIN)
     const row = page.getByTestId('workflow-row')
+    await expect(row).toHaveCount(0)
+    await fold.click()
     await expect(row).toContainText('auth-cookie-migration', WITHIN)
     await expect(row).toContainText('2 / 6')
     await expect(page.getByTestId('phase-row')).toHaveCount(3)
