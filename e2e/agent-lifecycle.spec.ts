@@ -49,7 +49,7 @@ interface Hooks {
   __trStatus: {
     emit(id: string, event: AgentEvent): void
     advance(ms: number): void
-    state(id: string): { status: string; phase?: string } | undefined
+    state(id: string): { status: string; phase?: string; currentAction?: string } | undefined
   }
 }
 
@@ -116,14 +116,16 @@ test.describe('agent lifecycle · fake claude', () => {
     await app?.close()
   })
 
-  test('starting: the sidebar says so until the agent draws its UI; the terminal has the keyboard throughout', async () => {
+  test('starting: the sidebar shows 运行中 until the agent draws its UI; the terminal has the keyboard throughout', async () => {
     mode('slow')
     const id = await addSession()
-    await expect(row(id)).toContainText('正在启动 Claude Code…')
+    // The row has no activity line (PRD v1.247): the glyph is what says it is starting.
+    await expect.poll(async () => (await stateOf(id))?.phase).toBe('starting')
     await expect(row(id).getByRole('img', { name: '运行中' })).toBeVisible()
     await expect.poll(() => activeClass()).toContain('xterm-helper-textarea')
     await shot('starting')
-    await expect(row(id)).not.toContainText('正在启动', WITHIN)
+    await expect.poll(async () => (await stateOf(id))?.phase, WITHIN).toBe('ready')
+    await expect(row(id).getByRole('img', { name: '空闲' })).toBeVisible()
     await expect(page.getByRole('textbox', { name: '输入框' })).toHaveCount(0)
     await write(id, '/exit\r')
     await expect.poll(async () => (await stateOf(id))?.phase, WITHIN).toBe('exited')
@@ -133,7 +135,8 @@ test.describe('agent lifecycle · fake claude', () => {
     mode('trust')
     const id = await addSession()
     await expect.poll(async () => (await stateOf(id))?.phase, WITHIN).toBe('blocked')
-    await expect(row(id)).toContainText('等你确认：信任此文件夹')
+    await expect(row(id)).toHaveAttribute('data-attention', 'true')
+    expect((await stateOf(id))?.currentAction).toBe('等你确认：信任此文件夹')
     await expect(row(id).getByRole('img', { name: '等你处理' })).toBeVisible()
     await expect.poll(() => activeClass()).toContain('xterm-helper-textarea')
     await shot('blocked')
@@ -170,7 +173,7 @@ test.describe('agent lifecycle · fake claude', () => {
     mode('ui')
     await write(id, '/exit\r')
     await expect.poll(async () => (await stateOf(id))?.phase, WITHIN).toBe('exited')
-    await expect(row(id)).toContainText('Claude Code 已退出')
+    await expect(row(id).getByRole('img', { name: '已退出' })).toBeVisible()
     await write(id, 'echo tr-$((40+2))\r')
     await expect.poll(() => screen(id), WITHIN).toContain('tr-42')
     await shot('exited')
@@ -191,7 +194,7 @@ test.describe('agent lifecycle · fake claude', () => {
       return ws.addSession(ws.addProject(path), 'claude') ?? ''
     }, gone)
     await expect.poll(() => screen(id), WITHIN).toContain(`[项目目录不存在：${gone}]`)
-    await expect(row(id)).toContainText('Claude Code 已退出')
+    await expect(row(id).getByRole('img', { name: '已退出' })).toBeVisible()
     await shot('missing-directory')
   })
 })

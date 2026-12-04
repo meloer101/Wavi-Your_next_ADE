@@ -126,7 +126,7 @@ test.describe('手机远程', () => {
       .toEqual([expect.objectContaining({ id: sessionId, agent: 'claude' })])
     const answer = await phone.request({ type: 'send', session: sessionId, text: 'hello from the phone', photos: [] }, 20_000)
     expect(answer).toMatchObject({ ok: true })
-    expect(typed()).toContain('hello from the phone<ENTER>')
+    await expect.poll(() => typed(), { timeout: 15_000 }).toContain('hello from the phone<ENTER>')
   })
 
   test('the context and the plan windows reach the phone in the snapshot and in the sessions push (PRD F22 v1.230 ④)', async () => {
@@ -160,6 +160,7 @@ test.describe('手机远程', () => {
   test('a photo becomes a file whose path goes in before the text (F19)', async () => {
     const answer = await phone.request({ type: 'send', session: sessionId, text: '看这张截图', photos: [{ name: 'IMG_0001', data: PNG.toString('base64') }] }, 20_000)
     expect(answer).toMatchObject({ ok: true })
+    await expect.poll(() => typed(), { timeout: 15_000 }).toContain('看这张截图<ENTER>')
     const text = typed()
     const path = /\/wavi\/attachments\/phone-[^\s']+\.png/.exec(text)?.[0]
     expect(path).toBeTruthy()

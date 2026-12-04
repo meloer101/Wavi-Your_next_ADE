@@ -72,7 +72,7 @@ describe('sanitizeWorkspaceFile', () => {
     expect(sanitizeWorkspaceFile(structuredClone(valid), 999)).toEqual(valid)
   })
 
-  // Files written before v1.273 may carry the groups of a removed feature; the field is dropped, nothing else.
+  // Files written before v1.274 may carry the groups of a removed feature; the field is dropped, nothing else.
   it('loads a file with the removed groups field, ignoring it and keeping every session', () => {
     const plain = sanitizeWorkspaceFile(structuredClone(valid), 0)
     const groups = [{ id: 'g1', prompt: 'p', base: 'main', createdAt: 1, members: ['s1'], reportTo: 'gone' }]

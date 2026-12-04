@@ -31,6 +31,12 @@ const emit = (id: string, event: AgentEvent) => call('emit', id, event)
 const setFocused = (focused: boolean | null) => call('setFocused', focused)
 const calls = () =>
   page.evaluate(() => JSON.parse(JSON.stringify((globalThis as unknown as { __trStatus: { calls: Calls } }).__trStatus.calls)) as Calls)
+// The row has no activity line (PRD v1.247), so the action text is read from the live status behind it.
+const action = (id: string) =>
+  expect.poll(
+    () => page.evaluate((i) => (globalThis as unknown as { __trStatus: { state(id: string): { currentAction?: string } | undefined } }).__trStatus.state(i)?.currentAction, id),
+    WITHIN
+  )
 const select = (id: string) => row(id).click()
 
 test.describe.configure({ mode: 'serial' })
@@ -60,12 +66,12 @@ test('reports the Dock badge for the sessions that need attention', async () => 
 test('a background permission request marks the session in place, badges and notifies', async () => {
   await emit('s-perf', { type: 'tool-start', tool: 'Bash', input: { command: 'pnpm test checkout' } })
   await expect(row('s-perf').getByRole('img', { name: '运行中' })).toBeVisible(WITHIN)
-  await expect(row('s-perf')).toContainText('运行 pnpm test checkout', WITHIN)
+  await action('s-perf').toBe('运行 pnpm test checkout')
 
   await emit('s-perf', { type: 'notification', kind: 'permission', message: 'Claude needs permission' })
   await expect(row('s-perf').getByRole('img', { name: '等你处理' })).toBeVisible(WITHIN)
   await expect(row('s-perf')).toHaveAttribute('data-attention', 'true', WITHIN)
-  await expect(row('s-perf')).toContainText('等你确认：运行 pnpm test checkout', WITHIN)
+  await action('s-perf').toBe('等你确认：运行 pnpm test checkout')
 
   const seen = await calls()
   expect(seen.badge.at(-1)).toBe(3)
@@ -122,7 +128,7 @@ test('with the window unfocused, even the active session notifies and stays unre
 test('stop-failure shows an error with the message', async () => {
   await emit('s-sidebar', { type: 'stop-failure', message: 'API 额度已用完' })
   await expect(row('s-sidebar').getByRole('img', { name: '出错' })).toBeVisible(WITHIN)
-  await expect(row('s-sidebar')).toContainText('API 额度已用完', WITHIN)
+  await action('s-sidebar').toBe('API 额度已用完')
   await expect.poll(async () => (await calls()).badge.at(-1), WITHIN).toBe(2)
 })
 
@@ -184,7 +190,8 @@ test('screenshots: queue and header in both themes', async () => {
   await emit('s-cookie', { type: 'tool-start', tool: 'Edit', input: { file_path: '/repo/src/auth/session.ts' } })
   await emit('s-perf', { type: 'tool-start', tool: 'Bash', input: { command: 'pnpm test checkout' } })
   await emit('s-perf', { type: 'notification', kind: 'permission', message: 'm' })
-  await expect(row('s-cookie')).toContainText('编辑 session.ts', WITHIN)
+  await action('s-cookie').toBe('编辑 session.ts')
+  await expect(row('s-perf')).toHaveAttribute('data-attention', 'true', WITHIN)
   for (const theme of ['dark', 'light'] as const) {
     await page.evaluate((t) => {
       ;(globalThis as unknown as { document: { documentElement: { dataset: Record<string, string> } } }).document.documentElement.dataset.theme = t
