@@ -1,5 +1,5 @@
 /*
-Wavi website v3 (PRD v1.273; Figma page 「官网·新风格探究‘」 S8 2189:2). One scrolling page per language, a drawn Wavi window per feature.
+Wavi website v3 (PRD v1.277; Figma page 「官网·新风格探究‘」 S8 2189:2). One scrolling page per language, a drawn Wavi window per feature.
 The page itself is static HTML and this stylesheet; the drawings are client scripts (src/scripts/home/) and the "drawn app pieces"
 block below is the CSS the two older drawings (the ship section) and the stage use.
 Fonts are self-hosted subsets of the page's characters (src/fonts.test.ts checks them): Michroma for headings, Inter for text,

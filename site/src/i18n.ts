@@ -1,5 +1,5 @@
 /* Page copy in both languages. English is the default (served at "/"); Chinese lives at "/zh/".
-   The page is website v3 (PRD v1.273, Figma S8 2189:2): every user-visible string of the page is here, once per language.
+   The page is website v3 (PRD v1.277, Figma S8 2189:2): every user-visible string of the page is here, once per language.
    The drawn Wavi windows keep their own English text in both languages; it lives in src/scripts/home/ with the drawings.
    Agent names are the products' own names, the same in both languages, and live in agent-marks.ts with the marks. */
 
