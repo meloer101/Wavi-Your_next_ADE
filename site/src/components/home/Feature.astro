@@ -1,0 +1,31 @@
+---
+/* One feature section: a heading and a note (the pair swaps sides with `flip`, and sits under the drawing with `below`) and
+   the drawing's stage. The heading comes as lines that rise one after the other; the tag, if any, ends the last line. */
+import { copy, type FeatureId, type Lang } from '../../i18n'
+import Stage from './Stage.astro'
+
+interface Props {
+  lang: Lang
+  id: FeatureId
+  /** The drawings in tab order; one drawing has no tabs. */
+  drawings: string[]
+  below?: boolean
+  flip?: boolean
+}
+const { lang, id, drawings, below = false, flip = false } = Astro.props
+const f = copy[lang].features[id]
+---
+
+<section class:list={['band', { below, flip }]} id={id}>
+  <div class="wrap">
+    <div class="head">
+      <h2 class="lines">
+        {f.title.map((line, i) => (
+          <span class="ln"><span>{line}{f.tag && i === f.title.length - 1 && <Fragment>{' '}<span class="soon">{f.tag}</span></Fragment>}</span></span>
+        ))}
+      </h2>
+      <p class="rv">{f.text}</p>
+    </div>
+    <Stage ids={drawings} tabs={f.tabs} alt={f.alt} />
+  </div>
+</section>

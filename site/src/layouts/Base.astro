@@ -1,7 +1,8 @@
 ---
 import Analytics from '@vercel/analytics/astro'
 import '../styles/site.css'
-import dmSans from '../assets/fonts/dm-sans-wght-subset.woff2?url'
+import inter from '../assets/fonts/inter-subset.woff2?url'
+import michroma from '../assets/fonts/michroma-subset.woff2?url'
 import notoSans from '../assets/fonts/noto-sans-sc-subset.woff2?url'
 import { copy, otherPath, type Lang } from '../i18n'
 import { absolute, withBase } from '../site'
@@ -15,7 +16,7 @@ const t = copy[lang]
 const self = absolute(lang === 'en' ? '' : 'zh/', Astro.site)
 const other = absolute(otherPath(lang), Astro.site)
 const english = absolute('', Astro.site)
-const ogImage = absolute('og-2.png', Astro.site)
+const ogImage = absolute('og-3.png', Astro.site)
 const app = JSON.stringify({
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
@@ -36,8 +37,8 @@ const app = JSON.stringify({
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{t.meta.title}</title>
     <meta name="description" content={t.meta.description} />
-    <meta name="color-scheme" content="light" />
-    <meta name="theme-color" content="#D8330E" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#05060A" />
     <meta property="og:title" content={t.meta.title} />
     <meta property="og:description" content={t.meta.description} />
     <meta property="og:type" content="website" />
@@ -54,8 +55,19 @@ const app = JSON.stringify({
     <script type="application/ld+json" is:inline set:html={app} />
     <link rel="icon" type="image/png" sizes="64x64" href={withBase('icon-64.png')} />
     <link rel="apple-touch-icon" href={withBase('icon-180.png')} />
-    <link rel="preload" href={dmSans} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={michroma} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={inter} as="font" type="font/woff2" crossorigin />
     {lang === 'zh' && <link rel="preload" href={notoSans} as="font" type="font/woff2" crossorigin />}
+    <script is:inline>
+      // Entrance hidden states exist only under html.js, so the page is complete without JavaScript; set before the first paint.
+      document.documentElement.classList.add('js')
+      // If the page script has not started 2.5 s after the document loads (bundle blocked or broken), show everything.
+      document.addEventListener('DOMContentLoaded', function () {
+        setTimeout(function () {
+          if (!document.documentElement.dataset.entered) document.documentElement.classList.remove('js')
+        }, 2500)
+      })
+    </script>
     <Analytics />
   </head>
   <body>
