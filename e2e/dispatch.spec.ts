@@ -250,12 +250,11 @@ test.describe('派活与回报 · wavi', () => {
     await expect(strip().getByTestId('dispatch-row').first()).toContainText('Keep the API as it is.')
     const dispatcherRow = sidebar().locator('[data-session-id="s-plan"]')
     await expect(dispatcherRow).toHaveAttribute('data-attention', 'true')
-    // Figma 83B: what waits for 开始 hangs under the dispatcher on its line, a dashed row each, gone once answered.
+    // Figma 83B: what waits for 开始 hangs under the dispatcher, a dashed ring each, gone once answered.
     const waiting = sidebar().getByTestId('pending-row')
     await expect(waiting).toHaveCount(2)
     await expect(waiting.first()).toContainText('Fix login')
     await expect(waiting.first()).toContainText('待开始')
-    await expect(waiting.nth(1)).toHaveAttribute('data-tree', 'last')
     expect(existsSync(worktreesDir)).toBe(false)
     await shoot('confirm')
     // A reload (a crash, a rebuild) keeps what waits for the user: the strip and the dispatcher's row come back.

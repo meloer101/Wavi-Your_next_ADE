@@ -192,8 +192,6 @@ describe('dispatched sessions (PRD F21)', () => {
       ]
     })
     expect(groups[0]?.rows.map((r) => `${r.session.id}:${r.depth}`)).toEqual(['parent:0', 'child-b:1', 'child-a:1', 'other:0', 'orphan:0'])
-    // The line in the glyph column (Figma 40C): from the dispatcher, through each child, ending at the last.
-    expect(groups[0]?.rows.map((r) => r.tree)).toEqual(['parent', 'child', 'last', undefined, undefined])
   })
 
   it('shows a nested part by the name after its parent’s title', () => {
@@ -216,11 +214,11 @@ describe('subagents under their session (PRD F21 v1.109, Figma 44B)', () => {
   const sub = (id: string, title = id, model?: string) => ({ id, title, ...(model ? { model } : {}) })
   const draw = (rows: ReturnType<typeof buildSidebarGroups>[number]['rows']) =>
     rows.flatMap((r) => [
-      `${r.session.id}:${r.depth}:${r.tree ?? '-'}${r.opens ? ':opens' : ''}`,
-      ...(r.after ?? []).map((a) => `  ${a.id}:${a.depth}:${a.tree}${a.pass ? ':pass' : ''}${a.attention ? ':asks' : ''}`)
+      `${r.session.id}:${r.depth}`,
+      ...(r.after ?? []).map((a) => `  ${a.id}:${a.depth}${a.attention ? ':asks' : ''}`)
     ])
 
-  it('hangs a top-level session’s subagents under it on its line, and keeps them out of the keyboard order', () => {
+  it('hangs a top-level session’s subagents under it, and keeps them out of the keyboard order', () => {
     const groups = buildSidebarGroups({
       projects,
       worktrees,
@@ -228,7 +226,7 @@ describe('subagents under their session (PRD F21 v1.109, Figma 44B)', () => {
       sessions: [session('s1', 'wa1', 'running', 0, { askingAgents: ['a2'] }), session('s2', 'wa2', 'idle')],
       subagents: { s1: [sub('a1', '梳理 auth', 'Fable 5.1'), sub('a2')] }
     })
-    expect(draw(groups[0]!.rows)).toEqual(['s1:0:parent', '  a1:1:child', '  a2:1:last:asks', 's2:0:-'])
+    expect(draw(groups[0]!.rows)).toEqual(['s1:0', '  a1:1', '  a2:1:asks', 's2:0'])
     expect(groups[0]!.rows[0]!.after?.[0]).toMatchObject({ sessionId: 's1', title: '梳理 auth', model: 'Fable 5.1' })
     expect(visibleSessionIds(groups)).toEqual(['s1', 's2'])
   })
@@ -246,14 +244,13 @@ describe('subagents under their session (PRD F21 v1.109, Figma 44B)', () => {
       subagents: { parent: [sub('p1'), sub('p2')], c1: [sub('k')], c2: [sub('x')] }
     })
     expect(draw(groups[0]!.rows)).toEqual([
-      'parent:0:parent',
-      'c1:1:child:opens',
-      '  k:2:last:pass',
-      'c2:1:child:opens',
-      // The dispatcher's line goes on past c2's subagent to its own two.
-      '  x:2:last:pass:asks',
-      '  p1:1:child',
-      '  p2:1:last'
+      'parent:0',
+      'c1:1',
+      '  k:2',
+      'c2:1',
+      '  x:2:asks',
+      '  p1:1',
+      '  p2:1'
     ])
   })
 
@@ -271,20 +268,15 @@ describe('subagents under their session (PRD F21 v1.109, Figma 44B)', () => {
       subagents: { c1: [sub('k')] }
     })
     const rows = groups[0]!.rows
-    expect(rows.map((r) => `${r.session.id}:${r.depth}:${r.tree ?? '-'}${r.opens ? ':opens' : ''}${r.pass ? ':pass' : ''}`)).toEqual([
-      'parent:0:parent',
-      'c1:1:child:opens',
-      'g1:2:child:pass',
-      'c2:1:last'
-    ])
-    expect(rows[2]!.after?.map((a) => `${a.id}:${a.depth}:${a.tree}${a.pass ? ':pass' : ''}`)).toEqual(['k:2:last:pass'])
+    expect(rows.map((r) => `${r.session.id}:${r.depth}`)).toEqual(['parent:0', 'c1:1', 'g1:2', 'c2:1'])
+    expect(rows[2]!.after?.map((a) => `${a.id}:${a.depth}`)).toEqual(['k:2'])
     expect(rows[1]!.model).toBe('gpt-6-sol')
     expect(rows[2]!.title).toBe('review')
     expect(rows[2]!.branch).toBe('快照')
     expect(visibleSessionIds(groups)).toEqual(['parent', 'c1', 'g1', 'c2'])
   })
 
-  it('hangs the sessions a wavi run waits to start after the dispatcher’s children, on its line (Figma 83B)', () => {
+  it('hangs the sessions a wavi run waits to start after the dispatcher’s children (Figma 83B)', () => {
     const plan = (title: string) => ({ item: { title } }) as never
     const waiting = pendingItems([
       { childId: 'n1', parentId: 'parent', plan: plan('登录页 e2e') },
@@ -299,13 +291,13 @@ describe('subagents under their session (PRD F21 v1.109, Figma 44B)', () => {
       sessions: [session('parent', 'wam', 'needs_you'), session('c1', 'wa1', 'running', 0, { dispatchedBy: 'parent' })],
       subagents: { parent: [...(waiting.parent ?? []), sub('p1')], c1: waiting.c1 ?? [] }
     })
-    expect(draw(groups[0]!.rows)).toEqual(['parent:0:parent', 'c1:1:child:opens', '  pending:n3:2:last:pass', '  pending:n1:1:child', '  pending:n2:1:child', '  p1:1:last'])
+    expect(draw(groups[0]!.rows)).toEqual(['parent:0', 'c1:1', '  pending:n3:2', '  pending:n1:1', '  pending:n2:1', '  p1:1'])
     // Waiting is not asking: the row is never the attention variant, and no keyboard stop.
     expect(groups[0]!.rows[1]!.after?.[0]).toMatchObject({ kind: 'pending', attention: false })
     expect(visibleSessionIds(groups)).toEqual(['parent', 'c1'])
   })
 
-  it('hangs an agent team under its lead after its tree, a head line then a row per teammate (Figma 82′F)', () => {
+  it('hangs an agent team under its lead after its other members, a head line then a row per teammate (Figma 82′F)', () => {
     const team = {
       startedAt: 0,
       members: [
@@ -322,7 +314,7 @@ describe('subagents under their session (PRD F21 v1.109, Figma 44B)', () => {
       sessions: [session('lead', 'wam', 'running'), session('c1', 'wa1', 'running', 0, { dispatchedBy: 'lead' })],
       subagents: { lead: [...teamItems(team), sub('p1')] }
     })
-    expect(draw(groups[0]!.rows)).toEqual(['lead:0:parent', 'c1:1:child', '  p1:1:last', '  team:1:child', '  teammate:acoder:1:child', '  teammate:adocs:1:last:asks'])
+    expect(draw(groups[0]!.rows)).toEqual(['lead:0', 'c1:1', '  p1:1', '  team:1', '  teammate:acoder:1', '  teammate:adocs:1:asks'])
     const rows = groups[0]!.rows[1]!.after!
     expect(rows.map((r) => `${r.kind}|${r.title}|${r.glyph ?? '-'}|${r.right ?? '-'}|${r.detail ?? '-'}`)).toEqual([
       'undefined|p1|-|-|-',
@@ -333,7 +325,7 @@ describe('subagents under their session (PRD F21 v1.109, Figma 44B)', () => {
     expect(teamItems(undefined)).toEqual([])
   })
 
-  it('ends the dispatcher’s line at its last child when it has no subagents of its own', () => {
+  it('hangs a child’s subagents after it when the dispatcher has none of its own', () => {
     const groups = buildSidebarGroups({
       projects,
       worktrees,
@@ -341,7 +333,7 @@ describe('subagents under their session (PRD F21 v1.109, Figma 44B)', () => {
       sessions: [session('parent', 'wam', 'idle'), session('c1', 'wa1', 'running', 0, { dispatchedBy: 'parent' })],
       subagents: { c1: [sub('k')] }
     })
-    expect(draw(groups[0]!.rows)).toEqual(['parent:0:parent', 'c1:1:last:opens', '  k:2:last'])
+    expect(draw(groups[0]!.rows)).toEqual(['parent:0', 'c1:1', '  k:2'])
   })
 
   it('does not redraw the session row when only its subagents change, but does when its line starts', () => {
@@ -411,9 +403,9 @@ describe('按状态 view (PRD §3.3, Figma 53C)', () => {
   it('draws rows flat and names the project before the branch', () => {
     const groups = buildSidebarGroups({ projects, worktrees, sessions, groupBy: 'status' })
     const running = groups.find((g) => g.status === 'running')!
-    expect(running.rows.map((r) => [r.session.id, r.depth, r.tree, r.branch])).toEqual([
-      ['a-run', 0, undefined, 'alpha › x/one'],
-      ['a-child', 0, undefined, 'alpha › x/two']
+    expect(running.rows.map((r) => [r.session.id, r.depth, r.branch])).toEqual([
+      ['a-run', 0, 'alpha › x/one'],
+      ['a-child', 0, 'alpha › x/two']
     ])
     const outsideGit = buildSidebarGroups({
       projects,
@@ -430,7 +422,7 @@ describe('按状态 view (PRD §3.3, Figma 53C)', () => {
     expect(folded.after).toBeUndefined()
     expect(folded.fold).toMatchObject({ ownerId: 'a-run', expanded: false, total: 1, counts: [{ status: 'running', count: 1 }] })
     const open = buildSidebarGroups({ ...input, expandedGroups: ['a-run'] }).find((g) => g.status === 'running')!.rows[0]!
-    expect(open).toMatchObject({ tree: 'parent', after: [{ id: 'ag1', depth: 1, tree: 'last' }], fold: { expanded: true } })
+    expect(open).toMatchObject({ after: [{ id: 'ag1', depth: 1 }], fold: { expanded: true } })
   })
 
   it('folds a collapsed status group: no rows, its count kept, its rows out of ⌘1–9', () => {
@@ -528,32 +520,29 @@ describe('collaboration groups fold their members (PRD v1.243)', () => {
   it('draws one fold row under a new group and no members, counting every descendant', () => {
     const rows = build([])[0]!.rows
     expect(rows.map((r) => r.session.id)).toEqual(['parent'])
-    expect(rows[0]).toMatchObject({ fold: { ownerId: 'parent', expanded: false, total: 5, line: false } })
+    expect(rows[0]).toMatchObject({ fold: { ownerId: 'parent', expanded: false, total: 5 } })
     expect(rows[0]!.fold!.counts).toEqual([
       { status: 'needs_you', count: 1 },
       { status: 'running', count: 3 },
       { status: 'idle', count: 1 }
     ])
-    expect(rows[0]!.tree).toBeUndefined()
     expect(rows[0]!.after).toBeUndefined()
   })
 
   it('opens one level: a member with members of its own shows its own folded row, one level deeper', () => {
     const rows = build(['parent'])[0]!.rows
     expect(rows.map((r) => `${r.session.id}:${r.depth}`)).toEqual(['parent:0', 'c1:1', 'c2:1'])
-    expect(rows[0]!.fold).toMatchObject({ expanded: true, depth: 1, line: true })
-    expect(rows[1]!.fold).toMatchObject({ ownerId: 'c1', expanded: false, depth: 2, total: 2, line: false })
-    expect(rows[1]!.opens).toBeUndefined()
+    expect(rows[0]!.fold).toMatchObject({ expanded: true, depth: 1 })
+    expect(rows[1]!.fold).toMatchObject({ ownerId: 'c1', expanded: false, depth: 2, total: 2 })
     expect(rows[2]!.fold).toBeUndefined()
-    // The dispatcher's own subagent is drawn after its children, on its line.
+    // The dispatcher's own subagent is drawn after its children.
     expect(rows[2]!.after?.map((a) => a.id)).toEqual(['p1'])
-    expect(rows.map((r) => r.tree)).toEqual(['parent', 'child', 'child'])
   })
 
   it('opens a member’s group on its own', () => {
     const rows = build(['parent', 'c1'])[0]!.rows
     expect(rows.map((r) => `${r.session.id}:${r.depth}`)).toEqual(['parent:0', 'c1:1', 'g1:2', 'c2:1'])
-    expect(rows[1]!.fold).toMatchObject({ expanded: true, depth: 2, line: true, pass: true })
+    expect(rows[1]!.fold).toMatchObject({ expanded: true, depth: 2 })
     expect(rows[2]!.after?.map((a) => a.id)).toEqual(['k'])
   })
 
@@ -594,9 +583,8 @@ describe('collaboration groups fold their members (PRD v1.243)', () => {
       sessions: [session('parent', 'wam', 'idle')],
       subagents: { parent: [...(pendingItems([{ childId: 'n1', parentId: 'parent', plan }]).parent ?? []), sub('p1')] }
     })[0]!.rows[0]!
-    expect(both.fold).toMatchObject({ total: 1, expanded: false, line: true })
+    expect(both.fold).toMatchObject({ total: 1, expanded: false })
     expect(both.after?.map((a) => a.id)).toEqual(['pending:n1'])
-    expect(both.tree).toBe('parent')
   })
 
   it('counts a workflow run and a teammate, not its phases or the team heading', () => {

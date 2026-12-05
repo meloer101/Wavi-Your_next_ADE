@@ -63,15 +63,6 @@ export interface SessionRowModel {
   depth: 0 | 1 | 2
   /** The model `wavi run --model` asked for, before the agent mark on the branch line (Figma 44B); '' when none. */
   model: string
-  /** Depth 2 under a child that is not its dispatcher's last: the top line runs on past this row (Figma 44B). */
-  pass?: boolean
-  /**
-   * The line in the glyph column that ties a dispatcher to its children (Figma 40C): `parent` starts it under the
-   * glyph, `child` carries it on with a tick to its glyph, `last` turns into its glyph and ends it.
-   */
-  tree?: 'parent' | 'child' | 'last'
-  /** A dispatched session with subagents of its own: a second line starts under its glyph, one column in (Figma 44B). */
-  opens?: boolean
   /** Subagent rows drawn right after this row (its own, then its dispatcher's when it is the last child). */
   after?: SubagentRowModel[]
   /** The fold row drawn right after this row, before its members (PRD v1.243); absent when the session has no members. */
@@ -91,10 +82,6 @@ export interface FoldRowModel {
   counts: StatusCount[]
   /** 1 under a top-level session, 2 under a dispatched one: the glyph column it sits in. */
   depth: 1 | 2
-  /** The owner's tree line runs down through this row, because rows with a tick follow. */
-  line: boolean
-  /** Depth 2: the dispatcher's line runs on past this row. */
-  pass: boolean
 }
 
 export const sameFold = (a: FoldRowModel | undefined, b: FoldRowModel | undefined): boolean =>
@@ -105,8 +92,6 @@ export const sameFold = (a: FoldRowModel | undefined, b: FoldRowModel | undefine
     a.expanded === b.expanded &&
     a.total === b.total &&
     a.depth === b.depth &&
-    a.line === b.line &&
-    a.pass === b.pass &&
     a.counts.length === b.counts.length &&
     a.counts.every((c, i) => c.status === b.counts[i]!.status && c.count === b.counts[i]!.count))
 
@@ -126,9 +111,6 @@ export interface SubagentRowModel {
   attention: boolean
   /** 1 under a top-level session, 2 under a dispatched one. */
   depth: 1 | 2
-  tree: 'child' | 'last'
-  /** Depth 2: its session is not the last of its dispatcher's line, so that line runs on past this row. */
-  pass: boolean
   /**
    * A workflow run's row, one of its phases (Figma 74D), a session waiting for 开始 (Figma 83B), or the session's agent
    * team — its 队伍 · N 人 line and a row per teammate (Figma 82′F); absent for a subagent.
@@ -185,7 +167,7 @@ export function nestedTitle(title: string, parentTitle: string | undefined): str
   return prefix && title.startsWith(prefix) && title.length > prefix.length ? title.slice(prefix.length) : title
 }
 
-function toRow(session: Session, worktree: Worktree | undefined, { depth, parentTitle, tree, opens, after, pass, fold }: NestedRow, leader = false): SessionRowModel {
+function toRow(session: Session, worktree: Worktree | undefined, { depth, parentTitle, after, fold }: NestedRow, leader = false): SessionRowModel {
   // The project header already says which folder this is; the branch has its own line (Figma 34P).
   const branch = session.dispatchBase === 'snapshot' ? pick(M).snapshot : session.scheduledBy ? pick(M).scheduled(worktree?.branch ?? '') : (worktree?.branch ?? '')
   return {
@@ -197,9 +179,6 @@ function toRow(session: Session, worktree: Worktree | undefined, { depth, parent
     branch: leader ? (branch ? `leader · ${branch}` : 'leader') : branch,
     depth,
     model: session.dispatchModel ?? '',
-    tree,
-    ...(pass ? { pass } : {}),
-    ...(opens ? { opens } : {}),
     ...(after ? { after } : {}),
     ...(fold ? { fold } : {})
   }
@@ -211,8 +190,6 @@ export const sameSubagent = (a: SubagentRowModel, b: SubagentRowModel): boolean 
   a.model === b.model &&
   a.attention === b.attention &&
   a.depth === b.depth &&
-  a.tree === b.tree &&
-  a.pass === b.pass &&
   a.kind === b.kind &&
   a.glyph === b.glyph &&
   a.right === b.right &&
@@ -230,9 +207,6 @@ export function sameRow(a: SessionRowModel, b: SessionRowModel): boolean {
     a.attention === b.attention &&
     a.branch === b.branch &&
     a.depth === b.depth &&
-    a.tree === b.tree &&
-    a.opens === b.opens &&
-    a.pass === b.pass &&
     sameFold(a.fold, b.fold)
   )
 }
@@ -240,10 +214,7 @@ export function sameRow(a: SessionRowModel, b: SessionRowModel): boolean {
 export interface NestedRow {
   session: Session
   depth: 0 | 1 | 2
-  pass?: boolean
   parentTitle?: string
-  tree?: SessionRowModel['tree']
-  opens?: boolean
   after?: SubagentRowModel[]
   fold?: FoldRowModel
 }
@@ -252,16 +223,14 @@ type SubagentsOf = (id: SessionId) => readonly SideItem[]
 const NO_SUBAGENTS: SubagentsOf = () => []
 const NO_EXPANDED: ReadonlySet<SessionId> = new Set()
 
-function subagentRows(session: Session, items: readonly SideItem[], depth: 1 | 2, pass: boolean): SubagentRowModel[] {
-  return items.map((item, i) => ({
+function subagentRows(session: Session, items: readonly SideItem[], depth: 1 | 2): SubagentRowModel[] {
+  return items.map((item) => ({
     sessionId: session.id,
     id: item.id,
     title: item.title,
     model: item.model ?? '',
     attention: item.attention ?? (!item.kind && (session.askingAgents?.includes(item.id) ?? false)),
     depth,
-    tree: i === items.length - 1 ? 'last' : 'child',
-    pass: depth === 2 && pass,
     ...(item.kind ? { kind: item.kind } : {}),
     ...(item.glyph ? { glyph: item.glyph } : {}),
     ...(item.right !== undefined ? { right: item.right } : {}),
@@ -400,16 +369,16 @@ export function groupsOf(sessions: readonly Session[], items: Readonly<Record<Se
  * are folded the same way, one level in. Confirms waiting for 开始 are drawn either way.
  */
 export function withChildrenNested(sessions: readonly Session[], allOf: SubagentsOf = NO_SUBAGENTS, expanded: ReadonlySet<SessionId> = NO_EXPANDED): NestedRow[] {
-  // A team's rows (Figma 82′F) hang under their lead without a tree line: they go after its tree, outside of it.
+  // A team's rows (Figma 82′F) go after the lead's other members.
   const subagentsOf = (items: readonly SideItem[]): SideItem[] => items.filter((item) => !isPeer(item))
   const peersOf = (items: readonly SideItem[]): SideItem[] => items.filter(isPeer)
   const listed = new Set(sessions.map((s) => s.id))
   const nested = (s: Session): boolean => s.dispatchedBy !== undefined && listed.has(s.dispatchedBy)
   const childrenOf = (id: SessionId): Session[] => sessions.filter((child) => child.dispatchedBy === id && nested(child))
   const groups = groupsOf(sessions, Object.fromEntries(sessions.map((s) => [s.id, allOf(s.id)])))
-  const foldOf = (id: SessionId, depth: 1 | 2, open: boolean, line: boolean, pass: boolean): FoldRowModel | undefined => {
+  const foldOf = (id: SessionId, depth: 1 | 2, open: boolean): FoldRowModel | undefined => {
     const g = groups[id]
-    return g ? { ownerId: id, expanded: open, total: g.total, counts: g.counts, depth, line, pass } : undefined
+    return g ? { ownerId: id, expanded: open, total: g.total, counts: g.counts, depth } : undefined
   }
   const out: NestedRow[] = []
   for (const session of sessions) {
@@ -419,35 +388,31 @@ export function withChildrenNested(sessions: readonly Session[], allOf: Subagent
     const items = shownItems(allOf(session.id), open)
     const own = subagentsOf(items)
     const peers = peersOf(items)
-    const below = children.length + own.length > 0
-    const top: NestedRow = { session, depth: 0, ...(below ? { tree: 'parent' as const } : {}) }
-    const fold = foldOf(session.id, 1, open, below, false)
+    const top: NestedRow = { session, depth: 0 }
+    const fold = foldOf(session.id, 1, open)
     if (fold) top.fold = fold
     out.push(top)
     let last = top
-    children.forEach((child, i) => {
-      // The dispatcher's line runs on below this child while another child or one of its own subagents follows.
-      const more = i < children.length - 1 || own.length > 0
+    children.forEach((child) => {
       const childOpen = !groups[child.id] || expanded.has(child.id)
       const grandchildren = childOpen ? childrenOf(child.id) : []
       const childItems = shownItems(allOf(child.id), childOpen)
-      const subs = subagentRows(child, subagentsOf(childItems), 2, more)
-      const opens = grandchildren.length + subs.length > 0
-      const host: NestedRow = { session: child, depth: 1, parentTitle: session.title, tree: more ? 'child' : 'last', ...(opens ? { opens: true } : {}) }
-      const childFold = foldOf(child.id, 2, childOpen, opens, more)
+      const subs = subagentRows(child, subagentsOf(childItems), 2)
+      const host: NestedRow = { session: child, depth: 1, parentTitle: session.title }
+      const childFold = foldOf(child.id, 2, childOpen)
       if (childFold) host.fold = childFold
       out.push(host)
       last = host
-      grandchildren.forEach((grandchild, j) => {
-        const row: NestedRow = { session: grandchild, depth: 2, parentTitle: child.title, tree: j < grandchildren.length - 1 || subs.length > 0 ? 'child' : 'last', ...(more ? { pass: true } : {}) }
+      grandchildren.forEach((grandchild) => {
+        const row: NestedRow = { session: grandchild, depth: 2, parentTitle: child.title }
         out.push(row)
         last = row
       })
-      const childPeers = subagentRows(child, peersOf(childItems), 2, more)
+      const childPeers = subagentRows(child, peersOf(childItems), 2)
       if (subs.length + childPeers.length > 0) last.after = [...subs, ...childPeers]
     })
-    if (own.length > 0) last.after = [...(last.after ?? []), ...subagentRows(session, own, 1, false)]
-    if (peers.length > 0) last.after = [...(last.after ?? []), ...subagentRows(session, peers, 1, false)]
+    if (own.length > 0) last.after = [...(last.after ?? []), ...subagentRows(session, own, 1)]
+    if (peers.length > 0) last.after = [...(last.after ?? []), ...subagentRows(session, peers, 1)]
   }
   return out
 }
@@ -529,14 +494,14 @@ export function buildStatusGroups({ projects, worktrees, sessions, collapsedStat
               const g = groupOf[session.id]
               const open = !g || expanded.has(session.id)
               const subs = shownItems(all, open)
-              const fold: FoldRowModel | undefined = g && { ownerId: session.id, expanded: open, total: g.total, counts: g.counts, depth: 1, line: subs.length > 0, pass: false }
+              const fold: FoldRowModel | undefined = g && { ownerId: session.id, expanded: open, total: g.total, counts: g.counts, depth: 1 }
               const row = toRow(
                 session,
                 worktree,
                 {
                   session,
                   depth: 0,
-                  ...(subs.length > 0 ? { tree: 'parent' as const, after: subagentRows(session, subs, 1, false) } : {}),
+                  ...(subs.length > 0 ? { after: subagentRows(session, subs, 1) } : {}),
                   ...(fold ? { fold } : {})
                 },
                 leaderSessions[project.id] === session.id
