@@ -523,7 +523,23 @@ test('motion: a pasted card lands with a ripple, a held card tilts, and what is 
   await expect(note(before)).not.toHaveAttribute('data-tilt', /./, WITHIN)
 })
 
-test('motion: a child slides out along a line that draws in; a deleted card leaves as a ghost', async () => {
+test('motion: the view goes to a card pasted out of sight, but not to one made along with a session (PRD v1.278)', async () => {
+  await openTasks({ x: 24, y: 24, zoom: 1 })
+  const paste = (title: string, extra: object) =>
+    page.evaluate(
+      ([title, extra]) =>
+        (globalThis as unknown as { tr: { tasks: { create(d: unknown): Promise<{ id: string; seq: number; title: string }> } } }).tr.tasks.create({ projectId: 'p-acme', title, pos: { x: 6000, y: 4000 }, ...(extra as object) }),
+      [title, extra] as const
+    )
+  const own = await paste('跟会话一起建的卡', { followsSession: true })
+  await expect(note(own)).toHaveCount(1, WITHIN)
+  await page.waitForTimeout(800)
+  await expect(note(own)).not.toBeInViewport()
+  const typed = await paste('贴在视野外的卡', {})
+  await expect(note(typed)).toBeInViewport(WITHIN)
+})
+
+test('motion: a child grows out of its parent: a bud rides the line as it draws, then the card opens; a deleted card leaves as a ghost (PRD v1.278)', async () => {
   const parent = await make('p-acme', '会拆分的卡')
   await openTasks({ x: 24, y: 24, zoom: 1 })
   await expect(note(parent)).toBeVisible(WITHIN)
@@ -532,8 +548,13 @@ test('motion: a child slides out along a line that draws in; a deleted card leav
   const kid = await make('p-acme', '拆出来的子卡', { parent })
   await expect(note(kid)).toHaveAttribute('data-fx', /slide/, WITHIN)
   await expect(board().locator('g[data-fx="draw"]')).toHaveCount(1)
+  // The bud is on the line's own curve, in the new card's colours, and leaves with the mark.
+  const bud = board().locator(`[data-bud="${kid.id}"]`)
+  await expect(bud).toHaveCount(1)
+  expect(await bud.evaluate((el) => getComputedStyle(el).offsetPath)).toMatch(/^path\(/)
   await shoot('motion-split')
   await expect(board().locator('g[data-fx="draw"]')).toHaveCount(0, WITHIN)
+  await expect(bud).toHaveCount(0)
 
   await page.evaluate((id) => (globalThis as unknown as { tr: { tasks: { remove(id: string): Promise<void> } } }).tr.tasks.remove(id), kid.id)
   await expect(note(kid)).toHaveCount(0, WITHIN)

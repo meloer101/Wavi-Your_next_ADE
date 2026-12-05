@@ -7,6 +7,7 @@ import { removedSessionIds } from '../state/workspace-model'
 import { useWorkspace } from '../state/workspace'
 import { isLeaderFailureNote, leaderFailureNote } from './model'
 import { cardsOfSessions, topmost } from './selection'
+import { inTurn } from './session-cards'
 import { useTaskBoard } from './store'
 
 /**
@@ -35,12 +36,9 @@ export async function dispatchLeader(task: Task, agent: DispatchAgent, options: 
   }
 }
 
-// Deletes and undos run one after another: a ⌘Z right after ⌫ waits for main's answer, and each ⌘Z takes the next one.
-let queue: Promise<void> = Promise.resolve()
-const inTurn = (work: () => Promise<void>): Promise<void> => (queue = queue.then(work).catch((error: unknown) => console.error('[tasks] delete or undo failed:', error)))
-
 /**
- * Deletes the cards and everything below them, without asking. What ⌘Z puts back is what main says it removed, so a
+ * Deletes the cards and everything below them, without asking. Deletes and undos run in turn (`inTurn`), so a ⌘Z
+ * right after ⌫ waits for main's answer, and each ⌘Z takes the next one. What ⌘Z puts back is what main says it removed, so a
  * card an agent added a moment ago comes back too.
  */
 export function deleteCards(ids: readonly TaskId[]): Promise<void> {

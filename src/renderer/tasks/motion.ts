@@ -10,7 +10,7 @@ export interface MotionEvents {
   land: TaskId[]
   /** New cards below another: they slide out of it along a line that draws in. `order` staggers a batch (60 ms each). */
   slide: Array<{ id: TaskId; order: number }>
-  /** Cards that just got a session (the pin drops). */
+  /** Cards that just got a session, or were made with one (the pin drops). */
   pin: TaskId[]
   /** Cards that now wait on the user. */
   attention: TaskId[]
@@ -35,6 +35,8 @@ export function diffMotion(prev: Snapshot | null, next: Snapshot): MotionEvents 
   for (const [id, now] of next) {
     const before = prev.get(id)
     if (!before) {
+      // Made already bound (a session's own card, PRD F9 v1.278): its pin drops once it is in place.
+      if (now.sessionId !== undefined) out.pin.push(id)
       if (now.parentId !== undefined && next.has(now.parentId)) born.push({ id, seq: now.seq })
       else out.land.push(id)
       continue

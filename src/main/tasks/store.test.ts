@@ -203,6 +203,33 @@ describe('TaskBoard and a file that cannot be read or written', () => {
   })
 })
 
+describe('a card made already bound (PRD F9 v1.278)', () => {
+  it('keeps the session and followsSession across a reload', async () => {
+    const t = setup()
+    const made = await t.board.create({ projectId: 'p1', title: 'a', sessionId: 's1', followsSession: true })
+    expect(made).toMatchObject({ sessionId: 's1', followsSession: true })
+    expect(t.open().list()[0]).toMatchObject({ sessionId: 's1', followsSession: true })
+  })
+
+  it('is refused when the session is on another card, and uses no seq', async () => {
+    const t = setup()
+    await t.board.create({ projectId: 'p1', title: 'a', sessionId: 's1' })
+    expect(await t.board.create({ projectId: 'p1', title: 'b', sessionId: 's1' })).toBeNull()
+    expect((await t.board.create({ projectId: 'p1', title: 'c' }))!.seq).toBe(2)
+  })
+
+  it('is parsed over IPC, in a draft and in an undo; anything else is refused', async () => {
+    expect(parseTaskDraft({ projectId: 'p', title: 't', sessionId: 's1', followsSession: true })).toEqual({ projectId: 'p', title: 't', sessionId: 's1', followsSession: true })
+    for (const bad of [{ sessionId: '' }, { sessionId: 4 }, { sessionId: null }, { followsSession: false }, { followsSession: 'yes' }]) {
+      expect(parseTaskDraft({ projectId: 'p', title: 't', ...bad })).toBeNull()
+    }
+    const t = setup()
+    const made = (await t.board.create({ projectId: 'p1', title: 'a', followsSession: true }))!
+    expect(parseTaskSnapshot([made])?.[0]?.followsSession).toBe(true)
+    expect(parseTaskSnapshot([{ ...made, followsSession: 1 }])).toBeNull()
+  })
+})
+
 describe('parseTaskDraft / parseTaskPatch', () => {
   it('accepts well-formed payloads and drops unknown fields', () => {
     expect(parseTaskDraft({ projectId: 'p', title: 't', body: 'b', parentId: 'x', createdBy: 'user', extra: 1 })).toEqual({ projectId: 'p', title: 't', body: 'b', parentId: 'x', createdBy: 'user' })

@@ -34,6 +34,9 @@ export function cardsTouching(cards: readonly (Rect & { id: TaskId })[], box: Re
   return cards.filter((c) => c.x < box.x + box.w && c.x + c.w > box.x && c.y < box.y + box.h && c.y + c.h > box.y).map((c) => c.id)
 }
 
+/** The card whose session this is (the first one, should the file ever hold two). */
+export const boundCardOf = (tasks: readonly Task[], sessionId: string): Task | undefined => tasks.find((t) => t.sessionId === sessionId)
+
 /** ⇧-click: the card joins the selection, or leaves it. */
 export function toggleId(ids: readonly TaskId[], id: TaskId): TaskId[] {
   return ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]

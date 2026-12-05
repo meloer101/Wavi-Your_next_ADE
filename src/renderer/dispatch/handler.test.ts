@@ -5,6 +5,7 @@ import type { Task, TaskDraft } from '@shared/task-board'
 import type { Session } from '@shared/types'
 import { decideConfirms, dropConfirmsOf, handleWaviRequest, resumeConfirmTimers, setDispatchSettings } from './handler'
 import { restoreDispatch, savedDispatch, useDispatch } from './store'
+import { inTurn } from '../tasks/session-cards'
 
 let sessions: Session[] = []
 let leaderSessions: Record<string, string> = {}
@@ -63,7 +64,8 @@ describe('wavi in a window (PRD F21)', () => {
           newSessionInfo: async () => ({ repo: true, currentBranch: 'jacob/plan', defaultBranch: 'main', branches: [], prefix: 'jacob', worktreesDir: '/wt', takenFolders: [], includeCount: 0, hasSetup: false })
         },
         git: { changes: async () => null },
-        ui: { notify: () => {} }
+        ui: { notify: () => {} },
+        tasks: { list: async () => [] }
       }
     })
     setDispatchSettings(DEFAULT_SETTINGS.dispatch)
@@ -493,6 +495,67 @@ describe('wavi task and --task in a window (PRD F21 v1.249)', () => {
     const thrown = await call('lead', runCmd('Build the form again', { agent: 'claude', card: 1 }))
     expect(thrown).toMatchObject({ ok: true, text: expect.stringContaining('could not bind it to card #1') })
     expect(addBackgroundSession).toHaveBeenCalledTimes(2)
+  })
+
+  /** The card queue and what hangs on it have run. */
+  const cardsSettled = () => inTurn(async () => {})
+
+  it('gives a run without --task a card under the caller’s, made already bound to the child (PRD F9 v1.278)', async () => {
+    const result = await call('kid', runCmd('Split off the parser', { agent: 'claude', title: 'Parser' }))
+    expect(result.text).not.toContain('card')
+    await cardsSettled()
+    const childId = addBackgroundSession.mock.calls[0]![3]
+    expect(create).toHaveBeenCalledWith({ projectId: 'p1', parentId: 't2', title: 'Parser', body: 'Split off the parser', createdBy: 'kid', sessionId: childId, followsSession: true })
+    expect(update).not.toHaveBeenCalled()
+    expect(deliverMessage).not.toHaveBeenCalled()
+  })
+
+  it('makes no card for a caller without one, or whose card is at the last level', async () => {
+    await call('grand', runCmd('x'))
+    await call('lead', runCmd('No card of its own', { agent: 'claude' }))
+    decideConfirms('lead', true)
+    board = [card(1), card(2, { parentId: 't1' }), card(3, { parentId: 't2', sessionId: 'kid' })]
+    await call('kid', runCmd('Too deep', { agent: 'claude' }))
+    await cardsSettled()
+    expect(addBackgroundSession).toHaveBeenCalledTimes(2)
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('tells the dispatcher when the sub-card could not be made, refused or thrown', async () => {
+    create.mockImplementationOnce(async () => null as never)
+    expect(await call('kid', runCmd('Build it', { agent: 'claude' }))).toMatchObject({ ok: true })
+    await cardsSettled()
+    expect(deliverMessage).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'kid' }), expect.stringContaining('[Wavi] Wavi could not add a card'), expect.anything())
+    deliverMessage.mockClear()
+    create.mockImplementationOnce(async () => {
+      throw new Error('gone')
+    })
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {})
+    await call('kid', runCmd('Build another', { agent: 'claude' }))
+    await cardsSettled()
+    expect(deliverMessage).toHaveBeenCalledWith(expect.objectContaining({ id: 'kid' }), expect.stringContaining('could not add a card'), expect.anything())
+  })
+
+  it('makes a held run’s card only once it starts, none when declined or unanswered', async () => {
+    board.push(card(3, { sessionId: 'top' }))
+    await call('top', runCmd('Not wanted'))
+    decideConfirms('top', false)
+    vi.useFakeTimers()
+    window.setTimeout = setTimeout as typeof window.setTimeout
+    window.clearTimeout = clearTimeout as typeof window.clearTimeout
+    await call('top', runCmd('Nobody answers'))
+    vi.advanceTimersByTime(DISPATCH_LIMITS.confirmMs)
+    expect(useDispatch.getState().confirms).toEqual([])
+    vi.useRealTimers()
+    window.setTimeout = setTimeout as typeof window.setTimeout
+    window.clearTimeout = clearTimeout as typeof window.clearTimeout
+    await call('top', runCmd('Wanted'))
+    await cardsSettled()
+    expect(create).not.toHaveBeenCalled()
+    decideConfirms('top', true)
+    await cardsSettled()
+    expect(create).toHaveBeenCalledTimes(1)
+    expect(board.find((t) => t.parentId === 't3')).toBeDefined()
   })
 
   it('lists only the caller’s own card and below for an agent, and the whole project for a leader', async () => {
