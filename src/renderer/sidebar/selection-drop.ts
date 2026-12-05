@@ -1,4 +1,4 @@
-// The sidebar's selection drops (Figma 37): one glass block per session the window shows. When a pane shows another
+// The sidebar's selection drops (Figma 37 / 129B): one block per session the window shows. When a pane shows another
 // session its block travels there, each edge on its own spring — the edge in front is stiff, the one behind soft — so it
 // stretches on the way, lands a little squashed and settles (37A). A new pane's block drips onto its row and spreads; a
 // closed pane's shrinks back to a bead and evaporates (37B). Pure maths; SelectionDrops draws it.
@@ -17,7 +17,8 @@ export const LEAD = { k: 520, c: 34 } as const
 /** The edge behind it. */
 export const TRAIL = { k: 170, c: 20 } as const
 
-const REST_RADIUS = 10
+/** Figma 129B: --radius-md (SelectionDrop.module.css). */
+const REST_RADIUS = 5
 
 export function spring(x: number): Spring {
   return { x, v: 0, target: x, k: LEAD.k, c: LEAD.c }

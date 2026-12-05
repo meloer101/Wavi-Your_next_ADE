@@ -47,7 +47,7 @@ describe('selection drop', () => {
   })
 
   it('a resting block is the row itself, with the rest radius', () => {
-    expect(shape(spring(10), spring(76))).toEqual({ top: 10, height: 66, inset: 0, radius: 10 })
+    expect(shape(spring(10), spring(76))).toEqual({ top: 10, height: 66, inset: 0, radius: 5 })
   })
 })
 

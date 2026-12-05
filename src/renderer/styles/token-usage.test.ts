@@ -51,7 +51,6 @@ const BASELINE: Record<string, number> = {
   'settings/PreviewTerminal.module.css': 2,
   'settings/WorktreePane.module.css': 2,
   'settings/controls.module.css': 3,
-  'sidebar/SelectionDrop.module.css': 4,
   'sidebar/UpdateEntry.module.css': 1,
   'split/SplitArea.module.css': 6,
   'ui/Segmented.module.css': 1

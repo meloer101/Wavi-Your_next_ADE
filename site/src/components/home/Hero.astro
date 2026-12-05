@@ -1,41 +1,63 @@
 ---
-/* The hero: the chrome WAVI (Figma R, 2100:110120; it comes together as the page opens, 合色), the two headline lines
-   (the one serif italic word inside), the sub, the two buttons, and the dotted cradle art in the rest of the first screen. Nav + hero are one viewport; the art is 1/0.7 of the leftover space,
-   centred and cut by the hero's lower edge, or capped at 96vw and then bottom-anchored. */
-import { Image } from 'astro:assets'
-import { pic } from '../../home-art'
+/* The first screen: the wireframe room behind it, the nav, the chrome WAVI (it comes together as the page opens, 合色), the
+   headline, the sub, the two buttons with the chip note under them, and the hero drawing (PA1). */
 import { copy, type Lang } from '../../i18n'
 import Ctas from '../Ctas.astro'
 import wordmark from '../../assets/home/wordmark.svg?raw'
 import '../../styles/combine.css'
+import Nav from './Nav.astro'
+import Stage from './Stage.astro'
 
 interface Props {
   lang: Lang
 }
 const { lang } = Astro.props
 const t = copy[lang]
+
+// The room: lines from the page's edges to a box in the middle, and frames shrinking towards it.
+const W = 1440
+const H = 1680
+const b = { x0: 430, x1: 1010, y0: 500, y1: 860 }
+const lerp = (a: number, c: number, p: number): number => a + (c - a) * p
+const lines: [number, number, number, number][] = [
+  [0, 0, b.x0, b.y0],
+  [W, 0, b.x1, b.y0],
+  [0, H, b.x0, b.y1],
+  [W, H, b.x1, b.y1]
+]
+for (let i = 1; i < 12; i++) {
+  const x = (W * i) / 12
+  const bx = lerp(b.x0, b.x1, i / 12)
+  lines.push([x, H, bx, b.y1], [x, 0, bx, b.y0])
+}
+for (let i = 1; i < 8; i++) {
+  const y = (H * i) / 8
+  const by = lerp(b.y0, b.y1, i / 8)
+  lines.push([0, y, b.x0, by], [W, y, b.x1, by])
+}
+for (const s of [0.16, 0.31, 0.45, 0.58, 0.7, 0.8, 0.89, 1]) {
+  const x0 = lerp(0, b.x0, s)
+  const x1 = lerp(W, b.x1, s)
+  const y0 = lerp(0, b.y0, s)
+  const y1 = lerp(H, b.y1, s)
+  lines.push([x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0])
+}
+const room = lines.map(([a, c, d, e]) => `M${a.toFixed(0)} ${c.toFixed(0)}L${d.toFixed(0)} ${e.toFixed(0)}`).join('')
 ---
 
-<section class="hero">
-  <div class="wrap hero-content">
-    <div class="hero-mark" data-hero-mark aria-hidden="true"><Fragment set:html={wordmark} /></div>
-    <h1>
-      {t.hero.title.map(([before, em, after], i) => (
-        <span class="hero-line" data-hero style={`--i:${i}`}>
-          {before}
-          {em ? <em>{em}</em> : null}
-          {after}
-        </span>
-      ))}
-    </h1>
-    <p class="hero-sub" data-hero style="--i:2">{t.hero.sub[0]}<br />{t.hero.sub[1]}</p>
-    <div class="hero-actions" data-hero style="--i:3">
-      <Ctas download={t.hero.download} github={t.hero.github} />
+<div class="hero">
+  <div class="room" aria-hidden="true">
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMin slice"><path d={room} stroke="#ffffff" stroke-opacity=".08" fill="none"></path></svg>
+  </div>
+  <Nav lang={lang} />
+  <div class="hero-in" id="top">
+    <div class="hero-mark" role="img" aria-label="WAVI"><Fragment set:html={wordmark} /></div>
+    <h1>{t.hero.title.map((line) => <span class="hl">{line}</span>)}</h1>
+    <p class="sub">{t.hero.sub}</p>
+    <div class="cta">
+      <Ctas download={t.hero.download} github={t.hero.github} big />
+      <span>{t.hero.note}</span>
     </div>
   </div>
-  <div class="hero-art" aria-hidden="true">
-    <div class="hero-art-media">
-      <Image src={pic(lang, 'hero-cradle.png')} widths={[960, 1920]} sizes="96vw" loading="eager" fetchpriority="high" alt="" />
-    </div>
-  </div>
-</section>
+  <div class="hero-x"><Stage ids={['PA1']} alt={t.hero.alt} eager reveal={false} /></div>
+</div>

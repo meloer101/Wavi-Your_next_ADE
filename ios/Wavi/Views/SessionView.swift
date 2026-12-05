@@ -59,7 +59,8 @@ struct SessionView: View {
           let project = model.sessions.projects.first { $0.id == session.projectId }?.name
           let place = [project, session.branch].compactMap { $0 }.joined(separator: " · ")
           if !place.isEmpty { Text(place).font(.ui(.footnote)).foregroundStyle(Color.textSecondary).lineLimit(1) }
-          AgentMark(agent: session.agent, size: 14)
+          // Laid out 14 high: a 16 pt box is taller than the footnote line and would push the text apart.
+          AgentMark(agent: session.agent, size: 16).padding(.vertical, -1)
         }
       }
     }
@@ -314,10 +315,13 @@ private func startsTurn(_ blocks: [TranscriptBlock], at index: Int) -> Bool {
 /// The agent's mark in a 24 solid circle, alone on its row (Figma 64A).
 struct AgentAvatar: View {
   let agent: String
-  @ScaledMetric(relativeTo: .body) private var side: CGFloat = 24
+  @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 24
 
   var body: some View {
-    AgentMark(agent: agent, size: side * 0.58, color: .solidOn)
+    // Never under 24, so that the mark keeps its 16 at the small text sizes without reaching the edge.
+    let side = max(24, scaled)
+    // The shell glyph is an Icon, which scales with the text size itself.
+    AgentMark(agent: agent, size: agent == "shell" ? 16 : max(16, side * 0.67), color: .solidOn)
       .frame(width: side, height: side)
       .background(Color.solidFill, in: Circle())
   }
@@ -325,9 +329,11 @@ struct AgentAvatar: View {
 
 /// My avatar, alone on its row on the right; nothing when none is set (Figma 64A).
 private struct MyAvatarView: View {
-  @ScaledMetric(relativeTo: .body) private var side: CGFloat = 24
+  @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 24
 
   var body: some View {
+    // The same floor as the agent's avatar, so the two match.
+    let side = max(24, scaled)
     if let image = MyAvatar.shared.image {
       Image(uiImage: image).resizable().scaledToFill().frame(width: side, height: side).clipShape(Circle())
         .accessibilityHidden(true)

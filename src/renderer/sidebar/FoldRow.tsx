@@ -33,8 +33,6 @@ export const FoldRow = memo(
         data-testid="fold-row"
         data-group-owner={row.ownerId}
         data-depth={row.depth}
-        data-line={row.line}
-        data-pass={row.pass}
         aria-expanded={row.expanded}
         onClick={() => onToggle(row.ownerId)}
       >
