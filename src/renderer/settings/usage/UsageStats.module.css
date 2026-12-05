@@ -447,3 +447,8 @@
   font: var(--text-caption);
   color: var(--text-primary);
 }
+
+/* The mark is 16 (PRD v1.277); its margins give back the extra so the text stays where it was. */
+.mark {
+  margin-right: calc(-1 * var(--space-2));
+}

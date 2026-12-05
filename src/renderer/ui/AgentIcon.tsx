@@ -7,8 +7,10 @@ import styles from './AgentIcon.module.css'
 
 interface Props {
   kind: AgentKind
-  /** Square edge in px. */
+  /** Square edge in px. 16 is the smallest: below it the chrome highlight is lost (PRD v1.277). 20 and larger are fine. */
   size?: number
+  /** From the caller's CSS module: margins that keep the text around the mark where it is (PRD v1.277). */
+  className?: string
 }
 
 /**
@@ -58,12 +60,12 @@ function chromeLetter(letter: string, id: string): string {
  * the CLI's own logo, the first letter for the few CLIs that have no logo to bundle, the terminal glyph for a plain
  * shell. Decorative: the name sits in the row's tooltip.
  */
-export function AgentIcon({ kind, size = 14 }: Props) {
+export function AgentIcon({ kind, size = 16, className = '' }: Props) {
   // Ids for this mark's gradient and filter; useId's punctuation is not valid in url(#…).
   const id = `am${useId().replace(/[^A-Za-z0-9_-]/g, '')}`
-  if (kind === 'shell') return <SquareTerminal className={styles.shell} size={size} aria-hidden />
+  if (kind === 'shell') return <SquareTerminal className={`${styles.shell} ${className}`} size={size} aria-hidden />
   const svg = AGENT_ICON_SVG[kind]
   // The markup is bundled from the MIT icon pack (agent-icon-svg.ts) or a letter of a fixed name, never user input.
   const html = svg === undefined ? chromeLetter(agentName(kind).slice(0, 1), id) : chromeMark(svg, id)
-  return <span className={styles.mark} style={{ width: size, height: size }} aria-hidden dangerouslySetInnerHTML={{ __html: html }} />
+  return <span className={`${styles.mark} ${className}`} style={{ width: size, height: size }} aria-hidden dangerouslySetInnerHTML={{ __html: html }} />
 }

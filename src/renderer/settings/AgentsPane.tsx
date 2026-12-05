@@ -151,7 +151,7 @@ export function AgentsPane() {
 function AgentName({ id }: { id: CliAgent }) {
   return (
     <span className={styles.nameLine}>
-      <AgentIcon kind={id} />
+      <AgentIcon kind={id} className={styles.mark} />
       <span className={styles.agentName}>{AGENT_SPECS[id].label}</span>
     </span>
   )

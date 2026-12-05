@@ -317,7 +317,7 @@ function Row({ row, selected, picked, onPick, onPickedMenu, cleanable = false, p
         </span>
         <span className={styles.title}>{row.title}</span>
         <span className={styles.where}>
-          {row.agent && <AgentIcon kind={row.agent} size={12} />}
+          {row.agent && <AgentIcon kind={row.agent} className={styles.agentMark} />}
           {row.where && <span className={styles.whereText}>{row.where}</span>}
         </span>
         <span className={styles.diff} title={row.diff ? m.uncommitted(row.diff) : undefined}>

@@ -86,7 +86,7 @@ function SubtaskRow({ card, now }: { card: Card<Session>; now: number }) {
       <span className={styles.mono}>#{card.task.seq}</span>
       <span className={styles.subtitle}>{card.task.title}</span>
       <span className={styles.subaction}>{text}</span>
-      {card.session && <AgentIcon kind={card.session.kind} size={12} />}
+      {card.session && <AgentIcon kind={card.session.kind} className={styles.subtaskMark} />}
       <span className={styles.mono}>{time}</span>
     </li>
   )
@@ -228,7 +228,7 @@ export function Detail({ card, children, edit, onDispatch, onDelete, projectName
           <p className={styles.status}>
             <span>{n.states[state]}</span>
             {time && <span className={styles.dim}>{time}</span>}
-            {session && <AgentIcon kind={session.kind} size={12} />}
+            {session && <AgentIcon kind={session.kind} className={styles.statusMark} />}
             {model && <span className={styles.mono}>{model}</span>}
             {worktree && <span className={styles.mono}>{worktree.branch}</span>}
           </p>

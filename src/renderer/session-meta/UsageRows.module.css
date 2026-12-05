@@ -22,6 +22,8 @@
 .icon {
   display: flex;
   flex: none;
+  /* The 16 mark keeps the name where a 14 one had it (PRD v1.277). */
+  margin-right: calc(-1 * var(--space-2));
 }
 
 .name {

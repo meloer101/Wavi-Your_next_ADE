@@ -113,7 +113,7 @@ function Strip({ parentId, pending, active }: { parentId: string; pending: reado
           <div key={callId} data-testid="dispatch-row">
             <button type="button" className={styles.row} data-expanded={expanded} aria-expanded={expanded} onClick={() => setOpen(expanded ? null : callId)}>
               <span className={styles.gutter} title={agentLabel(agent)} data-agent={agent}>
-                <AgentIcon kind={agent} size={12} />
+                <AgentIcon kind={agent} />
               </span>
               <span className={styles.name}>{adopt ? m.adopt(title) : title}</span>
               <span className={styles.branch}>{adopt ? branch : branch || m.snapshot}</span>
