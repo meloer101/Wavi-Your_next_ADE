@@ -49,7 +49,6 @@ describe('UsageScanner', () => {
     expect(claude[0]!.project).toBe('wavi')
     expect(claude[0]!.cost).toBeGreaterThan(0)
     expect(data.sessions).toHaveLength(1)
-    expect(data.skipped).toBe(1)
     expect(data.firstAt.claude).toBe(Date.parse(T))
   })
 

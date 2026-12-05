@@ -334,7 +334,7 @@ export async function listWorktrees(root: unknown, knownPaths: unknown, only?: u
     }
   }
   listed.set(realRoot, worktrees.map((w) => w.path))
-  return { mainBranch: info.mainBranch, worktrees, realPaths }
+  return { worktrees, realPaths }
 }
 
 /** git's own words (worktree-files' git rejects with what git printed). */

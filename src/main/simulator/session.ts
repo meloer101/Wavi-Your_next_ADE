@@ -71,7 +71,7 @@ class DeviceSession {
     private readonly deps: HostDeps,
     private readonly onIdle: () => void
   ) {
-    this.screen = { udid, phase: 'connecting', width: 0, height: 0, orientation: 'portrait', inputBlocked: false, error: null }
+    this.screen = { udid, phase: 'connecting', orientation: 'portrait', inputBlocked: false, error: null }
   }
 
   attach(viewer: SimViewer): void {
@@ -203,7 +203,7 @@ class DeviceSession {
     if (!helper) return
     this.socket = new InputSocket(
       helper.endpoints.wsUrl,
-      (config) => this.update({ width: config.width, height: config.height, orientation: config.orientation }),
+      (config) => this.update({ orientation: config.orientation }),
       () => {
         if (generation !== this.generation) return
         this.socket = null

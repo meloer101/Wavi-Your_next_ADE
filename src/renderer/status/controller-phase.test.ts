@@ -90,7 +90,7 @@ describe('phase tracking', () => {
     r.controller.sync()
     expect(r.controller.stateOf('r')?.phase).toBe('ready')
     expect(r.launched).toEqual([])
-    r.controller.handleEvent('r', { type: 'notification', kind: 'permission', message: 'm' })
+    r.controller.handleEvent('r', { type: 'notification', kind: 'permission' })
     expect(status(r, 'r')).toBe('needs_you')
     // Quiet at its prompt is not silent hooks: they reported in the run that launched it.
     r.screens.r = CLAUDE_UI

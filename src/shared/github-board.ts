@@ -214,9 +214,6 @@ export function parseGitHubLink(raw: unknown): GitHubLink | null {
   return { repo: raw.repo, kind: raw.kind, number: raw.number }
 }
 
-export const sameLink = (a: GitHubLink | undefined, b: GitHubLink): boolean =>
-  !!a && a.kind === b.kind && a.number === b.number && a.repo.toLowerCase() === b.repo.toLowerCase()
-
 // ── gh arguments ────────────────────────────────────────────────────────────────────────────────────────────────
 
 export const ISSUE_LIST_FIELDS = 'number,title,url,author,labels,comments,updatedAt'
@@ -476,4 +473,3 @@ export function taskPrompt(detail: BoardDetail, forkPr = false): string {
   const prompt = `${head}\n\n${intro}\n<${tag}>\n${material(detail)}\n</${tag}>\n\n${ask}`
   return prompt.length > MAX_TASK ? prompt.slice(0, MAX_TASK) : prompt
 }
-

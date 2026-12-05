@@ -93,7 +93,6 @@ describe('mergePrecheck', () => {
       conflicts: [],
       uncommitted: 1,
       baseCheckout: root,
-      hasOrigin: false,
       blocker: null
     })
     expect(check.head).toBe(sha(root, 'feat'))
@@ -113,7 +112,7 @@ describe('mergePrecheck', () => {
     const { root, wt } = setup()
     commit(wt, 'a.txt', 'one\nFEAT\nthree\n', 'feat edits a')
     writeFileSync(join(root, 'a.txt'), 'local edit\n')
-    expect((await mergePrecheck(root, wt)).blocker).toEqual({ kind: 'base-dirty', path: root, files: ['a.txt'] })
+    expect((await mergePrecheck(root, wt)).blocker).toEqual({ kind: 'base-dirty', files: ['a.txt'] })
     git(root, 'checkout', '--', 'a.txt')
     writeFileSync(join(root, 'README.md'), 'unrelated\n')
     expect((await mergePrecheck(root, wt)).blocker).toBeNull()
@@ -383,8 +382,8 @@ describe('mergeWorktree', () => {
     git(root, 'remote', 'add', 'upstream', remote)
     git(root, 'push', '-q', 'upstream', 'main')
     commit(wt, 'b.txt', 'b\n', 'add b')
-    // hasOrigin (the sheet's push switch) means "has a remote to push to", whatever it is called.
-    expect(await mergePrecheck(root, wt)).toMatchObject({ hasOrigin: true })
+    // pushRemote (the sheet's push switch) means "has a remote to push to", whatever it is called.
+    expect(await mergePrecheck(root, wt)).toMatchObject({ pushRemote: 'upstream' })
     const result = await mergeWorktree(await request(root, wt, 'merge', { push: true }))
     expect(result).toMatchObject({ ok: true, push: '' })
     expect(git(remote, 'rev-parse', 'main').trim()).toBe(sha(root, 'main'))
@@ -421,7 +420,7 @@ describe('mergeWorktree', () => {
     git(wt, 'push', '-q', '-u', 'myfork', 'feat')
     commit(wt, 'b.txt', 'b\n', 'add b')
     const forkMain = git(fork, 'rev-parse', 'main').trim()
-    expect(await mergePrecheck(root, wt)).toMatchObject({ hasOrigin: true, pushRemote: 'origin' })
+    expect(await mergePrecheck(root, wt)).toMatchObject({ pushRemote: 'origin' })
     const result = await mergeWorktree(await request(root, wt, 'merge', { push: true }))
     expect(result).toMatchObject({ ok: true, push: '' })
     expect(git(project, 'rev-parse', 'main').trim()).toBe(sha(root, 'main'))
@@ -482,7 +481,7 @@ describe('mergeWorktree', () => {
   it('names no remote to push to when there is none', async () => {
     const { root, wt } = setup()
     commit(wt, 'b.txt', 'b\n', 'add b')
-    expect(await mergePrecheck(root, wt)).toMatchObject({ hasOrigin: false, pushRemote: null })
+    expect(await mergePrecheck(root, wt)).toMatchObject({ pushRemote: null })
   })
 
   it('rejects malformed requests', async () => {

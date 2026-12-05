@@ -43,8 +43,8 @@ describe('pipeSessionsOf', () => {
         { id: 'g2', pid: 3, pipe: true, exit: { exitCode: 1 } }
       ])
     ).toEqual([
-      { id: 'g1', pid: 2, agent: 'claude' },
-      { id: 'g2', pid: 3, exit: { exitCode: 1, stderr: '' } }
+      { id: 'g1' },
+      { id: 'g2', exit: { exitCode: 1, stderr: '' } }
     ])
   })
 })
@@ -124,8 +124,8 @@ describe('HostPipeLink', () => {
     const attach = link.attach('g1', r.handlers)
     expect(posted).toEqual([{ type: 'pipe-attach', id: 'g1' }])
     const hooks = [{ event: 'Stop', agent: 'claude' as const, payload: null, at: 1 }]
-    link.handleEvent({ type: 'pipe-attached', id: 'g1', pid: 7, agent: 'claude', seq: 2, lines: ['{"a":1}', '{"a":2}'], truncated: false, hooks, answered: ['req-1'] })
-    await expect(attach).resolves.toEqual({ pid: 7, seq: 2, lines: ['{"a":1}', '{"a":2}'], truncated: false, hooks, answered: ['req-1'] })
+    link.handleEvent({ type: 'pipe-attached', id: 'g1', pid: 7, seq: 2, lines: ['{"a":1}', '{"a":2}'], truncated: false, hooks, answered: ['req-1'] })
+    await expect(attach).resolves.toEqual({ seq: 2, lines: ['{"a":1}', '{"a":2}'], truncated: false, hooks, answered: ['req-1'] })
     link.handleEvent({ type: 'pipe-line', id: 'g1', line: '{"a":3}', seq: 3 })
     expect(r.lines).toEqual([['{"a":3}', 3]])
 
@@ -144,9 +144,9 @@ describe('HostPipeLink', () => {
     const attach = link.attach('g1', recorder().handlers)
     vi.advanceTimersByTime(20_000)
     link.handleEvent({ type: 'sessions', sessions: [{ id: 'g1', pid: 7, agent: 'claude', pipe: true }] })
-    link.handleEvent({ type: 'pipe-attached', id: 'g1', pid: 7, agent: 'claude', seq: 1, lines: ['{"a":1}'], truncated: false })
-    await expect(listed).resolves.toEqual([{ id: 'g1', pid: 7, agent: 'claude' }])
-    await expect(attach).resolves.toMatchObject({ pid: 7, lines: ['{"a":1}'] })
+    link.handleEvent({ type: 'pipe-attached', id: 'g1', pid: 7, seq: 1, lines: ['{"a":1}'], truncated: false })
+    await expect(listed).resolves.toEqual([{ id: 'g1' }])
+    await expect(attach).resolves.toMatchObject({ lines: ['{"a":1}'] })
     expect(posted.filter((m) => m.type === 'detach')).toEqual([])
   })
 
@@ -156,7 +156,7 @@ describe('HostPipeLink', () => {
     expect(posted).toEqual([{ type: 'list' }])
     const event: HostEvent = { type: 'sessions', sessions: [{ id: 't1', pid: 1 }, { id: 'g1', pid: 2, agent: 'codex', pipe: true }] }
     expect(link.handleEvent(event)).toBe(false)
-    await expect(listed).resolves.toEqual([{ id: 'g1', pid: 2, agent: 'codex' }])
+    await expect(listed).resolves.toEqual([{ id: 'g1' }])
   })
 
   it('answers everything when the host is lost: spawns fail, attaches miss, sessions end with -1', async () => {
@@ -203,7 +203,7 @@ describe('HostPipeLink over a SessionHost (the daemon’s request handling, in p
     target.detachAll()
     const second = new HostPipeLink((message) => queueMicrotask(() => target.handle(message)), true)
     route = (event) => void second.handleEvent(event)
-    expect(await second.list()).toEqual([{ id: 'g1', pid: started.ok ? started.pid : 0, agent: 'claude' }])
+    expect(await second.list()).toEqual([{ id: 'g1' }])
     const again = recorder()
     const attached = await second.attach('g1', again.handlers)
     expect(attached?.lines).toContain('{"echo":"hello"}')

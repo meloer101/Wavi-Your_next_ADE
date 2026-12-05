@@ -59,8 +59,7 @@ export interface RadarWorktree {
   worktree: string
   branch: string
   base: string
-  /** Commits on the branch the base lacks / on the base the branch lacks. */
-  ahead: number
+  /** Commits on the base the branch lacks. */
   behind: number
   /** Uncommitted changes (tracked edits, small untracked files) were part of the check. */
   uncommitted: boolean
@@ -83,7 +82,6 @@ export interface RadarReport {
   state: 'ok' | 'unsupported'
   worktrees: RadarWorktree[]
   pairs: RadarPair[]
-  checkedAt: number
 }
 
 export interface ConflictRadarApi {

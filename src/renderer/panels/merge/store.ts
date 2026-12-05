@@ -1,18 +1,16 @@
 // Whether the merge sheet (PRD F4) is open, and for which worktree. Opened from Git · 变更, the Worktree view's
 // details and ⇧⌘M (Git · 变更's primary exit, else the active session's worktree).
 import { create } from 'zustand'
-import type { ProjectId, WorktreeId } from '@shared/types'
+import type { WorktreeId } from '@shared/types'
 import { useWorkspace } from '../../state/workspace'
 
 export interface MergeTarget {
-  projectId: ProjectId
   /** The project's root (main only accepts workspace project roots). */
   root: string
   /** The worktree whose branch is merged, as git lists it. */
   worktreePath: string
   /** Workspace worktree records at that path (their sessions; removed with the worktree). */
   worktreeIds: WorktreeId[]
-  isMain: boolean
 }
 
 export const useMergeSheet = create<{ target: MergeTarget | null; generation: number }>()(() => ({ target: null, generation: 0 }))

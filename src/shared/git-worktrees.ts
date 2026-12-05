@@ -67,8 +67,6 @@ export interface GitWorktreeInfo {
 }
 
 export interface GitWorktreeListing {
-  /** Branch new worktrees fork from and merge back into: origin's HEAD, else main / master, else the main checkout's. */
-  mainBranch: string | null
   worktrees: GitWorktreeInfo[]
   /** Resolved path of each `knownPaths` entry the renderer asked about (missing ones are left out). */
   realPaths: Record<string, string>
@@ -116,7 +114,6 @@ export interface PorcelainWorktree {
   head: string | null
   branch: string | null
   bare: boolean
-  detached: boolean
   locked: boolean
   /** `prunable <reason>`: the reason ('' when git gave none); null when not prunable. */
   prunable: string | null
@@ -131,7 +128,7 @@ export function parseWorktreePorcelain(output: string): PorcelainWorktree[] {
   let current: PorcelainWorktree | null = null
   for (const line of output.split('\n')) {
     if (line.startsWith('worktree ')) {
-      current = { path: line.slice('worktree '.length), head: null, branch: null, bare: false, detached: false, locked: false, prunable: null }
+      current = { path: line.slice('worktree '.length), head: null, branch: null, bare: false, locked: false, prunable: null }
       result.push(current)
       continue
     }
@@ -142,7 +139,6 @@ export function parseWorktreePorcelain(output: string): PorcelainWorktree[] {
     if (key === 'HEAD') current.head = /^0+$/.test(value) ? null : value
     else if (key === 'branch') current.branch = value.replace(/^refs\/heads\//, '')
     else if (key === 'bare') current.bare = true
-    else if (key === 'detached') current.detached = true
     else if (key === 'locked') current.locked = true
     else if (key === 'prunable') current.prunable = value
   }

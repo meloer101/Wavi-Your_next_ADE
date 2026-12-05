@@ -12,13 +12,11 @@ const GIT_TIMEOUT_MS = 60_000
 const MAX_BUFFER = 32 * 1024 * 1024
 
 export interface ArchiveSnapshot {
-  ref: string
   commit: string
 }
 
 interface RunResult {
   stdout: string
-  stderr: string
 }
 
 async function git(cwd: string, args: string[], extra?: { env?: Record<string, string>; input?: string }): Promise<RunResult> {
@@ -29,7 +27,7 @@ async function git(cwd: string, args: string[], extra?: { env?: Record<string, s
     ...(extra?.input !== undefined ? { input: extra.input } : {})
   })
   if (ran.code !== 0) throw new Error(lastLines(ran.stderr || ran.stdout) || 'git failed')
-  return { stdout: ran.stdout, stderr: ran.stderr }
+  return { stdout: ran.stdout }
 }
 
 /** Identity for snapshot commits only. `-c` does not write git config. */
@@ -106,7 +104,7 @@ export async function captureWorktreeArchive(dir: string, id: string): Promise<A
   const ref = refFor(id)
   const commit = await snapshotCommit(dir)
   await git(dir, ['update-ref', ref, commit])
-  return { ref, commit }
+  return { commit }
 }
 
 /** Writes the snapshot's untracked files (third parent) without staging them. */

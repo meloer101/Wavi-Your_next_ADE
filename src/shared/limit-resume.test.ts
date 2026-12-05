@@ -65,8 +65,8 @@ describe('stoppedLikeLimit', () => {
 })
 
 describe('limitStop', () => {
-  it('names the used-up window and when it resets', () => {
-    expect(limitStop(input())).toEqual({ vendor: 'claude', resetsAt: RESET, window: { minutes: 300, percent: 100, resetsAt: RESET } })
+  it('says whose limit stopped it and when it resets', () => {
+    expect(limitStop(input())).toEqual({ vendor: 'claude', resetsAt: RESET })
   })
 
   it('needs the account to be used up: a transient 429 or an old reading is no plan limit', () => {
@@ -112,7 +112,7 @@ describe('bindingWindows', () => {
 })
 
 describe('decideResume', () => {
-  const plan: ResumePlan = { vendor: 'claude', resetsAt: RESET, armedAt: NOW }
+  const plan: ResumePlan = { vendor: 'claude', resetsAt: RESET }
   const due = RESET + RESUME_TIMING.marginMs
   const after = usage([{ minutes: 300, percent: 2, resetsAt: RESET + 5 * HOUR }], due + 1_000)
   const check = (patch: Partial<ResumeCheck> = {}): ResumeCheck => ({ now: due, stopped: true, usage: after, message: rateLimit.message, screen: 'ready', ...patch })

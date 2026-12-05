@@ -40,7 +40,6 @@ describe('loadSettingsFile', () => {
     const { fs, state } = memoryFs()
     const result = loadSettingsFile(PATH, fs, () => 1, log)
     expect(result.settings).toEqual(DEFAULT_SETTINGS)
-    expect(result.backupPath).toBeUndefined()
     expect(state.renames).toEqual([])
   })
 
@@ -53,15 +52,13 @@ describe('loadSettingsFile', () => {
     const { fs, state } = memoryFs({ [PATH]: '{"appearance": {' })
     const result = loadSettingsFile(PATH, fs, () => 1234, log)
     expect(result.settings).toEqual(DEFAULT_SETTINGS)
-    expect(result.backupPath).toBe(`${PATH}.bad-1234`)
     expect(state.files[`${PATH}.bad-1234`]).toBe('{"appearance": {')
     expect(state.files[PATH]).toBeUndefined()
   })
 
   it.each(['null', '[1,2]', '"text"', '42'])('treats valid JSON that is not an object (%s) as corrupt', (text) => {
     const { fs, state } = memoryFs({ [PATH]: text })
-    const result = loadSettingsFile(PATH, fs, () => 9, log)
-    expect(result.backupPath).toBe(`${PATH}.bad-9`)
+    loadSettingsFile(PATH, fs, () => 9, log)
     expect(state.files[`${PATH}.bad-9`]).toBe(text)
   })
 
@@ -72,7 +69,6 @@ describe('loadSettingsFile', () => {
     }
     const result = loadSettingsFile(PATH, fs, () => 9, log)
     expect(result.settings).toEqual(DEFAULT_SETTINGS)
-    expect(result.backupPath).toBeUndefined()
   })
 })
 

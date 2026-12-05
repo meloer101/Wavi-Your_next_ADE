@@ -2,7 +2,7 @@
 // gh) and what it reads before. These are the IPC payloads of window.tr.ship.
 import type { GitFailure } from './git-failures'
 import type { MergeConflict, MergeMethod } from './git-merge'
-import type { GhState, PrTarget, RepoMergeMethods } from './pull-requests'
+import type { GhState, PrTarget } from './pull-requests'
 
 export type ShipExitKind = 'main' | 'pr'
 
@@ -23,7 +23,7 @@ export type ShipPreflight =
       branch: string
       base: string
       /** The remote PRs and pushes of the branch go to; null when the repository has none (then only 合并到 main). The
-       *  base's protection and merge settings are read where the base is pushed (its own upstream remote first). */
+       *  base's protection is read where the base is pushed (its own upstream remote first). */
       remote: string | null
       /** The base has branch protection or required reviews on GitHub; null when gh could not tell. */
       baseProtected: boolean | null
@@ -37,8 +37,6 @@ export type ShipPreflight =
       /** The branch's work is already in the base: its commits' content (a squash merge leaves them ahead), or, with
        *  nothing ahead, commits it made itself that the base now has (a fast-forward; the merge sheet's 已经全部合并). */
       merged: boolean
-      /** Local base commits not on its upstream: a PR or a push would carry them too (Figma 29 note). */
-      baseAheadOfUpstream: number
       /** Upstream base commits the local base lacks: 合并到 main pulls first. */
       baseBehindUpstream: number
       /** Local base commits its upstream lacks, as last fetched (a local 合并 leaves the base ahead until 推送): the
@@ -47,9 +45,6 @@ export type ShipPreflight =
       baseUnpushed?: number | null
       /** The branch's open PR, if any (then 创建 PR becomes 推送到 PR #N). */
       openPr: number | null
-      /** The merge methods the repository allows on GitHub and its default (PRD F16 v1.105); null when there are no
-       *  GitHub settings to go by (no GitHub remote, no gh, or gh could not tell): the user picks, Wavi remembers. */
-      mergeMethods: RepoMergeMethods | null
       // ── read by the git button (src/shared/git-button.ts) ─────────────────────────────────────────────────────────
       /** The branch's tip commit (a merged PR counts as this branch only while the tip is the PR's head). */
       head: string
@@ -78,9 +73,6 @@ export type ShipPreflight =
       /** What 拉取 fetches: `<remote>/<the branch there>` of the branch's upstream (or same-named remote branch), which
        *  can be named otherwise than the local branch; null when the branch was never pushed. Absent from an older main. */
       pullFrom?: string | null
-      /** The project's main checkout on its base (branch === base): the answer is about the base and its upstream
-       *  (`baseUnpushed`, `baseRemote`), with nothing of a branch's own to merge or propose. Absent otherwise. */
-      onBase?: true
     }
   | {
       ok: false
@@ -117,8 +109,6 @@ export type ShipMainResult =
       commit: string
       pushed: boolean
       pushError?: string
-      /** The push was refused because the base is protected: 改为创建 PR is the way on (not after a network error). */
-      pushRefused?: true
       /** pushed false after a failed push: what git said, classified (src/shared/git-failures.ts). */
       failure?: GitFailure
       /** A push refused because the remote moved: how many commits the local ref lacks, fetched just now. */
@@ -133,8 +123,6 @@ export type ShipMainResult =
       message: string
       /** reason 'conflicts': the files to hand to the agent. */
       conflicts?: string[]
-      /** The end of what git and its hooks printed. */
-      output?: string
       /** A step git ran and that failed: what it said, classified (src/shared/git-failures.ts). Absent when Wavi refused
        *  before running git (the message says why). */
       failure?: GitFailure

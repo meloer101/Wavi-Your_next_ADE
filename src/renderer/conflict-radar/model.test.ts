@@ -52,7 +52,6 @@ describe('radarDetailLines', () => {
       worktree: '/a',
       branch: 'jacob/a',
       base: 'main',
-      ahead: 1,
       behind: 2,
       uncommitted: true,
       baseConflicts: [{ path: 'app.txt', type: 'content' }],

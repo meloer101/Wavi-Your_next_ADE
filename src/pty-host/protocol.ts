@@ -112,7 +112,6 @@ export type HostEvent =
       type: 'attached'
       id: string
       pid: number
-      agent?: AgentKind
       seq: number
       screen: HostScreen
       exit?: { exitCode: number; signal?: number }
@@ -134,7 +133,6 @@ export type HostEvent =
       type: 'pipe-attached'
       id: string
       pid: number
-      agent?: AgentKind
       seq: number
       lines: string[]
       truncated: boolean

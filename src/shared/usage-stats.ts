@@ -68,9 +68,6 @@ export interface UsageDataset {
   sessions: SessionSpan[]
   /** Each agent's oldest usage line still on disk. */
   firstAt: Partial<Record<StatsAgent, number>>
-  /** Lines that looked like usage but could not be read. */
-  skipped: number
-  scannedAt: number
 }
 
 export type StatsPeriod = 'week' | 'month' | 'year' | 'all'
@@ -94,11 +91,9 @@ export interface ShareRow {
 export interface UsageView {
   period: StatsPeriod
   start: number
-  end: number
   /** Bars are days (week, month) or months (year, all). */
   unit: 'day' | 'month'
   tokens: number
-  split: TokenSplit
   /** The same length right before; null when that stretch is not fully on record (or for year / all). */
   previousTokens: number | null
   cost: number
@@ -305,10 +300,8 @@ export function usageView(data: UsageDataset, period: StatsPeriod, now: number):
   return {
     period,
     start,
-    end,
     unit,
     tokens,
-    split,
     previousTokens: comparable ? previousTokens : null,
     cost,
     previousCost: comparable ? previousCost : null,

@@ -1166,11 +1166,6 @@ export function takeDue(queue: ReportQueue, now: number): TakeResult {
   return { kind: 'send', queue: { ...queue, pending: [], lastAt: null, sent: [...sent, now] }, batch: queue.pending }
 }
 
-/** The user pressed 送进去: everything pending goes now, budget or not. */
-export function takeAll(queue: ReportQueue): { queue: ReportQueue; batch: ChildReport[] } {
-  return { queue: { ...queue, pending: [], lastAt: null }, batch: queue.pending }
-}
-
 /** What a leader's `wavi tell` shows on its session (the sidebar's second line, the notification): its first line. */
 export function tellLabel(text: string): string {
   const line = text.split('\n').map((l) => l.trim()).find((l) => l !== '') ?? ''

@@ -141,7 +141,7 @@ describe('StatusController', () => {
   describe('notifications', () => {
     it('notifies for a background session that needs you, with the action in the body', () => {
       h.controller.handleEvent('b', { type: 'tool-start', tool: 'Bash', input: { command: 'pnpm test' } })
-      h.controller.handleEvent('b', { type: 'notification', kind: 'permission', message: 'm' })
+      h.controller.handleEvent('b', { type: 'notification', kind: 'permission' })
       expect(h.notifications).toEqual([{ title: 'acme · 任务 b', body: '等你处理 · 等你确认：运行 pnpm test', tag: 'b' }])
     })
 
@@ -178,7 +178,7 @@ describe('StatusController', () => {
     })
 
     it('never notifies for the active session while the window is focused', () => {
-      h.controller.handleEvent('a', { type: 'notification', kind: 'permission', message: 'm' })
+      h.controller.handleEvent('a', { type: 'notification', kind: 'permission' })
       h.controller.handleEvent('a', { type: 'stop' })
       expect(h.notifications).toEqual([])
       expect(status(h, 'a')).toBe('idle')
@@ -201,8 +201,8 @@ describe('StatusController', () => {
     })
 
     it('does not repeat a notification when the status is unchanged', () => {
-      h.controller.handleEvent('b', { type: 'notification', kind: 'permission', message: 'm' })
-      h.controller.handleEvent('b', { type: 'notification', kind: 'permission', message: 'm' })
+      h.controller.handleEvent('b', { type: 'notification', kind: 'permission' })
+      h.controller.handleEvent('b', { type: 'notification', kind: 'permission' })
       expect(h.notifications).toHaveLength(1)
     })
 
@@ -268,7 +268,7 @@ describe('StatusController', () => {
   describe('badge', () => {
     it('reports the initial count once, then only on change', () => {
       expect(h.badges).toEqual([0])
-      h.controller.handleEvent('b', { type: 'notification', kind: 'question', message: 'm' })
+      h.controller.handleEvent('b', { type: 'notification', kind: 'question' })
       h.controller.handleEvent('b', { type: 'tool-end', tool: 'AskUserQuestion', input: {}, ok: true })
       h.controller.handleEvent('b', { type: 'tool-start', tool: 'Read', input: {} })
       expect(h.badges).toEqual([0, 1, 0])
@@ -276,7 +276,7 @@ describe('StatusController', () => {
 
     it('counts needs_you, error and done_unread together', () => {
       h.controller.handleEvent('a', { type: 'prompt-submit', prompt: 'x' })
-      h.controller.handleEvent('a', { type: 'notification', kind: 'permission', message: 'm' })
+      h.controller.handleEvent('a', { type: 'notification', kind: 'permission' })
       h.controller.handleEvent('b', { type: 'stop-failure' })
       expect(h.badges.at(-1)).toBe(2)
     })

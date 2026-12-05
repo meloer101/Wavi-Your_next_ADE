@@ -21,6 +21,6 @@ export const claudeSource: UsageSource = {
         model: u.model,
         split: { input: u.input, output: u.output, cacheRead: u.cacheRead, cacheWrite: u.cacheWrite }
       })
-    }, acc)
+    })
   }
 }

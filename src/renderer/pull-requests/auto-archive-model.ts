@@ -20,7 +20,7 @@ export const AUTO_ARCHIVE = {
 } as const
 
 /** What armed a worktree: its PR merged or closed on GitHub (path ③), or a 推送 of the base (path ②). */
-export type AutoArchiveCause = { kind: 'pr'; number: number } | { kind: 'base'; push: BasePush }
+export type AutoArchiveCause = { kind: 'pr' } | { kind: 'base'; push: BasePush }
 
 /** What the stores say about one worktree now. */
 export interface AutoArchiveView {
@@ -147,7 +147,7 @@ export function createAutoArchiver(deps: AutoArchiveDeps): AutoArchiver {
       }
       if (openSeen.get(worktree) === pr.number) {
         openSeen.delete(worktree)
-        armed.set(worktree, { kind: 'pr', number: pr.number })
+        armed.set(worktree, { kind: 'pr' })
         lastRead.delete(worktree)
       }
       evaluate(worktree)

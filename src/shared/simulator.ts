@@ -126,9 +126,6 @@ export type SimulatorPhase = 'booting' | 'connecting' | 'live' | 'failed'
 export interface SimulatorScreen {
   udid: string
   phase: SimulatorPhase
-  /** Size of the frames in pixels as the helper reports them (0 before the first frame). */
-  width: number
-  height: number
   orientation: SimOrientation
   /** Xcode 27's Device Hub has the device's input: taps and keys do not reach it until 修复输入. */
   inputBlocked: boolean

@@ -61,18 +61,13 @@ describe('semver', () => {
 })
 
 describe('updateFromRelease', () => {
-  const release = { tag_name: 'v0.2.0', html_url: 'https://github.com/o/r/releases/tag/v0.2.0', body: '  - faster\n' }
+  const release = { tag_name: 'v0.2.0', html_url: 'https://github.com/o/r/releases/tag/v0.2.0' }
 
   it('reports a newer release', () => {
     expect(updateFromRelease(release, '0.1.0')).toEqual({
       version: '0.2.0',
-      url: 'https://github.com/o/r/releases/tag/v0.2.0',
-      notes: '- faster'
+      url: 'https://github.com/o/r/releases/tag/v0.2.0'
     })
-  })
-
-  it('omits empty notes', () => {
-    expect(updateFromRelease({ ...release, body: '  ' }, '0.1.0')).toEqual({ version: '0.2.0', url: release.html_url })
   })
 
   it('returns null for the same or an older release', () => {
@@ -87,10 +82,6 @@ describe('updateFromRelease', () => {
     expect(updateFromRelease({ ...release, html_url: 'https://evil.example/x' }, '0.1.0')).toBeNull()
     expect(updateFromRelease(release, 'dev')).toBeNull()
     for (const junk of [null, 'x', 7, [], {}]) expect(updateFromRelease(junk, '0.1.0')).toBeNull()
-  })
-
-  it('caps very long notes', () => {
-    expect(updateFromRelease({ ...release, body: 'x'.repeat(10_000) }, '0.1.0')?.notes).toHaveLength(4000)
   })
 })
 

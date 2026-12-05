@@ -105,7 +105,7 @@ describe('AI 写 (PRD F16 v1.68)', () => {
     writeFileSync(join(wt, 'skip.txt'), 'not ticked\n')
     writeFileSync(join(log, 'claude-answer'), JSON.stringify({ type: 'result', structured_output: { message: 'fix(core): change a' }, total_cost_usd: 0.0004 }))
     const result = await writeShipText({ root, worktree: wt, kind: 'commit', agent: 'claude', paths: ['a.txt', 'new.txt'] })
-    expect(result).toEqual({ ok: true, kind: 'commit', message: 'fix(core): change a', agent: 'claude', model: 'haiku' })
+    expect(result).toEqual({ ok: true, kind: 'commit', message: 'fix(core): change a' })
     const args = readFileSync(join(log, 'claude-args'), 'utf8').split('\n')
     expect(args).toEqual(expect.arrayContaining(['-p', '--no-session-persistence', '--strict-mcp-config', '--model', 'haiku']))
     expect(args[args.indexOf('--tools') + 1]).toBe('')
@@ -123,7 +123,7 @@ describe('AI 写 (PRD F16 v1.68)', () => {
     writeFileSync(join(wt, 'c.txt'), 'c\n')
     writeFileSync(join(log, 'codex-answer'), JSON.stringify({ title: 'Add nav pieces', body: '## 改了什么\n- b\n- c' }))
     const result = await writeShipText({ root, worktree: wt, kind: 'pr', agent: 'codex', paths: ['c.txt'], pendingMessage: 'feat(nav): add c' })
-    expect(result).toEqual({ ok: true, kind: 'pr', title: 'Add nav pieces', body: '## 改了什么\n- b\n- c', agent: 'codex', model: '' })
+    expect(result).toEqual({ ok: true, kind: 'pr', title: 'Add nav pieces', body: '## 改了什么\n- b\n- c' })
     const prompt = readFileSync(join(log, 'codex-stdin'), 'utf8')
     expect(prompt).toContain('<branch-commits>\n- feat(nav): add b\n- feat(nav): add c\n</branch-commits>')
     expect(prompt).toContain('+b')
@@ -139,7 +139,7 @@ describe('AI 写 (PRD F16 v1.68)', () => {
     execFileSync('ln', ['-s', join(bin, 'codex'), join(onlyCodex, 'codex')])
     pathValue = `${onlyCodex}:/usr/bin:/bin`
     writeFileSync(join(log, 'codex-answer'), JSON.stringify({ message: 'fix: x' }))
-    expect(await writeShipText({ root, worktree: wt, kind: 'commit', agent: 'claude', paths: ['a.txt'] })).toMatchObject({ ok: true, agent: 'codex', message: 'fix: x' })
+    expect(await writeShipText({ root, worktree: wt, kind: 'commit', agent: 'claude', paths: ['a.txt'] })).toMatchObject({ ok: true, message: 'fix: x' })
     pathValue = '/usr/bin:/bin'
     expect(await writeShipText({ root, worktree: wt, kind: 'commit', agent: 'claude', paths: ['a.txt'] })).toEqual({ ok: false, message: '没有找到 claude 或 codex：装好其中一个后再试' })
   })

@@ -7,11 +7,9 @@ import { recordForSession } from './model'
 
 interface State {
   state: IssueWatchState | null
-  /** The first answer has come (before that, the defaults are shown). */
-  loaded: boolean
 }
 
-export const useIssueWatch = create<State>()(() => ({ state: null, loaded: false }))
+export const useIssueWatch = create<State>()(() => ({ state: null }))
 
 let listening = false
 
@@ -19,8 +17,8 @@ let listening = false
 export function followIssueWatch(): void {
   if (listening) return
   listening = true
-  window.tr.issueWatch.onChanged((state) => useIssueWatch.setState({ state, loaded: true }))
-  void window.tr.issueWatch.get().then((state) => useIssueWatch.setState({ state, loaded: true }))
+  window.tr.issueWatch.onChanged((state) => useIssueWatch.setState({ state }))
+  void window.tr.issueWatch.get().then((state) => useIssueWatch.setState({ state }))
 }
 
 /** The record a session works on, for the session header and the report block. */

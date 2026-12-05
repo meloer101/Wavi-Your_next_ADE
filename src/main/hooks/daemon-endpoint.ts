@@ -36,7 +36,7 @@ export class DaemonHookEndpoint {
   readonly socketPath: string
   readonly token: string
   readonly settingsPath: string
-  private current: HooksHealth = { ok: false, reason: 'server-unavailable', detail: 'not checked yet' }
+  private current: HooksHealth = { ok: false, detail: 'not checked yet' }
   private readonly probe: (socketPath: string) => Promise<boolean>
   private timer: ReturnType<typeof setInterval> | null = null
 
@@ -56,9 +56,9 @@ export class DaemonHookEndpoint {
     let next: HooksHealth
     try {
       this.ensureSettingsFile()
-      next = (await this.probe(this.socketPath)) ? { ok: true } : { ok: false, reason: 'server-unavailable', detail: 'the pty daemon hook socket does not answer' }
+      next = (await this.probe(this.socketPath)) ? { ok: true } : { ok: false, detail: 'the pty daemon hook socket does not answer' }
     } catch (error) {
-      next = { ok: false, reason: 'server-unavailable', detail: error instanceof Error ? error.message : String(error) }
+      next = { ok: false, detail: error instanceof Error ? error.message : String(error) }
     }
     const changed = next.ok !== this.current.ok || (!next.ok && !this.current.ok && next.detail !== this.current.detail)
     this.current = next

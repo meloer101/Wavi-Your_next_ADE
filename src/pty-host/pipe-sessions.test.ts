@@ -81,7 +81,7 @@ describe('SessionHost pipe sessions', () => {
     const attached = h.of('pipe-attached')[0]!
     expect(attached.lines.filter((l) => l === '{"echo":"one"}' || l === '{"echo":"two"}')).toEqual(['{"echo":"one"}', '{"echo":"two"}'])
     expect(attached.answered).toEqual(['req-1', '1007'])
-    expect(attached).toMatchObject({ agent: 'claude', truncated: false })
+    expect(attached).toMatchObject({ truncated: false })
     expect(attached.exit).toBeUndefined()
     h.host.handle({ type: 'pipe-write', id: 'g1', line: 'three' })
     await h.until(() => h.echoed('three'))

@@ -107,10 +107,10 @@ describe('HookSupervisor', () => {
     const startServer = (handler: Parameters<typeof startHookServer>[0], options: HookServerOptions) =>
       fail ? Promise.reject(new Error('EADDRINUSE')) : startHookServer(handler, options)
     const { sup, health } = make({ startServer })
-    expect(await sup.start()).toEqual({ ok: false, reason: 'server-unavailable', detail: 'EADDRINUSE' })
+    expect(await sup.start()).toEqual({ ok: false, detail: 'EADDRINUSE' })
     fail = false
     expect(await sup.check()).toEqual({ ok: true })
-    expect(health).toEqual([{ ok: false, reason: 'server-unavailable', detail: 'EADDRINUSE' }, { ok: true }])
+    expect(health).toEqual([{ ok: false, detail: 'EADDRINUSE' }, { ok: true }])
   })
 
   it('does not report the same failure twice', async () => {

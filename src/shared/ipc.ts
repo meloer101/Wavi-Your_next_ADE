@@ -18,7 +18,7 @@ import type { GitHubBoardApi } from './github-board'
 import type { ShipApi } from './ship'
 import type { ConflictRadarApi } from './conflict-radar'
 import type { AgentEventEnvelope, HooksHealth, PendingPrompt, PermissionDecision, PromptResolution, SessionHooksSignal } from './agent-events'
-import type { ContextHistory, SessionSpend, UsageAccount, UsageAlert, UsageVendor, VendorUsage } from './session-meta'
+import type { SessionSpend, UsageAccount, UsageAlert, UsageVendor, VendorUsage } from './session-meta'
 import type { UsageDataset } from './usage-stats'
 import type { AppSettings, SettingsPatch } from './settings'
 import type { Lang } from './i18n'
@@ -81,7 +81,6 @@ export interface PtySpawnOptions {
 
 export interface PtyExit {
   exitCode: number
-  signal?: number
 }
 
 /** A live session's screen from the pty daemon's mirror (PRD §6.8). */
@@ -97,7 +96,6 @@ export interface PtyScreen {
 
 /** Reattaching to a process that kept running while the app was closed (or the window reloaded). */
 export interface PtyAttachResult {
-  pid: number
   /** Output position the screen covers; onData chunks whose seq is not past it are already in the screen. */
   seq: number
   screen: PtyScreen
@@ -108,8 +106,6 @@ export interface PtyAttachResult {
 /** A session the pty daemon holds that no window has attached yet. */
 export interface LivePtySession {
   sessionId: SessionId
-  pid: number
-  agent?: AgentKind
   /** Ended while detached; attach() shows its last screen once. */
   exited: boolean
 }
@@ -356,14 +352,13 @@ export interface UpdateInfo {
   version: string
   /** Release page to open in the browser. */
   url: string
-  notes?: string
 }
 
 /** A payload from main checked before the page uses it. */
 export function isUpdateInfo(value: unknown): value is UpdateInfo {
   if (typeof value !== 'object' || value === null) return false
-  const { version, url, notes } = value as { version?: unknown; url?: unknown; notes?: unknown }
-  return typeof version === 'string' && typeof url === 'string' && (notes === undefined || typeof notes === 'string')
+  const { version, url } = value as { version?: unknown; url?: unknown }
+  return typeof version === 'string' && typeof url === 'string'
 }
 
 /**
@@ -436,8 +431,6 @@ export interface AgentApi {
   /** What the last ask of each vendor's account said (PRD F11 · 额度页); only vendors asked this run. */
   getUsageAccounts(): Promise<UsageAccount[]>
   onUsageAccount(listener: (account: UsageAccount) => void): Unsubscribe
-  /** The session's context over its turns, from the agent's transcript (null: nothing read yet). Figma 18A. */
-  getContextHistory(sessionId: string): Promise<ContextHistory | null>
   /** Tokens each of the vendor's sessions spent since `since` (epoch ms), closed ones included. Figma 18B. */
   getUsageShares(vendor: UsageVendor, since: number): Promise<SessionSpend[]>
   /** Every agent's token use from its own logs on this Mac (设置 · 额度 statistics, PRD F11, Figma 69″). Rejects when the scan fails. */
@@ -459,7 +452,6 @@ export interface InstructionsApi {
 }
 
 export interface TrApi {
-  platform: string
   /** User's home directory, for default cwd. */
   homeDir: string
   /** Name of the user's login shell (`zsh`), which a plain terminal runs: the 终端 view's tab label until the shell sets a title. */
@@ -557,8 +549,6 @@ export const IPC = {
   agentGetUsageAccounts: 'agent:get-usage-accounts',
   /** main → every window, payload UsageAccount */
   agentUsageAccount: 'agent:usage-account',
-  /** invoke(sessionId) → ContextHistory | null */
-  agentContextHistory: 'agent:context-history',
   /** invoke(vendor, since) → SessionSpend[] */
   agentUsageShares: 'agent:usage-shares',
   /** invoke → UsageDataset */

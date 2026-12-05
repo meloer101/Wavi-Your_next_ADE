@@ -236,11 +236,11 @@ describe('createCodexNormalizer', () => {
 
 describe('codexAnswerResult', () => {
   it('maps the chosen option to a decision and question answers to their ids', () => {
-    expect(codexAnswerResult({ id: '7', method: 'item/commandExecution/requestApproval', params: {} }, { kind: 'permission', id: '7', optionId: 'acceptForSession' })).toEqual({
+    expect(codexAnswerResult({ params: {} }, { kind: 'permission', id: '7', optionId: 'acceptForSession' })).toEqual({
       decision: 'acceptForSession'
     })
     expect(
-      codexAnswerResult({ id: '9', method: 'item/tool/requestUserInput', params: { questions: [{ id: 'q1', question: 'Which?' }] } }, { kind: 'question', id: '9', answers: { 'Which?': 'Red' } })
+      codexAnswerResult({ params: { questions: [{ id: 'q1', question: 'Which?' }] } }, { kind: 'question', id: '9', answers: { 'Which?': 'Red' } })
     ).toEqual({ answers: { q1: { answers: ['Red'] } } })
   })
 })

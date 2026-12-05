@@ -62,14 +62,6 @@ export const PAIRING_CODE_LENGTH = 6
 /** `4KX92Q` → `4KX-92Q`, how 设置 · 手机 shows it. */
 export const formatPairingCode = (code: string): string => (code.length === 6 ? `${code.slice(0, 3)}-${code.slice(3)}` : code)
 
-/** What the phone typed or scanned → the bare code; null when it cannot be one. */
-export function normalizePairingCode(raw: unknown): string | null {
-  if (typeof raw !== 'string') return null
-  const code = raw.toUpperCase().replace(/[\s-]/g, '')
-  if (code.length !== PAIRING_CODE_LENGTH) return null
-  return [...code].every((c) => PAIRING_ALPHABET.includes(c)) ? code : null
-}
-
 export interface RemoteAddress {
   kind: 'tailscale' | 'lan'
   /** What 设置 · 手机 shows: a MagicDNS name or an IP. */

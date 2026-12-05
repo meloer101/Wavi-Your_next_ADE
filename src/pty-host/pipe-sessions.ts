@@ -171,7 +171,6 @@ export class PipeSessions {
       type: 'pipe-attached',
       id,
       pid: snapshot.pid,
-      ...(record.agent ? { agent: record.agent } : {}),
       seq: snapshot.seq,
       lines: snapshot.lines,
       truncated: snapshot.truncated,

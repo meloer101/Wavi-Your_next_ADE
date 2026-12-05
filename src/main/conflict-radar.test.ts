@@ -12,7 +12,7 @@ const roots = new Set<string>()
 vi.mock('./workspace-store', () => ({ isProjectRoot: (path: string) => roots.has(path) }))
 vi.mock('electron', () => ({ app: { on: () => {} }, ipcMain: { handle: () => {}, on: () => {} } }))
 
-const { checkRepo, radarMerges, radarSupported, reportsFor, unwatch, watchTargets } = await import('./conflict-radar')
+const { checkRepo, radarSupported, reportsFor, unwatch, watchTargets } = await import('./conflict-radar')
 
 const identity = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }
 Object.assign(process.env, identity, { GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'commit.gpgsign', GIT_CONFIG_VALUE_0: 'false' })
@@ -69,21 +69,14 @@ describe('conflict radar', () => {
     // The main checkout and a worktree with nothing of its own are not reported.
     expect(report.worktrees.map((x) => x.worktree).sort()).toEqual([repo.a, repo.b, repo.c].sort())
     expect(report.pairs).toEqual([{ a: repo.a, b: repo.b, conflicts: [{ path: 'app.txt', type: 'content' }] }])
-    expect(report.worktrees.every((x) => x.baseConflicts.length === 0 && x.behind === 0 && x.ahead === 1 && !x.baseMoved)).toBe(true)
+    expect(report.worktrees.every((x) => x.baseConflicts.length === 0 && x.behind === 0 && !x.baseMoved)).toBe(true)
     expect(w.sent.at(-1)).toEqual(report)
     expect(reportsFor(w)).toEqual([report])
 
-    // Nothing changed: no merge runs again, and the same report is not sent twice.
-    const merges = radarMerges()
+    // Nothing changed: the same report is not sent twice.
     const sent = w.sent.length
     await checkRepo(repo.root)
-    expect(radarMerges()).toBe(merges)
     expect(w.sent.length).toBe(sent)
-
-    // A commit in c re-runs only c's merges: its base check and its two pairs.
-    commit(repo.c, 'notes.txt', 'notes from c, again\n', 'c again')
-    await checkRepo(repo.root)
-    expect(radarMerges() - merges).toBe(3)
     unwatch(w)
   })
 
@@ -109,7 +102,7 @@ describe('conflict radar', () => {
     watchTargets(w, [...targets(repo.root, [repo.a]), ...targets(repo.root, [repo.b], 1000)])
     const report = (await checkRepo(repo.root))!
     expect(report.pairs).toEqual([{ a: repo.a, b: repo.b, conflicts: [{ path: 'app.txt', type: 'content' }] }])
-    expect(report.worktrees.find((x) => x.worktree === repo.b)).toMatchObject({ uncommitted: true, ahead: 0 })
+    expect(report.worktrees.find((x) => x.worktree === repo.b)).toMatchObject({ uncommitted: true })
 
     expect(readFileSync(indexPath).equals(indexBefore)).toBe(true)
     expect(statSync(indexPath).mtimeMs).toBe(mtimeBefore)
@@ -147,7 +140,7 @@ describe('conflict radar', () => {
     unwatch(w)
   })
 
-  it('stays quick with 20 worktrees (190 pairs) and only re-runs one worktree’s merges after its commit', async () => {
+  it('stays quick with 20 worktrees (190 pairs)', async () => {
     const root = join(base, `repo-${++counter}`)
     mkdirSync(root)
     git(root, 'init', '-q', '-b', 'main')
@@ -163,19 +156,12 @@ describe('conflict radar', () => {
     const w = watcher()
     watchTargets(w, targets(root, paths))
     const started = Date.now()
-    const merges = radarMerges()
     const report = (await checkRepo(root))!
     const took = Date.now() - started
     expect(report.worktrees).toHaveLength(20)
     expect(report.pairs).toEqual([])
-    expect(radarMerges() - merges).toBe(20 + 190)
     expect(took).toBeLessThan(30_000)
     if (process.env.TR_RADAR_TIMING) console.log(`20 worktrees, first check: ${took} ms`)
-
-    const again = radarMerges()
-    commit(paths[3]!, 'file-3.txt', 'changed\n', 'w3 again')
-    await checkRepo(root)
-    expect(radarMerges() - again).toBe(20)
     unwatch(w)
   }, 60_000)
 })

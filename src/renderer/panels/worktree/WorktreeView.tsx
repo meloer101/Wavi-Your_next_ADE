@@ -344,7 +344,7 @@ function Row({ row, selected, picked, onPick, onPickedMenu, cleanable = false, p
                 className={styles.action}
                 disabled={info.prunable !== null}
                 onClick={() =>
-                  openMergeSheet({ projectId, root, worktreePath: info.path, worktreeIds: row.worktreeIds, isMain: info.isMain })
+                  openMergeSheet({ root, worktreePath: info.path, worktreeIds: row.worktreeIds })
                 }
               >
                 {m.mergeInto(info.base)}

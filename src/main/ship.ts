@@ -13,9 +13,6 @@ import { hadOwnCommits, parseAheadBehind } from '@shared/git-worktrees'
 import {
   isRateLimited,
   parsePrTarget,
-  parseRepoMergeMethods,
-  REPO_MERGE_QUERY,
-  type RepoMergeMethods
 } from '@shared/pull-requests'
 import {
   SHIP_IPC,
@@ -257,46 +254,6 @@ async function baseProtection(cwd: string, remote: string | null, base: string):
   return value
 }
 
-// ── merge settings ──────────────────────────────────────────────────────────────────────────────────────────────
-
-/** How long a merge-settings miss (gh failed, or GitHub answered nothing usable) is trusted; preflight runs on every git change. */
-const MERGE_SETTINGS_MISS_TTL_MS = 60_000
-
-const mergeSettings = new Map<string, { value: RepoMergeMethods | null; at: number }>()
-
-/**
- * The repository's allowed merge methods and the gh user's default there (GraphQL `repository{…MergeAllowed
- * viewerDefaultMergeMethod}`), or null when there is nothing on GitHub to go by. Cached 10 minutes, as protection; a
- * miss for a minute, so a failing query is not run again on every git change. A rate limit pauses gh instead.
- */
-async function repoMergeSettings(cwd: string, remote: string | null): Promise<RepoMergeMethods | null> {
-  if (!remote) return null
-  if ((await detectGh()) !== 'ready' || Date.now() < ghPausedUntil()) return null
-  const where = await prRepoFor(cwd, remote)
-  if (!where) return null
-  const { repo } = where
-  const key = `${repo.host}/${repo.owner}/${repo.name}`
-  const known = mergeSettings.get(key)
-  if (known && Date.now() - known.at < (known.value ? PROTECTION_TTL_MS : MERGE_SETTINGS_MISS_TTL_MS)) return known.value
-  const ran = await gh(['api', 'graphql', `--hostname=${repo.host}`, '-f', `query=${REPO_MERGE_QUERY}`, '-f', `owner=${repo.owner}`, '-f', `name=${repo.name}`], {
-    timeout: 20_000
-  })
-  if (ran.code !== 0 && isRateLimited(`${ran.stderr}\n${ran.stdout}`)) {
-    pauseGhForRateLimit()
-    return null
-  }
-  let value: RepoMergeMethods | null = null
-  if (ran.code === 0) {
-    try {
-      value = parseRepoMergeMethods(JSON.parse(ran.stdout) as unknown)
-    } catch {
-      value = null
-    }
-  }
-  mergeSettings.set(key, { value, at: Date.now() })
-  return value
-}
-
 // ── preflight ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 const preflightFailure = (message: string, operation: ShipOperation | null = null): ShipPreflight => ({ ok: false, message, operation })
@@ -330,22 +287,20 @@ export async function shipPreflight(raw: unknown): Promise<ShipPreflight> {
     // Nothing ahead: merged when the branch made commits of its own (the merge sheet's 已经全部合并 vs 还没有自己的提交).
     ahead === 0 ? gitOut(cwd, ['reflog', 'show', '--format=%gs', `refs/heads/${branch}`, '--']).then(hadOwnCommits) : Promise.resolve(false),
     remoteFor(cwd, branch, base),
-    // Where exit A pushes the base: its protection and merge settings are read there.
+    // Where exit A pushes the base: its protection is read there.
     baseRemoteFor(cwd, branch, base),
     uncommittedFiles(cwd),
     baseUpstream(cwd, base)
   ])
   const baseCounts = upstream ? await aheadBehind(cwd, upstream.ref, `refs/heads/${base}`) : null
-  const baseAheadOfUpstream = baseCounts?.ahead ?? 0
   const baseBehindUpstream = baseCounts?.behind ?? 0
   /** null: no upstream to count against, or the count failed (the chain offers no 推送 of the base then). */
   const baseUnpushed: number | null = baseCounts ? baseCounts.ahead : null
   const pushed = await pushedTo(cwd, info, remote)
   // Counted only against a remote-tracking ref (no network call): a pushed branch without one has no counts.
   const branchUpstream = pushed?.tracking ? await aheadBehind(cwd, pushed.tracking, `refs/heads/${branch}`) : null
-  const [baseProtected, mergeMethods, ghState, onGitHub] = await Promise.all([
+  const [baseProtected, ghState, onGitHub] = await Promise.all([
     baseProtection(cwd, baseRemote, base),
-    repoMergeSettings(cwd, baseRemote),
     detectGh(),
     remote ? prRepoFor(cwd, remote).then((where) => where !== null) : Promise.resolve(null)
   ])
@@ -359,11 +314,9 @@ export async function shipPreflight(raw: unknown): Promise<ShipPreflight> {
     uncommitted: files.length,
     ahead,
     merged: ahead > 0 ? check?.inBase === true : ownCommits,
-    baseAheadOfUpstream,
     baseBehindUpstream,
     baseUnpushed,
     openPr: openPrNumber(target.worktree),
-    mergeMethods,
     head,
     gh: ghState,
     remoteOnGitHub: onGitHub,
@@ -419,11 +372,9 @@ async function basePreflight(target: { root: string; worktree: string }, cwd: st
     uncommitted: files.length,
     ahead: 0,
     merged: false,
-    baseAheadOfUpstream: counts?.ahead ?? 0,
     baseBehindUpstream: counts?.behind ?? 0,
     baseUnpushed: counts ? counts.ahead : null,
     openPr: openPrNumber(target.worktree),
-    mergeMethods: null,
     head,
     gh: ghState,
     remoteOnGitHub: onGitHub,
@@ -433,8 +384,7 @@ async function basePreflight(target: { root: string; worktree: string }, cwd: st
     pushed: upstream !== null,
     upstream: counts,
     baseRemote,
-    pullFrom: upstream ? remoteName(upstream) : null,
-    onBase: true
+    pullFrom: upstream ? remoteName(upstream) : null
   }
 }
 
@@ -475,7 +425,7 @@ const stepFailure = (
   step: 'commit' | 'merge' | 'push',
   reason: 'blocked' | 'conflicts' | 'failed' | 'declined',
   message: string,
-  more: { conflicts?: string[]; output?: string; committed?: true; failure?: GitFailure; stale?: true } = {}
+  more: { conflicts?: string[]; committed?: true; failure?: GitFailure; stale?: true } = {}
 ): ShipMainResult => ({
   ok: false,
   step,
@@ -515,11 +465,11 @@ function gaveUp(classified: { failure: GitFailure } | Record<string, never>): Gi
   return failure.kind === 'unknown' || failure.kind === 'conflicts' ? { ...failure, message: rebaseGaveUp(), next: null } : failure
 }
 
-function mergeFailure(result: Extract<MergeResult, { ok: false }>, check: MergePrecheck, method: ShipMainRequest['method'], remote: string | null): ShipMainResult {
+function mergeFailure(result: Extract<MergeResult, { ok: false }>, check: MergePrecheck, method: ShipMainRequest['method']): ShipMainResult {
   // Classified on everything git printed: its hints after a failed rebase push the reason out of the last lines.
   const printed = result.output ?? result.message
   const classified = (step: GitStep): { failure: GitFailure } | Record<string, never> =>
-    printed ? { failure: classifyGitFailure(step, printed, { base: check.base, remote }) } : {}
+    printed ? { failure: classifyGitFailure(step, printed, { base: check.base }) } : {}
   switch (result.reason) {
     case 'stale':
       return stepFailure('merge', 'failed', pick(M).staleMerge(check.base), { stale: true })
@@ -529,7 +479,7 @@ function mergeFailure(result: Extract<MergeResult, { ok: false }>, check: MergeP
       }
       {
         const failure = gaveUp(classified('rebase'))
-        return stepFailure('merge', 'failed', failure?.message ?? rebaseGaveUp(), { output: result.message, ...(failure ? { failure } : {}) })
+        return stepFailure('merge', 'failed', failure?.message ?? rebaseGaveUp(), failure ? { failure } : {})
       }
     case 'blocked':
       return stepFailure('merge', 'blocked', result.blocker ? blockerMessage(result.blocker, check.base) : pick(M).cantMerge)
@@ -537,7 +487,6 @@ function mergeFailure(result: Extract<MergeResult, { ok: false }>, check: MergeP
       return stepFailure('merge', 'failed', pick(M).invalid)
     case 'git':
       return stepFailure('merge', 'failed', pick(M).mergeFailed(result.rebased ? check.base : null, result.message ?? pick(M).gitError), {
-        output: result.message,
         ...classified(method === 'rebase' ? 'rebase' : 'merge')
       })
   }
@@ -551,13 +500,13 @@ const shipping = new Set<string>()
  * hook, or protection words that do not name the base.
  */
 export function pushFailure(commit: string, base: string, push: string, remote = 'origin'): ShipMainResult {
-  const failure = classifyGitFailure('push', push, { base, remote })
+  const failure = classifyGitFailure('push', push, { base })
   const refused = failure.next === 'create-pr'
   const said = lastLines(push)
   const pushError = refused
     ? pick(M).protectedPush(base, remote, said)
     : pick(M).pushFailed(base, remote, said)
-  return { ok: true, commit, pushed: false, pushError, failure, ...(refused ? { pushRefused: true as const } : {}) }
+  return { ok: true, commit, pushed: false, pushError, failure }
 }
 
 /**
@@ -587,7 +536,6 @@ async function shipSteps(request: ShipMainRequest, done: { committed: boolean })
     const committed = await commitWorktree({ root: request.root, worktree: request.worktree, message: request.message, paths: request.paths })
     if (!committed.ok) {
       return stepFailure('commit', committed.reason, committed.message, {
-        ...(committed.output ? { output: committed.output } : {}),
         ...(committed.failure ? { failure: committed.failure } : {})
       })
     }
@@ -636,7 +584,7 @@ async function mergeSteps(request: ShipMainRequest, checked: MergePrecheck, root
     },
     { remote }
   )
-  if (!merged.ok) return mergeFailure(merged, check, request.method, remote)
+  if (!merged.ok) return mergeFailure(merged, check, request.method)
   if (merged.push === null || !remote) return { ok: true, commit: merged.commit, pushed: false }
   if (merged.push !== '') return pushFailure(merged.commit, check.base, merged.push, remote)
   return { ok: true, commit: merged.commit, pushed: true }
@@ -713,7 +661,7 @@ async function exclusive<T>(worktree: string, step: GitStep, work: () => Promise
   try {
     return await work()
   } catch (error) {
-    return failedResult(step, errorText(error), { base: '', remote: null })
+    return failedResult(step, errorText(error), { base: '' })
   } finally {
     shipping.delete(worktree)
   }
@@ -726,7 +674,7 @@ async function exclusive<T>(worktree: string, step: GitStep, work: () => Promise
 async function fetchOnly(cwd: string, wanted: ReadonlyMap<string, readonly string[]>, base: string): Promise<{ ok: false; reason: 'failed'; failure: GitFailure; step: 'fetch' } | null> {
   for (const [remote, refspecs] of wanted) {
     const ran = await git(cwd, pinned.fetch('--quiet', '--', remote, ...refspecs), { timeout: FETCH_TIMEOUT_MS, env: await pushEnv(cwd) })
-    if (ran.code !== 0) return { ...failedResult('fetch', printed(ran), { base, remote }), step: 'fetch' }
+    if (ran.code !== 0) return { ...failedResult('fetch', printed(ran), { base }), step: 'fetch' }
   }
   return null
 }
@@ -818,21 +766,21 @@ export async function syncWorktree(raw: unknown): Promise<ShipSyncResult> {
 }
 
 /** What fast-forwarding a pushed branch to its remote branch did: the remote branch is gone (deleted after its PR
- *  merged), a step failed, or `commits` came in (0: the remote had nothing new); `remoteTip`: the remote branch's commit. */
-type BranchPull = { kind: 'gone' } | { kind: 'failed'; failure: GitFailure; step: 'fetch' | 'pull' } | { kind: 'done'; commits: number; remoteTip: string }
+ *  merged), a step failed, or it is done. */
+type BranchPull = { kind: 'gone' } | { kind: 'failed'; failure: GitFailure } | { kind: 'done' }
 
 /** Fetches the branch it was pushed to (only that ref), then fast-forwards to it — its remote-tracking ref, or
  *  FETCH_HEAD when git keeps none; a diverged branch fails as such. */
 async function fastForwardPushed(cwd: string, branch: string, pushed: PushedTo, context: GitFailureContext): Promise<BranchPull> {
   const fetched = await git(cwd, pinned.fetch('--quiet', '--', pushed.remote, pushedRefspec(pushed)), { timeout: FETCH_TIMEOUT_MS, env: await pushEnv(cwd) })
   if (fetched.code !== 0 && NO_SUCH_REMOTE_REF.test(printed(fetched))) return { kind: 'gone' }
-  if (fetched.code !== 0) return { kind: 'failed', failure: classifyGitFailure('fetch', printed(fetched), context), step: 'fetch' }
+  if (fetched.code !== 0) return { kind: 'failed', failure: classifyGitFailure('fetch', printed(fetched), context) }
   const tip = (await gitOut(cwd, ['rev-parse', '--verify', '--quiet', `${pushed.tracking ?? 'FETCH_HEAD'}^{commit}`])).trim()
-  if (!tip) return { kind: 'failed', failure: classifyGitFailure('fetch', pick(M).cantRead(pushed.remote, pushed.remoteRef.slice('refs/heads/'.length)), context), step: 'fetch' }
+  if (!tip) return { kind: 'failed', failure: classifyGitFailure('fetch', pick(M).cantRead(pushed.remote, pushed.remoteRef.slice('refs/heads/'.length)), context) }
   const behind = (await countCommits(cwd, `refs/heads/${branch}..${tip}`)) ?? 0
-  if (behind === 0) return { kind: 'done', commits: 0, remoteTip: tip }
+  if (behind === 0) return { kind: 'done' }
   const ran = await git(cwd, pinned.merge('--ff-only', '--quiet', tip), { timeout: CHECKOUT_TIMEOUT_MS, env: NO_EDITOR })
-  return ran.code === 0 ? { kind: 'done', commits: behind, remoteTip: tip } : { kind: 'failed', failure: classifyGitFailure('pull', printed(ran), context), step: 'pull' }
+  return ran.code === 0 ? { kind: 'done' } : { kind: 'failed', failure: classifyGitFailure('pull', printed(ran), context) }
 }
 
 /**
@@ -853,7 +801,7 @@ export async function pullWorktree(raw: unknown): Promise<ShipPullResult> {
     if (!remote) return blockedResult(GIT_TEXT.noRemotePull)
     const pushed = await pushedTo(cwd, info, remote)
     if (!pushed) return blockedResult(GIT_TEXT.neverPushed)
-    const pulled = await fastForwardPushed(cwd, branch, pushed, { base: base ?? branch, remote: pushed.remote })
+    const pulled = await fastForwardPushed(cwd, branch, pushed, { base: base ?? branch })
     // The remote branch was deleted (its PR merged) while the upstream config stays: nothing to pull, not a failure.
     if (pulled.kind === 'gone') return blockedResult(pick(M).gone(pushed.remote, pushed.remoteRef.slice('refs/heads/'.length)))
     return pulled.kind === 'failed' ? { ok: false, reason: 'failed', failure: pulled.failure } : { ok: true }
@@ -924,7 +872,7 @@ async function rebaseAway(root: string, base: string, onto: string, from: string
   let added = false
   try {
     const add = await git(root, ['worktree', 'add', '--detach', '--quiet', tree, old], { timeout: CHECKOUT_TIMEOUT_MS })
-    if (add.code !== 0) return { ok: false, reason: 'failed', failure: classifyGitFailure('rebase', printed(add), { base, remote: null }), from }
+    if (add.code !== 0) return { ok: false, reason: 'failed', failure: classifyGitFailure('rebase', printed(add), { base }), from }
     added = true
     const ran = await git(tree, pinned.rebase('--quiet', onto), { timeout: CHECKOUT_TIMEOUT_MS, env: await commitEnv() })
     if (ran.code !== 0) {
@@ -1056,7 +1004,6 @@ export async function shipOperation(raw: unknown): Promise<ShipOperationResult> 
 /** Forgets every cached answer (tests). */
 export function resetShip(): void {
   protection.clear()
-  mergeSettings.clear()
 }
 
 // ── IPC ─────────────────────────────────────────────────────────────────────────────────────────────────────────

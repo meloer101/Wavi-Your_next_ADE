@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path'
 import { hasHooks, usageVendor, type ClaudeOrCodex } from '@shared/agents'
 import { IPC } from '@shared/ipc'
 import type { AgentEvent, AgentEventEnvelope, HookAgent, HooksHealth, PendingPrompt, PermissionDecision, PromptResolution, SessionHooksSignal } from '@shared/agent-events'
-import type { ContextHistory, SessionSpend, UsageAccount, UsageAlert, UsageVendor, VendorUsage } from '@shared/session-meta'
+import type { SessionSpend, UsageAccount, UsageAlert, UsageVendor, VendorUsage } from '@shared/session-meta'
 import type { AgentKind } from '@shared/types'
 import type { HookJournalEntry } from '../../pty-host/protocol'
 import { cliAdapterLaunch } from './cli-adapters'
@@ -67,7 +67,7 @@ interface Runtime {
 
 const owners = new Map<string, WebContents>()
 let runtime: Promise<Runtime | null> | null = null
-let startFailure: HooksHealth = { ok: false, reason: 'server-unavailable', detail: 'hook server not started' }
+let startFailure: HooksHealth = { ok: false, detail: 'hook server not started' }
 
 const DECISIONS: ReadonlySet<unknown> = new Set<PermissionDecision>(['allow-once', 'allow-always', 'deny'])
 
@@ -105,7 +105,7 @@ function sendSessionSignal(owner: WebContents | null, signal: SessionHooksSignal
   if (owner && !owner.isDestroyed()) owner.send(IPC.agentSessionHooks, signal)
 }
 
-const watchdog = new StartWatchdog((sessionId, afterMs) => sendSessionSignal(ownerOf(sessionId), { sessionId, kind: 'start-timeout', afterMs }))
+const watchdog = new StartWatchdog((sessionId) => sendSessionSignal(ownerOf(sessionId), { sessionId, kind: 'start-timeout' }))
 
 function broadcastHealth(health: HooksHealth): void {
   for (const win of appWindows()) {
@@ -311,15 +311,15 @@ export function emitGuiAgentEvent(envelope: AgentEventEnvelope, owner: WebConten
 
 /** The agents' own session titles, read back from their data files after hooks (PRD F2). */
 const titles = new AgentTitleWatcher((sessionId, agent, title) =>
-  emitter.event({ sessionId, agent, at: Date.now(), event: { type: 'agent-title', title } })
+  emitter.event({ sessionId, agent, event: { type: 'agent-title', title } })
 )
 
 /** Claude's agent team in each terminal session, from the lead's hooks (PRD §6.20, Figma 83″B). */
-const teams = new TeamWatcher((sessionId, agent, team) => emitter.event({ sessionId, agent, at: Date.now(), event: { type: 'team', team } }))
+const teams = new TeamWatcher((sessionId, agent, team) => emitter.event({ sessionId, agent, event: { type: 'team', team } }))
 
 /** The subagents running inside each Claude session, read from its own files after hooks (PRD F21 v1.109). */
 const subagents = new SubagentWatcher(
-  (sessionId, agent, items) => emitter.event({ sessionId, agent, at: Date.now(), event: { type: 'subagents', items } }),
+  (sessionId, agent, items) => emitter.event({ sessionId, agent, event: { type: 'subagents', items } }),
   { isTeammate: (sessionId, agentId) => teams.isTeammate(sessionId, agentId) }
 )
 
@@ -328,7 +328,7 @@ const subagents = new SubagentWatcher(
  * sessions get theirs from stream-json (gui/claude-driver.ts).
  */
 const workflows = new WorkflowWatcher(
-  (sessionId, agent, runs) => emitter.event({ sessionId, agent, at: Date.now(), event: { type: 'workflows', runs } }),
+  (sessionId, agent, runs) => emitter.event({ sessionId, agent, event: { type: 'workflows', runs } }),
   { skip: (sessionId) => guiSessions.has(sessionId) }
 )
 
@@ -387,7 +387,7 @@ async function start(): Promise<Runtime | null> {
       return { bridge, supervisor, codex }
     } catch (error) {
       console.error('[hooks] could not use the pty daemon hook socket:', error)
-      startFailure = { ok: false, reason: 'server-unavailable', detail: error instanceof Error ? error.message : String(error) }
+      startFailure = { ok: false, detail: error instanceof Error ? error.message : String(error) }
       return null
     }
   }
@@ -415,7 +415,7 @@ async function start(): Promise<Runtime | null> {
   } catch (error) {
     // Agents still work without hooks; the sidebar just falls back to its slower signals.
     console.error('[hooks] could not set up the hook server:', error)
-    startFailure = { ok: false, reason: 'server-unavailable', detail: error instanceof Error ? error.message : String(error) }
+    startFailure = { ok: false, detail: error instanceof Error ? error.message : String(error) }
     return null
   }
 }
@@ -445,11 +445,6 @@ export function registerHookHandlers(): void {
     for (const poller of Object.values(pollers)) poller.refresh(all === true)
   })
   ipcMain.handle(IPC.agentGetUsageAccounts, (): UsageAccount[] => [...accounts.values()])
-
-  ipcMain.handle(IPC.agentContextHistory, async (_event, sessionId: unknown): Promise<ContextHistory | null> => {
-    if (typeof sessionId !== 'string' || sessionId.length === 0 || sessionId.length > 128) return null
-    return transcripts.history(sessionId)
-  })
 
   ipcMain.handle(IPC.agentUsageShares, async (_event, vendor: unknown, since: unknown): Promise<SessionSpend[]> => {
     const known = usageVendor(vendor)
@@ -502,7 +497,7 @@ export async function prepareAgentLaunch(
   // A cheap self-check per launch: an agent must not inherit a socket that is already gone.
   const health = rt ? await rt.supervisor.check() : startFailure
   if (!rt || !health.ok) {
-    sendSessionSignal(owner, { sessionId, kind: 'unavailable', reason: 'server-unavailable', ...(health.ok ? {} : { detail: health.detail }) })
+    sendSessionSignal(owner, { sessionId, kind: 'unavailable' })
     return null
   }
   const env = { TR_SESSION_ID: sessionId, TR_HOOK_SOCK: rt.supervisor.socketPath, TR_HOOK_TOKEN: rt.supervisor.token }
@@ -517,7 +512,7 @@ export async function prepareAgentLaunch(
   if (agent !== 'codex') {
     const adapter = cliAdapterLaunch(agent, dirname(rt.supervisor.settingsPath), hookScriptPath())
     if (!adapter) {
-      sendSessionSignal(owner, { sessionId, kind: 'unavailable', reason: 'server-unavailable', detail: `could not prepare the ${agent} hooks` })
+      sendSessionSignal(owner, { sessionId, kind: 'unavailable' })
       return null
     }
     owners.set(sessionId, owner)
@@ -528,7 +523,7 @@ export async function prepareAgentLaunch(
   const codex = await rt.codex.get()
   // Without trusted hooks Codex would skip ours, so there is nothing to attach (status falls back to titles).
   if (!codex.ok) {
-    sendSessionSignal(owner, { sessionId, kind: 'unavailable', reason: codex.reason, detail: codex.detail })
+    sendSessionSignal(owner, { sessionId, kind: 'unavailable' })
     return null
   }
   owners.set(sessionId, owner)

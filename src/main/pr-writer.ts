@@ -215,8 +215,8 @@ export async function writeShipText(raw: unknown): Promise<WriteResult> {
       return fail(pick(M).notWritten(agent === 'claude' ? 'Claude' : 'Codex', parsed.reason, ran.code !== 0 && tail ? tail.slice(0, 300) : ''))
     }
     return 'message' in parsed
-      ? { ok: true, kind: 'commit', message: parsed.message, agent, model }
-      : { ok: true, kind: 'pr', title: parsed.title, body: parsed.body, agent, model }
+      ? { ok: true, kind: 'commit', message: parsed.message }
+      : { ok: true, kind: 'pr', title: parsed.title, body: parsed.body }
   } finally {
     if (dir) void rm(dir, { recursive: true, force: true }).catch(() => {})
   }

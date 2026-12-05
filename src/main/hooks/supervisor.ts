@@ -35,7 +35,7 @@ export class HookSupervisor {
   private stopped = false
   private timer: ReturnType<typeof setInterval> | null = null
   private inFlight: Promise<HooksHealth> | null = null
-  private current: HooksHealth = { ok: false, reason: 'server-unavailable', detail: 'not started' }
+  private current: HooksHealth = { ok: false, detail: 'not started' }
   private readonly startServer: NonNullable<SupervisorOptions['startServer']>
   private readonly probe: NonNullable<SupervisorOptions['probe']>
   private readonly log: NonNullable<SupervisorOptions['log']>
@@ -100,7 +100,7 @@ export class HookSupervisor {
       this.setHealth({ ok: true })
     } catch (error) {
       this.log('hook server is unavailable', error)
-      this.setHealth({ ok: false, reason: 'server-unavailable', detail: error instanceof Error ? error.message : String(error) })
+      this.setHealth({ ok: false, detail: error instanceof Error ? error.message : String(error) })
     }
     return this.current
   }

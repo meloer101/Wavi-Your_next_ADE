@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { classifyGitFailure, FAILURE_TAIL_LINES, failureTail, type GitStep } from './git-failures'
+import { classifyGitFailure, FAILURE_TAIL_LINES, type GitStep } from './git-failures'
 
-const ctx = { base: 'main', remote: 'origin' }
+const ctx = { base: 'main' }
 const kind = (step: GitStep, output: string) => classifyGitFailure(step, output, ctx).kind
 
 // Shapes as git 2.39–2.50, gh 2.92, husky 8 / 9 and pre-commit print them.
@@ -164,7 +164,7 @@ describe('classifyGitFailure', () => {
 
   it('names the protected branch and offers 创建 PR, before the hook rule matches', () => {
     expect(classifyGitFailure('push', GH006, ctx)).toMatchObject({ kind: 'protected-branch', message: 'main 受保护', next: 'create-pr' })
-    expect(classifyGitFailure('push', GH013, { base: 'develop', remote: 'origin' })).toMatchObject({ kind: 'protected-branch', message: 'develop 受保护' })
+    expect(classifyGitFailure('push', GH013, { base: 'develop' })).toMatchObject({ kind: 'protected-branch', message: 'develop 受保护' })
     expect(classifyGitFailure('push', GITLAB_PROTECTED, ctx)).toMatchObject({ kind: 'protected-branch', message: 'main 受保护' })
   })
 
@@ -407,7 +407,6 @@ To github.com:o/r.git
 error: failed to push some refs to 'github.com:o/r.git'`
     const failure = classifyGitFailure('push', output, ctx)
     expect(failure).toMatchObject({ kind: 'protected-branch', message: 'feat 被推送保护拒绝：提交里有密钥', next: null })
-    expect(failure.tail).toBe(failureTail(output))
     expect(failure.tail).not.toContain('GITHUB PUSH PROTECTION')
 
     const hookChatter = Array.from({ length: 50 }, (_, i) => `remote: [audit] checked file ${i}`).join('\n')
@@ -465,13 +464,15 @@ fatal: unable to auto-detect email address (got 'm@host.(none)')`
   })
 })
 
-describe('failureTail', () => {
+describe('the failure tail', () => {
+  const tailOf = (output: string) => classifyGitFailure('commit', output, ctx).tail
+
   it('keeps the last lines without colors or control characters', () => {
     const lines = Array.from({ length: 60 }, (_, i) => `line ${i}`)
-    const tail = failureTail(`\u001b[31m${lines.join('\n')}\u001b[0m\n\n`)
+    const tail = tailOf(`\u001b[31m${lines.join('\n')}\u001b[0m\n\n`)
     expect(tail.split('\n')).toHaveLength(FAILURE_TAIL_LINES)
     expect(tail.startsWith('line 20')).toBe(true)
     expect(tail.endsWith('line 59')).toBe(true)
-    expect(failureTail('a\r\nb\u0007')).toBe('a\nb')
+    expect(tailOf('a\r\nb\u0007')).toBe('a\nb')
   })
 })

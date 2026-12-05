@@ -96,7 +96,7 @@ export function prMergeView(status: PrStatus, agent = 'agent'): PrMergeView | nu
   const asks: string[] = []
   if (details.reviewDecision === 'review-required') asks.push(m.reviewRequired)
   else if (details.reviewDecision === 'changes-requested') asks.push(m.changesRequested)
-  if (details.threads.length > 0) asks.push(m.threads(details.threads.length))
+  if (details.threads > 0) asks.push(m.threads(details.threads))
   if (asks.length > 0) lines.push({ tone: 'warn', text: asks.join(' · '), meta: m.hintOnly })
   else if (details.reviewDecision === 'approved') lines.push({ tone: 'ok', text: m.approved })
 

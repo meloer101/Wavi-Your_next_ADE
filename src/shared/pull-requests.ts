@@ -15,10 +15,6 @@ const M = defineMessages({
     checksPending: (passed: number, total: number) => `检查进行中 ${passed}/${total}`,
     checksPassing: (passed: number, total: number) => `检查通过 ${passed}/${total}`,
     checksFailing: (names: string[]) => `${names.length} 项检查失败：${names.slice(0, 3).join('、')}${names.length > 3 ? ' 等' : ''}`,
-    unresolved: (n: number) => `${n} 条评论没解决`,
-    reviewRequired: '需要审批',
-    changesRequested: '要求修改',
-    baseConflict: '和基线冲突',
     autoMergeOff: '仓库没开 auto-merge：在 GitHub 设置里打开后才能检查通过后合并',
     draft: 'PR 还是草稿：先在 GitHub 上标记为可审阅',
     notOpen: (state: string) => `PR ${state}`,
@@ -45,10 +41,6 @@ const M = defineMessages({
     checksPassing: (passed: number, total: number) => `Checks passed ${passed}/${total}`,
     checksFailing: (names: string[]) =>
       `${names.length} ${names.length === 1 ? 'check' : 'checks'} failed: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ', …' : ''}`,
-    unresolved: (n: number) => `${n} unresolved ${n === 1 ? 'comment' : 'comments'}`,
-    reviewRequired: 'Approval required',
-    changesRequested: 'Changes requested',
-    baseConflict: 'Conflicts with base',
     autoMergeOff: "The repository doesn't allow auto-merge: turn it on in the GitHub settings to merge once checks pass",
     draft: 'The PR is a draft: mark it ready for review on GitHub first',
     notOpen: (state: string) => `The PR is ${state.toLowerCase()}`,
@@ -95,7 +87,6 @@ export interface PullRequestInfo {
   number: number
   state: PrState
   url: string
-  title: string
   checks: ChecksSummary
   /** The PR's head commit as `gh pr list` reports it (`headRefOid`); a merged PR counts as the local branch only while
    *  the branch is still at it (合入链路 v2). Missing when gh did not say. */
@@ -112,46 +103,6 @@ export type ReviewDecision = 'approved' | 'changes-requested' | 'review-required
 /** GitHub's `mergeStateStatus`, lower-cased: `dirty` = conflicts, `behind` = base moved, `blocked` = protection. */
 export type MergeStateStatus = 'clean' | 'blocked' | 'behind' | 'dirty' | 'unstable' | 'has-hooks' | 'draft' | 'unknown'
 
-export interface PrAuthor {
-  login: string
-  /** A GitHub App or other bot account (`__typename: Bot`). */
-  bot: boolean
-}
-
-export interface PrThreadComment {
-  author: PrAuthor
-  /** Markdown as written on GitHub, control characters removed, capped. Untrusted: quoted as data. */
-  body: string
-  url: string
-  createdAt: string
-}
-
-/** An unresolved review thread on a line of the PR's diff. */
-export interface PrThread {
-  /** GraphQL node id (resolveReviewThread / addPullRequestReviewThreadReply). */
-  id: string
-  path: string
-  /** Line in the side's file; null for a thread on a whole file or one GitHub can no longer place. */
-  line: number | null
-  startLine: number | null
-  side: 'new' | 'old'
-  /** The code it was written on has changed since. */
-  outdated: boolean
-  comments: PrThreadComment[]
-}
-
-/** A comment on the PR itself, or the body of a review (CodeRabbit's or Copilot's summary, a human's verdict). */
-export interface PrNote {
-  id: string
-  kind: 'comment' | 'review'
-  author: PrAuthor
-  body: string
-  url: string
-  createdAt: string
-  /** Reviews: APPROVED / CHANGES_REQUESTED / COMMENTED. */
-  reviewState?: string
-}
-
 /** The merge methods a GitHub repository allows, and the one the gh user merged with last there. */
 export interface RepoMergeMethods {
   methods: MergeMethod[]
@@ -159,8 +110,6 @@ export interface RepoMergeMethods {
 }
 
 export interface PrDetails {
-  /** GraphQL node id of the PR (addPullRequestReview). */
-  id: string
   headOid: string
   reviewDecision: ReviewDecision | null
   mergeState: MergeStateStatus
@@ -169,8 +118,8 @@ export interface PrDetails {
   autoMerge: MergeMethod | null
   /** Checks branch protection requires, by the same buckets as ChecksSummary. */
   required: { total: number; failing: string[]; pending: number }
-  threads: PrThread[]
-  notes: PrNote[]
+  /** Unresolved review threads on the PR's diff. */
+  threads: number
   repo: RepoMergeMethods & {
     autoMergeAllowed: boolean
     deleteBranchOnMerge: boolean
@@ -186,7 +135,6 @@ export interface PrStatus {
   branch: string | null
   /** null: the branch has no PR, or no upstream (then gh is not asked). */
   pr: PullRequestInfo | null
-  checkedAt: number
   /** Open PRs: the local branch head against the PR's (v1.63). `remoteAhead`: the PR has commits the branch has not.
    *  Merged PRs (合入链路 v2): the local head when polled, `remoteAhead` false. */
   local?: { head: string; remoteAhead: boolean }
@@ -235,27 +183,8 @@ export interface ShipFile {
   untracked?: boolean
 }
 
-/**
- * What 创建 PR 面板 opens with (v1.63): where the PR goes and the body to start from. v1.68 adds what 提交 and 推送
- * need: the uncommitted files (`filesOmitted` past the cap), the commit subjects ahead of the base, the commits not
- * pushed yet (null: the branch was never pushed) and those the remote branch has that the local one has not.
- */
-export type PrDraft =
-  | {
-      ok: true
-      branch: string
-      base: string
-      remote: string
-      pushed: boolean
-      body: string
-      fromTemplate: boolean
-      subjects: string[]
-      files: ShipFile[]
-      filesOmitted: number
-      unpushed: number | null
-      remoteAhead: number
-    }
-  | { ok: false; message: string }
+/** The body 创建 PR starts from (v1.63): the repository's PR template, else the commit subjects. */
+export type PrDraft = { ok: true; body: string } | { ok: false; message: string }
 
 /** 提交 (v1.68): commit these uncommitted paths (renames by their new path) with this message, hooks and all. */
 export interface PrCommitRequest extends PrTarget {
@@ -264,8 +193,8 @@ export interface PrCommitRequest extends PrTarget {
 }
 
 export type PrCommitResult =
-  /** `commit`: the short id, for words; `sha`: the whole one, which 撤销 names. */
-  | { ok: true; commit: string; sha: string; subject: string }
+  /** `sha`: the whole id, which 撤销 names. */
+  | { ok: true; sha: string; subject: string }
   /** `output`: the end of what git and its hooks printed; `failure`: that output classified (failed commits only). */
   | { ok: false; reason: 'blocked' | 'failed'; message: string; output?: string; failure?: GitFailure }
 
@@ -367,7 +296,7 @@ export const PR_IPC = {
 } as const
 
 /** Fields of `gh pr list --json` (gh 2.92). */
-export const PR_JSON_FIELDS = 'number,state,isDraft,url,title,isCrossRepository,headRepositoryOwner,headRefOid,statusCheckRollup'
+export const PR_JSON_FIELDS = 'number,state,isDraft,url,isCrossRepository,headRepositoryOwner,headRefOid,statusCheckRollup'
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -468,7 +397,7 @@ function prState(state: unknown, draft: unknown): PrState | null {
 
 function onePullRequest(item: unknown, headOwner: string | null): PullRequestInfo | null {
   if (!isRecord(item)) return null
-  const { number, state, isDraft, url, title, isCrossRepository, headRepositoryOwner, headRefOid, statusCheckRollup } = item
+  const { number, state, isDraft, url, isCrossRepository, headRepositoryOwner, headRefOid, statusCheckRollup } = item
   if (typeof number !== 'number' || !Number.isSafeInteger(number) || number < 1) return null
   if (typeof url !== 'string' || !/^https:\/\/[^\s]+$/.test(url) || url.length > 2048) return null
   const kind = prState(state, isDraft)
@@ -485,7 +414,6 @@ function onePullRequest(item: unknown, headOwner: string | null): PullRequestInf
     number,
     state: kind,
     url,
-    title: typeof title === 'string' ? stripControl(title).trim().slice(0, 300) : '',
     checks: summarizeChecks(statusCheckRollup),
     ...(typeof headRefOid === 'string' && /^[0-9a-f]{40,64}$/.test(headRefOid) ? { headOid: headRefOid } : {})
   }
@@ -796,47 +724,32 @@ export function prDescription(pr: PullRequestInfo): string {
 
 // ── PR details (PRD F16 v1.63) ──────────────────────────────────────────────────────────────────────────────────
 
-/** Unresolved threads, PR comments and reviews read per PR; GitHub pages beyond these are not fetched. */
-export const PR_DETAIL_LIMITS = { threads: 100, threadComments: 20, notes: 30, checks: 100, body: 4000 } as const
+/** Review threads and required checks read per PR; GitHub pages beyond these are not fetched. */
+export const PR_DETAIL_LIMITS = { threads: 100, checks: 100 } as const
 
 /**
- * What one PR check asks GitHub besides `gh pr list`: review state, merge state, required checks, unresolved threads,
- * PR-level comments and review bodies, the repository's merge options and the gh user. Variables: owner, name, number.
+ * What one PR check asks GitHub besides `gh pr list`: review state, merge state, required checks, which review threads
+ * are resolved, the repository's merge options and the gh user. Variables: owner, name, number.
  */
 export const PR_DETAILS_QUERY = `query($owner: String!, $name: String!, $number: Int!) {
   viewer { login }
   repository(owner: $owner, name: $name) {
     autoMergeAllowed deleteBranchOnMerge squashMergeAllowed mergeCommitAllowed rebaseMergeAllowed viewerDefaultMergeMethod
     pullRequest(number: $number) {
-      id headRefOid reviewDecision mergeStateStatus isInMergeQueue
+      headRefOid reviewDecision mergeStateStatus isInMergeQueue
       autoMergeRequest { mergeMethod }
       commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: ${PR_DETAIL_LIMITS.checks}) { nodes {
         __typename
         ... on CheckRun { name status conclusion isRequired(pullRequestNumber: $number) }
         ... on StatusContext { context state isRequired(pullRequestNumber: $number) }
       } } } } } }
-      reviewThreads(first: ${PR_DETAIL_LIMITS.threads}) { nodes {
-        id isResolved isOutdated path line startLine originalLine originalStartLine diffSide
-        comments(first: ${PR_DETAIL_LIMITS.threadComments}) { nodes { author { login __typename } body url createdAt } }
-      } }
-      comments(last: ${PR_DETAIL_LIMITS.notes}) { nodes { id author { login __typename } body url createdAt } }
-      reviews(last: ${PR_DETAIL_LIMITS.notes}) { nodes { id author { login __typename } body state url submittedAt } }
+      reviewThreads(first: ${PR_DETAIL_LIMITS.threads}) { nodes { isResolved } }
     }
   }
 }`
 
 const asString = (value: unknown, max = 300): string => (typeof value === 'string' ? stripControl(value).trim().slice(0, max) : '')
-/** Markdown keeps its newlines; other control characters go. */
-const asBody = (value: unknown): string =>
-  typeof value === 'string' ? value.replace(/\r\n?/g, '\n').split('\n').map(stripControl).join('\n').trim().slice(0, PR_DETAIL_LIMITS.body) : ''
-const asLine = (value: unknown): number | null => (typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : null)
-const asUrl = (value: unknown): string => (typeof value === 'string' && /^https:\/\/\S+$/.test(value) && value.length <= 2048 ? value : '')
 const nodes = (value: unknown): unknown[] => (isRecord(value) && Array.isArray(value.nodes) ? value.nodes : [])
-
-function author(value: unknown): PrAuthor {
-  if (!isRecord(value)) return { login: 'ghost', bot: false }
-  return { login: asString(value.login, 100) || 'ghost', bot: value.__typename === 'Bot' }
-}
 
 const METHOD: Record<string, MergeMethod> = { SQUASH: 'squash', MERGE: 'merge', REBASE: 'rebase' }
 const DECISION: Record<string, ReviewDecision> = { APPROVED: 'approved', CHANGES_REQUESTED: 'changes-requested', REVIEW_REQUIRED: 'review-required' }
@@ -861,46 +774,6 @@ function requiredChecks(pr: Record<string, unknown>): PrDetails['required'] {
   return required
 }
 
-function thread(value: unknown): PrThread | null {
-  if (!isRecord(value) || value.isResolved === true) return null
-  const id = asString(value.id, 200)
-  const path = typeof value.path === 'string' ? value.path : ''
-  if (!id || !path || path.length > 4096 || path.startsWith('/') || path.includes('\0')) return null
-  const outdated = value.isOutdated === true
-  const comments = nodes(value.comments)
-    .filter(isRecord)
-    .map((c) => ({ author: author(c.author), body: asBody(c.body), url: asUrl(c.url), createdAt: asString(c.createdAt, 40) }))
-    .filter((c) => c.body !== '')
-  if (comments.length === 0) return null
-  // An outdated thread keeps only its original position.
-  const line = asLine(value.line) ?? asLine(value.originalLine)
-  const startLine = asLine(value.startLine) ?? asLine(value.originalStartLine)
-  return { id, path, line, startLine: startLine !== null && line !== null && startLine < line ? startLine : null, side: value.diffSide === 'LEFT' ? 'old' : 'new', outdated, comments }
-}
-
-function notesOf(pr: Record<string, unknown>): PrNote[] {
-  const comments = nodes(pr.comments)
-    .filter(isRecord)
-    .map((c): PrNote => ({ id: asString(c.id, 200), kind: 'comment', author: author(c.author), body: asBody(c.body), url: asUrl(c.url), createdAt: asString(c.createdAt, 40) }))
-  const reviews = nodes(pr.reviews)
-    .filter(isRecord)
-    .map(
-      (r): PrNote => ({
-        id: asString(r.id, 200),
-        kind: 'review',
-        author: author(r.author),
-        body: asBody(r.body),
-        url: asUrl(r.url),
-        createdAt: asString(r.submittedAt, 40),
-        reviewState: asString(r.state, 40)
-      })
-    )
-  return [...comments, ...reviews]
-    .filter((n) => n.id !== '' && n.body !== '')
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-    .slice(-PR_DETAIL_LIMITS.notes)
-}
-
 /**
  * A repository's `squashMergeAllowed mergeCommitAllowed rebaseMergeAllowed viewerDefaultMergeMethod` → the methods it
  * allows (squash, merge, rebase order) and the default: the viewer's, when the repository allows it, else the first.
@@ -919,41 +792,24 @@ export function repoMergeMethods(repo: Record<string, unknown>): RepoMergeMethod
   return { methods, defaultMethod: preferred && methods.includes(preferred) ? preferred : (methods[0] ?? 'merge') }
 }
 
-/** The repository's merge options alone (exit A's 合并方式, PRD F16 v1.105). Variables: owner, name. */
-export const REPO_MERGE_QUERY = `query($owner: String!, $name: String!) {
-  repository(owner: $owner, name: $name) { squashMergeAllowed mergeCommitAllowed rebaseMergeAllowed viewerDefaultMergeMethod }
-}`
-
-/** `gh api graphql` output for REPO_MERGE_QUERY → the methods; null when it is not that shape or allows none. */
-export function parseRepoMergeMethods(raw: unknown): RepoMergeMethods | null {
-  if (!isRecord(raw) || !isRecord(raw.data) || !isRecord(raw.data.repository)) return null
-  const found = repoMergeMethods(raw.data.repository)
-  return found.methods.length > 0 ? found : null
-}
-
 /** `gh api graphql` output for PR_DETAILS_QUERY → PrDetails; null when it is not that shape (or errors only). */
 export function parsePrDetails(raw: unknown): PrDetails | null {
   if (!isRecord(raw) || !isRecord(raw.data)) return null
   const repo = raw.data.repository
   if (!isRecord(repo) || !isRecord(repo.pullRequest)) return null
   const pr = repo.pullRequest
-  const id = asString(pr.id, 200)
   const headOid = typeof pr.headRefOid === 'string' && /^[0-9a-f]{40,64}$/.test(pr.headRefOid) ? pr.headRefOid : ''
-  if (!id || !headOid) return null
+  if (!headOid) return null
   const mergeState = String(pr.mergeStateStatus ?? '').toLowerCase().replace(/_/g, '-') as MergeStateStatus
   const autoMethod = isRecord(pr.autoMergeRequest) ? METHOD[String(pr.autoMergeRequest.mergeMethod ?? '')] : undefined
   return {
-    id,
     headOid,
     reviewDecision: DECISION[String(pr.reviewDecision ?? '')] ?? null,
     mergeState: MERGE_STATES.has(mergeState) ? mergeState : 'unknown',
     inMergeQueue: pr.isInMergeQueue === true,
     autoMerge: isRecord(pr.autoMergeRequest) ? (autoMethod ?? 'merge') : null,
     required: requiredChecks(pr),
-    threads: nodes(pr.reviewThreads)
-      .map(thread)
-      .filter((t): t is PrThread => t !== null),
-    notes: notesOf(pr),
+    threads: nodes(pr.reviewThreads).filter((t) => isRecord(t) && t.isResolved !== true).length,
     repo: {
       autoMergeAllowed: repo.autoMergeAllowed === true,
       deleteBranchOnMerge: repo.deleteBranchOnMerge === true,
@@ -961,18 +817,6 @@ export function parsePrDetails(raw: unknown): PrDetails | null {
     },
     viewer: isRecord(raw.data.viewer) ? asString(raw.data.viewer.login, 100) : ''
   }
-}
-
-/** "3 条评论没解决 · 需要审批": what still stands between an open PR and merging, in words; '' when nothing. Auto-merge
- * and the queue are said by the automation row (Figma 22E). */
-export function prReviewSummary(details: PrDetails): string {
-  const m = pick(M)
-  const parts: string[] = []
-  if (details.threads.length > 0) parts.push(m.unresolved(details.threads.length))
-  if (details.reviewDecision === 'review-required') parts.push(m.reviewRequired)
-  else if (details.reviewDecision === 'changes-requested') parts.push(m.changesRequested)
-  if (details.mergeState === 'dirty') parts.push(m.baseConflict)
-  return parts.join(' · ')
 }
 
 // ── writing to GitHub (PRD F16 v1.63) ───────────────────────────────────────────────────────────────────────────
@@ -1031,7 +875,7 @@ export function mergeArgs(repo: GitHubRepo, number: number, method: MergeMethod,
   return ['pr', 'merge', String(number), `--repo=${repoArg(repo)}`, `--${method}`, `--match-head-commit=${headOid}`, ...(auto ? ['--auto'] : [])]
 }
 
-/** A reply on a review thread and resolving it, by the thread's node id (PrThread.id), with the user's own gh. */
+/** A reply on a review thread and resolving it, by the thread's node id, with the user's own gh. */
 // The reply goes in on stdin (heredoc): a ' in it (don't) cannot break the command.
 export const THREAD_REPLY_COMMAND = `gh api graphql -f query='mutation($id:ID!,$body:String!){addPullRequestReviewThreadReply(input:{pullRequestReviewThreadId:$id,body:$body}){comment{url}}}' -f id=<thread id> -F body=@- <<'EOF'\n<reply>\nEOF`
 export const THREAD_RESOLVE_COMMAND = `gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -f id=<thread id>`

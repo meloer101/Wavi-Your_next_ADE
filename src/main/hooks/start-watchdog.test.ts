@@ -10,7 +10,7 @@ describe('StartWatchdog', () => {
     vi.advanceTimersByTime(14_999)
     expect(onTimeout).not.toHaveBeenCalled()
     vi.advanceTimersByTime(1)
-    expect(onTimeout).toHaveBeenCalledExactlyOnceWith('s1', 15_000)
+    expect(onTimeout).toHaveBeenCalledExactlyOnceWith('s1')
     vi.advanceTimersByTime(60_000)
     expect(onTimeout).toHaveBeenCalledTimes(1)
     expect(dog.size).toBe(0)

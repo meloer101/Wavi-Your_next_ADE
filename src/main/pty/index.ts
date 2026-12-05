@@ -233,9 +233,9 @@ function handleHostCrash(): void {
   }
 }
 
-function notifyExit(owner: WebContents, sessionId: string, exitCode: number, signal?: number): void {
+function notifyExit(owner: WebContents, sessionId: string, exitCode: number): void {
   if (owner.isDestroyed()) return
-  owner.send(IPC.ptyExit, { sessionId, exit: { exitCode, ...(signal ? { signal } : {}) } })
+  owner.send(IPC.ptyExit, { sessionId, exit: { exitCode } })
 }
 
 function settle<T>(map: Map<string, Pending<T>>, id: string): Pending<T> | undefined {
@@ -280,7 +280,7 @@ function handleHostEvent(event: HostEvent): void {
       if (!session) break
       sessions.delete(event.id)
       endAgentSession(event.id)
-      notifyExit(session.owner, event.id, event.exitCode, event.signal)
+      notifyExit(session.owner, event.id, event.exitCode)
       notifySessionRoots()
       break
     }
@@ -299,7 +299,6 @@ function handleHostEvent(event: HostEvent): void {
       else adoptAgentSession(event.id, session.owner, event.hooks)
       notifySessionRoots()
       pending.resolve({
-        pid: event.pid,
         seq: event.seq,
         screen: event.screen,
         ...(event.exit ? { exit: event.exit } : {})
@@ -504,7 +503,7 @@ async function liveSessions(owner: WebContents): Promise<LivePtySession[]> {
   return listed
     // GUI sessions are not terminals to adopt; src/main/gui lists them through pipeLink().
     .filter((s) => !s.pipe && !sessions.has(s.id))
-    .map((s) => ({ sessionId: s.id, pid: s.pid, ...(s.agent ? { agent: s.agent } : {}), exited: s.exit !== undefined }))
+    .map((s) => ({ sessionId: s.id, exited: s.exit !== undefined }))
 }
 
 /** A window is gone (closed, crashed, reloaded): with the daemon its sessions keep running for the next attach. */

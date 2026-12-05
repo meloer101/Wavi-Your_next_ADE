@@ -112,7 +112,7 @@ describe('layoutBoard · note mode', () => {
 
   it('orders projects as given and appends projects it was not told about', () => {
     const l = board([task('x', 'later'), task('y', 'first')], 'note', ['first'])
-    expect(l.cards.map((c) => c.projectId)).toEqual(['first', 'later'])
+    expect(l.cards.map((c) => c.id)).toEqual(['y', 'x'])
   })
 })
 

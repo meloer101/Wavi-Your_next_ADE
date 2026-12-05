@@ -24,7 +24,6 @@ import {
   isSignedOut,
   nextPollDelay,
   commitSubject,
-  MAX_SHIP_FILES,
   stripControl,
   parseCreatedUrl,
   parsePrCloseRequest,
@@ -465,7 +464,6 @@ function setStatus(entry: Entry, branch: string | null, pr: PullRequestInfo | nu
     worktree: entry.target.worktree,
     branch,
     pr,
-    checkedAt: Date.now(),
     ...(local ? { local } : {}),
     ...(error && since !== null ? { error: { message: error, since } } : {})
   }
@@ -487,7 +485,7 @@ function setPollError(entry: Entry, output: string, context: GitFailureContext, 
   const message = classifyGitFailure('pr-status', output, context).message
   const status: PrStatus = previous
     ? { ...previous, error: { message, since } }
-    : { worktree: entry.target.worktree, branch, pr: null, checkedAt: Date.now(), error: { message, since } }
+    : { worktree: entry.target.worktree, branch, pr: null, error: { message, since } }
   entry.status = status
   if (previous?.error?.message !== message || previous.error.since !== since) broadcast(status)
   return status
@@ -513,7 +511,7 @@ async function checkOnce(entry: Entry): Promise<PrStatus | null> {
     entry.failures++
     if (isRateLimited(found.error)) pausedUntil = Date.now() + PR_POLL.rateLimitMs
     if (isSignedOut(found.error)) void detectGh(true)
-    return setPollError(entry, found.error, { base: info.base ?? 'main', remote: info.remote }, info.branch)
+    return setPollError(entry, found.error, { base: info.base ?? 'main' }, info.branch)
   }
   entry.failures = 0
   let pr = found.pr
@@ -527,7 +525,7 @@ async function checkOnce(entry: Entry): Promise<PrStatus | null> {
       const known = entry.status?.pr
       if (known?.number === pr.number && known.details) pr = { ...pr, details: known.details }
       if ('error' in more && isRateLimited(more.error)) pausedUntil = Date.now() + PR_POLL.rateLimitMs
-      if ('error' in more && !pr.details) detailsError = classifyGitFailure('pr-status', more.error, { base: info.base ?? 'main', remote: info.remote }).message
+      if ('error' in more && !pr.details) detailsError = classifyGitFailure('pr-status', more.error, { base: info.base ?? 'main' }).message
       // gh answered but not with the PR's details (pullRequest null, a field missing): no less a failure than a failed call.
       else if (!pr.details) detailsError = pick(M).noDetails(pr.number)
     }
@@ -560,7 +558,7 @@ function checkEntry(entry: Entry): Promise<PrStatus | null> {
   entry.inFlight = checkOnce(entry)
     .catch((error: unknown) => {
       entry.failures++
-      return setPollError(entry, error instanceof Error ? error.message : String(error), { base: 'main', remote: null }, entry.status?.branch ?? null)
+      return setPollError(entry, error instanceof Error ? error.message : String(error), { base: 'main' }, entry.status?.branch ?? null)
     })
     .finally(() => {
       entry.inFlight = null
@@ -701,11 +699,11 @@ export async function createPullRequest(raw: unknown, parent?: BrowserWindow | n
       if (!yes) return { ok: false, reason: 'declined', message: pick(M).declined }
       // --porcelain says whether the remote branch is new: one pushed earlier without an upstream is not this call's.
       const pushed = await git(cwd, pinned.push('--porcelain', '--set-upstream', '--', remote, `refs/heads/${branch}:refs/heads/${branch}`), { timeout: PUSH_TIMEOUT_MS, env })
-      if (pushed.code !== 0) return { ok: false, reason: 'failed', message: pick(M).pushFailedWith(lastLines(pushed.stderr || pushed.stdout)), failure: classified('push', pushed, { base, remote }), step: 'push' }
+      if (pushed.code !== 0) return { ok: false, reason: 'failed', message: pick(M).pushFailedWith(lastLines(pushed.stderr || pushed.stdout)), failure: classified('push', pushed, { base }), step: 'push' }
       published = /^\*\t/m.test(pushed.stdout)
     } else if ((await countCommits(cwd, `refs/remotes/${remote}/${headBranch}..refs/heads/${branch}`)) !== 0) {
       const pushed = await git(cwd, pinned.push('--quiet', '--', remote, `refs/heads/${branch}:${info.remoteRef}`), { timeout: PUSH_TIMEOUT_MS, env })
-      if (pushed.code !== 0) return { ok: false, reason: 'failed', message: pick(M).pushFailedWith(lastLines(pushed.stderr || pushed.stdout)), failure: classified('push', pushed, { base, remote }), step: 'push' }
+      if (pushed.code !== 0) return { ok: false, reason: 'failed', message: pick(M).pushFailedWith(lastLines(pushed.stderr || pushed.stdout)), failure: classified('push', pushed, { base }), step: 'push' }
     }
 
     const sentHead = await remoteHead(cwd, remote, branch, headBranch)
@@ -731,7 +729,7 @@ export async function createPullRequest(raw: unknown, parent?: BrowserWindow | n
         ok: false,
         reason: 'failed',
         message: pick(M).createFailed(lastLines(created.stderr || created.stdout) || pick(M).exitCode(created.code)),
-        failure: classified('pr-create', created, { base, remote }),
+        failure: classified('pr-create', created, { base }),
         // The branch is on the remote by now: gh's own call failed, not the push.
         step: 'create'
       }
@@ -835,7 +833,7 @@ export async function prTemplate(cwd: string): Promise<string | null> {
   return null
 }
 
-/** 创建 PR 面板 (PRD F16 v1.63): the branch, its base, whether it was pushed, and the body to start from. */
+/** 创建 PR (PRD F16 v1.63): the body to start from. */
 export async function prDraft(raw: unknown): Promise<PrDraft> {
   const target = parsePrTarget(raw)
   if (!target || !isProjectRoot(target.root)) return { ok: false, message: pick(M).invalid }
@@ -847,26 +845,8 @@ export async function prDraft(raw: unknown): Promise<PrDraft> {
   const remote = await remoteFor(cwd, branch, base)
   if (!remote) return { ok: false, message: pick(M).noRemote }
   const baseRef = (await refExists(cwd, `refs/remotes/${remote}/${base}`)) ? `refs/remotes/${remote}/${base}` : `refs/heads/${base}`
-  const [log, template, files, pushState] = await Promise.all([
-    gitOut(cwd, ['log', '--reverse', '--max-count=101', '--format=%s', `${baseRef}..refs/heads/${branch}`, '--']),
-    prTemplate(cwd),
-    uncommittedFiles(cwd),
-    pushCounts(cwd, branch, info.remoteRef ? { remote, remoteRef: info.remoteRef } : null)
-  ])
-  const subjects = log.split('\n').filter(Boolean)
-  return {
-    ok: true,
-    branch,
-    base,
-    remote,
-    pushed: info.remoteRef !== null,
-    body: template ?? prBody(subjects),
-    fromTemplate: template !== null,
-    subjects,
-    files: files.slice(0, MAX_SHIP_FILES),
-    filesOmitted: Math.max(0, files.length - MAX_SHIP_FILES),
-    ...pushState
-  }
+  const [log, template] = await Promise.all([gitOut(cwd, ['log', '--reverse', '--max-count=101', '--format=%s', `${baseRef}..refs/heads/${branch}`, '--']), prTemplate(cwd)])
+  return { ok: true, body: template ?? prBody(log.split('\n').filter(Boolean)) }
 }
 
 /** The worktree's uncommitted files, untracked ones included (one by one, not as folders). */
@@ -936,8 +916,8 @@ async function commitPaths(request: PrCommitRequest, info: BranchInfo & { branch
   if (committed.code !== 0) {
     return { ok: false, reason: 'failed', message: pick(M).commitFailed, output: outputTail(committed), failure: classified('commit', committed, context) }
   }
-  const [short, sha] = await Promise.all([['rev-parse', '--short', 'HEAD'], ['rev-parse', 'HEAD']].map(async (args) => (await gitOut(info.cwd, args)).trim()))
-  return { ok: true, commit: short!, sha: sha!, subject: commitSubject(request.message) }
+  const sha = (await gitOut(info.cwd, ['rev-parse', 'HEAD'])).trim()
+  return { ok: true, sha, subject: commitSubject(request.message) }
 }
 
 /** What a failed git or gh call printed (both streams: hooks print to either), classified. */
@@ -983,7 +963,7 @@ export async function pushBranch(raw: unknown): Promise<PrWriteResult> {
     const pushed = await git(cwd, pinned.push('--quiet', '--', info.remote, `refs/heads/${branch}:${info.remoteRef}`), { timeout: PUSH_TIMEOUT_MS, env })
     if (pushed.code !== 0) {
       const output = pushed.stderr || pushed.stdout
-      const failure = classified('push', pushed, { base, remote: info.remote })
+      const failure = classified('push', pushed, { base })
       if (/non-fast-forward|fetch first|\[rejected\]/i.test(output)) {
         // The remote moved: fetch that branch so the app knows by how much, and can offer 拉取.
         const ref = `refs/remotes/${info.remote}/${info.remoteRef.slice('refs/heads/'.length)}`
@@ -1009,7 +989,7 @@ async function publishBranch(cwd: string, branch: string, base: string): Promise
     env: await pushEnv(cwd)
   })
   if (pushed.code !== 0) {
-    const failure = classified('push', pushed, { base, remote })
+    const failure = classified('push', pushed, { base })
     return { ok: false, reason: failure.kind === 'non-fast-forward' ? 'blocked' : 'failed', message: failure.message, failure }
   }
   return { ok: true, outcome: 'pushed', message: pick(M).pushedTo(`${remote}/${branch}`) }
@@ -1053,8 +1033,8 @@ async function localHas(cwd: string, oid: string, branch: string): Promise<boole
   return (await git(cwd, ['merge-base', '--is-ancestor', oid, `refs/heads/${branch}`])).code === 0
 }
 
-/** Whether the local base followed its remote: moved or not, or why it could not (in words, and git's failure). */
-export type CatchUp = { ok: true; moved: boolean } | { ok: false; message: string; failure?: GitFailure }
+/** Whether the local base followed its remote: moved or not, or why it could not. */
+export type CatchUp = { ok: true } | { ok: false; message: string }
 
 /**
  * After a merge (and in 同步): fetch the base (unless the caller just fetched `remote`), then fast-forward the local base
@@ -1067,12 +1047,11 @@ export async function catchUpBase(cwd: string, remote: string, base: string, opt
   if (!options.fetched) {
     const fetched = await fetchBase(cwd, remote, `refs/heads/${base}`, tracking)
     if (fetched.code !== 0) {
-      const failure = classified('fetch', fetched, { base, remote })
-      return { ok: false, message: pick(M).fetchFailed(name, failure.message), failure }
+      return { ok: false, message: pick(M).fetchFailed(name, classified('fetch', fetched, { base }).message) }
     }
   }
   const moved = await fastForwardBase(cwd, base, tracking, name)
-  return moved.ok ? moved : { ok: false, message: moved.message }
+  return moved.ok ? { ok: true } : { ok: false, message: moved.message }
 }
 
 /**
@@ -1136,21 +1115,21 @@ export async function mergePullRequest(raw: unknown): Promise<PrWriteResult> {
     if (localHead && localHead !== headOid) {
       // Local commits the PR does not have yet: push them; the checks start over, so the merge waits for them.
       const pushed = await git(info.cwd, pinned.push('--quiet', '--', info.remote, `refs/heads/${info.branch}:${info.remoteRef}`), { timeout: PUSH_TIMEOUT_MS, env: await pushEnv(info.cwd) })
-      if (pushed.code !== 0) return writeFailed(pick(M).pushFailed, pushed, 'push', { base: info.base ?? 'main', remote: info.remote })
+      if (pushed.code !== 0) return writeFailed(pick(M).pushFailed, pushed, 'push', { base: info.base ?? 'main' })
       headOid = localHead
       when = 'when-ready'
     }
 
     if (when === 'when-ready') {
       const ran = await runMerge(entry, request.method, headOid, true)
-      if (!ran || ran.code !== 0) return writeFailed(pick(M).autoMergeFailed, ran ?? { code: -1, stdout: '', stderr: '' }, 'pr-merge', { base: info.base ?? 'main', remote: info.remote })
+      if (!ran || ran.code !== 0) return writeFailed(pick(M).autoMergeFailed, ran ?? { code: -1, stdout: '', stderr: '' }, 'pr-merge', { base: info.base ?? 'main' })
       await checkEntry(entry)
       const queued = entry.status?.pr?.details?.inMergeQueue === true
       return { ok: true, outcome: queued ? 'queued' : 'auto-merge', message: queued ? pick(M).queued(pr.number) : pick(M).autoMerge(pr.number) }
     }
 
     const ran = await runMerge(entry, request.method, headOid, false)
-    if (!ran || ran.code !== 0) return writeFailed(pick(M).mergeFailed, ran ?? { code: -1, stdout: '', stderr: '' }, 'pr-merge', { base: info.base ?? 'main', remote: info.remote })
+    if (!ran || ran.code !== 0) return writeFailed(pick(M).mergeFailed, ran ?? { code: -1, stdout: '', stderr: '' }, 'pr-merge', { base: info.base ?? 'main' })
     const notCaughtUp = await afterMerge(entry, request.deleteRemoteBranch)
     const merged = entry.status?.pr?.state === 'merged'
     if (!merged && entry.status?.pr?.details?.inMergeQueue) return { ok: true, outcome: 'queued', message: pick(M).queued(pr.number) }

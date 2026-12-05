@@ -163,7 +163,7 @@ describe('preflight', () => {
     expect(await shipPreflight({ root, worktree: 'relative' })).toEqual({ ok: false, message: '请求无效', operation: null })
     expect(await shipPreflight(null)).toEqual({ ok: false, message: '请求无效', operation: null })
     // The main checkout on its base answers about the base (path ①, the push node).
-    expect(await shipPreflight({ root, worktree: root })).toMatchObject({ ok: true, onBase: true, base: 'main', branch: 'main' })
+    expect(await shipPreflight({ root, worktree: root })).toMatchObject({ ok: true, base: 'main', branch: 'main' })
     git(wt, 'checkout', '-q', '--detach')
     expect(await shipPreflight({ root, worktree: wt })).toMatchObject({ ok: false, message: '处于分离 HEAD，没有分支可以合并' })
   })
@@ -183,11 +183,9 @@ describe('preflight', () => {
       uncommitted: 2,
       ahead: 2,
       merged: false,
-      baseAheadOfUpstream: 0,
       baseBehindUpstream: 0,
       baseUnpushed: 0,
       openPr: null,
-      mergeMethods: null,
       head: sha(wt, 'HEAD'),
       gh: 'ready',
       // The remote is a local bare repository: no GitHub repository to make PRs in.
@@ -212,44 +210,6 @@ describe('preflight', () => {
     expect(await shipPreflight({ root, worktree: wt })).toMatchObject({ ok: true, remote: 'fork', baseRemote: 'origin', pullFrom: 'fork/jacoy/feat' })
   })
 
-  it('reads the merge methods the GitHub repository allows and its default, cached for a while', async () => {
-    const { root, wt } = setup()
-    const repository = { squashMergeAllowed: true, mergeCommitAllowed: true, rebaseMergeAllowed: false, viewerDefaultMergeMethod: 'MERGE' }
-    writeGh('graphql.json', JSON.stringify({ data: { repository } }))
-    expect(await shipPreflight({ root, worktree: wt })).toMatchObject({ ok: true, mergeMethods: { methods: ['squash', 'merge'], defaultMethod: 'merge' } })
-    const graphql = () => calls().filter((call) => call[0] === 'api' && call[1] === 'graphql')
-    expect(graphql()).toHaveLength(1)
-    expect(graphql()[0]).toEqual(expect.arrayContaining(['--hostname=github.com', 'owner=acme', 'name=widget']))
-    writeGh('graphql.json', JSON.stringify({ data: { repository: { ...repository, viewerDefaultMergeMethod: 'SQUASH' } } }))
-    expect(await shipPreflight({ root, worktree: wt })).toMatchObject({ mergeMethods: { defaultMethod: 'merge' } })
-    expect(graphql()).toHaveLength(1)
-
-    resetShip()
-    expect(await shipPreflight({ root, worktree: wt })).toMatchObject({ mergeMethods: { methods: ['squash', 'merge'], defaultMethod: 'squash' } })
-    // Nothing to go by: GitHub answers nothing usable, or gh is signed out.
-    resetShip()
-    writeGh('graphql.json', JSON.stringify({ data: null }))
-    expect(await shipPreflight({ root, worktree: wt })).toMatchObject({ ok: true, mergeMethods: null })
-    // A miss is trusted for a minute: the next git change does not ask again.
-    const asked = graphql().length
-    writeGh('graphql.json', JSON.stringify({ data: { repository } }))
-    expect(await shipPreflight({ root, worktree: wt })).toMatchObject({ ok: true, mergeMethods: null })
-    expect(graphql()).toHaveLength(asked)
-    const later = Date.now() + 61_000
-    const clock = vi.spyOn(Date, 'now').mockReturnValue(later)
-    try {
-      expect(await shipPreflight({ root, worktree: wt })).toMatchObject({ mergeMethods: { methods: ['squash', 'merge'] } })
-      expect(graphql()).toHaveLength(asked + 1)
-    } finally {
-      clock.mockRestore()
-    }
-    resetShip()
-    writeGh('graphql.json', JSON.stringify({ data: { repository } }))
-    writeGh('signed-out', '')
-    await detectGh(true)
-    expect(await shipPreflight({ root, worktree: wt })).toMatchObject({ ok: true, mergeMethods: null })
-  })
-
   it('counts the base against its upstream both ways, and has no remote without one', async () => {
     const { root, wt, bare } = setup({ github: false })
     commit(root, 'local.txt', 'l\n', 'unpushed on main')
@@ -258,10 +218,10 @@ describe('preflight', () => {
     commit(other, 'up2.txt', 'u\n', 'upstream two')
     git(other, 'push', '-q', 'origin', 'main')
     git(root, 'fetch', '-q')
-    expect(await shipPreflight({ root, worktree: wt })).toMatchObject({ ok: true, baseAheadOfUpstream: 1, baseBehindUpstream: 2, remote: 'origin' })
+    expect(await shipPreflight({ root, worktree: wt })).toMatchObject({ ok: true, baseBehindUpstream: 2, remote: 'origin' })
 
     const bare0 = setup({ remote: false })
-    expect(await shipPreflight({ root: bare0.root, worktree: bare0.wt })).toMatchObject({ ok: true, remote: null, baseProtected: null, baseAheadOfUpstream: 0, baseBehindUpstream: 0 })
+    expect(await shipPreflight({ root: bare0.root, worktree: bare0.wt })).toMatchObject({ ok: true, remote: null, baseProtected: null, baseBehindUpstream: 0 })
   })
 
   it('reads branch protection from GitHub: 200 protected, 404 not, anything else unknown, cached for a while', async () => {
@@ -423,7 +383,6 @@ describe('shipToMain', () => {
     const before = sha(root, 'main')
     const result = await shipToMain({ root, worktree: wt, message: 'feat: x', method: 'squash', paths: ['new.txt'], push: true })
     expect(result).toMatchObject({ ok: false, step: 'commit', reason: 'failed' })
-    expect(result.ok ? '' : result.output).toContain('lint: no semicolons')
     // git does not name the hook that failed, and this one does not either: its own words are the message.
     expect(result).toMatchObject({ failure: { kind: 'unknown', message: '提交失败：lint: no semicolons' } })
     expect(sha(root, 'main')).toBe(before)
@@ -507,7 +466,7 @@ describe('shipToMain', () => {
     expect(result.pushError).toContain('推送到 origin 失败')
     expect(result.pushError).toContain('pre-receive hook declined')
     // Not a protected branch: 改为创建 PR is not what to offer.
-    expect(result).not.toHaveProperty('pushRefused')
+    expect(result).not.toMatchObject({ failure: { next: 'create-pr' } })
     expect(result.failure).toMatchObject({ kind: 'pre-receive-hook', next: 'handoff' })
     expect(sha(root, 'main')).toBe(result.commit)
     expect(git(root, 'log', '-1', '--format=%s', 'main').trim()).toBe('feat: b')
@@ -535,10 +494,10 @@ describe('shipToMain', () => {
 
   it('says a push refused by branch protection is one, so the sheet offers 改为创建 PR (not after a network error)', () => {
     const refused = pushFailure('c1', 'main', 'To github.com:acme/widget.git ! [remote rejected] main -> main (protected branch hook declined) error: failed to push some refs')
-    expect(refused).toMatchObject({ ok: true, commit: 'c1', pushed: false, pushRefused: true })
+    expect(refused).toMatchObject({ ok: true, commit: 'c1', pushed: false, failure: { next: 'create-pr' } })
     expect(refused.ok && refused.pushError).toMatch(/^main 受保护，origin 不收直接推送：改为创建 PR/)
     const offline = pushFailure('c1', 'main', 'ssh: Could not resolve hostname github.com: nodename nor servname provided')
-    expect(offline).not.toHaveProperty('pushRefused')
+    expect(offline).not.toMatchObject({ failure: { next: 'create-pr' } })
     expect(offline.ok && offline.pushError).toMatch(/^推送到 origin 失败/)
   })
 
@@ -557,14 +516,14 @@ describe('shipToMain', () => {
 
   it('reads the refusal of a protected base through the failure classes', () => {
     const refused = (output: string) => pushFailure('c1', 'main', output)
-    expect(refused('remote: error: GH006: Protected branch update failed for refs/heads/main.')).toMatchObject({ pushRefused: true, failure: { kind: 'protected-branch', next: 'create-pr' } })
-    expect(refused('remote: error: GH013: Repository rule violations found for refs/heads/main.')).toMatchObject({ pushRefused: true, failure: { kind: 'protected-branch' } })
+    expect(refused('remote: error: GH006: Protected branch update failed for refs/heads/main.')).toMatchObject({ failure: { kind: 'protected-branch', next: 'create-pr' } })
+    expect(refused('remote: error: GH013: Repository rule violations found for refs/heads/main.')).toMatchObject({ failure: { kind: 'protected-branch' } })
     // Protection words without the refused ref: nothing says a PR would get round it.
     const unread = refused('remote: error: Changes must be made through a pull request.')
-    expect(unread).not.toHaveProperty('pushRefused')
+    expect(unread).not.toMatchObject({ failure: { next: 'create-pr' } })
     expect(unread.ok && unread.pushError).toMatch(/^推送到 origin 失败/)
     const behind = refused(' ! [rejected]        main -> main (fetch first)\nerror: failed to push some refs')
-    expect(behind).not.toHaveProperty('pushRefused')
+    expect(behind).not.toMatchObject({ failure: { next: 'create-pr' } })
     // 同步 cannot repair a local base that diverged from its remote: no way on is offered.
     expect(behind).toMatchObject({ failure: { kind: 'non-fast-forward', message: '远程有本地没有的提交', next: null } })
     expect(pushFailure('c1', 'main', 'fatal: Could not read from remote repository.', 'upstream')).toMatchObject({ pushError: expect.stringMatching(/^推送到 upstream 失败/) })
@@ -695,7 +654,7 @@ describe('preflight · the chain fields', () => {
     for (const url of ['https://gitlab.com/acme/widget.git', 'git@bitbucket.org:acme/widget.git']) {
       const { root, wt } = setup({ url })
       git(wt, 'push', '-q', '-u', 'origin', 'feat')
-      expect(await shipPreflight({ root, worktree: wt })).toMatchObject({ ok: true, remote: 'origin', remoteOnGitHub: false, baseProtected: null, mergeMethods: null })
+      expect(await shipPreflight({ root, worktree: wt })).toMatchObject({ ok: true, remote: 'origin', remoteOnGitHub: false, baseProtected: null })
     }
     expect(calls().filter((call) => call[0] !== 'auth')).toEqual([])
   })
@@ -1223,7 +1182,7 @@ describe('合并到 base 并推送 · the preflight remote and every method', ()
     expect(result).toMatchObject({ ok: true, pushed: true })
     expect(sha(bare, 'main')).toBe(sha(root, 'main'))
     expect(sha(fork, 'main')).toBe(forkMain)
-    expect(await shipPreflight({ root, worktree: wt })).toMatchObject({ ok: true, remote: 'myfork', baseAheadOfUpstream: 0 })
+    expect(await shipPreflight({ root, worktree: wt })).toMatchObject({ ok: true, remote: 'myfork' })
   })
 
   it('pushes the base to origin, not to the fork, when the base was pushed without an upstream', async () => {
@@ -1369,7 +1328,7 @@ describe('拉取 <base> and the push range', () => {
     const parent = sha(wt, 'HEAD^')
     expect(await uncommit({ root, worktree: wt, commit: 'a'.repeat(40) })).toMatchObject({ ok: false, message: '这次提交之后又有了别的提交，没有撤销' })
     // A prefix of the commit is not the commit.
-    expect(await uncommit({ root, worktree: wt, commit: made.commit })).toMatchObject({ ok: false, message: '请求无效' })
+    expect(await uncommit({ root, worktree: wt, commit: made.sha.slice(0, 7) })).toMatchObject({ ok: false, message: '请求无效' })
     expect(await uncommit({ root, worktree: wt, commit: '--hard' })).toMatchObject({ ok: false, message: '请求无效' })
     expect(await uncommit({ root, worktree: wt, commit: made.sha })).toEqual({ ok: true })
     expect(sha(wt, 'HEAD')).toBe(parent)
@@ -1378,7 +1337,7 @@ describe('拉取 <base> and the push range', () => {
     if (!again.ok) throw new Error('not committed')
     git(wt, 'push', '-q', '-u', 'origin', 'feat')
     expect(await uncommit({ root, worktree: wt, commit: again.sha })).toEqual({ ok: false, message: '这次提交已经推送过，没有撤销' })
-    expect(sha(wt, 'HEAD')).toContain(again.commit)
+    expect(sha(wt, 'HEAD')).toBe(again.sha)
   })
 })
 
@@ -1416,7 +1375,6 @@ describe('path ① · the main checkout on its base', () => {
     commit(root, 'c.txt', 'c\n', 'straight on main')
     expect(await shipPreflight({ root, worktree: root })).toMatchObject({
       ok: true,
-      onBase: true,
       branch: 'main',
       base: 'main',
       ahead: 0,
@@ -1440,7 +1398,7 @@ describe('path ① · the main checkout on its base', () => {
     const head = sha(root, 'main')
     expect(await pushBaseAgain({ root, worktree: root })).toEqual({ ok: true, commit: head, pushed: true })
     expect(sha(bare, 'main')).toBe(head)
-    expect(await shipPreflight({ root, worktree: root })).toMatchObject({ ok: true, onBase: true, baseUnpushed: 0 })
+    expect(await shipPreflight({ root, worktree: root })).toMatchObject({ ok: true, baseUnpushed: 0 })
   })
 
   it('says a refused push of the base is one (the run offers the hand-off there)', async () => {
@@ -1449,6 +1407,6 @@ describe('path ① · the main checkout on its base', () => {
     const hook = join(bare, 'hooks', 'pre-receive')
     writeFileSync(hook, '#!/bin/sh\necho "remote: error: GH006: Protected branch update failed for refs/heads/main." >&2\nexit 1\n')
     chmodSync(hook, 0o755)
-    expect(await pushBaseAgain({ root, worktree: root })).toMatchObject({ ok: true, pushed: false, pushRefused: true, failure: { kind: 'protected-branch' } })
+    expect(await pushBaseAgain({ root, worktree: root })).toMatchObject({ ok: true, pushed: false, failure: { kind: 'protected-branch', next: 'create-pr' } })
   })
 })

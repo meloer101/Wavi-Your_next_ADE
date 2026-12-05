@@ -6,7 +6,6 @@
 import { spawn } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import type { Readable, Writable } from 'node:stream'
-import type { HooksUnavailableReason } from '@shared/agent-events'
 import { shellQuote } from '@shared/agent-launch'
 import { buildCodexHookOverrides, buildCodexTrustOverride, coversAllEvents, sessionFlagHashes } from './codex-config'
 
@@ -16,7 +15,7 @@ export const NEGATIVE_CACHE_MS = 3 * 60_000
 /** Shells report an unknown command with 127. */
 const EXIT_COMMAND_NOT_FOUND = 127
 
-export type CodexUnavailableReason = Extract<HooksUnavailableReason, 'codex-not-installed' | 'codex-probe-failed'>
+export type CodexUnavailableReason = 'codex-not-installed' | 'codex-probe-failed'
 
 export class CodexProbeError extends Error {
   constructor(

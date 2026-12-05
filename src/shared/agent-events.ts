@@ -47,7 +47,7 @@ export type AgentEvent =
   /** SubagentStop: that subagent is done, so nothing of it can still be waiting on the user. */
   | { type: 'subagent-stop'; agentId: string }
   /** Notification hook, classified. 'permission' / 'question' mean the TUI is waiting on the user. */
-  | { type: 'notification'; kind: 'permission' | 'question' | 'idle' | 'other'; message: string }
+  | { type: 'notification'; kind: 'permission' | 'question' | 'idle' | 'other' }
   /**
    * `message` is the agent's last reply of the turn (Claude / Codex `last_assistant_message`), possibly truncated.
    * `workflows`: Claude workflow runs still going behind the ended turn (Stop `background_tasks`, PRD F25): the
@@ -148,8 +148,6 @@ export interface SubagentInfo {
 export interface AgentEventEnvelope {
   sessionId: SessionId
   agent: HookAgent
-  /** Epoch ms when main received it. */
-  at: number
   event: AgentEvent
 }
 
@@ -200,18 +198,15 @@ export interface PromptResolution {
   by: 'gui' | 'terminal' | 'timeout' | 'session-ended'
 }
 
-/** Why an agent session runs without our hooks (status then falls back to terminal titles). */
-export type HooksUnavailableReason = 'server-unavailable' | 'codex-not-installed' | 'codex-probe-failed'
-
 /**
  * Whether the app-wide hook server is reachable (phase 2a · A8/A9). The UI shows "hooks 不可用 · 状态仅按标题判断"
  * while `ok` is false. `detail` is an English diagnostic for logs / tooltips, not UI copy.
  */
-export type HooksHealth = { ok: true } | { ok: false; reason: 'server-unavailable'; detail: string }
+export type HooksHealth = { ok: true } | { ok: false; detail: string }
 
 /** Per-session hook signals from main. Receiving any AgentEvent for the session withdraws a pending 'start-timeout'. */
 export type SessionHooksSignal =
   /** Sent at launch: this agent session was started without hooks. */
-  | { sessionId: SessionId; kind: 'unavailable'; reason: HooksUnavailableReason; detail?: string }
-  /** Hooks are attached but nothing (not even SessionStart) arrived `afterMs` after launch: a trust / update prompt may be blocking the agent. */
-  | { sessionId: SessionId; kind: 'start-timeout'; afterMs: number }
+  | { sessionId: SessionId; kind: 'unavailable' }
+  /** Hooks are attached but nothing (not even SessionStart) arrived after launch: a trust / update prompt may be blocking the agent. */
+  | { sessionId: SessionId; kind: 'start-timeout' }

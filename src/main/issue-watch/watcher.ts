@@ -296,7 +296,7 @@ export class IssueWatcher {
     this.checkedAt.set(projectId, this.deps.now())
     try {
       const scan = await this.deps.listIssues(root, project.label)
-      this.setScan(projectId, scan.state === 'ok' ? { state: 'ok', repo: scan.repo, checkedAt: this.deps.now() } : scan)
+      this.setScan(projectId, scan.state === 'ok' ? { state: 'ok', repo: scan.repo } : scan)
       if (scan.state !== 'ok') return
       await this.consider(project, scan.repo, scan.issues)
       await this.dropClosed(project, scan.repo)

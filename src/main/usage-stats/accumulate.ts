@@ -31,14 +31,12 @@ export interface StoredRecord {
 
 export interface FileResult {
   records: StoredRecord[]
-  skipped: number
 }
 
 export class Accumulator {
   private readonly records: StoredRecord[] = []
   /** Within a file, a response written as several lines keeps its fullest line (its output count can grow). */
   private readonly byId = new Map<string, StoredRecord>()
-  private skipped = 0
 
   constructor(
     readonly agent: StatsAgent,
@@ -65,17 +63,13 @@ export class Accumulator {
     if (!seen || record.split.output > seen.split.output) this.byId.set(record.id, seen ? { ...record, at: seen.at } : record)
   }
 
-  skip(): void {
-    this.skipped++
-  }
-
   result(): FileResult {
-    return { records: [...this.records, ...this.byId.values()], skipped: this.skipped }
+    return { records: [...this.records, ...this.byId.values()] }
   }
 }
 
 /** Calls `fn` with each parsed JSON line that `keep` lets through (a cheap substring test before parsing). */
-export async function forEachJsonLine(path: string, keep: (line: string) => boolean, fn: (entry: unknown) => void, acc: Accumulator): Promise<void> {
+export async function forEachJsonLine(path: string, keep: (line: string) => boolean, fn: (entry: unknown) => void): Promise<void> {
   const lines = createInterface({ input: createReadStream(path, { encoding: 'utf8' }), crlfDelay: Infinity })
   for await (const line of lines) {
     if (!keep(line)) continue
@@ -83,7 +77,6 @@ export async function forEachJsonLine(path: string, keep: (line: string) => bool
     try {
       entry = JSON.parse(line)
     } catch {
-      acc.skip()
       continue
     }
     fn(entry)

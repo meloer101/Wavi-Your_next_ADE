@@ -30,8 +30,6 @@ export interface ClaudeUsage {
   cacheWrite: number
   cacheRead: number
   output: number
-  /** A subagent's line (its own context). */
-  sidechain: boolean
 }
 
 /** The usage of a Claude assistant line, or null. */
@@ -45,8 +43,7 @@ export function claudeUsage(entry: JsonRec): ClaudeUsage | null {
     input: tokenCount(usage.input_tokens),
     cacheWrite: tokenCount(usage.cache_creation_input_tokens),
     cacheRead: tokenCount(usage.cache_read_input_tokens),
-    output: tokenCount(usage.output_tokens),
-    sidechain: entry.isSidechain === true
+    output: tokenCount(usage.output_tokens)
   }
 }
 
@@ -54,9 +51,7 @@ export interface CodexTokenCount {
   /** `total_token_usage.total_tokens`: the running total, to tell a new response from a repeat. */
   runningTotal: number
   /** This response (`last_token_usage`); null when the event has none. */
-  last: { input: number; cached: number; output: number; total: number } | null
-  /** `model_context_window`, 0 when absent. */
-  window: number
+  last: { input: number; cached: number; output: number } | null
 }
 
 /** A Codex rollout `token_count` event, or null. */
@@ -71,10 +66,8 @@ export function codexTokenCount(entry: JsonRec): CodexTokenCount | null {
       ? {
           input: tokenCount(last.input_tokens),
           cached: tokenCount(last.cached_input_tokens),
-          output: tokenCount(last.output_tokens),
-          total: tokenCount(last.total_tokens)
+          output: tokenCount(last.output_tokens)
         }
-      : null,
-    window: tokenCount(info.model_context_window)
+      : null
   }
 }

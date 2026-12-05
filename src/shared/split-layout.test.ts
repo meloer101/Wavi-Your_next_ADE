@@ -6,7 +6,6 @@ import {
   dropTargetAt,
   dropZone,
   evenSplit,
-  fitShares,
   fitsIn,
   hasPane,
   measureSplit,
@@ -188,11 +187,6 @@ describe('minimum sizes', () => {
     expect(evened?.type === 'split' && evened.sizes).toEqual([0.5, 0.5])
   })
 
-  it('fits shares so a squeezed pane gets back to its minimum', () => {
-    const tree: SplitNode = { type: 'split', dir: 'row', sizes: [0.9, 0.1], children: [pane('a'), pane('b')] }
-    const fitted = fitShares(tree, AREA)
-    expect(fitted.type === 'split' && (fitted.sizes[1] ?? 0) * 1170).toBeCloseTo(320)
-  })
 })
 
 describe('adjacentPane', () => {

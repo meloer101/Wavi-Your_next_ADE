@@ -191,12 +191,6 @@ const repos = new Map<string, Repo>()
 const watchers = new Map<RadarWatcher, RadarTarget[]>()
 /** Merge results by pairKey of the two commits; null = git could not tell (no common history, an error). */
 const cache = new Map<string, { tree: string; conflicts: MergeConflict[] } | null>()
-let mergesRun = 0
-
-/** How many merge-tree runs the radar made (tests: the cache works). */
-export function radarMerges(): number {
-  return mergesRun
-}
 
 function broadcast(report: RadarReport): void {
   for (const [watcher, list] of watchers) {
@@ -329,7 +323,7 @@ export function checkRepo(root: string): Promise<RadarReport | null> {
 }
 
 function sameReport(a: RadarReport | null, b: RadarReport): boolean {
-  return a !== null && JSON.stringify({ ...a, checkedAt: 0 }) === JSON.stringify({ ...b, checkedAt: 0 })
+  return a !== null && JSON.stringify(a) === JSON.stringify(b)
 }
 
 function publish(repo: Repo, report: RadarReport): RadarReport {
@@ -340,7 +334,7 @@ function publish(repo: Repo, report: RadarReport): RadarReport {
 }
 
 async function checkOnce(repo: Repo): Promise<RadarReport | null> {
-  const empty = (state: RadarReport['state']): RadarReport => ({ root: repo.root, state, worktrees: [], pairs: [], checkedAt: Date.now() })
+  const empty = (state: RadarReport['state']): RadarReport => ({ root: repo.root, state, worktrees: [], pairs: [] })
   if (!(await radarSupported())) return publish(repo, empty('unsupported'))
   if (!isProjectRoot(repo.root)) return publish(repo, empty('ok'))
   const realRoot = await realOrSelf(repo.root)
@@ -409,7 +403,6 @@ async function checkOnce(repo: Repo): Promise<RadarReport | null> {
       list.map(async (job) => {
         const [ours, theirs] = jobCommits(job, commitOf)
         try {
-          mergesRun++
           cache.set(job.key, await mergeTreeConflicts(realRoot, ours, theirs))
         } catch (error) {
           if (isOldGit(error instanceof Error ? error.message : String(error))) oldGit = true
@@ -446,7 +439,6 @@ async function checkOnce(repo: Repo): Promise<RadarReport | null> {
     worktree: node.worktree,
     branch: node.branch,
     base: node.base,
-    ahead: node.tracked.counts!.ahead,
     behind: node.tracked.counts!.behind,
     uncommitted: node.tracked.dirty,
     baseConflicts: baseResult(node)?.conflicts ?? [],
@@ -458,7 +450,7 @@ async function checkOnce(repo: Repo): Promise<RadarReport | null> {
     const conflicts = cache.get(job.key)?.conflicts
     if (conflicts && conflicts.length > 0) pairs.push({ a: job.a, b: job.b, conflicts })
   }
-  return publish(repo, { root: repo.root, state: 'ok', worktrees, pairs, checkedAt: Date.now() })
+  return publish(repo, { root: repo.root, state: 'ok', worktrees, pairs })
 }
 
 function jobCommits(job: RadarJob, nodes: Map<string, RadarNode>): [string, string] {

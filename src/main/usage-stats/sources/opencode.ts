@@ -35,7 +35,6 @@ export const opencodeSource: UsageSource = {
         try {
           data = JSON.parse(String(row.data))
         } catch {
-          acc.skip()
           continue
         }
         if (!isRec(data) || data.role !== 'assistant' || !isRec(data.tokens)) continue

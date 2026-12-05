@@ -204,33 +204,6 @@ export function canSplit(root: SplitNode, target: SessionId, side: Side, area: S
   return fitsIn(splitPane(root, target, side, PICKER_PANE), area)
 }
 
-/** Raises children below their minimum share to it, taking the difference from the others in proportion to their slack. */
-function raiseToMinimums(sizes: readonly number[], mins: readonly number[]): number[] {
-  if (mins.reduce((a, b) => a + b, 0) > 1) return [...sizes]
-  const low = sizes.map((s, i) => s < (mins[i] ?? 0) - 1e-9)
-  if (!low.some(Boolean)) return [...sizes]
-  const need = sizes.reduce((total, s, i) => total + (low[i] ? (mins[i] ?? 0) - s : 0), 0)
-  const slack = sizes.map((s, i) => (low[i] ? 0 : Math.max(0, s - (mins[i] ?? 0))))
-  const totalSlack = slack.reduce((a, b) => a + b, 0)
-  if (totalSlack <= 0) return [...sizes]
-  return sizes.map((s, i) => (low[i] ? (mins[i] ?? 0) : s - (need * (slack[i] ?? 0)) / totalSlack))
-}
-
-/** Shares adjusted so that every pane is at least MIN_PANE and MIN_SHARE in a `width` × `height` area, where that fits. */
-export function fitShares(root: SplitNode, area: Size, gap = SPLIT_GAP): SplitNode {
-  const visit = (node: SplitNode, width: number, height: number): SplitNode => {
-    if (node.type === 'pane') return node
-    const row = node.dir === 'row'
-    const span = (row ? width : height) - gap * (node.children.length - 1)
-    if (span <= 0) return node
-    const mins = node.children.map((c) => Math.max(MIN_SHARE, (row ? minSize(c, gap).width : minSize(c, gap).height) / span))
-    const sizes = raiseToMinimums(node.sizes, mins)
-    const children = node.children.map((c, i) => visit(c, row ? span * (sizes[i] ?? 0) : width, row ? height : span * (sizes[i] ?? 0)))
-    return { ...node, children, sizes }
-  }
-  return visit(root, area.width, area.height)
-}
-
 /** Where every pane and every hairline goes in a `width` × `height` area. Neighbours meet on whole pixels. */
 export function measureSplit(root: SplitNode, width: number, height: number, gap = SPLIT_GAP): { panes: PaneBox[]; handles: SplitHandle[] } {
   const panes: PaneBox[] = []

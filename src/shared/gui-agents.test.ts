@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { CLI_AGENTS } from './agents'
-import { AGENT_GUI, guiAvailability, guiBinary, guiProtocolOf } from './gui-agents'
+import { AGENT_GUI, guiAvailability, guiBinary } from './gui-agents'
 
 describe('gui agents', () => {
   it('drives 17 of the 19 agents: Claude, Codex and Pi natively, the rest over ACP', () => {
     const drivable = CLI_AGENTS.filter((a) => AGENT_GUI[a] !== null)
     expect(drivable).toHaveLength(17)
-    expect(guiProtocolOf('claude')).toBe('claude-stream')
-    expect(guiProtocolOf('codex')).toBe('codex-app-server')
-    expect(guiProtocolOf('pi')).toBe('pi-rpc')
-    expect(drivable.filter((a) => guiProtocolOf(a) === 'acp')).toHaveLength(14)
-    expect(guiProtocolOf('crush')).toBeNull()
+    expect(AGENT_GUI.claude?.protocol).toBe('claude-stream')
+    expect(AGENT_GUI.codex?.protocol).toBe('codex-app-server')
+    expect(AGENT_GUI.pi?.protocol).toBe('pi-rpc')
+    expect(drivable.filter((a) => AGENT_GUI[a]?.protocol === 'acp')).toHaveLength(14)
+    expect(AGENT_GUI.crush).toBeNull()
   })
 
   it('runs the adapter for Amp, the agent’s own binary otherwise (Pi too)', () => {

@@ -133,12 +133,11 @@ export class HookBridge {
     // Read before forget() cleared it: the replayed meta belongs to the agent that reported it (Codex, Gemini …).
     const agent: HookAgent = adoptedAgent ?? 'claude'
     if (adoptedAgent) this.agents.set(sessionId, adoptedAgent)
-    const at = this.now()
-    if (meta.context) this.emitMeta(sessionId, agent, at, { type: 'context', context: meta.context })
-    if (meta.todos.length > 0) this.emitMeta(sessionId, agent, at, { type: 'todos', items: meta.todos })
-    if (!meta.plan) this.emitMeta(sessionId, agent, at, { type: 'billing', plan: false })
-    if (hasChecks(meta.checks)) this.emitMeta(sessionId, agent, at, { type: 'checks', checks: meta.checks })
-    if (Object.keys(meta.settings).length > 0) this.emitMeta(sessionId, agent, at, { type: 'agent-settings', ...meta.settings })
+    if (meta.context) this.emitMeta(sessionId, agent, { type: 'context', context: meta.context })
+    if (meta.todos.length > 0) this.emitMeta(sessionId, agent, { type: 'todos', items: meta.todos })
+    if (!meta.plan) this.emitMeta(sessionId, agent, { type: 'billing', plan: false })
+    if (hasChecks(meta.checks)) this.emitMeta(sessionId, agent, { type: 'checks', checks: meta.checks })
+    if (Object.keys(meta.settings).length > 0) this.emitMeta(sessionId, agent, { type: 'agent-settings', ...meta.settings })
   }
 
   /** False while the session's agent is off its vendor's plan (a third-party endpoint): its spend is not the account's. */
@@ -173,9 +172,8 @@ export class HookBridge {
   /** A reading taken outside a hook call (Codex's rollout, read after its hooks). */
   applyReading(sessionId: string, agent: HookAgent, reading: MetaReading): void {
     if (!this.sessions.has(sessionId)) return
-    const at = this.now()
-    if (reading.plan !== undefined) this.setPlan(sessionId, agent, at, reading.plan)
-    if (reading.context !== undefined) this.setContext(sessionId, agent, at, reading.context)
+    if (reading.plan !== undefined) this.setPlan(sessionId, agent, reading.plan)
+    if (reading.context !== undefined) this.setContext(sessionId, agent, reading.context)
     if (reading.usage && this.usesPlan(sessionId)) this.emitter.usage?.(reading.usage)
   }
 
@@ -188,49 +186,49 @@ export class HookBridge {
     return meta
   }
 
-  private emitMeta(sessionId: string, agent: HookAgent, at: number, event: AgentEvent): void {
-    this.emitter.event({ sessionId, agent, at, event })
+  private emitMeta(sessionId: string, agent: HookAgent, event: AgentEvent): void {
+    this.emitter.event({ sessionId, agent, event })
   }
 
   /** Only a change crosses IPC: the statusLine carries the same model and effort every second or two. */
-  private setSettings(sessionId: string, agent: HookAgent, at: number, event: Extract<AgentEvent, { type: 'agent-settings' }> | null): void {
+  private setSettings(sessionId: string, agent: HookAgent, event: Extract<AgentEvent, { type: 'agent-settings' }> | null): void {
     if (!event) return
     const meta = this.metaOf(sessionId)
     const { type: _type, ...reported } = event
     if (Object.entries(reported).every(([k, v]) => meta.settings[k as keyof typeof meta.settings] === v)) return
     meta.settings = { ...meta.settings, ...reported }
-    this.emitMeta(sessionId, agent, at, event)
+    this.emitMeta(sessionId, agent, event)
   }
 
   /** The statusLine runs every second or two while a turn runs: only a different reading crosses IPC. */
-  private setContext(sessionId: string, agent: HookAgent, at: number, context: ContextUsage | null): void {
+  private setContext(sessionId: string, agent: HookAgent, context: ContextUsage | null): void {
     const meta = this.metaOf(sessionId)
     if (context === null ? meta.context === null : meta.context !== null && sameContext(meta.context, context)) return
     meta.context = context
-    this.emitMeta(sessionId, agent, at, { type: 'context', context })
+    this.emitMeta(sessionId, agent, { type: 'context', context })
   }
 
-  private setPlan(sessionId: string, agent: HookAgent, at: number, plan: boolean): void {
+  private setPlan(sessionId: string, agent: HookAgent, plan: boolean): void {
     const meta = this.metaOf(sessionId)
     if (meta.plan === plan) return
     meta.plan = plan
-    this.emitMeta(sessionId, agent, at, { type: 'billing', plan })
+    this.emitMeta(sessionId, agent, { type: 'billing', plan })
   }
 
-  private setTodos(sessionId: string, agent: HookAgent, at: number, todos: TodoItem[]): void {
+  private setTodos(sessionId: string, agent: HookAgent, todos: TodoItem[]): void {
     const meta = this.metaOf(sessionId)
     if (sameTodos(meta.todos, todos)) return
     meta.todos = todos
-    this.emitMeta(sessionId, agent, at, { type: 'todos', items: todos })
+    this.emitMeta(sessionId, agent, { type: 'todos', items: todos })
   }
 
-  private setChecks(sessionId: string, agent: HookAgent, at: number, checks: TurnChecks): void {
+  private setChecks(sessionId: string, agent: HookAgent, checks: TurnChecks): void {
     const meta = this.metaOf(sessionId)
     const silent = sameTurnChecks(meta.checks, checks) || (!hasChecks(meta.checks) && !hasChecks(checks))
     meta.checks = checks
     // A new turn of a session that never edited or checked anything changes nothing on screen.
     if (silent) return
-    this.emitMeta(sessionId, agent, at, { type: 'checks', checks })
+    this.emitMeta(sessionId, agent, { type: 'checks', checks })
   }
 
   /** What this hook says about the turn's checks: a new turn, an edit, a finished Bash call. */
@@ -243,7 +241,7 @@ export class HookBridge {
     for (const e of normalized.events) if (e.type === 'tool-end' && e.ok && EDIT_TOOLS.has(e.tool)) checks = recordEdit(checks)
     const call = normalized.bashCall
     if (call) checks = recordRuns(checks, checkRunsOf(call.command, call.result, at, call.dir, this.options.scripts))
-    this.setChecks(sessionId, agent, at, checks)
+    this.setChecks(sessionId, agent, checks)
   }
 
   /** Answers a permission prompt in the UI. Returns false for unknown / already-resolved ids. */
@@ -316,32 +314,32 @@ export class HookBridge {
     this.options.teams?.observe(sessionId, agent, event, request.payload, at)
     // Sent by the shim after an agent started by hand in a plain terminal ended (Codex has no SessionEnd of its own).
     if (event === AGENT_EXIT_EVENT) {
-      this.setTodos(sessionId, agent, at, [])
-      this.setContext(sessionId, agent, at, null)
-      this.setChecks(sessionId, agent, at, emptyTurnChecks())
+      this.setTodos(sessionId, agent, [])
+      this.setContext(sessionId, agent, null)
+      this.setChecks(sessionId, agent, emptyTurnChecks())
       this.metaOf(sessionId).plan = true
-      this.emitter.event({ sessionId, agent, at, event: { type: 'agent-exit' } })
+      this.emitter.event({ sessionId, agent, event: { type: 'agent-exit' } })
       return ''
     }
     if (event === AGENT_BILLING_EVENT) {
       const plan = (request.payload as { plan?: unknown } | undefined)?.plan
-      if (typeof plan === 'boolean') this.setPlan(sessionId, agent, at, plan)
+      if (typeof plan === 'boolean') this.setPlan(sessionId, agent, plan)
       return ''
     }
     const normalized = normalizeHook(agent, event, request.payload, at)
     for (const e of normalized.events) {
-      if (e.type === 'context') this.setContext(sessionId, agent, at, e.context)
-      else this.emitter.event({ sessionId, agent, at, event: e })
+      if (e.type === 'context') this.setContext(sessionId, agent, e.context)
+      else this.emitter.event({ sessionId, agent, event: e })
     }
-    this.setSettings(sessionId, agent, at, agentSettings(agent, event, request.payload))
+    this.setSettings(sessionId, agent, agentSettings(agent, event, request.payload))
     if (normalized.cleared) {
-      this.setTodos(sessionId, agent, at, [])
-      this.setContext(sessionId, agent, at, null)
+      this.setTodos(sessionId, agent, [])
+      this.setContext(sessionId, agent, null)
     }
     if (normalized.todoCall) {
       const { tool, input, response } = normalized.todoCall
       const next = applyTodoTool(this.metaOf(sessionId).todos, tool, input, response)
-      if (next) this.setTodos(sessionId, agent, at, next)
+      if (next) this.setTodos(sessionId, agent, next)
     }
     if (normalized.usage && this.usesPlan(sessionId)) this.emitter.usage?.(normalized.usage)
     if (normalized.cleared || normalized.newTurn || normalized.bashCall || normalized.events.some((e) => e.type === 'tool-end')) {

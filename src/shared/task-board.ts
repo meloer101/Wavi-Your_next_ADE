@@ -124,7 +124,6 @@ export function taskState(task: Pick<Task, 'manual'>, sessionStatus: SessionStat
 
 export interface TaskNode {
   task: Task
-  depth: number
   children: TaskNode[]
 }
 
@@ -138,8 +137,8 @@ export function buildTaskTree(tasks: readonly Task[]): TaskNode[] {
     else roots.push(t)
   }
   const byAge = (a: Task, b: Task): number => a.createdAt - b.createdAt || a.seq - b.seq
-  const node = (task: Task, depth: number): TaskNode => ({ task, depth, children: (kids.get(task.id) ?? []).sort(byAge).map((c) => node(c, depth + 1)) })
-  return roots.sort(byAge).map((r) => node(r, 0))
+  const node = (task: Task): TaskNode => ({ task, children: (kids.get(task.id) ?? []).sort(byAge).map(node) })
+  return roots.sort(byAge).map(node)
 }
 
 export function taskDepth(tasks: readonly Task[], id: TaskId): number {
