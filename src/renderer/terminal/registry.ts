@@ -90,15 +90,6 @@ export function resyncTerminal(sessionId: SessionId): void {
 }
 
 /**
- * Plain-text tail of a session's terminal (screen plus a little scrollback) for read-only previews such as
- * the overview peek. Null when the session's terminal was never created (it spawns on first view).
- */
-export function readSnapshot(sessionId: SessionId, scrollbackLines = 40): string | null {
-  const terminal = terminals.get(sessionId)
-  return terminal ? terminal.surface.readScreen(scrollbackLines) : null
-}
-
-/**
  * What the send executor needs for a session. Safe to call before the terminal exists:
  * writes go straight to the PTY and readScreen() is empty until a surface is created.
  */

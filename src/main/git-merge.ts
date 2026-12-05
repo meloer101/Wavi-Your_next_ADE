@@ -163,11 +163,6 @@ export async function baseMergeCheck(cwd: string, base: string, head: string): P
   return { conflicts: [], inBase: await alreadyInBase(cwd, base, head, merged.tree) }
 }
 
-/** Whether the branch's work is already in its base (see `alreadyInBase()`). Rejects as `mergeTreeConflicts()` does. */
-export async function workInBase(cwd: string, base: string, head: string): Promise<boolean> {
-  return (await baseMergeCheck(cwd, base, head)).inBase
-}
-
 /** Whether a merge-tree error means git is too old for `--write-tree`. */
 export const isOldGit = (message: string): boolean => /write-tree|usage: git merge-tree/i.test(message)
 

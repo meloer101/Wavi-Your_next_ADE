@@ -3,7 +3,6 @@
 
 /** Commits per `git log` page. */
 export const GRAPH_PAGE_SIZE = 200
-export const GRAPH_MAX_PAGE_SIZE = 500
 /** A reload asks for everything that was loaded (so scrolling deep survives refs moving), up to this many. */
 export const GRAPH_MAX_RELOAD = 20_000
 

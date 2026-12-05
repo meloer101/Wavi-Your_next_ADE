@@ -3,7 +3,7 @@
 // fix prompt, the report's words and the IPC contract. Pure: main owns `<userData>/issue-watch.json` and the poll
 // (src/main/issue-watch), the window opens the session and runs the report's 批准 (src/renderer/issue-watch).
 import { AGENT_SPECS, isCliAgent, type CliAgent } from './agents'
-import { GUI_PERMISSIONS, isGuiPermission, type GuiPermission } from './gui-chat'
+import { isGuiPermission, type GuiPermission } from './gui-chat'
 import { defineMessages, localized, pick } from './i18n'
 import { slugify } from './new-session'
 import { stripControl, type GitHubRepo } from './pull-requests'
@@ -79,12 +79,6 @@ const MAX_TITLE = 300
 const MAX_URL = 2048
 const MAX_REASON = 500
 const MAX_NOTE = 500
-
-export const DEFAULT_ISSUE_WATCH_SETTINGS: IssueWatchSettings = {
-  intervalMinutes: DEFAULT_INTERVAL_MINUTES,
-  concurrent: DEFAULT_CONCURRENT,
-  daily: DEFAULT_DAILY
-}
 
 // ── what is stored ────────────────────────────────────────────────────────────
 
@@ -258,9 +252,6 @@ export function claimDecision(input: ClaimInput): ClaimDecision {
   if (!issue.labels.includes(settings.label) || !labelledAfter) return { claim: false, reason: 'label' }
   return { claim: true }
 }
-
-/** Whether the author's write permission is needed: the members mode's rule for everyone it sees. */
-export const needsAuthorPermission = (settings: IssueWatchProjectSettings): boolean => settings.mode === 'members'
 
 /**
  * Whether the label's actor has to be looked up from the timeline: an issue that carries the label and is either older
@@ -800,6 +791,3 @@ export function parseLinked(raw: unknown): string[] | null {
   const keys = raw.filter(isIssueKey).slice(0, MAX_ISSUES)
   return keys.length === raw.length ? [...new Set(keys)] : null
 }
-
-/** The permission choices the settings row offers (ask < accept-edits < auto < full-access). */
-export const ISSUE_WATCH_PERMISSIONS: readonly GuiPermission[] = GUI_PERMISSIONS

@@ -88,9 +88,6 @@ function ownerOf(sessionId: string): WebContents | null {
   return owner && !owner.isDestroyed() ? owner : null
 }
 
-/** The window that receives this session's hook events (PRD F21 sends its tool calls there too). */
-export const sessionOwner = (sessionId: string): WebContents | null => ownerOf(sessionId)
-
 let dispatchHandler: ((request: HookRequest) => Promise<string>) | null = null
 
 /** src/main/dispatch takes what Claude's SessionStart hook reports about its inbox (WaviInbox, PRD F21). */

@@ -35,12 +35,3 @@ export function closeMergeSheet(refocus: boolean): void {
 }
 
 export const isMergeSheetOpen = (): boolean => useMergeSheet.getState().target !== null
-
-/** The target for a workspace worktree record (every record at the same path goes with it). */
-export function targetFor(root: string, worktree: { projectId: ProjectId; path: string; isMain: boolean }): MergeTarget {
-  const ids = useWorkspace
-    .getState()
-    .worktrees.filter((w) => w.projectId === worktree.projectId && w.path === worktree.path)
-    .map((w) => w.id)
-  return { projectId: worktree.projectId, root, worktreePath: worktree.path, worktreeIds: ids, isMain: worktree.isMain }
-}

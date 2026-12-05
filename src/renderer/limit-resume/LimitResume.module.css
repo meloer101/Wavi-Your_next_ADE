@@ -29,19 +29,3 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
-
-/* Overview row: the reset time, then the toggle, on the row's one 20-high line. */
-.summary {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-8);
-  min-width: 0;
-  max-width: 100%;
-}
-
-.note {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}

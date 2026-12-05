@@ -21,8 +21,6 @@ const TICK_MS = 15_000
 let readyPage: WebContents | null = null
 const watchedPages = new WeakSet<WebContents>()
 
-let watcher: IssueWatcher | null = null
-
 const acceptKey = (key: string): string => `issue-accept:${key}`
 
 /**
@@ -78,11 +76,6 @@ const isAppPage = (event: IpcMainInvokeEvent): boolean => {
   return window !== null && isAppWindow(window)
 }
 
-/** The watcher main runs, for anything else that needs the records (`wavi` tools may later). */
-export function issueWatcher(): IssueWatcher | null {
-  return watcher
-}
-
 export function registerIssueWatchHandlers(): void {
   const deps: IssueWatchDeps = {
     now: () => Date.now(),
@@ -100,7 +93,6 @@ export function registerIssueWatchHandlers(): void {
     changed: publish
   }
   const current = new IssueWatcher(new IssueWatchFile(join(app.getPath('userData'), 'issue-watch.json')), deps)
-  watcher = current
 
   const handle = (channel: string, action: (...args: unknown[]) => unknown): void => {
     ipcMain.handle(channel, (event, ...args: unknown[]) => {

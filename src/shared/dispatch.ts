@@ -270,8 +270,6 @@ export function parseEvery(raw: unknown): number | null {
   return minutes >= 10 && minutes <= 7 * 24 * 60 ? minutes : null
 }
 
-export type WaviCommandName = WaviCommand['name']
-
 /** Returned to the agent as text (never thrown), so it can tell a refusal from a broken tool. */
 export type WaviFailure = 'invalid_request' | 'not_allowed' | 'agent_unavailable' | 'limit' | 'duplicate' | 'not_found' | 'wavi_unavailable' | 'failed'
 

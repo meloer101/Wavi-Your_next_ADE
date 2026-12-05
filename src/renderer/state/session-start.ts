@@ -15,7 +15,7 @@ import { disposeTerminal, isTerminalAlive } from '../terminal/registry'
 import { agentSessionIdPatch, planStart, shouldAutoStart, type StartOptions } from './session-start-plan'
 import { shownEverywhere, useWorkspace } from './workspace'
 
-export { AUTO_START_ON_VIEW, hasStartChoice, type StartOptions } from './session-start-plan'
+export { type StartOptions } from './session-start-plan'
 
 interface StartRequest {
   resumeAgentSessionId: string | undefined

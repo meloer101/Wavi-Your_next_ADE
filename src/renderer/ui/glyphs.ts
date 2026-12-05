@@ -21,7 +21,6 @@ import textBBold from '@phosphor-icons/core/assets/bold/text-b-bold.svg?raw'
 import textItalicBold from '@phosphor-icons/core/assets/bold/text-italic-bold.svg?raw'
 import textStrikethroughBold from '@phosphor-icons/core/assets/bold/text-strikethrough-bold.svg?raw'
 import xBold from '@phosphor-icons/core/assets/bold/x-bold.svg?raw'
-import archiveFill from '@phosphor-icons/core/assets/fill/archive-fill.svg?raw'
 import arrowCircleUpFill from '@phosphor-icons/core/assets/fill/arrow-circle-up-fill.svg?raw'
 import arrowClockwiseFill from '@phosphor-icons/core/assets/fill/arrow-clockwise-fill.svg?raw'
 import arrowDownFill from '@phosphor-icons/core/assets/fill/arrow-down-fill.svg?raw'
@@ -37,9 +36,7 @@ import bookOpenFill from '@phosphor-icons/core/assets/fill/book-open-fill.svg?ra
 import boxArrowUpFill from '@phosphor-icons/core/assets/fill/box-arrow-up-fill.svg?raw'
 import brainFill from '@phosphor-icons/core/assets/fill/brain-fill.svg?raw'
 import cameraFill from '@phosphor-icons/core/assets/fill/camera-fill.svg?raw'
-import chatCircleDotsFill from '@phosphor-icons/core/assets/fill/chat-circle-dots-fill.svg?raw'
 import chatFill from '@phosphor-icons/core/assets/fill/chat-fill.svg?raw'
-import checkCircleFill from '@phosphor-icons/core/assets/fill/check-circle-fill.svg?raw'
 import checkSquareFill from '@phosphor-icons/core/assets/fill/check-square-fill.svg?raw'
 import clipboardTextFill from '@phosphor-icons/core/assets/fill/clipboard-text-fill.svg?raw'
 import clockFill from '@phosphor-icons/core/assets/fill/clock-fill.svg?raw'
@@ -105,7 +102,6 @@ import xCircleFill from '@phosphor-icons/core/assets/fill/x-circle-fill.svg?raw'
 /** Each value is the package's SVG file: a 256×256 view box holding only paths. */
 export const GLYPHS = {
   AlertCircle: warningCircleFill,
-  Archive: archiveFill,
   ArchiveRestore: boxArrowUpFill,
   ArrowDown: arrowDownFill,
   ArrowLeft: arrowLeftFill,
@@ -125,7 +121,6 @@ export const GLYPHS = {
   ChevronsUpDown: caretUpDownBold,
   Circle: circleBold,
   CircleArrowUp: arrowCircleUpFill,
-  CircleCheck: checkCircleFill,
   CircleDashed: circleDashedBold,
   CircleDot: recordFill,
   CircleHelp: questionFill,
@@ -162,7 +157,6 @@ export const GLYPHS = {
   ListTodo: listChecksFill,
   ListTree: treeStructureFill,
   MessageSquare: chatFill,
-  MessageSquarePlus: chatCircleDotsFill,
   Minus: minusBold,
   OctagonAlert: warningOctagonFill,
   Palette: paletteFill,

@@ -22,8 +22,6 @@ export interface MotionEvents {
   removed: TaskId[]
 }
 
-export const STAGGER_MS = 60
-
 const EMPTY: MotionEvents = { land: [], slide: [], pin: [], attention: [], done: [], cancel: [], removed: [] }
 
 export const hasMotion = (e: MotionEvents): boolean => Object.values(e).some((list) => list.length > 0)

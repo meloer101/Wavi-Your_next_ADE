@@ -78,11 +78,6 @@ const parseId = (raw: unknown): string => {
   return raw
 }
 
-/** For `wavi schedule` (PRD F24): the dispatch handler creates an agent's task once the user said 开始. */
-export function schedulerForAgents(): Scheduler | null {
-  return scheduler
-}
-
 export function registerScheduleHandlers(): void {
   const current = new Scheduler(new SchedulesFile(join(app.getPath('userData'), 'schedules.json')), {
     now: () => Date.now(),

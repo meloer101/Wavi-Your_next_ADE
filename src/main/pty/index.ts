@@ -554,12 +554,6 @@ export function endSessionsOnNextQuit(): void {
   endSessionsOnQuit = true
 }
 
-/** The PTY root process of a live session `owner` drives (port detection, PRD F14); undefined otherwise. */
-export function sessionPid(owner: WebContents, sessionId: string): number | undefined {
-  const session = sessions.get(sessionId)
-  return session?.owner === owner ? session.pid : undefined
-}
-
 export interface SessionRoot {
   owner: WebContents
   sessionId: string
