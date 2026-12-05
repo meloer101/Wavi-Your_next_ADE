@@ -329,9 +329,11 @@ struct AgentAvatar: View {
 
 /// My avatar, alone on its row on the right; nothing when none is set (Figma 64A).
 private struct MyAvatarView: View {
-  @ScaledMetric(relativeTo: .body) private var side: CGFloat = 24
+  @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 24
 
   var body: some View {
+    // The same floor as the agent's avatar, so the two match.
+    let side = max(24, scaled)
     if let image = MyAvatar.shared.image {
       Image(uiImage: image).resizable().scaledToFill().frame(width: side, height: side).clipShape(Circle())
         .accessibilityHidden(true)
