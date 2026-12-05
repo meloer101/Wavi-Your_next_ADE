@@ -77,6 +77,8 @@ test.describe('instruction files', () => {
     page = await app.firstWindow()
     await setWindowSize(app, page, 1296, 916)
     await page.waitForSelector('[data-region="sidebar"]')
+    // The boot screen (public/boot.js) lies over everything until the welcome page has taken its mark: no screenshot before.
+    await expect(page.locator('#wavi-boot')).toHaveCount(0, WITHIN)
     await page.evaluate(() => (globalThis as unknown as Hooks).tr.ui.openSettings())
     await dialog().getByRole('tab', { name: '指令', exact: true }).click()
   })

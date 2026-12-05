@@ -947,7 +947,7 @@ Wavi 在运行时盯着打开的项目在 GitHub 上的 issue，按规则领取�
 - **入口**：设置导航在「智能体」下面加「指令」（Phosphor Fill `FileText`，Figma 组件 `icon/file-text` `2195:7791`）。
 - **列表**：左栏 240 宽，每个已安装的 agent 一行（32 高，圆角 5，选中行 `bg/selected` 底）：16 的 agent 标志 · 名字（13，选中主色、其余次要色）；文件不存在时行尾写「未创建」（12，三级色）。几个已安装的 agent 用同一个文件时合成一行，挂多个标志，名字用「、」连。没装的 agent 和下表以外的 agent 不列。打开时选中第一行。
 - **路径**（写在 `src/shared/agents.ts` 的 agent 定义里，主进程只认这张表；来自各家文档，2026-12-05，除 Claude Code 外没在本机实测）：Claude Code `~/.claude/CLAUDE.md` · Codex `~/.codex/AGENTS.override.md` 存在时是它，否则 `~/.codex/AGENTS.md` · OpenCode `~/.config/opencode/AGENTS.md` · Gemini CLI `~/.gemini/GEMINI.md` · Qwen Code `~/.qwen/QWEN.md` · Pi `~/.pi/agent/AGENTS.md` · Copilot CLI `~/.copilot/copilot-instructions.md` · Droid `~/.factory/AGENTS.md`。不跟随 `CODEX_HOME`、`PI_CODING_AGENT_DIR`、`COPILOT_HOME` 这类环境变量。
-- **编辑区**：右栏第一行（32 高，和第一行列表对齐）是路径（等宽 12、次要色），下面是 `bg/inset` 底、圆角 6 的纯文本编辑区（等宽 12、行高 20，中文回退到界面中文字体），没有保存按钮：停止输入 500 ms 后写盘，切换行、切换设置页、关闭设置时立即写。写盘失败时路径右边写「保存失败」（`status/error`，带图标），下次改动时再写。不存在的文件编辑区为空；第一次写盘时建上级目录和文件，没输入过内容就不建。
+- **编辑区**：右栏第一行（32 高，和第一行列表对齐）是路径（等宽 12、次要色），下面是 `bg/section` 底、圆角 6 的纯文本编辑区（等宽 12、行高 20，中文回退到界面中文字体），没有保存按钮：停止输入 500 ms 后写盘，切换行、切换设置页、关闭设置时立即写。写盘失败时路径右边写「保存失败」（`status/error`，带图标），下次改动时再写。不存在的文件编辑区为空；第一次写盘时建上级目录和文件，没输入过内容就不建。
 - **外部修改**：主进程监视当前选中的那一个文件；磁盘上的内容变了、编辑区没有待写的内容时，直接换成新内容，不提示；有待写的内容时照常写盘，最后写的那次为准，不做冲突提示。
 - **安全**：读、写、监视的 IPC 只接收 agent id，路径由主进程按上表算出，不接收渲染进程给的路径；目标是 symlink 时读写它指向的文件。
 - **全局配置规则**：Wavi 不自行写 agent 的全局配置（hooks 按次注入，§6.2）；用户在设置 · 指令里主动编辑的这一个文件除外。

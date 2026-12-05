@@ -132,7 +132,7 @@
   /* 6px (PRD F27). */
   border-radius: calc(var(--radius-sm) * 2);
   outline: none;
-  background: var(--bg-inset);
+  background: var(--bg-section);
   font: var(--text-mono-code);
   color: var(--text-primary);
   resize: none;
