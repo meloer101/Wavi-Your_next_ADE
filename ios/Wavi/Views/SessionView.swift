@@ -315,10 +315,13 @@ private func startsTurn(_ blocks: [TranscriptBlock], at index: Int) -> Bool {
 /// The agent's mark in a 24 solid circle, alone on its row (Figma 64A).
 struct AgentAvatar: View {
   let agent: String
-  @ScaledMetric(relativeTo: .body) private var side: CGFloat = 24
+  @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 24
 
   var body: some View {
-    AgentMark(agent: agent, size: max(16, side * 0.67), color: .solidOn)
+    // Never under 24, so that the mark keeps its 16 at the small text sizes without reaching the edge.
+    let side = max(24, scaled)
+    // The shell glyph is an Icon, which scales with the text size itself.
+    AgentMark(agent: agent, size: agent == "shell" ? 16 : max(16, side * 0.67), color: .solidOn)
       .frame(width: side, height: side)
       .background(Color.solidFill, in: Circle())
   }
