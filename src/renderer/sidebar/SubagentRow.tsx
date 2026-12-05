@@ -18,7 +18,7 @@ interface Props {
 
 /**
  * Figma 44B SubagentRow: a subagent the agent started inside its session — one line (status · task · model), hung
- * under the session on the tree line. Display only: no branch, no agent mark, no keyboard stop (PRD F21 v1.109).
+ * under the session. Display only: no branch, no agent mark, no keyboard stop (PRD F21 v1.109).
  */
 export const SubagentRow = memo(
   function SubagentRow({ row, onSelect, onToggle }: Props) {
@@ -52,7 +52,6 @@ export const SubagentRow = memo(
           {(row.right ?? row.model) && <span className={styles.model}>{row.right ?? row.model}</span>}
         </span>
         {row.detail !== undefined && <span className={styles.detail}>{row.detail}</span>}
-        {row.pass && <span className={styles.pass} aria-hidden />}
       </div>
     )
   },

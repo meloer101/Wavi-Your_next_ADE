@@ -591,7 +591,7 @@ test.describe('session metrics: todo · context · usage', () => {
     expect(await boxLeft(codex.locator('svg').first())).toBe(edge)
     expect(await textLeft(dialog.getByRole('heading', { name: '提醒' }))).toBe(edge)
     const nameLeft = await textLeft(codex.getByText('Codex', { exact: true }))
-    expect(nameLeft).toBe(edge + 22)
+    expect(nameLeft).toBe(edge + 24)
     const window300 = dialog.getByTestId('usage-page-window-codex-300')
     expect(await textLeft(window300.locator('span').first())).toBe(edge)
     expect(Math.round((await window300.boundingBox())!.width)).toBe(400)

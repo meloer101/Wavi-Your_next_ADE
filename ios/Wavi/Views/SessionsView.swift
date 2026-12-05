@@ -173,7 +173,8 @@ private struct SessionRow: View {
         HStack(spacing: 8) {
           Text([projectName, session.branch].compactMap { $0 }.joined(separator: " · ")).font(.ui(.footnote)).foregroundStyle(Color.textSecondary).lineLimit(1)
           Spacer(minLength: 0)
-          AgentMark(agent: session.agent, size: 14)
+          // Laid out 14 high: a 16 pt box is taller than the footnote line and would push the text apart.
+          AgentMark(agent: session.agent, size: 16).padding(.vertical, -1)
         }
       }
       .opacity(stale ? 0.5 : 1)

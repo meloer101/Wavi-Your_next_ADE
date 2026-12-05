@@ -360,7 +360,7 @@ const isModelButton = (button: PickerButton): boolean => (button.options.length 
 
 /** What leads each picker button (Figma 65): the agent's mark on the model, a gauge on effort, the 模式's own mark. */
 function buttonMark(button: PickerButton, agent: AgentKind): ReactNode {
-  if (isModelButton(button)) return <AgentIcon kind={agent} size={14} />
+  if (isModelButton(button)) return <AgentIcon kind={agent} />
   if (button.options[0]?.category === 'thought_level') return <Gauge {...SMALL} />
   if (button.mode) {
     const Mark = MODE_ICON[button.mode.current]
@@ -577,7 +577,7 @@ function PickerMenu({ button, anchor, below, agent, switchable, onPick, onMode, 
         label={label}
         header={
           <span className={`${styles.popoverTitle} ${styles.agentTitle}`}>
-            <AgentIcon kind={agent} size={14} />
+            <AgentIcon kind={agent} />
             {agentName(agent)}
           </span>
         }
@@ -847,7 +847,7 @@ export function AgentModels({ menu, agent, own, asks, column, none, onAgent }: A
       onFocus={() => setHovered(id)}
       onClick={() => setHovered(id)}
     >
-      <AgentIcon kind={id} size={14} />
+      <AgentIcon kind={id} />
       <span className={styles.pickerLabel}>{agentName(id)}</span>
       <ChevronRight {...SMALL} />
     </button>
@@ -897,7 +897,7 @@ export function AgentModels({ menu, agent, own, asks, column, none, onAgent }: A
             <span className={styles.popoverTitle}>{m.notInstalled}</span>
             {missing.map((id) => (
               <button key={id} type="button" role="menuitem" className={styles.pickerRow} data-muted onMouseEnter={() => setHovered(null)} onClick={() => openSettings('agents', id)}>
-                <AgentIcon kind={id} size={14} />
+                <AgentIcon kind={id} />
                 <span className={styles.pickerLabel}>{agentName(id)}</span>
               </button>
             ))}

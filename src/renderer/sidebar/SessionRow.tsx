@@ -43,7 +43,7 @@ export const SessionRow = memo(function SessionRow({ row, selected, shown = fals
 
   const mark = (
     <span className={styles.mark} title={branch ? `${agentName(session.kind)} · ${branch}` : agentName(session.kind)}>
-      <AgentIcon kind={session.kind} size={12} />
+      <AgentIcon kind={session.kind} />
     </span>
   )
 
@@ -63,7 +63,6 @@ export const SessionRow = memo(function SessionRow({ row, selected, shown = fals
       data-attention={attention}
       data-depth={row.depth}
       data-tree={row.tree}
-      data-opens={row.opens}
       data-session-id={session.id}
       aria-current={selected ? 'true' : undefined}
       tabIndex={tabStop ? 0 : -1}
@@ -102,8 +101,6 @@ export const SessionRow = memo(function SessionRow({ row, selected, shown = fals
         {mark}
       </span>
       <TodoLine sessionId={session.id} />
-      {row.opens && <span className={styles.opens} aria-hidden />}
-      {row.pass && <span className={styles.pass} aria-hidden />}
     </div>
   )
 }, sameProps)

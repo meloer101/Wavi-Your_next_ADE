@@ -1,114 +1,40 @@
 ---
-/* The landing page (Figma frame O, 1794:15463) as ten screens: hero, the agent wall, two Agents screens, Board,
-   GitHub, Windows, Appearance, FAQ, and the download block + footer. Every screen is one viewport when it can be
-   (PRD v1.225). Static HTML and CSS; the only scripts are Ctas.astro's chip switch and the reveal script below. */
-import type { Lang } from '../i18n'
-import AgentGrid from './home/AgentGrid.astro'
-import Agents from './home/Agents.astro'
-import Appearance from './home/Appearance.astro'
-import Board from './home/Board.astro'
+/* The landing page (website v3, PRD v1.282; Figma S8 2189:2): the hero, the agent band, eight feature sections each with a
+   drawn Wavi window, the FAQ and the closing screen. Static HTML and CSS with a still image per drawing; the script
+   (src/scripts/home/) draws the live windows and plays the entrances. */
+import type { FeatureId, Lang } from '../i18n'
 import Faq from './home/Faq.astro'
+import Feature from './home/Feature.astro'
 import Footer from './home/Footer.astro'
-import Github from './home/Github.astro'
 import Hero from './home/Hero.astro'
-import Nav from './home/Nav.astro'
-import Strip from './home/Strip.astro'
-import Windows from './home/Windows.astro'
+import Marquee from './home/Marquee.astro'
 
 interface Props {
   lang: Lang
 }
 const { lang } = Astro.props
+
+/** Section order and layout: `below` puts the note under the drawing, `flip` swaps heading and note. */
+const features: { id: FeatureId; drawings: string[]; below?: boolean; flip?: boolean }[] = [
+  { id: 'dispatch', drawings: ['PB1', 'PB2'] },
+  { id: 'board', drawings: ['PC2'], below: true, flip: true },
+  { id: 'radar', drawings: ['PK2'], flip: true },
+  { id: 'panes', drawings: ['PD2'], below: true },
+  { id: 'modes', drawings: ['PF3'] },
+  { id: 'ship', drawings: ['E3', 'E2'], below: true, flip: true },
+  { id: 'daemon', drawings: ['PG1'], flip: true },
+  { id: 'phone', drawings: ['PH2'], below: true }
+]
 ---
 
-<div class="screen screen-hero">
-  <Nav lang={lang} />
-  <Hero lang={lang} />
-</div>
+<Hero lang={lang} />
 <main id="main">
-  <Strip lang={lang} />
-  <Agents lang={lang} />
-  <AgentGrid lang={lang} />
-  <Board lang={lang} />
-  <Github lang={lang} />
-  <Windows lang={lang} />
-  <Appearance lang={lang} />
+  <Marquee lang={lang} />
+  {features.map((f) => <Feature lang={lang} {...f} />)}
   <Faq lang={lang} />
 </main>
 <Footer lang={lang} />
 
-<script is:inline>
-  // Reveals, the agent diagrams' loop control and the ⌘J keycap (PRD v1.225, v1.227 ②). Hidden states live under
-  // html.js only, so the page shows everything without JavaScript; a browser without IntersectionObserver shows every
-  // element at once. Inline and classic so the js class lands before the first paint (a deferred module would flash the
-  // page first).
-  ;(function () {
-    var root = document.documentElement
-    var all = document.querySelectorAll('[data-reveal]')
-    var items = document.querySelectorAll('[data-reveal]:not([data-board-notice])')
-    var hero = document.querySelectorAll('[data-hero], .hero-art, [data-hero-mark]')
-    root.classList.add('js')
-    function show(list) {
-      for (var i = 0; i < list.length; i++) list[i].classList.add('in')
-    }
-    if (!('IntersectionObserver' in window)) {
-      show(all)
-      show(hero)
-    } else {
-      var io = new IntersectionObserver(
-        function (entries) {
-          for (var i = 0; i < entries.length; i++) {
-            if (!entries[i].isIntersecting) continue
-            var target = entries[i].target
-            target.classList.add('in')
-            // The whole board reveals as one group, including cards outside the sideways-scrolled board; the
-            // notification belongs to that group too.
-            if (target.hasAttribute('data-board')) {
-              var notice = target.parentElement.querySelector('[data-board-notice]')
-              if (notice) notice.classList.add('in')
-            }
-            io.unobserve(target)
-          }
-        },
-        { threshold: 0.2, rootMargin: '0px 0px -10% 0px' }
-      )
-      for (var j = 0; j < items.length; j++) io.observe(items[j])
-      requestAnimationFrame(function () {
-        requestAnimationFrame(function () {
-          show(hero)
-        })
-      })
-    }
-    // The six diagrams loop while they are on screen and hold where they are otherwise (PRD v1.227 ②); the class also
-    // gets them going for the first time. The board runs its own loop, in Board.astro.
-    var diagrams = document.querySelectorAll('[data-loop]')
-    var loop = 'IntersectionObserver' in window && diagrams.length
-      ? new IntersectionObserver(
-          function (entries) {
-            for (var n = 0; n < entries.length; n++) {
-              entries[n].target.classList.toggle('in-view', entries[n].isIntersecting)
-            }
-          },
-          { threshold: 0.2 }
-        )
-      : null
-    for (var m = 0; m < diagrams.length; m++) {
-      if (loop) loop.observe(diagrams[m])
-      else diagrams[m].classList.add('in-view')
-    }
-
-    var jump = document.querySelector('[data-jump]')
-    if (!jump) return
-    var last = null
-    jump.addEventListener('click', function () {
-      // Look the cards up on every press: the board's loop moves them between columns, so the needs-you card changes.
-      var cards = [].slice.call(document.querySelectorAll('.card-needs'))
-      if (!cards.length) return
-      var at = last ? cards.indexOf(last) : -1
-      if (last) last.classList.remove('target')
-      last = cards[(at + 1) % cards.length]
-      last.classList.add('target')
-      last.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-    })
-  })()
+<script>
+  import '../scripts/home/index'
 </script>
