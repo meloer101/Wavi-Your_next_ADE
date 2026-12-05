@@ -539,7 +539,7 @@ test('motion: the view goes to a card pasted out of sight, but not to one made a
   await expect(note(typed)).toBeInViewport(WITHIN)
 })
 
-test('motion: a child slides out along a line that draws in; a deleted card leaves as a ghost', async () => {
+test('motion: a child grows out of its parent: a bud rides the line as it draws, then the card opens; a deleted card leaves as a ghost (PRD v1.276)', async () => {
   const parent = await make('p-acme', '会拆分的卡')
   await openTasks({ x: 24, y: 24, zoom: 1 })
   await expect(note(parent)).toBeVisible(WITHIN)
@@ -548,8 +548,13 @@ test('motion: a child slides out along a line that draws in; a deleted card leav
   const kid = await make('p-acme', '拆出来的子卡', { parent })
   await expect(note(kid)).toHaveAttribute('data-fx', /slide/, WITHIN)
   await expect(board().locator('g[data-fx="draw"]')).toHaveCount(1)
+  // The bud is on the line's own curve, in the new card's colours, and leaves with the mark.
+  const bud = board().locator(`[data-bud="${kid.id}"]`)
+  await expect(bud).toHaveCount(1)
+  expect(await bud.evaluate((el) => getComputedStyle(el).offsetPath)).toMatch(/^path\(/)
   await shoot('motion-split')
   await expect(board().locator('g[data-fx="draw"]')).toHaveCount(0, WITHIN)
+  await expect(bud).toHaveCount(0)
 
   await page.evaluate((id) => (globalThis as unknown as { tr: { tasks: { remove(id: string): Promise<void> } } }).tr.tasks.remove(id), kid.id)
   await expect(note(kid)).toHaveCount(0, WITHIN)
