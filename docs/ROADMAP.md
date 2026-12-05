@@ -1,6 +1,6 @@
 # Wavi 路线图与进度
 
-> 最后更新：2026-12-04
+> 最后更新：2026-12-05
 > 本文只记**做到哪了**：已完成什么、正在做什么、还没做什么。产品最终长什么样写在 [PRD](PRD.md)。
 > 维护规则：完成、新增、取消一项时直接改这里（勾选、移动或划掉），更新顶部日期；不要另建任务单、验收记录或计划文档。验收结论写进对应里程碑下面，几行即可。
 
@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- 2026-12-05：官网 v3 上线前三处：中英文案按 copywriting 规则收紧（短句、主动语态、「免费开源」提到首屏，标语和页脚两行不动）；首屏动画开场就显示压暗的窗口，输入框挪进首屏（原来窗口第 8 秒才出现）；分享封面换成新首屏的样子：黑底线框、铬色 WAVI、`Hand your tasks to your own agent army.`、首屏派活窗口，从站点首屏按 1200×630 渲染成 `site/public/og-3.png`（2400×1260），删掉 `og-2.png`（换名让 X 重新抓图）。已验证：`site` 的 `npm run check`、`npm test`、首屏 0.3 / 1 / 9 秒截图、八节动画启动。
 - 2026-12-04：官网 v3 上线代码（PRD v1.277，Figma S8 `2189:2`）：`site/` 整页换成新首页，首屏 + 智能体带 + 八个功能区（每区一个真窗口画的动画，一对的带标签页）+ FAQ + 页脚；动画是 `site/src/scripts/home/` 里的客户端脚本，无 JS 和「减少动态效果」时每区显示静态图（`still-*.webp`）；字体换成 Michroma / Inter / JetBrains Mono / Noto Sans SC 自托管子集；删掉旧的 Agents / Board / Windows / Appearance 等区块和 DM Sans / Source Serif 子集。已验证：`site` 的 `npm run check`、`npm test`、`npm run build`、1440 和 390 宽中英文整页截图、减少动态效果和关 JS 的截图。未验证：Vercel 上的部署；真实浏览器里的 Safari / Firefox。
 - 2026-12-04：新建会话的智能体下拉每一行带智能体标志（PRD v1.276）：`new-session/SheetMenu.tsx` 的 `SheetMenuItem.mark`、`NewSessionSheet.tsx`。已验证：typecheck、lint、`new-session` 单测、深浅两套下拉截图。
 - 2026-12-04：看板「任务」的 贴一张 / 加子任务 框改用 GUI 输入框的部件，卡片可带附件（PRD v1.275，Figma 127 `2157:7075`）：`tasks/Compose.tsx`、`tasks/LeaderPickers.tsx`（厂商和模型合成一个 agent · 模型菜单）、`gui/Composer.tsx` 导出 `AgentModels`、`shared/task-board.ts` 的 `Task.attachments`、`main/tasks/attachments.ts`（复制到 `<userData>/task-attachments/<taskId>/`）、`dispatch/task-deliver.ts`（`Attached files:`，Claude 主理人加 `--add-dir`）。已验证：typecheck、lint、相关单测、`tasks-board` / `tasks-dispatch` / `gui-session` / `gui-switch` e2e（假 agent；`gui-session`「回到最新」一条改动前就失败）。未验证：交互式 TUI 里读附件是否弹权限框（无头实测 Claude 需要 `--add-dir`，Pi / Cursor / Grok 不需要；Codex 因服务端 503 只测了 sandbox）。
