@@ -53,6 +53,8 @@ export interface Task {
    * it the card keeps the tree's automatic place, following its parent.
    */
   pos?: TaskPos
+  /** Made automatically for its session (v1.278): its title follows the session's, and the view does not pan to it. */
+  followsSession?: true
   createdAt: number
   updatedAt: number
 }
@@ -63,6 +65,10 @@ export interface TaskDraft {
   title: string
   body?: string
   createdBy?: 'user' | SessionId
+  /** Binds the card as it is made; refused when the session is already bound to a card. */
+  sessionId?: SessionId
+  /** As `Task.followsSession`. */
+  followsSession?: true
   /** Absolute paths of the files to copy for the card (v1.275); the card keeps the copies' paths. */
   attachments?: string[]
   /** Where it is pasted (在这里贴一张, v1.252), as `Task.pos`; without it the tree places it. */
@@ -213,6 +219,7 @@ function parseTask(raw: unknown): Task | null {
   }
   if (str(r.parentId) && r.parentId !== '') task.parentId = r.parentId
   if (str(r.sessionId) && r.sessionId !== '') task.sessionId = r.sessionId
+  if (r.followsSession === true) task.followsSession = true
   if (str(r.note) && r.note !== '') task.note = r.note.slice(0, TASK_LIMITS.note)
   const attachments = Array.isArray(r.attachments) ? r.attachments.filter(isAttachmentPath).slice(0, TASK_LIMITS.attachments) : []
   if (attachments.length > 0) task.attachments = attachments

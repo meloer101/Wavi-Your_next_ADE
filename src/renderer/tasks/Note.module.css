@@ -237,9 +237,16 @@
   animation: shadow-out var(--motion-duration-slide) var(--ease-out) both;
 }
 
-/* ③ Split from a parent: slides out of it once the line is half drawn, one after another. */
+/* ③ Split from a parent (v1.278, A): the bud reaches the end of the line, then the card opens out of it from its left
+   edge, springing; its text fades in once it is half open. One after another in a batch. */
 .card[data-fx~='slide'] {
-  animation: slide-out var(--motion-duration-slide) var(--motion-spring) calc(var(--motion-edge-draw) / 2 + var(--fx-order, 0) * var(--motion-stagger)) both;
+  --grow-at: calc(var(--motion-edge-draw) + var(--fx-order, 0) * var(--motion-stagger));
+  transform-origin: 0 50%;
+  animation: grow-out var(--motion-duration-slide) var(--motion-spring) var(--grow-at) both;
+}
+
+.card[data-fx~='slide'] > :not(.pin) {
+  animation: fade-in var(--motion-reduced) linear calc(var(--grow-at) + var(--motion-duration-slide) / 2) backwards;
 }
 
 /* ⑥ Deleted: shrinks a little and fades (the ghost of a card that is already gone). */
@@ -260,6 +267,26 @@
 
 .card[data-fx~='pin'] .pin {
   animation: pin-drop var(--motion-duration-slide) var(--motion-spring) both;
+}
+
+/* ② on a card made with its session (v1.278): the pin drops once the card has landed or slid into place. */
+.card[data-fx~='land'][data-fx~='pin'] {
+  --pin-at: var(--motion-duration-slide);
+  animation:
+    land var(--motion-duration-slide) var(--motion-spring) both,
+    press var(--motion-press-card) var(--ease-out) calc(var(--pin-at) + var(--motion-duration-slide) / 2);
+}
+
+.card[data-fx~='slide'][data-fx~='pin'] {
+  --pin-at: calc(var(--grow-at) + var(--motion-duration-slide));
+  animation:
+    grow-out var(--motion-duration-slide) var(--motion-spring) var(--grow-at) both,
+    press var(--motion-press-card) var(--ease-out) calc(var(--pin-at) + var(--motion-duration-slide) / 2);
+}
+
+.card[data-fx~='land'][data-fx~='pin'] .pin,
+.card[data-fx~='slide'][data-fx~='pin'] .pin {
+  animation-delay: var(--pin-at);
 }
 
 /* ⑤ Done: the check pops. */
@@ -287,10 +314,13 @@
   }
 }
 
-@keyframes slide-out {
+@keyframes grow-out {
   from {
     opacity: 0;
-    transform: translateX(-24px) scale(0.96);
+    transform: scale(0.06, 0.15);
+  }
+  1% {
+    opacity: 1;
   }
   to {
     opacity: 1;
@@ -368,8 +398,22 @@
     animation: fade-in var(--motion-reduced) linear both;
   }
 
+  .card[data-fx~='slide'] > :not(.pin) {
+    animation: none;
+  }
+
   .card[data-fx~='pin'] {
     animation: none;
+  }
+
+  .card[data-fx~='land'][data-fx~='pin'],
+  .card[data-fx~='slide'][data-fx~='pin'] {
+    animation: fade-in var(--motion-reduced) linear both;
+  }
+
+  .card[data-fx~='land'][data-fx~='pin'] .pin,
+  .card[data-fx~='slide'][data-fx~='pin'] .pin {
+    animation-delay: 0s;
   }
 
   .card[data-fx~='land']::after,

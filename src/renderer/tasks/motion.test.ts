@@ -27,6 +27,12 @@ describe('diffMotion', () => {
     expect(diffMotion(prev, next).pin).toEqual(['a'])
     expect(diffMotion(next, next).pin).toEqual([])
   })
+  it('drops the pin of a card made with its session, root or child', () => {
+    const out = diffMotion(snap({ a: c(1) }), snap({ a: c(1), r: c(2, { sessionId: 's1' }), k: c(3, { parentId: 'a', sessionId: 's2' }) }))
+    expect(out.land).toEqual(['r'])
+    expect(out.slide).toEqual([{ id: 'k', order: 0 }])
+    expect(out.pin.sort()).toEqual(['k', 'r'])
+  })
   it('names a card that now waits on the user, finished, or was canceled', () => {
     const prev = snap({ a: c(1, { state: 'working' }), b: c(2, { state: 'working' }), d: c(3, { state: 'idle' }) })
     const out = diffMotion(prev, snap({ a: c(1, { state: 'attention' }), b: c(2, { state: 'done' }), d: c(3, { state: 'canceled' }) }))
