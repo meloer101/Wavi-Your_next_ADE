@@ -1,4 +1,4 @@
-import { MARK, markUrl } from './marks.js'
+import { MARK } from './marks.js'
 /* Shared pieces for the explorations: a cancellable run, travel along paths, the ghost cursor, drawn app parts. */
 export const STOP = Symbol('stop')
 export const EASE = 'cubic-bezier(.2,.7,.2,1)'
@@ -7,9 +7,7 @@ export const EXP = {}
 
 export const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild }
 export const mk = (k, s = 14, cls = '') => `<svg class="mk ${cls}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor">${(MARK[k] || []).map(d => `<path fill-rule="evenodd" d="${d}"/>`).join('')}</svg>`
-export const chromeImg = (k, s) => `<img class="cm" src="${markUrl(k)}" alt="" style="width:${s}px;height:${s}px">`
 export const LETTER = { droid: 'D', crush: 'C', auggie: 'A' }
-export const markOr = (k, s) => MARK[k] ? mk(k, s) : `<b style="position:static;font:600 ${s}px/1 var(--ui)">${LETTER[k] || '>'}</b>`
 export const ICON = {
   up: 'M207.39,115.06A8,8,0,0,1,200,120H136v96a8,8,0,0,1-16,0V120H56a8,8,0,0,1-5.66-13.66l72-72a8,8,0,0,1,11.32,0l72,72A8,8,0,0,1,207.39,115.06Z',
   down: 'M216.49,104.49l-80,80a12,12,0,0,1-17,0l-80-80a12,12,0,0,1,17-17L128,159l71.51-71.52a12,12,0,0,1,17,17Z',

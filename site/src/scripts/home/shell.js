@@ -53,7 +53,6 @@ box-shadow:0 0 0 .5px #000,inset 0 0 0 1px #ffffff1a,0 40px 90px -30px #000,0 12
 .wv-hd{flex:none;position:relative;height:36px;display:flex;align-items:center;gap:12px;padding:0 8px 0 16px;z-index:2}
 .wv-ttl{margin:0;font:500 16px/22px var(--ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wv-bra{display:inline-flex;align-items:center;gap:6px;font:400 12px/16px var(--mono);color:var(--t3);white-space:nowrap}
-.wv-meta{font:400 13px/18px var(--ui);color:var(--t3);white-space:nowrap;padding:0 4px}
 .wv-sp{flex:1;min-width:8px}
 .wv-tools{display:flex;align-items:center;gap:8px}
 .wv-panes{display:flex;gap:2px}
@@ -61,8 +60,6 @@ box-shadow:0 0 0 .5px #000,inset 0 0 0 1px #ffffff1a,0 40px 90px -30px #000,0 12
 .wv-git>b{display:inline-flex;align-items:center;gap:6px;padding:0 2px 0 10px;font:500 13px/18px var(--ui);color:var(--t1);white-space:nowrap}
 .wv-git>i{display:inline-flex;align-items:center;padding:0 6px 0 2px;color:var(--t2)}
 .wv-git .wv-n{font:400 12px/16px var(--mono);color:var(--t2)}
-.wv-toast{position:absolute;display:flex;align-items:center;gap:8px;height:36px;padding:0 6px 0 12px;border-radius:8px;background:#131317;box-shadow:var(--float-edge),0 16px 40px #00000080;font:400 13px/18px var(--ui);white-space:nowrap;z-index:5}
-.wv-toast .wv-tt{color:var(--t1)}.wv-toast .wv-dt{color:var(--t2)}
 .wv-btn{display:inline-flex;align-items:center;gap:8px;height:24px;padding:0 8px;border-radius:5px;font:400 13px/18px var(--ui);color:var(--t2);white-space:nowrap}
 .wv-btn[data-fill]{background:var(--bg-selected);color:var(--t1)}
 .wv-feed{position:relative;flex:1;min-height:0;overflow:hidden}
@@ -136,7 +133,6 @@ box-shadow:0 0 0 .5px #000,inset 0 0 0 1px #ffffff1a,0 40px 90px -30px #000,0 12
 .wv-bc .wv-bw{font:400 13px/18px var(--ui);color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wv-bc .wv-bs{font:400 13px/18px var(--ui);color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wv-bc .wv-bst{font:400 12px/18px var(--mono);color:var(--meta)}
-.wv-bc .wv-bq{display:flex;gap:8px;margin-top:6px}
 .wv-scope{display:flex;gap:20px;padding:0 8px}
 .wv-scope>span{height:28px;padding-top:4px;border-bottom:1px solid transparent;font:400 14px/20px var(--ui);color:var(--t2)}
 .wv-scope>span[data-on]{font-weight:500;color:var(--t1);border-bottom-color:var(--t1)}
@@ -147,15 +143,6 @@ box-shadow:0 0 0 .5px #000,inset 0 0 0 1px #ffffff1a,0 40px 90px -30px #000,0 12
 .wv-ghcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px}
 .wv-gh{display:flex;align-items:center;gap:6px;height:32px;padding:0 8px}
 .wv-gh b{font:500 13px/18px var(--ui);color:var(--t2)}.wv-gh i{font:400 12px/16px var(--mono);font-style:normal;color:var(--t3)}
-.wv-ghr{display:flex;align-items:center;gap:8px;height:36px;padding:0 8px;border-radius:5px}
-.wv-ghr[data-on]{background:var(--bg-selected)}
-.wv-ghr .wv-no{flex:none;font:400 12px/16px var(--mono);color:var(--t3)}
-.wv-ghr .wv-gt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wv-ghr .wv-tag{flex:none;font:400 13px/18px var(--ui);color:var(--t2);white-space:nowrap}
-.wv-ghr .wv-tag[data-tone=quiet]{color:var(--t3)}.wv-ghr .wv-tag[data-tone=attention]{color:var(--attention)}.wv-ghr .wv-tag[data-tone=error]{color:var(--error)}
-.wv-ghr .wv-tm{flex:none;width:36px;text-align:right;font:400 13px/18px var(--ui);color:var(--t3)}
-.wv-link{flex:none;display:flex;align-items:center;gap:6px;max-width:55%;font:400 13px/18px var(--ui);color:var(--t1);white-space:nowrap;overflow:hidden}
-.wv-link>span{overflow:hidden;text-overflow:ellipsis}
 .wv-paneh{flex:none;display:flex;align-items:center;gap:8px;height:40px;padding:0 8px 0 16px}
 .wv-paneh h3{margin:0;font:500 16px/22px var(--ui)}
 .wv-paneh .wv-ctxt{font:400 12px/16px var(--mono);color:var(--t3)}
@@ -284,12 +271,8 @@ const gitButton = (label = 'Commit', { count = '' } = {}) => `<span class="wv-gi
 function header(card, { title = '', branch = 'main', git = 'Commit', gitCount = '', panel = null, extra = '', tools = true, close = false } = {}) {
   const P = [['browser', 'Globe'], ['git', 'GitBranch'], ['worktree', 'GitFork'], ['files', 'Folder']]
   const el = put(card, `<header class="wv-hd"><h3 class="wv-ttl">${esc(title)}</h3>${branch ? `<span class="wv-bra">${icon('GitBranch', 14)}${esc(branch)}</span>` : ''}${extra}<span class="wv-sp"></span>
-    ${git ? gitButton(git, { count: gitCount }) : ''}${tools ? `<span class="wv-tools"><span class="wv-ib">${icon('Paperclip')}</span><span class="wv-panes">${P.map(([v, k]) => `<span class="wv-ib" data-panel="${v}"${panel === v ? ' data-on' : ''}>${icon(k)}</span>`).join('')}</span><span class="wv-ib">${icon('Ellipsis')}</span>${close ? `<span class="wv-ib">${icon('X')}</span>` : ''}</span>` : ''}</header>`)
+    ${git ? gitButton(git, { count: gitCount }) : ''}${tools ? `<span class="wv-tools"><span class="wv-ib">${icon('Paperclip')}</span><span class="wv-panes">${P.map(([v, k]) => `<span class="wv-ib"${panel === v ? ' data-on' : ''}>${icon(k)}</span>`).join('')}</span><span class="wv-ib">${icon('Ellipsis')}</span>${close ? `<span class="wv-ib">${icon('X')}</span>` : ''}</span>` : ''}</header>`)
   return { el, git: el.querySelector('.wv-git'), gitLabel: el.querySelector('.wv-gm'), title: el.querySelector('.wv-ttl') }
-}
-/** The result line under the git button (GitButton.module.css .toast): ✓ Created PR #n · title · Undo. */
-function prToast(parent, { n = 7, title = '', x = 0, y = 0, text = null, undo = true } = {}) {
-  return put(parent, `<div class="wv-toast" style="left:${x}px;top:${y}px"><span style="color:var(--done)">${icon('Check', 14)}</span><span class="wv-tt">${esc(text || `Created PR #${n}`)}</span>${title ? `<span class="wv-dt">${esc(title)}</span>` : ''}${undo ? `<span class="wv-btn" data-fill>${icon('Undo', 14)}Undo</span>` : ''}</div>`)
 }
 
 /* ---------- chat (GUI session) ---------- */
@@ -379,43 +362,6 @@ function boardCard(c) {
   const s = status(c.status)
   return `<div class="wv-bc" data-c="${CARD[s] || 'idle'}"${c.id ? ` data-id="${esc(c.id)}"` : ''}><div class="wv-bh">${glyph(s)}<span class="wv-bt">${esc(c.title)}</span><span class="wv-bm">${esc(c.time || '')}</span></div>${c.where ? `<div class="wv-bw">${esc(c.where)}</div>` : ''}${c.summary ? `<div class="wv-bs">${esc(c.summary)}</div>` : ''}${c.add != null ? `<div class="wv-bst">+${c.add} -${c.del || 0}</div>` : ''}${c.extra || ''}</div>`
 }
-/** board(card, {summary, cards:[{status,…}]}) groups cards into the five columns (Needs you · Error · To review · Running · Idle). */
-function board(card, { summary = '', cards = [] } = {}) {
-  const hd = boardHeader(card, { tab: 'Progress', summary })
-  const body = put(card, `<div class="wv-body"><div class="wv-cols"></div></div>`)
-  const COLS = [['needs_you', 'Needs you'], ['error', 'Error'], ['done_unread', 'To review'], ['running', 'Running'], ['idle', 'Idle']]
-  const cols = {}
-  for (const [k, label] of COLS) {
-    const mine = cards.filter((c) => (status(c.status) === 'exited' ? 'idle' : status(c.status)) === k)
-    cols[k] = put(body.firstElementChild, `<div class="wv-bcol" data-col="${k}"><div class="wv-bch"><b>${label}</b><i>${mine.length}</i></div>${mine.map(boardCard).join('')}</div>`)
-  }
-  return { header: hd, body, cols, card: (html) => node(boardCard(html)) }
-}
-
-/* ---------- GitHub tab ---------- */
-/**
- * github(card, {summary, scope, repos:[{name, slug, issues:[{n,title,tag?,tone?,time?,link?:{status,word,title}|'queued'}], prs:[…]}]})
- * As overview/GitHubBoard: scope tabs, a repo header, Issue / PR columns, rows of icon · #n · title · tags · time.
- */
-function github(card, { summary = '', scope = 'All', repos = [] } = {}) {
-  const hd = boardHeader(card, { tab: 'GitHub', summary })
-  const body = put(card, `<div class="wv-body" style="gap:24px"><div class="wv-scope">${['All', 'Assigned to me', 'Created by me', 'Review requested'].map((t) => `<span${t === scope ? ' data-on' : ''}>${t}</span>`).join('')}</div></div>`)
-  const rows = new Map()
-  for (const r of repos) {
-    const g = put(body, `<div class="wv-repo"><div class="wv-rh"><span style="color:var(--t3);display:flex">${icon('ChevronDown', 16)}</span><b>${esc(r.name)}</b><span>${esc(r.slug || '')}</span></div><div class="wv-ghc"></div></div>`)
-    const cols = g.querySelector('.wv-ghc')
-    for (const [kind, items] of [['Issue', r.issues || []], ['PR', r.prs || []]]) {
-      const c = put(cols, `<div class="wv-ghcol"><div class="wv-gh"><b>${kind}</b><i>${items.length}</i></div></div>`)
-      for (const it of items) { const el = put(c, ghRow(it, kind)); rows.set(`${kind}#${it.n}`, el) }
-    }
-  }
-  return { header: hd, body, rows, row: (it, kind = 'Issue') => node(ghRow(it, kind)) }
-}
-const ghLink = (l) => l === 'queued' ? `<span class="wv-link">${glyph('queued')}<span>Queued</span></span>` : `<span class="wv-link">${glyph(l.status)}<span>${esc(l.word || WORD[status(l.status)] || '')} · ${esc(l.title || '')}</span></span>`
-function ghRow(it, kind = 'Issue') {
-  const ic = kind === 'PR' ? icon('GitPR', 16) : icon('Record', 16)
-  return `<div class="wv-ghr" data-n="${it.n}"><span style="display:flex">${ic}</span><span class="wv-no">#${it.n}</span><span class="wv-gt">${esc(it.title)}</span>${it.link ? ghLink(it.link) : `${it.tag ? `<span class="wv-tag" data-tone="${it.tone || 'quiet'}">${esc(it.tag)}</span>` : ''}<span class="wv-tm">${esc(it.time || '')}</span>`}</div>`
-}
 
 /* ---------- right panel: Worktree ---------- */
 /** A right-panel card: the session header's tool row continues over its top, then PaneHeader (40) · title · context · actions. */
@@ -436,7 +382,7 @@ function worktrees(card, { project = '', rows = [] } = {}) {
 function wtRow(r) {
   if (r.main) return `<div class="wv-wi"><div class="wv-wr"><span style="width:14px;display:grid;place-items:center;color:var(--t3)">${icon('Minus', 12)}</span><span class="wv-wt">${esc(r.name || 'main')}</span><span class="wv-ww">main folder</span></div></div>`
   const det = r.open ? `<div class="wv-wdet">${(r.open.lines || []).map(([t, m]) => `<p><span>${esc(t)}</span>${m ? `<i>${esc(m)}</i>` : ''}</p>`).join('')}<div class="wv-wact">${(r.open.actions || []).map((a) => `<span class="wv-btn" data-fill>${esc(a)}</span>`).join('')}<span class="wv-sp"></span><span class="wv-btn" style="padding:0 4px">${icon('Ellipsis')}</span></div></div>` : ''
-  return `<div class="wv-wi"${r.open ? ' data-open' : ''} data-title="${esc(r.title)}"><div class="wv-wr">${glyph(r.status || 'idle')}<span class="wv-wt">${esc(r.title)}</span><span class="wv-ww">${r.agent ? mark(r.agent, 14) : ''}${esc(r.branch || '')}</span>${r.diff ? `<span class="wv-wd">${r.diff}</span>` : ''}<span class="wv-wa">${esc(r.ahead || '')}</span><span class="wv-wrad">${r.tag ? radarTag(r.tag) : ''}</span></div>${det}</div>`
+  return `<div class="wv-wi"${r.open ? ' data-open' : ''}><div class="wv-wr">${glyph(r.status || 'idle')}<span class="wv-wt">${esc(r.title)}</span><span class="wv-ww">${r.agent ? mark(r.agent, 14) : ''}${esc(r.branch || '')}</span>${r.diff ? `<span class="wv-wd">${r.diff}</span>` : ''}<span class="wv-wa">${esc(r.ahead || '')}</span><span class="wv-wrad">${r.tag ? radarTag(r.tag) : ''}</span></div>${det}</div>`
 }
 
-export const wv = { icon, glyph, mark, status, WORD, AGENT_NAME, esc, node, put, window: window_, sidebar, row, header, gitButton, prToast, feed, user, text, step, dispatch, report, composer, terminal, tile, boardHeader, boardCard, board, github, ghRow, paneHeader, worktrees, wtRow, radarTag }
+export const wv = { icon, glyph, mark, status, WORD, esc, node, put, window: window_, sidebar, row, header, feed, user, text, step, dispatch, report, composer, terminal, tile, boardHeader, boardCard, worktrees, wtRow, radarTag }

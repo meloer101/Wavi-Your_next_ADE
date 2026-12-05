@@ -7,8 +7,6 @@ import { wv } from './shell.js'
    git-actions/run.ts). */
 {
   const css = `
-.f4-pg{position:absolute;inset:0;display:flex;flex-direction:column}
-.f4-pg[hidden]{display:none}
 .f4-tw{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 .f4-tw .wv-term{flex:1}
 .f4-cl{color:#d97757}
@@ -21,18 +19,6 @@ import { wv } from './shell.js'
 .f4-chip[data-tone=conflict]{box-shadow:inset 0 0 0 1px #ff5c5c80,0 8px 20px #00000080;cursor:pointer}
 .f4-chip svg{flex:none}
 .f4-hit{cursor:pointer}
-.f4-ghr{display:flex;align-items:center;gap:8px;height:36px;padding:0 8px;border-radius:5px;overflow:hidden}
-.f4-ghr .wv-no{flex:none;font:400 12px/16px var(--mono);color:var(--t3)}
-.f4-ghr .wv-gt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.f4-ghr .f4-tag{flex:none;font:400 13px/18px var(--ui);color:var(--t2);white-space:nowrap}
-.f4-ghr .f4-tag[data-tone=quiet]{color:var(--t3)}.f4-ghr .f4-tag[data-tone=attention]{color:var(--attention)}
-.f4-ghr .f4-ck{flex:none;width:64px;display:flex;justify-content:flex-end;align-items:center;color:var(--t2)}
-.f4-ghr .f4-ck[data-state=pending]{color:var(--t3)}
-.f4-ghr .f4-cm{flex:none;width:36px;display:flex;justify-content:flex-end;align-items:center;gap:4px;font:400 12px/16px var(--mono);color:var(--t3)}
-.f4-ghr .f4-tm{flex:none;width:32px;text-align:right;font:400 12px/16px var(--mono);color:var(--t3)}
-.f4-ghr .f4-lk{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:76px;max-width:45%;height:28px;margin-right:4px;padding:0 6px;border-radius:5px;font:400 13px/18px var(--ui);color:var(--t1)}
-.f4-ghr .f4-lk span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.f4-ghr .f4-lk>svg{color:var(--t2)}
 `
   if (!document.getElementById('f-4')) { const s = document.createElement('style'); s.id = 'f-4'; s.textContent = css; document.head.appendChild(s) }
 
