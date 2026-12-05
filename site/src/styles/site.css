@@ -124,8 +124,6 @@ footer .cta{margin-top:40px}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes pulse{50%{box-shadow:0 0 0 6px #ff5fb000}}
 
-/* chrome mark images */
-.cm{object-fit:contain;filter:drop-shadow(0 10px 18px #000c)}
 .node{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1.5px solid var(--run)}
 .node svg{position:static}
 .node.lead{background:#fff;color:#0a0a0a;border:0}
