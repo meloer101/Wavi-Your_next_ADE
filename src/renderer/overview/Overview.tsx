@@ -26,7 +26,6 @@ import { buildOverview, moveSelection, orderedIds, overviewSummary, type Overvie
 import { layoutIds } from './pane-layout'
 import { SessionOverlay } from './SessionOverlay'
 import { BatchBar } from './BatchBar'
-import { DispatchGroups } from '../dispatch/DispatchGroups'
 import { GitHubBoard } from './GitHubBoard'
 import { TaskBoard } from '../tasks/TaskBoard'
 import { TasksSummary } from '../tasks/TasksSummary'
@@ -272,7 +271,6 @@ export function Overview() {
             aria-label={m.sessions}
             aria-activedescendant={selectedId ? `overview-row-${selectedId}` : undefined}
           >
-            {sessions.length > 0 && !filter && <DispatchGroups />}
             {sessions.length === 0 ? (
               <p className={styles.empty}>{m.noSessions}</p>
             ) : (

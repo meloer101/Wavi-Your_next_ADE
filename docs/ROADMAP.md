@@ -1,6 +1,6 @@
 # Wavi 路线图与进度
 
-> 最后更新：2026-12-04
+> 最后更新：2026-12-05
 > 本文只记**做到哪了**：已完成什么、正在做什么、还没做什么。产品最终长什么样写在 [PRD](PRD.md)。
 > 维护规则：完成、新增、取消一项时直接改这里（勾选、移动或划掉），更新顶部日期；不要另建任务单、验收记录或计划文档。验收结论写进对应里程碑下面，几行即可。
 
@@ -328,7 +328,7 @@ PR 闭环（2026-10-21 定，PRD F16 / F13 v1.63；排在第三批之前；外�
   - [x] 实测（Claude 用 Haiku 两轮、Codex 用假模型）：Claude 收件箱的行格式、空闲时开新一轮、MCP server 拿得到收件箱和 `TR_*`；`codex queue` 送进 Wavi PTY 里的 Codex TUI（空闲、忙时都行），两个 Codex 的 hook 环境不串；Codex 的 MCP server 要 `env_vars` 才拿到 `TR_*`；`claude/codex -- "<文字>"` 起交互界面并提交首条消息。结论在 PRD §6.14
   - [x] 每次启动注入 stdio MCP server（`src/main/dispatch/`，Claude `--mcp-config`、Codex `-c mcp_servers.wavi.*`），经 hook socket 转给窗口（`broker.ts`，7 秒内答不了就让 server 轮询），守护进程不记这类请求；5 个工具、确认面板（`DispatchSheet`）、上限 4 个、判重、子会话没有工具；设置 · 自动化 · 派活两项开关；agent 启动参数全部改由 main 拼（`hostLaunch`），首条消息和模型放在命令行上
   - [x] 回报：一轮结束 / 出错 / 退出 → 报告（分支、diff 统计、检查、冲突、最后一条消息摘录），3 秒合批、每个子会话只留最新一份、`read_result` 读过的不再送、每小时最多 20 次；Claude 走收件箱、Codex 走 `codex queue`，送不进去时留在派活会话下方的「送进去」条（`HeldReportsStrip`）
-  - [x] 界面：侧栏子会话紧跟派活会话、缩进一级；会话头“由「…」派出”；总览“派出的会话”一节和「比较」；workspace.json 存 `dispatchedBy` / `dispatchTask`
+  - [x] 界面：侧栏子会话紧跟派活会话、缩进一级；会话头“由「…」派出”；~~总览“派出的会话”一节和「比较」~~（2026-12-05 删除，PRD v1.277：不需要）；workspace.json 存 `dispatchedBy` / `dispatchTask`
   - [x] 测试：e2e `dispatch.spec.ts`（6 个，真实链路，两种主题截图在 `test-results/dispatch/`）；`src/shared/dispatch.test.ts`、`src/main/dispatch/*.test.ts`、侧栏和存盘的单元测试
   - [x] 真实 Claude / Codex 互相派一次活（2026-10-22，作者同意后跑，PRD §6.14）：Claude（Haiku）派给 Codex、Codex 派给 Claude 都走通，Claude 派完会按工具说明结束这一轮，报告到了会读、会自己调 `read_result`。作者的 Codex 服务商当天对 `gpt-6-sol` 返回 503，所以 Codex 用的是真 CLI + 本地假模型；真 Codex 模型自己会不会照说明派活还没看到。顺带修了两处：Codex 默认对每次 MCP 工具调用都先问用户（现在注入 `default_tools_approval_mode="approve"`），以及一轮结束却没有回复时报告写明“可能出错了”
   - [x] Figma 补 F21 的画面（2026-10-29，Figma 第 40 节；总览一节和待送报告条照旧，没有另画）
