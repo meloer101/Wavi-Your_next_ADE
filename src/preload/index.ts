@@ -175,6 +175,14 @@ const api: TrApi = {
     agentVersions: () => ipcRenderer.invoke(IPC.appAgentVersions),
     userName: () => ipcRenderer.invoke(IPC.appUserName)
   },
+  instructions: {
+    list: () => ipcRenderer.invoke(IPC.instructionsList),
+    read: (agent) => ipcRenderer.invoke(IPC.instructionsRead, agent),
+    write: (agent, text) => ipcRenderer.invoke(IPC.instructionsWrite, agent, text),
+    watch: (agent) => ipcRenderer.send(IPC.instructionsWatch, agent),
+    unwatch: () => ipcRenderer.send(IPC.instructionsUnwatch),
+    onChanged: (listener) => listen(IPC.instructionsChanged, listener)
+  },
   workspace: {
     loadSync: () => ipcRenderer.sendSync(IPC.workspaceLoad) as unknown,
     save: (data) => ipcRenderer.send(IPC.workspaceSave, data)

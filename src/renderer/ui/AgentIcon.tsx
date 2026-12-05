@@ -7,7 +7,7 @@ import styles from './AgentIcon.module.css'
 
 interface Props {
   kind: AgentKind
-  /** Square edge in px. 16 is the smallest: below it the chrome highlight is lost (PRD v1.278). 20 and larger are fine. */
+  /** Square edge in px. 16 is the smallest: below it the chrome highlight is lost (PRD v1.280). 20 and larger are fine. */
   size?: number
 }
 

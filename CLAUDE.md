@@ -59,7 +59,7 @@ Stay inside the directories your task owns. If you truly need a change elsewhere
 - CJK: always keep a CJK family in font stacks; CJK occupies 2 terminal cells.
 - UI copy in Chinese and English side by side: `defineMessages({ zh, en })` from `src/shared/i18n.ts` (lint allows Chinese only there; the phone's is `ios/Wavi/Resources/Localizable.xcstrings`). Code, comments, commit messages in English. Conventional Commits (`feat(composer): …`).
 - Security: `contextIsolation` + `sandbox` stay on; renderer reaches the system only through `window.tr`. Validate every IPC payload in main. Folder roots from the renderer must be workspace folders (`isWorkspaceDir` / `isProjectRoot`); the renderer declares those folders, so this keeps a wrong path out and is no boundary against a renderer that is not ours. Every agent runs as the same user, so the hook socket token only keeps other users out, not one session's agent from another's.
-- Never write to the user's global agent config (`~/.claude/settings.json`, `~/.codex/*`). Hooks are injected per launch (PRD §6.2).
+- Never write to the user's global agent config (`~/.claude/settings.json`, `~/.codex/*`) on Wavi's own initiative. Hooks are injected per launch (PRD §6.2). The one exception is the user-level instruction file (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, …) the user edits in 设置 · 指令 (PRD F27).
 - Adapted third-party code: MIT / Apache-2.0 / BSD / ISC only, attribute in file header and `THIRD_PARTY_NOTICES.md`.
 
 ## Model roles

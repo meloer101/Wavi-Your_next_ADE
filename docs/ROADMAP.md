@@ -8,7 +8,10 @@
 
 ## 当前位置
 
-- 2026-12-05：桌面智能体标志最小 16 px（PRD v1.278，看板 #11（desktop part #12, phone part #13））：`ui/AgentIcon.tsx` 默认 16，原来 12 / 14 的调用处改成 16，行高不变，标志和文字的间距不变（文字右移 2–4 px）。已验证：typecheck、lint、相关单测、改动界面的 e2e、新旧构建的位置对比和深浅两套截图。派活图二级节点也已对比截图。没做：手机 14 → 16 pt（另一个改动）。
+- 2026-12-05：桌面智能体标志最小 16 px（PRD v1.280，看板 #11（desktop part #12, phone part #13））：`ui/AgentIcon.tsx` 默认 16，原来 12 / 14 的调用处改成 16，行高不变，标志和文字的间距不变（文字右移 2–4 px）。已验证：typecheck、lint、相关单测、改动界面的 e2e、新旧构建的位置对比和深浅两套截图。派活图二级节点也已对比截图。没做：手机 14 → 16 pt（另一个改动）。
+- 2026-12-05：设置 · 指令（PRD F27，Figma 128 `2196:7612`）做完，已合进 main：`src/shared/instruction-files.ts`、`shared/agents.ts` 的 `instructionFile`、`shared/ipc.ts` 的 `InstructionsApi`、`src/main/instruction-files.ts`、`src/preload/index.ts`、`src/renderer/settings/InstructionsPane.tsx` / `.module.css`、`instructions-model.ts`、`SettingsApp.tsx`。已验证：typecheck、lint、`instruction-files` 和 `instructions-model` 单测、`e2e/instruction-files.spec.ts`（临时 HOME、假 agent，深浅两套截图）、`e2e/settings.spec.ts`。`npm run check`：typecheck、lint、依赖规则通过；全量 vitest 有 2 条超时类失败（`issue-watch/watcher`、`usage-stats/service`，本分支未改），两个文件单独重跑 36/36 通过。未验证：真实 app 里和真实的各家 CLI（路径来自文档，除 Claude Code 外没实测）。
+- 2026-12-05：看板拆出子卡的动效改为「从父卡端点长出」（PRD v1.278，作者在对比页选 A）：一颗芽沿连线（`offset-path`）跟着线头走到位，子卡从左边缘展开、文字淡入；带会话建出的卡落定后图钉再落下，「动态」补一行「派发」。`tasks/TaskBoard.tsx`、`TaskBoard.module.css`、`Note.module.css`、`motion.ts`、`model.ts`。已验证：`npm run check`、`tasks-board` / `tasks-dispatch` e2e，以及暂停动画逐帧截取的 1 张、3 张拆分画面。未验证：深色主题下的芽（逐帧只截了浅色）。
+- 2026-12-04：侧栏等处新建的 agent 会话自动上任务看板（PRD v1.278）：`tasks/session-cards.ts`（建根卡、标题跟随、换项目时卡一起换），`dispatch/handler.ts` 的 `wavi run` 不带 `--task` 时在派活方的卡下加子卡，`dispatch/task-deliver.ts` 的主理人不另建卡。自动建的卡带 `Task.followsSession`（只有它们跟随标题、贴出时视口不平移），建卡和绑定是 `tasks.create` 的一次调用（`TaskDraft.sessionId`，`main/tasks`）。已验证：typecheck、lint、lint:deps、`npx vitest run src/renderer/tasks src/renderer/dispatch src/renderer/state src/main/tasks src/shared`、`e2e/tasks-board.spec.ts`、`e2e/tasks-dispatch.spec.ts`（假 agent）。未验证：真实 agent CLI、GUI 会话、手机 / 定时任务 / 自动领取 issue 这几个入口的实机操作、`npm run check`。
 - 2026-12-04：新建会话的智能体下拉每一行带智能体标志（PRD v1.276）：`new-session/SheetMenu.tsx` 的 `SheetMenuItem.mark`、`NewSessionSheet.tsx`。已验证：typecheck、lint、`new-session` 单测、深浅两套下拉截图。
 - 2026-12-04：看板「任务」的 贴一张 / 加子任务 框改用 GUI 输入框的部件，卡片可带附件（PRD v1.275，Figma 127 `2157:7075`）：`tasks/Compose.tsx`、`tasks/LeaderPickers.tsx`（厂商和模型合成一个 agent · 模型菜单）、`gui/Composer.tsx` 导出 `AgentModels`、`shared/task-board.ts` 的 `Task.attachments`、`main/tasks/attachments.ts`（复制到 `<userData>/task-attachments/<taskId>/`）、`dispatch/task-deliver.ts`（`Attached files:`，Claude 主理人加 `--add-dir`）。已验证：typecheck、lint、相关单测、`tasks-board` / `tasks-dispatch` / `gui-session` / `gui-switch` e2e（假 agent；`gui-session`「回到最新」一条改动前就失败）。未验证：交互式 TUI 里读附件是否弹权限框（无头实测 Claude 需要 `--add-dir`，Pi / Cursor / Grok 不需要；Codex 因服务端 503 只测了 sandbox）。
 - 2026-12-04：重开 app 后 GUI 会话报「Couldn't start claude: session already exists」：启动时所有 GUI 会话同时向 daemon `attach`，回答按顺序排在其他会话最多 16 MB 的保留行和 main 的重放之后，`src/main/pty/pipes.ts` 的 list / attach 5 秒超时先到，`GuiSession.begin` 转去 `spawn`，被还活着的同 id 会话拒绝。三个超时改为 60 秒（daemon 死掉由 `lost()` 立即结束等待）。已验证：typecheck、lint、`pipes.test.ts`（新增一条，旧超时下失败）、`gui/host.test.ts`。未验证：真实 app 里 10 个以上 GUI 会话重开。
@@ -564,6 +567,15 @@ iPhone 上用 GUI 操作 Mac 上 Wavi 里的会话（PRD F22 v1.112）。作者 
 - [x] v1.251：主理人会话把卡片当启动命令里的第一条消息（`setLaunch`，同 `wavi run`），贴上即开工；之前在真实 Claude 上卡片被挂在终端下等「送进去」
 - [x] v1.275（Figma 127）：新建框复用 GUI 输入框，卡片带附件，agent · 模型合成一个菜单（见「当前位置」2026-12-04）
 - 已验证（2026-11-25，v1.250 分支）：`npm run check` 通过；两个任务 e2e 共 23 条通过（假 `claude`，只验证了 Claude Code 的主理人会话；e2e 里 Codex 没装，菜单里是灰的「没装」）。未验证：真实 Wavi 里让真 agent 走一遍整条链（贴卡 → 主理人拆分 → `wavi run --task`）；Codex 当主理人；动效的观感只看了截图、没有录屏对过；触控板双指平移和捏合缩放（只测了 ⌘ 滚轮）；点阵在真机上的帧率
+
+## 进行中：F27 用户级指令文件（2026-12-05 定）
+
+PRD F27 / v1.279，Figma 128（`2196:7612`）。
+
+- [x] Figma 128A / 128A′ / 128B（作者 2026-12-05 确认）
+- [x] 路径表和合并规则（`src/shared/`），主进程的读、写、监视 IPC
+- [x] 设置 · 指令页：列表、编辑区、自动写盘、保存失败
+- [x] 单测和 e2e
 
 ## 进行中：F26 自动领取 GitHub issue（2026-11-20 定）
 

@@ -5,6 +5,7 @@ import { waviFail, waviOk, DISPATCH_LIMITS, type WaviCommand, type WaviResult } 
 import { checkDraft, taskState, withDescendants, type Task, type TaskDraft, type TaskRefusal, type TaskState } from '@shared/task-board'
 import type { Session, SessionId } from '@shared/types'
 import { useWorkspace } from '../state/workspace'
+import { boundCardOf } from '../tasks/selection'
 import type { Place } from './places'
 
 type TaskCommand = Extract<WaviCommand, { name: 'task-add' | 'task-update' | 'task-ls' | 'task-show' }>
@@ -34,9 +35,6 @@ export function claimCard(id: string): boolean {
 export const releaseCard = (id: string): void => void starting.delete(id)
 
 export const duplicateCard = (seq: number): WaviResult => waviFail('duplicate', `Card #${seq} is already being started. Use wavi send to its session instead.`)
-
-/** The card whose session is the caller (the first one, should the file ever hold two). */
-export const boundCardOf = (tasks: readonly Task[], sessionId: SessionId): Task | undefined => tasks.find((t) => t.sessionId === sessionId)
 
 const inProject = (tasks: readonly Task[], caller: TaskCaller, seq: number): Task | undefined => tasks.find((t) => t.seq === seq && t.projectId === caller.projectId)
 

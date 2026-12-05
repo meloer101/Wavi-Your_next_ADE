@@ -18,10 +18,14 @@ export function parseTaskDraft(raw: unknown): TaskDraft | null {
   if (v.parentId !== undefined && !idText(v.parentId)) return null
   if (v.createdBy !== undefined && !idText(v.createdBy)) return null
   if (v.attachments !== undefined && !attachmentList(v.attachments)) return null
+  if (v.sessionId !== undefined && !idText(v.sessionId)) return null
+  if (v.followsSession !== undefined && v.followsSession !== true) return null
   const pos = v.pos === undefined ? undefined : parseTaskPos(v.pos)
   if (pos === null) return null
   return {
     ...(pos ? { pos } : {}),
+    ...(typeof v.sessionId === 'string' ? { sessionId: v.sessionId } : {}),
+    ...(v.followsSession === true ? { followsSession: true as const } : {}),
     ...(attachmentList(v.attachments) && v.attachments.length > 0 ? { attachments: [...v.attachments] } : {}),
     projectId: v.projectId,
     title: v.title,
@@ -87,6 +91,7 @@ function parseCard(raw: unknown): Task | null {
   if (v.parentId !== undefined && !idText(v.parentId)) return null
   if (v.sessionId !== undefined && !idText(v.sessionId)) return null
   if (v.note !== undefined && !text(v.note, TASK_LIMITS.note)) return null
+  if (v.followsSession !== undefined && v.followsSession !== true) return null
   if (v.attachments !== undefined && !attachmentList(v.attachments)) return null
   const pos = v.pos === undefined ? undefined : parseTaskPos(v.pos)
   if (pos === null) return null
@@ -102,6 +107,7 @@ function parseCard(raw: unknown): Task | null {
     updatedAt: v.updatedAt,
     ...(v.parentId !== undefined ? { parentId: v.parentId } : {}),
     ...(v.sessionId !== undefined ? { sessionId: v.sessionId } : {}),
+    ...(v.followsSession === true ? { followsSession: true as const } : {}),
     ...(v.note !== undefined ? { note: v.note } : {}),
     ...(attachmentList(v.attachments) && v.attachments.length > 0 ? { attachments: [...v.attachments] } : {}),
     ...(pos ? { pos } : {})

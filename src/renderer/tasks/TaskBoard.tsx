@@ -70,8 +70,11 @@ const REDISPATCH_ROOM = { w: 420, h: 80 }
 const ZOOM_STEP = 1.25
 const DRAG_SLOP = 3
 const TICK_MS = 15_000
-/** How long what just happened to a card stays on it (the longest animation, a split's last stagger, is under this). */
-const FX_MS = 1200
+/**
+ * How long what just happened to a card stays on it. The longest is a split child made with its session: the bud's run
+ * (320) + its stagger (60 each) + the card opening (380) + the pin (380) and the press after it; 1800 covers six at once.
+ */
+const FX_MS = 1800
 /** A held card's tilt: degrees per px/ms of sideways speed, at most TILT_MAX either way (PRD v1.250 ④). */
 const TILT_PER_SPEED = 3
 const TILT_MAX = 3
@@ -333,8 +336,11 @@ export function TaskBoard() {
       }
     }
     if (rippled.length > 0) setRipples((now) => [...now, ...rippled].slice(-8))
-    // ① A card pasted out of sight: the view goes to it first (300 ms).
-    const pasted = events.land.map(at).find((placed) => placed && cardById.get(placed.id)?.task.createdBy === 'user')
+    // ① A card pasted out of sight: the view goes to it first (300 ms). Not for one made along with a session (v1.278).
+    const pasted = events.land.map(at).find((placed) => {
+      const task = placed && cardById.get(placed.id)?.task
+      return task?.createdBy === 'user' && !task.followsSession
+    })
     if (pasted) panIntoView(pasted)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a diff of the cards; the layout it reads is this render's
   }, [cards, loaded])
@@ -806,6 +812,19 @@ export function TaskBoard() {
           {layout.links.map((l) => linkOf(l, drawing, edges[l.toId] !== undefined ? 'draw' : undefined, edges[l.toId] ?? 0))}
           {leaving?.links.filter((l) => !cardById.has(l.toId) || !cardById.has(l.fromId)).map((l) => linkOf(l, drawing, 'retract', 0, 'gone-'))}
         </svg>
+        {/* ③ A new child starts as a bud at its parent's end and travels the line as it draws (PRD v1.278, A). */}
+        {layout.links
+          .filter((l) => edges[l.toId] !== undefined)
+          .map((l) => (
+            <span
+              key={`bud-${l.toId}`}
+              className={styles.bud}
+              data-bud={l.toId}
+              data-state={cardById.get(l.toId)?.state}
+              style={{ offsetPath: `path('${linkD(l)}')`, ['--fx-order' as string]: edges[l.toId] }}
+              aria-hidden
+            />
+          ))}
         {/* An undo within the ghost's 200 ms brings the card back: no ghost of a card that is on the board. */}
         {leaving?.cards.filter((g) => !cardById.has(g.placed.id)).map((g) => (
           <Note
@@ -933,13 +952,18 @@ export function TaskBoard() {
   )
 }
 
+/** A connector's S curve, in the world's coordinates. */
+function linkD(l: Link): string {
+  const mid = (l.x1 + l.x2) / 2
+  return `M${l.x1} ${l.y1} C${mid} ${l.y1} ${mid} ${l.y2} ${l.x2} ${l.y2}`
+}
+
 /** One connector: parent's right-middle to child's left-middle; `fx`: drawn in (a new child) or drawn back (a deleted one). */
 function linkOf(l: Link, drawing: Drawing, fx: 'draw' | 'retract' | undefined, order: number, prefix = '') {
-  const mid = (l.x1 + l.x2) / 2
   const r = drawing === 'note' ? 4 : 2.5
   return (
     <g key={`${prefix}${l.fromId}-${l.toId}`} className={styles.link} data-fx={fx} style={{ ['--fx-order' as string]: order }}>
-      <path pathLength={1} d={`M${l.x1} ${l.y1} C${mid} ${l.y1} ${mid} ${l.y2} ${l.x2} ${l.y2}`} />
+      <path pathLength={1} d={linkD(l)} />
       <circle cx={l.x1} cy={l.y1} r={r} />
       <circle className={styles.end} cx={l.x2} cy={l.y2} r={r} />
     </g>
