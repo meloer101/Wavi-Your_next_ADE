@@ -55,7 +55,8 @@ const CONFIG_TAG = 0x82
 export function parseConfigMessage(data: Uint8Array): ScreenConfig | null {
   if (data.length < 2 || data[0] !== CONFIG_TAG) return null
   try {
-    const { orientation } = JSON.parse(new TextDecoder().decode(data.subarray(1))) as Record<string, unknown>
+    const { width, height, orientation } = JSON.parse(new TextDecoder().decode(data.subarray(1))) as Record<string, unknown>
+    if (typeof width !== 'number' || typeof height !== 'number' || !Number.isFinite(width) || !Number.isFinite(height)) return null
     return { orientation: isSimOrientation(orientation) ? orientation : 'portrait' }
   } catch {
     return null

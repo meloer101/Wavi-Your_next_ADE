@@ -11,6 +11,18 @@ const base = realpathSync(mkdtempSync(join(tmpdir(), 'tr-radar-')))
 const roots = new Set<string>()
 vi.mock('./workspace-store', () => ({ isProjectRoot: (path: string) => roots.has(path) }))
 vi.mock('electron', () => ({ app: { on: () => {} }, ipcMain: { handle: () => {}, on: () => {} } }))
+// The radar's merge-tree runs, counted around the real function (the pair cache is what keeps them few).
+const merge = vi.hoisted(() => ({ runs: 0 }))
+vi.mock('./git-merge', async (importOriginal) => {
+  const real = await importOriginal<typeof import('./git-merge')>()
+  return {
+    ...real,
+    mergeTreeConflicts: (...args: Parameters<typeof real.mergeTreeConflicts>) => {
+      merge.runs++
+      return real.mergeTreeConflicts(...args)
+    }
+  }
+})
 
 const { checkRepo, radarSupported, reportsFor, unwatch, watchTargets } = await import('./conflict-radar')
 
@@ -73,10 +85,17 @@ describe('conflict radar', () => {
     expect(w.sent.at(-1)).toEqual(report)
     expect(reportsFor(w)).toEqual([report])
 
-    // Nothing changed: the same report is not sent twice.
+    // Nothing changed: no merge runs again, and the same report is not sent twice.
+    const merges = merge.runs
     const sent = w.sent.length
     await checkRepo(repo.root)
+    expect(merge.runs).toBe(merges)
     expect(w.sent.length).toBe(sent)
+
+    // A commit in c re-runs only c's merges: its base check and its two pairs.
+    commit(repo.c, 'notes.txt', 'notes from c, again\n', 'c again')
+    await checkRepo(repo.root)
+    expect(merge.runs - merges).toBe(3)
     unwatch(w)
   })
 
@@ -140,7 +159,7 @@ describe('conflict radar', () => {
     unwatch(w)
   })
 
-  it('stays quick with 20 worktrees (190 pairs)', async () => {
+  it('stays quick with 20 worktrees (190 pairs) and only re-runs one worktree’s merges after its commit', async () => {
     const root = join(base, `repo-${++counter}`)
     mkdirSync(root)
     git(root, 'init', '-q', '-b', 'main')
@@ -156,12 +175,19 @@ describe('conflict radar', () => {
     const w = watcher()
     watchTargets(w, targets(root, paths))
     const started = Date.now()
+    const merges = merge.runs
     const report = (await checkRepo(root))!
     const took = Date.now() - started
     expect(report.worktrees).toHaveLength(20)
     expect(report.pairs).toEqual([])
+    expect(merge.runs - merges).toBe(20 + 190)
     expect(took).toBeLessThan(30_000)
     if (process.env.TR_RADAR_TIMING) console.log(`20 worktrees, first check: ${took} ms`)
+
+    const again = merge.runs
+    commit(paths[3]!, 'file-3.txt', 'changed\n', 'w3 again')
+    await checkRepo(root)
+    expect(merge.runs - again).toBe(20)
     unwatch(w)
   }, 60_000)
 })

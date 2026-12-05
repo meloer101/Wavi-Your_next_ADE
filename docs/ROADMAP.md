@@ -8,7 +8,7 @@
 
 ## 当前位置
 
-- 2026-12-05：桌面端死代码清理（Dead-code sweep: unread exports, fields, CSS, tokens, data attributes, i18n keys removed）：删掉没有生产代码读的导出、类成员、字段（含 `getContextHistory` IPC、PR 详情里除未解决线程数外的评论内容、仓库合并方式查询）、CSS class、token、`data-*` 属性和 i18n key；行为不变。已验证：`npm run check`、`--noUnusedLocals` 两个 tsconfig。
+- 2026-12-05：桌面端死代码清理（Dead-code sweep: unread exports, fields, CSS, tokens, data attributes, i18n keys removed）：删掉没有生产代码读的导出、类成员、字段（含 `getContextHistory` IPC、PR 详情里除未解决线程数外的评论内容、仓库合并方式查询）、CSS class、token、`data-*` 属性和 i18n key；两处行为变化：PR 的未解决评论数现在计入每一个未解决的 review thread（之前只计带 path 且评论正文非空的）；Ship 预检不再查询仓库的合并方式。已验证：`npm run check`、`--noUnusedLocals` 两个 tsconfig。
 - 2026-12-05：官网 v3 上线前三处：中英文案按 copywriting 规则收紧（短句、主动语态、「免费开源」提到首屏，标语和页脚两行不动）；首屏动画开场就显示压暗的窗口，输入框挪进首屏（原来窗口第 8 秒才出现）；分享封面换成新首屏的样子：黑底线框、铬色 WAVI、`Hand your tasks to your own agent army.`、首屏派活窗口，从站点首屏按 1200×630 渲染成 `site/public/og-3.png`（2400×1260），删掉 `og-2.png`（换名让 X 重新抓图）。已验证：`site` 的 `npm run check`、`npm test`、首屏 0.3 / 1 / 9 秒截图、八节动画启动。
 - 2026-12-04：官网 v3 上线代码（PRD v1.282，Figma S8 `2189:2`）：`site/` 整页换成新首页，首屏 + 智能体带 + 八个功能区（每区一个真窗口画的动画，一对的带标签页）+ FAQ + 页脚；动画是 `site/src/scripts/home/` 里的客户端脚本，无 JS 和「减少动态效果」时每区显示静态图（`still-*.webp`）；字体换成 Michroma / Inter / JetBrains Mono / Noto Sans SC 自托管子集；删掉旧的 Agents / Board / Windows / Appearance 等区块和 DM Sans / Source Serif 子集。已验证：`site` 的 `npm run check`、`npm test`、`npm run build`、1440 和 390 宽中英文整页截图、减少动态效果和关 JS 的截图。未验证：Vercel 上的部署；真实浏览器里的 Safari / Firefox。
 - 2026-12-05：桌面智能体标志最小 16 px（PRD v1.280，看板 #11（desktop part #12, phone part #13））：`ui/AgentIcon.tsx` 默认 16，原来 12 / 14 的调用处改成 16，行高不变，标志和文字的间距不变（文字右移 2–4 px）。已验证：typecheck、lint、相关单测、改动界面的 e2e、新旧构建的位置对比和深浅两套截图。派活图二级节点也已对比截图。没做：手机 14 → 16 pt（另一个改动）。

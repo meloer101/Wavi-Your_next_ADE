@@ -77,6 +77,7 @@ describe('helper protocol', () => {
     const config = new Uint8Array([0x82, ...new TextEncoder().encode('{"width":1206,"height":2622,"orientation":"landscape_left"}')])
     expect(parseConfigMessage(config)).toEqual({ orientation: 'landscape_left' })
     expect(parseConfigMessage(new Uint8Array([0x03, 0x7b, 0x7d]))).toBeNull()
+    expect(parseConfigMessage(new Uint8Array([0x82, ...new TextEncoder().encode('{"orientation":"portrait"}')]))).toBeNull()
   })
 })
 

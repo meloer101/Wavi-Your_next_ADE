@@ -466,7 +466,7 @@ describe('shipToMain', () => {
     expect(result.pushError).toContain('推送到 origin 失败')
     expect(result.pushError).toContain('pre-receive hook declined')
     // Not a protected branch: 改为创建 PR is not what to offer.
-    expect(result).not.toMatchObject({ failure: { next: 'create-pr' } })
+    expect(result).not.toHaveProperty('pushRefused')
     expect(result.failure).toMatchObject({ kind: 'pre-receive-hook', next: 'handoff' })
     expect(sha(root, 'main')).toBe(result.commit)
     expect(git(root, 'log', '-1', '--format=%s', 'main').trim()).toBe('feat: b')
@@ -494,10 +494,10 @@ describe('shipToMain', () => {
 
   it('says a push refused by branch protection is one, so the sheet offers 改为创建 PR (not after a network error)', () => {
     const refused = pushFailure('c1', 'main', 'To github.com:acme/widget.git ! [remote rejected] main -> main (protected branch hook declined) error: failed to push some refs')
-    expect(refused).toMatchObject({ ok: true, commit: 'c1', pushed: false, failure: { next: 'create-pr' } })
+    expect(refused).toMatchObject({ ok: true, commit: 'c1', pushed: false, pushRefused: true })
     expect(refused.ok && refused.pushError).toMatch(/^main 受保护，origin 不收直接推送：改为创建 PR/)
     const offline = pushFailure('c1', 'main', 'ssh: Could not resolve hostname github.com: nodename nor servname provided')
-    expect(offline).not.toMatchObject({ failure: { next: 'create-pr' } })
+    expect(offline).not.toHaveProperty('pushRefused')
     expect(offline.ok && offline.pushError).toMatch(/^推送到 origin 失败/)
   })
 
@@ -516,14 +516,14 @@ describe('shipToMain', () => {
 
   it('reads the refusal of a protected base through the failure classes', () => {
     const refused = (output: string) => pushFailure('c1', 'main', output)
-    expect(refused('remote: error: GH006: Protected branch update failed for refs/heads/main.')).toMatchObject({ failure: { kind: 'protected-branch', next: 'create-pr' } })
-    expect(refused('remote: error: GH013: Repository rule violations found for refs/heads/main.')).toMatchObject({ failure: { kind: 'protected-branch' } })
+    expect(refused('remote: error: GH006: Protected branch update failed for refs/heads/main.')).toMatchObject({ pushRefused: true, failure: { kind: 'protected-branch', next: 'create-pr' } })
+    expect(refused('remote: error: GH013: Repository rule violations found for refs/heads/main.')).toMatchObject({ pushRefused: true, failure: { kind: 'protected-branch' } })
     // Protection words without the refused ref: nothing says a PR would get round it.
     const unread = refused('remote: error: Changes must be made through a pull request.')
-    expect(unread).not.toMatchObject({ failure: { next: 'create-pr' } })
+    expect(unread).not.toHaveProperty('pushRefused')
     expect(unread.ok && unread.pushError).toMatch(/^推送到 origin 失败/)
     const behind = refused(' ! [rejected]        main -> main (fetch first)\nerror: failed to push some refs')
-    expect(behind).not.toMatchObject({ failure: { next: 'create-pr' } })
+    expect(behind).not.toHaveProperty('pushRefused')
     // 同步 cannot repair a local base that diverged from its remote: no way on is offered.
     expect(behind).toMatchObject({ failure: { kind: 'non-fast-forward', message: '远程有本地没有的提交', next: null } })
     expect(pushFailure('c1', 'main', 'fatal: Could not read from remote repository.', 'upstream')).toMatchObject({ pushError: expect.stringMatching(/^推送到 upstream 失败/) })
@@ -1407,6 +1407,6 @@ describe('path ① · the main checkout on its base', () => {
     const hook = join(bare, 'hooks', 'pre-receive')
     writeFileSync(hook, '#!/bin/sh\necho "remote: error: GH006: Protected branch update failed for refs/heads/main." >&2\nexit 1\n')
     chmodSync(hook, 0o755)
-    expect(await pushBaseAgain({ root, worktree: root })).toMatchObject({ ok: true, pushed: false, failure: { kind: 'protected-branch', next: 'create-pr' } })
+    expect(await pushBaseAgain({ root, worktree: root })).toMatchObject({ ok: true, pushed: false, pushRefused: true, failure: { kind: 'protected-branch' } })
   })
 })

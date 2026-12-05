@@ -506,7 +506,7 @@ export function pushFailure(commit: string, base: string, push: string, remote =
   const pushError = refused
     ? pick(M).protectedPush(base, remote, said)
     : pick(M).pushFailed(base, remote, said)
-  return { ok: true, commit, pushed: false, pushError, failure }
+  return { ok: true, commit, pushed: false, pushError, failure, ...(refused ? { pushRefused: true as const } : {}) }
 }
 
 /**

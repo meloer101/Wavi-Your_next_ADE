@@ -109,6 +109,8 @@ export type ShipMainResult =
       commit: string
       pushed: boolean
       pushError?: string
+      /** The push was refused because the base is protected: 改为创建 PR is the way on (not after a network error). */
+      pushRefused?: true
       /** pushed false after a failed push: what git said, classified (src/shared/git-failures.ts). */
       failure?: GitFailure
       /** A push refused because the remote moved: how many commits the local ref lacks, fetched just now. */
