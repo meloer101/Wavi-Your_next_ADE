@@ -79,14 +79,16 @@ export function InstructionsPane() {
         </div>
         {row && agent && (
           // A new editor per file: its pending write and its undo history never reach another file.
-          <Editor key={row.path} agent={agent} path={row.path} onExists={(exists) => setExists(row.path, exists)} />
+          <Editor key={row.path} agent={agent} listedPath={row.path} onExists={(exists) => setExists(row.path, exists)} />
         )}
       </div>
     </div>
   )
 }
 
-function Editor({ agent, path, onExists }: { agent: CliAgent; path: string; onExists(exists: boolean): void }) {
+function Editor({ agent, listedPath, onExists }: { agent: CliAgent; listedPath: string; onExists(exists: boolean): void }) {
+  /** The file read, which may be another than the list named (a Codex override created since). */
+  const [path, setPath] = useState(listedPath)
   /** Null until the file is read, and for good when it cannot be: then nothing is typed over it. */
   const [text, setText] = useState<string | null>(null)
   const [error, setError] = useState<'saveFailed' | 'readFailed' | null>(null)
@@ -100,6 +102,7 @@ function Editor({ agent, path, onExists }: { agent: CliAgent; path: string; onEx
   useEffect(() => {
     let live = true
     const saving = createAutosave({
+      agent,
       write: async (next) => {
         const result = await window.tr.instructions.write(agent, next)
         if (result.ok) reportExists.current(result.exists)
@@ -121,8 +124,12 @@ function Editor({ agent, path, onExists }: { agent: CliAgent; path: string; onEx
       .read(agent)
       .then((content) => {
         if (!live) return
+        setPath(content.path)
         reportExists.current(content.exists)
-        setText(content.text)
+        // Read after any write sent on leaving has answered, so a refused text is here by now.
+        const kept = saving.restore()
+        setText(kept ?? content.text)
+        if (kept !== null) setError('saveFailed')
       })
       .catch(() => {
         if (live) setError('readFailed')
@@ -132,7 +139,7 @@ function Editor({ agent, path, onExists }: { agent: CliAgent; path: string; onEx
     return () => {
       live = false
       window.removeEventListener('beforeunload', saving.flush)
-      saving.flush()
+      saving.leave()
       unsubscribe()
       window.tr.instructions.unwatch()
     }

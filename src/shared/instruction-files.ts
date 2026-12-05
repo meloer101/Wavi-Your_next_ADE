@@ -16,6 +16,11 @@ export interface InstructionFileContent {
   exists: boolean
 }
 
+/** What `read` answers: also the file it read, as shown (`~/…`), which may be another than the row's by now. */
+export interface InstructionFileRead extends InstructionFileContent {
+  path: string
+}
+
 /** `exists` is what the disk says after the write: an empty first write creates nothing. */
 export type InstructionWriteResult = { ok: true; exists: boolean } | { ok: false; error: string }
 

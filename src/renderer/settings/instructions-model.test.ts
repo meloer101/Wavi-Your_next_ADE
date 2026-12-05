@@ -1,13 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { CliAgent } from '@shared/agents'
 import { createAutosave, SAVE_DELAY_MS } from './instructions-model'
 
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
 
-function setup(outcomes: boolean[] = []) {
+function setup(outcomes: boolean[] = [], agent: CliAgent = 'claude') {
   const written: string[] = []
   const failed: boolean[] = []
   const autosave = createAutosave({
+    agent,
     write: (text) => {
       written.push(text)
       return Promise.resolve(outcomes.shift() ?? true)
@@ -66,5 +68,37 @@ describe('createAutosave', () => {
     expect(written).toEqual(['a', 'ab'])
     expect(failed).toEqual([true, false])
     expect(autosave.pending()).toBe(false)
+  })
+
+  it('keeps what the disk refuses on leaving, for the next editor, until it is written', async () => {
+    const first = setup([false], 'codex')
+    first.autosave.edit('mine')
+    first.autosave.leave()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(setup([], 'gemini').autosave.restore()).toBeNull()
+
+    // Taken up as pending; refused again on leaving, it stays.
+    const second = setup([false], 'codex')
+    expect(second.autosave.restore()).toBe('mine')
+    expect(second.autosave.pending()).toBe(true)
+    expect(second.written).toEqual([])
+    second.autosave.leave()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(second.written).toEqual(['mine'])
+
+    const third = setup([], 'codex')
+    expect(third.autosave.restore()).toBe('mine')
+    third.autosave.edit('mine, edited')
+    await vi.advanceTimersByTimeAsync(SAVE_DELAY_MS)
+    expect(third.written).toEqual(['mine, edited'])
+    expect(setup([], 'codex').autosave.restore()).toBeNull()
+  })
+
+  it('keeps nothing when the write on leaving succeeds', async () => {
+    const first = setup([], 'pi')
+    first.autosave.edit('fine')
+    first.autosave.leave()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(setup([], 'pi').autosave.restore()).toBeNull()
   })
 })

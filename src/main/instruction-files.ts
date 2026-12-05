@@ -1,11 +1,11 @@
 // 设置 · 指令 (PRD F27): reads, writes and watches the user-level instruction file of one agent. The renderer names an
 // agent and nothing else: the path is computed here from the home directory and the agent's spec.
-import { accessSync, chmodSync, constants, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, renameSync, rmSync, statSync, unwatchFile, watchFile, writeFileSync } from 'node:fs'
+import { accessSync, constants, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, renameSync, rmSync, statSync, unwatchFile, watchFile, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { ipcMain, type WebContents } from 'electron'
 import { AGENT_SPECS, isCliAgent, type CliAgent } from '@shared/agents'
-import { instructionFileOf, instructionRows, type InstructionFileChange, type InstructionFileContent, type InstructionFileRow, type InstructionWriteResult } from '@shared/instruction-files'
+import { instructionFileOf, instructionRows, type InstructionFileChange, type InstructionFileContent, type InstructionFileRead, type InstructionFileRow, type InstructionWriteResult } from '@shared/instruction-files'
 import { IPC, type AgentAvailability } from '@shared/ipc'
 import { detectAgents } from './agents-installed'
 
@@ -58,8 +58,10 @@ function writeContent(path: string, text: string): InstructionWriteResult {
     const mode = present ? statSync(target).mode & 0o7777 : null
     const temp = `${target}.wavi-tmp`
     try {
-      writeFileSync(temp, text)
-      if (mode !== null) chmodSync(temp, mode)
+      // Created anew with the file's own mode (less the umask): never wider than the file, never through a link left
+      // at that name.
+      rmSync(temp, { force: true })
+      writeFileSync(temp, text, { mode: mode ?? 0o644, flag: 'wx' })
       renameSync(temp, target)
     } finally {
       rmSync(temp, { force: true })
@@ -73,57 +75,61 @@ function writeContent(path: string, text: string): InstructionWriteResult {
 
 interface Watch {
   path: string
-  /** What Wavi last wrote or read: only other content is reported. */
-  known: string
+  /** What this window last wrote or read: only another content, or another `exists`, is reported. */
+  known: InstructionFileContent
   listener: () => void
 }
 
+/** `owner` is the window asking (its webContents id): each has its own watch and its own shown paths. */
 export function createInstructionFiles(home: () => string = homedir, detect: () => Promise<AgentAvailability> = detectAgents) {
-  /** The path each agent's editor shows, kept so that a Codex override appearing meanwhile does not receive its text. */
-  const shown = new Map<CliAgent, string>()
-  let watched: Watch | null = null
+  /** The path each editor shows, kept so that a Codex override appearing meanwhile does not receive its text. */
+  const shown = new Map<string, string>()
+  const watches = new Map<number, Watch>()
 
-  const locate = (agent: CliAgent): string => {
+  const fileOf = (agent: CliAgent): string => {
     const file = instructionFileOf(agent, (relative) => existsSync(join(home(), relative)))
     if (file === null) throw new Error('unknown agent')
-    return join(home(), file)
+    return file
   }
-  const remember = (path: string, text: string): void => {
-    if (watched?.path === path) watched.known = text
+  const remember = (owner: number, path: string, text: string, exists: boolean): void => {
+    const watch = watches.get(owner)
+    if (watch?.path === path) watch.known = { text, exists }
   }
 
-  function unwatch(): void {
-    if (!watched) return
-    unwatchFile(watched.path, watched.listener)
-    watched = null
+  function unwatch(owner: number): void {
+    const watch = watches.get(owner)
+    if (!watch) return
+    unwatchFile(watch.path, watch.listener)
+    watches.delete(owner)
   }
 
   return {
     async list(): Promise<InstructionFileRow[]> {
       return instructionRows(await detect(), (relative) => existsSync(join(home(), relative)))
     },
-    read(value: unknown): InstructionFileContent {
+    read(owner: number, value: unknown): InstructionFileRead {
       const agent = agentWithFile(value)
-      const path = locate(agent)
-      shown.set(agent, path)
+      const file = fileOf(agent)
+      const path = join(home(), file)
+      shown.set(`${owner}:${agent}`, path)
       const content = readContent(path)
-      remember(path, content.text)
-      return content
+      remember(owner, path, content.text, content.exists)
+      return { ...content, path: `~/${file}` }
     },
-    write(value: unknown, text: unknown): InstructionWriteResult {
+    write(owner: number, value: unknown, text: unknown): InstructionWriteResult {
       const agent = agentWithFile(value)
       if (typeof text !== 'string' || Buffer.byteLength(text) > MAX_BYTES) throw new Error('invalid text')
-      const path = shown.get(agent) ?? locate(agent)
+      const path = shown.get(`${owner}:${agent}`) ?? join(home(), fileOf(agent))
       const result = writeContent(path, text)
-      if (result.ok) remember(path, text)
+      if (result.ok) remember(owner, path, text, result.exists)
       return result
     },
-    /** Watches this agent's file (also one not created yet) instead of any other. */
-    watch(value: unknown, onChange: (change: InstructionFileChange) => void): void {
+    /** Watches this agent's file (also one not created yet) instead of any other this window watched. */
+    watch(owner: number, value: unknown, onChange: (change: InstructionFileChange) => void): void {
       const agent = agentWithFile(value)
-      unwatch()
-      const path = locate(agent)
-      shown.set(agent, path)
+      unwatch(owner)
+      const path = join(home(), fileOf(agent))
+      shown.set(`${owner}:${agent}`, path)
       const current = (): InstructionFileContent | null => {
         try {
           return readContent(path)
@@ -133,15 +139,15 @@ export function createInstructionFiles(home: () => string = homedir, detect: () 
       }
       const entry: Watch = {
         path,
-        known: current()?.text ?? '',
+        known: current() ?? { text: '', exists: false },
         listener: () => {
           const content = current()
-          if (!content || content.text === entry.known) return
-          entry.known = content.text
+          if (!content || (content.text === entry.known.text && content.exists === entry.known.exists)) return
+          entry.known = content
           onChange({ agent, ...content })
         }
       }
-      watched = entry
+      watches.set(owner, entry)
       // watchFile polls the path, so it also sees the file being created, or replaced by a rename.
       watchFile(path, { interval: WATCH_INTERVAL_MS, persistent: false }, entry.listener)
     },
@@ -149,25 +155,32 @@ export function createInstructionFiles(home: () => string = homedir, detect: () 
   }
 }
 
-export function registerInstructionFileHandlers(): void {
-  const files = createInstructionFiles()
+export function registerInstructionFileHandlers(files = createInstructionFiles()): void {
   const senders = new WeakSet<WebContents>()
+  /** A window that closes or reloads never says it stopped watching. */
+  const follow = (sender: WebContents): void => {
+    if (senders.has(sender)) return
+    senders.add(sender)
+    const { id } = sender
+    sender.once('destroyed', () => files.unwatch(id))
+    sender.on('did-start-navigation', (details) => {
+      if (details.isMainFrame && !details.isSameDocument) files.unwatch(id)
+    })
+  }
   ipcMain.handle(IPC.instructionsList, () => files.list())
-  ipcMain.handle(IPC.instructionsRead, (_event, agent: unknown) => files.read(agent))
-  ipcMain.handle(IPC.instructionsWrite, (_event, agent: unknown, text: unknown) => files.write(agent, text))
+  ipcMain.handle(IPC.instructionsRead, (event, agent: unknown) => files.read(event.sender.id, agent))
+  ipcMain.handle(IPC.instructionsWrite, (event, agent: unknown, text: unknown) => files.write(event.sender.id, agent, text))
   ipcMain.on(IPC.instructionsWatch, (event, agent: unknown) => {
     const sender = event.sender
     try {
-      files.watch(agent, (change) => {
+      files.watch(sender.id, agent, (change) => {
         if (!sender.isDestroyed()) sender.send(IPC.instructionsChanged, change)
       })
     } catch (error) {
       console.error('[instructions] could not watch', error)
       return
     }
-    if (senders.has(sender)) return
-    senders.add(sender)
-    sender.once('destroyed', () => files.unwatch())
+    follow(sender)
   })
-  ipcMain.on(IPC.instructionsUnwatch, () => files.unwatch())
+  ipcMain.on(IPC.instructionsUnwatch, (event) => files.unwatch(event.sender.id))
 }

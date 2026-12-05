@@ -4,7 +4,7 @@
 
 import type { GuiApi } from './gui-chat'
 import type { CliAgent } from './agents'
-import type { InstructionFileChange, InstructionFileContent, InstructionFileRow, InstructionWriteResult } from './instruction-files'
+import type { InstructionFileChange, InstructionFileRead, InstructionFileRow, InstructionWriteResult } from './instruction-files'
 import type { ActivitySummary, ConfirmOptions } from './lifecycle'
 import type { BrowserApi } from './browser'
 import type { SimulatorApi } from './simulator'
@@ -449,9 +449,9 @@ export interface InstructionsApi {
   /** One row per file of the installed agents. */
   list(): Promise<InstructionFileRow[]>
   /** Rejects when the file cannot be shown as it is (unreadable, not UTF-8, too large). */
-  read(agent: CliAgent): Promise<InstructionFileContent>
+  read(agent: CliAgent): Promise<InstructionFileRead>
   write(agent: CliAgent, text: string): Promise<InstructionWriteResult>
-  /** Watches this agent's file instead of any watched before. */
+  /** Watches this agent's file instead of any this window watched before. */
   watch(agent: CliAgent): void
   unwatch(): void
   /** The watched file now holds something Wavi neither wrote nor read. */
@@ -606,7 +606,7 @@ export const IPC = {
   appUserName: 'app:user-name',
   /** invoke → InstructionFileRow[] */
   instructionsList: 'instructions:list',
-  /** invoke(agent) → InstructionFileContent */
+  /** invoke(agent) → InstructionFileRead */
   instructionsRead: 'instructions:read',
   /** invoke(agent, text) → InstructionWriteResult */
   instructionsWrite: 'instructions:write',

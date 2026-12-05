@@ -137,6 +137,30 @@ test.describe('instruction files', () => {
     await expect(dialog().getByRole('alert')).toHaveCount(0)
   })
 
+  test('keeps text the disk refused when its row was left', async () => {
+    const box = editor('~/.claude/CLAUDE.md')
+    chmodSync(claudeFile, 0o400)
+    await box.fill('# not lost\n')
+    await row('codex').click()
+    await expect(editor('~/.codex/AGENTS.md')).toBeVisible()
+    await row('claude').click()
+    await expect(box).toHaveValue('# not lost\n')
+    await expect(dialog().getByRole('alert')).toHaveText('保存失败')
+    expect(disk(claudeFile)).toBe('# accepted\n')
+    chmodSync(claudeFile, 0o600)
+    await box.fill('# kept and saved\n')
+    await expect.poll(() => disk(claudeFile)).toBe('# kept and saved\n')
+    await expect(dialog().getByRole('alert')).toHaveCount(0)
+  })
+
+  test('labels the editor with the file it read', async () => {
+    // Created after the list was made.
+    writeFileSync(join(home, '.codex', 'AGENTS.override.md'), '# override\n')
+    await row('codex').click()
+    await expect(editor('~/.codex/AGENTS.override.md')).toHaveValue('# override\n')
+    await row('claude').click()
+  })
+
   test('writes at once when the pane changes and when settings close', async () => {
     await expectWrittenOnLeaving(claudeFile, '~/.claude/CLAUDE.md', '# leaving the pane\n', () =>
       dialog().getByRole('tab', { name: '快捷键', exact: true }).click()
