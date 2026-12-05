@@ -1,14 +1,18 @@
 // Native pickers and system services the renderer cannot reach itself.
 import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, nativeImage, Notification, shell, type WebContents } from 'electron'
 import { existsSync } from 'node:fs'
-import { stat } from 'node:fs/promises'
+import { realpath, stat } from 'node:fs/promises'
 import { extname, isAbsolute } from 'node:path'
 import { IPC, type FileKind } from '@shared/ipc'
 import { hostWindowFor } from './app-windows'
+import { opensAsProgram } from './open-guard'
 import { secondaryWindowsOf } from './secondary-windows'
 import { defineMessages, pick } from '@shared/i18n'
 
-const M = defineMessages({ zh: { openProject: '打开项目', add: '添加' }, en: { openProject: 'Open project', add: 'Add' } })
+const M = defineMessages({
+  zh: { openProject: '打开项目', add: '添加', openMissing: '文件不存在', openRefused: '不打开应用和可执行文件' },
+  en: { openProject: 'Open project', add: 'Add', openMissing: 'No such file', openRefused: 'Apps and executables are not opened' }
+})
 
 const COPYABLE_IMAGE: ReadonlySet<string> = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp'])
 
@@ -53,7 +57,15 @@ export function registerUiHandlers(): void {
     )
   })
 
-  ipcMain.handle(IPC.uiOpenPath, (_event, path: unknown) => (isFilePath(path) ? shell.openPath(path) : Promise.resolve('Invalid path')))
+  ipcMain.handle(IPC.uiOpenPath, async (_event, path: unknown): Promise<string> => {
+    if (!isFilePath(path)) return pick(M).openMissing
+    // Judged by what a link points to as well as by its own name.
+    const target = await realpath(path).catch(() => null)
+    const found = target === null ? null : await stat(target).catch(() => null)
+    if (target === null || !found) return pick(M).openMissing
+    if (opensAsProgram(path, found) || opensAsProgram(target, found)) return pick(M).openRefused
+    return shell.openPath(target)
+  })
 
   // The image preview's 复制图片 (Figma 112G): a picture file the chat shows, as an image on the clipboard.
   // Electron 44's clipboard has no `writeImage`: the picture goes as a PNG item (`clipboard.write`, the W3C shape).

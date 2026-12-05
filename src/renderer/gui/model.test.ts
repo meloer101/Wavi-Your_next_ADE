@@ -353,6 +353,19 @@ describe('sent files (PRD F23 v1.280)', () => {
     expect(withSentFiles('改过的', [])).toBe('改过的')
   })
 
+  it.each(['/api/users', '看这个\n\n/src/main/foo.ts', '看\n\n/images/logo.png'])('keeps %j as text when nothing there exists: it was typed', (text) => {
+    const item = { kind: 'user' as const, id: 'u', at: 1, text, images: 0 }
+    expect(userParts(item, () => 'missing')).toEqual({ text, pictures: [], files: [], sent: [] })
+    expect(galleryOf([item], undefined, () => 'missing')).toEqual([])
+  })
+
+  it('draws the block as files when one of them exists, or while that is not known', () => {
+    const item = { kind: 'user' as const, id: 'u', at: 1, text: '看\n\n/tmp/gone.md\n/tmp/a.pdf', images: 0 }
+    const both = { text: '看', pictures: [], files: ['/tmp/gone.md', '/tmp/a.pdf'], sent: ['/tmp/gone.md', '/tmp/a.pdf'] }
+    expect(userParts(item, (path) => (path === '/tmp/a.pdf' ? 'file' : 'missing'))).toEqual(both)
+    expect(userParts(item)).toEqual(both)
+  })
+
   it('draws pictures sent by path after the inline ones, and the rest as files', () => {
     const item = { kind: 'user' as const, id: 'u', at: 1, text: '看\n\n/tmp/big.png\n/tmp/a.pdf', images: 1, attachments: ['/tmp/inline.png'] }
     expect(userParts(item)).toEqual({ text: '看', pictures: ['/tmp/inline.png', '/tmp/big.png'], files: ['/tmp/a.pdf'], sent: ['/tmp/big.png', '/tmp/a.pdf'] })

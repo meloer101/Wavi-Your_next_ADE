@@ -724,6 +724,8 @@ test.describe('F23 GUI session (Claude)', () => {
     writeFileSync(pdf, '%PDF-1.4\n')
     mkdirSync(folder)
     writeFileSync(gone, 'x')
+    const only = join(root, 'only.pdf')
+    writeFileSync(only, '%PDF-1.4\n')
     // The + button's native picker, answered; Quick Look and the default app only recorded.
     await app.evaluate(({ dialog, shell, BrowserWindow }, picks) => {
       const seen = ((globalThis as unknown as { seen: string[] }).seen = [] as string[])
@@ -732,8 +734,14 @@ test.describe('F23 GUI session (Claude)', () => {
       shell.openPath = async (path) => (seen.push(`open ${path}`), '')
       shell.showItemInFolder = (path) => void seen.push(`reveal ${path}`)
       BrowserWindow.getAllWindows()[0]!.previewFile = (path) => void seen.push(`look ${path}`)
-    }, [[pdf, folder], [gone]])
+    }, [[pdf, folder], [gone, only], [only]])
     const seen = (): Promise<string[]> => app.evaluate(() => (globalThis as unknown as { seen: string[] }).seen)
+    // Run on its own (-g), this is the app's first message: main refuses one sent before the session has opened.
+    await expect(async () => {
+      await send('files next')
+      await expect(feed().getByText('Hello: files next').first()).toBeVisible({ timeout: 3_000 })
+    }).toPass(WITHIN)
+    await settled()
     const attach = () => composer().getByRole('button', { name: '附件' }).click()
 
     await attach()
@@ -763,22 +771,41 @@ test.describe('F23 GUI session (Claude)', () => {
       await page.getByRole('menuitem', { name: item }).click()
       await expect.poll(async () => (await seen()).at(-1)).toBe(record)
     }
+    // Main hands nothing that would run to the system.
+    const script = join(root, 'run.sh')
+    writeFileSync(script, '#!/bin/sh\n')
+    const refused = await page.evaluate((path) => (globalThis as unknown as { tr: { ui: { openPath(path: string): Promise<string> } } }).tr.ui.openPath(path), script)
+    expect(refused).not.toBe('')
+    expect(await seen()).not.toContain(`open ${script}`)
 
-    // Gone by the time the message is drawn, sent alone: struck through, nothing to click, no bubble.
+    // A second message with a file gone before it is drawn, next to one that is there: struck through, nothing to click.
     await attach()
     await expect(composer().getByText('old-notes.md')).toBeVisible(WITHIN)
     rmSync(gone)
-    await input().press('Enter')
-    const alone = feed().locator('[data-item]').filter({ hasText: 'old-notes.md' }).last()
-    const missing = alone.getByTestId('gui-message-files').getByRole('listitem')
+    await send('再看这个')
+    const second = feed().locator('[data-item]').filter({ hasText: '再看这个' }).first().getByTestId('gui-message-files').getByRole('listitem')
+    await expect(second).toHaveText(['old-notes.md', 'only.pdf'], WITHIN)
+    const missing = second.filter({ hasText: 'old-notes.md' })
     await expect(missing).toHaveAttribute('data-missing', 'true', WITHIN)
     await expect(missing.getByRole('button')).toHaveCount(0)
-    expect(await missing.locator('span').evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('line-through')
+    await expect(missing.locator('span')).toHaveCSS('text-decoration-line', 'line-through')
+    await settled()
+    // Sent with no words: no bubble, and editing it can send the files alone.
+    await attach()
+    await expect(composer().getByText('only.pdf')).toBeVisible(WITHIN)
+    await input().press('Enter')
+    const alone = feed().locator('[data-item]').filter({ hasText: 'only.pdf' }).last()
+    await expect(alone.getByTestId('gui-message-files').getByRole('listitem')).toHaveText(['only.pdf'], WITHIN)
     await expect(alone.locator('[class*="bubble"]')).toHaveCount(0)
     await settled()
+    await alone.hover()
+    await alone.getByRole('button', { name: '编辑' }).click()
+    await expect(feed().getByTestId('gui-edit').getByRole('button', { name: '发送' })).toBeEnabled()
+    await feed().getByTestId('gui-edit').getByRole('button', { name: '取消' }).click()
     for (const theme of ['dark', 'light'] as const) {
       await page.emulateMedia({ colorScheme: theme })
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+      await chips.nth(0).scrollIntoViewIfNeeded()
       await chips.nth(0).hover()
       await page.waitForTimeout(300)
       await page.screenshot({ path: join(SHOTS, `sent-files-${theme}.png`) })
@@ -1315,6 +1342,30 @@ test.describe('F23 GUI session (Claude)', () => {
     await menu.getByRole('menuitem', { name: '只回退对话' }).click()
     await expect(feed().getByText('Hello: rewind me')).toHaveCount(0, WITHIN)
     await expect(input()).toHaveText('rewind me')
+    await input().fill('')
+  })
+
+  test('回退 puts a message’s words back as text and its files back as attachments (PRD F23 v1.280)', async () => {
+    const file = join(root, 'rewound.pdf')
+    writeFileSync(file, '%PDF-1.4\n')
+    await app.evaluate(({ dialog }, picked) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [picked] })
+    }, file)
+    await composer().getByRole('button', { name: '附件' }).click()
+    await expect(composer().getByText('rewound.pdf')).toBeVisible(WITHIN)
+    await send('rewind the file')
+    await expect(feed().getByText('Hello: rewind the file')).toBeVisible(WITHIN)
+    await settled()
+    const target = feed()
+      .locator('[data-item]')
+      .filter({ has: page.getByText('rewind the file', { exact: true }) })
+    await target.hover()
+    await target.getByTestId('gui-rewind').click()
+    await page.getByRole('menuitem', { name: '只回退对话' }).click()
+    await expect(feed().getByText('Hello: rewind the file')).toHaveCount(0, WITHIN)
+    await expect(input()).toHaveText('rewind the file')
+    await expect(composer().getByRole('listitem')).toHaveText(['rewound.pdf'])
+    await composer().getByRole('button', { name: `移除 ${file}` }).click()
     await input().fill('')
   })
 

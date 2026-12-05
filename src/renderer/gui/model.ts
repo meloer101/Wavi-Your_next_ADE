@@ -9,7 +9,7 @@ import { defineMessages, pick } from '@shared/i18n'
 import { composerPickers, isGuiPermission } from '@shared/gui-chat'
 import type { ChatItem, ChatTodo, FileDiff } from '@shared/transcript-chat'
 import type { SessionId, SessionStatus } from '@shared/types'
-import type { AgentAvailability } from '@shared/ipc'
+import type { AgentAvailability, FileKind } from '@shared/ipc'
 import { binaryInstalled, listedAgents } from '../new-session/model'
 import { CUT_ESCAPE, ESCAPES } from './ansi'
 
@@ -371,10 +371,13 @@ const SENT_PATH = /^\/[^/\s]+\/./
 
 /**
  * The files sent with a message (PRD F23 v1.280): main appends their absolute paths to the text, a blank line before
- * them, or sends them alone. Splits off exactly that trailing block; any other text comes back unchanged.
+ * them, or sends them alone. Splits off exactly that trailing block; any other text comes back unchanged. The block is
+ * only a candidate: typed paths look the same (`userParts` asks what exists).
  */
 export function sentFiles(text: string): { text: string; files: string[] } {
   const whole = text.trimEnd()
+  // Most messages end in words: tell by the last line before splitting a long one.
+  if (!SENT_PATH.test(whole.slice(whole.lastIndexOf('\n') + 1))) return { text, files: [] }
   const blank = whole.lastIndexOf('\n\n')
   const files = whole.slice(blank < 0 ? 0 : blank + 2).split('\n')
   if (!files.every((line) => SENT_PATH.test(line))) return { text, files: [] }
@@ -387,9 +390,17 @@ export function withSentFiles(text: string, files: readonly string[]): string {
   return text.trim() ? `${text}\n\n${files.join('\n')}` : files.join('\n')
 }
 
-/** What a user message draws: its words, the pictures over the bubble, and the other files as chips under them. */
-export function userParts(item: Extract<ChatItem, { kind: 'user' }>): { text: string; pictures: string[]; files: string[]; sent: string[] } {
-  const { text, files: sent } = sentFiles(item.text)
+/**
+ * What a user message draws: its words, the pictures over the bubble, and the other files as chips under them. When
+ * none of the paths at its end is known to exist, they were typed (`/api/users`): the text stays as it is.
+ */
+export function userParts(
+  item: Extract<ChatItem, { kind: 'user' }>,
+  kindOf: (path: string) => FileKind | undefined = () => undefined
+): { text: string; pictures: string[]; files: string[]; sent: string[] } {
+  const found = sentFiles(item.text)
+  const typed = found.files.every((path) => kindOf(path) === 'missing')
+  const { text, files: sent } = typed ? { text: item.text, files: [] } : found
   return {
     text,
     pictures: [...(item.attachments ?? []), ...sent.filter((path) => thumbnailUrl(path) !== null)],
@@ -1355,7 +1366,7 @@ export function markdownImageSources(text: string): string[] {
  * target), your own and the agent's message pictures by file name, a Markdown picture by the path as written. Markdown
  * pictures of a text come before its own `images`, as they are drawn.
  */
-export function galleryOf(items: readonly ChatItem[], cwd: string | undefined): GalleryImage[] {
+export function galleryOf(items: readonly ChatItem[], cwd: string | undefined, kindOf?: (path: string) => FileKind | undefined): GalleryImage[] {
   const out: GalleryImage[] = []
   // Only files the chat draws; `n` stays the picture's place in its item, as its thumbnail counts it.
   const own = (item: ChatItem, paths: readonly string[], title?: string): void => {
@@ -1364,7 +1375,7 @@ export function galleryOf(items: readonly ChatItem[], cwd: string | undefined): 
     })
   }
   for (const item of items) {
-    if (item.kind === 'user') own(item, userParts(item).pictures)
+    if (item.kind === 'user') own(item, userParts(item, kindOf).pictures)
     else if (item.kind === 'tool') {
       if (!item.images) continue
       const view = toolView(item, false)
