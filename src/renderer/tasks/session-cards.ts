@@ -1,5 +1,5 @@
 // An agent session made outside the task board gets a root card bound to it, and the card's title follows the
-// session's (PRD F9 v1.276 侧栏的会话). Also the queue every automatic card change goes through, so a session closed
+// session's (PRD F9 v1.278 侧栏的会话). Also the queue every automatic card change goes through, so a session closed
 // right after it was added has its card bound before the cleanup (actions.ts) looks for it.
 import { TASK_LIMITS, taskDepth, type Task, type TaskDraft } from '@shared/task-board'
 import type { Session, SessionId } from '@shared/types'

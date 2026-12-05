@@ -203,7 +203,7 @@ describe('TaskBoard and a file that cannot be read or written', () => {
   })
 })
 
-describe('a card made already bound (PRD F9 v1.276)', () => {
+describe('a card made already bound (PRD F9 v1.278)', () => {
   it('keeps the session and followsSession across a reload', async () => {
     const t = setup()
     const made = await t.board.create({ projectId: 'p1', title: 'a', sessionId: 's1', followsSession: true })

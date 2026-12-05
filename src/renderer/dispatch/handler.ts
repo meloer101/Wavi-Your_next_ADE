@@ -322,7 +322,7 @@ async function bindCard(card: Task, sessionId: SessionId): Promise<string> {
 }
 
 /**
- * A `wavi run` without `--task` from a session that has a card: the child gets a card under it (PRD F9 v1.276). The
+ * A `wavi run` without `--task` from a session that has a card: the child gets a card under it (PRD F9 v1.278). The
  * dispatcher hears of it only when that failed.
  */
 function addSubCard(caller: Session, childId: SessionId, plan: ChildPlan, callId: string): Promise<void> {
@@ -509,7 +509,7 @@ function launch(caller: Place, plan: ChildPlan, childId: SessionId, base: string
   const workspace = useWorkspace.getState()
   const target = { path: plan.path, branch: plan.branch, ...(snapshot ? {} : { baseBranch: base }) }
   const ui = plan.item.ui ?? 'cli'
-  // Its card is the one `--task` names, or one under the dispatcher's: never a root card (PRD F9 v1.276).
+  // Its card is the one `--task` names, or one under the dispatcher's: never a root card (PRD F9 v1.278).
   expectOwnCard(childId)
   const id = workspace.addBackgroundSession(caller.project.id, target, plan.item.agent, childId, ui)
   if (!id) {

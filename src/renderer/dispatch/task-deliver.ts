@@ -115,7 +115,7 @@ async function startSession(task: Task, agent: DispatchAgent, options: LeaderOpt
     const planned = planLeaderWorktree(project.rootPath, info, taken)
     if (!planned.ok) return planned
     const { plan } = planned
-    // Named before it is added: it is bound to the card it leads, so it gets none of its own (PRD F9 v1.276).
+    // Named before it is added: it is bound to the card it leads, so it gets none of its own (PRD F9 v1.278).
     const sessionId = randomId('s')
     expectOwnCard(sessionId)
     const id = useWorkspace.getState().addBackgroundSession(project.id, { path: plan.path, branch: plan.request.branch, baseBranch: plan.request.base }, agent, sessionId, 'cli')

@@ -3,7 +3,7 @@
 import { create } from 'zustand'
 import type { SessionId } from '@shared/types'
 import { useWorkspace } from '../state/workspace'
-import { addToLayout, layoutIds, MAX_PANES, PICKER_SLOT, removeFromLayout, replaceInLayout, singleLayout, type PaneLayout, type Rect } from './pane-layout'
+import { addToLayout, layoutIds, PICKER_SLOT, removeFromLayout, replaceInLayout, singleLayout, type PaneLayout, type Rect } from './pane-layout'
 
 /** 进度: the sessions by status (the board); 任务: the task notes on an infinite canvas (v1.249); GitHub: each project's open issues and PRs (v1.184). */
 export type BoardTab = 'progress' | 'tasks' | 'github'
@@ -66,8 +66,6 @@ interface OverviewState extends Prefs {
   setPicking(picking: boolean): void
   setFilter(filter: string): void
   setOverlayRect(rect: Rect | null): void
-  /** Opens the overlay on these sessions, side by side. */
-  openCompare(ids: readonly SessionId[]): void
   setPicked(ids: SessionId[], anchor?: SessionId | null): void
 }
 
@@ -110,12 +108,6 @@ export const useOverviewStore = create<OverviewState>()((set, get) => ({
     set({ overlayRect })
     savePrefs({ ...prefsOf(get()), overlayRect })
   },
-  openCompare(ids) {
-    const [first, ...rest] = ids.slice(0, MAX_PANES)
-    if (!first) return
-    // A comparison is a 进度 overlay: it opens there whichever tab was showing.
-    set({ tab: 'progress', layout: rest.reduce(addToLayout, singleLayout(first)), picking: false, selectedId: first })
-  },
   setPicked: (picked, anchor) => set({ picked, ...(anchor !== undefined ? { pickAnchor: anchor } : {}) })
 }))
 
@@ -133,10 +125,4 @@ export function toggleOverview(): void {
 export function enterSession(id: SessionId): void {
   useOverviewStore.setState({ layout: null, picking: false })
   useWorkspace.getState().setActiveSession(id)
-}
-
-/** 比较: the overview, with the overlay showing these sessions side by side (the main window comes forward). */
-export function showCompare(ids: readonly SessionId[]): void {
-  useOverviewStore.getState().openCompare(ids)
-  useWorkspace.getState().setMainView('overview')
 }

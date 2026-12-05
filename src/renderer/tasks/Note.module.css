@@ -237,7 +237,7 @@
   animation: shadow-out var(--motion-duration-slide) var(--ease-out) both;
 }
 
-/* ③ Split from a parent (v1.276, A): the bud reaches the end of the line, then the card opens out of it from its left
+/* ③ Split from a parent (v1.278, A): the bud reaches the end of the line, then the card opens out of it from its left
    edge, springing; its text fades in once it is half open. One after another in a batch. */
 .card[data-fx~='slide'] {
   --grow-at: calc(var(--motion-edge-draw) + var(--fx-order, 0) * var(--motion-stagger));
@@ -269,7 +269,7 @@
   animation: pin-drop var(--motion-duration-slide) var(--motion-spring) both;
 }
 
-/* ② on a card made with its session (v1.276): the pin drops once the card has landed or slid into place. */
+/* ② on a card made with its session (v1.278): the pin drops once the card has landed or slid into place. */
 .card[data-fx~='land'][data-fx~='pin'] {
   --pin-at: var(--motion-duration-slide);
   animation:

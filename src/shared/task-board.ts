@@ -53,7 +53,7 @@ export interface Task {
    * it the card keeps the tree's automatic place, following its parent.
    */
   pos?: TaskPos
-  /** Made automatically for its session (v1.276): its title follows the session's, and the view does not pan to it. */
+  /** Made automatically for its session (v1.278): its title follows the session's, and the view does not pan to it. */
   followsSession?: true
   createdAt: number
   updatedAt: number

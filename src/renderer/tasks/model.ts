@@ -87,7 +87,7 @@ export function diffActivity(prev: Snapshot | null, next: Snapshot, at: number):
   if (!prev) return []
   const out: Draft[] = []
   const splits = new Map<TaskId, Seen[]>()
-  // Cards made already bound (PRD F9 v1.276): their dispatch follows the line that says they appeared.
+  // Cards made already bound (PRD F9 v1.278): their dispatch follows the line that says they appeared.
   const bornBound: Seen[] = []
   for (const [id, now] of next) {
     const before = prev.get(id)

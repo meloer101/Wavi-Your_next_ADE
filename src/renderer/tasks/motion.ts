@@ -35,7 +35,7 @@ export function diffMotion(prev: Snapshot | null, next: Snapshot): MotionEvents 
   for (const [id, now] of next) {
     const before = prev.get(id)
     if (!before) {
-      // Made already bound (a session's own card, PRD F9 v1.276): its pin drops once it is in place.
+      // Made already bound (a session's own card, PRD F9 v1.278): its pin drops once it is in place.
       if (now.sessionId !== undefined) out.pin.push(id)
       if (now.parentId !== undefined && next.has(now.parentId)) born.push({ id, seq: now.seq })
       else out.land.push(id)

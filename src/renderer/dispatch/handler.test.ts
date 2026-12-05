@@ -500,7 +500,7 @@ describe('wavi task and --task in a window (PRD F21 v1.249)', () => {
   /** The card queue and what hangs on it have run. */
   const cardsSettled = () => inTurn(async () => {})
 
-  it('gives a run without --task a card under the caller’s, made already bound to the child (PRD F9 v1.276)', async () => {
+  it('gives a run without --task a card under the caller’s, made already bound to the child (PRD F9 v1.278)', async () => {
     const result = await call('kid', runCmd('Split off the parser', { agent: 'claude', title: 'Parser' }))
     expect(result.text).not.toContain('card')
     await cardsSettled()

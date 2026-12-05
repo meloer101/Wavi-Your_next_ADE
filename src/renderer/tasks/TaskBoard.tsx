@@ -336,7 +336,7 @@ export function TaskBoard() {
       }
     }
     if (rippled.length > 0) setRipples((now) => [...now, ...rippled].slice(-8))
-    // ① A card pasted out of sight: the view goes to it first (300 ms). Not for one made along with a session (v1.276).
+    // ① A card pasted out of sight: the view goes to it first (300 ms). Not for one made along with a session (v1.278).
     const pasted = events.land.map(at).find((placed) => {
       const task = placed && cardById.get(placed.id)?.task
       return task?.createdBy === 'user' && !task.followsSession
@@ -812,7 +812,7 @@ export function TaskBoard() {
           {layout.links.map((l) => linkOf(l, drawing, edges[l.toId] !== undefined ? 'draw' : undefined, edges[l.toId] ?? 0))}
           {leaving?.links.filter((l) => !cardById.has(l.toId) || !cardById.has(l.fromId)).map((l) => linkOf(l, drawing, 'retract', 0, 'gone-'))}
         </svg>
-        {/* ③ A new child starts as a bud at its parent's end and travels the line as it draws (PRD v1.276, A). */}
+        {/* ③ A new child starts as a bud at its parent's end and travels the line as it draws (PRD v1.278, A). */}
         {layout.links
           .filter((l) => edges[l.toId] !== undefined)
           .map((l) => (

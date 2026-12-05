@@ -14,6 +14,8 @@ export interface SheetMenuItem {
   value: string
   label: string
   icon: ReactNode
+  /** A second 16 px mark before the label (the agent's), after `icon`, which then only carries the check. */
+  mark?: ReactNode
   meta?: string
   /** Listed but not choosable (Figma 81C: an agent that cannot lead here); its label is dimmed, its meta says why. */
   disabled?: boolean
@@ -217,6 +219,7 @@ export function SheetMenu({
                   onClick={() => !item.disabled && onPick(item.value)}
                 >
                   <span className={styles.menuIcon}>{item.icon}</span>
+                  {item.mark && <span className={styles.menuIcon}>{item.mark}</span>}
                   <span className={styles.menuLabel}>{item.label}</span>
                   {item.meta && <span className={styles.menuMeta}>{item.meta}</span>}
                 </div>

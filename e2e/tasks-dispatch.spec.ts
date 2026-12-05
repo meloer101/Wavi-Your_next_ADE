@@ -453,7 +453,7 @@ test.describe('任务看板 · wavi task', () => {
   let own = ''
   let ownDir = ''
 
-  test('a session made with ⌘N gets a card bound to it, which follows its name; a shell session gets none (PRD v1.276)', async () => {
+  test('a session made with ⌘N gets a card bound to it, which follows its name; a shell session gets none (PRD v1.278)', async () => {
     // The sessions restored from workspace.json at the start have no card.
     expect((await cards()).filter((c) => ['s-lead', 's-member', 's-plain'].includes(c.sessionId ?? ''))).toEqual([])
     const count = (await cards()).length
@@ -479,7 +479,7 @@ test.describe('任务看板 · wavi task', () => {
     await expect(board().locator(`[data-task-id="${card.id}"]`)).toContainText('Tidy the router')
   })
 
-  test('wavi run without --task from a session with a card makes a sub-card bound to the child, once it starts (PRD v1.276)', async () => {
+  test('wavi run without --task from a session with a card makes a sub-card bound to the child, once it starts (PRD v1.278)', async () => {
     const parent = (await cardOf(own))!
     const count = (await cards()).length
     await page.locator('[data-region="sidebar"] [data-session-id="' + own + '"]').click()

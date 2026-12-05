@@ -523,7 +523,7 @@ test('motion: a pasted card lands with a ripple, a held card tilts, and what is 
   await expect(note(before)).not.toHaveAttribute('data-tilt', /./, WITHIN)
 })
 
-test('motion: the view goes to a card pasted out of sight, but not to one made along with a session (PRD v1.276)', async () => {
+test('motion: the view goes to a card pasted out of sight, but not to one made along with a session (PRD v1.278)', async () => {
   await openTasks({ x: 24, y: 24, zoom: 1 })
   const paste = (title: string, extra: object) =>
     page.evaluate(
@@ -539,7 +539,7 @@ test('motion: the view goes to a card pasted out of sight, but not to one made a
   await expect(note(typed)).toBeInViewport(WITHIN)
 })
 
-test('motion: a child grows out of its parent: a bud rides the line as it draws, then the card opens; a deleted card leaves as a ghost (PRD v1.276)', async () => {
+test('motion: a child grows out of its parent: a bud rides the line as it draws, then the card opens; a deleted card leaves as a ghost (PRD v1.278)', async () => {
   const parent = await make('p-acme', '会拆分的卡')
   await openTasks({ x: 24, y: 24, zoom: 1 })
   await expect(note(parent)).toBeVisible(WITHIN)
