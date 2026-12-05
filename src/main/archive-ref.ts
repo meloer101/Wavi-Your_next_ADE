@@ -49,7 +49,7 @@ async function commitTree(dir: string, tree: string, parents: readonly string[],
 }
 
 /** A throwaway index so the repository's own index is never written. */
-async function withTempIndex<T>(dir: string, fn: (index: string) => Promise<T>): Promise<T> {
+async function withTempIndex<T>(fn: (index: string) => Promise<T>): Promise<T> {
   const indexDir = mkdtempSync(join(tmpdir(), 'tr-archive-idx-'))
   try {
     return await fn(join(indexDir, 'index'))
@@ -62,7 +62,7 @@ async function withTempIndex<T>(dir: string, fn: (index: string) => Promise<T>):
 async function untrackedCommit(dir: string): Promise<string | null> {
   const listed = (await git(dir, ['ls-files', '-o', '--exclude-standard', '-z'])).stdout
   if (listed === '') return null
-  const tree = await withTempIndex(dir, async (index) => {
+  const tree = await withTempIndex(async (index) => {
     const env = { GIT_INDEX_FILE: index }
     await git(dir, ['read-tree', '--empty'], { env })
     await git(dir, ['update-index', '--add', '-z', '--stdin'], { env, input: listed })
@@ -75,7 +75,7 @@ async function untrackedCommit(dir: string): Promise<string | null> {
 async function worktreeTree(dir: string): Promise<string> {
   const raw = (await git(dir, ['rev-parse', '--git-path', 'index'])).stdout.trim()
   const source = isAbsolute(raw) ? raw : resolve(dir, raw)
-  return withTempIndex(dir, async (index) => {
+  return withTempIndex(async (index) => {
     copyFileSync(source, index)
     const env = { GIT_INDEX_FILE: index }
     await git(dir, ['add', '-u'], { env })
@@ -114,7 +114,7 @@ async function restoreUntracked(dir: string, commit: string): Promise<void> {
   const third = await git(dir, ['rev-parse', '--verify', '--quiet', `${commit}^3`]).catch(() => null)
   const tree = third?.stdout.trim()
   if (!tree) return
-  await withTempIndex(dir, async (index) => {
+  await withTempIndex(async (index) => {
     const env = { GIT_INDEX_FILE: index }
     await git(dir, ['read-tree', tree], { env })
     await git(dir, ['checkout-index', '-a', '-f'], { env })

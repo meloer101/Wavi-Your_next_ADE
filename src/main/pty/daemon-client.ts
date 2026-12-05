@@ -96,7 +96,6 @@ export interface DaemonConnectionHandlers {
 
 /** One live, authenticated connection to the daemon. */
 export class DaemonConnection {
-  readonly kind = 'daemon'
   private closed = false
   private readonly closeWaiters: Array<() => void> = []
 
