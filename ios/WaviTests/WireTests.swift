@@ -56,6 +56,8 @@ private let chatItemUnread = [
   "exit",
   // A task list (TodoWrite / plan): the phone shows the tool row only.
   "todos",
+  // The item's `type` field: the phone shows an item by its `kind`.
+  "type",
 ]
 
 private func items(_ prefix: String) -> [String] { chatItemUnread.map { "\(prefix)[].\($0)" } }
@@ -63,6 +65,28 @@ private func items(_ prefix: String) -> [String] { chatItemUnread.map { "\(prefi
 private let promptUnread = [
   // Directories 总是允许 would add to the session: the phone's prompt sheet shows the rules only.
   "allowAlways.directories",
+  // A question's short header: the phone shows the question itself.
+  "questions[].header",
+]
+
+private let helloUnread = [
+  // The Mac app's version: the phone checks `protocol` only.
+  "version",
+]
+
+private let sessionsUnread = [
+  // Why 提交 is blocked, and whether the turn edited files: the phone's ship sheet and checks line show neither.
+  "sessions[].ship.submitBlocker",
+  "sessions[].checks.edited",
+]
+
+private let githubBoardUnread = [
+  // The passed count, the Actions run and job behind a failure, and when the Mac fetched the board: the phone's 看板
+  // shows none of them.
+  "projects[].board.prs[].checks.passed",
+  "projects[].board.prs[].checks.failing[].runId",
+  "projects[].board.prs[].checks.failing[].jobId",
+  "projects[].board.fetchedAt",
 ]
 
 private let gitChangesUnread = [
@@ -222,8 +246,8 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
       #expect(sample["event"] == .string(name))
       let data = sample["data"]
       switch name {
-      case "hello": try expectRoundTrip(Hello.self, data, "event hello")
-      case "sessions": try expectRoundTrip(RemoteSessionList.self, data, "event sessions")
+      case "hello": try expectRoundTrip(Hello.self, data, ignoring: helloUnread, "event hello")
+      case "sessions": try expectRoundTrip(RemoteSessionList.self, data, ignoring: sessionsUnread, "event sessions")
       case "prompts": try expectRoundTrip([RemotePrompt].self, data, ignoring: promptUnread.map { "[].\($0)" }, "event prompts")
       case "feed": try expectRoundTrip(FeedUpdate.self, data, ignoring: items("items"), "event feed")
       default: Issue.record("event \(name): RemoteClient.receive does not read it")
@@ -275,7 +299,7 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
     for (name, data) in samples.sorted(by: { $0.key < $1.key }) {
       let label = "answer to \(name)"
       switch name {
-      case "snapshot": try expectRoundTrip(AppModel.Snapshot.self, data, ignoring: promptUnread.map { "prompts[].\($0)" }, label)
+      case "snapshot": try expectRoundTrip(AppModel.Snapshot.self, data, ignoring: sessionsUnread + promptUnread.map { "prompts[].\($0)" }, label)
       case "watch", "feed": try expectRoundTrip(AppModel.Page.self, data, ignoring: items("items"), label)
       case "new-session-info": try expectRoundTrip(NewSessionView.Info.self, data, ignoring: newSessionInfoUnread, label)
       case "agent-models": try expectRoundTrip(NewSessionView.AgentModels.self, data, label)
@@ -284,7 +308,7 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
       case "diff": try expectRoundTrip(FileDiffView.Text_.self, data, label)
       case "file": try expectRoundTrip(RemoteFilePreview.self, data, label)
       case "exits": try expectRoundTrip(RemoteExits.self, data, label)
-      case "github-board": try expectRoundTrip(GitHubBoard.self, data, label)
+      case "github-board": try expectRoundTrip(GitHubBoard.self, data, ignoring: githubBoardUnread, label)
       case "github-detail": try expectRoundTrip(BoardDetailResult.self, data, label)
       case "github-start": try expectRoundTrip(GitHubStart.self, data, label)
       default: Issue.record("\(label): no screen decodes it")
