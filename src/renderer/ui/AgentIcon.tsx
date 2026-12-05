@@ -7,7 +7,7 @@ import styles from './AgentIcon.module.css'
 
 interface Props {
   kind: AgentKind
-  /** Square edge in px. */
+  /** Square edge in px. 16 is the smallest: below it the chrome highlight is lost (PRD v1.280). 20 and larger are fine. */
   size?: number
 }
 
@@ -58,7 +58,7 @@ function chromeLetter(letter: string, id: string): string {
  * the CLI's own logo, the first letter for the few CLIs that have no logo to bundle, the terminal glyph for a plain
  * shell. Decorative: the name sits in the row's tooltip.
  */
-export function AgentIcon({ kind, size = 14 }: Props) {
+export function AgentIcon({ kind, size = 16 }: Props) {
   // Ids for this mark's gradient and filter; useId's punctuation is not valid in url(#…).
   const id = `am${useId().replace(/[^A-Za-z0-9_-]/g, '')}`
   if (kind === 'shell') return <SquareTerminal className={styles.shell} size={size} aria-hidden />

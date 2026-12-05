@@ -3,6 +3,7 @@ import { app, BrowserWindow, ipcMain, session } from 'electron'
 import { IPC } from '@shared/ipc'
 import { registerActivityHandlers } from './activity'
 import { registerAgentDetection } from './agents-installed'
+import { registerInstructionFileHandlers } from './instruction-files'
 import { registerBrowserHandlers } from './browser'
 import { registerSimulatorHandlers } from './simulator'
 import { registerUserName } from './user-name'
@@ -90,6 +91,7 @@ function boot(): void {
   registerAppHandlers()
   registerActivityHandlers()
   registerAgentDetection()
+  registerInstructionFileHandlers()
   registerUserName()
   registerWorkspaceStore()
   registerTerminalSnapshots()

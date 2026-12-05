@@ -80,6 +80,11 @@ export interface AgentSpec {
   reviewCommand?: string
   /** 新建会话 lists it even when it is not on PATH (the session then says it is missing). */
   listedWhenMissing?: true
+  /**
+   * The user-level instruction file 设置 · 指令 edits (PRD F27): candidates relative to the home directory. The first
+   * that exists wins; when none does, the last is the one to create. Absent: the CLI is not listed there.
+   */
+  instructionFile?: readonly string[]
 }
 
 const spec = (s: AgentSpec): AgentSpec => s
@@ -87,6 +92,7 @@ const spec = (s: AgentSpec): AgentSpec => s
 export const AGENT_SPECS: Readonly<Record<CliAgent, AgentSpec>> = {
   claude: spec({
     id: 'claude',
+    instructionFile: ['.claude/CLAUDE.md'],
     reviewCommand: '/code-review',
     label: 'Claude Code',
     binary: 'claude',
@@ -101,6 +107,7 @@ export const AGENT_SPECS: Readonly<Record<CliAgent, AgentSpec>> = {
   }),
   codex: spec({
     id: 'codex',
+    instructionFile: ['.codex/AGENTS.override.md', '.codex/AGENTS.md'],
     reviewCommand: '/review',
     label: 'Codex',
     binary: 'codex',
@@ -116,6 +123,7 @@ export const AGENT_SPECS: Readonly<Record<CliAgent, AgentSpec>> = {
   }),
   opencode: spec({
     id: 'opencode',
+    instructionFile: ['.config/opencode/AGENTS.md'],
     reviewCommand: '/review',
     label: 'OpenCode',
     binary: 'opencode',
@@ -132,6 +140,7 @@ export const AGENT_SPECS: Readonly<Record<CliAgent, AgentSpec>> = {
   }),
   gemini: spec({
     id: 'gemini',
+    instructionFile: ['.gemini/GEMINI.md'],
     label: 'Gemini CLI',
     binary: 'gemini',
     install: 'npm install -g @google/gemini-cli',
@@ -143,6 +152,7 @@ export const AGENT_SPECS: Readonly<Record<CliAgent, AgentSpec>> = {
   }),
   qwen: spec({
     id: 'qwen',
+    instructionFile: ['.qwen/QWEN.md'],
     label: 'Qwen Code',
     binary: 'qwen',
     install: 'npm install -g @qwen-code/qwen-code',
@@ -155,6 +165,7 @@ export const AGENT_SPECS: Readonly<Record<CliAgent, AgentSpec>> = {
   }),
   pi: spec({
     id: 'pi',
+    instructionFile: ['.pi/agent/AGENTS.md'],
     label: 'Pi',
     binary: 'pi',
     install: 'npm install -g @earendil-works/pi-coding-agent',
@@ -167,6 +178,7 @@ export const AGENT_SPECS: Readonly<Record<CliAgent, AgentSpec>> = {
   }),
   copilot: spec({
     id: 'copilot',
+    instructionFile: ['.copilot/copilot-instructions.md'],
     label: 'Copilot CLI',
     binary: 'copilot',
     install: 'npm install -g @github/copilot',
@@ -218,6 +230,7 @@ export const AGENT_SPECS: Readonly<Record<CliAgent, AgentSpec>> = {
   }),
   droid: spec({
     id: 'droid',
+    instructionFile: ['.factory/AGENTS.md'],
     label: 'Droid',
     binary: 'droid',
     install: 'curl -fsSL https://app.factory.ai/cli | sh',

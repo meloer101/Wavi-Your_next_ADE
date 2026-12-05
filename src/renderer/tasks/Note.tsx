@@ -125,7 +125,7 @@ function NoteView({ card, placed, drawing, info, selected, dragging, tilt, fx, o
       <div {...common} role="button" tabIndex={-1} aria-label={`#${task.seq} ${task.title} · ${m.states[state]}`}>
         <StatusGlyph status={GLYPH_OF[state]} />
         <span className={styles.chipTitle}>{task.title}</span>
-        {session && <AgentIcon kind={session.kind} size={12} />}
+        {session && <AgentIcon kind={session.kind} />}
       </div>
     )
   }
@@ -134,7 +134,7 @@ function NoteView({ card, placed, drawing, info, selected, dragging, tilt, fx, o
     <div {...common} role="button" tabIndex={-1} aria-label={`#${task.seq} ${task.title} · ${m.states[state]}`}>
       {session && (
         <span className={styles.pin}>
-          <AgentIcon kind={session.kind} size={12} />
+          <AgentIcon kind={session.kind} />
         </span>
       )}
       <span className={styles.meta}>

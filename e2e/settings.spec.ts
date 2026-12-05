@@ -30,7 +30,7 @@ async function showAppearance(settings: Page): Promise<void> {
   await expect(settings.getByTestId('preview-terminal')).toBeVisible()
 }
 
-const TABS = ['外观', '智能体', '额度', 'Worktree', '自动化', '手机', '快捷键']
+const TABS = ['外观', '智能体', '指令', '额度', 'Worktree', '自动化', '手机', '快捷键']
 
 const readSettings = (page: Page) => page.evaluate(() => (globalThis as unknown as TrWindow).tr.settings.get())
 

@@ -267,8 +267,8 @@ export function DispatchGraph({ parentId, ids }: { parentId: SessionId; ids: rea
           {m.dispatcher}
         </span>
         {placed.map((p) => (
-          <span key={`m-${p.node.id}`} className={styles.mark} data-state={p.node.state} style={{ left: p.x - (p.r > R2 ? 8 : 6), top: p.y - (p.r > R2 ? 8 : 6) }}>
-            {p.node.agent && <AgentIcon kind={p.node.agent} size={p.r > R2 ? 16 : 12} />}
+          <span key={`m-${p.node.id}`} className={styles.mark} data-state={p.node.state} style={{ left: p.x - 8, top: p.y - 8 }}>
+            {p.node.agent && <AgentIcon kind={p.node.agent} size={16} />}
           </span>
         ))}
         {placed.map((p) =>
@@ -371,7 +371,7 @@ export function DispatchStripGui({ parentId }: { parentId: SessionId }) {
         <span className={styles.avatars}>
           {all.slice(0, 6).map((n) => (
             <span key={n.id} className={styles.ring} data-state={view.settled ? 'settled' : n.state}>
-              {n.agent && <AgentIcon kind={n.agent} size={12} />}
+              {n.agent && <AgentIcon kind={n.agent} />}
             </span>
           ))}
         </span>
@@ -416,7 +416,7 @@ export function DispatchStripGui({ parentId }: { parentId: SessionId }) {
             return (
               <div key={n.id} className={styles.row} data-nested={n.nested || undefined}>
                 <StatusGlyph status={GLYPH[n.state]} />
-                {n.agent && <AgentIcon kind={n.agent} size={14} />}
+                {n.agent && <AgentIcon kind={n.agent} />}
                 <span className={styles.rowTitle}>{n.gone ? m.gone : n.title}</span>
                 <span className={styles.action} data-tone={n.state === 'attention' || n.state === 'error' ? n.state : undefined}>
                   {n.state === 'working' || n.state === 'attention' ? (n.action ?? m.word[n.state]) : n.state === 'pending' ? n.task : m.word[n.state]}
@@ -458,7 +458,7 @@ function WaitingStrip({ waiting }: { waiting: readonly PendingStart[] }) {
       <div className={styles.rows}>
         {waiting.map((c) => (
           <div key={c.callId} className={styles.row}>
-            <AgentIcon kind={pendingShown(c).agent} size={14} />
+            <AgentIcon kind={pendingShown(c).agent} />
             <span className={styles.rowTitle}>{pendingShown(c).title}</span>
             <span className={styles.action}>{pendingShown(c).task.split('\n', 1)[0]}</span>
           </div>

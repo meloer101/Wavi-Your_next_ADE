@@ -123,12 +123,17 @@ export class TaskBoard {
     return this.data.tasks.map((t) => ({ ...t }))
   }
 
+  /** One session, one card. */
+  private bound(sessionId: string | undefined, except?: TaskId): boolean {
+    return sessionId !== undefined && this.data.tasks.some((t) => t.id !== except && t.sessionId === sessionId)
+  }
+
   /**
-   * The new card, or null when `checkDraft` refuses it or one of its files cannot be copied. A draft without files is
+   * The new card, or null when `checkDraft` refuses it, its session is on another card or one of its files cannot be copied. A draft without files is
    * on the board when this returns; one with files once they are copied, and the board may have changed meanwhile.
    */
   async create(draft: TaskDraft): Promise<Task | null> {
-    if (!checkDraft(this.data.tasks, draft).ok) return null
+    if (!checkDraft(this.data.tasks, draft).ok || this.bound(draft.sessionId)) return null
     const pos = draft.pos === undefined ? undefined : parseTaskPos(draft.pos)
     if (pos === null) return null
     const id = this.deps.newId()
@@ -136,8 +141,8 @@ export class TaskBoard {
     if (draft.attachments && draft.attachments.length > 0) {
       const copies = await this.deps.attachments.copy(id, draft.attachments)
       if (!copies) return null
-      // Checked again: the parent may be gone, or the project full, since the copies began.
-      if (!checkDraft(this.data.tasks, draft).ok) {
+      // Checked again: the parent may be gone, the project full or the session bound, since the copies began.
+      if (!checkDraft(this.data.tasks, draft).ok || this.bound(draft.sessionId)) {
         this.deps.attachments.discard(id)
         return null
       }
@@ -156,6 +161,8 @@ export class TaskBoard {
       createdAt: now,
       updatedAt: now,
       ...(draft.parentId !== undefined ? { parentId: draft.parentId } : {}),
+      ...(draft.sessionId !== undefined ? { sessionId: draft.sessionId } : {}),
+      ...(draft.followsSession ? { followsSession: true as const } : {}),
       ...(pos ? { pos } : {}),
       ...(attachments ? { attachments } : {})
     }
@@ -188,8 +195,7 @@ export class TaskBoard {
     if (patch.manual !== undefined) next.manual = patch.manual
     if (patch.sessionId === null) delete next.sessionId
     else if (patch.sessionId !== undefined) {
-      // One session, one card.
-      if (tasks.some((t) => t.id !== id && t.sessionId === patch.sessionId)) return null
+      if (this.bound(patch.sessionId, id)) return null
       next.sessionId = patch.sessionId
     }
     if (patch.pos === null) delete next.pos

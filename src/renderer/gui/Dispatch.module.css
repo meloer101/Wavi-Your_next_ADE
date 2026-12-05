@@ -407,8 +407,10 @@
 .ring {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  /* 5 around a 16 mark, border included (PRD v1.280); the margin keeps the strip's head as tall as before. */
+  width: 26px;
+  height: 26px;
+  margin: calc(-1 * var(--space-2)) 0;
   box-sizing: border-box;
   border: 1.5px solid var(--border-strong);
   border-radius: 50%;

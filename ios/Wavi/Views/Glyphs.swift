@@ -82,7 +82,7 @@ extension View {
 /// `color` for a shell (as the desktop's AgentIcon, PRD v1.273).
 struct AgentMark: View {
   let agent: String
-  var size: CGFloat = 12
+  var size: CGFloat = 16
   /// The shell glyph's colour; the agents' marks are chrome in every theme.
   var color: Color = .textPrimary
 
@@ -126,7 +126,7 @@ private struct Chrome<Shape: View>: View {
   @ViewBuilder let shape: () -> Shape
 
   var body: some View {
-    // One unit of the 24-unit mark, at least half a point so the rims survive at 12 pt.
+    // One unit of the 24-unit mark, at least half a point so the rims survive on a small mark.
     let unit = max(size / 24, 0.5)
     chromeSilver
       .overlay(rim(.white.opacity(0.85), dx: unit, dy: unit))
