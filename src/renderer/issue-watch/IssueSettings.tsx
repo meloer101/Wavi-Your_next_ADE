@@ -48,7 +48,6 @@ const M = defineMessages({
     capReached: (n: number) => `今天已领 ${n} 个，明天继续`,
     noProjects: '还没有项目',
     notGitHub: '不在 GitHub 上',
-    offGitHub: '这个项目不在 GitHub 上',
     scope: '领取范围',
     members: '自己人直接领，外人等 label',
     all: '全部直接领',
@@ -66,10 +65,8 @@ const M = defineMessages({
     labelField: 'label 名',
     acceptField: '验收命令',
     searchAgents: '搜索智能体',
-    searchModels: '搜索模型',
     noAgents: '没有匹配的智能体',
     noModels: '没有模型',
-    minutes: (n: number) => `${n} 分钟`,
     saveFailed: '没能保存'
   },
   en: {
@@ -83,7 +80,6 @@ const M = defineMessages({
     capReached: (n: number) => `${n} claimed today; continues tomorrow`,
     noProjects: 'No projects yet',
     notGitHub: 'Not on GitHub',
-    offGitHub: "This project isn't on GitHub",
     scope: 'Claim',
     members: 'Team members’ issues; others wait for the label',
     all: 'Every issue',
@@ -101,10 +97,8 @@ const M = defineMessages({
     labelField: 'Label name',
     acceptField: 'Acceptance command',
     searchAgents: 'Search agents',
-    searchModels: 'Search models',
     noAgents: 'No matching agent',
     noModels: 'No models',
-    minutes: (n: number) => `${n} min`,
     saveFailed: "Couldn't save"
   }
 })

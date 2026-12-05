@@ -276,11 +276,6 @@
   color: var(--text-primary);
 }
 
-.row[data-picked='true'],
-.row[data-picked='true']:hover {
-  background: var(--bg-selected);
-}
-
 .card[data-picked='true'] {
   box-shadow: inset 0 0 0 1px var(--border-strong), var(--tile-edge);
 }

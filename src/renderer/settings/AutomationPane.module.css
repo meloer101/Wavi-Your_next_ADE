@@ -10,18 +10,6 @@
   composes: title from './WorktreePane.module.css';
 }
 
-.rules {
-  height: 160px;
-  margin-bottom: var(--space-12);
-  padding: var(--space-6) var(--space-8);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--bg-selected);
-  color: var(--text-primary);
-  font: var(--text-mono-s);
-  resize: vertical;
-}
-
 .model {
   width: 180px;
   height: 28px;
@@ -34,7 +22,6 @@
   font: var(--text-mono-s);
 }
 
-.rules:focus-visible,
 .model:focus-visible {
   outline: 2px solid var(--border-strong);
   outline-offset: 1px;
@@ -46,7 +33,6 @@
   outline-offset: -1px;
 }
 
-.rules::placeholder,
 .model::placeholder {
   color: var(--text-tertiary);
 }
@@ -58,29 +44,6 @@
 }
 
 /* GitHub issue (PRD F26, Figma 102A): a project's expanded settings sit under its switch, quieter than the rows. */
-.inline {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-8);
-}
-
-.number {
-  width: 64px;
-  height: 28px;
-  padding: 0 var(--space-8);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--bg-selected);
-  box-shadow: var(--field-finish);
-  color: var(--text-primary);
-  font: var(--text-mono-s);
-}
-
-.number:focus-visible {
-  outline: 2px solid var(--border-strong);
-  outline-offset: 1px;
-}
-
 .count {
   font: var(--text-caption);
   color: var(--text-tertiary);
@@ -126,12 +89,6 @@
 .compact {
   display: inline-block;
   width: 120px;
-}
-
-.projectEnd {
-  display: flex;
-  align-items: center;
-  gap: var(--space-12);
 }
 
 .note {

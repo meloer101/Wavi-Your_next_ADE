@@ -284,7 +284,6 @@ export const Composer = memo(function Composer({ sessionId, agent, cwd, busy, co
                 aria-label={button.label}
                 title={button.hint ?? button.label}
                 aria-pressed={button.toggle.on}
-                data-hint={button.hint ? true : undefined}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => void setConfig(button.options[0]!.id, button.toggle!.on ? 'off' : 'on')}
               >
@@ -557,7 +556,7 @@ function PickerMenu({ button, anchor, below, agent, switchable, onPick, onMode, 
         {button.switches?.map((s) => {
           const title = s.option.category === 'ultracode' ? (s.on ? m.ultracodeOn : m.ultracodeOff) : s.hint
           return (
-            <label key={s.option.id} className={styles.pickerRow} title={title} data-hint={s.hint ? true : undefined}>
+            <label key={s.option.id} className={styles.pickerRow} title={title}>
               {switchMark(s.option.category, s.on)}
               <span className={styles.pickerLabel}>{s.option.label}</span>
               {/* The switch carries the tooltip too, so it is there when the keyboard lands on it. */}

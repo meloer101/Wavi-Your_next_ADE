@@ -63,7 +63,6 @@ button.row:focus-visible {
 .name,
 .base,
 .branch,
-.reason,
 .task,
 .note {
   min-width: 0;
@@ -90,12 +89,6 @@ button.row:focus-visible {
 .branch {
   font: var(--text-mono-s);
   color: var(--text-tertiary);
-}
-
-.reason {
-  grid-column: 4 / 6;
-  font: var(--text-caption);
-  color: var(--text-secondary);
 }
 
 .task {

@@ -112,7 +112,6 @@ function NoteView({ card, placed, drawing, info, selected, dragging, tilt, fx, o
     'data-fx': fx !== '' ? fx : undefined,
     'data-dimmed': dimmed,
     'data-task-id': task.id,
-    'data-seq': task.seq,
     onClick: (e: MouseEvent) => onSelect(task.id, e.shiftKey),
     onDoubleClick: () => onOpen(task.id)
   }

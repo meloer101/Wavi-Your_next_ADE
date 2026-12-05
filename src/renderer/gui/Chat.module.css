@@ -2384,11 +2384,6 @@ button.thumbButton:focus-visible {
   flex: 1;
 }
 
-.pickerSegments {
-  margin: 0 var(--space-6) var(--space-4);
-  align-self: flex-start;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .popover {
     animation-name: pop-fade;

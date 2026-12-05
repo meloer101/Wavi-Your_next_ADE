@@ -34,7 +34,7 @@ export function PrTag({ pr, error }: { pr: PullRequestInfo; error?: string | nul
   if (error) {
     const said = m.failed(pr.number, prQueryFailed(), error)
     return (
-      <span className={styles.tag} role="img" aria-label={said} title={said} data-testid="pr-tag" data-pr-state={pr.state} data-error="">
+      <span className={styles.tag} role="img" aria-label={said} title={said} data-testid="pr-tag" data-error="">
         <span className={styles.number}>#{pr.number}</span>
         <span className={styles.mark} data-checks="unknown">
           <CircleHelp {...MARK_ICON} />
@@ -50,7 +50,6 @@ export function PrTag({ pr, error }: { pr: PullRequestInfo; error?: string | nul
       aria-label={description}
       title={description}
       data-testid="pr-tag"
-      data-pr-state={pr.state}
       data-checks={live ? pr.checks.state : undefined}
     >
       <span className={styles.number}>#{pr.number}</span>
