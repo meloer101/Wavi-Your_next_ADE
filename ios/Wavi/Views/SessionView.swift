@@ -318,7 +318,7 @@ struct AgentAvatar: View {
   @ScaledMetric(relativeTo: .body) private var side: CGFloat = 24
 
   var body: some View {
-    AgentMark(agent: agent, size: side * 0.58, color: .solidOn)
+    AgentMark(agent: agent, size: max(16, side * 0.67), color: .solidOn)
       .frame(width: side, height: side)
       .background(Color.solidFill, in: Circle())
   }
