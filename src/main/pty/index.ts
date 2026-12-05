@@ -33,7 +33,10 @@ import { assertCwdExists } from './preflight'
 import { parseAckCount, parseSessionId, parseSize, parseSpawnOptions, parseVisible, parseWriteData, writeFrames } from './validate'
 
 const SPAWN_TIMEOUT_MS = 10_000
+/** An attach still unanswered after this long is checked against the daemon's list, again and again. */
 const ATTACH_TIMEOUT_MS = 5_000
+/** The longest an attach is waited for, whatever the daemon says. */
+export const ATTACH_MAX_WAIT_MS = 60_000
 /** Crashes older than this no longer count towards the restart backoff. */
 const CRASH_WINDOW_MS = 60_000
 
@@ -41,6 +44,23 @@ interface LiveSession {
   owner: WebContents
   /** The PTY's root process (shell or agent), once spawned or attached. */
   pid?: number
+}
+
+/**
+ * Whether an unanswered attach is still worth waiting for (PRD §6.8): giving up makes the page spawn over the id,
+ * which ends a process that is only slow to answer. Without a list yet, only the cap decides.
+ */
+export function attachKeepsWaiting(id: string, waitedMs: number, listed?: readonly HostSessionInfo[]): boolean {
+  if (waitedMs >= ATTACH_MAX_WAIT_MS) return false
+  return listed === undefined || listed.some((s) => s.id === id && !s.exit)
+}
+
+/**
+ * Whether an `attached` reply nobody waits for should be answered with `detach`. Not when main has a record of the id:
+ * a newer spawn or attach owns it, and the detach would silence that one.
+ */
+export function lateAttachNeedsDetach(tracked: ReadonlyMap<string, unknown>, id: string): boolean {
+  return !tracked.has(id)
 }
 
 interface Pending<T> {
@@ -290,7 +310,7 @@ function handleHostEvent(event: HostEvent): void {
       const session = sessions.get(event.id)
       if (!pending || !session) {
         // Nobody waits for it any more (timed out, window gone): leave it running, unwatched.
-        if (!event.exit) send({ type: 'detach', id: event.id })
+        if (!event.exit && lateAttachNeedsDetach(sessions, event.id)) send({ type: 'detach', id: event.id })
         break
       }
       session.pid = event.pid
@@ -479,12 +499,27 @@ async function attachSession(owner: WebContents, id: string): Promise<PtyAttachR
   settle(pendingAttaches, id)?.resolve(null)
   sessions.set(id, { owner })
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      pendingAttaches.delete(id)
+    let waited = 0
+    const arm = (): ReturnType<typeof setTimeout> => setTimeout(check, ATTACH_TIMEOUT_MS)
+    const giveUp = (): void => {
+      // Answered, or taken over by a later attach, meanwhile.
+      if (pendingAttaches.get(id) !== pending) return
+      settle(pendingAttaches, id)
       if (sessions.get(id)?.owner === owner) sessions.delete(id)
       resolve(null)
-    }, ATTACH_TIMEOUT_MS)
-    pendingAttaches.set(id, { resolve, reject, timer })
+    }
+    // The next wait is armed before the list answers: a daemon too busy to answer it is slow, not gone.
+    const check = (): void => {
+      waited += ATTACH_TIMEOUT_MS
+      if (!attachKeepsWaiting(id, waited)) return giveUp()
+      pending.timer = arm()
+      pendingLists.push((listed) => {
+        if (!attachKeepsWaiting(id, waited, listed)) giveUp()
+      })
+      send({ type: 'list' })
+    }
+    const pending: Pending<PtyAttachResult | null> = { resolve, reject, timer: arm() }
+    pendingAttaches.set(id, pending)
     send({ type: 'attach', id })
   })
 }

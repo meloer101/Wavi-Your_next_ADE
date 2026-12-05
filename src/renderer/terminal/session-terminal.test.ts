@@ -42,13 +42,15 @@ vi.mock('./live-sessions', () => ({ loadLiveSessions: async () => {}, takeReatta
 vi.mock('../lifecycle/launch-issues', () => ({ emitAgentMarker: () => {}, issueFromSpawnError: () => ({ kind: 'other' }), reportLaunchIssue: () => {} }))
 vi.mock('../scripts/setup-runs', () => ({ forgetSetup: () => {}, handleScriptMarker: () => {}, takeSetup: () => false }))
 vi.mock('../dispatch/store', () => ({ takeDispatchLaunch: () => undefined }))
-vi.mock('../state/workspace', () => ({ useWorkspace: { getState: () => ({ sessions: [] }) } }))
+let sessions: Array<{ id: string; kind: string; agentSessionId?: string }> = []
+vi.mock('../state/workspace', () => ({ useWorkspace: { getState: () => ({ sessions }) } }))
+vi.mock('../state/workspace-model', () => ({ isLeader: () => false }))
 vi.mock('./typing', () => ({ noteInput: () => {} }))
 
 const { SessionTerminal } = await import('./session-terminal')
 
 let dataListeners: Array<(data: string, seq: number) => void> = []
-let attachResult: { screen: unknown; seq: number; exit?: { exitCode: number } } = { screen: {}, seq: 0 }
+let attachResult: { screen: unknown; seq: number; exit?: { exitCode: number } } | null = { screen: {}, seq: 0 }
 const spawn = vi.fn(async () => {})
 
 const flush = async (): Promise<void> => {
@@ -59,6 +61,7 @@ beforeEach(() => {
   dataListeners = []
   spawn.mockClear()
   reattach = true
+  sessions = []
   vi.stubGlobal('requestIdleCallback', () => 0)
   vi.stubGlobal('window', {
     tr: {
@@ -112,5 +115,32 @@ describe('SessionTerminal restart after a reattach', () => {
     emit('ready', 5)
     expect(surface.written).toContain('ready')
     terminal.dispose()
+  })
+})
+
+describe('SessionTerminal when a process that was running cannot be reattached', () => {
+  const spawned = async (): Promise<unknown> => {
+    const { terminal } = await reattached()
+    expect(spawn).toHaveBeenCalledTimes(1)
+    terminal.dispose()
+    return (spawn.mock.calls[0] as unknown[])[0]
+  }
+
+  it('continues the saved conversation', async () => {
+    attachResult = null
+    sessions = [{ id: 's1', kind: 'claude', agentSessionId: 'conv-1' }]
+    expect(await spawned()).toMatchObject({ resumeAgentSessionId: 'conv-1' })
+  })
+
+  it('starts fresh when there is none', async () => {
+    attachResult = null
+    sessions = [{ id: 's1', kind: 'claude' }]
+    expect(await spawned()).not.toHaveProperty('resumeAgentSessionId')
+  })
+
+  it('does not resume on its own for a session that was not running', async () => {
+    reattach = false
+    sessions = [{ id: 's1', kind: 'claude', agentSessionId: 'conv-1' }]
+    expect(await spawned()).not.toHaveProperty('resumeAgentSessionId')
   })
 })

@@ -591,11 +591,14 @@ export function adoptAgentSession(sessionId: string, owner: WebContents, missed:
     // What happened while the app was closed (a finished turn, a permission prompt) brings the status up to date.
     const signal = new AbortController().signal
     for (const entry of missed) {
-      // A tool call nobody answered while the app was away is not replayed: its MCP server already gave up.
-      if (isDispatchEvent(entry.event)) continue
-      await rt.bridge
-        .handle({ event: entry.event, sessionId, agent: entry.agent, payload: entry.payload ?? undefined, signal, receivedAt: entry.at })
-        .catch(() => undefined)
+      const request = { event: entry.event, sessionId, agent: entry.agent, payload: entry.payload ?? undefined, signal, receivedAt: entry.at }
+      // A tool call nobody answered while the app was away is not replayed: its MCP server already gave up. The inbox
+      // Claude reported then is still where messages go (PRD F21).
+      if (isDispatchEvent(entry.event)) {
+        if (entry.event === 'WaviInbox') await dispatchHandler?.(request).catch(() => undefined)
+        continue
+      }
+      await rt.bridge.handle(request).catch(() => undefined)
     }
   })
 }
