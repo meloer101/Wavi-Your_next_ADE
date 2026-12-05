@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- 2026-12-05：设置 · 指令（PRD F27，Figma 128 `2196:7612`）做完，已合进 main：`src/shared/instruction-files.ts`、`shared/agents.ts` 的 `instructionFile`、`shared/ipc.ts` 的 `InstructionsApi`、`src/main/instruction-files.ts`、`src/preload/index.ts`、`src/renderer/settings/InstructionsPane.tsx` / `.module.css`、`instructions-model.ts`、`SettingsApp.tsx`。已验证：typecheck、lint、`instruction-files` 和 `instructions-model` 单测、`e2e/instruction-files.spec.ts`（临时 HOME、假 agent，深浅两套截图）、`e2e/settings.spec.ts`。`npm run check`：typecheck、lint、依赖规则通过；全量 vitest 有 2 条超时类失败（`issue-watch/watcher`、`usage-stats/service`，本分支未改），两个文件单独重跑 36/36 通过。未验证：真实 app 里和真实的各家 CLI（路径来自文档，除 Claude Code 外没实测）。
 - 2026-12-05：看板拆出子卡的动效改为「从父卡端点长出」（PRD v1.278，作者在对比页选 A）：一颗芽沿连线（`offset-path`）跟着线头走到位，子卡从左边缘展开、文字淡入；带会话建出的卡落定后图钉再落下，「动态」补一行「派发」。`tasks/TaskBoard.tsx`、`TaskBoard.module.css`、`Note.module.css`、`motion.ts`、`model.ts`。已验证：`npm run check`、`tasks-board` / `tasks-dispatch` e2e，以及暂停动画逐帧截取的 1 张、3 张拆分画面。未验证：深色主题下的芽（逐帧只截了浅色）。
 - 2026-12-04：侧栏等处新建的 agent 会话自动上任务看板（PRD v1.278）：`tasks/session-cards.ts`（建根卡、标题跟随、换项目时卡一起换），`dispatch/handler.ts` 的 `wavi run` 不带 `--task` 时在派活方的卡下加子卡，`dispatch/task-deliver.ts` 的主理人不另建卡。自动建的卡带 `Task.followsSession`（只有它们跟随标题、贴出时视口不平移），建卡和绑定是 `tasks.create` 的一次调用（`TaskDraft.sessionId`，`main/tasks`）。已验证：typecheck、lint、lint:deps、`npx vitest run src/renderer/tasks src/renderer/dispatch src/renderer/state src/main/tasks src/shared`、`e2e/tasks-board.spec.ts`、`e2e/tasks-dispatch.spec.ts`（假 agent）。未验证：真实 agent CLI、GUI 会话、手机 / 定时任务 / 自动领取 issue 这几个入口的实机操作、`npm run check`。
 - 2026-12-04：新建会话的智能体下拉每一行带智能体标志（PRD v1.276）：`new-session/SheetMenu.tsx` 的 `SheetMenuItem.mark`、`NewSessionSheet.tsx`。已验证：typecheck、lint、`new-session` 单测、深浅两套下拉截图。
@@ -565,6 +566,15 @@ iPhone 上用 GUI 操作 Mac 上 Wavi 里的会话（PRD F22 v1.112）。作者 
 - [x] v1.251：主理人会话把卡片当启动命令里的第一条消息（`setLaunch`，同 `wavi run`），贴上即开工；之前在真实 Claude 上卡片被挂在终端下等「送进去」
 - [x] v1.275（Figma 127）：新建框复用 GUI 输入框，卡片带附件，agent · 模型合成一个菜单（见「当前位置」2026-12-04）
 - 已验证（2026-11-25，v1.250 分支）：`npm run check` 通过；两个任务 e2e 共 23 条通过（假 `claude`，只验证了 Claude Code 的主理人会话；e2e 里 Codex 没装，菜单里是灰的「没装」）。未验证：真实 Wavi 里让真 agent 走一遍整条链（贴卡 → 主理人拆分 → `wavi run --task`）；Codex 当主理人；动效的观感只看了截图、没有录屏对过；触控板双指平移和捏合缩放（只测了 ⌘ 滚轮）；点阵在真机上的帧率
+
+## 进行中：F27 用户级指令文件（2026-12-05 定）
+
+PRD F27 / v1.279，Figma 128（`2196:7612`）。
+
+- [x] Figma 128A / 128A′ / 128B（作者 2026-12-05 确认）
+- [x] 路径表和合并规则（`src/shared/`），主进程的读、写、监视 IPC
+- [x] 设置 · 指令页：列表、编辑区、自动写盘、保存失败
+- [x] 单测和 e2e
 
 ## 进行中：F26 自动领取 GitHub issue（2026-11-20 定）
 

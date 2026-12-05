@@ -1,6 +1,6 @@
 # Wavi PRD
 
-> 版本 v1.278 · 2026-12-05 · 本文写**产品最终会长什么样**：目标、功能、设计和技术架构。做到哪了见 [ROADMAP](ROADMAP.md)。
+> 版本 v1.279 · 2026-12-05 · 本文写**产品最终会长什么样**：目标、功能、设计和技术架构。做到哪了见 [ROADMAP](ROADMAP.md)。
 > 维护规则：产品决定一变就改这里，并在“变更记录”里加一行。不再另建产品简报、调研、spike 或任务单；实测得到的技术结论压缩后写进 §6。
 > 设计稿：[Figma](https://www.figma.com/design/x6HGsLiMTk7fWDoKI5YkKh/coding-terminal)
 
@@ -8,6 +8,7 @@
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
+| v1.279 | 2026-12-05 | **设置 · 指令：在 Wavi 里编辑每个已安装 agent 的用户级指令文件**（新增 F27，Figma Screens 2 第 128 节 `2196:7612`；作者 2026-12-05 看过 Claude Code 桌面版的 Instructions / Memory 后要求，起草交给 agent 自己做，范围定为只管用户级文件，不碰项目里的文件，也就不涉及 git；看过 128A / 128A′ / 128B 后确认，去掉了外部修改的冲突提示：「claude 修改就修改了呗，和我们修改是一个性质的事情」）。CLAUDE.md 的「不写 agent 全局配置」改为：Wavi 不自行写，用户在设置 · 指令里主动编辑的那个文件除外。 |
 | v1.278 | 2026-12-05 | **侧栏新建的会话也上任务看板**（F9「任务」，新增；作者 2026-12-04：「我们在左侧栏里面创建 session，也会在 board 的 tasks 里面显示（支持各种协作方式）」，确认方案并选「已有的不补」）：新建的 agent 会话（CLI / GUI，任何入口）自动贴一张绑定它的根卡，标题跟会话标题走；它 `wavi run` 不带 `--task` 时在它的卡下自动加一张绑定子会话的子卡。调研（2026-12-04，文档和 issue）：Orca 每个 worktree / 会话自动一张卡，但状态写死「进行中」（orca#21951）、同 worktree 多会话并成一张（orca#8969）、自动卡太多被抱怨（orca#39756、#13996）；Conductor 每个 workspace 一张、状态手动拖；Vibe Kanban、Cline Kanban 会话不自动上板（Vibe Kanban 事后关联失败时卡丢失，#3250）；Paseo 子 agent 带 `parentAgentId`、归档连带。采纳：自动上板、每个会话一张、状态仍由会话推导、子会话成子卡。不采纳：按 worktree 合卡、手动状态、给已有会话补卡。见 F9「任务」的「侧栏的会话」。同版（作者 2026-12-05「分出去叉和卡片的时候也有长出来的动效」，在动效对比页 https://claude.ai/artifact/XP6TggDPTZ5KHn9eg8T2bH 选 A）：动效 ③ 改为子卡从父卡端点长出，带会话建出的卡也有 ② 图钉和「派发」那一行。（编号原拟 v1.276，合入时 main 已用掉 v1.276 / v1.277。） |
 | v1.277 | 2026-12-05 | **删除看板的“派出的会话”一节**（F21，删除 v1.67 起的功能；作者 2026-12-05：不是很需要）：看板不再在状态分组之上列派活方和它的子会话，这一节的「比较」一起去掉。派出的会话仍在侧栏里缩进挂在派活会话下面、会话头仍写 `由「…」派出`；F9 浮层并排（`+` 加会话）不变。 |
 | v1.276 | 2026-12-04 | **新建会话的智能体下拉每一行带智能体标志**（F4，作者 2026-12-04）：勾选列和名称之间画 16px 的 `AgentIcon`（纯终端是终端图标），作为 leader 时的同一个下拉也带。 |
@@ -940,6 +941,20 @@ Wavi 在运行时盯着打开的项目在 GitHub 上的 issue，按规则领取�
 - **存储**：`issue-watch.json` 存每个项目的开关和设置、开关打开的时刻、每个 issue 的状态（排队 / 处理中 / 验收中 / 修复中 / 待批准 / 已合并 / 已放弃）、会话 id、修复轮数、验收结果；`Session` 不加字段。纯逻辑在 `src/shared/issue-watch.ts`，main 在 `src/main/issue-watch/`，界面在 `src/renderer/issue-watch/`。
 - **不做**：Wavi 关着时检查、webhook、在 issue 下评论、自动开 PR、Linear / GitLab、PR 的自动领取。
 - **验收**：① 单测：两档领取范围（含模板自动加的 label 不算、label 由只读用户打的不算）、只领一次、排队和每天上限、状态机每一步、提交说明带 `Closes #号`；② main 测试（假 gh、临时仓库）：领取时指派和 👀、验收失败发回会话最多 2 轮；③ e2e（假 gh、本地 bare 远程）：出现新 issue → 开出会话、首条消息是 issue → 一轮结束 → 跑验收 → 按钮变「批准 #N」→ 批准 → 基线上有带 `Closes #号` 的提交并推送；两种主题截图；④ 在 `meloer101/wavi-pr-loop-test` 上真实走一遍：被指派、加 👀、推送后 issue 被关闭。
+
+### F27 用户级指令文件 · P1 · Figma Screens 2 第 128 节 `2196:7612`（128A `2196:7620` · 128A′ `2196:7854` · 128B `2196:8084`）（v1.279）
+
+在 Wavi 里直接编辑每个已安装 agent 的用户级（全局）指令文件。起草交给会话里的 agent 自己做（如 Claude Code 的 `/init`），Wavi 不加起草入口。外部来源：Claude Code 桌面版会话详情栏的 Instructions / Memory 和 CLI 的 `/memory`（https://code.claude.com/docs/en/desktop 、https://code.claude.com/docs/en/memory ：没建的文件也列出来，选中即创建；文件面板默认自动保存），Codex app 设置 · Personalization 编辑全局 `AGENTS.md`（https://developers.openai.com/codex/app/settings ）。
+
+- **入口**：设置导航在「智能体」下面加「指令」（Phosphor Fill `FileText`，Figma 组件 `icon/file-text` `2195:7791`）。
+- **列表**：左栏 240 宽，每个已安装的 agent 一行（32 高，圆角 5，选中行 `bg/selected` 底）：16 的 agent 标志 · 名字（13，选中主色、其余次要色）；文件不存在时行尾写「未创建」（12，三级色）。几个已安装的 agent 用同一个文件时合成一行，挂多个标志，名字用「、」连。没装的 agent 和下表以外的 agent 不列。打开时选中第一行。
+- **路径**（写在 `src/shared/agents.ts` 的 agent 定义里，主进程只认这张表；来自各家文档，2026-12-05，除 Claude Code 外没在本机实测）：Claude Code `~/.claude/CLAUDE.md` · Codex `~/.codex/AGENTS.override.md` 存在时是它，否则 `~/.codex/AGENTS.md` · OpenCode `~/.config/opencode/AGENTS.md` · Gemini CLI `~/.gemini/GEMINI.md` · Qwen Code `~/.qwen/QWEN.md` · Pi `~/.pi/agent/AGENTS.md` · Copilot CLI `~/.copilot/copilot-instructions.md` · Droid `~/.factory/AGENTS.md`。不跟随 `CODEX_HOME`、`PI_CODING_AGENT_DIR`、`COPILOT_HOME` 这类环境变量。
+- **编辑区**：右栏第一行（32 高，和第一行列表对齐）是路径（等宽 12、次要色），下面是 `bg/section` 底、圆角 6 的纯文本编辑区（等宽 12、行高 20，中文回退到界面中文字体），没有保存按钮：停止输入 500 ms 后写盘，切换行、切换设置页、关闭设置时立即写。写盘失败时路径右边写「保存失败」（`status/error`，带图标），下次改动时再写；离开时写失败的内容留着，回到这一行时照样显示「保存失败」并在下次改动时再写；关窗口、退出 app 时也立即写。文件读不出、不是 UTF-8 或超过 4 MB 时编辑区只读，路径右边写「读取失败」。写盘先写同目录的临时文件再改名替换，保留文件的权限，只读文件算写失败。不存在的文件编辑区为空；第一次写盘时建上级目录和文件，没输入过内容就不建。
+- **外部修改**：主进程监视当前选中的那一个文件；磁盘上的内容变了、编辑区没有待写的内容时，直接换成新内容，不提示；有待写的内容时照常写盘，最后写的那次为准，不做冲突提示。
+- **安全**：读、写、监视的 IPC 只接收 agent id，路径由主进程按上表算出，不接收渲染进程给的路径；目标是 symlink 时读写它指向的文件。
+- **全局配置规则**：Wavi 不自行写 agent 的全局配置（hooks 按次注入，§6.2）；用户在设置 · 指令里主动编辑的这一个文件除外。
+- **不做**：项目级指令文件、起草、auto memory、`.claude/rules/`、`settings.json`、Cursor（全局规则存在账号里）和 Grok（全局文件名未确认）。
+- **验收**：① 单测：路径表（每个 agent、Codex 的 override 优先、共用文件合成一行）、IPC 参数校验（未知 agent id 被拒）、500 ms 防抖和切换时立即写、外部修改的两种分支。② e2e：用临时 HOME 启动，设置 · 指令列出已安装的 agent；改 Claude Code 一行后 `~/.claude/CLAUDE.md` 是新内容；不存在的文件第一次输入后被创建；外部改写文件后编辑区显示新内容。③ 深浅两套截图对照 128A / 128A′ / 128B。
 
 ## 5. 设计规范
 
