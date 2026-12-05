@@ -4,6 +4,7 @@
 
 import type { GuiApi } from './gui-chat'
 import type { CliAgent } from './agents'
+import type { InstructionFileChange, InstructionFileContent, InstructionFileRow, InstructionWriteResult } from './instruction-files'
 import type { ActivitySummary, ConfirmOptions } from './lifecycle'
 import type { BrowserApi } from './browser'
 import type { SimulatorApi } from './simulator'
@@ -443,6 +444,20 @@ export interface AgentApi {
   getUsageStats(): Promise<UsageDataset>
 }
 
+/** 设置 · 指令 (PRD F27): the user-level instruction files. Only an agent id goes to main, never a path. */
+export interface InstructionsApi {
+  /** One row per file of the installed agents. */
+  list(): Promise<InstructionFileRow[]>
+  /** Rejects when the file cannot be shown as it is (unreadable, not UTF-8, too large). */
+  read(agent: CliAgent): Promise<InstructionFileContent>
+  write(agent: CliAgent, text: string): Promise<InstructionWriteResult>
+  /** Watches this agent's file instead of any watched before. */
+  watch(agent: CliAgent): void
+  unwatch(): void
+  /** The watched file now holds something Wavi neither wrote nor read. */
+  onChanged(listener: (change: InstructionFileChange) => void): Unsubscribe
+}
+
 export interface TrApi {
   platform: string
   /** User's home directory, for default cwd. */
@@ -488,6 +503,8 @@ export interface TrApi {
   remote: RemoteApi
   /** GUI sessions: headless agents drawn as a chat (PRD F23); channels in GUI_IPC. */
   gui: GuiApi
+  /** 设置 · 指令 (PRD F27). */
+  instructions: InstructionsApi
 }
 
 export const IPC = {
@@ -587,6 +604,17 @@ export const IPC = {
   /** invoke → AgentVersions */
   appAgentVersions: 'app:agent-versions',
   appUserName: 'app:user-name',
+  /** invoke → InstructionFileRow[] */
+  instructionsList: 'instructions:list',
+  /** invoke(agent) → InstructionFileContent */
+  instructionsRead: 'instructions:read',
+  /** invoke(agent, text) → InstructionWriteResult */
+  instructionsWrite: 'instructions:write',
+  /** renderer → main (send), payload CliAgent */
+  instructionsWatch: 'instructions:watch',
+  instructionsUnwatch: 'instructions:unwatch',
+  /** main → renderer, payload InstructionFileChange */
+  instructionsChanged: 'instructions:changed',
   /** sync */
   workspaceLoad: 'workspace:load',
   workspaceSave: 'workspace:save',

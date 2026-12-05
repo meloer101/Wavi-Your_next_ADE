@@ -1,0 +1,140 @@
+/* Settings · 指令 (Figma 128): the list of files and one editor that fills what is left of the dialog. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-32);
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--space-40) calc(var(--space-24) * 2) calc(var(--space-24) * 2) calc(var(--space-40) + var(--space-24));
+}
+
+.title {
+  margin: 0;
+  font: var(--text-title-l);
+  letter-spacing: var(--tracking-title-l);
+  color: var(--text-primary);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  gap: var(--space-24);
+  min-height: 0;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: var(--space-2);
+  width: 240px;
+  overflow-y: auto;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: calc(var(--space-4) + var(--space-6));
+  height: 32px;
+  padding: 0 calc(var(--space-4) + var(--space-6));
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  font: var(--text-body);
+  color: var(--text-secondary);
+  text-align: left;
+  cursor: default;
+}
+
+.row:hover {
+  background: var(--bg-hover);
+}
+
+.row[aria-selected='true'] {
+  background: var(--bg-selected);
+  color: var(--text-primary);
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.marks {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--space-4);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.missing {
+  flex-shrink: 0;
+  font: var(--text-caption);
+  color: var(--text-tertiary);
+}
+
+.editor {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: calc(var(--space-4) + var(--space-6));
+  min-width: 0;
+}
+
+/* As high as a list row, so the path sits level with the first one. */
+.pathRow {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--space-12);
+  height: 32px;
+}
+
+.path {
+  min-width: 0;
+  overflow: hidden;
+  font: var(--text-mono-s);
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: text;
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--space-4);
+  font: var(--text-caption);
+  color: var(--status-error);
+}
+
+.errorGlyph {
+  display: flex;
+}
+
+.text {
+  flex: 1;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 0;
+  padding: calc(var(--space-12) + var(--space-2)) var(--space-16);
+  border: 0;
+  /* 6px (PRD F27). */
+  border-radius: calc(var(--radius-sm) * 2);
+  outline: none;
+  background: var(--bg-inset);
+  font: var(--text-mono-code);
+  color: var(--text-primary);
+  resize: none;
+  user-select: text;
+}
