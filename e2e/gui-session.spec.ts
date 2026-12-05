@@ -5,7 +5,7 @@
 // the window (last: a reload shows the boot screen's dots for up to 8 s). Screenshots in both themes go to test-results/gui-session/.
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { outerClaudeEnv } from './fake-claude'
@@ -713,6 +713,75 @@ test.describe('F23 GUI session (Claude)', () => {
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
       await page.waitForTimeout(300)
       await page.screenshot({ path: join(SHOTS, `sent-picture-${theme}.png`) })
+    }
+    await page.emulateMedia({ colorScheme: 'dark' })
+  })
+
+  test('sent files are chips over the bubble, not paths in it (Figma 130A / 130C)', async () => {
+    const pdf = join(root, 'auth spec.pdf')
+    const folder = join(root, 'fixtures')
+    const gone = join(root, 'old-notes.md')
+    writeFileSync(pdf, '%PDF-1.4\n')
+    mkdirSync(folder)
+    writeFileSync(gone, 'x')
+    // The + button's native picker, answered; Quick Look and the default app only recorded.
+    await app.evaluate(({ dialog, shell, BrowserWindow }, picks) => {
+      const seen = ((globalThis as unknown as { seen: string[] }).seen = [] as string[])
+      let next = 0
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: picks[next++]! })
+      shell.openPath = async (path) => (seen.push(`open ${path}`), '')
+      shell.showItemInFolder = (path) => void seen.push(`reveal ${path}`)
+      BrowserWindow.getAllWindows()[0]!.previewFile = (path) => void seen.push(`look ${path}`)
+    }, [[pdf, folder], [gone]])
+    const seen = (): Promise<string[]> => app.evaluate(() => (globalThis as unknown as { seen: string[] }).seen)
+    const attach = () => composer().getByRole('button', { name: '附件' }).click()
+
+    await attach()
+    await expect(composer().getByText('auth spec.pdf')).toBeVisible(WITHIN)
+    await send('看这两个')
+    const message = feed().locator('[data-item]').filter({ hasText: '看这两个' }).first()
+    await expect(feed().getByText(`Hello: 看这两个`)).toBeVisible(WITHIN)
+    await settled()
+    const chips = message.getByTestId('gui-message-files').getByRole('listitem')
+    await expect(chips).toHaveText(['auth spec.pdf', 'fixtures'])
+    await expect(chips.nth(0)).toHaveAttribute('data-kind', 'file')
+    await expect(chips.nth(1)).toHaveAttribute('data-kind', 'dir')
+    // The folder's mark is not the file's.
+    expect(await chips.nth(1).locator('svg').innerHTML()).not.toBe(await chips.nth(0).locator('svg').innerHTML())
+    await expect(chips.nth(0)).toHaveAttribute('title', pdf)
+    const words = message.getByText('看这两个', { exact: true })
+    await expect(words).toBeVisible()
+    expect(await message.innerText()).not.toContain(root)
+    const [chip, bubble] = await Promise.all([chips.nth(0).boundingBox(), words.boundingBox()])
+    expect(chip!.height).toBe(24)
+    expect(chip!.y + chip!.height).toBeLessThanOrEqual(bubble!.y)
+
+    await chips.nth(0).getByRole('button').click()
+    await expect.poll(seen).toEqual([`look ${pdf}`])
+    for (const [item, record] of [['在 Finder 中显示', `reveal ${folder}`], ['用默认应用打开', `open ${folder}`]] as const) {
+      await chips.nth(1).getByRole('button').click({ button: 'right' })
+      await page.getByRole('menuitem', { name: item }).click()
+      await expect.poll(async () => (await seen()).at(-1)).toBe(record)
+    }
+
+    // Gone by the time the message is drawn, sent alone: struck through, nothing to click, no bubble.
+    await attach()
+    await expect(composer().getByText('old-notes.md')).toBeVisible(WITHIN)
+    rmSync(gone)
+    await input().press('Enter')
+    const alone = feed().locator('[data-item]').filter({ hasText: 'old-notes.md' }).last()
+    const missing = alone.getByTestId('gui-message-files').getByRole('listitem')
+    await expect(missing).toHaveAttribute('data-missing', 'true', WITHIN)
+    await expect(missing.getByRole('button')).toHaveCount(0)
+    expect(await missing.locator('span').evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('line-through')
+    await expect(alone.locator('[class*="bubble"]')).toHaveCount(0)
+    await settled()
+    for (const theme of ['dark', 'light'] as const) {
+      await page.emulateMedia({ colorScheme: theme })
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+      await chips.nth(0).hover()
+      await page.waitForTimeout(300)
+      await page.screenshot({ path: join(SHOTS, `sent-files-${theme}.png`) })
     }
     await page.emulateMedia({ colorScheme: 'dark' })
   })

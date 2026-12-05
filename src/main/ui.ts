@@ -1,8 +1,9 @@
 // Native pickers and system services the renderer cannot reach itself.
 import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, nativeImage, Notification, shell, type WebContents } from 'electron'
 import { existsSync } from 'node:fs'
+import { stat } from 'node:fs/promises'
 import { extname, isAbsolute } from 'node:path'
-import { IPC } from '@shared/ipc'
+import { IPC, type FileKind } from '@shared/ipc'
 import { hostWindowFor } from './app-windows'
 import { secondaryWindowsOf } from './secondary-windows'
 import { defineMessages, pick } from '@shared/i18n'
@@ -22,6 +23,8 @@ export function routeToImagePreview(page: WebContents | undefined, step: 'bigger
   return true
 }
 
+const isFilePath = (path: unknown): path is string => typeof path === 'string' && path.length <= 4096 && isAbsolute(path) && !path.includes('\0')
+
 const text = (value: unknown, max: number): string => (typeof value === 'string' ? value.slice(0, max) : '')
 
 // Notifications are garbage-collected (and their click handlers lost) unless something holds them.
@@ -30,8 +33,27 @@ const liveNotifications = new Set<Notification>()
 export function registerUiHandlers(): void {
 
   ipcMain.on(IPC.uiRevealInFinder, (_event, path: unknown) => {
-    if (typeof path === 'string' && path.length <= 4096 && isAbsolute(path)) shell.showItemInFolder(path)
+    if (isFilePath(path)) shell.showItemInFolder(path)
   })
+
+  ipcMain.on(IPC.uiQuickLook, (event, path: unknown) => {
+    if (isFilePath(path) && existsSync(path)) BrowserWindow.fromWebContents(event.sender)?.previewFile(path)
+  })
+
+  ipcMain.handle(IPC.uiFileKinds, (_event, paths: unknown): Promise<FileKind[]> => {
+    if (!Array.isArray(paths) || paths.length > 64) return Promise.resolve([])
+    return Promise.all(
+      paths.map(async (path: unknown): Promise<FileKind> => {
+        if (!isFilePath(path)) return 'missing'
+        return stat(path).then(
+          (found) => (found.isDirectory() ? 'dir' : 'file'),
+          () => 'missing'
+        )
+      })
+    )
+  })
+
+  ipcMain.handle(IPC.uiOpenPath, (_event, path: unknown) => (isFilePath(path) ? shell.openPath(path) : Promise.resolve('Invalid path')))
 
   // The image preview's 复制图片 (Figma 112G): a picture file the chat shows, as an image on the clipboard.
   // Electron 44's clipboard has no `writeImage`: the picture goes as a PNG item (`clipboard.write`, the W3C shape).
