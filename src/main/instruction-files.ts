@@ -1,6 +1,6 @@
 // 设置 · 指令 (PRD F27): reads, writes and watches the user-level instruction file of one agent. The renderer names an
 // agent and nothing else: the path is computed here from the home directory and the agent's spec.
-import { accessSync, constants, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, renameSync, rmSync, statSync, unwatchFile, watchFile, writeFileSync } from 'node:fs'
+import { accessSync, chmodSync, constants, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, renameSync, rmSync, statSync, unwatchFile, watchFile, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { ipcMain, type WebContents } from 'electron'
@@ -62,6 +62,8 @@ function writeContent(path: string, text: string): InstructionWriteResult {
       // at that name.
       rmSync(temp, { force: true })
       writeFileSync(temp, text, { mode: mode ?? 0o644, flag: 'wx' })
+      // The umask may have narrowed it (0664 → 0644): put the file's own mode back before it takes the file's place.
+      if (mode !== null) chmodSync(temp, mode)
       renameSync(temp, target)
     } finally {
       rmSync(temp, { force: true })

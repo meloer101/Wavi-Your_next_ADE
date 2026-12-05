@@ -133,6 +133,13 @@ describe('instruction files', () => {
     expect(existsSync(at('.claude/CLAUDE.md.wavi-tmp'))).toBe(false)
   })
 
+  it('keeps a group-writable mode the umask would narrow', () => {
+    put('.claude/CLAUDE.md', 'old')
+    chmodSync(at('.claude/CLAUDE.md'), 0o664)
+    expect(files.write(1, 'claude', 'new')).toEqual({ ok: true, exists: true })
+    expect(statSync(at('.claude/CLAUDE.md')).mode & 0o777).toBe(0o664)
+  })
+
   it('reports a failed write and leaves a read-only file alone', () => {
     put('.claude/CLAUDE.md', 'old')
     chmodSync(at('.claude/CLAUDE.md'), 0o400)
