@@ -87,11 +87,14 @@ export function diffActivity(prev: Snapshot | null, next: Snapshot, at: number):
   if (!prev) return []
   const out: Draft[] = []
   const splits = new Map<TaskId, Seen[]>()
+  // Cards made already bound (PRD F9 v1.276): their dispatch follows the line that says they appeared.
+  const bornBound: Seen[] = []
   for (const [id, now] of next) {
     const before = prev.get(id)
     if (!before) {
       if (now.parentId !== undefined && next.has(now.parentId)) splits.set(now.parentId, [...(splits.get(now.parentId) ?? []), now])
       else out.push({ at, kind: 'added', seq: now.seq, title: now.title })
+      if (now.sessionId !== undefined) bornBound.push(now)
       continue
     }
     if (now.sessionId !== undefined && before.sessionId === undefined) out.push({ at, kind: 'dispatched', seq: now.seq, title: now.title })
@@ -112,6 +115,7 @@ export function diffActivity(prev: Snapshot | null, next: Snapshot, at: number):
       ...(seqs.length > 1 ? { toSeq: seqs[seqs.length - 1]! } : {})
     })
   }
+  for (const now of bornBound.sort((a, b) => a.seq - b.seq)) out.push({ at, kind: 'dispatched', seq: now.seq, title: now.title })
   return out
 }
 

@@ -103,6 +103,19 @@ describe('diffActivity', () => {
     expect(events.map((e) => e.kind)).toEqual(['dispatched', 'started'])
   })
 
+  it('reports a dispatch after the line that says a card made with its session appeared', () => {
+    const root = task()
+    const made = task({ sessionId: 's1' })
+    const kid = task({ parentId: root.id, sessionId: 's2' })
+    const events = diffActivity(look([root]), look([root, made, kid], [session('s1', 'idle'), session('s2', 'idle')]), 4)
+    expect(events.map((e) => [e.kind, e.seq])).toEqual([
+      ['added', made.seq],
+      ['split', kid.seq],
+      ['dispatched', made.seq],
+      ['dispatched', kid.seq]
+    ])
+  })
+
   it('says nothing when nothing changed', () => {
     const a = task()
     expect(diffActivity(look([a]), look([a]), 3)).toEqual([])

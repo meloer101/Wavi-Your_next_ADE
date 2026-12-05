@@ -262,6 +262,26 @@
   animation: pin-drop var(--motion-duration-slide) var(--motion-spring) both;
 }
 
+/* ② on a card made with its session (v1.276): the pin drops once the card has landed or slid into place. */
+.card[data-fx~='land'][data-fx~='pin'] {
+  --pin-at: var(--motion-duration-slide);
+  animation:
+    land var(--motion-duration-slide) var(--motion-spring) both,
+    press var(--motion-press-card) var(--ease-out) calc(var(--pin-at) + var(--motion-duration-slide) / 2);
+}
+
+.card[data-fx~='slide'][data-fx~='pin'] {
+  --pin-at: calc(var(--motion-edge-draw) / 2 + var(--fx-order, 0) * var(--motion-stagger) + var(--motion-duration-slide));
+  animation:
+    slide-out var(--motion-duration-slide) var(--motion-spring) calc(var(--motion-edge-draw) / 2 + var(--fx-order, 0) * var(--motion-stagger)) both,
+    press var(--motion-press-card) var(--ease-out) calc(var(--pin-at) + var(--motion-duration-slide) / 2);
+}
+
+.card[data-fx~='land'][data-fx~='pin'] .pin,
+.card[data-fx~='slide'][data-fx~='pin'] .pin {
+  animation-delay: var(--pin-at);
+}
+
 /* ⑤ Done: the check pops. */
 .card[data-fx~='done'] .meta > :first-child {
   animation: pop var(--motion-duration-slide) var(--motion-spring) both;
@@ -370,6 +390,16 @@
 
   .card[data-fx~='pin'] {
     animation: none;
+  }
+
+  .card[data-fx~='land'][data-fx~='pin'],
+  .card[data-fx~='slide'][data-fx~='pin'] {
+    animation: fade-in var(--motion-reduced) linear both;
+  }
+
+  .card[data-fx~='land'][data-fx~='pin'] .pin,
+  .card[data-fx~='slide'][data-fx~='pin'] .pin {
+    animation-delay: 0s;
   }
 
   .card[data-fx~='land']::after,
