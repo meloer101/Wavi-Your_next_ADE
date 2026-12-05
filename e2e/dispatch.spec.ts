@@ -404,18 +404,13 @@ test.describe('派活与回报 · wavi', () => {
     step(dirs.fix, { hook: 'PostToolUse', payload: { tool_name: 'Bash', tool_input: { command: 'npm test' }, tool_response: {} } })
   })
 
-  test('the child’s header names its dispatcher, and the overview lists them together', async () => {
+  test('the child’s header names its dispatcher', async () => {
     await sidebar().locator(`[data-session-id="${ids.fix}"]`).click()
     const link = page.getByTestId('dispatched-by').first()
     await expect(link).toHaveText('由「规划登录改版」派出', WITHIN)
     await shoot('header')
     await link.click()
     await expect(sidebar().locator('[data-session-id="s-plan"]')).toHaveAttribute('aria-current', 'true')
-    await page.keyboard.press('Shift+Meta+A')
-    const group = page.getByTestId('dispatch-group').first()
-    await expect(group).toContainText('规划登录改版', WITHIN)
-    await shoot('overview')
-    await page.keyboard.press('Shift+Meta+A')
   })
 
   test('a dispatcher with no channel gets Wavi’s messages when the user presses 送进去', async () => {
@@ -664,7 +659,6 @@ test.describe('leader 会话', () => {
     // 看板 · 进度 (main's board) lists the leader under 等你处理; its overlay's header names what it waits for.
     const card = page.locator('[data-region="overview"] section[aria-label="等你处理"]').locator(`[data-session-id="${id}"]`)
     await expect(card).toBeVisible(WITHIN)
-    await expect(page.getByTestId('dispatch-group')).toContainText('Safari 登录回归')
     await card.click()
     const overlay = page.locator('[data-region="overview-overlay"]')
     await expect(overlay).toContainText('等你回答', WITHIN)

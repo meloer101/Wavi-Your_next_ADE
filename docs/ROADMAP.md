@@ -8,7 +8,7 @@
 
 ## 当前位置
 
-- 2026-12-05：桌面智能体标志最小 16 px（PRD v1.277，看板 #12）：`ui/AgentIcon.tsx` 默认 16，原来 12 / 14 的调用处改成 16，行高不变，标志和文字的间距不变（文字右移 2–4 px）。已验证：typecheck、lint、相关单测、改动界面的 e2e、新旧构建的位置对比和深浅两套截图。派活图二级节点也已对比截图。没做：手机 14 → 16 pt（另一个改动）。
+- 2026-12-05：桌面智能体标志最小 16 px（PRD v1.278，看板 #12）：`ui/AgentIcon.tsx` 默认 16，原来 12 / 14 的调用处改成 16，行高不变，标志和文字的间距不变（文字右移 2–4 px）。已验证：typecheck、lint、相关单测、改动界面的 e2e、新旧构建的位置对比和深浅两套截图。派活图二级节点也已对比截图。没做：手机 14 → 16 pt（另一个改动）。
 - 2026-12-04：新建会话的智能体下拉每一行带智能体标志（PRD v1.276）：`new-session/SheetMenu.tsx` 的 `SheetMenuItem.mark`、`NewSessionSheet.tsx`。已验证：typecheck、lint、`new-session` 单测、深浅两套下拉截图。
 - 2026-12-04：看板「任务」的 贴一张 / 加子任务 框改用 GUI 输入框的部件，卡片可带附件（PRD v1.275，Figma 127 `2157:7075`）：`tasks/Compose.tsx`、`tasks/LeaderPickers.tsx`（厂商和模型合成一个 agent · 模型菜单）、`gui/Composer.tsx` 导出 `AgentModels`、`shared/task-board.ts` 的 `Task.attachments`、`main/tasks/attachments.ts`（复制到 `<userData>/task-attachments/<taskId>/`）、`dispatch/task-deliver.ts`（`Attached files:`，Claude 主理人加 `--add-dir`）。已验证：typecheck、lint、相关单测、`tasks-board` / `tasks-dispatch` / `gui-session` / `gui-switch` e2e（假 agent；`gui-session`「回到最新」一条改动前就失败）。未验证：交互式 TUI 里读附件是否弹权限框（无头实测 Claude 需要 `--add-dir`，Pi / Cursor / Grok 不需要；Codex 因服务端 503 只测了 sandbox）。
 - 2026-12-04：重开 app 后 GUI 会话报「Couldn't start claude: session already exists」：启动时所有 GUI 会话同时向 daemon `attach`，回答按顺序排在其他会话最多 16 MB 的保留行和 main 的重放之后，`src/main/pty/pipes.ts` 的 list / attach 5 秒超时先到，`GuiSession.begin` 转去 `spawn`，被还活着的同 id 会话拒绝。三个超时改为 60 秒（daemon 死掉由 `lost()` 立即结束等待）。已验证：typecheck、lint、`pipes.test.ts`（新增一条，旧超时下失败）、`gui/host.test.ts`。未验证：真实 app 里 10 个以上 GUI 会话重开。
@@ -329,7 +329,7 @@ PR 闭环（2026-10-21 定，PRD F16 / F13 v1.63；排在第三批之前；外�
   - [x] 实测（Claude 用 Haiku 两轮、Codex 用假模型）：Claude 收件箱的行格式、空闲时开新一轮、MCP server 拿得到收件箱和 `TR_*`；`codex queue` 送进 Wavi PTY 里的 Codex TUI（空闲、忙时都行），两个 Codex 的 hook 环境不串；Codex 的 MCP server 要 `env_vars` 才拿到 `TR_*`；`claude/codex -- "<文字>"` 起交互界面并提交首条消息。结论在 PRD §6.14
   - [x] 每次启动注入 stdio MCP server（`src/main/dispatch/`，Claude `--mcp-config`、Codex `-c mcp_servers.wavi.*`），经 hook socket 转给窗口（`broker.ts`，7 秒内答不了就让 server 轮询），守护进程不记这类请求；5 个工具、确认面板（`DispatchSheet`）、上限 4 个、判重、子会话没有工具；设置 · 自动化 · 派活两项开关；agent 启动参数全部改由 main 拼（`hostLaunch`），首条消息和模型放在命令行上
   - [x] 回报：一轮结束 / 出错 / 退出 → 报告（分支、diff 统计、检查、冲突、最后一条消息摘录），3 秒合批、每个子会话只留最新一份、`read_result` 读过的不再送、每小时最多 20 次；Claude 走收件箱、Codex 走 `codex queue`，送不进去时留在派活会话下方的「送进去」条（`HeldReportsStrip`）
-  - [x] 界面：侧栏子会话紧跟派活会话、缩进一级；会话头“由「…」派出”；总览“派出的会话”一节和「比较」；workspace.json 存 `dispatchedBy` / `dispatchTask`
+  - [x] 界面：侧栏子会话紧跟派活会话、缩进一级；会话头“由「…」派出”；~~总览“派出的会话”一节和「比较」~~（2026-12-05 删除，PRD v1.277：不需要）；workspace.json 存 `dispatchedBy` / `dispatchTask`
   - [x] 测试：e2e `dispatch.spec.ts`（6 个，真实链路，两种主题截图在 `test-results/dispatch/`）；`src/shared/dispatch.test.ts`、`src/main/dispatch/*.test.ts`、侧栏和存盘的单元测试
   - [x] 真实 Claude / Codex 互相派一次活（2026-10-22，作者同意后跑，PRD §6.14）：Claude（Haiku）派给 Codex、Codex 派给 Claude 都走通，Claude 派完会按工具说明结束这一轮，报告到了会读、会自己调 `read_result`。作者的 Codex 服务商当天对 `gpt-6-sol` 返回 503，所以 Codex 用的是真 CLI + 本地假模型；真 Codex 模型自己会不会照说明派活还没看到。顺带修了两处：Codex 默认对每次 MCP 工具调用都先问用户（现在注入 `default_tools_approval_mode="approve"`），以及一轮结束却没有回复时报告写明“可能出错了”
   - [x] Figma 补 F21 的画面（2026-10-29，Figma 第 40 节；总览一节和待送报告条照旧，没有另画）
