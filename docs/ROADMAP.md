@@ -8,7 +8,7 @@
 
 ## 当前位置
 
-- 2026-12-05：桌面智能体标志最小 16 px（PRD v1.277，看板 #12）：`ui/AgentIcon.tsx` 默认 16，原来 12 / 14 的调用处改成 16，行高和文字位置不变（各组件 CSS 里的边距收回多出的宽度）。已验证：typecheck、lint、相关单测、改动界面的 e2e、新旧构建的位置对比和深浅两套截图。未验证：派活图二级节点没有截到图。没做：手机 14 → 16 pt（另一个改动）。
+- 2026-12-05：桌面智能体标志最小 16 px（PRD v1.277，看板 #12）：`ui/AgentIcon.tsx` 默认 16，原来 12 / 14 的调用处改成 16，行高不变，标志和文字的间距不变（文字右移 2–4 px）。已验证：typecheck、lint、相关单测、改动界面的 e2e、新旧构建的位置对比和深浅两套截图。派活图二级节点也已对比截图。没做：手机 14 → 16 pt（另一个改动）。
 - 2026-12-04：新建会话的智能体下拉每一行带智能体标志（PRD v1.276）：`new-session/SheetMenu.tsx` 的 `SheetMenuItem.mark`、`NewSessionSheet.tsx`。已验证：typecheck、lint、`new-session` 单测、深浅两套下拉截图。
 - 2026-12-04：看板「任务」的 贴一张 / 加子任务 框改用 GUI 输入框的部件，卡片可带附件（PRD v1.275，Figma 127 `2157:7075`）：`tasks/Compose.tsx`、`tasks/LeaderPickers.tsx`（厂商和模型合成一个 agent · 模型菜单）、`gui/Composer.tsx` 导出 `AgentModels`、`shared/task-board.ts` 的 `Task.attachments`、`main/tasks/attachments.ts`（复制到 `<userData>/task-attachments/<taskId>/`）、`dispatch/task-deliver.ts`（`Attached files:`，Claude 主理人加 `--add-dir`）。已验证：typecheck、lint、相关单测、`tasks-board` / `tasks-dispatch` / `gui-session` / `gui-switch` e2e（假 agent；`gui-session`「回到最新」一条改动前就失败）。未验证：交互式 TUI 里读附件是否弹权限框（无头实测 Claude 需要 `--add-dir`，Pi / Cursor / Grok 不需要；Codex 因服务端 503 只测了 sandbox）。
 - 2026-12-04：重开 app 后 GUI 会话报「Couldn't start claude: session already exists」：启动时所有 GUI 会话同时向 daemon `attach`，回答按顺序排在其他会话最多 16 MB 的保留行和 main 的重放之后，`src/main/pty/pipes.ts` 的 list / attach 5 秒超时先到，`GuiSession.begin` 转去 `spawn`，被还活着的同 id 会话拒绝。三个超时改为 60 秒（daemon 死掉由 `lost()` 立即结束等待）。已验证：typecheck、lint、`pipes.test.ts`（新增一条，旧超时下失败）、`gui/host.test.ts`。未验证：真实 app 里 10 个以上 GUI 会话重开。

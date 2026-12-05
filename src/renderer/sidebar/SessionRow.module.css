@@ -215,6 +215,7 @@
   flex: none;
   display: flex;
   margin-left: auto;
+  padding-left: var(--space-4);
   color: var(--text-primary);
 }
 

@@ -2280,7 +2280,7 @@ button.thumbButton:focus-visible {
 /* Where a row without a mark starts its label (the task board's 暂不派发, Figma 127B). */
 .rowBlank {
   flex: none;
-  width: 14px;
+  width: var(--space-16);
 }
 
 .pickerRow[data-muted] {
@@ -2796,9 +2796,4 @@ button.testHead:hover {
   color: var(--text-disabled);
   background: none;
   cursor: default;
-}
-
-/* The mark is 16 (PRD v1.277); its margins give back the extra so the text stays where it was. */
-.agentMark {
-  margin: 0 calc(var(--space-2) / -2);
 }

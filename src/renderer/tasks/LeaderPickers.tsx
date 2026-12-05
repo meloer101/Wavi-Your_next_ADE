@@ -132,7 +132,7 @@ export function LeaderPickers({ state, onClosed }: { state: LeaderPickersState; 
   return (
     <>
       <Picker label={agent === 'none' ? m.leader : `${m.leader}: ${agentName(agent)}`} popup="dialog" open={menu?.kind === 'leader'} testId="task-leader" onClick={(el) => toggle('leader', el)}>
-        {agent !== 'none' && <AgentIcon kind={agent} className={styles.mark} />}
+        {agent !== 'none' && <AgentIcon kind={agent} />}
         <span className={styles.text}>{modelText}</span>
       </Picker>
       {efforts.length > 0 && (

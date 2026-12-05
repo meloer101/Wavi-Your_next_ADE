@@ -32,8 +32,3 @@
 .menuHost {
   display: contents;
 }
-
-/* The mark is 16 (PRD v1.277); its margins give back the extra so the text stays where it was. */
-.mark {
-  margin: 0 calc(var(--space-2) / -2);
-}

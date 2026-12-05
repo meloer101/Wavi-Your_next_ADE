@@ -34,8 +34,8 @@
 }
 
 .agentText {
-  /* Names, 22 from the mark's left edge (a 16 mark, PRD v1.277): names, notes and install commands all start here (Figma 35A). */
-  --agent-indent: calc(14px + var(--space-8));
+  /* The mark (16) + 8: names, notes and install commands all start here (Figma 35A). */
+  --agent-indent: calc(var(--space-16) + var(--space-8));
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -120,9 +120,4 @@
 .more:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
-}
-
-/* The mark is 16 (PRD v1.277); its margins give back the extra so the text stays where it was. */
-.mark {
-  margin-right: calc(-1 * var(--space-2));
 }

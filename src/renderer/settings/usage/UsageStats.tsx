@@ -227,7 +227,7 @@ function ShareList({ title, items, testId }: { title: string; items: ShareItem[]
       {items.map((item) => (
         <div key={item.key} className={styles.shareRow} data-unsupported={item.tokens === null}>
           <span className={styles.shareName}>
-            {item.icon && <AgentIcon kind={item.icon} className={styles.mark} />}
+            {item.icon && <AgentIcon kind={item.icon} />}
             <span className={styles.shareLabel}>{item.name}</span>
             {item.start && <span className={styles.shareStart}>{item.start}</span>}
           </span>

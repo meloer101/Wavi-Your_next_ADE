@@ -382,8 +382,3 @@
     animation: fade-out var(--motion-reduced) linear both;
   }
 }
-
-/* The mark is 16 (PRD v1.277); its margins give back the extra so the text stays where it was. */
-.chipMark {
-  margin-left: calc(-1 * var(--space-4));
-}

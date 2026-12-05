@@ -416,7 +416,7 @@ export function DispatchStripGui({ parentId }: { parentId: SessionId }) {
             return (
               <div key={n.id} className={styles.row} data-nested={n.nested || undefined}>
                 <StatusGlyph status={GLYPH[n.state]} />
-                {n.agent && <AgentIcon kind={n.agent} className={styles.rowMark} />}
+                {n.agent && <AgentIcon kind={n.agent} />}
                 <span className={styles.rowTitle}>{n.gone ? m.gone : n.title}</span>
                 <span className={styles.action} data-tone={n.state === 'attention' || n.state === 'error' ? n.state : undefined}>
                   {n.state === 'working' || n.state === 'attention' ? (n.action ?? m.word[n.state]) : n.state === 'pending' ? n.task : m.word[n.state]}
@@ -458,7 +458,7 @@ function WaitingStrip({ waiting }: { waiting: readonly PendingStart[] }) {
       <div className={styles.rows}>
         {waiting.map((c) => (
           <div key={c.callId} className={styles.row}>
-            <AgentIcon kind={pendingShown(c).agent} className={styles.rowMark} />
+            <AgentIcon kind={pendingShown(c).agent} />
             <span className={styles.rowTitle}>{pendingShown(c).title}</span>
             <span className={styles.action}>{pendingShown(c).task.split('\n', 1)[0]}</span>
           </div>

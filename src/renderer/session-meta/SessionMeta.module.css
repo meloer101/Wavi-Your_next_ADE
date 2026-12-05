@@ -177,8 +177,6 @@ button.chip:hover {
 /* UsageChip: the vendor's mark (PRD v1.263, Figma 123E), then window and percentage in mono. */
 .usageVendor {
   display: flex;
-  /* The 16 mark takes the room a 14 one took, so the chip keeps its width (PRD v1.277). */
-  margin: 0 calc(var(--space-2) / -2);
   color: var(--text-primary);
 }
 
