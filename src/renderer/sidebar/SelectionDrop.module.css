@@ -1,4 +1,4 @@
-/* Figma 37: the glass blocks under the sessions the window shows. Shape and position come from SelectionDrops. */
+/* Figma 37: the blocks under the sessions the window shows. Shape and position come from SelectionDrops. */
 .layer {
   position: absolute;
   top: 0;
@@ -9,27 +9,13 @@
   pointer-events: none;
 }
 
+/* Figma 129B: bg/selected with a 1px border/default hairline inside, radius 5 (selection-drop.ts REST_RADIUS). */
 .drop {
   position: absolute;
   top: 0;
   left: 0;
-  border-radius: 10px;
-  background: var(--drop-fill);
-  box-shadow: var(--drop-edge);
+  border-radius: var(--radius-md);
+  background: var(--bg-selected);
+  box-shadow: inset 0 0 0 1px var(--border-default);
   will-change: transform;
-}
-
-/* A thin rim of light, faintly split into colours. */
-.drop::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  padding: 1px;
-  border-radius: inherit;
-  background: var(--drop-iris);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
 }

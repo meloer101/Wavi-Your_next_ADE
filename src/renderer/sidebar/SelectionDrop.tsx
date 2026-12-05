@@ -1,4 +1,4 @@
-// Figma 37: one glass block under each session the window shows (37B), drawn on a layer inside the scrolling session
+// Figma 37 / 129B: one block under each session the window shows (37B), drawn on a layer inside the scrolling session
 // list. A pane that shows another session moves its block there on two springs (37A); a new pane's block drips onto
 // its row; a closed pane's evaporates (selection-drop.ts). Style is written straight to the blocks each frame — React
 // only says which sessions are shown. First show, coming back from the overview and 减少动态效果 place the blocks

@@ -1,7 +1,7 @@
 /*
  * Figma 34P SessionRow — two lines of 20 (title) and 18 (the text tokens' line heights, PRD v1.236), --row-gap apart, padding 6/8. The status glyph hangs in a 16px column,
  * so every line's text starts on the sidebar's text line (--indent-tree: 8 + 16 + 8), where the nav labels and project
- * names start too. selected = --bg-selected; attention recolors the branch line only.
+ * names start too. Selected is the block under the row (SelectionDrop); attention recolors the branch line only.
  */
 .row {
   position: relative;
@@ -12,8 +12,6 @@
   /* Where the text starts in this row; the todo line (SessionMeta.module.css) starts there too. */
   --row-text-inset: var(--indent-tree);
   --row-gap: var(--space-4);
-  /* Centre of the glyph column its dispatcher's line runs down (Figma 40C / 44B). */
-  --row-line-x: var(--space-16);
   padding: var(--space-6) var(--space-8) var(--space-6) var(--row-text-inset);
   border: 0;
   border-radius: var(--radius-md);
@@ -32,74 +30,9 @@
   --row-text-inset: calc(var(--indent-tree) + var(--space-16));
 }
 
-/* Started by one of those (Figma 44B): one more step in, its line down the glyph column of the child above. */
+/* Started by one of those (Figma 44B): one more step in. */
 .row[data-depth='2'] {
   --row-text-inset: calc(var(--indent-tree) + var(--space-32));
-  --row-line-x: var(--space-32);
-}
-
-/*
- * Figma 40C / 83B: a hairline down the glyph column (centre 16, under the dispatcher's glyph) ties a dispatcher to its
- * children. It starts 4 below the dispatcher's glyph and runs through the 2 gap between rows; for each child it bends
- * (--radius-tree) into the title line (centre 15) and stops 3 short of its glyph (from 25); the last child's is the
- * line's end.
- */
-.row[data-tree]::after,
-.row[data-tree='child']::before {
-  content: '';
-  position: absolute;
-  left: calc(var(--row-line-x) - 0.5px);
-  pointer-events: none;
-}
-
-.row[data-tree='parent']::after {
-  top: calc(var(--space-6) + 18px + var(--row-gap));
-  bottom: calc(-1 * var(--row-gap));
-  border-left: 1px solid var(--border-default);
-}
-
-.row[data-tree='child']::after {
-  top: 0;
-  bottom: calc(-1 * var(--row-gap));
-  border-left: 1px solid var(--border-default);
-}
-
-.row[data-tree='child']::before {
-  top: calc(var(--space-6) + 9px - var(--radius-tree));
-  width: calc(var(--space-6) + 1px);
-  height: calc(var(--radius-tree) + 1px);
-  border-bottom: 1px solid var(--border-default);
-  border-left: 1px solid var(--border-default);
-  border-bottom-left-radius: var(--radius-tree);
-}
-
-.row[data-tree='last']::after {
-  top: 0;
-  width: calc(var(--space-6) + 1px);
-  height: calc(var(--space-6) + 9px + 1px);
-  border-bottom: 1px solid var(--border-default);
-  border-left: 1px solid var(--border-default);
-  border-bottom-left-radius: var(--radius-tree);
-}
-
-/* A dispatched session whose agent runs subagents (Figma 44B): their line starts under its glyph, one column in. */
-.opens {
-  position: absolute;
-  left: calc(var(--space-32) - 0.5px);
-  top: calc(var(--space-6) + 18px + var(--row-gap));
-  bottom: calc(-1 * var(--row-gap));
-  border-left: 1px solid var(--border-default);
-  pointer-events: none;
-}
-
-/* Depth 2 under a child that is not its dispatcher's last (Figma 44B): the dispatcher's line runs on past this row. */
-.pass {
-  position: absolute;
-  left: calc(var(--space-16) - 0.5px);
-  top: 0;
-  bottom: calc(-1 * var(--row-gap));
-  border-left: 1px solid var(--border-default);
-  pointer-events: none;
 }
 
 /* The selected row draws no block of its own: the selection drop (Figma 37) sits under it, and the row's content above. */
@@ -112,9 +45,10 @@
   background: transparent;
 }
 
-/* Picked with ⇧ / ⌘ click to close several at once: the selected tint, also on the row the user is in. */
-.row[data-picked='true'],
-.row[data-picked='true']:hover {
+/* Picked with ⇧ / ⌘ click to close several at once: the selected tint (Figma 129B). The row the user is in has its
+   block instead, the same tint with a hairline, so it is not tinted twice. */
+.row[data-picked='true']:not([data-selected='true']),
+.row[data-picked='true']:not([data-selected='true']):hover {
   background: var(--bg-selected);
 }
 

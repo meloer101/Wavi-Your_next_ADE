@@ -1,7 +1,7 @@
 /*
  * Figma 44B SubagentRow — one line of 18, padding 6/8: 30 high. Its text starts where the sessions of the same level
  * start their titles (depth 1: --indent-tree + 16 = 48, depth 2: + 32 = 64), the status glyph hangs in the 16px column
- * left of it, and the tree line of its session runs through the glyph column one level up (SessionRow.module.css).
+ * left of it.
  */
 .row {
   position: relative;
@@ -10,8 +10,6 @@
   flex-direction: column;
   width: 100%;
   --row-text-inset: calc(var(--indent-tree) + var(--space-16));
-  /* Centre of the glyph column of the session this row hangs from: where its line and tick are drawn. */
-  --row-line-x: var(--space-16);
   padding: var(--space-6) var(--space-8) var(--space-6) var(--row-text-inset);
   border-radius: var(--radius-md);
   cursor: default;
@@ -19,7 +17,6 @@
 
 .row[data-depth='2'] {
   --row-text-inset: calc(var(--indent-tree) + var(--space-32));
-  --row-line-x: var(--space-32);
 }
 
 .row:hover {
@@ -66,55 +63,6 @@
   white-space: nowrap;
 }
 
-/* The session's line comes down through the gap above, ticks to this row's glyph (3 short of it), and goes on or ends. */
-.row::before,
-.row::after {
-  content: '';
-  position: absolute;
-  left: calc(var(--row-line-x) - 0.5px);
-  pointer-events: none;
-}
-
-.row::before {
-  top: calc(var(--space-6) + 9px - var(--radius-tree));
-  width: calc(var(--space-6) + 1px);
-  height: calc(var(--radius-tree) + 1px);
-  border-bottom: 1px solid var(--border-default);
-  border-left: 1px solid var(--border-default);
-  border-bottom-left-radius: var(--radius-tree);
-}
-
-.row[data-tree='child']::after {
-  top: 0;
-  bottom: calc(-1 * var(--space-2));
-  border-left: 1px solid var(--border-default);
-}
-
-.row[data-tree='last']::before {
-  border: 0;
-}
-
-.row[data-tree='last']::after {
-  top: 0;
-  width: calc(var(--space-6) + 1px);
-  height: calc(var(--space-6) + 9px + 1px);
-  border-bottom: 1px solid var(--border-default);
-  border-left: 1px solid var(--border-default);
-  border-bottom-left-radius: var(--radius-tree);
-}
-
-/* Figma 83B: a `wavi run` waiting for 开始 — a dashed ring for a glyph, a dashed line into it, its name a step back. */
-/* Only the sides each part draws: a style on an unset side would show it at the default (medium) width. */
-.row[data-kind='pending']::before,
-.row[data-kind='pending'][data-tree='last']::after {
-  border-bottom-style: dashed;
-  border-left-style: dashed;
-}
-
-.row[data-kind='pending'][data-tree='child']::after {
-  border-left-style: dashed;
-}
-
 .pendingGlyph {
   width: 12px;
   height: 12px;
@@ -122,17 +70,7 @@
   border-radius: 50%;
 }
 
-/* Depth 2 under a dispatched session that is not its dispatcher's last: the dispatcher's line runs on past this row. */
-.pass {
-  position: absolute;
-  left: calc(var(--space-16) - 0.5px);
-  top: 0;
-  bottom: calc(-1 * var(--space-2));
-  border-left: 1px solid var(--border-default);
-  pointer-events: none;
-}
-
-/* Figma 74D: a workflow run's name is its script's; its phases sit one column in, without a tick of their own. */
+/* Figma 74D: a workflow run's name is its script's; its phases sit one column in. */
 .row[data-kind='workflow'] .title {
   font: var(--text-caption);
   font-variant-numeric: tabular-nums;
@@ -142,21 +80,10 @@
   padding-left: calc(var(--row-text-inset) + var(--space-16));
 }
 
-.row[data-kind='phase']::before {
-  border: 0;
-}
-
 /*
- * Figma 82′F: Claude's agent team under its lead — peers, so no line ties them to it. 队伍 · N 人 is a quiet head; each
+ * Figma 82′F: Claude's agent team under its lead. 队伍 · N 人 is a quiet head; each
  * teammate has a second line (what it is doing, or what it waits on you for).
  */
-.row[data-kind='team']::before,
-.row[data-kind='team']::after,
-.row[data-kind='teammate']::before,
-.row[data-kind='teammate']::after {
-  content: none;
-}
-
 .row[data-kind='team'] {
   padding-left: calc(var(--row-text-inset) - var(--space-16) - var(--space-8));
 }

@@ -28,8 +28,6 @@
   --radius-sheet: 16px;
   --radius-popover: 12px;
   --radius-button-glass: 8px;
-  /* The bend where the sidebar's dispatch line turns into a child's glyph (Figma 83B, like 68′'s fan-out curves). */
-  --radius-tree: 8px;
   /* Smooth corners (PRD v1.264 / v1.265): your message's bubble, the composer and the box that edits a message. On this
      superellipse 15 reads like a 12 arc, and the curve runs into the straight edge with no kink (an arc's curvature
      jumps there). Set both on the same rule. */
@@ -226,10 +224,6 @@
   --float-bg: #252527;
   --float-edge: inset 0 0 0 1px #ffffff14, inset 0 1px 0 #ffffff14;
   --card-edge: inset 0 0 0 1px #ffffff14, inset 0 1px 0 #ffffff0f;
-  /* The sidebar's selection drop (Figma 37): clear glass, a lit top edge, a rim faintly split into colours. */
-  --drop-fill: linear-gradient(180deg, #ffffff38, #ffffff12 55%, #ffffff21);
-  --drop-edge: inset 0 1px 0 #ffffff8c, inset 0 -1px 0 #ffffff2e, inset 0 0 0 0.5px #ffffff59, 0 6px 18px #0000002e;
-  --drop-iris: linear-gradient(115deg, #ffffffe6, #a0d2ff66 30%, #ffaae659 55%, #fff5b459 75%, #ffffffb3);
   --card-shadow: 0 1px 3px #00000059;
   /* 任务 board's notes (Figma 115A4): a drop that tightens downward; the edge comes from --tile-edge. */
   --note-shadow: 0 8px 9px #00000073, 0 1px 1px #0000001a;
@@ -354,9 +348,6 @@
   --float-bg: #fcfcfc;
   --float-edge: inset 0 0 0 1px #00000014, inset 0 1px 0 #ffffffb3;
   --card-edge: inset 0 0 0 1px #00000012;
-  --drop-fill: linear-gradient(180deg, #ffffffb3, #ffffff73 55%, #ffffff8c);
-  --drop-edge: inset 0 1px 0 #ffffff, inset 0 -1px 0 #ffffff80, inset 0 0 0 0.5px #0000000f, 0 4px 12px #00000017;
-  --drop-iris: linear-gradient(115deg, #ffffff, #a0d2ff80 30%, #ffaae673 55%, #fff5b473 75%, #ffffffcc);
   --card-shadow: 0 1px 3px #00000014;
   --note-shadow: 0 6px 8px #0000001f, 0 1px 1px #00000014;
   --note-pin-shadow: 0 4px 10px -4px #00000040;
@@ -399,11 +390,6 @@
   --float-edge: inset 0 1px 0 #ffffff14, inset 0 0 0 1px #ffffff1c;
   --primary-finish: inset 0 -1px 0 #0000002e, 0 1px 3px #00000073;
   --composer-finish: inset 0 1px 0 #ffffff1a, 0 8px 24px -8px #00000080;
-  /* The sidebar's selection (Figma 103A): a flat white 7.5%, as a menu's chosen row; the lit drop reads harsh on #070708. */
-  /* The sidebar's selection (Figma 125B′): the chrome at 20% with the logo's three colours as its rim. */
-  --drop-fill: linear-gradient(135deg, #8fb6ff33, #f4f6ff33 38%, #ffd3e033 68%, #f2e2c233);
-  --drop-edge: 0 0 #0000;
-  --drop-iris: linear-gradient(90deg, #2f47e873, #e2452c73, #f2c23073);
 }
 
 :root[data-theme='light'][data-material='solid'] {
@@ -434,7 +420,4 @@
   --composer-border: #0000001a;
   --composer-finish: 0 2px 8px #0000000d;
   --iris-ring: linear-gradient(90deg, #2f47e880, #e2452c80, #f2c23080);
-  /* The sidebar's selection (Figma 125B): the chrome at 50% under the lit glass edge, the logo's three colours as its rim. */
-  --drop-fill: linear-gradient(135deg, #8fb6ff80, #f4f6ff80 38%, #ffd3e080 68%, #f2e2c280);
-  --drop-iris: linear-gradient(90deg, #2f47e859, #e2452c59, #f2c23059);
 }
