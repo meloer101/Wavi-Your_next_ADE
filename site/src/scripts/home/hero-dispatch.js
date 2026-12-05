@@ -28,6 +28,8 @@ if (!document.getElementById('f-1')) {
   document.head.appendChild(s)
 }
 
+/** PA1's window opacity while the composer and the split play over it */
+const DIM = 0.45
 const fade = (run, el, d = 0, y = 10) => run.fx(el, [{ opacity: 0, transform: `translateY(${y}px)` }, { opacity: 1, transform: 'none' }], { duration: 460, delay: d })
 async function typeIn(run, el, text, cps = 40) { for (let i = 1; i <= text.length; i++) { el.textContent = text.slice(0, i); await run.wait(1000 / cps) } }
 /** a transparent layer that carries the shell's variables and fonts, for pieces that fly over the canvas */
@@ -124,8 +126,24 @@ EXP.PA1 = {
   note: '',
   async play(cv, run) {
     const ov = layer(run)
-    // the composer alone, centre stage
-    const cwrap = run.add(`<div class="wv-win f1-ov" style="left:280px;top:300px;width:720px;height:110px;z-index:21"></div>`)
+    // the window is there from the first frame, dimmed behind the composer (the hero must not open on an empty stage):
+    // the day already in the sidebar, the dispatcher's card on the left, an empty card on the right
+    const W = wv.window(cv, { right: 432 }); cv.insertBefore(W.el, cv.firstChild)
+    run.fx(W.el, [{ opacity: 0, transform: 'scale(1.035)' }, { opacity: DIM, transform: 'none' }], { duration: 700 })
+    const sb = wv.sidebar(W.side, {
+      projects: [
+        { name: 'acme-web', colour: 1, sessions: [
+          { id: 'lead', title: 'Auth refactor', branch: 'main', agent: 'claude', status: 'running', selected: true },
+          { title: 'Checkout performance', branch: 'you/checkout-perf', agent: 'cursor', status: 'needs_you', time: '12m' },
+          { title: 'Git graph layout', branch: 'you/graph-layout', agent: 'kimi', status: 'error', time: '3m' }
+        ] },
+        { name: 'wavi-site', colour: 2, sessions: [{ title: 'Fix mobile nav jitter', branch: 'you/mobile-nav', agent: 'copilot', status: 'done', time: '2m' }] }
+      ]
+    })
+    const lead = sb.rows.get('lead')
+    ;[...W.side.querySelectorAll('.wv-row')].forEach((r, n) => fade(run, r, 200 + n * 70, 0))
+    // the composer over it, high enough to be in the first screen
+    const cwrap = run.add(`<div class="wv-win f1-ov" style="left:280px;top:170px;width:720px;height:110px;z-index:21"></div>`)
     const c0 = wv.composer(cwrap, { placeholder: 'Ask Claude Code…' })
     c0.input.removeAttribute('data-ph')
     await run.anim(cwrap, [{ opacity: 0, transform: 'translateY(18px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 600 })
@@ -135,7 +153,7 @@ EXP.PA1 = {
     // the sentence leaves the composer
     const bw = wv.put(ov, `<div style="position:absolute;left:0;top:118px;width:1280px;display:flex;justify-content:center"><div class="wv-bub">${SENT}</div></div>`)
     run.fx(cwrap, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(20px)' }], { duration: 380 })
-    await run.anim(bw, [{ opacity: 0, transform: 'translateY(190px)' }, { opacity: 1, transform: 'none' }], { duration: 620 })
+    await run.anim(bw, [{ opacity: 0, transform: 'translateY(60px)' }, { opacity: 1, transform: 'none' }], { duration: 620 })
     cwrap.remove()
     // it splits three ways, each piece becomes a session
     const svg = run.svg()
@@ -159,27 +177,14 @@ EXP.PA1 = {
     }))
     await run.wait(700)
 
-    // the window grows around them: the day already in the sidebar, the dispatcher on the left, Codex on the right
-    const W = wv.window(cv, { right: 432 }); cv.insertBefore(W.el, cv.firstChild)
-    run.fx(W.el, [{ opacity: 0, transform: 'scale(1.035)' }, { opacity: 1, transform: 'none' }], { duration: 800 })
+    // the window comes up to full strength around them: the dispatcher on the left, Codex on the right
+    run.fx(W.el, [{ opacity: DIM }, { opacity: 1 }], { duration: 600 })
     run.fx(svg, [{ opacity: 1 }, { opacity: 0 }], { duration: 400 })
     const KIDS = [
       { title: 'Auth tests', branch: 'you/auth-tests', agent: 'codex', task: 'Add tests for the refresh-token flow' },
       { title: 'Remove localStorage reads', branch: 'you/cleanup', agent: 'gemini', task: 'Drop the localStorage reads' },
       { title: 'Session docs', branch: 'you/session-docs', agent: 'claude', task: 'Document the signed session cookie' }
     ]
-    const sb = wv.sidebar(W.side, {
-      projects: [
-        { name: 'acme-web', colour: 1, sessions: [
-          { id: 'lead', title: 'Auth refactor', branch: 'main', agent: 'claude', status: 'running', selected: true },
-          { title: 'Checkout performance', branch: 'you/checkout-perf', agent: 'cursor', status: 'needs_you', time: '12m' },
-          { title: 'Git graph layout', branch: 'you/graph-layout', agent: 'kimi', status: 'error', time: '3m' }
-        ] },
-        { name: 'wavi-site', colour: 2, sessions: [{ title: 'Fix mobile nav jitter', branch: 'you/mobile-nav', agent: 'copilot', status: 'done', time: '2m' }] }
-      ]
-    })
-    const lead = sb.rows.get('lead')
-    ;[...W.side.querySelectorAll('.wv-row')].forEach((r, n) => fade(run, r, 200 + n * 70, 0))
     // the would-be sessions wait under the dispatcher until Start (sidebar/SubagentRow: Waiting to start)
     const pend = KIDS.map((k) => wv.node(`<div class="wv-row" data-depth="1"><div class="wv-l"><span class="wv-gl"><span class="f1-pend"></span></span><span class="wv-tt" style="color:var(--t2)">${wv.esc(k.title)}</span><span class="wv-time">Waiting to start</span></div></div>`))
     pend.forEach((r) => { r.style.opacity = 0 }); lead.after(...pend)
