@@ -15,16 +15,22 @@ vi.mock('electron', () => ({
   utilityProcess: { fork: () => ({ on: () => {}, postMessage: () => {}, kill: () => {} }) }
 }))
 vi.mock('../dispatch', () => ({ forgetInbox: () => {}, keepInboxesOf: () => {}, dispatchLaunchFor: async () => null, leaderArgsFor: async () => [] }))
-vi.mock('../hooks', () => ({
-  adoptAgentSession: () => {},
-  armStartWatchdog: () => {},
-  endAgentSession: () => {},
-  handleRelayedHook: () => {},
-  piGatePath: () => '',
-  prepareAgentLaunch: async () => null,
-  prepareShellLaunch: async () => null,
-  setHookTarget: () => {}
-}))
+// The inbox rule is the real one, so a test sees what reaches the dispatch handler.
+vi.mock('../hooks', async () => {
+  const { recordMissedInbox, setDispatchHookHandler } = await vi.importActual<typeof import('../hooks')>('../hooks')
+  return {
+    recordMissedInbox,
+    setDispatchHookHandler,
+    adoptAgentSession: () => {},
+    armStartWatchdog: () => {},
+    endAgentSession: () => {},
+    handleRelayedHook: () => {},
+    piGatePath: () => '',
+    prepareAgentLaunch: async () => null,
+    prepareShellLaunch: async () => null,
+    setHookTarget: () => {}
+  }
+})
 vi.mock('../repo-scripts', () => ({ approvedScript: async () => null, portFor: () => null }))
 vi.mock('./daemon-client', () => ({
   daemonLocation: () => ({ dir: '/nowhere' }),
@@ -121,5 +127,56 @@ describe('a slow attach', () => {
     onEvent(attached)
     expect(types()).not.toContain('detach')
     onEvent({ type: 'spawned', id: 's1', pid: 8 })
+  })
+})
+
+describe('a late attached reply with a journaled inbox', () => {
+  const late: HostEvent = {
+    ...attached,
+    hooks: [
+      { event: 'Stop', agent: 'claude', payload: null, at: 1 },
+      { event: 'WaviInbox', agent: 'claude', payload: { socket: '/tmp/inbox.sock', token: 't' }, at: 2 }
+    ]
+  } as HostEvent
+
+  async function givenUp() {
+    await boot()
+    const handler = vi.fn(async () => '')
+    ;(await import('../hooks')).setDispatchHookHandler(handler)
+    await attach()
+    await vi.advanceTimersByTimeAsync(5_000)
+    await answerList([])
+    return handler
+  }
+
+  it('records the inbox and detaches when main has no record of the id', async () => {
+    const handler = await givenUp()
+    onEvent(late)
+    expect(handler.mock.calls).toEqual([[expect.objectContaining({ event: 'WaviInbox', sessionId: 's1', payload: { socket: '/tmp/inbox.sock', token: 't' }, receivedAt: 2 })]])
+    expect(types()).toContain('detach')
+  })
+
+  it('does neither when a newer spawn holds the id', async () => {
+    const handler = await givenUp()
+    void (handlers.get(IPC.ptySpawn)!({ sender: owner }, { sessionId: 's1', cwd: '/tmp', cols: 80, rows: 24 }) as Promise<unknown>).catch(() => {})
+    await vi.advanceTimersByTimeAsync(0)
+    onEvent(late)
+    expect(handler).not.toHaveBeenCalled()
+    expect(types()).not.toContain('detach')
+    onEvent({ type: 'spawned', id: 's1', pid: 8 })
+  })
+})
+
+describe('a window released during a pending attach', () => {
+  it('resolves the attach at once and stops listing the daemon', async () => {
+    const { releaseSessionsOf } = await boot()
+    const state = await attach()
+    await vi.advanceTimersByTimeAsync(5_000)
+    releaseSessionsOf(owner as unknown as Parameters<typeof releaseSessionsOf>[0])
+    await vi.advanceTimersByTimeAsync(0)
+    expect(state.result).toBeNull()
+    posted = []
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(types()).not.toContain('list')
   })
 })

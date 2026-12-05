@@ -20,6 +20,7 @@ import {
   piGatePath,
   prepareAgentLaunch,
   prepareShellLaunch,
+  recordMissedInbox,
   setHookTarget,
   type AgentLaunchHooks
 } from '../hooks'
@@ -310,7 +311,11 @@ function handleHostEvent(event: HostEvent): void {
       const session = sessions.get(event.id)
       if (!pending || !session) {
         // Nobody waits for it any more (timed out, window gone): leave it running, unwatched.
-        if (!event.exit && lateAttachNeedsDetach(sessions, event.id)) send({ type: 'detach', id: event.id })
+        if (!event.exit && lateAttachNeedsDetach(sessions, event.id)) {
+          // The daemon handed its journal over with this reply: the inbox in it would otherwise be gone.
+          void recordMissedInbox(event.id, event.hooks)
+          send({ type: 'detach', id: event.id })
+        }
         break
       }
       session.pid = event.pid
@@ -549,6 +554,8 @@ function releaseOwner(owner: WebContents): void {
   for (const [id, session] of sessions) {
     if (session.owner !== owner) continue
     sessions.delete(id)
+    // Nobody left to answer: stop waiting on the daemon for it.
+    settle(pendingAttaches, id)?.resolve(null)
     endAgentSession(id)
     send(keep ? { type: 'detach', id } : { type: 'kill', id })
     changed = true
