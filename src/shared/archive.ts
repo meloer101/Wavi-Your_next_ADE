@@ -30,10 +30,8 @@ export interface WorktreeArchive {
   id: string
   /** Epoch ms. */
   at: number
-  /** The snapshot commit (HEAD itself for a clean worktree). */
+  /** No longer read, but versions before 2026-12-06 drop an archive marker without it: keep writing it. */
   commit: string
-  /** The worktree had uncommitted or untracked files when it was archived. */
-  dirty: boolean
 }
 
 /** `refs/wavi/archive/<id>`. Null when `id` could escape the namespace. */
@@ -71,7 +69,7 @@ export function shouldRunArchiveScript(approval: 'approved' | 'declined' | 'none
   return approval === 'approved'
 }
 
-export type ArchiveCaptureResult = { ok: true; commit: string; dirty: boolean } | { ok: false; message: string }
+export type ArchiveCaptureResult = { ok: true; commit: string } | { ok: false; message: string }
 
 export interface ArchiveRestoreRequest {
   /** The project's root (a workspace project). */

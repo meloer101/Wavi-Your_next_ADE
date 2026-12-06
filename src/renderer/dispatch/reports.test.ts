@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentEventEnvelope } from '@shared/agent-events'
 import type { Session } from '@shared/types'
-import { forgetTyping, noteInput, noteUserLine } from '../terminal/typing'
+import { pruneTyping, noteInput, noteUserLine } from '../terminal/typing'
 import { leaderTurnQuiet, queueReport, startReports } from './reports'
 import { setWoken, useDispatch } from './store'
 
@@ -28,7 +28,7 @@ const session = (id: string, over: Partial<Session> = {}): Session => ({ id, wor
 describe('a leader’s turn that a report woke (PRD F21 v1.198 · 交给用户)', () => {
   beforeEach(() => {
     leaderSessions = { p1: 'lead' }
-    forgetTyping('lead')
+    pruneTyping(new Set())
     useDispatch.setState({ woken: {}, messages: {} })
   })
 

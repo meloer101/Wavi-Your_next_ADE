@@ -13,7 +13,6 @@ import {
   claimDecision,
   fixPrompt,
   issueKey,
-  issueReason,
   needsLabelActor,
   runningIssues,
   parseAcceptRequest,
@@ -49,7 +48,6 @@ const M = defineMessages({
     alreadyAccepting: '验收已经在跑',
     projectGone: '项目不在了',
     worktreeGone: 'worktree 不在了',
-    issueClosed: 'issue 在 GitHub 上已经关闭',
     acceptCrashed: (why: string) => `验收命令没能运行：${why}`
   },
   en: {
@@ -59,7 +57,6 @@ const M = defineMessages({
     alreadyAccepting: 'The acceptance is already running',
     projectGone: 'The project is gone',
     worktreeGone: 'The worktree is gone',
-    issueClosed: 'The issue was closed on GitHub',
     acceptCrashed: (why: string) => `The acceptance command could not run: ${why}`
   }
 })
@@ -103,8 +100,8 @@ export interface IssueWatchDeps {
   canWrite(repo: GitHubRepo, login: string): Promise<boolean>
   /** When a member applied the label; null when no member did (or it could not be read). Cached by the issue's `updatedAt`. */
   labelAt(repo: GitHubRepo, number: number, label: string, updatedAt: number): Promise<number | null>
-  /** Assign + 👀; a note when one failed, null when both worked. */
-  claim(repo: GitHubRepo, number: number): Promise<string | null>
+  /** Assign + 👀; a failure goes to the log, not to the record. */
+  claim(repo: GitHubRepo, number: number): Promise<void>
   /** Whether the issue is still open; null when gh could not tell. */
   issueOpen(repo: GitHubRepo, number: number): Promise<boolean | null>
   /** Whether the record's branch is already in its base (a merge that happened before the issue was seen closed). */
@@ -353,12 +350,12 @@ export class IssueWatcher {
         this.move(record, 'merged')
         continue
       }
-      const next = transition(record, 'dropped', { reason: pick(M).issueClosed })
+      const next = transition(record, 'dropped')
       if (next) this.replace(record.key, { ...next, droppedBy: 'issue-closed' })
     }
   }
 
-  /** 领取: the record first (so nothing is claimed twice), then the assign and 👀; a failure is a note, not a stop. */
+  /** 领取: the record first (so nothing is claimed twice), then the assign and 👀; a failure is logged, not a stop. */
   private async claim(project: IssueWatchProjectSettings, repo: GitHubRepo, issue: DiscoveredIssue, authorCanWrite: boolean): Promise<void> {
     const now = this.deps.now()
     const key = issueKey(repoArg(repo), issue.number)
@@ -379,13 +376,11 @@ export class IssueWatcher {
       authorCanWrite
     }
     this.commit({ ...this.data, issues: trimRecords([record, ...this.data.issues]) })
-    let note: string | null = null
     try {
-      note = await this.deps.claim(repo, issue.number)
+      await this.deps.claim(repo, issue.number)
     } catch (error) {
-      note = error instanceof Error ? error.message.slice(0, 400) : String(error).slice(0, 400)
+      console.error('[issue-watch] claiming', key, 'failed', error)
     }
-    if (note) this.commit({ ...this.data, issues: this.data.issues.map((r) => (r.key === key ? { ...r, note } : r)) })
     this.fireQueued()
   }
 
@@ -433,7 +428,7 @@ export class IssueWatcher {
         return
       }
       case 'awaiting': {
-        this.move(record, 'awaiting', { reason: issueReason(report.because) })
+        this.move(record, 'awaiting')
         return
       }
       case 'fix-done': {
@@ -458,11 +453,7 @@ export class IssueWatcher {
         return
       }
       case 'dropped': {
-        this.move(record, 'dropped', report.reason !== undefined ? { reason: report.reason } : {})
-        return
-      }
-      case 'note': {
-        this.replace(report.key, { note: report.note })
+        this.move(record, 'dropped')
         return
       }
     }
@@ -501,14 +492,13 @@ export class IssueWatcher {
     } finally {
       this.accepting.delete(record.key)
     }
-    const timedOut = run.cancelled || run.code === null
-    const passed = !timedOut && run.code === 0
+    const passed = !run.cancelled && run.code === 0
     const acceptance: IssueAcceptance = {
       passed,
       command,
       at: this.deps.now(),
       rounds: record.rounds,
-      ...(passed ? {} : { output: tailOutput(run.output), ...(timedOut ? { timedOut: true } : {}) })
+      ...(passed ? {} : { output: tailOutput(run.output) })
     }
     const current = this.get(record.key) ?? record
     const move = afterAcceptance(current, acceptance)

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { forgetTyping, lastSubmitIn, noteInput, noteInserted, onUserSubmit, typingIn } from './typing'
+import { pruneTyping, lastSubmitIn, noteInput, noteInserted, onUserSubmit, typingIn } from './typing'
 
 describe('typing (PRD F21: Wavi types a report in only while nobody types there)', () => {
   it('counts keys, and a draft until Enter, Ctrl+C or Ctrl+U', () => {
-    forgetTyping('a')
+    pruneTyping(new Set())
     expect(typingIn('a')).toEqual({ lastKeyAt: null, draft: false })
     noteInput('a', 'fix th', 1_000)
     expect(typingIn('a')).toEqual({ lastKeyAt: 1_000, draft: true })
@@ -17,7 +17,7 @@ describe('typing (PRD F21: Wavi types a report in only while nobody types there)
   })
 
   it('keeps a draft over Option+Enter and \\+Enter newlines, and over text Wavi inserted', () => {
-    forgetTyping('c')
+    pruneTyping(new Set())
     noteInput('c', 'line one', 1_000)
     noteInput('c', '\x1b\r', 1_100)
     expect(typingIn('c').draft).toBe(true)
@@ -31,7 +31,7 @@ describe('typing (PRD F21: Wavi types a report in only while nobody types there)
   })
 
   it('ignores mouse and focus reports', () => {
-    forgetTyping('b')
+    pruneTyping(new Set())
     noteInput('b', '\x1b[<64;10;5M\x1b[<65;10;5M', 1_000)
     noteInput('b', '\x1b[I', 1_000)
     expect(typingIn('b')).toEqual({ lastKeyAt: null, draft: false })
@@ -40,7 +40,7 @@ describe('typing (PRD F21: Wavi types a report in only while nobody types there)
 
 describe('a line the user sent (PRD F21 v1.198: a leader’s tell is answered, its turn is the user’s)', () => {
   it('counts Enter after text, typed before or in the same chunk; not a bare Enter, nor a newline', () => {
-    forgetTyping('l')
+    pruneTyping(new Set())
     const sent: string[] = []
     const off = onUserSubmit((id) => sent.push(id))
     try {
@@ -60,5 +60,14 @@ describe('a line the user sent (PRD F21 v1.198: a leader’s tell is answered, i
     }
     noteInput('l', 'again\r', 5_000)
     expect(sent).toHaveLength(2)
+  })
+
+  it('forgets the sessions that left the workspace and keeps the rest', () => {
+    noteInput('gone', 'x\r', 1_000)
+    noteInput('kept', 'y', 1_000)
+    pruneTyping(new Set(['kept']))
+    expect(typingIn('gone')).toEqual({ lastKeyAt: null, draft: false })
+    expect(lastSubmitIn('gone')).toBeNull()
+    expect(typingIn('kept')).toEqual({ lastKeyAt: 1_000, draft: true })
   })
 })

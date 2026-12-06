@@ -212,7 +212,7 @@ async function pullBase(c: Context): Promise<Outcome> {
 async function update(c: Context): Promise<Outcome> {
   const result = await window.tr.ship.sync(target(c))
   const base = baseOf(c)
-  if (result.ok) return done(pick(M).updated(base))
+  if (result.ok) return done(pick(M).updated(base), result.baseNotCaughtUp ?? null)
   if (result.reason === 'blocked') return failed(c, result.message)
   if (result.reason === 'failed') return failed(c, result.failure.message, result.failure)
   const text = agentHandoffPrompt({
@@ -230,7 +230,7 @@ async function merge(c: Context): Promise<Outcome> {
   const session = c.place.agent
   const title = session?.title.trim()
   const closes = c.closes !== undefined ? { closes: c.closes } : {}
-  const result = await window.tr.ship.shipToMain({ ...target(c), message: '', method: 'squash', paths: null, ...(title ? { title } : {}), ...closes })
+  const result = await window.tr.ship.shipToMain({ ...target(c), message: '', method: 'squash', ...(title ? { title } : {}), ...closes })
   const base = baseOf(c)
   if (!result.ok) {
     if (result.conflicts && result.conflicts.length > 0) {

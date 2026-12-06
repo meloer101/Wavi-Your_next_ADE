@@ -258,6 +258,7 @@ export function SessionOverlay({
         aria-modal="true"
         aria-label={ids.map((id) => byId.get(id)?.title ?? '').join(' · ')}
         tabIndex={-1}
+        data-tiles={ids.length}
         data-dragging={drag !== null}
         data-placed={panelRect !== null}
         style={panelRect ? box(panelRect) : undefined}

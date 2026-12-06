@@ -60,6 +60,16 @@ describe('审阅', () => {
   })
 })
 
+describe('从 main 更新', () => {
+  it('says under the button when the local base could not catch up', async () => {
+    useWorkspace.setState({ projects: [project], worktrees: [tree], sessions: [session('claude')], activeSessionId: 's1' })
+    const sync = async () => ({ ok: true, onto: 'main', ontoRef: 'main', baseNotCaughtUp: 'main has uncommitted changes' })
+    vi.stubGlobal('window', { tr: { pr: { refresh: () => {} }, git: { changes: async () => changes }, ship: { preflight: async () => ({ ...preflight, behindBase: 2 }), sync } } })
+    await runGitStep(tree.path, 'update', { show })
+    expect(useGitRuns.getState().toasts[tree.path]).toMatchObject({ ok: true, detail: 'main has uncommitted changes' })
+  })
+})
+
 describe('创建 PR', () => {
   const create = vi.fn()
   const cancelWrite = vi.fn()

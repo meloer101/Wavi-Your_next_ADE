@@ -8,7 +8,6 @@ export interface StoredDevice {
   name: string
   /** base64url of 32 bytes. */
   secret: string
-  pairedAt: number
   lastSeenAt: number | null
 }
 
@@ -30,7 +29,6 @@ function parse(raw: unknown): StoredDevice[] {
       id: d.id,
       name: d.name.slice(0, 80),
       secret: d.secret as string,
-      pairedAt: typeof d.pairedAt === 'number' ? d.pairedAt : 0,
       lastSeenAt: typeof d.lastSeenAt === 'number' ? d.lastSeenAt : null
     })
   }
@@ -61,7 +59,6 @@ export class DeviceStore {
       id: b64u(randomToken(12)),
       name: name.trim().slice(0, 80) || 'iPhone',
       secret: b64u(randomToken(32)),
-      pairedAt: this.now(),
       lastSeenAt: this.now()
     }
     const all = [...this.devices, device]

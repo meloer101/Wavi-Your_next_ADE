@@ -2,7 +2,7 @@
 // gh is usable. gh runs in main; this only mirrors it. Nothing shows while gh is missing or signed out.
 import { create } from 'zustand'
 import { defineMessages, pick } from '@shared/i18n'
-import type { GhState, PrStatus, PrTarget, PullRequestInfo } from '@shared/pull-requests'
+import type { GhState, PrStatus, PrTarget } from '@shared/pull-requests'
 import type { Project, Session, Worktree } from '@shared/types'
 import { useWorkspace } from '../state/workspace'
 
@@ -55,11 +55,6 @@ export function startPullRequestBridge(): void {
 function worktreePathOf(state: { sessions: readonly Session[]; worktrees: readonly Worktree[] }, sessionId: string): string | null {
   const session = state.sessions.find((s) => s.id === sessionId)
   return state.worktrees.find((w) => w.id === session?.worktreeId)?.path ?? null
-}
-
-/** The worktree's PR while gh is ready; null otherwise. */
-export function usePr(worktreePath: string | null | undefined): PullRequestInfo | null {
-  return usePullRequests((s) => (s.gh === 'ready' && worktreePath ? (s.byWorktree[worktreePath]?.pr ?? null) : null))
 }
 
 /** The PR of a session's worktree and the last poll's error (合入链路 v2), while gh is ready. */

@@ -310,7 +310,7 @@ describe('status', () => {
     const w = watcher()
     watchTargets(w, [{ root, worktree: wt }])
     expect(await checkWorktree(wt)).toMatchObject({ branch: 'feat', pr: null })
-    expect(await createPullRequest({ root, worktree: wt, title: 't' })).toMatchObject({ ok: false, reason: 'blocked', message: '远程仓库 origin 不在 GitHub 上' })
+    expect(await createPullRequest({ root, worktree: wt, title: 't' })).toMatchObject({ ok: false, message: '远程仓库 origin 不在 GitHub 上' })
     expect(ghCalls('pr list')).toHaveLength(0)
     expect(ghCalls('pr create')).toHaveLength(0)
     unwatch(w)
@@ -461,7 +461,7 @@ describe('创建 PR', () => {
     const { root, wt, bare } = setup()
     confirmAnswer.mockResolvedValue(false)
     const result = await createPullRequest({ root, worktree: wt, title: 't' })
-    expect(result).toMatchObject({ ok: false, reason: 'declined' })
+    expect(result).toMatchObject({ ok: false, message: '没有推送，也没有创建 PR' })
     expect(() => git(bare, 'rev-parse', '--verify', '--quiet', 'refs/heads/feat')).toThrow()
     expect(ghCalls('pr create')).toHaveLength(0)
   })
@@ -523,7 +523,7 @@ describe('创建 PR', () => {
 
   it('refuses the base branch, a branch with nothing new, a missing gh and bad input', async () => {
     const { root, wt } = setup()
-    expect(await createPullRequest({ root, worktree: root, title: 't' })).toMatchObject({ ok: false, reason: 'blocked', message: '这是基线分支本身，没有可以提 PR 的改动' })
+    expect(await createPullRequest({ root, worktree: root, title: 't' })).toMatchObject({ ok: false, message: '这是基线分支本身，没有可以提 PR 的改动' })
     git(wt, 'reset', '-q', '--hard', 'main')
     expect(await createPullRequest({ root, worktree: wt, title: 't' })).toMatchObject({ ok: false, message: '分支没有比 main 新的提交' })
     expect(await createPullRequest({ root: join(base, 'elsewhere'), worktree: wt, title: 't' })).toMatchObject({ ok: false, message: '请求无效' })
