@@ -27,13 +27,7 @@ export function parseShipMainRequest(raw: unknown): ShipMainRequest | null {
   if (!target || !isRecord(raw)) return null
   if (typeof raw.message !== 'string' || raw.message.length > MAX_MERGE_MESSAGE) return null
   if (typeof raw.method !== 'string' || !(MERGE_METHODS as readonly string[]).includes(raw.method)) return null
-  let paths: string[] | null = null
-  if (raw.paths !== null && raw.paths !== undefined) {
-    if (!Array.isArray(raw.paths) || raw.paths.length > MAX_SHIP_FILES || !raw.paths.every(isRelativePath)) return null
-    if (raw.paths.length > 0) paths = [...new Set(raw.paths as string[])]
-  }
   const message = multiLine(raw.message)
-  if (paths && !message) return null
   if (raw.push !== undefined && typeof raw.push !== 'boolean') return null
   if (raw.title !== undefined && typeof raw.title !== 'string') return null
   if (raw.head !== undefined && !isFullSha(raw.head)) return null
@@ -43,7 +37,6 @@ export function parseShipMainRequest(raw: unknown): ShipMainRequest | null {
     ...target,
     message,
     method: raw.method as MergeMethod,
-    paths,
     ...(raw.push === true ? { push: true } : {}),
     ...(title ? { title } : {}),
     ...(typeof raw.head === 'string' ? { head: raw.head } : {}),

@@ -4,20 +4,16 @@ import { parseShipMainRequest, parseShipOperationRequest, parseUncommitRequest }
 const target = { root: '/r', worktree: '/w' }
 
 describe('parseShipMainRequest', () => {
-  const valid = { ...target, message: 'feat: x', method: 'squash', paths: ['a.txt', 'src/b.ts'] }
+  const valid = { ...target, message: 'feat: x', method: 'squash' }
 
-  it('accepts a request with paths and keeps the message newlines', () => {
+  it('keeps the message newlines, and lets it be empty', () => {
     expect(parseShipMainRequest(valid)).toEqual(valid)
     expect(parseShipMainRequest({ ...valid, message: 'feat: x  \r\n\r\nBody\n' })?.message).toBe('feat: x\n\nBody')
-  })
-
-  it('lets the message be empty only without paths', () => {
-    expect(parseShipMainRequest({ ...valid, message: '', paths: null })).toEqual({ ...target, message: '', method: 'squash', paths: null })
-    expect(parseShipMainRequest({ ...valid, message: ' \n' })).toBeNull()
+    expect(parseShipMainRequest({ ...valid, message: ' \n' })).toEqual({ ...valid, message: '' })
   })
 
   it('asks for a push only when push is true, and keeps a one-line title and a full head', () => {
-    const plain = { ...target, message: '', method: 'squash', paths: null }
+    const plain = { ...target, message: '', method: 'squash' }
     expect(parseShipMainRequest(plain)).not.toHaveProperty('push')
     expect(parseShipMainRequest({ ...plain, push: false })).not.toHaveProperty('push')
     expect(parseShipMainRequest({ ...plain, push: true })).toMatchObject({ push: true })
@@ -29,20 +25,12 @@ describe('parseShipMainRequest', () => {
     expect(parseShipMainRequest({ ...plain, head: 'abc1234' })).toBeNull()
   })
 
-  it('reads an empty path list as nothing to commit and drops duplicates', () => {
-    expect(parseShipMainRequest({ ...valid, paths: [] })?.paths).toBeNull()
-    expect(parseShipMainRequest({ ...valid, paths: ['a', 'a'] })?.paths).toEqual(['a'])
-    expect(parseShipMainRequest({ ...valid, paths: undefined })?.paths).toBeNull()
-  })
-
-  it('rejects bad methods, paths and oversized messages', () => {
+  it('rejects bad methods and oversized messages', () => {
     expect(parseShipMainRequest({ ...valid, method: 'octopus' })).toBeNull()
     expect(parseShipMainRequest({ ...valid, method: 7 })).toBeNull()
-    for (const bad of ['/etc/passwd', '../x', 'a/../b', '', 'a\0b', 'a//b', './a']) expect(parseShipMainRequest({ ...valid, paths: [bad] })).toBeNull()
-    expect(parseShipMainRequest({ ...valid, paths: 'a.txt' })).toBeNull()
     expect(parseShipMainRequest({ ...valid, message: 'x'.repeat(10_001) })).toBeNull()
     expect(parseShipMainRequest({ ...valid, message: 4 })).toBeNull()
-    expect(parseShipMainRequest({ root: '/r', message: 'x', method: 'squash', paths: null })).toBeNull()
+    expect(parseShipMainRequest({ root: '/r', message: 'x', method: 'squash' })).toBeNull()
   })
 })
 

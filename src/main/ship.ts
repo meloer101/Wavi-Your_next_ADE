@@ -33,7 +33,7 @@ import { baseCompareRef } from './git-graph'
 import { checkoutOf, fastForwardBase, fetchBase, withBase } from './git/base'
 import { baseRemoteFor, remoteFor } from './git/remote'
 import { git, gitOut, lastLines, pinned, pushEnv, refExists, searchPath, type Ran } from './git/run'
-import { branchInfo, catchUpBase, commitWorktree, detectGh, gh, ghPausedUntil, openPrNumber, pauseGhForRateLimit, prRepoFor, uncommittedFiles } from './pull-requests'
+import { branchInfo, catchUpBase, detectGh, gh, ghPausedUntil, openPrNumber, pauseGhForRateLimit, prRepoFor, uncommittedFiles } from './pull-requests'
 import { isProjectRoot } from './workspace-store'
 import { defineMessages, localized, pick } from '@shared/i18n'
 
@@ -420,13 +420,11 @@ export function blockerMessage(blocker: MergeBlocker, base: string): string {
 }
 
 const stepFailure = (
-  step: 'commit' | 'merge' | 'push',
   reason: 'blocked' | 'conflicts' | 'failed' | 'declined',
   message: string,
-  more: { conflicts?: string[]; committed?: true; failure?: GitFailure; stale?: true } = {}
+  more: { conflicts?: string[]; failure?: GitFailure; stale?: true } = {}
 ): ShipMainResult => ({
   ok: false,
-  step,
   reason,
   message,
   ...more
@@ -470,21 +468,21 @@ function mergeFailure(result: Extract<MergeResult, { ok: false }>, check: MergeP
     printed ? { failure: classifyGitFailure(step, printed, { base: check.base }) } : {}
   switch (result.reason) {
     case 'stale':
-      return stepFailure('merge', 'failed', pick(M).staleMerge(check.base), { stale: true })
+      return stepFailure('failed', pick(M).staleMerge(check.base), { stale: true })
     case 'conflict':
       if (result.conflicts && result.conflicts.length > 0) {
-        return stepFailure('merge', 'conflicts', pick(M).conflicts(result.conflicts.length, check.base), { conflicts: result.conflicts.map((c) => c.path) })
+        return stepFailure('conflicts', pick(M).conflicts(result.conflicts.length, check.base), { conflicts: result.conflicts.map((c) => c.path) })
       }
       {
         const failure = gaveUp(classified('rebase'))
-        return stepFailure('merge', 'failed', failure?.message ?? rebaseGaveUp(), failure ? { failure } : {})
+        return stepFailure('failed', failure?.message ?? rebaseGaveUp(), failure ? { failure } : {})
       }
     case 'blocked':
-      return stepFailure('merge', 'blocked', result.blocker ? blockerMessage(result.blocker, check.base) : pick(M).cantMerge)
+      return stepFailure('blocked', result.blocker ? blockerMessage(result.blocker, check.base) : pick(M).cantMerge)
     case 'invalid':
-      return stepFailure('merge', 'failed', pick(M).invalid)
+      return stepFailure('failed', pick(M).invalid)
     case 'git':
-      return stepFailure('merge', 'failed', pick(M).mergeFailed(result.rebased ? check.base : null, result.message ?? pick(M).gitError), {
+      return stepFailure('failed', pick(M).mergeFailed(result.rebased ? check.base : null, result.message ?? pick(M).gitError), {
         ...classified(method === 'rebase' ? 'rebase' : 'merge')
       })
   }
@@ -508,45 +506,32 @@ export function pushFailure(commit: string, base: string, push: string, remote =
 }
 
 /**
- * 合并 (exit A): commit the ticked paths with the message (hooks run), bring the base up to its upstream, merge the
- * branch into it — and only when `push` asks (自动修复 of the base), push it. The merge stays local otherwise: 推送 of
+ * 合并 (exit A): bring the base up to its upstream, merge the branch into it — and only when `push` asks (自动修复 of the base), push it. The merge stays local otherwise: 推送 of
  * the base is the chain's next move (pushBaseAgain). A push that fails keeps the merge (`pushed: false`); a push that
  * works answers `pushed`.
  */
 export async function shipToMain(raw: unknown): Promise<ShipMainResult> {
   const request = parseShipMainRequest(raw)
-  if (!request || !isProjectRoot(request.root)) return stepFailure('merge', 'failed', pick(M).invalid)
-  if (shipping.has(request.worktree)) return stepFailure('merge', 'blocked', pick(M).merging)
+  if (!request || !isProjectRoot(request.root)) return stepFailure('failed', pick(M).invalid)
+  if (shipping.has(request.worktree)) return stepFailure('blocked', pick(M).merging)
   shipping.add(request.worktree)
-  const done = { committed: false }
   try {
-    const result = await shipSteps(request, done)
-    return !result.ok && done.committed ? { ...result, committed: true } : result
+    return await shipSteps(request)
   } catch (error) {
-    return stepFailure('merge', 'failed', pick(M).mergeFailed(null, errorText(error)), done.committed ? { committed: true } : {})
+    return stepFailure('failed', pick(M).mergeFailed(null, errorText(error)))
   } finally {
     shipping.delete(request.worktree)
   }
 }
 
-async function shipSteps(request: ShipMainRequest, done: { committed: boolean }): Promise<ShipMainResult> {
-  if (request.paths) {
-    const committed = await commitWorktree({ root: request.root, worktree: request.worktree, message: request.message, paths: request.paths })
-    if (!committed.ok) {
-      return stepFailure('commit', committed.reason, committed.message, {
-        ...(committed.failure ? { failure: committed.failure } : {})
-      })
-    }
-    done.committed = true
-  }
-
+async function shipSteps(request: ShipMainRequest): Promise<ShipMainResult> {
   const check = await precheck(request.root, request.worktree)
-  if (typeof check === 'string') return stepFailure('merge', 'failed', pick(M).checkFailed(check))
+  if (typeof check === 'string') return stepFailure('failed', pick(M).checkFailed(check))
   // The tip the caller checked (the merge sheet's precheck and test) is the one merged, or nothing is.
-  if (request.head && check.head && check.head !== request.head) return stepFailure('merge', 'failed', pick(M).staleBranch, { stale: true })
+  if (request.head && check.head && check.head !== request.head) return stepFailure('failed', pick(M).staleBranch, { stale: true })
   const root = await realOrSelf(request.root)
   if (!check.base) return mergeSteps(request, check, root)
-  return withBase(root, check.base, (message) => stepFailure('merge', 'blocked', message), () => mergeSteps(request, check, root))
+  return withBase(root, check.base, (message) => stepFailure('blocked', message), () => mergeSteps(request, check, root))
 }
 
 /** 合并's catch-up, merge and (自动修复) push, holding the base. */
@@ -554,16 +539,16 @@ async function mergeSteps(request: ShipMainRequest, checked: MergePrecheck, root
   let check = checked
   if (check.base && !check.blocker) {
     const caught = await syncBase(root, check)
-    if ('message' in caught) return stepFailure('merge', 'blocked', caught.message)
+    if ('message' in caught) return stepFailure('blocked', caught.message)
     if (caught.moved) {
       const again = await precheck(request.root, request.worktree)
-      if (typeof again === 'string') return stepFailure('merge', 'failed', pick(M).checkFailed(again))
+      if (typeof again === 'string') return stepFailure('failed', pick(M).checkFailed(again))
       check = again
     }
   }
-  if (check.blocker) return stepFailure('merge', 'blocked', blockerMessage(check.blocker, check.base))
+  if (check.blocker) return stepFailure('blocked', blockerMessage(check.blocker, check.base))
   if (check.conflicts.length > 0) {
-    return stepFailure('merge', 'conflicts', pick(M).conflicts(check.conflicts.length, check.base), { conflicts: check.conflicts.map((c) => c.path) })
+    return stepFailure('conflicts', pick(M).conflicts(check.conflicts.length, check.base), { conflicts: check.conflicts.map((c) => c.path) })
   }
 
   // Where the preflight read the base's protection: the base's own upstream remote first (see baseRemoteFor).
@@ -576,7 +561,7 @@ async function mergeSteps(request: ShipMainRequest, checked: MergePrecheck, root
       head: check.head,
       baseHead: check.baseHead,
       push: request.push === true && remote !== null,
-      // '' (only without paths): the title and the branch's subjects (its own message without a title).
+      // '': the title and the branch's subjects (its own message without a title).
       ...(request.message ? { message: request.message } : request.title ? { title: request.title } : {}),
       ...(request.closes !== undefined ? { closes: request.closes } : {})
     },
@@ -596,20 +581,20 @@ async function mergeSteps(request: ShipMainRequest, checked: MergePrecheck, root
  */
 export async function pushBaseAgain(raw: unknown): Promise<ShipMainResult> {
   const target = parsePrTarget(raw)
-  if (!target || !isProjectRoot(target.root)) return stepFailure('push', 'failed', pick(M).invalid)
-  if (shipping.has(target.worktree)) return stepFailure('push', 'blocked', pick(M).merging)
+  if (!target || !isProjectRoot(target.root)) return stepFailure('failed', pick(M).invalid)
+  if (shipping.has(target.worktree)) return stepFailure('blocked', pick(M).merging)
   shipping.add(target.worktree)
   try {
     const info = await branchInfo(target)
-    if (!info) return stepFailure('push', 'failed', pick(M).notWorktree)
+    if (!info) return stepFailure('failed', pick(M).notWorktree)
     // The main checkout on its base pushes the base itself (base === branch there).
     const { base } = info
-    if (!base) return stepFailure('push', 'failed', pick(M).noTarget)
+    if (!base) return stepFailure('failed', pick(M).noTarget)
     const root = await realOrSelf(target.root)
-    return await withBase(root, base, (message) => stepFailure('push', 'blocked', message), async () => {
+    return await withBase(root, base, (message) => stepFailure('blocked', message), async () => {
       const baseRef = `refs/heads/${base}`
       const before = (await gitOut(root, ['rev-parse', '--verify', '--quiet', baseRef])).trim()
-      if (!before) return stepFailure('push', 'failed', pick(M).noBase(base))
+      if (!before) return stepFailure('failed', pick(M).noBase(base))
       const remote = await baseRemoteFor(root, info.branch, base)
       if (!remote) return { ok: true, commit: before, pushed: false }
       const push = await pushBase(root, base, remote)
@@ -617,7 +602,7 @@ export async function pushBaseAgain(raw: unknown): Promise<ShipMainResult> {
       return { ok: true, commit: before, pushed: true }
     })
   } catch (error) {
-    return stepFailure('push', 'failed', pick(M).pushError(errorText(error)))
+    return stepFailure('failed', pick(M).pushError(errorText(error)))
   } finally {
     shipping.delete(target.worktree)
   }

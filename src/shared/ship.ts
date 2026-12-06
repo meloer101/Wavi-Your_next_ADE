@@ -83,14 +83,13 @@ export type ShipPreflight =
       operation?: ShipOperation | null
     }
 
-/** 合并 (exit A, local only): commit `paths` (null: nothing to commit) with `message`, fast-forward the base to its
- *  upstream, merge the branch into it; push the base only when `push` asks (自动修复 of the base). */
+/** 合并 (exit A, local only): fast-forward the base to its upstream, merge the branch into it; push the base only when
+ *  `push` asks (自动修复 of the base). */
 export interface ShipMainRequest extends PrTarget {
-  /** The commit message, subject first; also the squash commit's message. '': the squash message is `title` and the
-   *  branch's commit subjects (the branch's own message without a title). */
+  /** The squash commit's message, subject first. '': the squash message is `title` and the branch's commit subjects
+   *  (the branch's own message without a title). */
   message: string
   method: MergeMethod
-  paths: string[] | null
   /** Push the base after the merge (自动修复's fix of the base). Absent or false: the merge stays local (合并). */
   push?: boolean
   /** The session's title: the squash commit's subject when `message` is ''. */
@@ -118,9 +117,6 @@ export type ShipMainResult =
     }
   | {
       ok: false
-      /** The ticked paths were committed before this step failed: a retry must not commit them again. */
-      committed?: true
-      step: 'commit' | 'merge' | 'push'
       reason: 'blocked' | 'conflicts' | 'failed' | 'declined'
       message: string
       /** reason 'conflicts': the files to hand to the agent. */
