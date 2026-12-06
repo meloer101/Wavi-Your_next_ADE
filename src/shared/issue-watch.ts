@@ -125,15 +125,16 @@ export interface IssueAcceptance {
   at: number
   /** The last MAX_ACCEPT_OUTPUT characters of what it printed (kept when it failed). */
   output?: string
-  /** Fix rounds sent to the agent when it ran. */
+  /** No longer read, but v0.23–v0.24 drop the record without it: keep writing it (`rounds`). */
   rounds: number
 }
 
-/** What 批准 did, kept so a reload still shows the three steps (Figma 102B3 / 102B4). */
+/**
+ * What 批准 did; its presence marks the approval.
+ * No longer read, but v0.23–v0.24 drop the record without it: keep writing it (`merge`, `commits`, `at`).
+ */
 export interface IssueApproval {
-  /** The squash commit 合并到 main made (what 推送 sends too). */
   merge: string
-  /** The branch's commits at that moment (`2 个提交`). */
   commits: number
   at: number
 }
@@ -146,6 +147,7 @@ export interface IssueRecord {
   repo: string
   number: number
   title: string
+  /** No longer read, but v0.23–v0.24 drop the record without it: keep writing it (`url`, `author`). */
   url: string
   author: string
   /** Epoch ms; the queue's order and the switch's enabledAt guard. */
