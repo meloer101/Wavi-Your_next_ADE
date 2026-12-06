@@ -13,7 +13,8 @@ macOS terminal for running many CLI coding agents (Claude Code, Codex) in parall
 ```bash
 npm run dev        # app with hot reload (own "Wavi Dev" profile, never the installed app's)
 npm run app:install  # /Applications/Wavi.app linked to this checkout; `npm run build` updates it
-npm run check      # typecheck + lint + dependency rules (.dependency-cruiser.cjs) + vitest — must pass before merging into main
+npm run check      # typecheck + lint + dependency rules (.dependency-cruiser.cjs) + knip (`lint:dead`: unused files, exports, dependencies) + vitest — must pass before merging into main
+npm run audit:fields  # on demand, ~3 min, not in check: fields production code writes but never reads (TSV; candidates only)
 npm run test:e2e   # build + Playwright Electron smoke test — the full run, once before a release
 ```
 

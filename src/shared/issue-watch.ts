@@ -4,7 +4,7 @@
 // (src/main/issue-watch), the window opens the session and runs the report's 批准 (src/renderer/issue-watch).
 import { AGENT_SPECS, isCliAgent, type CliAgent } from './agents'
 import { isGuiPermission, type GuiPermission } from './gui-chat'
-import { defineMessages, localized, pick } from './i18n'
+import { defineMessages, pick } from './i18n'
 import { slugify } from './new-session'
 import { stripControl, type GitHubRepo } from './pull-requests'
 import type { SessionUi } from './types'
@@ -12,12 +12,6 @@ import type { SessionUi } from './types'
 const M = defineMessages({
   zh: {
     queued: '排队',
-    working: '处理中',
-    accepting: '验收中',
-    fixing: '修复中',
-    awaiting: '待批准',
-    merged: '已合并',
-    dropped: '已放弃',
     unchanged: '没有改动',
     noAcceptance: '未验收：没有设置验收命令',
     accepted: '验收通过',
@@ -30,12 +24,6 @@ const M = defineMessages({
   },
   en: {
     queued: 'Queued',
-    working: 'Working',
-    accepting: 'Checking',
-    fixing: 'Fixing',
-    awaiting: 'Ready for approval',
-    merged: 'Merged',
-    dropped: 'Abandoned',
     unchanged: 'No changes',
     noAcceptance: 'Not checked: no acceptance command set',
     accepted: 'Acceptance passed',
@@ -375,12 +363,7 @@ export function afterAcceptance(record: IssueRecord, acceptance: IssueAcceptance
 
 // ── the report's words (Figma 102B, 102C) ────────────────────────────────────
 
-export const issueStateLabel: Readonly<Record<IssueState, string>> = localized(
-  defineMessages<Record<IssueState, string>>({
-    zh: { queued: M.zh.queued, working: M.zh.working, accepting: M.zh.accepting, fixing: M.zh.fixing, awaiting: M.zh.awaiting, merged: M.zh.merged, dropped: M.zh.dropped },
-    en: { queued: M.en.queued, working: M.en.working, accepting: M.en.accepting, fixing: M.en.fixing, awaiting: M.en.awaiting, merged: M.en.merged, dropped: M.en.dropped }
-  })
-)
+export const issueQueuedLabel = (): string => pick(M).queued
 
 /** `#139 结算页在 Safari 17 上白屏`. */
 export const issueTitle = (issue: Pick<IssueRecord, 'number' | 'title'>): string => `#${issue.number} ${issue.title}`.slice(0, 140)

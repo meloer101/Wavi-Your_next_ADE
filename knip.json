@@ -1,0 +1,51 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "electron.vite.config.ts",
+    "src/main/index.ts",
+    "src/pty-daemon/index.ts",
+    "src/pty-host/index.ts",
+    "src/main/dispatch/cli.ts",
+    "src/main/usage-stats/worker.ts",
+    "src/preload/index.ts",
+    "src/preload/browser.ts",
+    "src/renderer/index.html",
+    "src/renderer/main.tsx",
+    "e2e/**/*.spec.ts",
+    "e2e-packaged/**/*.spec.ts",
+    "scripts/**/*.{mjs,ts,js}"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}",
+    "e2e/**/*.{ts,mjs}",
+    "scripts/**/*.{mjs,ts,js}"
+  ],
+  "ignore": [
+    "e2e/*.mjs",
+    "**/*.d.ts"
+  ],
+  "ignoreExportsUsedInFile": true,
+  "vitest": {
+    "config": [
+      "vitest.config.ts"
+    ]
+  },
+  "playwright": {
+    "config": [
+      "playwright.config.ts",
+      "playwright.packaged.config.ts"
+    ]
+  },
+  "ignoreDependencies": [
+    "serve-sim",
+    "playwright",
+    "esbuild"
+  ],
+  "rules": {
+    "duplicates": "off"
+  },
+  "ignoreBinaries": [
+    "scripts/make-icon.sh",
+    "scripts/readme-shots/run.sh"
+  ]
+}
