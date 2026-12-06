@@ -1,6 +1,6 @@
 # Wavi PRD
 
-> 版本 v1.283 · 2026-12-05 · 本文写**产品最终会长什么样**：目标、功能、设计和技术架构。做到哪了见 [ROADMAP](ROADMAP.md)。
+> 版本 v1.285 · 2026-12-06 · 本文写**产品最终会长什么样**：目标、功能、设计和技术架构。做到哪了见 [ROADMAP](ROADMAP.md)。
 > 维护规则：产品决定一变就改这里，并在“变更记录”里加一行。不再另建产品简报、调研、spike 或任务单；实测得到的技术结论压缩后写进 §6。
 > 设计稿：[Figma](https://www.figma.com/design/x6HGsLiMTk7fWDoKI5YkKh/coding-terminal)
 
@@ -8,6 +8,7 @@
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
+| v1.285 | 2026-12-06 | **空会话欢迎语前的 agent 标志去掉黑色圆底**（F23，修改 v1.262 ③ 和 65H；作者 2026-12-06：「我不希望这个 icon 后面还有一个黑色的圆做背景，就只有 icon 本身」；没有出 Figma 稿）：标志直接画在文字色里，从 36 的实心圆里的 20 改成 32 的单独标志；和「让我们在 <项目> 中开工吧」的间距、居中不变；浅色和深色都跟文字色走。 |
 | v1.284 | 2026-12-05 | **GUI 对话里你发出的文件画成文件签，不再是正文末尾的一串路径**（F23，Figma Screens 2 第 130 节 `2208:9088`，定稿 130A / 130A′ / 130C；作者 2026-12-05「wavi 现在还没有对消息中文件的可视化」，范围选「你发出的文件」，看过 130 后选 A（24 高的文件签），不选 130B 的 64 高文件块。调研：T3 Code（卡片 + 类型 · 大小，单击预览，附件单独存）、Paseo（气泡里一排小签、换行，发出后点了没反应）、Orca（从正文的 `@path` 解析，卡片在正文下面）；三家都没有「文件已不在」和文件夹的样子；Zed、Cursor、Conductor、Claude 桌面版、ChatGPT、Codex app 未查到官方说明）。见 F23「你发出的文件」。手机不变（仍显示路径）。 |
 | v1.283 | 2026-12-05 | **重启后慢的重连不再顶掉仍在跑的会话；app 关着时报告的 Claude 收件箱不再丢**（§6.8 / §6.14，修 bug：2026-12-05 真机带约 17 个会话重启，两个 Claude 会话在重连 6 s 后被换成不带 `--resume` 的新进程，对话丢失，之后的消息都等「送进去」）：① 重连 5 s 没回应时 main 向守护进程要会话列表，会话还在运行就继续等，最长 60 s；没人等的迟到 `attached` 只在 main 没有这个 id 的记录时才发 `detach`。② 原本活着的会话仍然重连不上时，带着保存的对话 id 恢复。③ 应用没连着时守护进程记下 `WaviInbox`（每个会话只留最新一条），重新接上时补记；同一个 id 重新启动时丢掉旧记录。协议不变；已经在跑的旧守护进程照常可用，但第 ③ 条要等它被换掉才生效。 |
 | v1.282 | 2026-12-05 | **官网第三版：黑底、首屏「Hand your tasks to your own agent army.」、八个功能节各有一段真实窗口的动画演示**（取代 v1.224 的朱红首屏和十屏结构、v1.225「每屏至少一个视口」、v1.227 ② 的六张图解和看板循环、③ 的 Appearance 窗口示范、v1.273 里官网标志用 `AgentMark.astro` 滤镜的那一句；Figma「官网·新风格探究‘」S8 `2189:2`，动效以 web artifact https://claude.ai/artifact/G3XCchC6rxTeNgKEfgH1Ta 为准；作者 2026-12-04 逐节选定，「很不错，你可以画进figma了，然后进行开发搭建了」）。定下：① 顺序：页头 → 首屏（镀银 WAVI、标题、副标题、下载 + GitHub、首屏下方派活窗口）→ 19 家 agent 滚动条（标志是 artifact 里作者看过的 3D 铬金属渲染图 `site/src/assets/home/marks/*.webp`，画面里的 App 侧栏也用这套）→ One task, many hands（派活 / Agent teams 两个页签，自动轮换，可点）→ Who’s waiting? → See the clash before the merge. → A pane for every task. → Terminal or chat, per session. → One button to ship.（轨道 / GitHub 两个页签）→ Quit. They keep going. → Answer from your pocket.（标「Coming soon」，F22 未发布）→ Questions（5 问）→ 页脚（Simple words. The right team.）。去掉 Light or dark 一节。② 节奏：每节是标题 + 注释 + 画面，八节轮换「文字在画面上 / 下」和「标题在左 / 右」，窄屏统一成标题在上。③ 画面里的窗口按真实 App 画（深色、侧栏、会话头、状态字），抽象示意（派活连线、冲突雷达、出货轨道）保持示意，不套进窗口。进入视口才播，滑出暂停；多页签的一节播完一遍换下一页签，页签上有进度线。④ 所有下载按钮前加 Apple 图标，旁边一个 GitHub 按钮（图标 + Star on GitHub，页头写 GitHub）；下载仍按芯片给 dmg。⑤ 关掉 JavaScript 或「减少动态效果」时，每节显示该画面的静态代表帧（图片），页面内容完整。⑥ 中文页 `/zh/` 同结构，文案全部在 `i18n.ts`；画面里的 App 界面两种语言都用英文界面。字体：标题 Michroma、正文 Inter、代码 JetBrains Mono、中文 Noto Sans SC，都是自托管子集。 |
