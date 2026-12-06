@@ -15,7 +15,7 @@ import { formatElapsed } from '../sidebar/format-elapsed'
 import { useWorkspace } from '../state/workspace'
 import { StatusGlyph } from '../ui/StatusGlyph'
 import { glyphStatus } from '../lifecycle/present'
-import { issueStateLabel } from '@shared/issue-watch'
+import { issueQueuedLabel } from '@shared/issue-watch'
 import { repoArg } from '@shared/pull-requests'
 import { recordFor } from '../issue-watch/model'
 import { useIssueWatch } from '../issue-watch/store'
@@ -222,7 +222,7 @@ function ItemRow({ item, project, result }: { item: BoardItem; project: Project;
       {!linked && claimed?.state === 'queued' && (
         <span className={styles.linked} data-testid="github-queued">
           <Circle {...SMALL} />
-          <span>{issueStateLabel.queued}</span>
+          <span>{issueQueuedLabel()}</span>
         </span>
       )}
     </div>

@@ -71,8 +71,8 @@ describe('reconcileStep', () => {
   })
 
   it('ends a record whose session is gone or archived', () => {
-    expect(reconcileStep(record(), undefined, false)).toEqual({ type: 'drop', reason: 'session-gone' })
-    expect(reconcileStep(record(), session({ status: 'running' }), true)).toEqual({ type: 'drop', reason: 'archived' })
+    expect(reconcileStep(record(), undefined, false)).toEqual({ type: 'drop' })
+    expect(reconcileStep(record(), session({ status: 'running' }), true)).toEqual({ type: 'drop' })
   })
 })
 

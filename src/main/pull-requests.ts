@@ -640,7 +640,7 @@ function onFocus(): void {
 
 const creating = new Set<string>()
 
-const blocked = (message: string): PrCreateResult => ({ ok: false, reason: 'blocked', message })
+const blocked = (message: string): PrCreateResult => ({ ok: false, message })
 
 async function countCommits(cwd: string, range: string): Promise<number | null> {
   const ran = await git(cwd, ['rev-list', '--count', range, '--'])
@@ -696,14 +696,14 @@ export async function createPullRequest(raw: unknown, parent?: BrowserWindow | n
         },
         parent
       )
-      if (!yes) return { ok: false, reason: 'declined', message: pick(M).declined }
+      if (!yes) return { ok: false, message: pick(M).declined }
       // --porcelain says whether the remote branch is new: one pushed earlier without an upstream is not this call's.
       const pushed = await git(cwd, pinned.push('--porcelain', '--set-upstream', '--', remote, `refs/heads/${branch}:refs/heads/${branch}`), { timeout: PUSH_TIMEOUT_MS, env })
-      if (pushed.code !== 0) return { ok: false, reason: 'failed', message: pick(M).pushFailedWith(lastLines(pushed.stderr || pushed.stdout)), failure: classified('push', pushed, { base }), step: 'push' }
+      if (pushed.code !== 0) return { ok: false, message: pick(M).pushFailedWith(lastLines(pushed.stderr || pushed.stdout)), failure: classified('push', pushed, { base }) }
       published = /^\*\t/m.test(pushed.stdout)
     } else if ((await countCommits(cwd, `refs/remotes/${remote}/${headBranch}..refs/heads/${branch}`)) !== 0) {
       const pushed = await git(cwd, pinned.push('--quiet', '--', remote, `refs/heads/${branch}:${info.remoteRef}`), { timeout: PUSH_TIMEOUT_MS, env })
-      if (pushed.code !== 0) return { ok: false, reason: 'failed', message: pick(M).pushFailedWith(lastLines(pushed.stderr || pushed.stdout)), failure: classified('push', pushed, { base }), step: 'push' }
+      if (pushed.code !== 0) return { ok: false, message: pick(M).pushFailedWith(lastLines(pushed.stderr || pushed.stdout)), failure: classified('push', pushed, { base }) }
     }
 
     const sentHead = await remoteHead(cwd, remote, branch, headBranch)
@@ -727,11 +727,8 @@ export async function createPullRequest(raw: unknown, parent?: BrowserWindow | n
     if (!url) {
       return {
         ok: false,
-        reason: 'failed',
         message: pick(M).createFailed(lastLines(created.stderr || created.stdout) || pick(M).exitCode(created.code)),
-        failure: classified('pr-create', created, { base }),
-        // The branch is on the remote by now: gh's own call failed, not the push.
-        step: 'create'
+        failure: classified('pr-create', created, { base })
       }
     }
     await refreshAfterCreate(request.worktree)

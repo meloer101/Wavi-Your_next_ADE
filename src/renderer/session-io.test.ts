@@ -33,7 +33,7 @@ vi.stubGlobal('window', {
 
 const { insertIntoTerminal, insertPaths, insertSlashCommand, interruptAgent, submitInputLine, submitPrompt } = await import('./session-io')
 const { useGuiSessions, draftOf } = await import('./gui/store')
-const { forgetTyping, lastSubmitIn } = await import('./terminal/typing')
+const { pruneTyping, lastSubmitIn } = await import('./terminal/typing')
 
 // Claude Code 2.1.304's /rate-limit-options (PRD §6.6), as in send-protocol.test.ts.
 const LIMIT_MENU = [
@@ -90,8 +90,7 @@ describe('insertIntoTerminal', () => {
 
 describe('who sent a prompt (PRD F21 v1.198)', () => {
   it('counts the user’s click as their line, not Wavi’s own send nor a send refused over a menu', async () => {
-    forgetTyping('s-gui')
-    forgetTyping('s-1')
+    pruneTyping(new Set())
     await submitPrompt('s-gui', 'a report')
     expect(lastSubmitIn('s-gui')).toBeNull()
     await submitPrompt('s-gui', '继续', { user: true })
@@ -102,7 +101,7 @@ describe('who sent a prompt (PRD F21 v1.198)', () => {
   })
 
   it('counts the phone’s photos sent without text as the user’s line too, only when said so', async () => {
-    forgetTyping('s-1')
+    pruneTyping(new Set())
     // The photo's `[Image #1]` shows up after the send began, as the paste lands.
     const photo = async (options?: { user?: boolean }): Promise<void> => {
       term.viewport = '❯ '
@@ -115,7 +114,7 @@ describe('who sent a prompt (PRD F21 v1.198)', () => {
     await photo({ user: true })
     expect(lastSubmitIn('s-1')).not.toBeNull()
     expect(term.writes.at(-1)).toBe('\r')
-    forgetTyping('s-1')
+    pruneTyping(new Set())
     term.viewport = LIMIT_MENU
     await expect(submitInputLine('s-1', '[Image #', { user: true })).rejects.toThrow(MENU_REFUSAL)
     expect(lastSubmitIn('s-1')).toBeNull()

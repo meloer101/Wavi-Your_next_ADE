@@ -22,7 +22,7 @@ export type ReconcileStep =
   /** Not this runner's: 待批准 / 已合并 / 已放弃, or the acceptance main runs right now. */
   | { type: 'ignore' }
   /** Its session is gone, or its worktree was archived: this one ends. */
-  | { type: 'drop'; reason: 'session-gone' | 'archived' }
+  | { type: 'drop' }
   /** 修复中 after a reload, and the fix prompt never went in: send it (once) instead of waiting forever. */
   | { type: 'resend-fix' }
   /** No turn has ended since the record got where it is. */
@@ -44,8 +44,8 @@ export function reconcileStep(
   if (record.state !== 'working' && record.state !== 'fixing' && record.state !== 'accepting') return { type: 'ignore' }
   // 验收中: main runs the command; nothing here until it answers.
   if (record.state === 'accepting') return { type: 'ignore' }
-  if (archived) return { type: 'drop', reason: 'archived' }
-  if (!session) return { type: 'drop', reason: 'session-gone' }
+  if (archived) return { type: 'drop' }
+  if (!session) return { type: 'drop' }
   if (!TURN_ENDED.has(session.status)) return { type: 'wait' }
   if (record.state === 'working') return (session.finishedAt ?? 0) > record.claimedAt ? { type: 'run' } : { type: 'wait' }
   // 修复中: the acceptance that asked for the fix is the line, and so is the fix prompt once it went in (a Stop that

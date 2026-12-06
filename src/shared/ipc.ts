@@ -347,13 +347,6 @@ export interface SettingsApi {
   /** Merges and persists; resolves to the sanitized result. Every window gets onChange. */
   update(patch: SettingsPatch): Promise<AppSettings>
   onChange(listener: (settings: AppSettings) => void): Unsubscribe
-  /** A settings write failed (disk full, permissions, …); the change is applied in memory but not saved. */
-  onSaveError(listener: (error: SettingsSaveError) => void): Unsubscribe
-}
-
-export interface SettingsSaveError {
-  /** English diagnostic (errno message), not UI copy. */
-  message: string
 }
 
 export interface UpdateInfo {
@@ -588,8 +581,6 @@ export const IPC = {
   settingsUpdate: 'settings:update',
   /** main → every window, payload AppSettings */
   settingsChanged: 'settings:changed',
-  /** main → every window, payload SettingsSaveError */
-  settingsSaveFailed: 'settings:save-failed',
   /** sync: returns the app version */
   appVersion: 'app:version',
   appLanguage: 'app:language',

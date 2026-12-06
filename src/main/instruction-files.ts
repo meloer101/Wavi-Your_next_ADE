@@ -71,7 +71,7 @@ function writeContent(path: string, text: string): InstructionWriteResult {
     return { ok: true, exists: true }
   } catch (error) {
     console.error(`[instructions] could not write ${path}`, error)
-    return { ok: false, error: error instanceof Error ? error.message : String(error) }
+    return { ok: false }
   }
 }
 

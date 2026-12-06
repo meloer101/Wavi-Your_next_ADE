@@ -150,7 +150,6 @@ async function connectDaemon(): Promise<HostLink> {
   const connection = await openDaemon({
     userData: app.getPath('userData'),
     script: join(__dirname, 'pty-daemon.js'),
-    appVersion: app.getVersion(),
     handlers: {
       onEvent: (event) => handleHostEvent(event),
       onHook: (hook) => handleRelayedHook(hook),

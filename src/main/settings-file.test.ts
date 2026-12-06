@@ -84,7 +84,7 @@ describe('SettingsWriter', () => {
     expect(state.files[`${PATH}.tmp`]).toBeUndefined()
   })
 
-  it('keeps writing after a failure, in order, and reports each failure', async () => {
+  it('keeps writing after a failure, in order, and reports each run of failures once', async () => {
     const { fs, state } = memoryFs({}, [new Error('ENOSPC: no space left'), null, new Error('EIO')])
     const errors: string[] = []
     const writer = new SettingsWriter(PATH, (e) => errors.push(e.message), fs, quiet)
@@ -99,6 +99,14 @@ describe('SettingsWriter', () => {
     await writer.write(b)
     expect(errors).toEqual(['ENOSPC: no space left', 'EIO'])
     expect(JSON.parse(state.files[PATH] ?? '')).toEqual(b)
+  })
+
+  it('reports failures in a row once', async () => {
+    const { fs } = memoryFs({}, [new Error('EACCES'), new Error('EACCES'), null, new Error('EROFS')])
+    const errors: string[] = []
+    const writer = new SettingsWriter(PATH, (e) => errors.push(e.message), fs, quiet)
+    for (const settings of [a, b, a, b]) await writer.write(settings)
+    expect(errors).toEqual(['EACCES', 'EROFS'])
   })
 
   it('never rejects, even when the failure is not an Error', async () => {

@@ -360,7 +360,7 @@ async function start(): Promise<void> {
     server = await listen()
   }
   chmodSync(socketPath, 0o600)
-  const record: DaemonRecord = { pid: process.pid, protocol: PROTOCOL_VERSION, buildId, socketPath, startedAt: Date.now() }
+  const record: DaemonRecord = { pid: process.pid }
   writeFileSync(join(dir, RECORD_FILE), JSON.stringify(record), { mode: 0o600 })
   log('listening on', socketPath, 'build', buildId)
   // Only now, owning the endpoint: a second daemon that lost the race must not replace the first one's hook socket.

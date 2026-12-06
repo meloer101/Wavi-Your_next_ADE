@@ -141,7 +141,7 @@ describe('AI 写 (PRD F16 v1.68)', () => {
     writeFileSync(join(log, 'codex-answer'), JSON.stringify({ message: 'fix: x' }))
     expect(await writeShipText({ root, worktree: wt, kind: 'commit', agent: 'claude', paths: ['a.txt'] })).toMatchObject({ ok: true, message: 'fix: x' })
     pathValue = '/usr/bin:/bin'
-    expect(await writeShipText({ root, worktree: wt, kind: 'commit', agent: 'claude', paths: ['a.txt'] })).toEqual({ ok: false, message: '没有找到 claude 或 codex：装好其中一个后再试' })
+    expect(await writeShipText({ root, worktree: wt, kind: 'commit', agent: 'claude', paths: ['a.txt'] })).toEqual({ ok: false })
   })
 
   it('stops a run still writing when the app quits (the agent is its own process group)', async () => {
@@ -221,14 +221,14 @@ describe('AI 写 (PRD F16 v1.68)', () => {
     const { root, wt } = setup()
     writeFileSync(join(wt, 'a.txt'), 'x\n')
     writeFileSync(join(log, 'claude-answer'), JSON.stringify({ type: 'result', is_error: true, result: 'Credit balance is too low' }))
-    expect(await writeShipText({ root, worktree: wt, kind: 'commit', agent: 'claude', paths: ['a.txt'] })).toEqual({ ok: false, message: 'Claude 没写出来：Credit balance is too low' })
-    expect(await writeShipText({ root, worktree: wt, kind: 'commit', agent: 'claude', paths: ['b.txt'] })).toEqual({ ok: false, message: '勾选的文件没有改动' })
-    expect(await writeShipText({ root, worktree: root, kind: 'pr', agent: 'claude', paths: [] })).toEqual({ ok: false, message: '这是基线分支本身' })
+    expect(await writeShipText({ root, worktree: wt, kind: 'commit', agent: 'claude', paths: ['a.txt'] })).toEqual({ ok: false })
+    expect(await writeShipText({ root, worktree: wt, kind: 'commit', agent: 'claude', paths: ['b.txt'] })).toEqual({ ok: false })
+    expect(await writeShipText({ root, worktree: root, kind: 'pr', agent: 'claude', paths: [] })).toEqual({ ok: false })
     // 提交 in the main checkout: a commit message is written on the base too.
     writeFileSync(join(root, 'a.txt'), 'a on main\n')
     writeFileSync(join(log, 'claude-answer'), JSON.stringify({ type: 'result', structured_output: { message: 'docs: a' } }))
     expect(await writeShipText({ root, worktree: root, kind: 'commit', agent: 'claude', paths: ['a.txt'] })).toMatchObject({ ok: true, kind: 'commit', message: 'docs: a' })
-    expect(await writeShipText({ root: '/elsewhere', worktree: wt, kind: 'commit', agent: 'claude', paths: ['a.txt'] })).toEqual({ ok: false, message: '请求无效' })
+    expect(await writeShipText({ root: '/elsewhere', worktree: wt, kind: 'commit', agent: 'claude', paths: ['a.txt'] })).toEqual({ ok: false })
     expect(existsSync(join(log, 'claude-stdin'))).toBe(true)
   })
 })
@@ -250,7 +250,7 @@ describe('a writer that does not finish', () => {
       expect(answer).toBeNull()
       await vi.advanceTimersByTimeAsync(1_000)
       await writing
-      expect(answer).toMatchObject({ ok: false, message: expect.stringContaining('超过 30 秒') })
+      expect(answer).toEqual({ ok: false })
       // Still alive: the answer did not wait for it. SIGKILL follows.
       expect(() => process.kill(pid, 0)).not.toThrow()
       await vi.advanceTimersByTimeAsync(2_000)
