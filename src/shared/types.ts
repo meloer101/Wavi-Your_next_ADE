@@ -125,6 +125,7 @@ export interface GitHubLink {
 export interface ScheduledBy {
   id: string
   name: string
+  /** No longer read, but versions before 2026-12-06 drop a schedule origin without it: keep writing it. */
   planned: number
 }
 

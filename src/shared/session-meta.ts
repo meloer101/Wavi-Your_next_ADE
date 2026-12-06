@@ -259,15 +259,16 @@ export function parseClaudeStatusLine(payload: unknown, at: number, rule?: AutoC
   const cw = payload.context_window
   if (isRec(cw)) {
     const percent = percentOf(cw.used_percentage)
-    // After /compact Claude reports no usage until its next response: the figure from before is no longer true.
-    if (percent === undefined && cw.used_percentage === null && cw.current_usage === null) reading.context = null
-    if (percent !== undefined) {
+    const usage = isRec(cw.current_usage) ? cw.current_usage : null
+    const used = usage
+      ? (tokens(usage.input_tokens) ?? 0) + (tokens(usage.cache_creation_input_tokens) ?? 0) + (tokens(usage.cache_read_input_tokens) ?? 0)
+      : undefined
+    // After a compaction Claude reports no usage until its next response: both null (/compact, 2.1.304), or 0 % from
+    // the zeroed usage of the messages it kept (2.1.337). No response has 0 input tokens, so both mean "unknown".
+    if ((percent === undefined && cw.used_percentage === null && cw.current_usage === null) || used === 0) reading.context = null
+    else if (percent !== undefined) {
       const windowTokens = tokens(cw.context_window_size)
-      const usage = isRec(cw.current_usage) ? cw.current_usage : null
-      const used = usage
-        ? (tokens(usage.input_tokens) ?? 0) + (tokens(usage.cache_creation_input_tokens) ?? 0) + (tokens(usage.cache_read_input_tokens) ?? 0)
-        : undefined
-      const usedTokens = used !== undefined && used > 0 ? used : windowTokens !== undefined ? Math.round((percent / 100) * windowTokens) : undefined
+      const usedTokens = used ?? (windowTokens !== undefined ? Math.round((percent / 100) * windowTokens) : undefined)
       const compactAt = claudeCompactAt(windowTokens, rule) ?? undefined
       reading.context = compactContext({
         percent,

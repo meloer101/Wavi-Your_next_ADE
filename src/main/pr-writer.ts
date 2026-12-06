@@ -55,6 +55,12 @@ const running = new Map<string, ChildProcess>()
 
 const FAILED: WriteResult = { ok: false }
 
+/** The caller falls back to its own text; why the writer gave none goes to the main-process log. */
+function failed(why: string): WriteResult {
+  console.warn('[pr-writer]', why)
+  return FAILED
+}
+
 /** `git diff HEAD` of the ticked tracked files plus the start of each ticked untracked file. */
 async function uncommittedDiff(cwd: string, paths: readonly string[]): Promise<string> {
   const wanted = new Set(paths)
@@ -153,25 +159,25 @@ function run(key: string, binary: string, args: string[], prompt: string, cwd: s
 /** Writes a commit message or a PR title / body for the sheet. */
 export async function writeShipText(raw: unknown): Promise<WriteResult> {
   const request = parseWriteRequest(raw)
-  if (!request || !isProjectRoot(request.root)) return FAILED
+  if (!request || !isProjectRoot(request.root)) return failed('invalid request')
   const info = await branchInfo(request)
-  if (!info) return FAILED
-  if (!info.branch) return FAILED
+  if (!info) return failed('not a worktree of the project')
+  if (!info.branch) return failed('detached HEAD')
   // A commit message describes only the ticked files: it is written on the base too (提交 in the main checkout).
-  if (request.kind === 'pr' && (!info.base || info.base === info.branch)) return FAILED
+  if (request.kind === 'pr' && (!info.base || info.base === info.branch)) return failed('no base other than the branch itself')
   const base = info.base ?? info.branch
 
   const path = await searchPath()
   const order: WriterAgent[] = [request.agent, ...HEADLESS_AGENTS.filter((a) => a !== request.agent)]
   const agent = order.find((name) => executableOnPath(path, name))
-  if (!agent) return FAILED
+  if (!agent) return failed('neither claude nor codex is on PATH')
   const binary = executableOnPath(path, agent)!
   const settings = getSettings().pr
   const model = agent === 'claude' ? settings.writerClaudeModel : settings.writerCodexModel
 
   // The base as exit A and 创建 PR read it: on its own remote, not the one the branch was published to (a fork).
   const facts = await material(request, info.cwd, info.branch, base, await baseRemoteFor(info.cwd, info.branch, base))
-  if (!facts.diff.trim()) return FAILED
+  if (!facts.diff.trim()) return failed('no changes to describe')
 
   let dir: string | null = null
   try {
@@ -184,7 +190,7 @@ export async function writeShipText(raw: unknown): Promise<WriteResult> {
     if (ran.cancelled) return FAILED
     const output = agent === 'codex' ? await readFile(outputPath, 'utf8').catch(() => '') : ran.stdout
     const parsed = parseWriterOutput(request.kind, output || ran.stdout)
-    if (!parsed.ok) return FAILED
+    if (!parsed.ok) return failed(`${agent} gave no usable text (${(output || ran.stdout).length} chars; timed out or failed when empty)`)
     return 'message' in parsed
       ? { ok: true, kind: 'commit', message: parsed.message }
       : { ok: true, kind: 'pr', title: parsed.title, body: parsed.body }

@@ -103,7 +103,7 @@ describe('DaemonConnection.handshake', () => {
     const socket = connect(path)
     await new Promise<void>((resolve) => socket.once('connect', () => resolve()))
     const handlers = { onEvent: () => undefined, onHook: () => Promise.resolve({ status: 200, body: '' }), onLost: () => undefined }
-    return DaemonConnection.handshake(socket, 'token', 'test', handlers)
+    return DaemonConnection.handshake(socket, 'token', handlers)
   }
 
   it('reports that the daemon runs pipe sessions when its welcome says so', async () => {
@@ -211,7 +211,7 @@ describe('openDaemon', () => {
   it('adopts a running daemon whose program is still there', async () => {
     const script = setUp()
     const pid = await startDaemon(programAt(join(userData, 'Wavi')), script)
-    const connection = await openDaemon({ userData, script, appVersion: 'test', handlers, log: () => undefined })
+    const connection = await openDaemon({ userData, script, handlers, log: () => undefined })
     pids.push(connection.pid)
     expect(connection.pid).toBe(pid)
     connection.close()
@@ -224,7 +224,7 @@ describe('openDaemon', () => {
     const stale = await startDaemon(program, script)
     rmSync(program)
     const started = Date.now()
-    const connection = await openDaemon({ userData, script, appVersion: 'test', handlers, log: () => undefined })
+    const connection = await openDaemon({ userData, script, handlers, log: () => undefined })
     pids.push(connection.pid)
     expect(connection.pid).not.toBe(stale)
     expect(alive(stale)).toBe(false)
@@ -241,7 +241,7 @@ describe('openDaemon', () => {
     writeFileSync(helper, '')
     const stale = await startDaemon(programAt(join(userData, 'Wavi')), script, { ...process.env, FAKE_SPAWN_HELPER: helper })
     rmSync(helper)
-    const connection = await openDaemon({ userData, script, appVersion: 'test', handlers, log: () => undefined })
+    const connection = await openDaemon({ userData, script, handlers, log: () => undefined })
     pids.push(connection.pid)
     expect(connection.pid).not.toBe(stale)
     expect(alive(stale)).toBe(false)
@@ -255,7 +255,7 @@ describe('openDaemon', () => {
     const saved = { ...process.env }
     for (const key of Object.keys(process.env)) if (key === 'LANG' || key.startsWith('LC_')) delete process.env[key]
     try {
-      const connection = await openDaemon({ userData, script, appVersion: 'test', handlers, log: () => undefined })
+      const connection = await openDaemon({ userData, script, handlers, log: () => undefined })
       pids.push(connection.pid)
       expect(connection.pid).toBe(pid)
       connection.close()

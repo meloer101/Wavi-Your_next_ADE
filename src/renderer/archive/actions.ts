@@ -108,7 +108,7 @@ export async function archiveWorktree(
   const id = newArchiveId(Date.now(), Math.random())
   const saved = await window.tr.archive.capture(target.root, target.worktreePath, id)
   if (!saved.ok) return { ok: false, stage: 'snapshot', message: pick(M).snapshotFailed(saved.message) }
-  useWorkspace.getState().archiveWorktrees(target.worktreeIds, { id, at: Date.now(), commit: saved.commit, dirty: saved.dirty })
+  useWorkspace.getState().archiveWorktrees(target.worktreeIds, { id, at: Date.now(), commit: saved.commit })
   return { ok: true }
 }
 

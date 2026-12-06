@@ -44,12 +44,12 @@ describe('captureArchive', () => {
     expect(await captureArchive(root, wt, '../heads/main')).toMatchObject({ ok: false, message: 'invalid archive id' })
   })
 
-  it('says whether there was uncommitted work and leaves the files alone', async () => {
+  it('leaves the files alone', async () => {
     const { root, wt } = project('dirty')
-    expect(await captureArchive(root, wt, 'clean')).toMatchObject({ ok: true, dirty: false })
+    expect(await captureArchive(root, wt, 'clean')).toMatchObject({ ok: true, commit: expect.stringMatching(/^[0-9a-f]{40}$/) })
     writeFileSync(join(wt, 'nav.ts'), 'export const nav = 2\n')
     const saved = await captureArchive(root, wt, 'dirty')
-    expect(saved).toMatchObject({ ok: true, dirty: true })
+    expect(saved).toMatchObject({ ok: true })
     expect(readFileSync(join(wt, 'nav.ts'), 'utf8')).toBe('export const nav = 2\n')
     expect(git(root, 'for-each-ref', '--format=%(refname)', 'refs/wavi/archive')).toBe('refs/wavi/archive/clean\nrefs/wavi/archive/dirty\n')
   })

@@ -157,8 +157,7 @@ const api: TrApi = {
   settings: {
     get: () => ipcRenderer.invoke(IPC.settingsGet),
     update: (patch) => ipcRenderer.invoke(IPC.settingsUpdate, patch),
-    onChange: (listener) => listen(IPC.settingsChanged, listener),
-    onSaveError: (listener) => listen(IPC.settingsSaveFailed, listener)
+    onChange: (listener) => listen(IPC.settingsChanged, listener)
   },
   app: {
     version: String(ipcRenderer.sendSync(IPC.appVersion)),

@@ -99,6 +99,9 @@ describe('parseClaudeStatusLine', () => {
 
   it('says "unknown" before the first response and after /compact (null percentage and usage), nothing for junk', () => {
     expect(parseClaudeStatusLine({ context_window: { used_percentage: null, current_usage: null, context_window_size: 200000 } }, AT)).toEqual({ context: null })
+    // 2.1.337: a compaction that keeps messages zeroes their usage, so the line says 0 % until the next response.
+    const zeroed = { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }
+    expect(parseClaudeStatusLine({ context_window: { used_percentage: 0, current_usage: zeroed, context_window_size: 1000000 } }, AT)).toEqual({ context: null })
     expect(parseClaudeStatusLine({ context_window: { context_window_size: 200000 } }, AT)).toEqual({})
     expect(parseClaudeStatusLine('nope', AT)).toEqual({})
   })

@@ -199,7 +199,7 @@ function status(withCode: boolean): RemoteStatus {
     addresses: list,
     pairing,
     pairingLocked: listening && server?.pairingLocked === true,
-    devices: (devices?.list() ?? []).map((d) => ({ id: d.id, name: d.name, pairedAt: d.pairedAt, lastSeenAt: d.lastSeenAt, online: online.has(d.id) }))
+    devices: (devices?.list() ?? []).map((d) => ({ id: d.id, name: d.name, lastSeenAt: d.lastSeenAt, online: online.has(d.id) }))
   }
 }
 

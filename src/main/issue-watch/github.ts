@@ -221,18 +221,21 @@ export async function issueOpen(repo: GitHubRepo, number: number): Promise<boole
 }
 
 /**
- * 领取: assign the issue to @me and add 👀. Neither is required to go on (PRD F26): a failure comes back as a note the
- * report shows, and the issue is handled anyway.
+ * 领取: assign the issue to @me and add 👀. Neither is required to go on (PRD F26): a failure is logged, and the issue is
+ * handled anyway.
  */
-export async function claimIssue(repo: GitHubRepo, number: number): Promise<string | null> {
+export async function claimIssue(repo: GitHubRepo, number: number): Promise<void> {
   const notes: string[] = []
   const wait = paused()
-  if (wait) return wait
+  if (wait) {
+    console.warn('[issue-watch] claim of', `${repoArg(repo)}#${number}`, 'skipped:', wait)
+    return
+  }
   const assigned = await gh(['issue', 'edit', String(number), `--repo=${repoArg(repo)}`, '--add-assignee=@me'])
   if (assigned.code !== 0) notes.push(pick(M).assignFailed(failure(assigned)))
   const reacted = await gh(['api', '-X', 'POST', `repos/${repo.owner}/${repo.name}/issues/${number}/reactions`, '-f', 'content=eyes', ...hostFlag(repo)])
   if (reacted.code !== 0) notes.push(pick(M).eyesFailed(failure(reacted)))
-  return notes.length > 0 ? stripControl(notes.join(pick(M).bothFailed)).slice(0, 400) : null
+  if (notes.length > 0) console.warn('[issue-watch] claim of', `${repoArg(repo)}#${number}`, 'incomplete:', stripControl(notes.join(pick(M).bothFailed)).slice(0, 400))
 }
 
 /** The real dependencies of the watcher's GitHub calls (tests pass their own, or a fake gh on the PATH). */

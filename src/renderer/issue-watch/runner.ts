@@ -24,10 +24,7 @@ const M = defineMessages({
     noBase: '找不到项目的基线分支',
     noWorktree: '没能建 worktree',
     noSession: '没能新建会话',
-    sessionGone: '会话已经关闭',
-    archived: '会话所在 worktree 已归档',
-    notifyTitle: (n: number) => `自动领取 #${n}`,
-    failedAccept: (message: string) => `验收没能运行：${message}`
+    notifyTitle: (n: number) => `自动领取 #${n}`
   },
   en: {
     projectGone: 'The project is gone',
@@ -36,10 +33,7 @@ const M = defineMessages({
     noBase: 'The project has no base branch to start from',
     noWorktree: 'Couldn’t create the worktree',
     noSession: 'Couldn’t create the session',
-    sessionGone: 'Its session was closed',
-    archived: 'Its worktree was archived',
-    notifyTitle: (n: number) => `Auto-claimed #${n}`,
-    failedAccept: (message: string) => `The acceptance couldn’t run: ${message}`
+    notifyTitle: (n: number) => `Auto-claimed #${n}`
   }
 })
 
@@ -71,7 +65,10 @@ async function openIssueSession(fire: IssueWatchFire): Promise<void> {
   const { record, project } = fire
   if (inFlight.has(record.key)) return
   inFlight.add(record.key)
-  const drop = (reason: string): Promise<unknown> => report({ key: record.key, type: 'dropped', reason })
+  const drop = (reason: string): Promise<unknown> => {
+    console.warn('[issue-watch] dropped', record.key, reason)
+    return report({ key: record.key, type: 'dropped' })
+  }
   try {
     const workspace = useWorkspace.getState()
     const found = workspace.projects.find((p) => p.id === project.projectId)
@@ -144,24 +141,24 @@ async function finishTurn(
     const info = listing?.worktrees.find((w) => w.realPath === real || w.path === worktree.path)
     // 没有改动: nothing to check and nothing to approve.
     if (unchanged(info?.detailed ? info : undefined)) {
-      await report({ key: record.key, type: 'awaiting', because: 'unchanged' })
+      await report({ key: record.key, type: 'awaiting' })
       notify(record)
       return
     }
     if (!project.accept?.trim()) {
-      await report({ key: record.key, type: 'awaiting', because: 'no-acceptance' })
+      await report({ key: record.key, type: 'awaiting' })
       notify(record)
       return
     }
     const result = await window.tr.issueWatch.accept({ key: record.key, root, worktree: worktree.path })
     if (!result.ok) {
-      await report({ key: record.key, type: 'note', note: pick(M).failedAccept(result.message) })
-      await report({ key: record.key, type: 'awaiting', because: 'no-acceptance' })
+      console.error('[issue-watch] the acceptance could not run:', result.message)
+      await report({ key: record.key, type: 'awaiting' })
       notify(record)
       return
     }
     if (result.next === 'none') {
-      await report({ key: record.key, type: 'awaiting', because: 'no-acceptance' })
+      await report({ key: record.key, type: 'awaiting' })
       notify(record)
       return
     }
@@ -176,7 +173,6 @@ async function finishTurn(
     notify(record, result.acceptance)
   } catch (error) {
     console.error('[issue-watch] finishing the turn failed', error)
-    await report({ key: record.key, type: 'note', note: errorText(error).slice(0, 300) })
   } finally {
     inFlight.delete(record.key)
     // A change that arrived while this one was handled (another Stop, the record moving on) is looked at again.
@@ -194,7 +190,7 @@ function reconcile(): void {
     const { session, worktree } = sessionOf(sessions, worktrees, record)
     const step = reconcileStep(record, session, worktree?.archived !== undefined)
     if (step.type === 'drop') {
-      void report({ key: record.key, type: 'dropped', reason: step.reason === 'archived' ? pick(M).archived : pick(M).sessionGone })
+      void report({ key: record.key, type: 'dropped' })
       continue
     }
     if (step.type === 'resend-fix' && session) {

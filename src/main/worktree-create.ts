@@ -231,8 +231,9 @@ async function copyIncluded(top: string, target: string): Promise<void> {
       if (await exists(to)) continue
       await mkdir(join(to, '..'), { recursive: true })
       await cp(from, to, { recursive: true, verbatimSymlinks: true, errorOnExist: false, force: false, mode: constants.COPYFILE_FICLONE })
-    } catch {
+    } catch (error) {
       // Skipped: the worktree is usable without it.
+      console.warn('[worktree-create] could not copy', rel, error)
     }
   }
 }
