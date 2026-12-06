@@ -70,14 +70,15 @@ export function readNames(source: string, ident: string): Set<string> {
   return names
 }
 
-/** Modules whose classes are chosen by a computed key (`styles[expr]`): their classes cannot be checked one by one. */
-const DYNAMIC_MODULES: Record<string, string> = {}
+/** `styles[expr]` with a computed key: the module's classes cannot be checked one by one, so it is skipped. */
+export const computedRead = (source: string, ident: string): boolean => new RegExp(`\\b${ident}\\[(?!\\s*['"])`).test(source)
 
 describe('every class in a CSS module is applied (a)', () => {
   it('finds the classes, compositions and reads it relies on', () => {
     expect(classesOf('.a:hover .b, .c :global(.lib) { x: 1.5px; background: url(a.png) }\n@keyframes k { 0% { x: 1 } }\n@media (x) { .d { y: 2 } }').sort()).toEqual(['a', 'b', 'c', 'd'])
     expect([...composedClasses('.a { composes: b c; color: red }')].sort()).toEqual(['b', 'c'])
     expect([...readNames("styles.a + styles['b-c'] + other.d; const { e, f: g } = styles", 'styles')].sort()).toEqual(['a', 'b-c', 'e', 'f'])
+    expect([computedRead('styles[`tone-${x}`]', 'styles'), computedRead('styles[kind]', 'styles'), computedRead("styles['a']", 'styles'), computedRead('mystyles[k]', 'styles')]).toEqual([true, true, false, false])
   })
 
   it('has no class that no importing file reads', () => {
@@ -91,17 +92,13 @@ describe('every class in a CSS module is applied (a)', () => {
     }
     const dead: string[] = []
     for (const css of moduleCss) {
-      if (DYNAMIC_MODULES[rel(css)]) continue
+      if ((importers.get(css) ?? []).some(({ source, ident }) => computedRead(source, ident))) continue
       const text = read(css)
       const used = composedClasses(text)
       for (const { source, ident } of importers.get(css) ?? []) for (const name of readNames(source, ident)) used.add(name)
       for (const name of classesOf(text)) if (!used.has(name)) dead.push(`${rel(css)}: .${name}`)
     }
     expect(dead, 'classes defined in a CSS module that no file importing it reads as styles.<name>: delete them').toEqual([])
-  })
-
-  it('lists only modules that still exist', () => {
-    expect(Object.keys(DYNAMIC_MODULES).filter((path) => !moduleCss.some((css) => rel(css) === path))).toEqual([])
   })
 })
 
