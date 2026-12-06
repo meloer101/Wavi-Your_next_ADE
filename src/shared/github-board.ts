@@ -74,7 +74,6 @@ export interface BoardItem {
   kind: GitHubItemKind
   number: number
   title: string
-  url: string
   author: string
   labels: string[]
   comments: number
@@ -92,7 +91,7 @@ export interface BoardPr extends BoardItem {
 }
 
 export type BoardProject =
-  | { state: 'ok'; repo: GitHubRepo; issues: BoardItem[]; prs: BoardPr[]; fetchedAt: number }
+  | { state: 'ok'; repo: GitHubRepo; issues: BoardItem[]; prs: BoardPr[] }
   /** No remote of the project is on GitHub (or on a host gh is logged in to). */
   | { state: 'not-github' }
   | { state: 'error'; message: string }
@@ -216,8 +215,8 @@ export function parseGitHubLink(raw: unknown): GitHubLink | null {
 
 // ── gh arguments ────────────────────────────────────────────────────────────────────────────────────────────────
 
-export const ISSUE_LIST_FIELDS = 'number,title,url,author,labels,comments,updatedAt'
-export const PR_LIST_FIELDS = 'number,title,url,author,labels,comments,updatedAt,isDraft,reviewDecision,reviewRequests,statusCheckRollup'
+export const ISSUE_LIST_FIELDS = 'number,title,author,labels,comments,updatedAt'
+export const PR_LIST_FIELDS = 'number,title,author,labels,comments,updatedAt,isDraft,reviewDecision,reviewRequests,statusCheckRollup'
 export const ISSUE_VIEW_FIELDS = 'number,title,url,state,author,createdAt,labels,assignees,body,comments'
 export const PR_VIEW_FIELDS =
   'number,title,url,state,author,createdAt,labels,assignees,body,comments,isDraft,headRefName,baseRefName,isCrossRepository,additions,deletions,changedFiles,reviewDecision,statusCheckRollup'
@@ -271,7 +270,6 @@ function baseItem(kind: GitHubItemKind, raw: Record<string, unknown>): BoardItem
     kind,
     number: raw.number,
     title: line(raw.title) || `#${raw.number}`,
-    url: httpsUrl(raw.url),
     author: login(raw.author),
     labels: names(raw.labels, 'name'),
     comments: count(raw.comments),

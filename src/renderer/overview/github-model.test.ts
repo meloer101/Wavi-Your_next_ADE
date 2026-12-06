@@ -3,13 +3,13 @@ import type { BoardItem, BoardList, BoardPr } from '@shared/github-board'
 import type { Project, Session, Worktree } from '@shared/types'
 import { checksMark, ghProblem, githubSummary, linkedSessions, linkKey, matchesFilter, orderProjects, prTags } from './github-model'
 
-const item: BoardItem = { kind: 'issue', number: 139, title: '结算页在 Safari 17 上白屏', url: '', author: 'lin-wei', labels: ['bug'], comments: 0, updatedAt: 0 }
+const item: BoardItem = { kind: 'issue', number: 139, title: '结算页在 Safari 17 上白屏', author: 'lin-wei', labels: ['bug'], comments: 0, updatedAt: 0 }
 const pr = (patch: Partial<BoardPr>): BoardPr => ({
   ...item, kind: 'pr', draft: false, review: null, reviewRequestedFromMe: false, checks: { state: 'none', total: 0, passed: 0, pending: 0, failing: [] }, ...patch
 })
 const ok = (issues: number, prs: number): BoardList => ({
   gh: 'ready',
-  project: { state: 'ok', repo: { host: 'github.com', owner: 'a', name: 'b' }, issues: Array.from({ length: issues }, () => item), prs: Array.from({ length: prs }, () => pr({})), fetchedAt: 0 }
+  project: { state: 'ok', repo: { host: 'github.com', owner: 'a', name: 'b' }, issues: Array.from({ length: issues }, () => item), prs: Array.from({ length: prs }, () => pr({})) }
 })
 
 describe('github model', () => {
@@ -38,7 +38,7 @@ describe('github model', () => {
     expect(prTags(pr({ draft: true, reviewRequestedFromMe: true }))).toEqual([{ text: '草稿', tone: 'quiet' }, { text: '待你审阅', tone: 'attention' }])
     expect(prTags(pr({ review: 'approved' }))).toEqual([{ text: '已批准', tone: 'plain' }])
     expect(prTags(pr({ review: 'changes-requested' }))).toEqual([{ text: '要求修改', tone: 'attention' }])
-    expect(checksMark(pr({ checks: { state: 'failing', total: 2, passed: 1, pending: 0, failing: [{ name: 'e2e', runId: null, jobId: null }] } }))).toEqual({ state: 'failing', text: '1 失败' })
+    expect(checksMark(pr({ checks: { state: 'failing', total: 2, passed: 1, pending: 0, failing: [{ name: 'e2e' }] } }))).toEqual({ state: 'failing', text: '1 失败' })
     expect(checksMark(pr({}))).toBeNull()
   })
 

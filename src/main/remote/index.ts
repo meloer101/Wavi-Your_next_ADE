@@ -193,7 +193,6 @@ function status(withCode: boolean): RemoteStatus {
   const offer = server && listening && (withCode || server.hasCode()) ? server.pairing() : null
   if (offer) pairing = { ...offer, link: pairingLink({ v: 1, name: macName, urls: list.map((a) => a.url), code: offer.code, key: identity!.publicKey }) }
   return {
-    enabled: settings.enabled,
     port: settings.port,
     listening,
     ...(lastError ? { error: lastError } : {}),

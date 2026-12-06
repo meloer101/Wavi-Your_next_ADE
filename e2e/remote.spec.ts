@@ -158,7 +158,7 @@ test.describe('手机远程', () => {
   })
 
   test('a photo becomes a file whose path goes in before the text (F19)', async () => {
-    const answer = await phone.request({ type: 'send', session: sessionId, text: '看这张截图', photos: [{ name: 'IMG_0001', data: PNG.toString('base64') }] }, 20_000)
+    const answer = await phone.request({ type: 'send', session: sessionId, text: '看这张截图', photos: [{ data: PNG.toString('base64') }] }, 20_000)
     expect(answer).toMatchObject({ ok: true })
     await expect.poll(() => typed(), { timeout: 15_000 }).toContain('看这张截图<ENTER>')
     const text = typed()

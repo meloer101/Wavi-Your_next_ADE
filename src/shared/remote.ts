@@ -86,7 +86,6 @@ export interface RemotePairing {
 
 /** 设置 · 手机 (Figma 45K). */
 export interface RemoteStatus {
-  enabled: boolean
   port: number
   /** The server is accepting connections. */
   listening: boolean
@@ -173,7 +172,6 @@ export interface RemoteShip {
   /** The glance's editable fields, top to bottom. */
   fields: RemoteShipField[]
   submitLabel: string
-  submitBlocker: string | null
   /** `reviewStop`: the pre-push review found a P0 / P1 and nothing was pushed (让 <agent> 修 / 照样推送 are on the Mac). */
   error: { step: string; message: string; output?: string; conflicts: boolean; pushRefused: boolean; reviewStop?: true } | null
 }
@@ -208,7 +206,6 @@ export interface RemoteSession {
   since?: number
   activity: number
   branch?: string
-  model?: string
   /** One line of the last reply. */
   reply?: string
   /** An exit of its worktree in progress (45J). */
@@ -230,11 +227,6 @@ export interface RemoteSession {
    * actually running, else the session's own. Absent when none applies (no plan windows, or a third-party endpoint).
    */
   usageVendor?: UsageVendor
-  /**
-   * The session that dispatched this one, only when that session is in the same list (PRD v1.243): the phone folds it
-   * under its parent. Absent for a top-level session. Additive: an older phone ignores it, an older Mac sends none.
-   */
-  parentId?: string
   /** The members folded under this session, counted on the Mac (`groupsOf`); the phone never counts. Absent without members. */
   group?: RemoteGroup
 }
@@ -290,7 +282,6 @@ export interface RemoteVendorUsage {
 /** 这一轮跑过的检查 as the phone's 看板 · 进度 row shows it: the view's kinds, without their runs. */
 export interface RemoteChecks {
   turn: 'current' | 'previous'
-  edited: boolean
   kinds: { kind: CheckKind; status: KindStatus }[]
 }
 
@@ -325,7 +316,6 @@ export interface RemoteWindowSessions extends RemoteSessionList {
 // ---------------------------------------------------------------------------------------------
 
 export interface RemotePhoto {
-  name: string
   /** base64 of the file as the phone has it (HEIC, JPEG, PNG …); main sniffs the type. */
   data: string
 }
@@ -408,10 +398,9 @@ function photos(raw: unknown): RemotePhoto[] | null {
   const out: RemotePhoto[] = []
   for (const item of raw) {
     const p = record(item)
-    const name = cleanText(p?.name, 200)
-    if (!p || name === null || typeof p.data !== 'string' || p.data.length === 0) return null
+    if (!p || typeof p.data !== 'string' || p.data.length === 0) return null
     if (p.data.length > Math.ceil(REMOTE_LIMITS.photoBytes / 3) * 4 || !BASE64.test(p.data)) return null
-    out.push({ name, data: p.data })
+    out.push({ data: p.data })
   }
   return out
 }
@@ -671,7 +660,7 @@ const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isS
 /** The turn's checks as the phone may show them; null when it does not validate (the session still shows). */
 function windowChecks(raw: unknown): RemoteChecks | null {
   const c = record(raw)
-  if (!c || (c.turn !== 'current' && c.turn !== 'previous') || typeof c.edited !== 'boolean') return null
+  if (!c || (c.turn !== 'current' && c.turn !== 'previous')) return null
   if (!Array.isArray(c.kinds) || c.kinds.length > CHECK_KINDS.size) return null
   const kinds: RemoteChecks['kinds'] = []
   for (const item of c.kinds) {
@@ -679,7 +668,7 @@ function windowChecks(raw: unknown): RemoteChecks | null {
     if (!k || !CHECK_KINDS.has(k.kind) || !KIND_STATUSES.has(k.status)) return null
     kinds.push({ kind: k.kind as CheckKind, status: k.status as KindStatus })
   }
-  return { turn: c.turn, edited: c.edited, kinds }
+  return { turn: c.turn, kinds }
 }
 
 function windowStat(raw: unknown): RemoteStat | null {
@@ -696,8 +685,7 @@ function windowShip(raw: unknown): RemoteShip | null {
   const title = cleanText(v.title, 300)
   const agent = cleanText(v.agent, 100)
   const submitLabel = cleanText(v.submitLabel, 100)
-  const submitBlocker = v.submitBlocker === null ? null : cleanText(v.submitBlocker, 300)
-  if (title === null || agent === null || submitLabel === null || (submitBlocker === null && v.submitBlocker !== null)) return null
+  if (title === null || agent === null || submitLabel === null) return null
   if (!Array.isArray(v.steps) || v.steps.length > 12 || !Array.isArray(v.fields) || !v.fields.every((f) => SHIP_FIELDS.has(f))) return null
   const steps: RemoteShip['steps'] = []
   for (const raw of v.steps) {
@@ -719,7 +707,7 @@ function windowShip(raw: unknown): RemoteShip | null {
     if (!e || typeof e.step !== 'string' || message === null || output === null) return null
     error = { step: e.step.slice(0, 20), message, ...(output ? { output } : {}), conflicts: e.conflicts === true, pushRefused: e.pushRefused === true, ...(e.reviewStop === true ? { reviewStop: true as const } : {}) }
   }
-  return { kind: v.kind, title, agent, stage: v.stage, steps, texts: { commit, title: shipTitle, body, draft: t.draft }, fields: v.fields as RemoteShipField[], submitLabel, submitBlocker, error }
+  return { kind: v.kind, title, agent, stage: v.stage, steps, texts: { commit, title: shipTitle, body, draft: t.draft }, fields: v.fields as RemoteShipField[], submitLabel, error }
 }
 
 const clampPercent = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : null)
@@ -825,7 +813,6 @@ function windowSession(raw: unknown): RemoteSession | null {
   const vendor = usageVendor(s.usageVendor)
   if (vendor) out.usageVendor = vendor
   // The collaboration group (PRD v1.243): fields that do not validate are left off, the session still shows.
-  if (isId(s.parentId) && s.parentId !== s.id) out.parentId = s.parentId
   if (s.group !== undefined) {
     const group = windowGroup(s.group)
     if (group) out.group = group

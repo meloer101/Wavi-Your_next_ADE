@@ -136,7 +136,7 @@ private let now = at(23, 10, 0)
     let list = RemoteSessionList(projects: [], sessions: [], usage: [claude, codex])
     func row(_ agent: String, vendor: String?) -> RemoteSession {
       RemoteSession(id: "s", projectId: "p", title: "t", agent: agent, status: .idle, action: nil, since: nil, activity: 0,
-        branch: nil, model: nil, reply: nil, ship: nil, shipNotice: nil, usageVendor: vendor)
+        branch: nil, reply: nil, ship: nil, shipNotice: nil, usageVendor: vendor)
     }
     #expect(planUsage(for: row("claude", vendor: "claude"), in: list) == claude)
     // The Mac's word, not the agent's name: a terminal where codex runs by hand is a shell session.

@@ -1,6 +1,6 @@
 # Wavi 路线图与进度
 
-> 最后更新：2026-12-05
+> 最后更新：2026-12-06
 > 本文只记**做到哪了**：已完成什么、正在做什么、还没做什么。产品最终长什么样写在 [PRD](PRD.md)。
 > 维护规则：完成、新增、取消一项时直接改这里（勾选、移动或划掉），更新顶部日期；不要另建任务单、验收记录或计划文档。验收结论写进对应里程碑下面，几行即可。
 
@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- 2026-12-06：手机协议死字段清理第 2 轮（Mac 发给手机、两边都不读的字段）：删掉 `RemoteShip.submitBlocker`、`RemoteChecks.edited`、`FailingCheck.runId` / `jobId`（连带 `actionsIds`）、`BoardProject.fetchedAt`、`BoardItem.url`（列表 `gh --json` 不再取 `url`）、`FilePreview.size`、`unknown` 聊天项的 `type`、`RemoteSession.model` / `parentId`（连带 `remoteGroups` 的 `parents`）、`RemotePhoto.name`（手机仍发，Mac 不再校验）、`RemoteStatus.enabled`，Swift 侧同步删 `RemoteSession.model` / `parentId`、`BoardItem.url` / `BoardPr.url`、`RemoteFilePreview.size` 和 `WireTests` 的忽略项；`ChecksSummary.passed` 桌面有读者，保留。`REMOTE_PROTOCOL` 不变。
 - 2026-12-05：桌面端死代码清理（Dead-code sweep: unread exports, fields, CSS, tokens, data attributes, i18n keys removed）：删掉没有生产代码读的导出、类成员、字段（含 `getContextHistory` IPC、PR 详情里除未解决线程数外的评论内容、仓库合并方式查询）、CSS class、token、`data-*` 属性和 i18n key；两处行为变化：PR 的未解决评论数现在计入每一个未解决的 review thread（之前只计带 path 且评论正文非空的）；Ship 预检不再查询仓库的合并方式。已验证：`npm run check`、`--noUnusedLocals` 两个 tsconfig。
 - 2026-12-05：GUI 会话里发出的非图片文件画成气泡上面的文件签，正文不再带路径（PRD v1.284，Figma 130A / 130A′ / 130C）：`gui/model.ts` 的 `sentFiles` / `userParts`（只拆至少两段的绝对路径，斜杠命令不算），`gui/Feed.tsx`、`Composer.tsx` 的 `Attachment`、`Chat.module.css`，`shared/ipc.ts` 新增 `ui.quickLook` / `fileKinds` / `openPath`（`preload/index.ts`、`main/ui.ts`）；编辑消息时这些路径仍随改过的文字发出（只有文件时可以发空文字），回退把它们放回输入框的附件；末尾路径一个都不存在时当作打的字照原样显示；`main/open-guard.ts` 让「用默认应用打开」拒绝应用和可执行文件。已验证：typecheck、lint、`gui/model.test.ts`、`main/open-guard.test.ts`、`e2e/gui-session.spec.ts`（假 agent，深浅两套截图；第一条「shows the chat, not a terminal」整文件跑时失败一次、单独跑通过，改动前的代码上单独跑也失败过）。未验证：真实 app 里的快速查看面板、访达和默认应用打开（e2e 只记录了调用）、`npm run check`。
 - 2026-12-05：修重启后仍在跑的会话被新进程顶掉、收件箱丢失（PRD v1.283）：`src/main/pty/index.ts` 按守护进程的会话列表续等慢的 attach，`session-terminal.ts` 接不上时带对话 id 恢复，守护进程记下 app 关着时的 `WaviInbox`。已验证：typecheck、lint、lint:deps、相关 vitest、`e2e/dispatch.spec.ts` 与 `e2e/persistence.spec.ts`（假 Claude 和真守护进程）；未验证：真的 `claude` 带多个会话重启。

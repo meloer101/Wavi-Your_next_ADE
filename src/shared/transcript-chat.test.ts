@@ -149,7 +149,7 @@ describe('Claude transcript → chat', () => {
       'not json',
       ''
     ])
-    expect(items).toEqual([{ kind: 'unknown', id: 'x0', at: Date.parse(T), type: 'brand-new-thing' }])
+    expect(items).toEqual([{ kind: 'unknown', id: 'x0', at: Date.parse(T) }])
   })
 
   it('parses a subagent’s lines that name the Agent call they belong to, under it (Figma 59J)', () => {

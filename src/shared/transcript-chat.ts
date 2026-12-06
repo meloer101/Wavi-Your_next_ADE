@@ -103,7 +103,7 @@ export type ChatItem =
       images?: string[]
     }
   | { kind: 'system'; id: string; at: number; text: string }
-  | { kind: 'unknown'; id: string; at: number; type: string }
+  | { kind: 'unknown'; id: string; at: number }
 
 /** A page a web search found. */
 export interface ChatLink {
@@ -676,7 +676,7 @@ function claudeParser(now: () => number, keep: KeepImage | undefined): ChatParse
       return []
     }
 
-    return [add({ kind: 'unknown', id: nextId('x'), at, type })]
+    return [add({ kind: 'unknown', id: nextId('x'), at })]
   }
 
   return { push, items }

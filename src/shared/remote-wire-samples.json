@@ -196,7 +196,6 @@
             "since": 1730000000000,
             "activity": 1730000100000,
             "branch": "jacoy/fix-login",
-            "model": "Opus 5.5",
             "reply": "登录已经修好了。",
             "ship": {
               "kind": "pr",
@@ -229,7 +228,6 @@
                 "draft"
               ],
               "submitLabel": "创建 PR",
-              "submitBlocker": "先填标题",
               "error": {
                 "step": "push",
                 "message": "推送被拒绝",
@@ -241,7 +239,6 @@
             "shipNotice": "已合并到 main 并推送 · a41c9e2",
             "checks": {
               "turn": "previous",
-              "edited": true,
               "kinds": [
                 {
                   "kind": "test",
@@ -269,7 +266,6 @@
               "high": true
             },
             "usageVendor": "claude",
-            "parentId": "s0",
             "group": {
               "total": 5,
               "counts": [
@@ -596,8 +592,7 @@
           {
             "kind": "unknown",
             "id": "n1",
-            "at": 1730000000600,
-            "type": "brand-new-line"
+            "at": 1730000000600
           }
         ],
         "start": 40,
@@ -624,7 +619,6 @@
           "since": 1730000000000,
           "activity": 1730000100000,
           "branch": "jacoy/fix-login",
-          "model": "Opus 5.5",
           "reply": "登录已经修好了。",
           "ship": {
             "kind": "pr",
@@ -657,7 +651,6 @@
               "draft"
             ],
             "submitLabel": "创建 PR",
-            "submitBlocker": "先填标题",
             "error": {
               "step": "push",
               "message": "推送被拒绝",
@@ -669,7 +662,6 @@
           "shipNotice": "已合并到 main 并推送 · a41c9e2",
           "checks": {
             "turn": "previous",
-            "edited": true,
             "kinds": [
               {
                 "kind": "test",
@@ -697,7 +689,6 @@
             "high": true
           },
           "usageVendor": "claude",
-          "parentId": "s0",
           "group": {
             "total": 5,
             "counts": [
@@ -1017,8 +1008,7 @@
         {
           "kind": "unknown",
           "id": "n1",
-          "at": 1730000000600,
-          "type": "brand-new-line"
+          "at": 1730000000600
         }
       ],
       "start": 40,
@@ -1131,8 +1121,7 @@
         {
           "kind": "unknown",
           "id": "n1",
-          "at": 1730000000600,
-          "type": "brand-new-line"
+          "at": 1730000000600
         }
       ],
       "start": 0,
@@ -1236,8 +1225,7 @@
     },
     "file": {
       "kind": "text",
-      "text": "export const a = 1\n",
-      "size": 19
+      "text": "export const a = 1\n"
     },
     "exits": {
       "primary": {
@@ -1279,7 +1267,6 @@
                 "kind": "issue",
                 "number": 139,
                 "title": "Safari 17 上结算页白屏",
-                "url": "https://github.com/acme/web/issues/139",
                 "author": "lin-wei",
                 "labels": [
                   "bug"
@@ -1293,7 +1280,6 @@
                 "kind": "pr",
                 "number": 140,
                 "title": "chore: 升级 Vite 到 7",
-                "url": "https://github.com/acme/web/pull/140",
                 "author": "jacob",
                 "labels": [],
                 "comments": 1,
@@ -1308,15 +1294,12 @@
                   "pending": 0,
                   "failing": [
                     {
-                      "name": "e2e (playwright)",
-                      "runId": 500,
-                      "jobId": 1
+                      "name": "e2e (playwright)"
                     }
                   ]
                 }
               }
-            ],
-            "fetchedAt": 1730000200000
+            ]
           }
         },
         {

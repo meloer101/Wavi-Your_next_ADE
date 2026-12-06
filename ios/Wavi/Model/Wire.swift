@@ -63,7 +63,6 @@ struct RemoteSession: Codable, Hashable, Sendable, Identifiable {
   let since: Double?
   let activity: Double
   let branch: String?
-  let model: String?
   let reply: String?
   let ship: RemoteShip?
   let shipNotice: String?
@@ -80,15 +79,12 @@ struct RemoteSession: Codable, Hashable, Sendable, Identifiable {
   /// The vendor (claude / codex) whose plan windows in `RemoteSessionList.usage` apply to this session, as the Mac picks it;
   /// absent when none applies, so the sheet shows no plan windows.
   var usageVendor: String? = nil
-  /// The session that dispatched this one, only when that session is in the same list (PRD v1.243): the list and the board
-  /// fold it under its parent. An older Mac sends none and the list stays flat.
-  var parentId: String? = nil
   /// The members folded under this session, counted on the Mac; the phone never counts. A group this phone cannot read
   /// is left off (decoded with `try?`): the session still shows.
   var group: RemoteGroup? = nil
 
   private enum CodingKeys: String, CodingKey {
-    case id, projectId, title, agent, status, action, since, activity, branch, model, reply, ship, shipNotice, settings, checks, stat, github, context, usageVendor, parentId, group
+    case id, projectId, title, agent, status, action, since, activity, branch, reply, ship, shipNotice, settings, checks, stat, github, context, usageVendor, group
   }
 }
 
@@ -105,7 +101,6 @@ extension RemoteSession {
     since = try c.decodeIfPresent(Double.self, forKey: .since)
     activity = try c.decode(Double.self, forKey: .activity)
     branch = try c.decodeIfPresent(String.self, forKey: .branch)
-    model = try c.decodeIfPresent(String.self, forKey: .model)
     reply = try c.decodeIfPresent(String.self, forKey: .reply)
     ship = try c.decodeIfPresent(RemoteShip.self, forKey: .ship)
     shipNotice = try c.decodeIfPresent(String.self, forKey: .shipNotice)
@@ -115,7 +110,6 @@ extension RemoteSession {
     github = try c.decodeIfPresent(GitHubLink.self, forKey: .github)
     context = try c.decodeIfPresent(RemoteContext.self, forKey: .context)
     usageVendor = try c.decodeIfPresent(String.self, forKey: .usageVendor)
-    parentId = try c.decodeIfPresent(String.self, forKey: .parentId)
     group = try? c.decodeIfPresent(RemoteGroup.self, forKey: .group)
   }
 }
@@ -407,7 +401,6 @@ struct BoardItem: Codable, Hashable, Sendable {
   let kind: String
   let number: Int
   let title: String
-  let url: String
   let author: String
   let labels: [String]
   let comments: Int
@@ -420,7 +413,6 @@ struct BoardPr: Codable, Hashable, Sendable {
   let kind: String
   let number: Int
   let title: String
-  let url: String
   let author: String
   let labels: [String]
   let comments: Int
@@ -551,7 +543,6 @@ struct RemotePhoto: Codable, Hashable, Sendable {
 struct RemoteFilePreview: Codable, Hashable, Sendable {
   let kind: String
   var text: String? = nil
-  var size: Int? = nil
 }
 
 /// What the phone may do to an exit (the Ship block's buttons).

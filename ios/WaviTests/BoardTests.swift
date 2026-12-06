@@ -11,7 +11,7 @@ private func session(_ id: String, _ status: SessionStatus, project: String = "p
   action: String? = nil, reply: String? = nil, branch: String? = "jacoy/x", checks: RemoteChecks? = nil,
   stat: RemoteStat? = nil, github: GitHubLink? = nil) -> RemoteSession {
   RemoteSession(id: id, projectId: project, title: "会话 \(id)", agent: "claude", status: status, action: action, since: since,
-    activity: activity, branch: branch, model: nil, reply: reply, ship: nil, shipNotice: nil, checks: checks, stat: stat, github: github)
+    activity: activity, branch: branch, reply: reply, ship: nil, shipNotice: nil, checks: checks, stat: stat, github: github)
 }
 
 private let projects = [RemoteProject(id: "p1", name: "acme-web"), RemoteProject(id: "p2", name: "terminal-reborn")]
@@ -88,9 +88,9 @@ private let projects = [RemoteProject(id: "p1", name: "acme-web"), RemoteProject
 
 @Suite struct GitHubBoardTests {
   private let repo = GitHubRepo(host: "github.com", owner: "acme", name: "web")
-  private let issue = BoardItem(kind: "issue", number: 142, title: "登录后刷新页面会丢失会话", url: "https://github.com/acme/web/issues/142",
+  private let issue = BoardItem(kind: "issue", number: 142, title: "登录后刷新页面会丢失会话",
     author: "lin-wei", labels: ["bug"], comments: 3, updatedAt: now - 2 * 3_600_000)
-  private let pr = BoardPr(kind: "pr", number: 145, title: "fix(auth): 刷新 token 前先检查过期时间", url: "https://github.com/acme/web/pull/145",
+  private let pr = BoardPr(kind: "pr", number: 145, title: "fix(auth): 刷新 token 前先检查过期时间",
     author: "mira", labels: ["auth"], comments: 2, updatedAt: now - 40 * 60_000, draft: false, review: "changes-requested",
     reviewRequestedFromMe: true, checks: ChecksSummary(state: "failing", total: 4, pending: 1,
       failing: [CheckSummaryFailure(name: "e2e")]))
@@ -153,7 +153,7 @@ private let projects = [RemoteProject(id: "p1", name: "acme-web"), RemoteProject
 
   @Test func checkMarksMatchTheDesktops() {
     func pr(_ state: String, failing: Int = 0) -> BoardPr {
-      BoardPr(kind: "pr", number: 1, title: "t", url: "u", author: "a", labels: [], comments: 0, updatedAt: 0, draft: false,
+      BoardPr(kind: "pr", number: 1, title: "t", author: "a", labels: [], comments: 0, updatedAt: 0, draft: false,
         review: nil, reviewRequestedFromMe: false,
         checks: ChecksSummary(state: state, total: 1, pending: 0, failing: (0..<failing).map { _ in CheckSummaryFailure(name: "c") }))
     }
@@ -258,8 +258,7 @@ private let projects = [RemoteProject(id: "p1", name: "acme-web"), RemoteProject
 // PRD v1.243: the board's sections keep every session; a member's card stays in its own status section.
 @Suite struct BoardGroupFoldTests {
   @Test func aMembersCardStaysInItsOwnSection() {
-    var kid = session("kid", .needsYou, activity: 5, since: 5)
-    kid.parentId = "parent"
+    let kid = session("kid", .needsYou, activity: 5, since: 5)
     var parent = session("parent", .running, activity: 9)
     parent.group = RemoteGroup(total: 1, counts: [.init(status: .needsYou, count: 1)], members: [
       RemoteMember(id: "kid", kind: .session, title: "kid", status: .needsYou, meta: nil)

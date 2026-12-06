@@ -46,7 +46,6 @@ export function remoteShip(run: RunningExit, folders: readonly string[] = []): R
     texts: { commit: '', title: '', body: '', draft: false },
     fields: [],
     submitLabel: label,
-    submitBlocker: null,
     error: null
   }
 }
@@ -108,17 +107,15 @@ const MAX_MEMBERS = 200
 
 /**
  * The collaboration groups of the sessions the phone lists (PRD v1.243), counted by the sidebar's own `groupsOf`: a
- * session whose dispatcher is not listed has no parent here. `parentId` per child, `group` per session with members.
+ * session with members gets a `group`.
  */
 export function remoteGroups(
   listed: readonly Session[],
   items: Readonly<Record<SessionId, readonly SideItem[]>>,
   /** Each listed session's worktree path and project root: local folders never go to the phone (`hidePaths`). */
   folders: Readonly<Record<SessionId, readonly string[]>> = {}
-): { parents: Record<SessionId, SessionId>; groups: Record<SessionId, RemoteGroup> } {
+): Record<SessionId, RemoteGroup> {
   const byId = new Map(listed.map((s) => [s.id, s]))
-  const parents: Record<SessionId, SessionId> = {}
-  for (const s of listed) if (s.dispatchedBy && s.dispatchedBy !== s.id && byId.has(s.dispatchedBy)) parents[s.id] = s.dispatchedBy
   const groups: Record<SessionId, RemoteGroup> = {}
   for (const [id, group] of Object.entries(groupsOf(listed, items))) {
     const text = (owner: SessionId, value: string, max: number) => clip(hidePaths(value, folders[owner] ?? []), max)
@@ -140,7 +137,7 @@ export function remoteGroups(
     ]
     groups[id] = { total: group.total, counts: group.counts.map((c) => ({ status: c.status, count: c.count })), members: members.slice(0, MAX_MEMBERS) }
   }
-  return { parents, groups }
+  return groups
 }
 
 export function remoteSessions(
@@ -164,13 +161,12 @@ export function remoteSessions(
     if (s.currentAction) row.action = s.currentAction
     if (s.statusSince !== undefined) row.since = s.statusSince
     if (w.branch) row.branch = w.branch
-    if (s.dispatchModel) row.model = s.dispatchModel
     if (s.lastReply) row.reply = s.lastReply
     const own = settings(s)
     if (own) row.settings = own
     // 看板 · 进度's third line (PRD F22 v1.229 ②): the desktop card's checks and `+N −M`, as the phone draws them.
     const view = turnCheckView(checks(s))
-    if (view) row.checks = { turn: view.turn, edited: view.edited, kinds: view.kinds.map((k) => ({ kind: k.kind, status: k.status })) }
+    if (view) row.checks = { turn: view.turn, kinds: view.kinds.map((k) => ({ kind: k.kind, status: k.status })) }
     const ring = context(s)
     if (ring) row.context = remoteContext(ring)
     const owner = vendor(s)
@@ -189,10 +185,8 @@ export function remoteSessions(
     hidden[s.id] = [w.path, root]
     out.folders[s.id] = { cwd: w.path, ...(w.baseBranch ? { base: w.baseBranch } : {}), ...(s.agentSessionId ? { agentSession: s.agentSessionId } : {}) }
   }
-  const { parents, groups } = remoteGroups(listed, items, hidden)
+  const groups = remoteGroups(listed, items, hidden)
   for (const row of out.sessions) {
-    const parentId = parents[row.id]
-    if (parentId) row.parentId = parentId
     const group = groups[row.id]
     if (group) row.group = group
   }

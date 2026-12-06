@@ -25,7 +25,7 @@ describe('parsePhoneRequest', () => {
       type: 'send',
       session: 's1',
       text: '看截图',
-      photos: [{ name: 'IMG_1.HEIC', data: 'AAAA' }]
+      photos: [{ data: 'AAAA' }]
     })
     expect(parsePhoneRequest({ id: 5, type: 'permission', prompt: 'p1', decision: 'deny' })).toEqual({ id: 5, type: 'permission', prompt: 'p1', decision: 'deny' })
     // A reason with 拒绝 (a GUI session's card shows it to the agent); empty or absent leaves it out.
@@ -156,7 +156,7 @@ describe('parsePhoneRequest', () => {
   })
 
   it('takes a photo-only send', () => {
-    expect(parsePhoneRequest({ id: 1, type: 'send', session: 's1', text: '', photos: [{ name: 'a.jpg', data: 'AAAA' }] })).toMatchObject({ text: '', photos: [{ name: 'a.jpg' }] })
+    expect(parsePhoneRequest({ id: 1, type: 'send', session: 's1', text: '', photos: [{ name: 'a.jpg', data: 'AAAA' }] })).toMatchObject({ text: '', photos: [{ data: 'AAAA' }] })
   })
 })
 
@@ -189,7 +189,7 @@ describe('window messages', () => {
     expect(parseWindowSessions({ ...good, sessions: 'all' })).toBeNull()
   })
 
-  it('validates parentId and the collaboration group, and leaves malformed ones off (PRD v1.243)', () => {
+  it('validates the collaboration group, and leaves malformed ones off (PRD v1.243)', () => {
     const group = {
       total: 2,
       counts: [{ status: 'running', count: 2 }],
@@ -205,10 +205,8 @@ describe('window messages', () => {
       roots: { p1: '/Users/me/acme' }
     }
     const read = (extra: Record<string, unknown>) => parseWindowSessions({ ...base, sessions: [{ ...base.sessions[0], ...extra }] })?.sessions[0]
-    expect(read({ parentId: 's0', group })).toMatchObject({ parentId: 's0', group })
+    expect(read({ group })).toMatchObject({ group })
     // Malformed fields are dropped; the session itself stays on the list.
-    expect(read({ parentId: 'bad id!' })?.parentId).toBeUndefined()
-    expect(read({ parentId: 's1' })?.parentId).toBeUndefined()
     for (const bad of [
       { ...group, total: -1 },
       { ...group, counts: [{ status: 'busy', count: 1 }] },
@@ -269,7 +267,7 @@ describe('window messages', () => {
       folders: { s1: { cwd: '/Users/me/acme' } },
       roots: { p1: '/Users/me/acme' }
     }
-    const checks = { turn: 'previous', edited: true, kinds: [{ kind: 'test', status: 'pass' }, { kind: 'lint', status: 'not-run' }] }
+    const checks = { turn: 'previous', kinds: [{ kind: 'test', status: 'pass' }, { kind: 'lint', status: 'not-run' }] }
     const stat = { added: 12, removed: 3 }
     const github = { repo: 'github.com/acme/web', kind: 'issue', number: 139 }
     const full = { ...row, sessions: [{ ...row.sessions[0], checks, stat, github }] }
@@ -311,7 +309,6 @@ describe('exits from the phone', () => {
       texts: { commit: '', title: 'feat: refresh', body: '…', draft: false },
       fields: ['title', 'body', 'draft'],
       submitLabel: '推送并创建 PR',
-      submitBlocker: null,
       error: null
     }
     const list = {

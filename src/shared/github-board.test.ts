@@ -37,7 +37,7 @@ describe('requests', () => {
 describe('gh arguments', () => {
   it('filters by scope and keeps every value inside its flag', () => {
     expect(listArgs('issue', 'assigned', repo)).toEqual([
-      'issue', 'list', '--repo=github.com/acme/web', '--state=open', '--limit=50', '--assignee=@me', '--json=number,title,url,author,labels,comments,updatedAt'
+      'issue', 'list', '--repo=github.com/acme/web', '--state=open', '--limit=50', '--assignee=@me', '--json=number,title,author,labels,comments,updatedAt'
     ])
     expect(listArgs('pr', 'review', repo)).toContain('--search=review-requested:@me')
     expect(listArgs('issue', 'review', repo)).toBeNull()
@@ -67,7 +67,7 @@ describe('parsing', () => {
       ],
       'me'
     )
-    expect(pr).toMatchObject({ kind: 'pr', review: 'review-required', reviewRequestedFromMe: true, url: '' })
+    expect(pr).toMatchObject({ kind: 'pr', review: 'review-required', reviewRequestedFromMe: true })
     expect(pr?.checks.state).toBe('failing')
   })
 

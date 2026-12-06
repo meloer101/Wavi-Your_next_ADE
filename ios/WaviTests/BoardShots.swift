@@ -23,7 +23,7 @@ private func session(_ id: String, _ title: String, _ status: SessionStatus, pro
   activity: Double, since: Double? = nil, action: String? = nil, reply: String? = nil, checks: RemoteChecks? = nil,
   stat: RemoteStat? = nil, github: GitHubLink? = nil) -> RemoteSession {
   RemoteSession(id: id, projectId: project, title: title, agent: "claude", status: status, action: action, since: since,
-    activity: activity, branch: branch, model: nil, reply: reply, ship: nil, shipNotice: nil, checks: checks, stat: stat,
+    activity: activity, branch: branch, reply: reply, ship: nil, shipNotice: nil, checks: checks, stat: stat,
     github: github)
 }
 
@@ -60,14 +60,11 @@ private let sessions: RemoteSessionList = {
   for i in list.sessions.indices {
     switch list.sessions[i].id {
     case "s1":
-      list.sessions[i].parentId = "s6"
       list.sessions[i].group = RemoteGroup(total: 1, counts: [.init(status: .running, count: 1)],
         members: [member("a-scan", .subagent, "扫描 localStorage 的读写点", .running, meta: "Opus 5.5")])
     case "s5":
-      list.sessions[i].parentId = "s6"
       list.sessions[i].group = RemoteGroup(total: 1, counts: [.init(status: .running, count: 1)],
         members: [member("a-review", .subagent, "审阅刷新新逻辑", .running, meta: "40s")])
-    case "s4": list.sessions[i].parentId = "s6"
     case "s6":
       list.sessions[i].group = RemoteGroup(total: 7,
         counts: [.init(status: .needsYou, count: 1), .init(status: .running, count: 5), .init(status: .doneUnread, count: 1)],
@@ -86,13 +83,13 @@ private let sessions: RemoteSessionList = {
 private let repo = GitHubRepo(host: "github.com", owner: "acme", name: "web")
 
 private func issue(_ number: Int, _ title: String, labels: [String], comments: Int, age: Double) -> BoardItem {
-  BoardItem(kind: "issue", number: number, title: title, url: "https://github.com/acme/web/issues/\(number)", author: "lin-wei",
+  BoardItem(kind: "issue", number: number, title: title, author: "lin-wei",
     labels: labels, comments: comments, updatedAt: now - age)
 }
 
 private func pr(_ number: Int, _ title: String, labels: [String], comments: Int, age: Double, draft: Bool, review: String?,
   requested: Bool, checks: String, failing: Int = 0) -> BoardPr {
-  BoardPr(kind: "pr", number: number, title: title, url: "https://github.com/acme/web/pull/\(number)", author: "mira", labels: labels,
+  BoardPr(kind: "pr", number: number, title: title, author: "mira", labels: labels,
     comments: comments, updatedAt: now - age, draft: draft, review: review, reviewRequestedFromMe: requested,
     checks: ChecksSummary(state: checks, total: 4, pending: checks == "pending" ? 2 : 0,
       failing: (0..<failing).map { _ in CheckSummaryFailure(name: "e2e") }))

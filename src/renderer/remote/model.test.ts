@@ -16,7 +16,7 @@ describe('remoteSessions', () => {
       projects: [project],
       worktrees: [main, tree, gone],
       sessions: [
-        session({ id: 's1', title: '会话过期自动续期', status: 'running', currentAction: '编辑 src/a.ts', statusSince: 3, agentSessionId: 'abc-1', dispatchModel: 'Opus 5.5' }),
+        session({ id: 's1', title: '会话过期自动续期', status: 'running', currentAction: '编辑 src/a.ts', statusSince: 3, agentSessionId: 'abc-1' }),
         session({ id: 's2', worktreeId: 'w0', kind: 'shell' }),
         session({ id: 's3', worktreeId: 'w2' }),
         session({ id: 's4', worktreeId: 'w0', kind: 'codex', lastReply: 'DONE' })
@@ -24,7 +24,7 @@ describe('remoteSessions', () => {
     })
     expect(list.projects).toEqual([{ id: 'p1', name: 'acme-web' }])
     expect(list.sessions).toEqual([
-      { id: 's1', projectId: 'p1', title: '会话过期自动续期', agent: 'claude', status: 'running', activity: 5, action: '编辑 src/a.ts', since: 3, branch: 'jacob/refresh', model: 'Opus 5.5' },
+      { id: 's1', projectId: 'p1', title: '会话过期自动续期', agent: 'claude', status: 'running', activity: 5, action: '编辑 src/a.ts', since: 3, branch: 'jacob/refresh' },
       { id: 's4', projectId: 'p1', title: 't', agent: 'codex', status: 'idle', activity: 5, branch: 'main', reply: 'DONE' }
     ])
     expect(list.folders).toEqual({ s1: { cwd: '/wt/refresh', base: 'main', agentSession: 'abc-1' }, s4: { cwd: '/code/acme' } })
@@ -42,7 +42,7 @@ describe('remoteSessions', () => {
       (s) => (s.id === 's1' ? checks : undefined)
     )
     expect(list.sessions[0]).toMatchObject({
-      checks: { turn: 'current', edited: true, kinds: [{ kind: 'test', status: 'pass' }, { kind: 'lint', status: 'not-run' }] },
+      checks: { turn: 'current', kinds: [{ kind: 'test', status: 'pass' }, { kind: 'lint', status: 'not-run' }] },
       stat: { added: 12, removed: 3 },
       github: link
     })
@@ -70,12 +70,8 @@ describe('remoteSessions groups (PRD v1.243)', () => {
   }
   const data = { projects: [project], worktrees: [tree], sessions: [parent, child, grand, orphan] }
 
-  it('sets parentId only when the dispatcher is listed, and group on a session with members', () => {
+  it('sets group on a session with members', () => {
     const rows = Object.fromEntries(remoteSessions(data, undefined, undefined, undefined, undefined, undefined, items).sessions.map((r) => [r.id, r]))
-    expect(rows.p!.parentId).toBeUndefined()
-    expect(rows.c!.parentId).toBe('p')
-    expect(rows.g!.parentId).toBe('c')
-    expect(rows.o!.parentId).toBeUndefined()
     expect(rows.o!.group).toBeUndefined()
     expect(rows.g!.group).toBeUndefined()
   })
@@ -118,7 +114,7 @@ describe('remoteSessions groups (PRD v1.243)', () => {
 
   it('sends no group without members and counts only sessions the phone lists', () => {
     const plain = remoteSessions({ ...data, sessions: [parent, orphan] }).sessions
-    expect(plain.every((r) => r.group === undefined && r.parentId === undefined)).toBe(true)
+    expect(plain.every((r) => r.group === undefined)).toBe(true)
     // A dispatched session in an archived worktree is not listed, so it is no member.
     const archived = { ...tree, id: 'w9', archived: { at: 1 } as Worktree['archived'] }
     const out = remoteSessions({ projects: [project], worktrees: [tree, archived], sessions: [parent, { ...child, worktreeId: 'w9' }] }).sessions
