@@ -61,6 +61,8 @@ export function loadSettingsFile(
 
 export class SettingsWriter {
   private chain: Promise<void> = Promise.resolve()
+  /** The last write failed: a run of failures is reported once, until a write succeeds. */
+  private failing = false
 
   constructor(
     private readonly path: string,
@@ -69,16 +71,18 @@ export class SettingsWriter {
     private readonly log: Log = defaultLog
   ) {}
 
-  /** Queues a write. Resolves once it settled; never rejects — failures go to `onError` and the log. */
+  /** Queues a write. Resolves once it settled; never rejects — failures go to the log, the first of a run also to `onError`. */
   write(settings: AppSettings): Promise<void> {
     const run = async (): Promise<void> => {
       const tmp = `${this.path}.tmp`
       try {
         await this.fs.writeFile(tmp, JSON.stringify(settings, null, 2))
         await this.fs.rename(tmp, this.path)
+        this.failing = false
       } catch (error) {
         this.log(`could not save ${this.path}`, error)
-        this.onError(error instanceof Error ? error : new Error(String(error)))
+        if (!this.failing) this.onError(error instanceof Error ? error : new Error(String(error)))
+        this.failing = true
       }
     }
     // `run` handles its own errors, so the chain is never left rejected.
