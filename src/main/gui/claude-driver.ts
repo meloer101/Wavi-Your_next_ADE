@@ -13,6 +13,7 @@ import {
   claudeLevel,
   commandsOf,
   createClaudeStreamNormalizer,
+  createClaudeTaskTracker,
   createClaudeWorkflowTracker,
   markSkills,
   settingsUltracode,
@@ -39,6 +40,8 @@ export function createClaudeDriver(io: DriverIO, options: DriverOptions): GuiDri
   const normalizer: ClaudeStreamNormalizer = createClaudeStreamNormalizer(options.cwd, undefined, options.keepImage)
   // Ultracode's workflow runs (PRD F25): their cards and the sidebar's WorkflowRow.
   const workflows = createClaudeWorkflowTracker()
+  // Every background task, not only workflow runs: the session is not idle while one is open.
+  const tasks = createClaudeTaskTracker()
   const pending = new Map<string, (outcome: ControlOutcome) => void>()
   /** `tool_use_id` → the `can_use_tool` request asking for it: a tool result answers it (seen on replay). */
   const asks = new Map<string, string>()
@@ -267,6 +270,7 @@ export function createClaudeDriver(io: DriverIO, options: DriverOptions): GuiDri
       }
       const runs = workflows.push(message)
       if (runs) io.workflows?.(runs)
+      if (tasks.push(message)) io.backgroundChanged?.()
       // commands_changed: marked with the skills known so far.
       const events = normalizer.push(message).map((e) => (e.type === 'commands' ? commandsEvent(e.commands) : e))
       if (events.length > 0) io.emit(events)
@@ -355,6 +359,8 @@ export function createClaudeDriver(io: DriverIO, options: DriverOptions): GuiDri
       emitConfig()
       return true
     },
+
+    backgroundWork: () => tasks.open(),
 
     closed() {
       for (const resolve of [...pending.values()]) resolve({ ok: false, error: 'the agent is not running' })

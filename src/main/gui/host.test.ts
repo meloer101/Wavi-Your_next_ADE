@@ -32,6 +32,8 @@ interface Harness {
   status: AgentEvent[]
   adopted: string[]
   ended: string[]
+  /** Sessions `deps.released` was told about, in order with kills: before the process is gone. */
+  released: { id: string; aliveThen: boolean; at: number }[]
   /** What `deps.prompts` was told, in order (PRD F22 v1.220 ①: the phone's list of what a session waits on). */
   reported: { sessionId: string; prompts: readonly GuiPrompt[] }[]
   /** The prompts last reported for a session ([] before anything was said). */
@@ -50,6 +52,16 @@ interface EditDeps {
   resumePoint?: () => Promise<string | null | undefined>
   /** Every launch `prepare` was asked for. */
   prepared?: GuiLaunch[]
+  /** A session idle this long releases its agent (GuiHostDeps.idleReleaseMs); the tests use a short one. */
+  idleReleaseMs?: number
+  /** `prepare` throws for the launch it returns true for. */
+  prepareFails?: (launch: GuiLaunch) => boolean
+  /** `prepare` waits for this before it answers. */
+  prepareGate?: () => Promise<void> | undefined
+  /** The time of each `prepare` call. */
+  preparedAt?: number[]
+  /** More environment for the fake agent. */
+  fakeEnv?: Record<string, string>
 }
 
 function harness(link = new LocalPipeLink(), history: ChatItem[] | null = null, batchMs = 5, synthStatus = false, edits: EditDeps = {}): Harness {
@@ -58,30 +70,36 @@ function harness(link = new LocalPipeLink(), history: ChatItem[] | null = null, 
   const status: AgentEvent[] = []
   const adopted: string[] = []
   const ended: string[] = []
+  const released: { id: string; aliveThen: boolean; at: number }[] = []
   const reported: { sessionId: string; prompts: readonly GuiPrompt[] }[] = []
   const opened = new Map<string, GuiState>()
   const host = new GuiHost<FakeOwner>({
     link: () => link,
-    prepare: (launch) => {
+    prepare: async (launch) => {
       edits.prepared?.push(launch)
-      return Promise.resolve({
+      edits.preparedAt?.push(Date.now())
+      await edits.prepareGate?.()
+      if (edits.prepareFails?.(launch)) throw new Error('transcript is gone')
+      return {
         command: process.execPath,
         args: [join(FIXTURES, FAKES[launch.agent]!)],
-        env: fakeEnv(launch),
+        env: { ...fakeEnv(launch), ...edits.fakeEnv },
         baseEnv: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' },
         binary: FAKES[launch.agent]!,
         ...(synthStatus ? { synthStatus } : {})
-      })
+      }
     },
     history: () => Promise.resolve(history),
     resumePoint: edits.resumePoint ?? (() => Promise.resolve(undefined)),
     status: (_id, _agent, events) => status.push(...events),
     adopted: (id) => adopted.push(id),
     ended: (id) => ended.push(id),
+    released: (id) => released.push({ id, aliveThen: link.has(id), at: Date.now() }),
     prompts: (sessionId, prompts) => reported.push({ sessionId, prompts }),
     image: () => Promise.resolve({ mediaType: 'image/png', data: 'iVBORw0KGgo=' }),
     clientVersion: '0.0.0-test',
-    batchMs
+    batchMs,
+    ...(edits.idleReleaseMs !== undefined ? { idleReleaseMs: edits.idleReleaseMs } : {})
   })
   const open = host.open.bind(host)
   host.open = async (launch, who) => {
@@ -95,7 +113,7 @@ function harness(link = new LocalPipeLink(), history: ChatItem[] | null = null, 
   const view = (sessionId: string) =>
     owner.batches.filter((b) => b.sessionId === sessionId).reduce((state, b) => b.events.reduce(applyGuiEvent, state), opened.get(sessionId)!)
   const promptsOf = (sessionId: string) => reported.filter((r) => r.sessionId === sessionId).at(-1)?.prompts ?? []
-  return { host, owner, status, adopted, ended, reported, promptsOf, view, opened }
+  return { host, owner, status, adopted, ended, released, reported, promptsOf, view, opened }
 }
 
 async function until(check: () => boolean, ms = 20_000): Promise<void> {
@@ -940,5 +958,190 @@ describe('GuiHost · reattach edge cases (a stub link)', () => {
     expect(opened.ok && opened.state.busy).toBe(false)
     expect(opened.ok && opened.exited).toBe(true)
     expect(adopted).toEqual([])
+  })
+})
+
+describe('GuiHost · idle release (PRD F23)', () => {
+  const IDLE = 500
+  const alive = (link: LocalPipeLink, id: string) => link.has(id)
+  const open = async (h: Harness, link: LocalPipeLink, id = 'i1') => {
+    await h.host.open(launchOf('claude', id), h.owner)
+    await ready(h, id)
+    expect(alive(link, id)).toBe(true)
+  }
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+  it('releases the agent after the idle period without ending the session', async () => {
+    const link = new LocalPipeLink()
+    const prepared: GuiLaunch[] = []
+    const h = harness(link, null, 5, false, { idleReleaseMs: IDLE, prepared })
+    await open(h, link)
+    await h.host.send('i1', { text: 'hello', attachments: [] })
+    await until(() => !stateOf(h, 'i1').busy && texts(stateOf(h, 'i1')).includes('text:Hello: hello'))
+    await until(() => !alive(link, 'i1'), 5000)
+    await settle()
+    expect(h.ended).toEqual([])
+    // Hooks are cut off first, while the process is still there to run its SessionEnd hook.
+    expect(h.released).toMatchObject([{ id: 'i1', aliveThen: true }])
+    expect(h.host.has('i1')).toBe(true)
+    expect(stateOf(h, 'i1').failure).toBeNull()
+    expect(texts(stateOf(h, 'i1'))).toEqual(['user:hello', 'text:Hello: hello'])
+    expect(h.owner.batches.flatMap((b) => b.events).some((e) => e.type === 'failure')).toBe(false)
+    // The chat opens again without starting anything.
+    const again = await h.host.open(launchOf('claude', 'i1'), h.owner)
+    expect(again.ok && texts(again.state)).toEqual(['user:hello', 'text:Hello: hello'])
+    expect(alive(link, 'i1')).toBe(false)
+    expect(prepared).toHaveLength(1)
+  })
+
+  it('is not released while a prompt waits, and is once it is answered', async () => {
+    const link = new LocalPipeLink()
+    const h = harness(link, null, 5, false, { idleReleaseMs: IDLE })
+    await open(h, link)
+    await h.host.send('i1', { text: 'please write', attachments: [] })
+    await until(() => stateOf(h, 'i1').prompts.length === 1)
+    await wait(IDLE * 2)
+    expect(alive(link, 'i1')).toBe(true)
+    const prompt = stateOf(h, 'i1').prompts[0]!
+    h.host.answer('i1', { kind: 'permission', id: prompt.id, optionId: 'allow_once' })
+    await until(() => !stateOf(h, 'i1').busy)
+    await until(() => !alive(link, 'i1'), 5000)
+    expect(h.ended).toEqual([])
+  })
+
+  it('is not released while a message is queued behind a turn', async () => {
+    const link = new LocalPipeLink()
+    const h = harness(link, null, 5, false, { idleReleaseMs: IDLE })
+    await open(h, link)
+    await h.host.send('i1', { text: 'please write', attachments: [] })
+    await until(() => stateOf(h, 'i1').prompts.length === 1)
+    expect(await h.host.send('i1', { text: 'later', attachments: [] })).toEqual({ ok: true, queued: true })
+    await wait(IDLE * 2)
+    expect(alive(link, 'i1')).toBe(true)
+  })
+
+  it('is not released while Claude has a background task, and is once it ends', async () => {
+    const link = new LocalPipeLink()
+    const h = harness(link, null, 5, false, { idleReleaseMs: IDLE })
+    await open(h, link)
+    await h.host.send('i1', { text: 'workflow', attachments: [] })
+    await until(() => stateOf(h, 'i1').prompts.length === 1)
+    h.host.answer('i1', { kind: 'permission', id: stateOf(h, 'i1').prompts[0]!.id, optionId: 'allow_once' })
+    await until(() => !stateOf(h, 'i1').busy && texts(stateOf(h, 'i1')).some((t) => t.includes('在后台跑')))
+    await wait(IDLE * 2)
+    expect(alive(link, 'i1')).toBe(true)
+    expect(await h.host.stopTask('i1', 'wtask0001')).toBe(true)
+    await until(() => !alive(link, 'i1'), 5000)
+  })
+
+  it('wakes on the next send: the agent resumes the conversation and gets the message', async () => {
+    const link = new LocalPipeLink()
+    const prepared: GuiLaunch[] = []
+    const h = harness(link, null, 5, false, { idleReleaseMs: IDLE, prepared })
+    await open(h, link)
+    await h.host.send('i1', { text: 'hello', attachments: [] })
+    await until(() => !stateOf(h, 'i1').busy && texts(stateOf(h, 'i1')).includes('text:Hello: hello'))
+    await until(() => !alive(link, 'i1'), 5000)
+    const result = await h.host.send('i1', { text: 'again', attachments: [] })
+    expect(result.ok).toBe(true)
+    expect(prepared.at(-1)).toMatchObject({ sessionId: 'i1', resumeAgentSessionId: 'fake-claude-session' })
+    await until(() => texts(stateOf(h, 'i1')).includes('text:Hello: again') && !stateOf(h, 'i1').busy)
+    expect(texts(stateOf(h, 'i1'))).toEqual(['user:hello', 'text:Hello: hello', 'user:again', 'text:Hello: again'])
+    expect(alive(link, 'i1')).toBe(true)
+    expect(h.ended).toEqual([])
+  })
+
+  it('wakes on a picker change, with no owner window', async () => {
+    const link = new LocalPipeLink()
+    const h = harness(link, null, 5, false, { idleReleaseMs: IDLE })
+    await open(h, link)
+    await until(() => !alive(link, 'i1'), 5000)
+    h.owner.destroyed = true
+    h.host.release(h.owner)
+    expect(await h.host.setConfig('i1', 'effort', 'high')).toBe(true)
+    expect(alive(link, 'i1')).toBe(true)
+    expect(stateOf(h, 'i1').config.find((c) => c.id === 'effort')?.current).toBe('high')
+  })
+
+  it('a wake that cannot start shows the failure, ends the session and the send is not ok', async () => {
+    const link = new LocalPipeLink()
+    let fail = false
+    const h = harness(link, null, 5, false, { idleReleaseMs: IDLE, prepareFails: () => fail })
+    await open(h, link)
+    await until(() => !alive(link, 'i1'), 5000)
+    fail = true
+    const result = await h.host.send('i1', { text: 'again', attachments: [] })
+    expect(result).toEqual({ ok: false, reason: 'transcript is gone' })
+    expect(h.ended).toContain('i1')
+    expect(stateOf(h, 'i1').failure).toBe('transcript is gone')
+  })
+
+  it('closing the session while its wake is starting does not bring it back', async () => {
+    const link = new LocalPipeLink()
+    let gate: (() => void) | undefined
+    let fail = false
+    const hold = new Promise<void>((resolve) => (gate = resolve))
+    const h = harness(link, null, 5, false, { idleReleaseMs: IDLE, prepareFails: () => fail, prepareGate: () => (fail ? hold : undefined) })
+    await open(h, link)
+    await until(() => !alive(link, 'i1'), 5000)
+    fail = true
+    const sent = h.host.send('i1', { text: 'again', attachments: [] })
+    await wait(100)
+    h.host.stop('i1')
+    gate?.()
+    expect((await sent).ok).toBe(false)
+    await settle()
+    expect(h.host.has('i1')).toBe(false)
+    expect(h.ended).toEqual(['i1'])
+    expect(h.owner.batches.flatMap((b) => b.events).some((e) => e.type === 'failure')).toBe(false)
+  })
+
+  it('a wake keeps the permission the picker shows now, not the one it was launched with', async () => {
+    const link = new LocalPipeLink()
+    const prepared: GuiLaunch[] = []
+    const h = harness(link, null, 5, false, { idleReleaseMs: IDLE, prepared })
+    await h.host.open(launchOf('claude', 'i1', { permission: 'full-access' }), h.owner)
+    await ready(h, 'i1')
+    expect(await h.host.setConfig('i1', 'permission', 'accept-edits')).toBe(true)
+    await until(() => !alive(link, 'i1'), 5000)
+    await h.host.send('i1', { text: 'again', attachments: [] })
+    expect(prepared.at(-1)).toMatchObject({ permission: 'accept-edits' })
+  })
+
+  it('a wake waits for the released process to exit before it prepares the replacement', async () => {
+    const link = new LocalPipeLink()
+    const preparedAt: number[] = []
+    const h = harness(link, null, 5, false, { idleReleaseMs: IDLE, preparedAt, fakeEnv: { FAKE_EXIT_DELAY_MS: '900' } })
+    await open(h, link)
+    await until(() => h.released.length === 1, 5000)
+    await h.host.send('i1', { text: 'again', attachments: [] })
+    expect(preparedAt).toHaveLength(2)
+    expect(preparedAt[1]! - h.released[0]!.at).toBeGreaterThanOrEqual(800)
+  })
+
+  it('the rewind menu does not wake a released agent to count files', async () => {
+    const link = new LocalPipeLink()
+    const prepared: GuiLaunch[] = []
+    const h = harness(link, null, 5, false, { idleReleaseMs: IDLE, prepared })
+    await open(h, link)
+    await h.host.send('i1', { text: 'hello', attachments: [] })
+    await until(() => !stateOf(h, 'i1').busy && texts(stateOf(h, 'i1')).includes('text:Hello: hello'))
+    await until(() => !alive(link, 'i1'), 5000)
+    const user = stateOf(h, 'i1').items.find((i) => i.kind === 'user')!
+    const info = await h.host.rewindInfo('i1', user.kind === 'user' ? user.id : '')
+    expect(info.files).toBeNull()
+    expect(prepared).toHaveLength(1)
+    expect(alive(link, 'i1')).toBe(false)
+  })
+
+  it('stopping a released session ends it once and kills nothing twice', async () => {
+    const link = new LocalPipeLink()
+    const h = harness(link, null, 5, false, { idleReleaseMs: IDLE })
+    await open(h, link)
+    await until(() => !alive(link, 'i1'), 5000)
+    h.host.stop('i1')
+    h.host.stop('i1')
+    expect(h.ended).toEqual(['i1'])
+    expect(h.host.has('i1')).toBe(false)
   })
 })

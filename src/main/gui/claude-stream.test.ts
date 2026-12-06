@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applyGuiEvent, emptyGuiState, type GuiEvent, type GuiState } from '@shared/gui-chat'
-import { claudeAnswerResponse, claudeConfig, claudeConfigRequest, commandsOf, createClaudeStreamNormalizer, createClaudeWorkflowTracker, markSkills, promptOf, settingsUltracode, type ClaudePending } from './claude-stream'
+import { claudeAnswerResponse, claudeConfig, claudeConfigRequest, commandsOf, createClaudeStreamNormalizer, createClaudeTaskTracker, createClaudeWorkflowTracker, markSkills, promptOf, settingsUltracode, type ClaudePending } from './claude-stream'
 
 // Shapes as `claude -p --output-format stream-json --include-partial-messages` 2.1.317 prints them (PRD §6.17).
 const at = '2026-11-05T15:54:30.000Z'
@@ -370,5 +370,31 @@ describe('createClaudeWorkflowTracker (stream-json task events, 2.1.322)', () =>
     clock = 61_000
     const ended = t.push({ type: 'system', subtype: 'task_notification', task_id: 'w1', status: 'completed' })!
     expect(ended[0]).toMatchObject({ key: 'toolu_w', runId: 'wf_abcdef12', status: 'completed', ms: 60_000, agents: [{ label: '登录' }, { label: '刷新' }] })
+  })
+})
+
+describe('createClaudeTaskTracker (background tasks keep a session from being idle, PRD F23)', () => {
+  const sys = (subtype: string, extra: Record<string, unknown>) => ({ type: 'system', subtype, ...extra })
+
+  it('opens at task_started of any type and closes at task_notification or a terminal task_updated', () => {
+    const t = createClaudeTaskTracker()
+    expect(t.open()).toBe(false)
+    expect(t.push(sys('task_started', { task_id: 'a', task_type: 'local_bash' }))).toBe(true)
+    expect(t.push(sys('task_started', { task_id: 'b', task_type: 'local_workflow' }))).toBe(true)
+    expect(t.push(sys('task_started', { task_id: 'b' }))).toBe(false)
+    expect(t.open()).toBe(true)
+    expect(t.push(sys('task_updated', { task_id: 'a', patch: { status: 'running' } }))).toBe(false)
+    expect(t.push(sys('task_notification', { task_id: 'a', status: 'completed' }))).toBe(true)
+    expect(t.open()).toBe(true)
+    expect(t.push(sys('task_updated', { task_id: 'b', patch: { status: 'failed' } }))).toBe(true)
+    expect(t.open()).toBe(false)
+  })
+
+  it('ignores messages that are not a task’s, and ends of tasks it never saw', () => {
+    const t = createClaudeTaskTracker()
+    expect(t.push({ type: 'assistant', task_id: 'x' })).toBe(false)
+    expect(t.push(sys('task_started', {}))).toBe(false)
+    expect(t.push(sys('task_notification', { task_id: 'x', status: 'completed' }))).toBe(false)
+    expect(t.open()).toBe(false)
   })
 })
