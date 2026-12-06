@@ -1,6 +1,6 @@
 # Wavi PRD
 
-> 版本 v1.283 · 2026-12-05 · 本文写**产品最终会长什么样**：目标、功能、设计和技术架构。做到哪了见 [ROADMAP](ROADMAP.md)。
+> 版本 v1.287 · 2026-12-06 · 本文写**产品最终会长什么样**：目标、功能、设计和技术架构。做到哪了见 [ROADMAP](ROADMAP.md)。
 > 维护规则：产品决定一变就改这里，并在“变更记录”里加一行。不再另建产品简报、调研、spike 或任务单；实测得到的技术结论压缩后写进 §6。
 > 设计稿：[Figma](https://www.figma.com/design/x6HGsLiMTk7fWDoKI5YkKh/coding-terminal)
 
@@ -8,6 +8,7 @@
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
+| v1.287 | 2026-12-06 | **空会话欢迎语前的 agent 标志去掉黑色圆底**（F23，修改 v1.262 ③ 和 65H；作者 2026-12-06：「我不希望这个 icon 后面还有一个黑色的圆做背景，就只有 icon 本身」；没有出 Figma 稿）：标志直接画在文字色里，从 36 的实心圆里的 20 改成 32 的单独标志；和「让我们在 <项目> 中开工吧」的间距、居中不变；浅色和深色都跟文字色走。 |
 | v1.286 | 2026-12-06 | **设置没写进磁盘时发一条系统通知**（F7，新增；死代码审查发现 `onSaveError` 没有订阅方，作者 2026-12-06 选系统通知）：`settings.json` 写失败（磁盘满、没有权限）时改动只在这次运行里有效，原来界面上什么都不显示。现在发一条 macOS 通知「设置没有保存」，正文是系统给的原因；连续失败只通知一次，写成功一次后再失败会重新通知。不画新界面，渲染进程的 `onSaveError` 事件删掉。 |
 | v1.285 | 2026-12-06 | **磁盘文件和进程间消息里没有读者的字段删掉**（§6.8 等，死代码清理）：`daemon.json` 只写 `pid`（原来还有协议、buildId、socketPath、startedAt，从 v0.5.0 起只有 `profile.ts` 读 `pid`）；守护进程 `hello` 不再带 `appVersion`（所有发布版的守护进程都不读它）；另删归档标记的 `dirty`、`IssueAcceptance.timedOut`、`IssueRecord.reason` / `note`（连带上报的 `note` 消息、`awaiting.because`、`dropped.reason`，失败原因改写进日志）、`RemoteDevice.pairedAt`。归档标记的 `commit`、`ScheduledBy.planned`、issue-watch 的 `url` / `author` / `rounds`、`IssueApproval` 三项仍然写出，v0.23–v0.24 没有它们会丢掉整条记录（同 v1.254 的 `rightPanel`）。读旧文件时多出来的键被忽略。 |
 | v1.284 | 2026-12-05 | **GUI 对话里你发出的文件画成文件签，不再是正文末尾的一串路径**（F23，Figma Screens 2 第 130 节 `2208:9088`，定稿 130A / 130A′ / 130C；作者 2026-12-05「wavi 现在还没有对消息中文件的可视化」，范围选「你发出的文件」，看过 130 后选 A（24 高的文件签），不选 130B 的 64 高文件块。调研：T3 Code（卡片 + 类型 · 大小，单击预览，附件单独存）、Paseo（气泡里一排小签、换行，发出后点了没反应）、Orca（从正文的 `@path` 解析，卡片在正文下面）；三家都没有「文件已不在」和文件夹的样子；Zed、Cursor、Conductor、Claude 桌面版、ChatGPT、Codex app 未查到官方说明）。见 F23「你发出的文件」。手机不变（仍显示路径）。 |

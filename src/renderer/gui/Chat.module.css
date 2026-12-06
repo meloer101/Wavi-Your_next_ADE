@@ -30,7 +30,6 @@
   /* Each side of the column (PRD v1.262: no pictures or marks there any more). */
   --gutter: var(--space-40);
   /* Figma 65H: the empty session's welcome — the agent's mark and the line. */
-  --avatar-welcome: 36px;
   --type-welcome: 500 calc(var(--chat-px) * 24 / 14) / calc(var(--chat-px) * 32 / 14) var(--chat-family);
   position: absolute;
   inset: 0;
@@ -958,20 +957,15 @@
   margin-bottom: var(--space-16);
 }
 
-/* Figma 65H: the agent's mark at 36 in a solid circle (inverts in dark like the send button), the line at 24 / 32
-   Medium. */
+/* The agent's mark on its own, in the text colour, no circle behind it; the line at 24 / 32 Medium. */
 .welcomeMark {
   flex: none;
   display: grid;
   place-items: center;
-  width: var(--avatar-welcome);
-  height: var(--avatar-welcome);
-  border-radius: 50%;
-  background: var(--fill-primary);
-  color: var(--text-inverse);
+  color: var(--text-primary);
 }
 
-/* The mark (AgentIcon) draws in the circle's colour, not its own text colour. */
+/* The mark (AgentIcon) draws in the text colour, not its own. */
 .welcomeMark.welcomeMark > * {
   color: inherit;
 }
