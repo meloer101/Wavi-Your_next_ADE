@@ -1,6 +1,6 @@
 # Wavi 路线图与进度
 
-> 最后更新：2026-12-05
+> 最后更新：2026-12-06
 > 本文只记**做到哪了**：已完成什么、正在做什么、还没做什么。产品最终长什么样写在 [PRD](PRD.md)。
 > 维护规则：完成、新增、取消一项时直接改这里（勾选、移动或划掉），更新顶部日期；不要另建任务单、验收记录或计划文档。验收结论写进对应里程碑下面，几行即可。
 
@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- [x] 2026-12-06：GUI 会话的智能体空闲 1 小时后释放进程，会话留在侧栏（空闲），下一次发消息 / 改模型 / 回退代码时在原对话上重新启动（PRD v1.285，F23「空闲释放」）：`main/gui/host.ts` 的空闲计时、`wake`、`GuiSession.dormant`，`driver.ts` 的 `backgroundWork`、`claude-stream.ts` 的 `createClaudeTaskTracker`。已验证：typecheck、lint、`src/main/gui` 的 vitest、`e2e/gui-idle-release.spec.ts`。未验证：真实 Claude 的后台 Bash / subagent 事件、`npm run check`。
 - 2026-12-05：GUI 会话里发出的非图片文件画成气泡上面的文件签，正文不再带路径（PRD v1.284，Figma 130A / 130A′ / 130C）：`gui/model.ts` 的 `sentFiles` / `userParts`（只拆至少两段的绝对路径，斜杠命令不算），`gui/Feed.tsx`、`Composer.tsx` 的 `Attachment`、`Chat.module.css`，`shared/ipc.ts` 新增 `ui.quickLook` / `fileKinds` / `openPath`（`preload/index.ts`、`main/ui.ts`）；编辑消息时这些路径仍随改过的文字发出（只有文件时可以发空文字），回退把它们放回输入框的附件；末尾路径一个都不存在时当作打的字照原样显示；`main/open-guard.ts` 让「用默认应用打开」拒绝应用和可执行文件。已验证：typecheck、lint、`gui/model.test.ts`、`main/open-guard.test.ts`、`e2e/gui-session.spec.ts`（假 agent，深浅两套截图；第一条「shows the chat, not a terminal」整文件跑时失败一次、单独跑通过，改动前的代码上单独跑也失败过）。未验证：真实 app 里的快速查看面板、访达和默认应用打开（e2e 只记录了调用）、`npm run check`。
 - 2026-12-05：修重启后仍在跑的会话被新进程顶掉、收件箱丢失（PRD v1.283）：`src/main/pty/index.ts` 按守护进程的会话列表续等慢的 attach，`session-terminal.ts` 接不上时带对话 id 恢复，守护进程记下 app 关着时的 `WaviInbox`。已验证：typecheck、lint、lint:deps、相关 vitest、`e2e/dispatch.spec.ts` 与 `e2e/persistence.spec.ts`（假 Claude 和真守护进程）；未验证：真的 `claude` 带多个会话重启。
 - 2026-12-05：官网 v3 上线前三处：中英文案按 copywriting 规则收紧（短句、主动语态、「免费开源」提到首屏，标语和页脚两行不动）；首屏动画开场就显示压暗的窗口，输入框挪进首屏（原来窗口第 8 秒才出现）；分享封面换成新首屏的样子：黑底线框、铬色 WAVI、`Hand your tasks to your own agent army.`、首屏派活窗口，从站点首屏按 1200×630 渲染成 `site/public/og-3.png`（2400×1260），删掉 `og-2.png`（换名让 X 重新抓图）。已验证：`site` 的 `npm run check`、`npm test`、首屏 0.3 / 1 / 9 秒截图、八节动画启动。
