@@ -37,8 +37,6 @@ export class FrameStream {
 }
 
 export interface ScreenConfig {
-  width: number
-  height: number
   orientation: SimOrientation
 }
 
@@ -51,7 +49,7 @@ export const HID_TAG = {
   scroll: 0x0b
 } as const
 
-/** The helper's /ws message carrying `{ width, height, orientation }`. */
+/** The helper's /ws message carrying the screen's `{ width, height, orientation }`; only the orientation is read. */
 const CONFIG_TAG = 0x82
 
 export function parseConfigMessage(data: Uint8Array): ScreenConfig | null {
@@ -59,7 +57,7 @@ export function parseConfigMessage(data: Uint8Array): ScreenConfig | null {
   try {
     const { width, height, orientation } = JSON.parse(new TextDecoder().decode(data.subarray(1))) as Record<string, unknown>
     if (typeof width !== 'number' || typeof height !== 'number' || !Number.isFinite(width) || !Number.isFinite(height)) return null
-    return { width, height, orientation: isSimOrientation(orientation) ? orientation : 'portrait' }
+    return { orientation: isSimOrientation(orientation) ? orientation : 'portrait' }
   } catch {
     return null
   }

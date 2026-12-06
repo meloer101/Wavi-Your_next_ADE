@@ -61,8 +61,6 @@ export interface Rect {
 
 export interface PlacedCard extends Rect {
   id: TaskId
-  projectId: ProjectId
-  depth: number
   parentId?: TaskId
   /** Has children: it is taller and shows the segment row. */
   parent: boolean
@@ -104,18 +102,18 @@ function shift(cards: PlacedCard[], dy: number): void {
 }
 
 /** One tree with its top at y = `top`, its root at x = 0. Parents come before their children in `cards`. */
-function placeTree(node: TaskNode, projectId: ProjectId, top: number, d: Dims, tall: ReadonlySet<TaskId>, depth = 0, parentId?: TaskId): Placed {
+function placeTree(node: TaskNode, top: number, d: Dims, tall: ReadonlySet<TaskId>, depth = 0, parentId?: TaskId): Placed {
   const parent = node.children.length > 0
   const h = (parent ? d.hParent : d.h) + (tall.has(node.task.id) ? d.wrap : 0)
   const x = depth * d.pitch
-  const self: PlacedCard = { id: node.task.id, projectId, depth, parent, x, y: top, w: d.w, h, ...(parentId !== undefined ? { parentId } : {}) }
+  const self: PlacedCard = { id: node.task.id, parent, x, y: top, w: d.w, h, ...(parentId !== undefined ? { parentId } : {}) }
   if (!parent) return { cards: [self], centre: top + h / 2, bottom: top + h }
 
   const cards: PlacedCard[] = []
   const kids: Placed[] = []
   let at = top
   for (const child of node.children) {
-    const placed = placeTree(child, projectId, at, d, tall, depth + 1, node.task.id)
+    const placed = placeTree(child, at, d, tall, depth + 1, node.task.id)
     kids.push(placed)
     cards.push(...placed.cards)
     at = placed.bottom + d.gap
@@ -148,7 +146,7 @@ function layoutProject(trees: ProjectTrees, d: Dims, tall: ReadonlySet<TaskId>):
   const cards: PlacedCard[] = []
   let top = 0
   for (const root of trees.roots) {
-    const placed = placeTree(root, trees.projectId, top, d, tall)
+    const placed = placeTree(root, top, d, tall)
     cards.push(...placed.cards)
     top = placed.bottom + d.rootGap
   }

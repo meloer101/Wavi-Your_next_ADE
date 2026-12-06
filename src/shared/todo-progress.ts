@@ -113,7 +113,6 @@ export interface TodoProgress {
   total: number
   /** The in-progress item, else the next pending one; the last item once all are done (Figma 17B 全部完成). */
   current: string
-  allDone: boolean
 }
 
 export function todoProgress(items: readonly TodoItem[]): TodoProgress | null {
@@ -121,7 +120,7 @@ export function todoProgress(items: readonly TodoItem[]): TodoProgress | null {
   if (!last) return null
   const done = items.filter((item) => item.status === 'completed').length
   const active = items.find((item) => item.status === 'in_progress') ?? items.find((item) => item.status === 'pending')
-  return { done, total: items.length, current: (active ?? last).text, allDone: done === items.length }
+  return { done, total: items.length, current: (active ?? last).text }
 }
 
 /** How a TodoPopover row reads: done ✓, the current one highlighted, the rest pending. */

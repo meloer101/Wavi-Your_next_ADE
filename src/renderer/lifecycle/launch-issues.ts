@@ -11,8 +11,8 @@ export type LaunchIssue =
   | { kind: 'cwd-missing'; path: string }
   /** The PTY could not be started for another reason. */
   | { kind: 'spawn-failed'; message: string }
-  /** The agent process ended on its own with this exit code. */
-  | { kind: 'agent-exit'; code: number }
+  /** The agent process ended on its own with a non-zero exit code. */
+  | { kind: 'agent-exit' }
   /** The new-session sheet's worktree could not be created (PRD F4); nothing was started. */
   | { kind: 'worktree-failed'; message: string }
 
@@ -43,7 +43,7 @@ export function onAgentMarker(listener: (sessionId: SessionId, marker: AgentMark
  */
 export function emitAgentMarker(sessionId: SessionId, marker: AgentMarker): void {
   if (marker.type === 'missing') reportLaunchIssue(sessionId, { kind: 'missing-cli' })
-  else if (marker.code !== 0) reportLaunchIssue(sessionId, { kind: 'agent-exit', code: marker.code })
+  else if (marker.code !== 0) reportLaunchIssue(sessionId, { kind: 'agent-exit' })
   for (const listener of [...markerListeners]) listener(sessionId, marker)
 }
 

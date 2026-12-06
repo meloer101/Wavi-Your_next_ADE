@@ -82,8 +82,7 @@ export interface ArchiveRestoreRequest {
   id: string
 }
 
-/** `recreated`: the folder was gone and came back from the ref. */
-export type ArchiveRestoreResult = { ok: true; recreated: boolean } | { ok: false; message: string }
+export type ArchiveRestoreResult = { ok: true } | { ok: false; message: string }
 
 export interface ArchiveApi {
   /** Points `refs/wavi/archive/<id>` at the worktree's state. Never touches the branch, HEAD, index or files. */

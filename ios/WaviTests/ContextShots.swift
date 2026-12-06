@@ -17,7 +17,7 @@ private let settings = SessionSettings(
 private func session(_ context: RemoteContext?, settings: SessionSettings? = settings) -> RemoteSession {
   RemoteSession(
     id: "s1", projectId: "p1", title: "会话过期自动续期", agent: "claude", status: .idle, action: nil, since: nil,
-    activity: 0, branch: nil, model: nil, reply: nil, ship: nil, shipNotice: nil, settings: settings, context: context)
+    activity: 0, branch: nil, reply: nil, ship: nil, shipNotice: nil, settings: settings, context: context)
 }
 
 private let normal = RemoteContext(percent: 42, usedTokens: 84_000, windowTokens: 200_000, markPercent: 92, high: false)

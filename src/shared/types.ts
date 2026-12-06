@@ -40,8 +40,6 @@ export interface Worktree {
   isMain: boolean
   /** Branch this worktree was created from; diff/merge baseline. */
   baseBranch?: string
-  ahead?: number
-  behind?: number
   /** Line stats vs baseBranch. */
   added?: number
   removed?: number

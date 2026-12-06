@@ -63,6 +63,26 @@ private func items(_ prefix: String) -> [String] { chatItemUnread.map { "\(prefi
 private let promptUnread = [
   // Directories 总是允许 would add to the session: the phone's prompt sheet shows the rules only.
   "allowAlways.directories",
+  // A question's short header: the phone shows the question itself.
+  "questions[].header",
+]
+
+private let helloUnread = [
+  // The Mac app's version: the phone checks `protocol` only.
+  "version",
+]
+
+private let sessionsUnread = [
+  // Whether the turn edited files: the phone's checks line does not show it. The Mac still sends it for older phones.
+  "sessions[].checks.edited",
+]
+
+private let githubBoardUnread = [
+  // A row's link: the phone opens a row's detail, which has its own `url`. The Mac still sends it for older phones.
+  "projects[].board.issues[].url",
+  "projects[].board.prs[].url",
+  // The passed count: the phone's 看板 shows the failing checks and the state only.
+  "projects[].board.prs[].checks.passed",
 ]
 
 private let gitChangesUnread = [
@@ -222,8 +242,8 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
       #expect(sample["event"] == .string(name))
       let data = sample["data"]
       switch name {
-      case "hello": try expectRoundTrip(Hello.self, data, "event hello")
-      case "sessions": try expectRoundTrip(RemoteSessionList.self, data, "event sessions")
+      case "hello": try expectRoundTrip(Hello.self, data, ignoring: helloUnread, "event hello")
+      case "sessions": try expectRoundTrip(RemoteSessionList.self, data, ignoring: sessionsUnread, "event sessions")
       case "prompts": try expectRoundTrip([RemotePrompt].self, data, ignoring: promptUnread.map { "[].\($0)" }, "event prompts")
       case "feed": try expectRoundTrip(FeedUpdate.self, data, ignoring: items("items"), "event feed")
       default: Issue.record("event \(name): RemoteClient.receive does not read it")
@@ -249,21 +269,20 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
     #expect(decodedOld.usage == nil && decodedOld.sessions.first?.context == nil)
   }
 
-  /// PRD v1.243: `parentId` and the group, read by value; an older Mac sends neither, a kind this phone does not know is a subagent line.
+  /// PRD v1.243: the group, read by value; an older Mac sends neither, a kind this phone does not know is a subagent line.
   @Test func collaborationGroupsDecodeWithTheMacsValues() throws {
     let list = try decoded(try Samples.load().events["sessions"]?["data"], RemoteSessionList.self, "event sessions")
     let first = try #require(list.sessions.first)
-    #expect(first.parentId == "s0")
     let group = try #require(first.group)
     #expect(group.total == 5)
     #expect(group.counts.map(\.status) == [.needsYou, .running, .doneUnread] && group.counts.map(\.count) == [1, 3, 1])
     #expect(group.members.map(\.kind) == [.session, .subagent, .teammate, .workflow])
     #expect(group.members[1].meta == "Opus 5.5" && group.members[0].meta == nil)
-    #expect(list.sessions.last?.parentId == nil && list.sessions.last?.group == nil)
+    #expect(list.sessions.last?.group == nil)
     // A group this phone cannot read is dropped for that session; the list still decodes.
-    let bad = Data(#"{"projects":[],"sessions":[{"id":"a","projectId":"p","title":"t","agent":"claude","status":"idle","activity":1,"parentId":"z","group":{"total":"many","members":7}},{"id":"b","projectId":"p","title":"u","agent":"claude","status":"idle","activity":2}]}"#.utf8)
+    let bad = Data(#"{"projects":[],"sessions":[{"id":"a","projectId":"p","title":"t","agent":"claude","status":"idle","activity":1,"group":{"total":"many","members":7}},{"id":"b","projectId":"p","title":"u","agent":"claude","status":"idle","activity":2}]}"#.utf8)
     let lenient = try JSONDecoder().decode(RemoteSessionList.self, from: bad)
-    #expect(lenient.sessions.map(\.id) == ["a", "b"] && lenient.sessions[0].group == nil && lenient.sessions[0].parentId == "z")
+    #expect(lenient.sessions.map(\.id) == ["a", "b"] && lenient.sessions[0].group == nil)
     let odd = Data(#"{"id":"x","kind":"robot","title":"t","status":"running"}"#.utf8)
     #expect(try JSONDecoder().decode(RemoteMember.self, from: odd).kind == .subagent)
   }
@@ -275,7 +294,7 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
     for (name, data) in samples.sorted(by: { $0.key < $1.key }) {
       let label = "answer to \(name)"
       switch name {
-      case "snapshot": try expectRoundTrip(AppModel.Snapshot.self, data, ignoring: promptUnread.map { "prompts[].\($0)" }, label)
+      case "snapshot": try expectRoundTrip(AppModel.Snapshot.self, data, ignoring: sessionsUnread + promptUnread.map { "prompts[].\($0)" }, label)
       case "watch", "feed": try expectRoundTrip(AppModel.Page.self, data, ignoring: items("items"), label)
       case "new-session-info": try expectRoundTrip(NewSessionView.Info.self, data, ignoring: newSessionInfoUnread, label)
       case "agent-models": try expectRoundTrip(NewSessionView.AgentModels.self, data, label)
@@ -284,7 +303,7 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
       case "diff": try expectRoundTrip(FileDiffView.Text_.self, data, label)
       case "file": try expectRoundTrip(RemoteFilePreview.self, data, label)
       case "exits": try expectRoundTrip(RemoteExits.self, data, label)
-      case "github-board": try expectRoundTrip(GitHubBoard.self, data, label)
+      case "github-board": try expectRoundTrip(GitHubBoard.self, data, ignoring: githubBoardUnread, label)
       case "github-detail": try expectRoundTrip(BoardDetailResult.self, data, label)
       case "github-start": try expectRoundTrip(GitHubStart.self, data, label)
       default: Issue.record("\(label): no screen decodes it")

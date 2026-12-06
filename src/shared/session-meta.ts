@@ -17,23 +17,9 @@ const M = defineMessages({
     date: (month: number, day: number) => `${month} 月 ${day} 日`,
     resetsAt: (time: string) => `${time} 重置`,
     resetsOn: (date: string) => `${date}重置`,
-    updatedNow: '刚刚更新',
-    updatedMinutes: (n: number) => `${n} 分钟前更新`,
-    updatedHours: (n: number) => `${n} 小时前更新`,
-    updatedDays: (n: number) => `${n} 天前更新`,
-    durationMinutes: (n: number) => `${n} 分钟`,
-    durationHours: (h: number, m: number) => (m === 0 ? `${h} 小时` : `${h} 小时 ${m} 分钟`),
-    durationDays: (d: number, h: number) => (h === 0 ? `${d} 天` : `${d} 天 ${h} 小时`),
     loading: '读取中…',
     chipUsedUp: (name: string) => `${name} 用完`,
     chipUsedUpUntil: (name: string, at: string) => `${name} 用完 · ${at} 恢复`,
-    usedUp: '已用完',
-    usedUpFor: (left: string) => `已用完 · 还有 ${left}恢复`,
-    elapsed: (percent: number) => `时间过了 ${percent}%`,
-    paceRecent: '按最近的速度',
-    paceAverage: '按这个速度',
-    runsOut: (elapsed: string, pace: string, at: string) => `${elapsed}，用得比时间快 · ${pace}约 ${at} 用完`,
-    lasts: (elapsed: string, pace: string) => `${elapsed} · ${pace}用得完`,
     // A model name ends in Latin letters, which take a space before the Chinese that follows.
     alertName: (vendor: string, window: string, scoped: boolean) => `${vendor} ${window}${scoped ? ' ' : ''}额度`,
     alertUsedUp: (name: string) => `${name}已用完`,
@@ -41,13 +27,6 @@ const M = defineMessages({
     alertWait: '等它重置后再继续',
     alertRunsOut: (at: string) => `按这个速度约 ${at} 用完`,
     alertUsed: (name: string, percent: number) => `${name}已用 ${percent}%`,
-    maybeStale: (base: string) => `${base} · 可能不是最新`,
-    forecastCompact: '自动压缩',
-    forecastFull: '用满',
-    forecastOver: '超过 80%',
-    forecast: (turns: number, span: string, what: string) => `按最近 ${turns} 轮的增速，大约 ${span} 轮后${what}`,
-    otherSessions: (n: number) => `其他 ${n} 个会话`,
-    closedSessions: '已关闭的会话'
   },
   en: {
     weekly: 'Weekly',
@@ -57,61 +36,27 @@ const M = defineMessages({
     date: (month: number, day: number) => `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][month - 1] ?? month} ${day}`,
     resetsAt: (time: string) => `resets ${time}`,
     resetsOn: (date: string) => `resets ${date}`,
-    updatedNow: 'updated just now',
-    updatedMinutes: (n: number) => `updated ${n} min ago`,
-    updatedHours: (n: number) => `updated ${n} h ago`,
-    updatedDays: (n: number) => (n === 1 ? 'updated 1 day ago' : `updated ${n} days ago`),
-    durationMinutes: (n: number) => `${n} min`,
-    durationHours: (h: number, m: number) => (m === 0 ? `${h} h` : `${h} h ${m} min`),
-    durationDays: (d: number, h: number) => (h === 0 ? `${d} d` : `${d} d ${h} h`),
     loading: 'Loading…',
     chipUsedUp: (name: string) => `${name} used up`,
     chipUsedUpUntil: (name: string, at: string) => `${name} used up · resets ${at}`,
-    usedUp: 'Used up',
-    usedUpFor: (left: string) => `Used up · resets in ${left}`,
-    elapsed: (percent: number) => `${percent}% of the time passed`,
-    paceRecent: 'at the recent pace',
-    paceAverage: 'at this pace',
-    runsOut: (elapsed: string, pace: string, at: string) => `${elapsed}, using faster than time · ${pace} it runs out around ${at}`,
-    lasts: (elapsed: string, pace: string) => `${elapsed} · lasts ${pace}`,
     alertName: (vendor: string, window: string) => `${vendor} usage (${window})`,
     alertUsedUp: (name: string) => `${name} used up`,
     alertResets: (at: string) => `resets ${at}`,
     alertWait: 'Continue once it resets',
     alertRunsOut: (at: string) => `at this pace it runs out around ${at}`,
     alertUsed: (name: string, percent: number) => `${name} at ${percent}%`,
-    maybeStale: (base: string) => `${base} · may be out of date`,
-    forecastCompact: 'auto-compacts',
-    forecastFull: 'is full',
-    forecastOver: 'passes 80%',
-    forecast: (turns: number, span: string, what: string) => `At the pace of the last ${turns} turns, it ${what} in about ${span} ${span === '1' ? 'turn' : 'turns'}`,
-    otherSessions: (n: number) => (n === 1 ? '1 other session' : `${n} other sessions`),
-    closedSessions: 'Closed sessions'
   }
 })
 
 export type { UsageVendor }
 
-/** How full the session's context window is, and what the CLI says about it (Figma 18 ContextPopover). */
+/** How full the session's context window is, and where it compacts (Figma 18 ContextPopover). */
 export interface ContextUsage {
   /** 0–100. */
   percent: number
   /** Tokens in the window and its size, when the agent reports them. */
   usedTokens?: number
   windowTokens?: number
-  /** What the window holds now: cached prefix read, cache written this call (Claude), and fresh input. */
-  cacheRead?: number
-  cacheWrite?: number
-  freshInput?: number
-  /** Output tokens over the whole session. */
-  outputTotal?: number
-  /** Claude's own list-price estimate for the session (`cost.total_cost_usd`); not what a subscription pays. */
-  costUsd?: number
-  /** Claude's `model.display_name`. */
-  model?: string
-  /** Claude's prompt cache: warm or cold, and when a warm cache expires (epoch ms). */
-  cacheWarm?: boolean
-  cacheExpiresAt?: number
   /** Tokens at which the agent compacts the conversation by itself (its own rule, §6.6 / §6.7). */
   compactAt?: number
   /** Where `compactAt` sits on this reading's 0–100 scale (the bar's mark). */
@@ -123,14 +68,6 @@ const CONTEXT_KEYS = [
   'percent',
   'usedTokens',
   'windowTokens',
-  'cacheRead',
-  'cacheWrite',
-  'freshInput',
-  'outputTotal',
-  'costUsd',
-  'model',
-  'cacheWarm',
-  'cacheExpiresAt',
   'compactAt',
   'compactPercent'
 ] as const satisfies readonly (keyof ContextUsage)[]
@@ -322,33 +259,21 @@ export function parseClaudeStatusLine(payload: unknown, at: number, rule?: AutoC
   const cw = payload.context_window
   if (isRec(cw)) {
     const percent = percentOf(cw.used_percentage)
-    // After /compact Claude reports no usage until its next response: the figure from before is no longer true.
-    if (percent === undefined && cw.used_percentage === null && cw.current_usage === null) reading.context = null
-    if (percent !== undefined) {
+    const usage = isRec(cw.current_usage) ? cw.current_usage : null
+    const used = usage
+      ? (tokens(usage.input_tokens) ?? 0) + (tokens(usage.cache_creation_input_tokens) ?? 0) + (tokens(usage.cache_read_input_tokens) ?? 0)
+      : undefined
+    // After a compaction Claude reports no usage until its next response: both null (/compact, 2.1.304), or 0 % from
+    // the zeroed usage of the messages it kept (2.1.337). No response has 0 input tokens, so both mean "unknown".
+    if ((percent === undefined && cw.used_percentage === null && cw.current_usage === null) || used === 0) reading.context = null
+    else if (percent !== undefined) {
       const windowTokens = tokens(cw.context_window_size)
-      const usage = isRec(cw.current_usage) ? cw.current_usage : null
-      const used = usage
-        ? (tokens(usage.input_tokens) ?? 0) + (tokens(usage.cache_creation_input_tokens) ?? 0) + (tokens(usage.cache_read_input_tokens) ?? 0)
-        : undefined
-      const usedTokens = used !== undefined && used > 0 ? used : windowTokens !== undefined ? Math.round((percent / 100) * windowTokens) : undefined
-      const cost = isRec(payload.cost) ? payload.cost : null
-      const model = isRec(payload.model) && typeof payload.model.display_name === 'string' ? payload.model.display_name.trim().slice(0, 60) : ''
-      const cache = isRec(payload.prompt_cache) ? payload.prompt_cache : null
-      const costUsd = cost && typeof cost.total_cost_usd === 'number' && Number.isFinite(cost.total_cost_usd) && cost.total_cost_usd >= 0 ? cost.total_cost_usd : undefined
-      const expires = cache ? timeMs(cache.expires_at) : undefined
+      const usedTokens = used ?? (windowTokens !== undefined ? Math.round((percent / 100) * windowTokens) : undefined)
       const compactAt = claudeCompactAt(windowTokens, rule) ?? undefined
       reading.context = compactContext({
         percent,
         usedTokens,
         windowTokens,
-        cacheRead: usage ? tokens(usage.cache_read_input_tokens) : undefined,
-        cacheWrite: usage ? tokens(usage.cache_creation_input_tokens) : undefined,
-        freshInput: usage ? tokens(usage.input_tokens) : undefined,
-        outputTotal: tokens(cw.total_output_tokens),
-        costUsd,
-        model: model || undefined,
-        cacheWarm: cache && typeof cache.warm === 'boolean' ? cache.warm : undefined,
-        cacheExpiresAt: cache?.warm === true ? expires : undefined,
         compactAt,
         compactPercent: compactAt !== undefined && windowTokens ? Math.round((compactAt / windowTokens) * 100) : undefined
       })
@@ -405,18 +330,11 @@ export function parseCodexTokenCount(payload: unknown, at: number): MetaReading 
     const last = isRec(info.last_token_usage) ? info.last_token_usage : null
     const used = last ? tokens(last.total_tokens) : undefined
     if (size !== undefined && size > 0 && used !== undefined) {
-      // Codex counts cached input inside input_tokens.
-      const input = last ? tokens(last.input_tokens) : undefined
-      const cached = last ? tokens(last.cached_input_tokens) : undefined
-      const total = isRec(info.total_token_usage) ? info.total_token_usage : null
       const compactAt = codexCompactAt(size)
       reading.context = compactContext({
         percent: codexContextPercent(used, size),
         usedTokens: used,
         windowTokens: size,
-        cacheRead: cached,
-        freshInput: input !== undefined ? Math.max(0, input - (cached ?? 0)) : undefined,
-        outputTotal: total ? tokens(total.output_tokens) : undefined,
         compactAt,
         compactPercent: codexContextPercent(compactAt, size)
       })
@@ -441,13 +359,10 @@ export function parseCodexTokenCount(payload: unknown, at: number): MetaReading 
 // GUI sessions (PRD F23): the agent runs headless, without a statusLine or a rollout we read, so each protocol's own
 // figures say how full the window is.
 
-/** What one Claude reply put in the window, by kind. */
+/** What one Claude reply put in the window. */
 export interface ClaudeStreamTokens {
   model?: string
   used: number
-  cacheRead: number
-  cacheWrite: number
-  freshInput: number
 }
 
 /**
@@ -466,7 +381,7 @@ export function claudeStreamTokens(message: unknown): ClaudeStreamTokens | undef
   const used = freshInput + cacheWrite + cacheRead
   if (used === 0) return undefined
   const model = typeof body?.model === 'string' ? body.model : undefined
-  return { ...(model ? { model } : {}), used, cacheRead, cacheWrite, freshInput }
+  return { ...(model ? { model } : {}), used }
 }
 
 /**
@@ -487,9 +402,6 @@ export function claudeStreamContext(reply: ClaudeStreamTokens, windowTokens: num
     percent: Math.min(100, Math.round((reply.used / windowTokens) * 100)),
     usedTokens: reply.used,
     windowTokens,
-    cacheRead: reply.cacheRead,
-    cacheWrite: reply.cacheWrite,
-    freshInput: reply.freshInput,
     compactAt,
     compactPercent: compactAt !== undefined ? Math.round((compactAt / windowTokens) * 100) : undefined
   })
@@ -695,30 +607,11 @@ export function formatReset(resetsAt: number, now: number): string {
   return m.resetsOn(m.date(at.getMonth() + 1, at.getDate()))
 }
 
-/** `刚刚更新`, `1 分钟前更新`, `3 小时前更新`. */
-export function formatUpdated(at: number, now: number): string {
-  const m = pick(M)
-  const minutes = Math.floor(Math.max(0, now - at) / 60_000)
-  if (minutes < 1) return m.updatedNow
-  if (minutes < 60) return m.updatedMinutes(minutes)
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return m.updatedHours(hours)
-  return m.updatedDays(Math.floor(hours / 24))
-}
-
 /** `172k`, `1.2M`, `850`. */
 export function formatTokens(count: number): string {
   if (count >= 1_000_000) return `${Number((count / 1_000_000).toFixed(count >= 10_000_000 ? 0 : 1))}M`
   if (count >= 1_000) return `${Math.round(count / 1_000)}k`
   return String(count)
-}
-
-/** ContextTooltip's first line: `context 172k / 200k · 86%`, or `context 86%` without token counts. */
-export function contextDetail(context: ContextUsage): string {
-  if (context.usedTokens !== undefined && context.windowTokens !== undefined) {
-    return `context ${formatTokens(context.usedTokens)} / ${formatTokens(context.windowTokens)} · ${context.percent}%`
-  }
-  return `context ${context.percent}%`
 }
 
 export function isHigh(percent: number): boolean {
@@ -768,16 +661,6 @@ export function formatClock(at: number, now: number): string {
   return sameDay(at, now) ? time : `${pick(M).date(d.getMonth() + 1, d.getDate())} ${time}`
 }
 
-/** `38 分钟`, `2 小时 5 分钟`, `3 天 4 小时`. */
-export function formatDuration(ms: number): string {
-  const m = pick(M)
-  const minutes = Math.max(1, Math.ceil(ms / MINUTE))
-  if (minutes < 60) return m.durationMinutes(minutes)
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return m.durationHours(hours, minutes % 60)
-  return m.durationDays(Math.floor(hours / 24), hours % 24)
-}
-
 /** How a window is going: how much of its time has passed, and whether the current pace runs out before the reset. */
 export interface WindowPace {
   /** 0–1 of the window's time behind us; absent when the reset time is unknown. */
@@ -785,8 +668,6 @@ export interface WindowPace {
   exhausted: boolean
   /** When the current pace reaches 100 %, if that is before the reset. */
   runsOutAt?: number
-  /** What the pace is: the last readings' slope (`recent`) or the average since the window opened. */
-  basis?: 'recent' | 'average'
 }
 
 /**
@@ -803,13 +684,11 @@ export function windowPace(w: UsageWindow, now: number): WindowPace {
   const pace: WindowPace = { exhausted, elapsed: elapsedMs / length }
   if (exhausted || w.percent < PACE_MIN_PERCENT) return pace
   if (w.rate !== undefined) {
-    pace.basis = 'recent'
     if (w.rate > 0) {
       const at = now + ((100 - w.percent) / w.rate) * HOUR
       if (at < w.resetsAt) pace.runsOutAt = Math.round(at)
     }
   } else if (elapsedMs >= PACE_MIN_ELAPSED_MS) {
-    pace.basis = 'average'
     const at = now + ((100 - w.percent) / w.percent) * elapsedMs
     if (at < w.resetsAt) pace.runsOutAt = Math.round(at)
   }
@@ -881,19 +760,6 @@ export function usageChipText(w: UsageWindow, now: number): string {
   return `${name} ${w.percent}%`
 }
 
-/** A window's pace in words. Nothing in the app shows it now (only its tests call it). */
-export function paceNote(w: UsageWindow, now: number): string {
-  const pace = windowPace(w, now)
-  const m = pick(M)
-  if (pace.exhausted) return w.resetsAt !== undefined ? m.usedUpFor(formatDuration(w.resetsAt - now)) : m.usedUp
-  if (pace.elapsed === undefined) return ''
-  const elapsed = m.elapsed(Math.round(pace.elapsed * 100))
-  const speed = pace.basis === 'recent' ? m.paceRecent : m.paceAverage
-  if (pace.runsOutAt !== undefined) return m.runsOut(elapsed, speed, formatClock(pace.runsOutAt, now))
-  if (pace.basis === undefined) return elapsed
-  return m.lasts(elapsed, speed)
-}
-
 /** A Wavi usage alert: one per window per period at each of these levels. */
 export const USAGE_ALERT_LEVELS = [75, 90, 100] as const
 export type UsageAlertLevel = (typeof USAGE_ALERT_LEVELS)[number]
@@ -926,73 +792,6 @@ export function usageAlertText(alert: UsageAlert, now: number): { title: string;
   return { title: m.alertUsed(name, alert.percent), body: parts.filter(Boolean).join(' · ') }
 }
 
-/** A reading is old when nothing has refreshed it for this long (the popover says it may be out of date). */
-export const STALE_MS = 30 * MINUTE
-
-/** `1 分钟前更新`, or `35 分钟前更新 · 可能不是最新`. */
-export function formatUpdatedNote(at: number, now: number): string {
-  const base = formatUpdated(at, now)
-  return now - at >= STALE_MS ? pick(M).maybeStale(base) : base
-}
-
-/** One finished turn: the tokens in the context window when the agent's last reply of the turn came back. */
-export interface ContextPoint {
-  at: number
-  tokens: number
-}
-
-/** A session's context over its turns, read from the agent's transcript (main · transcript-meter.ts). */
-export interface ContextHistory {
-  /** Finished turns, oldest first, and the turn in progress (or just finished) last. */
-  turns: ContextPoint[]
-  /** When the conversation was compacted. */
-  compactions: number[]
-  /** The window size the transcript states (Codex), for when no statusLine said it. */
-  windowTokens?: number
-}
-
-/** The history as percentages, split where the conversation was compacted. */
-export function contextSegments(history: ContextHistory, windowTokens: number): number[][] {
-  if (windowTokens <= 0) return []
-  const segments: number[][] = [[]]
-  let next = 0
-  const compactions = [...history.compactions].sort((a, b) => a - b)
-  for (const point of history.turns) {
-    while (next < compactions.length && compactions[next]! <= point.at) {
-      next++
-      if (segments[segments.length - 1]!.length > 0) segments.push([])
-    }
-    segments[segments.length - 1]!.push(Math.min(100, Math.max(0, Math.round((point.tokens / windowTokens) * 100))))
-  }
-  return segments.filter((s) => s.length > 0)
-}
-
-/**
- * "大约 N 轮后…" from the average growth of the last few turns since the last compaction. With `compactPercent` the
- * target is where the agent compacts by itself, else 80 % and then 100 %.
- */
-export function contextProjection(segment: readonly number[], options: { minTurns?: number; lookback?: number; compactPercent?: number } = {}): string | null {
-  const minTurns = options.minTurns ?? 3
-  const lookback = options.lookback ?? 5
-  if (segment.length < minTurns) return null
-  const recent = segment.slice(-(lookback + 1))
-  const turns = recent.length - 1
-  const growth = (recent[recent.length - 1]! - recent[0]!) / turns
-  if (growth < 0.5) return null
-  const current = recent[recent.length - 1]!
-  const compact = options.compactPercent
-  if (compact !== undefined && current >= compact) return null
-  const target = compact ?? (current < HIGH_PERCENT ? HIGH_PERCENT : 100)
-  const n = (target - current) / growth
-  if (n > 30) return null
-  const lo = Math.max(1, Math.floor(n))
-  const hi = Math.max(1, Math.ceil(n))
-  const span = lo === hi ? `${lo}` : `${lo}–${hi}`
-  const m = pick(M)
-  const what = compact !== undefined ? m.forecastCompact : target === 100 ? m.forecastFull : m.forecastOver
-  return m.forecast(turns, span, what)
-}
-
 /** SVG geometry for the ContextPopover sparkline: one path per segment, gaps marked where it was compacted. */
 export function sparkline(
   segments: readonly (readonly number[])[],
@@ -1023,61 +822,4 @@ export function sparkline(
 export interface SessionSpend {
   sessionId: string
   tokens: number
-}
-
-export interface ShareRow {
-  /** Null for the "其他" and "已关闭" lines. */
-  sessionId: string | null
-  title: string
-  project: string
-  percent: number
-}
-
-/**
- * Who used a vendor's window (Figma 18 SessionShareRow): the top `max` open sessions, then the rest as one line.
- * Nothing when fewer than two sessions spent anything — a single row says nothing a share could add.
- */
-export function shareRows(
-  spend: readonly SessionSpend[],
-  labelOf: (sessionId: string) => { title: string; project: string } | null,
-  max = 4
-): ShareRow[] {
-  const used = spend.filter((s) => s.tokens > 0)
-  if (used.length < 2) return []
-  const total = used.reduce((n, s) => n + s.tokens, 0)
-  const open: (SessionSpend & { title: string; project: string })[] = []
-  let closed = 0
-  for (const s of used) {
-    const label = labelOf(s.sessionId)
-    if (label) open.push({ ...s, ...label })
-    else closed += s.tokens
-  }
-  open.sort((a, b) => b.tokens - a.tokens)
-  const shown = open.slice(0, max)
-  const rest = open.slice(max)
-  const rows: ShareRow[] = shown.map((s) => ({ sessionId: s.sessionId, title: s.title, project: s.project, percent: (s.tokens / total) * 100 }))
-  const restTokens = rest.reduce((n, s) => n + s.tokens, 0)
-  if (restTokens > 0) rows.push({ sessionId: null, title: pick(M).otherSessions(rest.length), project: '', percent: (restTokens / total) * 100 })
-  if (closed > 0) rows.push({ sessionId: null, title: pick(M).closedSessions, project: '', percent: (closed / total) * 100 })
-  // Whole percents that still add up to 100 (largest remainders get the leftover points).
-  const floors = rows.map((r) => Math.floor(r.percent))
-  let left = 100 - floors.reduce((n, f) => n + f, 0)
-  const order = rows.map((r, i) => ({ i, rest: r.percent - floors[i]! })).sort((a, b) => b.rest - a.rest)
-  for (const { i } of order) {
-    if (left <= 0) break
-    floors[i]!++
-    left--
-  }
-  return rows.map((r, i) => ({ ...r, percent: floors[i]! }))
-}
-
-/** The window the shares are for: the vendor's shortest live one (5 h), where sessions compete. */
-export function shareWindow(usage: VendorUsage, now: number): UsageWindow | null {
-  const live = liveWindows(usage, now).filter((w) => w.resetsAt !== undefined && !w.scope)
-  return live.sort((a, b) => a.minutes - b.minutes)[0] ?? null
-}
-
-/** `$3.42`, `$0.08`, `$128`. */
-export function formatUsd(value: number): string {
-  return value >= 100 ? `$${Math.round(value)}` : `$${value.toFixed(2)}`
 }

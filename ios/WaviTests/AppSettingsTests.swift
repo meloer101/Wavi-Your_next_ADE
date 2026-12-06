@@ -13,7 +13,7 @@ private func tempCache() -> PhoneCache {
 
 private func session(_ id: String) -> RemoteSession {
   RemoteSession(id: id, projectId: "p1", title: "会话 \(id)", agent: "claude", status: .running, action: nil, since: 0,
-    activity: 1_000, branch: "main", model: nil, reply: nil, ship: nil, shipNotice: nil)
+    activity: 1_000, branch: "main", reply: nil, ship: nil, shipNotice: nil)
 }
 
 private let card = activityState(sessions: [session("s1")], prompts: [], now: 9_000)!

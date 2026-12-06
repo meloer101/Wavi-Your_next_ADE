@@ -174,10 +174,6 @@ export class SimHelper {
     return new SimHelper(child, endpoints, endpoints.port === port, exited)
   }
 
-  get alive(): boolean {
-    return this.owned && this.child.exitCode === null && this.child.signalCode === null && !this.stopping
-  }
-
   /** SIGTERM, then SIGKILL after a grace period. A server this app does not own is left alone. */
   async stop(): Promise<void> {
     if (!this.owned || this.stopping) return this.exited

@@ -79,8 +79,7 @@ test('a waiting permission moves the card to 等你处理; a click opens its own
   await page.evaluate(() =>
     (globalThis as unknown as { __trStatus: { emit(id: string, e: unknown): void } }).__trStatus.emit('s-perf', {
       type: 'notification',
-      kind: 'permission',
-      message: 'Codex needs permission'
+      kind: 'permission'
     })
   )
   await expect(group('等你处理').locator('[data-session-id="s-perf"]')).toBeVisible()

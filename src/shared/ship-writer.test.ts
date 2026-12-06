@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_SETTINGS } from './settings'
-import { clipDiff, commitConventions, commitMessageOr, parseWriteRequest, parseWriterOutput, writerArgv, writerFor, writerPrompt, writerTooltip } from './ship-writer'
+import { clipDiff, commitConventions, commitMessageOr, parseWriteRequest, parseWriterOutput, writerArgv, writerFor, writerPrompt } from './ship-writer'
 
-describe('writerFor / writerTooltip', () => {
+describe('writerFor', () => {
   it("uses the session's own agent by default, Claude for a shell session, or the one the settings name", () => {
     expect(writerFor(DEFAULT_SETTINGS.pr, 'codex')).toEqual({ agent: 'codex', model: '' })
     expect(writerFor(DEFAULT_SETTINGS.pr, null)).toEqual({ agent: 'claude', model: 'haiku' })
     expect(writerFor({ ...DEFAULT_SETTINGS.pr, writer: 'claude' }, 'codex')).toEqual({ agent: 'claude', model: 'haiku' })
-    expect(writerTooltip('claude', 'haiku')).toBe('用 Claude（haiku） 写 · 用你的 Claude 额度 · 在设置 · 自动化 · PR 里换模型')
-    expect(writerTooltip('codex', '')).toBe('用 Codex 写 · 用你的 Codex 额度 · 在设置 · 自动化 · PR 里换模型')
   })
 })
 
@@ -16,7 +14,7 @@ describe('commitMessageOr', () => {
   const paths = ['src/a.ts', 'src/deep/b.ts', 'c.md', 'd.md']
 
   it('takes what the CLI wrote', () => {
-    expect(commitMessageOr({ ok: true, kind: 'commit', message: 'fix: a', agent: 'claude', model: 'haiku' }, paths)).toBe('fix: a')
+    expect(commitMessageOr({ ok: true, kind: 'commit', message: 'fix: a' }, paths)).toBe('fix: a')
   })
 
   it.each([

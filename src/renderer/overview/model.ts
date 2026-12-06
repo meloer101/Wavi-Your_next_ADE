@@ -39,9 +39,6 @@ const M = defineMessages({
   }
 })
 
-/** Color is only for the two states that pull the user in; everything else stays neutral. */
-export type OverviewTone = 'attention' | 'error' | 'plain'
-
 /** Board card fill (tokens `--card-<tone>`): one per group, exited shares idle's. */
 export type CardTone = 'attention' | 'error' | 'review' | 'working' | 'idle'
 
@@ -50,7 +47,6 @@ export interface OverviewRow {
   /** Status shown as text next to the glyph (status is never color-only). */
   status: SessionStatus
   statusLabel: string
-  tone: OverviewTone
   card: CardTone
   title: string
   /** `project › branch`, or just the project for its main checkout. */
@@ -101,12 +97,6 @@ function timeFields(time: { text: string; emphasis: boolean }): { time: string; 
   return { time: time.text, timeEmphasis: time.emphasis }
 }
 
-function toneOf(status: SessionStatus): OverviewTone {
-  if (status === 'needs_you') return 'attention'
-  if (status === 'error') return 'error'
-  return 'plain'
-}
-
 function cardOf(status: SessionStatus): CardTone {
   switch (status) {
     case 'needs_you':
@@ -137,7 +127,6 @@ function toRow(session: Session, worktree: Worktree | undefined, project: Projec
     session,
     status,
     statusLabel: toldNow(session) ? pick(M).answer : statusLabel(session, status),
-    tone: toneOf(status),
     card: cardOf(status),
     title: session.title,
     where: branch ? `${projectName} › ${branch}` : projectName,
@@ -223,5 +212,3 @@ export function moveSelection(ids: readonly SessionId[], current: SessionId | nu
   if (at === -1) return (direction === 1 ? ids[0] : ids[ids.length - 1]) ?? null
   return ids[Math.min(ids.length - 1, Math.max(0, at + direction))] ?? null
 }
-
-

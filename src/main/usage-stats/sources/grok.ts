@@ -55,7 +55,7 @@ export const grokSource: UsageSource = {
             })
           : [{ at, model: '', split: split(usage), ...(ticks(usage) !== undefined ? { cost: ticks(usage)! } : {}) }]
       turns.set(id, records)
-    }, acc)
+    })
     for (const records of turns.values()) for (const r of records) acc.add(session, cwd, r)
   }
 }

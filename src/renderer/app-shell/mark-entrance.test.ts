@@ -10,7 +10,7 @@ const parsePx = (v: unknown) => Number(String(v).split('px')[0])
 
 describe('entranceTimes', () => {
   it('brings the W together before it settles; the settle, the slide and the rest follow in order', () => {
-    const t = entranceTimes({ kind: 'combine' }, 2)
+    const t = entranceTimes({ kind: 'combine' })
     expect(t.settleStart).toBe(COMBINED)
     expect(t.settleEnd).toBe(t.settleStart + ENTRANCE.settle)
     expect(t.slideEnd).toBe(t.settleEnd + ENTRANCE.slide)
@@ -19,7 +19,7 @@ describe('entranceTimes', () => {
   })
 
   it('skips the 合色 after the boot screen', () => {
-    expect(entranceTimes({ kind: 'boot', scale: 8 / 3 }, 2).settleStart).toBe(ENTRANCE.bootSettleDelay)
+    expect(entranceTimes({ kind: 'boot', scale: 8 / 3 }).settleStart).toBe(ENTRANCE.bootSettleDelay)
   })
 })
 
@@ -79,7 +79,7 @@ describe('entranceTracks', () => {
   })
 
   it('fades the rest in last, in order', () => {
-    const t = entranceTimes({ kind: 'combine' }, 2)
+    const t = entranceTimes({ kind: 'combine' })
     const rest = entranceTracks({ kind: 'combine' }, geometry).filter((x) => typeof x.target === 'object' && 'rest' in x.target)
     expect(rest.map((x) => x.options.delay)).toEqual([t.restStart, t.restStart + ENTRANCE.restStagger])
   })

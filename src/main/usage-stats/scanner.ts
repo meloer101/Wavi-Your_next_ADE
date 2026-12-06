@@ -15,14 +15,12 @@ export class UsageScanner {
 
   constructor(
     private readonly dirs: StatsDirs,
-    private readonly sources: readonly UsageSource[] = SOURCES,
-    private readonly now: () => number = Date.now
+    private readonly sources: readonly UsageSource[] = SOURCES
   ) {}
 
   async scan(): Promise<UsageDataset> {
     const seen = new Set<string>()
     const results: FileResult[] = []
-    let skipped = 0
     for (const source of this.sources) {
       const files = await source.list(this.dirs).catch(() => [])
       for (const { path, signature } of files) {
@@ -34,8 +32,7 @@ export class UsageScanner {
           try {
             await source.read(path, acc)
           } catch {
-            // Unreadable (permissions, a database being migrated, a file deleted mid-scan): counted, the rest goes on.
-            skipped++
+            // Unreadable (permissions, a database being migrated, a file deleted mid-scan): the rest goes on.
             continue
           }
           cached = { signature, result: acc.result() }
@@ -45,7 +42,7 @@ export class UsageScanner {
       }
     }
     for (const key of this.cache.keys()) if (!seen.has(key)) this.cache.delete(key)
-    return merge(results, skipped, this.now())
+    return merge(results)
   }
 }
 
@@ -59,12 +56,10 @@ const hourOf = (at: number): number => {
 }
 
 /** Every file's records → one dataset: a response repeated in several files counts once, then hour buckets and stretches. */
-export function merge(results: readonly FileResult[], skippedFiles: number, now: number): UsageDataset {
+export function merge(results: readonly FileResult[]): UsageDataset {
   const unique = new Map<string, StoredRecord>()
   const records: StoredRecord[] = []
-  let skipped = skippedFiles
   for (const result of results) {
-    skipped += result.skipped
     for (const r of result.records) {
       if (!r.id) {
         records.push(r)
@@ -113,5 +108,5 @@ export function merge(results: readonly FileResult[], skippedFiles: number, now:
     }
     sessions.push({ agent, id, start, end })
   }
-  return { buckets: [...buckets.values()], sessions, firstAt, skipped, scannedAt: now }
+  return { buckets: [...buckets.values()], sessions, firstAt }
 }

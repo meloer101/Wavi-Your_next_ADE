@@ -107,7 +107,7 @@ export function SplitArea() {
   const many = panes.length > 1
 
   return (
-    <div ref={ref} className={styles.area} data-panes={panes.length}>
+    <div ref={ref} className={styles.area}>
       {windowKey === MAIN_WINDOW ? <TerminalArea placements={placements} /> : <PaneHosts placements={placements} />}
       {panes.map((p) =>
         p.id === PICKER_PANE ? (
@@ -339,7 +339,6 @@ export function SessionDragGhost() {
     return (
       <span
         className={styles.hint}
-        data-outside
         style={{ left: clamp(drag.x + 14, 8, win.innerWidth - 220), top: clamp(drag.y + 18, 8, win.innerHeight - 40) }}
         aria-hidden
       >

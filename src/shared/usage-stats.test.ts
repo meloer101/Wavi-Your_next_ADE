@@ -35,8 +35,6 @@ const dataset = (buckets: UsageBucket[], firstAt: UsageDataset['firstAt'], sessi
   buckets,
   sessions,
   firstAt,
-  skipped: 0,
-  scannedAt: NOW
 })
 
 describe('usageView', () => {

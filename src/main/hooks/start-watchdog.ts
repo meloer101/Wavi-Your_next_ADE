@@ -17,7 +17,7 @@ export class StartWatchdog {
   private readonly pending = new Map<string, unknown>()
 
   constructor(
-    private readonly onTimeout: (sessionId: string, afterMs: number) => void,
+    private readonly onTimeout: (sessionId: string) => void,
     private readonly timeoutMs = SESSION_START_TIMEOUT_MS,
     private readonly timers: WatchdogTimers = realTimers
   ) {}
@@ -29,7 +29,7 @@ export class StartWatchdog {
       sessionId,
       this.timers.set(() => {
         this.pending.delete(sessionId)
-        this.onTimeout(sessionId, this.timeoutMs)
+        this.onTimeout(sessionId)
       }, this.timeoutMs)
     )
   }

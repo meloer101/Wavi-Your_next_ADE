@@ -100,9 +100,6 @@ enum Metric {
   static let radiusField: CGFloat = 22
   /// 看板's cards (Figma 103′B): a block that reads as one coloured surface, between a control and a group.
   static let radiusCard: CGFloat = 14
-  /// Sheets: concentric with the screen corner, 8 from the edge.
-  static let radiusSheetTop: CGFloat = 34
-  static let radiusSheetBottom: CGFloat = 54
   static let touch: CGFloat = 44
   static let control: CGFloat = 50
 }

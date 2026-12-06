@@ -19,11 +19,8 @@ struct Shared: Decodable, Sendable {
     let nouns: [String]
   }
   struct Limits: Decodable, Sendable {
-    let codeMs: Double
-    let textChars: Int
     let photos: Int
     let photoBytes: Int
-    let feedPage: Int
   }
   struct Pairing: Decodable, Sendable {
     let alphabet: String

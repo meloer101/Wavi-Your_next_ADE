@@ -123,7 +123,6 @@ export interface GitFailure {
 export interface GitFailureContext {
   /** The worktree's base branch (a rejected push of the base offers no way on, a protected one is named). */
   base: string
-  remote: string | null
 }
 
 export const FAILURE_TAIL_LINES = 40
@@ -136,11 +135,6 @@ function cleanLines(output: string): string[] {
     .map((line) => stripControl(line.split('\r').pop() ?? '').trimEnd())
   while (kept.length > 0 && kept[kept.length - 1] === '') kept.pop()
   return kept
-}
-
-/** The last `lines` lines: CRLF and carriage-return progress collapsed, colors and control characters out. */
-export function failureTail(output: string, lines = FAILURE_TAIL_LINES): string {
-  return cleanLines(output).slice(-lines).join('\n')
 }
 
 const COMMIT_STEPS: ReadonlySet<GitStep> = new Set(['commit', 'merge', 'rebase'])

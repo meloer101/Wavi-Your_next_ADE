@@ -81,7 +81,7 @@ const tool = (id: string, patch: Partial<Extract<ChatItem, { kind: 'tool' }>> = 
 
 describe('feedBlocks (Figma 49″C)', () => {
   it('groups runs of tool and thinking rows; every other item is its own block', () => {
-    const blocks = feedBlocks([user('u1'), thinking('t1'), tool('a'), tool('b'), text('x1'), tool('c'), { kind: 'unknown', id: 'z', at: 0, type: 'odd' }, user('u2')])
+    const blocks = feedBlocks([user('u1'), thinking('t1'), tool('a'), tool('b'), text('x1'), tool('c'), { kind: 'unknown', id: 'z', at: 0 }, user('u2')])
     expect(blocks.map((b) => (b.kind === 'steps' ? b.items.map((i) => i.id) : b.item.id))).toEqual(['u1', ['t1', 'a', 'b'], 'x1', ['c'], 'u2'])
   })
 

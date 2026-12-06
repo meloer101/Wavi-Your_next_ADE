@@ -87,9 +87,6 @@ function userText(content: unknown, keep: KeepImage | undefined): { text: string
 }
 
 export interface CodexPending {
-  /** The JSON-RPC id of the server request, as a string (prompt id). */
-  id: string
-  method: string
   params: Rec
 }
 
@@ -296,7 +293,7 @@ export function createCodexNormalizer(cwd: string, now: () => number = Date.now,
     request(id, method, params) {
       const prompt = promptOfCodex(id, method, params, fileChanges.get(str(params.itemId) ?? ''))
       if (!prompt) return []
-      waiting.set(id, { id, method, params })
+      waiting.set(id, { params })
       return [{ type: 'prompt', prompt }]
     },
     pending: (id) => waiting.get(id),

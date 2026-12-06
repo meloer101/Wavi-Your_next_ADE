@@ -68,22 +68,19 @@ export function compareSemver(a: Semver, b: Semver): number {
   return a.major - b.major || a.minor - b.minor || a.patch - b.patch || comparePrerelease(a.prerelease, b.prerelease)
 }
 
-const MAX_NOTES = 4000
-
 /**
  * The `UpdateInfo` for a GitHub "latest release" payload if it is newer than `currentVersion`.
  * Drafts, pre-releases, malformed tags and release pages outside github.com are ignored.
  */
 export function updateFromRelease(release: unknown, currentVersion: string): UpdateInfo | null {
   if (!isRecord(release) || release.draft === true || release.prerelease === true) return null
-  const { tag_name: tag, html_url: url, body } = release
+  const { tag_name: tag, html_url: url } = release
   if (typeof tag !== 'string' || typeof url !== 'string' || !url.startsWith('https://github.com/')) return null
   const latest = parseSemver(tag)
   const current = parseSemver(currentVersion)
   if (!latest || !current || compareSemver(latest, current) <= 0) return null
   const version = tag.trim().replace(/^v/, '')
-  const notes = typeof body === 'string' && body.trim() ? body.trim().slice(0, MAX_NOTES) : undefined
-  return notes === undefined ? { version, url } : { version, url, notes }
+  return { version, url }
 }
 
 export type FetchLike = (

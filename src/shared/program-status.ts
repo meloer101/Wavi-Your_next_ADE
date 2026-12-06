@@ -10,8 +10,6 @@ export interface ProgramStatus {
   state: ProgramState
   /** What `blocked` waits for. */
   kind?: 'permission' | 'question' | 'auth'
-  /** The program's own name for itself. */
-  app?: string
   /** A short human line (base64 on the wire), one line, at most MAX_MESSAGE code points. */
   message?: string
 }
@@ -65,11 +63,6 @@ export function parseProgramStatus(payload: string): ProgramStatus | null {
   const status: ProgramStatus = { state: state as ProgramState }
   const kind = fields.get('kind')
   if (kind && KINDS.has(kind)) status.kind = kind as ProgramStatus['kind']
-  const app = fields.get('app')
-  if (app) {
-    const name = cleanMessage(app)
-    if (name) status.app = name.slice(0, 40)
-  }
   const msg = fields.get('msg')
   if (msg) {
     const decoded = decodeBase64Utf8(msg)

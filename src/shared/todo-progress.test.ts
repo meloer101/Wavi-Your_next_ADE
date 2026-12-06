@@ -24,7 +24,7 @@ describe('applyTodoTool', () => {
       ['2', 'beta step', 'in_progress'],
       ['3', 'gamma step', 'pending']
     ])
-    expect(todoProgress(items)).toEqual({ done: 1, total: 3, current: 'beta step', allDone: false })
+    expect(todoProgress(items)).toEqual({ done: 1, total: 3, current: 'beta step' })
   })
 
   it('replaces the whole list on TodoWrite', () => {
@@ -80,7 +80,7 @@ describe('todoProgress', () => {
         { id: '1', text: 'a', status: 'completed' },
         { id: '2', text: 'b', status: 'completed' }
       ])
-    ).toEqual({ done: 2, total: 2, current: 'b', allDone: true })
+    ).toEqual({ done: 2, total: 2, current: 'b' })
   })
 
   it('falls back to the next pending item', () => {
@@ -89,7 +89,7 @@ describe('todoProgress', () => {
         { id: '1', text: 'a', status: 'completed' },
         { id: '2', text: 'b', status: 'pending' }
       ])
-    ).toEqual({ done: 1, total: 2, current: 'b', allDone: false })
+    ).toEqual({ done: 1, total: 2, current: 'b' })
   })
 })
 

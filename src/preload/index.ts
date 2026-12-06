@@ -81,7 +81,6 @@ const unwatchRoot = (root: string): void => {
 }
 
 const api: TrApi = {
-  platform: process.platform,
   homeDir: process.env.HOME ?? '/',
   // The pty host's default (pty-host/env.ts resolveShell): an absolute $SHELL, else zsh.
   shellName: (process.env.SHELL?.startsWith('/') && process.env.SHELL.split('/').pop()) || 'zsh',
@@ -152,7 +151,6 @@ const api: TrApi = {
     refreshUsage: (all) => ipcRenderer.send(IPC.agentRefreshUsage, all === true),
     getUsageAccounts: () => ipcRenderer.invoke(IPC.agentGetUsageAccounts),
     onUsageAccount: (listener) => listen(IPC.agentUsageAccount, listener),
-    getContextHistory: (sessionId) => ipcRenderer.invoke(IPC.agentContextHistory, sessionId),
     getUsageShares: (vendor, since) => ipcRenderer.invoke(IPC.agentUsageShares, vendor, since),
     getUsageStats: () => ipcRenderer.invoke(IPC.agentGetUsageStats)
   },

@@ -214,7 +214,7 @@ func boardSections(_ board: GitHubBoard, projects: [RemoteProject], sessions: [R
       BoardRow(projectId: entry.project, item: item, pr: nil, session: key(item.kind, item.number).flatMap { linked[$0] })
     }
     let prs = (project.prs ?? []).map { pr in
-      BoardRow(projectId: entry.project, item: BoardItem(kind: pr.kind, number: pr.number, title: pr.title, url: pr.url, author: pr.author,
+      BoardRow(projectId: entry.project, item: BoardItem(kind: pr.kind, number: pr.number, title: pr.title, author: pr.author,
         labels: pr.labels, comments: pr.comments, updatedAt: pr.updatedAt), pr: pr, session: key(pr.kind, pr.number).flatMap { linked[$0] })
     }
     return BoardSection(projectId: entry.project, name: names[entry.project] ?? entry.project, repo: repo, state: project.state,

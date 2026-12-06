@@ -18,12 +18,10 @@ function ok(patch: Partial<Ok> = {}): Ok {
     uncommitted: 0,
     ahead: 2,
     merged: false,
-    baseAheadOfUpstream: 0,
     baseBehindUpstream: 0,
     baseUnpushed: 0,
     baseRemote: 'origin',
     openPr: null,
-    mergeMethods: null,
     head: 'c0ffee',
     gh: 'ready',
     remoteOnGitHub: true,
@@ -194,7 +192,7 @@ describe('gitButton · primary, first match (B1–B12)', () => {
 
   it('the main checkout on its base uses the same table without the exits and 归档', () => {
     const at = (uncommitted: number, patch: Partial<Ok>): GitButtonState =>
-      gitButton(input({ isMain: true, local: local(uncommitted, { branch: 'main' }), preflight: ok({ onBase: true, ahead: 0, ...patch }) }))
+      gitButton(input({ isMain: true, local: local(uncommitted, { branch: 'main' }), preflight: ok({ ahead: 0, ...patch }) }))
     expect(shown(at(1, {}))).toBe('提交')
     expect(shown(at(0, { baseUnpushed: 2 }))).toBe('推送 main ↑2')
     expect(shown(at(0, { baseBehindUpstream: 3 }))).toBe('拉取 main ↓3')
@@ -261,11 +259,10 @@ describe('gitInputFrom', () => {
     number: 7,
     state: 'open',
     url: 'https://github.com/o/r/pull/7',
-    title: 't',
     checks: { state: 'none', total: 0, passed: 0, pending: 0, failing: [] },
     details: { headOid: 'aaa' } as never
   }
-  const status = (patch: Partial<PrStatus>): PrStatus => ({ worktree: '/w', branch: 'feat/x', pr: live, checkedAt: 0, ...patch })
+  const status = (patch: Partial<PrStatus>): PrStatus => ({ worktree: '/w', branch: 'feat/x', pr: live, ...patch })
   const changes = {
     branch: 'feat/x',
     base: 'main',
@@ -432,8 +429,7 @@ describe('撤销 of 创建 PR (v1.272)', () => {
   const status = (state: PullRequestInfo['state'], patch: Partial<PrStatus> = {}): PrStatus => ({
     worktree: '/w',
     branch: 'feat/x',
-    pr: { number: 5, state, url: 'u', title: 't', checks: { state: 'none', total: 0, passed: 0, pending: 0, failing: [] } },
-    checkedAt: 0,
+    pr: { number: 5, state, url: 'u', checks: { state: 'none', total: 0, passed: 0, pending: 0, failing: [] } },
     ...patch
   })
 

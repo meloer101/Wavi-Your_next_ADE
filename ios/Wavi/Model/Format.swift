@@ -57,7 +57,7 @@ func groupSessions(_ list: RemoteSessionList) -> [SessionGroup] {
 }
 
 /// The sessions some listed parent's fold holds: a session leaves its project's rows only when a parent lists it among its
-/// members, so it always has an entry — a `parentId` whose parent does not list it (or a cut-down or older cache) keeps it.
+/// members, so it always has an entry — one whose parent does not list it (or a cut-down or older cache) keeps it.
 func foldedIds(_ list: RemoteSessionList) -> Set<String> {
   let listed = Set(list.sessions.map(\.id))
   var held: Set<String> = []
@@ -332,7 +332,7 @@ func planParts(_ plan: String) -> PlanParts {
 func receiptNaming(_ prompt: RemotePrompt) -> RemotePrompt {
   guard prompt.kind == "plan" else { return prompt }
   var copy = prompt
-  copy.questions = [AgentQuestion(header: nil, question: planParts(prompt.plan ?? "").namedTitle, multiSelect: false, options: [])]
+  copy.questions = [AgentQuestion(question: planParts(prompt.plan ?? "").namedTitle, multiSelect: false, options: [])]
   return copy
 }
 

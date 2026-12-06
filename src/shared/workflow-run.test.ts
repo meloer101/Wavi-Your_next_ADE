@@ -91,7 +91,6 @@ describe('runFromJournal (a terminal session while the run goes)', () => {
 
   it('knows only the agents that started, and a retried key is one agent', () => {
     const run = runFromJournal(journal, { runId: 'wf_abcdef12', name: 'auth', phases: [{ title: '调研' }, { title: '改写' }, { title: '核对' }] })
-    expect(run.partial).toBe(true)
     expect(run.agents.map((a) => [a.id, a.label, a.phase, a.state])).toEqual([
       ['a1', '登录', 1, 'done'],
       ['a2', '刷新', 1, 'running'],

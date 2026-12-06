@@ -199,5 +199,5 @@ export function toggleLimitResume(sessionId: SessionId, stop: { vendor: ResumePl
     return
   }
   if (!stop) return
-  store.arm(sessionId, { vendor: stop.vendor, resetsAt: stop.resetsAt, armedAt: Date.now() })
+  store.arm(sessionId, { vendor: stop.vendor, resetsAt: stop.resetsAt })
 }

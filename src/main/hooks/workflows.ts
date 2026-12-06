@@ -164,8 +164,7 @@ export class WorkflowWatcher {
             status: 'running',
             phases: launched.phases,
             agents: [],
-            startedAt: this.now(),
-            partial: true
+            startedAt: this.now()
           },
           phases: launched.phases,
           ended: false,
@@ -206,7 +205,7 @@ export class WorkflowWatcher {
     if (ids.length === 0 || this.sessions.get(sessionId) !== tracked) return
     for (const runId of ids.slice(-MAX_RUNS)) {
       const entry: Run = {
-        run: { key: runId, runId, name: runId, status: 'running', phases: [], agents: [], partial: true },
+        run: { key: runId, runId, name: runId, status: 'running', phases: [], agents: [] },
         phases: [],
         ended: false,
         reading: false,

@@ -26,9 +26,9 @@ describe('savePhotos', () => {
     const paths = await savePhotos(
       dir,
       [
-        { name: 'a.jpg', data: JPEG.toString('base64') },
-        { name: 'IMG_1.HEIC', data: HEIC.toString('base64') },
-        { name: 'b', data: PNG.toString('base64') }
+        { data: JPEG.toString('base64') },
+        { data: HEIC.toString('base64') },
+        { data: PNG.toString('base64') }
       ],
       async (from, to) => {
         converted.push(from)
@@ -44,6 +44,6 @@ describe('savePhotos', () => {
 
   it('refuses a file that is no photo, and says so', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'photos-'))
-    await expect(savePhotos(dir, [{ name: 'x.pdf', data: Buffer.from('%PDF-1.7').toString('base64') }])).rejects.toBeInstanceOf(PhotoError)
+    await expect(savePhotos(dir, [{ data: Buffer.from('%PDF-1.7').toString('base64') }])).rejects.toBeInstanceOf(PhotoError)
   })
 })

@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { formatPairingCode, normalizePairingCode, pairingLink, parsePhoneRequest, parseRemoteResult, parseWindowSessions, REMOTE_LIMITS } from './remote'
+import { formatPairingCode, pairingLink, parsePhoneRequest, parseRemoteResult, parseWindowSessions, REMOTE_LIMITS } from './remote'
 
 describe('pairing codes', () => {
-  it('reads what the phone typed, with or without the dash, and refuses misreadable letters', () => {
-    expect(normalizePairingCode('4kx-92q')).toBe('4KX92Q')
-    expect(normalizePairingCode(' 4KX 92Q ')).toBe('4KX92Q')
-    expect(normalizePairingCode('4KX-920')).toBeNull()
-    expect(normalizePairingCode('4KX9')).toBeNull()
-    expect(normalizePairingCode(42)).toBeNull()
+  it('shows the code with a dash', () => {
     expect(formatPairingCode('4KX92Q')).toBe('4KX-92Q')
   })
 
@@ -30,7 +25,7 @@ describe('parsePhoneRequest', () => {
       type: 'send',
       session: 's1',
       text: '看截图',
-      photos: [{ name: 'IMG_1.HEIC', data: 'AAAA' }]
+      photos: [{ data: 'AAAA' }]
     })
     expect(parsePhoneRequest({ id: 5, type: 'permission', prompt: 'p1', decision: 'deny' })).toEqual({ id: 5, type: 'permission', prompt: 'p1', decision: 'deny' })
     // A reason with 拒绝 (a GUI session's card shows it to the agent); empty or absent leaves it out.
@@ -161,7 +156,7 @@ describe('parsePhoneRequest', () => {
   })
 
   it('takes a photo-only send', () => {
-    expect(parsePhoneRequest({ id: 1, type: 'send', session: 's1', text: '', photos: [{ name: 'a.jpg', data: 'AAAA' }] })).toMatchObject({ text: '', photos: [{ name: 'a.jpg' }] })
+    expect(parsePhoneRequest({ id: 1, type: 'send', session: 's1', text: '', photos: [{ name: 'a.jpg', data: 'AAAA' }] })).toMatchObject({ text: '', photos: [{ data: 'AAAA' }] })
   })
 })
 
@@ -194,7 +189,7 @@ describe('window messages', () => {
     expect(parseWindowSessions({ ...good, sessions: 'all' })).toBeNull()
   })
 
-  it('validates parentId and the collaboration group, and leaves malformed ones off (PRD v1.243)', () => {
+  it('validates the collaboration group, and leaves malformed ones off (PRD v1.243)', () => {
     const group = {
       total: 2,
       counts: [{ status: 'running', count: 2 }],
@@ -210,10 +205,8 @@ describe('window messages', () => {
       roots: { p1: '/Users/me/acme' }
     }
     const read = (extra: Record<string, unknown>) => parseWindowSessions({ ...base, sessions: [{ ...base.sessions[0], ...extra }] })?.sessions[0]
-    expect(read({ parentId: 's0', group })).toMatchObject({ parentId: 's0', group })
+    expect(read({ group })).toMatchObject({ group })
     // Malformed fields are dropped; the session itself stays on the list.
-    expect(read({ parentId: 'bad id!' })?.parentId).toBeUndefined()
-    expect(read({ parentId: 's1' })?.parentId).toBeUndefined()
     for (const bad of [
       { ...group, total: -1 },
       { ...group, counts: [{ status: 'busy', count: 1 }] },
@@ -316,7 +309,6 @@ describe('exits from the phone', () => {
       texts: { commit: '', title: 'feat: refresh', body: '…', draft: false },
       fields: ['title', 'body', 'draft'],
       submitLabel: '推送并创建 PR',
-      submitBlocker: null,
       error: null
     }
     const list = {
@@ -330,4 +322,3 @@ describe('exits from the phone', () => {
     expect(parseWindowSessions(bad)?.sessions).toEqual([])
   })
 })
-

@@ -109,10 +109,6 @@ export function parseRepoSettings(text: string): RepoSettings {
   return { scripts, problems }
 }
 
-export function hasScripts(scripts: RepoScripts): boolean {
-  return READ_SCRIPTS.some((name) => scripts[name] !== undefined)
-}
-
 /**
  * What an approval covers, in a fixed order. Approving once covers every script together; changing any of them (not
  * other keys, comments or formatting) asks again. Main hashes this.

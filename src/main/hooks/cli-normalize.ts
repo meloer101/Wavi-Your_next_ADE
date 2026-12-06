@@ -78,7 +78,7 @@ export function normalizeGemini(event: string, payload: Rec): NormalizedHook {
         const tool = mapGeminiTool(str(details.tool_name) ?? str(details.name) ?? 'unknown', details.tool_input ?? details.args)
         return { events: [{ type: 'permission-request', tool: tool.tool, input: tool.input }], clears: 'none' }
       }
-      return { events: [{ type: 'notification', kind: classifyNotification(undefined, message), message }], clears: 'none' }
+      return { events: [{ type: 'notification', kind: classifyNotification(undefined, message) }], clears: 'none' }
     }
     case 'AfterAgent':
       return { events: [stop(str(payload.prompt_response))], clears: 'all' }
@@ -110,7 +110,7 @@ export function normalizeQwen(event: string, payload: Rec): NormalizedHook {
     case 'Notification': {
       const message = str(payload.message) ?? ''
       const type = str(payload.notification_type)
-      return { events: [{ type: 'notification', kind: classifyNotification(type, message), message }], clears: 'none' }
+      return { events: [{ type: 'notification', kind: classifyNotification(type, message) }], clears: 'none' }
     }
     case 'Stop':
       return { events: [stop(str(payload.last_assistant_message))], clears: 'all' }

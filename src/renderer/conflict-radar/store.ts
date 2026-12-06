@@ -2,7 +2,6 @@
 // main (src/main/conflict-radar.ts); this mirrors it. Nothing shows while git is too old.
 import { create } from 'zustand'
 import { radarMark, type RadarMark, type RadarReport } from '@shared/conflict-radar'
-import type { Project, Session, Worktree } from '@shared/types'
 import { useWorkspace } from '../state/workspace'
 import { radarTargets } from './model'
 
@@ -53,20 +52,6 @@ export function useSessionRadarMark(sessionId: string): RadarMark | null {
   })
   const [root, path] = where ? where.split('\0') : [null, null]
   return useRadarMark(root, path)
-}
-
-/** Whether any of these sessions' worktrees has a mark (the overview's column appears then). */
-export function anyRadarMark(
-  byRoot: Record<string, RadarReport>,
-  state: { projects: readonly Project[]; worktrees: readonly Worktree[] },
-  sessions: readonly Pick<Session, 'worktreeId'>[]
-): boolean {
-  const worktrees = new Map(state.worktrees.map((w) => [w.id, w]))
-  const roots = new Map(state.projects.map((p) => [p.id, p.rootPath]))
-  return sessions.some((s) => {
-    const worktree = worktrees.get(s.worktreeId)
-    return worktree ? markFor(byRoot[roots.get(worktree.projectId) ?? ''], worktree.path) !== null : false
-  })
 }
 
 /** The mark of a Worktree view row, through the workspace records of its folder. */

@@ -6,7 +6,6 @@
 // - or the agent is up but no hook ever arrived (derived locally by the status machine, and from main's
 //   `start-timeout` signal).
 // In all of those the sidebar and header fall back to the terminal title, and the header says so.
-import { useEffect } from 'react'
 import { create } from 'zustand'
 import type { HooksHealth, SessionHooksSignal } from '@shared/agent-events'
 import type { SessionId } from '@shared/types'
@@ -60,14 +59,4 @@ export function startHooksHealthTracking(): () => void {
     live = false
     off()
   }
-}
-
-/** For tests and screenshots. */
-export function resetHooksHealthStore(): void {
-  useStore.setState({ server: { ok: true }, unavailable: {}, silent: {} })
-}
-
-/** Mounts the server-health subscription for the lifetime of a component. */
-export function useHooksHealthTracking(): void {
-  useEffect(() => startHooksHealthTracking(), [])
 }

@@ -34,7 +34,7 @@ describe('Qwen Code hooks', () => {
       { type: 'tool-end', tool: 'Bash', input: { command: 'make' }, ok: false }
     ])
     expect(normalizeHook('qwen', 'Notification', { notification_type: 'permission_prompt', message: 'x' }).events).toEqual([
-      { type: 'notification', kind: 'permission', message: 'x' }
+      { type: 'notification', kind: 'permission' }
     ])
     expect(normalizeHook('qwen', 'Stop', { last_assistant_message: 'done' }).events).toEqual([{ type: 'stop', message: 'done' }])
   })

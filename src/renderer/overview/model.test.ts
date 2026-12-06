@@ -61,7 +61,6 @@ describe('buildOverview', () => {
     const ask = groups[0]?.rows[0]
     expect(ask).toMatchObject({
       statusLabel: '等你处理',
-      tone: 'attention',
       card: 'attention',
       where: 'acme-web › jacob/cookie',
       summary: '等你确认：运行 pnpm prisma migrate dev',
@@ -69,8 +68,8 @@ describe('buildOverview', () => {
       time: '已等 3m'
     })
     expect(groups[0]?.rows[1]).toMatchObject({ statusLabel: '等你处理', where: 'terminal-reborn › jacob/graph', stat: '' })
-    expect(groups[1]?.rows[0]).toMatchObject({ statusLabel: '出错', tone: 'error', card: 'error', summary: 'pnpm build 失败', time: '5m 前' })
-    expect(groups[3]?.rows[0]).toMatchObject({ statusLabel: '运行中', tone: 'plain', card: 'working', time: '30m' })
+    expect(groups[1]?.rows[0]).toMatchObject({ statusLabel: '出错', card: 'error', summary: 'pnpm build 失败', time: '5m 前' })
+    expect(groups[3]?.rows[0]).toMatchObject({ statusLabel: '运行中', card: 'working', time: '30m' })
     expect(groups[2]?.rows[0]?.card).toBe('review')
     expect(groups[4]?.rows[0]).toMatchObject({ where: 'acme-web', summary: '终端 · /a', card: 'idle' })
   })

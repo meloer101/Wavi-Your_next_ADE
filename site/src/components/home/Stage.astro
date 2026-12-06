@@ -29,7 +29,7 @@ const stills: Record<string, ImageMetadata> = { PA1: pa1, PB1: pb1, PC2: pc2, PK
 const still = stills[ids[0]!]!
 ---
 
-<div class:list={['x', { rv: reveal }]} data-x={ids.join(',')} data-tabs={tabs.join(',') || undefined}>
+<div class:list={['x', { rv: reveal }]} data-x={ids.join(',')}>
   {
     tabs.length > 1 && (
       <div class="tabs" role="tablist" aria-label={alt}>

@@ -52,7 +52,6 @@ function session(id: string, worktreeId: string, patch: Partial<Session> = {}): 
 }
 
 const listing: GitWorktreeListing = {
-  mainBranch: 'main',
   worktrees: [
     info({ path: '/private/repo', branch: 'main', isMain: true, base: null, ahead: null, behind: null }),
     info({ path: '/wt/feature', branch: 'jacob/feature', ahead: 2, behind: 1, added: 5, removed: 1, dirtyCount: 1, dirtyFiles: ['a.ts'] }),
@@ -181,7 +180,6 @@ describe('branchesOf', () => {
 
   it('names a checkout by the branch it is rebasing, and leaves a detached one out (no short commit as a branch)', () => {
     const detached: GitWorktreeListing = {
-      mainBranch: 'main',
       worktrees: [info({ path: '/a', head: 'abcdef123456' }), info({ path: '/b', rebasing: 'jacob/fix' })],
       realPaths: {}
     }

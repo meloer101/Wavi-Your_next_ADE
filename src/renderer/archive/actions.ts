@@ -4,7 +4,7 @@
 // the agents resume their conversations on first view.
 import { archiveBlocker, newArchiveId, sessionIdsToStop, shouldRunArchiveScript } from '@shared/archive'
 import { defineMessages, pick } from '@shared/i18n'
-import type { ProjectId, WorktreeId } from '@shared/types'
+import type { WorktreeId } from '@shared/types'
 import { useWorkspace } from '../state/workspace'
 import { disposeTerminal } from '../terminal/registry'
 import { forgetLiveSessions } from '../terminal/live-sessions'
@@ -28,7 +28,6 @@ const M = defineMessages({
 })
 
 export interface ArchiveTarget {
-  projectId: ProjectId
   /** The project's root (main only accepts workspace project roots). */
   root: string
   worktreePath: string
@@ -39,7 +38,7 @@ export interface ArchiveTarget {
 }
 
 export type ArchiveOutcome =
-  | { ok: true; dirty: boolean }
+  | { ok: true }
   | { ok: false; stage: 'blocked' | 'snapshot'; message: string }
   /** The archive script exited non-zero: the caller may archive anyway (`ignoreScriptFailure`). */
   | { ok: false; stage: 'script'; message: string; output: string }
@@ -53,7 +52,7 @@ export function archiveTargetFor(worktreeId: WorktreeId): ArchiveTarget | null {
   const project = worktree && state.projects.find((p) => p.id === worktree.projectId)
   if (!worktree || !project) return null
   const ids = state.worktrees.filter((w) => w.projectId === worktree.projectId && w.path === worktree.path).map((w) => w.id)
-  return { projectId: project.id, root: project.rootPath, worktreePath: worktree.path, worktreeIds: ids, branch: worktree.branch, isMain: worktree.isMain }
+  return { root: project.rootPath, worktreePath: worktree.path, worktreeIds: ids, branch: worktree.branch, isMain: worktree.isMain }
 }
 
 export function blockerFor(target: ArchiveTarget): string | null {
@@ -110,7 +109,7 @@ export async function archiveWorktree(
   const saved = await window.tr.archive.capture(target.root, target.worktreePath, id)
   if (!saved.ok) return { ok: false, stage: 'snapshot', message: pick(M).snapshotFailed(saved.message) }
   useWorkspace.getState().archiveWorktrees(target.worktreeIds, { id, at: Date.now(), commit: saved.commit, dirty: saved.dirty })
-  return { ok: true, dirty: saved.dirty }
+  return { ok: true }
 }
 
 /** ⌘K 历史: brings an archived worktree back and selects its first session. Rejects with a user-facing message. */

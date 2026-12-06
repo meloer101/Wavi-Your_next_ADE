@@ -270,8 +270,6 @@ export function parseEvery(raw: unknown): number | null {
   return minutes >= 10 && minutes <= 7 * 24 * 60 ? minutes : null
 }
 
-export type WaviCommandName = WaviCommand['name']
-
 /** Returned to the agent as text (never thrown), so it can tell a refusal from a broken tool. */
 export type WaviFailure = 'invalid_request' | 'not_allowed' | 'agent_unavailable' | 'limit' | 'duplicate' | 'not_found' | 'wavi_unavailable' | 'failed'
 
@@ -1166,11 +1164,6 @@ export function takeDue(queue: ReportQueue, now: number): TakeResult {
   const sent = queue.sent.filter((t) => now - t < HOUR)
   if (sent.length >= DISPATCH_LIMITS.wakesPerHour) return { kind: 'held', queue: { ...queue, sent } }
   return { kind: 'send', queue: { ...queue, pending: [], lastAt: null, sent: [...sent, now] }, batch: queue.pending }
-}
-
-/** The user pressed 送进去: everything pending goes now, budget or not. */
-export function takeAll(queue: ReportQueue): { queue: ReportQueue; batch: ChildReport[] } {
-  return { queue: { ...queue, pending: [], lastAt: null }, batch: queue.pending }
 }
 
 /** What a leader's `wavi tell` shows on its session (the sidebar's second line, the notification): its first line. */

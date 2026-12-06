@@ -10,7 +10,6 @@ import {
   parseListRequest,
   parsePrHead,
   parsePrList,
-  sameLink,
   taskPrompt,
   viewArgs,
   type BoardDetail
@@ -28,12 +27,10 @@ describe('requests', () => {
     expect(parseItemRequest({ root: '/a', kind: 'pr', number: -1 })).toBeNull()
   })
 
-  it('validates a persisted link and compares repos without case', () => {
+  it('validates a persisted link', () => {
     const link = parseGitHubLink({ repo: 'github.com/Acme/web', kind: 'issue', number: 7 })
     expect(link).toEqual({ repo: 'github.com/Acme/web', kind: 'issue', number: 7 })
     expect(parseGitHubLink({ repo: 'github.com/acme', kind: 'issue', number: 7 })).toBeNull()
-    expect(sameLink(link ?? undefined, { repo: 'github.com/acme/web', kind: 'issue', number: 7 })).toBe(true)
-    expect(sameLink(link ?? undefined, { repo: 'github.com/acme/web', kind: 'pr', number: 7 })).toBe(false)
   })
 })
 

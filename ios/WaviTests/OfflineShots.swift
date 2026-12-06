@@ -18,16 +18,16 @@ private let sessions = RemoteSessionList(
   projects: [RemoteProject(id: "p1", name: "terminal-reborn"), RemoteProject(id: "p2", name: "wavi-site")],
   sessions: [
     RemoteSession(id: "s1", projectId: "p1", title: "加离线缓存", agent: "claude", status: .running, action: "跑 WaviTests",
-      since: now - 4 * 60_000, activity: now - 10_000, branch: "jacoy/phone-offline-cache", model: "opus", reply: nil,
+      since: now - 4 * 60_000, activity: now - 10_000, branch: "jacoy/phone-offline-cache", reply: nil,
       ship: nil, shipNotice: nil),
     RemoteSession(id: "s2", projectId: "p1", title: "修侧栏折叠的动画", agent: "codex", status: .needsYou, action: nil,
-      since: now - 3 * 60_000, activity: now - 3 * 60_000, branch: "jacoy/sidebar-fold", model: nil, reply: nil, ship: nil,
+      since: now - 3 * 60_000, activity: now - 3 * 60_000, branch: "jacoy/sidebar-fold", reply: nil, ship: nil,
       shipNotice: nil),
     RemoteSession(id: "s3", projectId: "p1", title: "合并前审阅的提示", agent: "pi", status: .doneUnread, action: nil,
-      since: nil, activity: now - 40 * 60_000, branch: "jacoy/review-note", model: nil, reply: nil, ship: nil,
+      since: nil, activity: now - 40 * 60_000, branch: "jacoy/review-note", reply: nil, ship: nil,
       shipNotice: nil),
     RemoteSession(id: "s4", projectId: "p2", title: "第二版首页", agent: "claude", status: .idle, action: nil, since: nil,
-      activity: now - 2 * 3_600_000, branch: "main", model: nil, reply: nil, ship: nil, shipNotice: nil)
+      activity: now - 2 * 3_600_000, branch: "main", reply: nil, ship: nil, shipNotice: nil)
   ]
 )
 

@@ -68,7 +68,7 @@ private func tool(_ id: String, _ name: String, _ arg: String, at: Double, state
     #expect(receiptText(permission, decision: "allow-once", onPhone: true) == "在这台手机上允许 · pnpm add -D msw")
     #expect(receiptText(permission, decision: "deny", onPhone: true) == "在这台手机上拒绝 · pnpm add -D msw")
     #expect(receiptText(permission, decision: nil, onPhone: false) == "在 Mac 上处理 · pnpm add -D msw")
-    let q = AgentQuestion(header: nil, question: "用哪种存储？", multiSelect: false, options: [])
+    let q = AgentQuestion(question: "用哪种存储？", multiSelect: false, options: [])
     let question = RemotePrompt(kind: "question", id: "q", sessionId: "s", createdAt: 0, answerable: true, questions: [q])
     #expect(receiptText(question, decision: nil, onPhone: false) == "在 Mac 上回答 · 用哪种存储？")
   }

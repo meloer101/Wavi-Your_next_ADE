@@ -97,11 +97,11 @@ export function bindingWindows(usage: VendorUsage | undefined, message: string |
 }
 
 /** The latest reset among `windows` (the session can only go on once all of them reset); null if one has no reset time. */
-function latestReset(windows: readonly UsageWindow[]): { at: number; window: UsageWindow } | null {
-  let latest: { at: number; window: UsageWindow } | null = null
+function latestReset(windows: readonly UsageWindow[]): number | null {
+  let latest: number | null = null
   for (const w of windows) {
     if (w.resetsAt === undefined) return null
-    if (!latest || w.resetsAt > latest.at) latest = { at: w.resetsAt, window: w }
+    if (latest === null || w.resetsAt > latest) latest = w.resetsAt
   }
   return latest
 }
@@ -121,8 +121,6 @@ export interface LimitStop {
   vendor: UsageVendor
   /** Epoch ms when the windows that stopped it have all reset. */
   resetsAt: number
-  /** The window that resets last (the one the copy names). */
-  window: UsageWindow
 }
 
 export function limitStop(input: LimitStopInput): LimitStop | null {
@@ -131,8 +129,8 @@ export function limitStop(input: LimitStopInput): LimitStop | null {
   if (input.offPlan || !vendor) return null
   if (!stoppedLikeLimit(session, input.failure)) return null
   const reset = latestReset(bindingWindows(input.usage, input.failure?.message, input.now))
-  if (!reset) return null
-  return { vendor, resetsAt: reset.at, window: reset.window }
+  if (reset === null) return null
+  return { vendor, resetsAt: reset }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -144,8 +142,6 @@ export interface ResumePlan {
   vendor: UsageVendor
   /** Epoch ms of the reset the send waits for (moves later when a reading says the limit still holds). */
   resetsAt: number
-  /** Epoch ms of the click. */
-  armedAt: number
 }
 
 /** When the send is due (what the armed button shows). */
@@ -212,7 +208,7 @@ export function decideResume(plan: ResumePlan, check: ResumeCheck, timing: Resum
   const still = bindingWindows(check.usage, check.message, check.now)
   if (still.length > 0) {
     const later = latestReset(still)
-    return later ? { kind: 'postpone', resetsAt: later.at } : { kind: 'hold', reason: 'still-limited' }
+    return later !== null ? { kind: 'postpone', resetsAt: later } : { kind: 'hold', reason: 'still-limited' }
   }
   // The reset time has passed; a reading from after it confirms the limit is really gone. Without one for a while
   // (the account is not polled, the CLI is logged in with an API key), the passed reset time is all there is.

@@ -5,11 +5,11 @@ import Testing
 
 private func session(_ id: String, status: SessionStatus, since: Double? = nil, activity: Double = 0, action: String? = nil) -> RemoteSession {
   RemoteSession(id: id, projectId: "p", title: "t-\(id)", agent: "claude", status: status, action: action, since: since, activity: activity, branch: nil,
-    model: nil, reply: nil, ship: nil, shipNotice: nil)
+    reply: nil, ship: nil, shipNotice: nil)
 }
 
 private func question(_ id: String, at: Double, options: [String], multi: Bool = false, count: Int = 1, answerable: Bool = true) -> RemotePrompt {
-  let q = AgentQuestion(header: nil, question: "按什么排序？", multiSelect: multi, options: options.map { QuestionOption(label: $0, description: nil) })
+  let q = AgentQuestion(question: "按什么排序？", multiSelect: multi, options: options.map { QuestionOption(label: $0, description: nil) })
   return RemotePrompt(kind: "question", id: id, sessionId: "s1", createdAt: at, answerable: answerable, questions: Array(repeating: q, count: count))
 }
 
@@ -44,7 +44,7 @@ private func question(_ id: String, at: Double, options: [String], multi: Bool =
     #expect(activityState(sessions: [session("s1", status: .needsYou)], prompts: [question("q", at: 5, options: ["a"]), plan], now: 1000)?.prompt == "s1:p")
     // It counts as one waiting in the line under another card.
     let other = RemotePrompt(kind: "question", id: "s1:q", sessionId: "s1", createdAt: 0, answerable: true,
-      questions: [AgentQuestion(header: nil, question: "按什么排序？", multiSelect: false, options: [QuestionOption(label: "a", description: nil)])])
+      questions: [AgentQuestion(question: "按什么排序？", multiSelect: false, options: [QuestionOption(label: "a", description: nil)])])
     #expect(activityState(sessions: [session("s1", status: .needsYou)], prompts: [other, plan], now: 1000)?.others == "另有 1 个等你处理")
   }
 
@@ -107,7 +107,7 @@ private func question(_ id: String, at: Double, options: [String], multi: Bool =
 
   @Test func longTextIsCutButALongQuestionIsLeftToTheApp() {
     var long = question("q", at: 0, options: ["a"])
-    long.questions = [AgentQuestion(header: nil, question: String(repeating: "长", count: 400), multiSelect: false, options: [QuestionOption(label: "a", description: nil)])]
+    long.questions = [AgentQuestion(question: String(repeating: "长", count: 400), multiSelect: false, options: [QuestionOption(label: "a", description: nil)])]
     let state = activityState(sessions: [], prompts: [long], now: 0)
     #expect(state?.detail.count == ActivityLimits.question)
     #expect(state?.answerable == false)

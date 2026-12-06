@@ -87,14 +87,13 @@ describe('radarMark', () => {
     worktree,
     branch: worktree.slice(1),
     base: 'main',
-    ahead: 1,
     behind: 0,
     uncommitted: false,
     baseConflicts: [],
     baseMoved: false,
     ...patch
   })
-  const report = (worktrees: RadarWorktree[], pairs: RadarReport['pairs'] = []): RadarReport => ({ root: '/r', state: 'ok', worktrees, pairs, checkedAt: 1 })
+  const report = (worktrees: RadarWorktree[], pairs: RadarReport['pairs'] = []): RadarReport => ({ root: '/r', state: 'ok', worktrees, pairs })
   const name = (path: string) => `jacob${path}`
   const conflict = (path: string) => ({ path, type: 'content' })
 

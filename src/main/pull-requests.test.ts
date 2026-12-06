@@ -290,7 +290,7 @@ describe('status', () => {
     watchTargets(w, [{ root, worktree: wt }])
     const status = await checkWorktree(wt)
     expect(status?.pr).toMatchObject({ number: 7, state: 'open', checks: { state: 'failing', total: 2, passed: 1 } })
-    expect(status?.pr?.checks.failing).toEqual([{ name: 'test', runId: 11, jobId: 22 }])
+    expect(status?.pr?.checks.failing).toEqual([{ name: 'test' }])
     const list = ghCalls('pr list')[0]!
     expect(list).toContain('--repo=github.com/acme/widget')
     expect(list).toContain('--head=feat')
@@ -487,7 +487,7 @@ describe('创建 PR', () => {
     git(root, 'config', 'branch.feat.merge', 'refs/heads/main')
     const mainBefore = git(bare, 'rev-parse', 'refs/heads/main').trim()
     writeFileSync(join(ghDir, 'after-create.json'), prJson({ statusCheckRollup: [] }))
-    expect(await prDraft({ root, worktree: wt })).toMatchObject({ ok: true, pushed: false })
+    expect(await prDraft({ root, worktree: wt })).toMatchObject({ ok: true })
     expect(await createPullRequest({ root, worktree: wt, title: 't' })).toMatchObject({ ok: true })
     expect(git(bare, 'rev-parse', 'refs/heads/main').trim()).toBe(mainBefore)
     expect(git(bare, 'rev-parse', 'refs/heads/feat').trim()).toBe(git(wt, 'rev-parse', 'HEAD').trim())
@@ -515,7 +515,7 @@ describe('创建 PR', () => {
     git(root, 'worktree', 'add', '-q', '-b', 'feat', wt)
     git(root, 'config', 'branch.feat.base', 'main')
     commit(wt, 'b.txt', 'b\n', 'Make nav sticky')
-    expect(await prDraft({ root, worktree: wt })).toMatchObject({ ok: true, remote: 'upstream' })
+    expect(await prDraft({ root, worktree: wt })).toMatchObject({ ok: true })
     writeFileSync(join(ghDir, 'after-create.json'), prJson({ statusCheckRollup: [] }))
     expect(await createPullRequest({ root, worktree: wt, title: 't', pushApproved: true })).toMatchObject({ ok: true, number: 7 })
     expect(git(project, 'rev-parse', 'refs/heads/feat').trim()).toBe(git(wt, 'rev-parse', 'HEAD').trim())
@@ -547,8 +547,7 @@ describe('PR details (PRD F16 v1.63)', () => {
       repo: { methods: ['squash', 'merge'], defaultMethod: 'squash', autoMergeAllowed: false },
       viewer: 'jacob'
     })
-    expect(status?.pr?.details?.threads.map((t) => t.id)).toEqual(['T1'])
-    expect(status?.pr?.details?.threads[0]?.comments[0]?.author).toEqual({ login: 'coderabbitai', bot: true })
+    expect(status?.pr?.details?.threads).toBe(1)
     const query = ghCalls('api graphql')[0]!
     expect(query).toEqual(expect.arrayContaining(['--hostname=github.com', 'owner=acme', 'name=widget', 'number=7']))
     unwatch(w)
@@ -651,25 +650,12 @@ describe('合并 PR (PRD F16 v1.63)', () => {
 describe('创建 PR 面板 (PRD F16 v1.63)', () => {
   it('starts from the commit subjects, or the repository PR template when there is one', async () => {
     const { root, wt } = setup()
-    expect(await prDraft({ root, worktree: wt })).toEqual({
-      ok: true,
-      branch: 'feat',
-      base: 'main',
-      remote: 'origin',
-      pushed: false,
-      body: '- Make nav sticky\n- Test nav',
-      fromTemplate: false,
-      subjects: ['Make nav sticky', 'Test nav'],
-      files: [],
-      filesOmitted: 0,
-      unpushed: null,
-      remoteAhead: 0
-    })
+    expect(await prDraft({ root, worktree: wt })).toEqual({ ok: true, body: '- Make nav sticky\n- Test nav' })
     mkdirSync(join(wt, '.github'))
     writeFileSync(join(wt, '.github', 'PULL_REQUEST_TEMPLATE.md'), '## 改了什么\n\n## 怎么测\n')
     git(wt, 'add', '.')
     git(wt, 'commit', '-q', '-m', 'template')
-    expect(await prDraft({ root, worktree: wt })).toMatchObject({ ok: true, body: '## 改了什么\n\n## 怎么测\n', fromTemplate: true })
+    expect(await prDraft({ root, worktree: wt })).toMatchObject({ ok: true, body: '## 改了什么\n\n## 怎么测\n' })
     expect(await prDraft({ root, worktree: root })).toEqual({ ok: false, message: '这是基线分支本身，没有可以提 PR 的改动' })
     expect(await prDraft({ root: join(base, 'nope'), worktree: wt })).toEqual({ ok: false, message: '请求无效' })
   })
@@ -688,29 +674,6 @@ describe('创建 PR 面板 (PRD F16 v1.63)', () => {
 })
 
 describe('提交 / 推送 (PRD F16 v1.68)', () => {
-  it('lists the uncommitted files and what is not pushed yet', async () => {
-    const { root, wt } = setup()
-    git(wt, 'push', '-q', '-u', 'origin', 'feat')
-    commit(wt, 'd.txt', 'd\n', 'Not pushed')
-    writeFileSync(join(wt, 'b.txt'), 'b2\n')
-    writeFileSync(join(wt, 'new.txt'), 'n\n')
-    git(wt, 'mv', 'c.txt', 'moved.txt')
-    rmSync(join(wt, 'a.txt'))
-    expect(await prDraft({ root, worktree: wt })).toMatchObject({
-      ok: true,
-      pushed: true,
-      unpushed: 1,
-      remoteAhead: 0,
-      subjects: ['Make nav sticky', 'Test nav', 'Not pushed'],
-      files: [
-        { path: 'a.txt', status: 'D' },
-        { path: 'b.txt', status: 'M' },
-        { path: 'moved.txt', status: 'R', oldPath: 'c.txt' },
-        { path: 'new.txt', status: 'A', untracked: true }
-      ]
-    })
-  })
-
   it('commits exactly the ticked files with the message, and leaves the rest as they were', async () => {
     const { root, wt } = setup()
     writeFileSync(join(wt, 'b.txt'), 'b2\n')
@@ -721,7 +684,7 @@ describe('提交 / 推送 (PRD F16 v1.68)', () => {
     writeFileSync(join(wt, 'staged.txt'), 's\n')
     git(wt, 'add', 'staged.txt')
     const result = await commitWorktree({ root, worktree: wt, message: '  Sticky nav, take two\r\n\nWith a body\u0007  \n', paths: ['a.txt', 'b.txt', 'moved.txt', 'new.txt'] })
-    expect(result).toEqual({ ok: true, commit: git(wt, 'rev-parse', '--short', 'HEAD').trim(), sha: git(wt, 'rev-parse', 'HEAD').trim(), subject: 'Sticky nav, take two' })
+    expect(result).toEqual({ ok: true, sha: git(wt, 'rev-parse', 'HEAD').trim(), subject: 'Sticky nav, take two' })
     expect(git(wt, 'log', '-1', '--format=%B').trim()).toBe('Sticky nav, take two\n\nWith a body')
     expect(git(wt, 'show', '--name-status', '--format=', 'HEAD').trim().split('\n').sort()).toEqual(['A\tnew.txt', 'D\ta.txt', 'M\tb.txt', 'R100\tc.txt\tmoved.txt'].sort())
     expect(git(wt, 'status', '--porcelain=v1').trim()).toBe('A  staged.txt')
@@ -750,7 +713,7 @@ describe('提交 / 推送 (PRD F16 v1.68)', () => {
     const { root } = setup()
     writeFileSync(join(root, 'a.txt'), 'a2\n')
     const result = await commitWorktree({ root, worktree: root, message: 'docs: a', paths: ['a.txt'] })
-    expect(result).toEqual({ ok: true, commit: git(root, 'rev-parse', '--short', 'HEAD').trim(), sha: git(root, 'rev-parse', 'HEAD').trim(), subject: 'docs: a' })
+    expect(result).toEqual({ ok: true, sha: git(root, 'rev-parse', 'HEAD').trim(), subject: 'docs: a' })
     expect(git(root, 'status', '--porcelain=v1').trim()).toBe('')
   })
 
@@ -829,9 +792,9 @@ describe('catching up the base after a merge (v1.65)', () => {
     git(base, 'clone', '-q', bare, other)
     commit(other, 'merged.txt', 'm\n', 'Merge pull request #7')
     git(other, 'push', '-q', 'origin', 'main')
-    expect(await catchUpBase(root, 'origin', 'main')).toEqual({ ok: true, moved: true })
+    expect(await catchUpBase(root, 'origin', 'main')).toEqual({ ok: true })
     expect(git(root, 'rev-parse', 'main').trim()).toBe(git(bare, 'rev-parse', 'main').trim())
-    expect(await catchUpBase(root, 'origin', 'main')).toEqual({ ok: true, moved: false })
+    expect(await catchUpBase(root, 'origin', 'main')).toEqual({ ok: true })
 
     // The fast-forward would change a.txt, which the checkout has edited.
     commit(other, 'a.txt', 'merged edit\n', 'Another merge')
@@ -852,7 +815,7 @@ describe('catching up the base after a merge (v1.65)', () => {
     commit(other, 'merged.txt', 'm\n', 'Merge pull request #7')
     git(other, 'push', '-q', 'origin', 'main')
     git(root, 'checkout', '-q', '--detach')
-    expect(await catchUpBase(root, 'origin', 'main')).toEqual({ ok: true, moved: true })
+    expect(await catchUpBase(root, 'origin', 'main')).toEqual({ ok: true })
     expect(git(root, 'rev-parse', 'refs/heads/main').trim()).toBe(git(bare, 'rev-parse', 'main').trim())
 
     commit(other, 'more.txt', 'x\n', 'Another merge')
@@ -863,7 +826,7 @@ describe('catching up the base after a merge (v1.65)', () => {
     expect(git(root, 'rev-parse', 'main').trim()).toBe(before)
 
     git(root, 'remote', 'set-url', 'origin', join(base, 'gone.git'))
-    expect(await catchUpBase(root, 'origin', 'main')).toMatchObject({ ok: false, message: '没能获取 origin/main：没有远程仓库，没法拉取', failure: { kind: 'no-remote' } })
+    expect(await catchUpBase(root, 'origin', 'main')).toMatchObject({ ok: false, message: '没能获取 origin/main：没有远程仓库，没法拉取' })
   })
 })
 
@@ -935,7 +898,7 @@ describe('catching up a base that is being rebased', () => {
     expect(await catchUpBase(root, 'origin', 'main')).toEqual({ ok: false, message: 'main 有进行中的 rebase，没有快进到 origin/main' })
     expect(git(root, 'rev-parse', 'refs/heads/main').trim()).toBe(before)
     git(root, 'rebase', '--continue')
-    expect(await catchUpBase(root, 'origin', 'main')).toEqual({ ok: true, moved: true })
+    expect(await catchUpBase(root, 'origin', 'main')).toEqual({ ok: true })
   })
 })
 
@@ -955,7 +918,6 @@ describe('status · a failed poll (合入链路 v2)', () => {
     writeFileSync(join(ghDir, 'list-fail'), 'error connecting to api.github.com\ncheck your internet connection or https://githubstatus.com')
     const first = await checkWorktree(wt)
     expect(first).toMatchObject({ pr: { number: 7 }, error: { message: '连不上 GitHub：检查网络后重试' } })
-    expect(first?.checkedAt).toBe(good?.checkedAt)
     expect(w.sent.at(-1)).toEqual(first)
     const sent = w.sent.length
     const second = await checkWorktree(wt)
@@ -1051,7 +1013,7 @@ describe('status · a merged PR (合入链路 v2)', () => {
     expect(await checkWorktree(wt)).toMatchObject({ pr: { number: 7, state: 'merged', headOid: head }, local: { head, remoteAhead: false } })
     commit(wt, 'after.txt', 'a\n', 'After the merge')
     expect((await checkWorktree(wt))?.local).toEqual({ head: git(wt, 'rev-parse', 'HEAD').trim(), remoteAhead: false })
-    expect(ghCalls('pr list')[0]).toContain('--json=number,state,isDraft,url,title,isCrossRepository,headRepositoryOwner,headRefOid,statusCheckRollup')
+    expect(ghCalls('pr list')[0]).toContain('--json=number,state,isDraft,url,isCrossRepository,headRepositoryOwner,headRefOid,statusCheckRollup')
     unwatch(w)
   })
 

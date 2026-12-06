@@ -873,7 +873,7 @@ describe('GuiHost · reattach edge cases (a stub link)', () => {
   it('a title among the kept lines is sent once, after the replay, and again to a window that claims the session (Codex)', async () => {
     const started = JSON.stringify({ id: 7, result: { thread: { id: 'thr-1', name: null } } })
     const named = (threadId: string, threadName: string) => JSON.stringify({ method: 'thread/name/updated', params: { threadId, threadName } })
-    const { host, status } = stubHost({ pid: 1, seq: 3, lines: [started, named('thr-other', 'Not ours'), named('thr-1', 'Ours')], truncated: false }, null)
+    const { host, status } = stubHost({ seq: 3, lines: [started, named('thr-other', 'Not ours'), named('thr-1', 'Ours')], truncated: false }, null)
     const opened = await host.open(launchOf('codex', 'r1'), new FakeOwner())
     expect(opened.ok).toBe(true)
     expect(status.filter((e) => e.type === 'agent-title')).toEqual([{ type: 'agent-title', title: 'Ours' }])
@@ -893,7 +893,7 @@ describe('GuiHost · reattach edge cases (a stub link)', () => {
       { kind: 'user', id: 'h2', at: 3, text: 'hello', images: 0 },
       { kind: 'text', id: 'h3', at: 4, text: 'Hello: hello' }
     ]
-    const { host, writes, adopted } = stubHost({ pid: 1, seq: 3, lines: [user, reply, result], truncated: true }, history)
+    const { host, writes, adopted } = stubHost({ seq: 3, lines: [user, reply, result], truncated: true }, history)
     const opened = await host.open(launchOf('claude', 'r1'), new FakeOwner())
     expect(opened.ok && texts(opened.state)).toEqual(['user:older', 'text:older reply', 'user:hello', 'text:Hello: hello'])
     expect(opened.ok && opened.exited).toBeUndefined()
@@ -906,7 +906,7 @@ describe('GuiHost · reattach edge cases (a stub link)', () => {
   it('a replayed prompt the earlier app run already answered is not asked again (Claude, Codex, ACP, Pi)', async () => {
     const tool = JSON.stringify({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id: 'tu1', name: 'Bash', input: { command: 'sleep 60' } }] }, session_id: 's-1', parent_tool_use_id: null })
     const ask = (id: string) => JSON.stringify({ type: 'control_request', request_id: id, request: { subtype: 'can_use_tool', tool_name: 'Bash', input: { command: 'sleep 60' }, tool_use_id: 'tu1' } })
-    const claude = (answered?: string[]) => stubHost({ pid: 1, seq: 4, lines: [user, tool, ask('req-1')], truncated: false, ...(answered ? { answered } : {}) }, null).host
+    const claude = (answered?: string[]) => stubHost({ seq: 4, lines: [user, tool, ask('req-1')], truncated: false, ...(answered ? { answered } : {}) }, null).host
     const asked = await claude().open(launchOf('claude', 'r1'), new FakeOwner())
     expect(asked.ok && asked.state.prompts.length).toBe(1)
     const answered = await claude(['req-1']).open(launchOf('claude', 'r1'), new FakeOwner())
@@ -914,7 +914,7 @@ describe('GuiHost · reattach edge cases (a stub link)', () => {
     expect(answered.ok && answered.state.busy).toBe(true)
 
     const approval = JSON.stringify({ id: 0, method: 'item/commandExecution/requestApproval', params: { threadId: 't', turnId: 'u', itemId: 'i', command: 'ls', cwd: '/w' } })
-    const codex = (answered?: string[]) => stubHost({ pid: 1, seq: 1, lines: [approval], truncated: false, ...(answered ? { answered } : {}) }, null).host
+    const codex = (answered?: string[]) => stubHost({ seq: 1, lines: [approval], truncated: false, ...(answered ? { answered } : {}) }, null).host
     const codexAsked = await codex().open(launchOf('codex', 'r1'), new FakeOwner())
     expect(codexAsked.ok && codexAsked.state.prompts.length).toBe(1)
     const codexAnswered = await codex(['0']).open(launchOf('codex', 'r1'), new FakeOwner())
@@ -926,14 +926,14 @@ describe('GuiHost · reattach edge cases (a stub link)', () => {
       method: 'session/request_permission',
       params: { sessionId: 'a', toolCall: { toolCallId: 'c1', title: 'ls', kind: 'execute' }, options: [{ optionId: 'yes', name: 'Allow', kind: 'allow_once' }] }
     })
-    const acp = (answered?: string[]) => stubHost({ pid: 1, seq: 1, lines: [permission], truncated: false, ...(answered ? { answered } : {}) }, null).host
+    const acp = (answered?: string[]) => stubHost({ seq: 1, lines: [permission], truncated: false, ...(answered ? { answered } : {}) }, null).host
     const acpAsked = await acp().open(launchOf('grok', 'r1'), new FakeOwner())
     expect(acpAsked.ok && acpAsked.state.prompts.length).toBe(1)
     const acpAnswered = await acp(['1001']).open(launchOf('grok', 'r1'), new FakeOwner())
     expect(acpAnswered.ok && acpAnswered.state.prompts).toEqual([])
 
     const confirm = JSON.stringify({ type: 'extension_ui_request', id: 'ui-1', method: 'confirm', title: 'Allow bash?', message: JSON.stringify({ wavi: 1, tool: 'bash', input: { command: 'ls' } }) })
-    const pi = (answered?: string[]) => stubHost({ pid: 1, seq: 1, lines: [confirm], truncated: false, ...(answered ? { answered } : {}) }, null).host
+    const pi = (answered?: string[]) => stubHost({ seq: 1, lines: [confirm], truncated: false, ...(answered ? { answered } : {}) }, null).host
     const piAsked = await pi().open(launchOf('pi', 'r1'), new FakeOwner())
     expect(piAsked.ok && piAsked.state.prompts.length).toBe(1)
     const piAnswered = await pi(['ui-1']).open(launchOf('pi', 'r1'), new FakeOwner())
@@ -943,7 +943,7 @@ describe('GuiHost · reattach edge cases (a stub link)', () => {
   it('Pi: an edit asked while no app was attached goes through on reattach under 接受编辑; a command is still asked', async () => {
     const confirm = (id: string, tool: string, input: unknown) => JSON.stringify({ type: 'extension_ui_request', id, method: 'confirm', title: `Allow ${tool}?`, message: JSON.stringify({ wavi: 1, tool, input }) })
     const state = JSON.stringify({ id: 'w1-0', type: 'response', command: 'get_state', success: true, data: { sessionId: 'pi-1', model: { provider: 'deepseek', id: 'deepseek-v4-flash' }, thinkingLevel: 'high' } })
-    const { host, writes } = stubHost({ pid: 1, seq: 3, lines: [state, confirm('ui-1', 'edit', { path: 'a.txt', edits: [] }), confirm('ui-2', 'bash', { command: 'ls' })], truncated: false }, null)
+    const { host, writes } = stubHost({ seq: 3, lines: [state, confirm('ui-1', 'edit', { path: 'a.txt', edits: [] }), confirm('ui-2', 'bash', { command: 'ls' })], truncated: false }, null)
     const opened = await host.open(launchOf('pi', 'r1', { permission: 'accept-edits' }), new FakeOwner())
     expect(opened.ok && opened.state.prompts.map((p) => p.id)).toEqual(['ui-2'])
     expect(writes.map((w) => JSON.parse(w) as unknown)).toContainEqual({ type: 'extension_ui_response', id: 'ui-1', confirmed: true })
@@ -951,7 +951,7 @@ describe('GuiHost · reattach edge cases (a stub link)', () => {
   })
 
   it('a process that ended while no app was attached shows why, with the stderr attach brought', async () => {
-    const { host, adopted } = stubHost({ pid: 1, seq: 2, lines: [user, reply], truncated: false, exit: { exitCode: 1, stderr: 'Error: not logged in' } }, null)
+    const { host, adopted } = stubHost({ seq: 2, lines: [user, reply], truncated: false, exit: { exitCode: 1, stderr: 'Error: not logged in' } }, null)
     const opened = await host.open(launchOf('claude', 'r1'), new FakeOwner())
     expect(opened.ok && texts(opened.state)).toEqual(['user:hello', 'text:Hello: hello'])
     expect(opened.ok && opened.state.failure).toBe('claude 退出了（退出码 1）：Error: not logged in')

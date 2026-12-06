@@ -74,6 +74,7 @@ export interface BoardItem {
   kind: GitHubItemKind
   number: number
   title: string
+  /** The phone no longer reads it, but phones built before 2026-12-06 decode it as required: keep sending it until REMOTE_PROTOCOL is raised. */
   url: string
   author: string
   labels: string[]
@@ -92,7 +93,7 @@ export interface BoardPr extends BoardItem {
 }
 
 export type BoardProject =
-  | { state: 'ok'; repo: GitHubRepo; issues: BoardItem[]; prs: BoardPr[]; fetchedAt: number }
+  | { state: 'ok'; repo: GitHubRepo; issues: BoardItem[]; prs: BoardPr[] }
   /** No remote of the project is on GitHub (or on a host gh is logged in to). */
   | { state: 'not-github' }
   | { state: 'error'; message: string }
@@ -213,9 +214,6 @@ export function parseGitHubLink(raw: unknown): GitHubLink | null {
   if (!isKind(raw.kind) || !isNumber(raw.number)) return null
   return { repo: raw.repo, kind: raw.kind, number: raw.number }
 }
-
-export const sameLink = (a: GitHubLink | undefined, b: GitHubLink): boolean =>
-  !!a && a.kind === b.kind && a.number === b.number && a.repo.toLowerCase() === b.repo.toLowerCase()
 
 // ── gh arguments ────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -476,4 +474,3 @@ export function taskPrompt(detail: BoardDetail, forkPr = false): string {
   const prompt = `${head}\n\n${intro}\n<${tag}>\n${material(detail)}\n</${tag}>\n\n${ask}`
   return prompt.length > MAX_TASK ? prompt.slice(0, MAX_TASK) : prompt
 }
-

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emptyMeterState, historyOf, parseLines, spendSince, TranscriptMeter, type RangeReader } from './transcript-meter'
+import { emptyMeterState, parseLines, spendSince, TranscriptMeter, type RangeReader } from './transcript-meter'
 
 const T0 = Date.parse('2026-10-19T10:00:00.000Z')
 const ts = (minutes: number) => new Date(T0 + minutes * 60_000).toISOString()
@@ -10,7 +10,7 @@ const assistant = (minute: number, id: string, usage: Record<string, number>, ex
 const prompt = (minute: number, content: unknown = '修一下导航') => line({ type: 'user', timestamp: ts(minute), message: { role: 'user', content } })
 
 describe('parseLines · Claude transcript', () => {
-  it('counts each message once, closes a turn at each typed prompt and marks compactions', () => {
+  it('counts each message once', () => {
     const state = emptyMeterState()
     parseLines(
       'claude',
@@ -33,14 +33,6 @@ describe('parseLines · Claude transcript', () => {
       ],
       T0
     )
-    expect(historyOf(state)).toEqual({
-      turns: [
-        { at: T0 + 2 * 60_000, tokens: 21_505 },
-        { at: T0 + 5 * 60_000, tokens: 30_001 },
-        { at: T0 + 7 * 60_000, tokens: 8_002 }
-      ],
-      compactions: [T0 + 6 * 60_000]
-    })
     // At API prices (input 1, cache write 1.25, cache read 0.1, output 5), each message once:
     // m1 10 + 1250 + 2000 + 80·5, m2 5 + 625 + 2100 + 100, m3 7 + 9000 + 15, m4 1 + 3000 + 50, m5 2 + 10000 + 20.
     expect(spendSince(state, T0)).toBe(3660 + 2830 + 9022 + 3051 + 10022)
@@ -56,7 +48,7 @@ describe('parseLines · Codex rollout', () => {
       payload: { type: 'token_count', info: { total_token_usage: { total_tokens: cumulative }, last_token_usage: last, model_context_window: 258_400 } }
     })
 
-  it('takes new spend from a growing running total and turns from user messages', () => {
+  it('takes new spend from a growing running total', () => {
     const state = emptyMeterState()
     const first = { input_tokens: 12_000, cached_input_tokens: 10_000, output_tokens: 300, total_tokens: 12_300 }
     parseLines(
@@ -73,14 +65,6 @@ describe('parseLines · Codex rollout', () => {
       ],
       T0
     )
-    expect(historyOf(state)).toEqual({
-      turns: [
-        { at: T0 + 60_000, tokens: 12_300 },
-        { at: T0 + 3 * 60_000, tokens: 27_700 }
-      ],
-      compactions: [T0 + 4 * 60_000],
-      windowTokens: 258_400
-    })
     // Fresh input 1, cached input 0.1, output 8: 2000 + 1000 + 2400, then 15000 + 1200 + 5600.
     expect(spendSince(state, 0)).toBe(5_400 + 21_800)
   })
@@ -111,11 +95,9 @@ describe('TranscriptMeter', () => {
     files.set(path, [prompt(0), assistant(1, 'a', { input_tokens: 100, output_tokens: 1 })].join('\n') + '\n')
     meter.observe('s1', 'claude', 'Stop', { transcript_path: path })
     meter.observe('s2', 'claude', 'Stop', { transcript_path: '/etc/passwd.jsonl' })
-    expect((await meter.history('s1'))?.turns).toEqual([{ at: T0 + 60_000, tokens: 100 }])
-    expect(await meter.history('s2')).toEqual({ turns: [], compactions: [] })
+    expect(await meter.spend('claude', T0)).toEqual([{ sessionId: 's1', tokens: 100 + 5 }])
 
     files.set(path, files.get(path)! + [prompt(2), assistant(3, 'b', { input_tokens: 300, output_tokens: 2 })].join('\n') + '\n')
-    expect((await meter.history('s1'))?.turns.map((t) => t.tokens)).toEqual([100, 300])
     expect(await meter.spend('claude', T0)).toEqual([{ sessionId: 's1', tokens: 100 + 5 + 300 + 10 }])
     expect(await meter.spend('codex', T0)).toEqual([])
     // On a third-party endpoint its tokens are not the account's.
@@ -125,19 +107,17 @@ describe('TranscriptMeter', () => {
     expect(await meter.spend('claude', T0)).toHaveLength(1)
   })
 
-  it('starts the history over for a new transcript file, but keeps the spend; keeps spend after the session ends', async () => {
+  it('keeps the spend across a new transcript file and after the session ends', async () => {
     const { files, read } = fakeFiles()
     const meter = new TranscriptMeter({ dirs, read, scheduler: noTimers, now: () => T0 })
     files.set(path, assistant(1, 'a', { input_tokens: 100, output_tokens: 0 }) + '\n')
     meter.observe('s1', 'claude', 'Stop', { transcript_path: path })
-    await meter.history('s1')
+    await meter.spend('claude', T0)
     const next = '/home/u/.claude/projects/p/two.jsonl'
     files.set(next, assistant(5, 'b', { input_tokens: 40, output_tokens: 0 }) + '\n')
     meter.observe('s1', 'claude', 'SessionStart', { transcript_path: next })
-    expect((await meter.history('s1'))?.turns).toEqual([{ at: T0 + 5 * 60_000, tokens: 40 }])
     expect(await meter.spend('claude', T0)).toEqual([{ sessionId: 's1', tokens: 140 }])
     meter.forget('s1')
-    expect(await meter.history('s1')).toBeNull()
     expect(await meter.spend('claude', T0)).toEqual([{ sessionId: 's1', tokens: 140 }])
   })
 
@@ -146,9 +126,9 @@ describe('TranscriptMeter', () => {
     const meter = new TranscriptMeter({ dirs, read, scheduler: noTimers, now: () => T0 })
     files.set(path, [assistant(1, 'a', { input_tokens: 5000 }), assistant(2, 'b', { input_tokens: 6000 })].join('\n') + '\n')
     meter.observe('s1', 'claude', 'Stop', { transcript_path: path })
-    await meter.history('s1')
+    await meter.spend('claude', T0)
     files.set(path, assistant(3, 'c', { input_tokens: 7 }) + '\n')
-    expect((await meter.history('s1'))?.turns).toEqual([{ at: T0 + 3 * 60_000, tokens: 7 }])
+    expect(await meter.spend('claude', T0)).toEqual([{ sessionId: 's1', tokens: 5000 + 6000 + 7 }])
   })
 
   it('schedules reads after hooks that follow a response', () => {

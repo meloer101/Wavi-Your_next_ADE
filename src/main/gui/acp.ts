@@ -78,7 +78,6 @@ function imagesOfContent(content: unknown, keep: KeepImage | undefined): string[
 const STATE: Record<string, ToolItem['state']> = { pending: 'running', in_progress: 'running', completed: 'ok', failed: 'error' }
 
 export interface AcpPending {
-  id: string
   options: { optionId: string; kind: string }[]
 }
 
@@ -230,7 +229,7 @@ export function createAcpNormalizer(cwd: string, now: () => number = Date.now, k
     request(id, params) {
       const prompt = acpPermissionPrompt(id, params)
       const options = (Array.isArray(params.options) ? params.options : []).filter(isRec).map((o) => ({ optionId: str(o.optionId) ?? '', kind: str(o.kind) ?? '' }))
-      waiting.set(id, { id, options })
+      waiting.set(id, { options })
       const toolCall = isRec(params.toolCall) ? params.toolCall : undefined
       return [...flush(), ...(toolCall ? tool(toolCall) : []), { type: 'prompt', prompt }]
     },
