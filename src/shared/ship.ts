@@ -117,7 +117,7 @@ export type ShipMainResult =
     }
   | {
       ok: false
-      reason: 'blocked' | 'conflicts' | 'failed' | 'declined'
+      reason: 'blocked' | 'conflicts' | 'failed'
       message: string
       /** reason 'conflicts': the files to hand to the agent. */
       conflicts?: string[]

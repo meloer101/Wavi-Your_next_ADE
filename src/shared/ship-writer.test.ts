@@ -64,9 +64,9 @@ describe('parseWriterOutput', () => {
   })
 
   it('fails on an error result, a wrong shape or nothing', () => {
-    expect(parseWriterOutput('commit', JSON.stringify({ type: 'result', is_error: true, result: 'Credit balance is too low' }))).toEqual({ ok: false, reason: 'Credit balance is too low' })
-    expect(parseWriterOutput('pr', JSON.stringify({ message: 'x' }))).toEqual({ ok: false, reason: '回答的格式不对' })
-    expect(parseWriterOutput('commit', '')).toEqual({ ok: false, reason: '没有拿到回答' })
+    expect(parseWriterOutput('commit', JSON.stringify({ type: 'result', is_error: true, result: 'Credit balance is too low' }))).toEqual({ ok: false })
+    expect(parseWriterOutput('pr', JSON.stringify({ message: 'x' }))).toEqual({ ok: false })
+    expect(parseWriterOutput('commit', '')).toEqual({ ok: false })
   })
 })
 

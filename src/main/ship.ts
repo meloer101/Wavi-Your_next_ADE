@@ -420,7 +420,7 @@ export function blockerMessage(blocker: MergeBlocker, base: string): string {
 }
 
 const stepFailure = (
-  reason: 'blocked' | 'conflicts' | 'failed' | 'declined',
+  reason: 'blocked' | 'conflicts' | 'failed',
   message: string,
   more: { conflicts?: string[]; failure?: GitFailure; stale?: true } = {}
 ): ShipMainResult => ({

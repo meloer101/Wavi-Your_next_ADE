@@ -31,9 +31,7 @@ const M = defineMessages({
     prTemplate: '- 正文按仓库的 PR 模板（<template>）填写，保留它的标题结构，不知道的项写“无”或删掉提示文字。',
     prNoTemplate: '- 正文用 Markdown：先一两句说明为什么改，再用 `## 改了什么` 下的要点列出主要改动；不要编造测试结果。',
     prTail: ['- 不要写署名，不要提到 AI，不要写本机的绝对路径。', '只回答 JSON：{"title": "<标题>", "body": "<正文>"}。'],
-    fallback: (names: string[], total: number) => `更新 ${names.join('、')}${total > names.length ? ` 等 ${total} 个文件` : ''}`,
-    noAnswer: '没有拿到回答',
-    badFormat: '回答的格式不对'
+    fallback: (names: string[], total: number) => `更新 ${names.join('、')}${total > names.length ? ` 等 ${total} 个文件` : ''}`
   },
   en: {
     clipped: (chars: number) => `[… ${chars} more characters of the diff left out]`,
@@ -59,9 +57,7 @@ const M = defineMessages({
     prNoTemplate:
       '- Write the body in Markdown: a sentence or two on why, then the main changes as points under `## What changed`; don\'t make up test results.',
     prTail: ["- No signature, don't mention AI, and don't include absolute local paths.", 'Answer only with JSON: {"title": "<title>", "body": "<body>"}.'],
-    fallback: (names: string[], total: number) => `Update ${names.join(', ')}${total > names.length ? ` and ${total - names.length} more` : ''}`,
-    noAnswer: 'No answer came back',
-    badFormat: 'The answer is in the wrong format'
+    fallback: (names: string[], total: number) => `Update ${names.join(', ')}${total > names.length ? ` and ${total - names.length} more` : ''}`
   }
 })
 
@@ -256,8 +252,8 @@ const MAX_TITLE = 256
 const MAX_BODY = 60_000
 
 /** The run's answer: a clean commit message, or a one-line title and a body; anything else is a failure. */
-export function parseWriterOutput(kind: WriterKind, raw: string): { ok: true; message: string } | { ok: true; title: string; body: string } | { ok: false; reason: string } {
-  const { candidates, error } = structuredCandidates(raw)
+export function parseWriterOutput(kind: WriterKind, raw: string): { ok: true; message: string } | { ok: true; title: string; body: string } | { ok: false } {
+  const { candidates } = structuredCandidates(raw)
   for (const candidate of candidates) {
     if (typeof candidate !== 'object' || candidate === null) continue
     const value = candidate as Record<string, unknown>
@@ -271,6 +267,5 @@ export function parseWriterOutput(kind: WriterKind, raw: string): { ok: true; me
       if (title) return { ok: true, title, body }
     }
   }
-  if (error) return { ok: false, reason: error.slice(0, 500) }
-  return { ok: false, reason: candidates.length === 0 ? pick(M).noAnswer : pick(M).badFormat }
+  return { ok: false }
 }
