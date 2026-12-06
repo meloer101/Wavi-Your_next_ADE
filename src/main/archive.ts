@@ -82,9 +82,8 @@ export async function captureArchive(root: unknown, worktree: unknown, id: unkno
     const listed = await listedWorktree(realRoot, worktree)
     if (!listed || !existsSync(listed.real)) return { ok: false, message: pick(M).notListed }
     if (listed.isMain) return { ok: false, message: pick(M).isMain }
-    const head = (await git(listed.real, ['rev-parse', 'HEAD'])).trim()
-    const saved = await captureWorktreeArchive(listed.real, archiveId)
-    return { ok: true, commit: saved.commit, dirty: saved.commit !== head }
+    await captureWorktreeArchive(listed.real, archiveId)
+    return { ok: true }
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : String(error) }
   }

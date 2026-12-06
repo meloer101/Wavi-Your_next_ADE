@@ -11,10 +11,6 @@ import { lastLines, runGit } from './git/run'
 const GIT_TIMEOUT_MS = 60_000
 const MAX_BUFFER = 32 * 1024 * 1024
 
-export interface ArchiveSnapshot {
-  commit: string
-}
-
 interface RunResult {
   stdout: string
 }
@@ -100,11 +96,10 @@ async function snapshotCommit(dir: string): Promise<string> {
  * Points `refs/wavi/archive/<id>` at a commit that holds staged, unstaged and untracked files.
  * Ignored files stay out. The branch, HEAD and the working tree are left as they were.
  */
-export async function captureWorktreeArchive(dir: string, id: string): Promise<ArchiveSnapshot> {
+export async function captureWorktreeArchive(dir: string, id: string): Promise<void> {
   const ref = refFor(id)
   const commit = await snapshotCommit(dir)
   await git(dir, ['update-ref', ref, commit])
-  return { commit }
 }
 
 /** Writes the snapshot's untracked files (third parent) without staging them. */

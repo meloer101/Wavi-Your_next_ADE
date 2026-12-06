@@ -90,10 +90,10 @@ function scheduledBy(value: unknown): PersistedSession['scheduledBy'] | null {
 /** A saved archive marker (PRD F15), or null when it is not one. */
 function sanitizeArchive(value: unknown): WorktreeArchive | null {
   if (typeof value !== 'object' || value === null) return null
-  const { id, at, commit, dirty } = value as Record<string, unknown>
+  const { id, at } = value as Record<string, unknown>
   if (typeof id !== 'string' || archiveRefName(id) === null) return null
-  if (typeof at !== 'number' || !Number.isFinite(at) || typeof commit !== 'string' || !/^[0-9a-f]{40,64}$/.test(commit)) return null
-  return { id, at, commit, dirty: dirty === true }
+  if (typeof at !== 'number' || !Number.isFinite(at)) return null
+  return { id, at }
 }
 
 export type PersistedWorktree = Pick<Worktree, 'id' | 'projectId' | 'branch' | 'path' | 'isMain' | 'archived'> & { baseBranch?: string }

@@ -147,7 +147,7 @@ describe('syncWorktreeBranches', () => {
 })
 
 describe('archiveWorktrees / unarchiveWorktrees (F15)', () => {
-  const archive = { id: 'a1', at: 5, commit: 'a'.repeat(40), dirty: true }
+  const archive = { id: 'a1', at: 5 }
 
   function linkedWorkspace() {
     const makeId = ids()
@@ -175,7 +175,7 @@ describe('archiveWorktrees / unarchiveWorktrees (F15)', () => {
     const file = serializeWorkspace(archiveWorktrees(data, [linkedId], archive), ui, {})
     const saved = sanitizeWorkspaceFile(JSON.parse(JSON.stringify(file)), 0)
     expect(saved?.worktrees.find((w) => w.id === linkedId)?.archived).toEqual(archive)
-    const bogus = sanitizeWorkspaceFile({ ...file, worktrees: file.worktrees.map((w) => (w.id === linkedId ? { ...w, archived: { id: '../x', at: 1, commit: 'zz' } } : w)) }, 0)
+    const bogus = sanitizeWorkspaceFile({ ...file, worktrees: file.worktrees.map((w) => (w.id === linkedId ? { ...w, archived: { id: '../x', at: 1 } } : w)) }, 0)
     expect(bogus?.worktrees.find((w) => w.id === linkedId)?.archived).toBeUndefined()
   })
 
@@ -495,7 +495,7 @@ describe('reconcileSplit (PRD F20)', () => {
     const c = addSessionInWorktree(b.data, projectId, { path: '/r/c', branch: 'c' }, 'claude', 1, makeId)!
     const prev: WorkspaceData = { ...c.data, activeSessionId: a.sessionId, split: splitPane(splitPane(pane(a.sessionId), a.sessionId, 'right', b.sessionId), b.sessionId, 'right', c.sessionId) }
     const worktreeA = prev.sessions.find((s) => s.id === a.sessionId)!.worktreeId
-    const next = reconcileSplit(archiveWorktrees(prev, [worktreeA], { id: 'abcd1234', at: 1, commit: 'a'.repeat(40), dirty: false }), prev)
+    const next = reconcileSplit(archiveWorktrees(prev, [worktreeA], { id: 'abcd1234', at: 1 }), prev)
     expect(shape(next.split)).toEqual([b.sessionId, c.sessionId])
     expect(next.activeSessionId).toBe(b.sessionId)
   })
