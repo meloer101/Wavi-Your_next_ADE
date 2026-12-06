@@ -9,7 +9,7 @@ import { defineMessages, pick } from '@shared/i18n'
 import { composerPickers, isGuiPermission } from '@shared/gui-chat'
 import type { ChatItem, ChatTodo, FileDiff } from '@shared/transcript-chat'
 import type { SessionId, SessionStatus } from '@shared/types'
-import type { AgentAvailability } from '@shared/ipc'
+import type { AgentAvailability, FileKind } from '@shared/ipc'
 import { binaryInstalled, listedAgents } from '../new-session/model'
 import { CUT_ESCAPE, ESCAPES } from './ansi'
 
@@ -366,6 +366,49 @@ export function sentMessage(prev: readonly FeedBlock[] | null, next: readonly Fe
 }
 
 
+/** A path as `withPaths` writes it (main/gui/launch.ts). Two segments at least, so a slash command is not one. */
+const SENT_PATH = /^\/[^/\s]+\/./
+
+/**
+ * The files sent with a message (PRD F23 v1.284): main appends their absolute paths to the text, a blank line before
+ * them, or sends them alone. Splits off exactly that trailing block; any other text comes back unchanged. The block is
+ * only a candidate: typed paths look the same (`userParts` asks what exists).
+ */
+export function sentFiles(text: string): { text: string; files: string[] } {
+  const whole = text.trimEnd()
+  // Most messages end in words: tell by the last line before splitting a long one.
+  if (!SENT_PATH.test(whole.slice(whole.lastIndexOf('\n') + 1))) return { text, files: [] }
+  const blank = whole.lastIndexOf('\n\n')
+  const files = whole.slice(blank < 0 ? 0 : blank + 2).split('\n')
+  if (!files.every((line) => SENT_PATH.test(line))) return { text, files: [] }
+  return { text: blank < 0 ? '' : whole.slice(0, blank), files }
+}
+
+/** The text with the files after it again, as `withPaths` writes them: what an edit of such a message sends. */
+export function withSentFiles(text: string, files: readonly string[]): string {
+  if (files.length === 0) return text
+  return text.trim() ? `${text}\n\n${files.join('\n')}` : files.join('\n')
+}
+
+/**
+ * What a user message draws: its words, the pictures over the bubble, and the other files as chips under them. When
+ * none of the paths at its end is known to exist, they were typed (`/api/users`): the text stays as it is.
+ */
+export function userParts(
+  item: Extract<ChatItem, { kind: 'user' }>,
+  kindOf: (path: string) => FileKind | undefined = () => undefined
+): { text: string; pictures: string[]; files: string[]; sent: string[] } {
+  const found = sentFiles(item.text)
+  const typed = found.files.every((path) => kindOf(path) === 'missing')
+  const { text, files: sent } = typed ? { text: item.text, files: [] } : found
+  return {
+    text,
+    pictures: [...(item.attachments ?? []), ...sent.filter((path) => thumbnailUrl(path) !== null)],
+    files: sent.filter((path) => thumbnailUrl(path) === null),
+    sent
+  }
+}
+
 /** A message just sent, drawn at once while the agent has not echoed it yet (Claude replays it only once it takes it). */
 export interface PendingSend {
   id: string
@@ -373,7 +416,7 @@ export interface PendingSend {
   /** User messages in the feed when it was sent: one more means the agent's own copy arrived. */
   users: number
   at: number
-  /** The files sent with it, for the thumbnails over the bubble (Figma 71A). */
+  /** The files sent with it, for the thumbnails (Figma 71A) and file chips (130A) over the bubble. */
   attachments?: readonly string[]
   /** Figma 98: where its first line was in the composer (client px), for the bubble to fly from. */
   from?: Point
@@ -390,7 +433,9 @@ export const userCount = (items: readonly ChatItem[]): number => items.reduce((n
 export function withPendingSend(items: readonly ChatItem[], pending: PendingSend | null): readonly ChatItem[] {
   if (!pending || userCount(items) > pending.users) return items
   const pictures = (pending.attachments ?? []).filter((path) => thumbnailUrl(path) !== null)
-  const sent = { kind: 'user' as const, id: pending.id, at: pending.at, text: pending.text, images: pictures.length }
+  // The other files go into the text as main will write them, so the message looks the same once the agent's copy is there.
+  const text = withSentFiles(pending.text, (pending.attachments ?? []).filter((path) => thumbnailUrl(path) === null))
+  const sent = { kind: 'user' as const, id: pending.id, at: pending.at, text, images: pictures.length }
   return [...items, pictures.length > 0 ? { ...sent, attachments: pictures } : sent]
 }
 
@@ -1321,7 +1366,7 @@ export function markdownImageSources(text: string): string[] {
  * target), your own and the agent's message pictures by file name, a Markdown picture by the path as written. Markdown
  * pictures of a text come before its own `images`, as they are drawn.
  */
-export function galleryOf(items: readonly ChatItem[], cwd: string | undefined): GalleryImage[] {
+export function galleryOf(items: readonly ChatItem[], cwd: string | undefined, kindOf?: (path: string) => FileKind | undefined): GalleryImage[] {
   const out: GalleryImage[] = []
   // Only files the chat draws; `n` stays the picture's place in its item, as its thumbnail counts it.
   const own = (item: ChatItem, paths: readonly string[], title?: string): void => {
@@ -1330,7 +1375,7 @@ export function galleryOf(items: readonly ChatItem[], cwd: string | undefined): 
     })
   }
   for (const item of items) {
-    if (item.kind === 'user') own(item, item.attachments ?? [])
+    if (item.kind === 'user') own(item, userParts(item, kindOf).pictures)
     else if (item.kind === 'tool') {
       if (!item.images) continue
       const view = toolView(item, false)

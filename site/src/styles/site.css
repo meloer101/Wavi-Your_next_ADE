@@ -11,9 +11,9 @@ JetBrains Mono for code, Noto Sans SC for Chinese, Google Sans (the desktop app'
 @font-face{font-family:'Noto Sans SC';src:url('../assets/fonts/noto-sans-sc-subset.woff2') format('woff2');font-weight:400 600;font-style:normal;font-display:swap}
 @font-face{font-family:'Google Sans Variable';src:url('../assets/fonts/google-sans-latin-opsz-normal.woff2') format('woff2');font-weight:400 700;font-style:normal;font-display:swap}
 :root{color-scheme:dark;--bg:#05060A;--ink:#ededed;--ink2:#a1a1a1;--ink3:#808080;--line:#ffffff14;--line2:#ffffff24;
---base:#070708;--card:#0d0d10;--raised:#15151a;--bubble:#1f1f21;--pop:#131317;
+--base:#070708;--card:#0d0d10;--raised:#15151a;--bubble:#1f1f21;
 --run:#5ea1ff;--need:#ff5fb0;--done:#3dd68c;--err:#ff5c5c;--idle:#6b6b6b;
---chrome:linear-gradient(135deg,#8fb6ff,#f4f6ff 38%,#ffd3e0 68%,#f2e2c2);--iris:linear-gradient(90deg,#2f47e8,#e2452c,#f2c230);
+--chrome:linear-gradient(135deg,#8fb6ff,#f4f6ff 38%,#ffd3e0 68%,#f2e2c2);
 --disp:'Michroma','Noto Sans SC',system-ui,sans-serif;--ui:'Inter','Noto Sans SC',system-ui,-apple-system,'PingFang SC',sans-serif;--mono:'JetBrains Mono','Noto Sans SC',ui-monospace,monospace}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
@@ -121,12 +121,9 @@ footer .cta{margin-top:40px}
 .g.done{background:var(--done);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 0a6 6 0 1 0 0 12A6 6 0 0 0 6 0Zm2.7 4.3-3.2 3.6a.6.6 0 0 1-.9 0L3.3 6.6a.6.6 0 1 1 .9-.8l.9.9 2.7-3.1a.6.6 0 1 1 .9.7Z'/%3E%3C/svg%3E") center/contain no-repeat}
 .g.err{background:var(--err);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 0a6 6 0 1 0 0 12A6 6 0 0 0 6 0Zm2.1 7.3a.6.6 0 1 1-.8.8L6 6.8 4.7 8.1a.6.6 0 1 1-.8-.8L5.2 6 3.9 4.7a.6.6 0 1 1 .8-.8L6 5.2l1.3-1.3a.6.6 0 1 1 .8.8L6.8 6Z'/%3E%3C/svg%3E") center/contain no-repeat}
 .g.idle{border:1.6px solid var(--idle)}
-.g.inl{position:relative!important;display:inline-block;vertical-align:-1px}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes pulse{50%{box-shadow:0 0 0 6px #ff5fb000}}
 
-/* chrome mark images */
-.cm{object-fit:contain;filter:drop-shadow(0 10px 18px #000c)}
 .node{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1.5px solid var(--run)}
 .node svg{position:static}
 .node.lead{background:#fff;color:#0a0a0a;border:0}

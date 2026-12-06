@@ -150,6 +150,8 @@ export interface FilesApi {
   keepDroppedFile(path: string): Promise<string>
 }
 
+export type FileKind = 'file' | 'dir' | 'missing'
+
 export interface UiApi {
   /** Native folder picker; resolves to an absolute path, or null when cancelled. */
   pickFolder(): Promise<string | null>
@@ -181,6 +183,12 @@ export interface UiApi {
   onFullScreen(listener: (fullScreen: boolean) => void): Unsubscribe
   /** Reveals a file or folder in Finder. Absolute paths only. */
   revealInFinder(path: string): void
+  /** macOS Quick Look of a file or folder that exists. Absolute paths only. */
+  quickLook(path: string): void
+  /** What is at each path now, in order (a sent message's file chips). At most 64 paths. */
+  fileKinds(paths: string[]): Promise<FileKind[]>
+  /** Opens a file or folder with its default app; resolves to '' or why it could not. Absolute paths only. */
+  openPath(path: string): Promise<string>
   /** The chat's image preview opened or closed: while it is open, the View menu's font size items (⌘+ ⌘= ⌘− ⌘0) zoom the picture instead (`onImageZoom`). */
   setImagePreviewOpen(open: boolean): void
   onImageZoom(listener: (action: ImageZoomAction) => void): Unsubscribe
@@ -569,6 +577,9 @@ export const IPC = {
   /** main → renderer, payload boolean: the main window is full screen */
   uiFullScreen: 'ui:full-screen',
   uiRevealInFinder: 'ui:reveal-in-finder',
+  uiQuickLook: 'ui:quick-look',
+  uiFileKinds: 'ui:file-kinds',
+  uiOpenPath: 'ui:open-path',
   uiCopyImage: 'ui:copy-image',
   uiSetImagePreviewOpen: 'ui:set-image-preview-open',
   uiImageZoom: 'ui:image-zoom',

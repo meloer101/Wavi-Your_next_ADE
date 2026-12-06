@@ -15,6 +15,7 @@ import { XtermSurface } from './xterm-surface'
 import { takeDispatchLaunch } from '../dispatch/store'
 import { useWorkspace } from '../state/workspace'
 import { isLeader } from '../state/workspace-model'
+import { planStart } from '../state/session-start-plan'
 import { noteInput } from './typing'
 
 const ACK_BATCH_UNITS = 32 * 1024
@@ -117,7 +118,8 @@ export class SessionTerminal {
     // A process that kept running in the pty daemon (app quit, window reload) is reattached, never respawned.
     await loadLiveSessions()
     if (this.disposed) return
-    if (takeReattach(id) && (await this.reattach())) return
+    const wasLive = takeReattach(id)
+    if (wasLive && (await this.reattach())) return
     if (this.disposed) return
 
     // Paint the last screen right away; the process below takes a few seconds to draw anything.
@@ -134,7 +136,16 @@ export class SessionTerminal {
         this.markDirty()
       })
     )
-    await this.spawnProcess(this.resumeAgentSessionId)
+    await this.spawnProcess(this.resumeAgentSessionId ?? (wasLive ? this.savedConversation() : undefined))
+  }
+
+  /**
+   * For a process that was running and could not be reattached: the spawn replaces it, so it continues the saved
+   * conversation instead of starting a new one (PRD §6.8).
+   */
+  private savedConversation(): string | undefined {
+    const session = useWorkspace.getState().sessions.find((s) => s.id === this.sessionId)
+    return session ? planStart(session, { resume: true }).resumeAgentSessionId : undefined
   }
 
   /** Input, resize, exit and launch-marker listeners (output is wired by the caller). */

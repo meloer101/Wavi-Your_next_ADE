@@ -7,7 +7,7 @@ import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { trimHookPayload } from '@shared/hook-payload'
 import { probeSocket, startHookServer, UnknownSessionError, type HookRequest, type HookServer } from '../main/hooks/server'
-import type { HookJournalEntry } from '../pty-host/protocol'
+import type { HookJournalEntry, HostRequest } from '../pty-host/protocol'
 
 export const JOURNAL_LIMIT = 64
 /** Larger payloads are journaled without their body (status only needs the event and small fields). */
@@ -19,6 +19,9 @@ export interface RelayReply {
   status: number
   body: string
 }
+
+/** Events where only the newest one is worth replaying. */
+const LATEST_ONLY: ReadonlySet<string> = new Set(['StatusLine', 'WaviInbox'])
 
 /** Bounded per-session record of hook events nobody was attached to receive. */
 export class HookJournal {
@@ -32,10 +35,11 @@ export class HookJournal {
       payload = null
     }
     // The statusLine relay posts every second or two during a turn; only the newest reading is worth replaying,
-    // and it must not push the turn's real events out of the bounded journal.
-    const list = (this.entries.get(sessionId) ?? []).filter((e) => entry.event !== 'StatusLine' || e.event !== 'StatusLine')
+    // and it must not push the turn's real events out of the bounded journal. Claude's inbox: the last one is the one.
+    const list = (this.entries.get(sessionId) ?? []).filter((e) => !LATEST_ONLY.has(entry.event) || e.event !== entry.event)
     list.push({ ...entry, payload })
-    if (list.length > JOURNAL_LIMIT) list.splice(0, list.length - JOURNAL_LIMIT)
+    // A long turn after the inbox was reported must not push it out: nothing reports it again.
+    while (list.length > JOURNAL_LIMIT) list.splice(list[0]?.event === 'WaviInbox' ? 1 : 0, 1)
     this.entries.set(sessionId, list)
   }
 
@@ -44,6 +48,11 @@ export class HookJournal {
     const list = this.entries.get(sessionId) ?? []
     this.entries.delete(sessionId)
     return list
+  }
+
+  /** A spawn is a new process under the id: what the old one's hooks said is not about it. */
+  onRequest(request: HostRequest): void {
+    if (request.type === 'spawn' || request.type === 'pipe-spawn') this.entries.delete(request.id)
   }
 
   /** Drops journals of sessions that are gone. */
@@ -136,8 +145,9 @@ export class DaemonHooks {
     const request: HookRequest = { ...raw, payload: trimHookPayload(raw.payload) }
     const relayed = this.options.relay(request)
     if (!relayed) {
-      // Dispatch tool calls (PRD F21) need an app to answer now; journaling one would replay it much later.
-      if (request.event.startsWith('Wavi')) return ''
+      // Dispatch tool calls (PRD F21) need an app to answer now; journaling one would replay it much later. The inbox
+      // is a fact about the process, not a call: the app records it at the next attach.
+      if (request.event.startsWith('Wavi') && request.event !== 'WaviInbox') return ''
       this.journal.record(request.sessionId, { event: request.event, agent: request.agent, payload: request.payload ?? null, at: Date.now() })
       return ''
     }

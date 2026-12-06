@@ -26,6 +26,7 @@ vi.mock('../hooks', () => ({
   piGatePath: () => '',
   prepareAgentLaunch: async () => null,
   prepareShellLaunch: async () => null,
+  recordMissedInbox: async () => {},
   setHookTarget: () => {}
 }))
 vi.mock('../repo-scripts', () => ({ approvedScript: async () => null, portFor: () => null }))

@@ -192,7 +192,7 @@ EXP.PB2 = {
     const OPEN_H = 8 + 28 + 8 + M.length * LANE + 4 + 16 + 8 + 2, FOLD_H = 8 + 28 + 8 + 2
     const names = strip.querySelector('.f2-names'), axis = strip.querySelector('.f2-axis'), svg = axis.querySelector('svg')
     const ticks = strip.querySelectorAll('.f2-ticks span'), cnts = strip.querySelector('.f2-cnts')
-    names.innerHTML = M.map((m, i) => `<div class="f2-who" data-i="${i}"><span class="f2-line"><span class="f2-gl"></span><span class="f2-name">${m.name}</span><span class="f2-model">${m.model}</span></span><span class="f2-prog"></span></div>`).join('')
+    names.innerHTML = M.map((m) => `<div class="f2-who"><span class="f2-line"><span class="f2-gl"></span><span class="f2-name">${m.name}</span><span class="f2-model">${m.model}</span></span><span class="f2-prog"></span></div>`).join('')
     const cur = run.add('<div class="f2-cur" style="display:none"><b></b></div>', axis)
     cur.style.height = M.length * LANE + 'px'
     const setMain = (h) => { W.main.style.bottom = (6 + h + 6) + 'px'; strip.style.height = h + 'px'; paint() }

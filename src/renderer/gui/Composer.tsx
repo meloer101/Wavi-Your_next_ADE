@@ -4,13 +4,13 @@
 // is a newline — a new item in a list; in a code block ⏎ is a newline too (an input method's Enter is left to it).
 // Formats are always on: there is no 格式 button, a selection gets the format buttons over it (50E).
 // Before anything is said (`switchable`) the model menu lists the agents first, each with its models (Figma 65B).
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject } from 'react'
 import type { Editor } from '@tiptap/react'
 import { ArrowUp, Check, ChevronDown, ChevronRight, Gauge, ListTodo, Pencil, Plus, Shield, ShieldAlert, ShieldCheck, Square, Workflow, X, Zap, ZapOutline } from '../ui/icons'
 import { agentName, type CliAgent } from '@shared/agents'
 import { guiAdapterOf } from '@shared/gui-agents'
 import { matchCommands, type GuiCatalogResult, type GuiCommand, type GuiConfigOption } from '@shared/gui-chat'
-import type { AgentAvailability } from '@shared/ipc'
+import type { AgentAvailability, FileKind } from '@shared/ipc'
 import type { AgentKind, SessionId } from '@shared/types'
 import { installedAgents } from '../new-session/sheet-store'
 import { openSettings } from '../settings/SettingsDialog'
@@ -377,12 +377,33 @@ function switchMark(category: GuiConfigOption['category'], on: boolean): ReactNo
 /**
  * 50C: a picture as a 64 px thumbnail (× on hover), any other file — or a picture that cannot be read — as its name.
  * 71A / 71D: the same over a sent message's bubble, without ×. A picture opens the preview in both places (112F).
+ * 130A / 130C: a sent file's chip is a button (`onOpen`); a file that is gone is struck through and does nothing.
  */
-export function Attachment({ path, remove, galleryKey, mark }: { path: string; remove?: () => void; galleryKey?: string; /** Before a file's name (the task board's, Figma 127). */ mark?: ReactNode }) {
+export function Attachment({
+  path,
+  remove,
+  galleryKey,
+  mark,
+  missing,
+  kind,
+  onOpen,
+  onContextMenu
+}: {
+  path: string
+  remove?: () => void
+  galleryKey?: string
+  /** Before a file's name (the task board's, Figma 127). */
+  mark?: ReactNode
+  missing?: boolean
+  /** What is at the path, for a sent file's chip. */
+  kind?: FileKind
+  onOpen?: () => void
+  onContextMenu?: (event: ReactMouseEvent<HTMLButtonElement>) => void
+}) {
   const m = useMessages(M)
   const open = useOpenImage()
   const [broken, setBroken] = useState(false)
-  const url = broken ? null : thumbnailUrl(path)
+  const url = broken || missing ? null : thumbnailUrl(path)
   const name = path.slice(path.lastIndexOf('/') + 1)
   const button = remove && (
     <button type="button" className={styles.attachmentRemove} aria-label={m.remove(path)} onClick={remove}>
@@ -401,10 +422,24 @@ export function Attachment({ path, remove, galleryKey, mark }: { path: string; r
       </li>
     )
   }
-  return (
-    <li className={styles.attachment} title={path} data-fixed={remove ? undefined : 'true'}>
+  const label = (
+    <>
       {mark}
       <span className={styles.attachmentName}>{name}</span>
+    </>
+  )
+  if (onOpen && !missing) {
+    return (
+      <li className={styles.attachmentItem} title={path} data-kind={kind}>
+        <button type="button" className={`${styles.attachment} ${styles.attachmentOpen}`} data-fixed="true" onClick={onOpen} onContextMenu={onContextMenu}>
+          {label}
+        </button>
+      </li>
+    )
+  }
+  return (
+    <li className={styles.attachment} title={path} data-fixed={remove ? undefined : 'true'} data-kind={kind} data-missing={missing || undefined}>
+      {label}
       {button}
     </li>
   )

@@ -259,7 +259,7 @@ private func tempCache(_ name: String = UUID().uuidString) -> PhoneCache {
       action: "合并到 main", since: 0, activity: 0, branch: "main", model: nil, reply: nil,
       ship: RemoteShip(kind: "main", title: "合并到 main", agent: "claude", stage: .running, steps: [],
         texts: RemoteShip.Texts(commit: "合并", title: "合并这一轮改动", body: "", draft: false), fields: [],
-        submitLabel: "提交", submitBlocker: nil, error: nil), shipNotice: nil)
+        submitLabel: "提交", error: nil), shipNotice: nil)
     cache.saveSessions(RemoteSessionList(projects: list.projects, sessions: [shipping]), heardAt: 1_000, scope: scope)
     await cache.flush()
     let model = AppModel(pairing: pairing, cache: cache, connects: false)

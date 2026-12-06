@@ -572,18 +572,32 @@ export function armStartWatchdog(sessionId: string): void {
 }
 
 /**
+ * Records what Claude reported about its inbox while no app was attached (journaled by the pty daemon): that is still
+ * where messages go (PRD F21). The other dispatch events are tool calls nobody answered while the app was away, and
+ * their MCP server already gave up.
+ */
+export async function recordMissedInbox(sessionId: string, missed: readonly HookJournalEntry[] = []): Promise<void> {
+  for (const entry of missed) {
+    if (entry.event !== 'WaviInbox') continue
+    const signal = new AbortController().signal
+    await dispatchHandler?.({ event: entry.event, sessionId, agent: entry.agent, payload: entry.payload ?? undefined, signal, receivedAt: entry.at }).catch(() => undefined)
+  }
+}
+
+/**
  * A window reattached to an agent that kept running in the pty daemon: route its hook events to that window again.
  * No start watchdog: the agent started long ago.
  */
 export function adoptAgentSession(sessionId: string, owner: WebContents, missed: readonly HookJournalEntry[] = []): void {
   owners.set(sessionId, owner)
+  void recordMissedInbox(sessionId, missed)
   void runtime?.then(async (rt) => {
     if (!rt) return
     rt.bridge.attach(sessionId, { adopt: true })
     // What happened while the app was closed (a finished turn, a permission prompt) brings the status up to date.
     const signal = new AbortController().signal
     for (const entry of missed) {
-      // A tool call nobody answered while the app was away is not replayed: its MCP server already gave up.
+      // Not the bridge's: see recordMissedInbox above.
       if (isDispatchEvent(entry.event)) continue
       await rt.bridge
         .handle({ event: entry.event, sessionId, agent: entry.agent, payload: entry.payload ?? undefined, signal, receivedAt: entry.at })

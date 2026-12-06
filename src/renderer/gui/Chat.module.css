@@ -1885,6 +1885,40 @@ button.thumbButton:focus-visible {
   justify-content: flex-end;
 }
 
+/* Figma 130A: its file chips, between the pictures and the bubble. */
+.sentFiles {
+  justify-content: flex-end;
+}
+
+.attachmentItem {
+  display: flex;
+  min-width: 0;
+}
+
+.attachmentOpen {
+  border: 0;
+  cursor: pointer;
+}
+
+/* 130C: the fill once more over itself. */
+.attachmentOpen:hover {
+  box-shadow: inset 0 0 0 var(--space-24) var(--bg-selected);
+}
+
+.attachmentOpen:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* 130C: a file that is gone. */
+.attachment[data-missing] {
+  color: var(--text-tertiary);
+}
+
+.attachment[data-missing] .attachmentName {
+  text-decoration: line-through;
+}
+
 .thumb {
   position: relative;
   width: 64px;

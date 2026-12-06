@@ -60,15 +60,15 @@ private let projects = [RemoteProject(id: "p1", name: "acme-web"), RemoteProject
   }
 
   @Test func theChecksLineReadsLikeTheDesktops() {
-    let checks = RemoteChecks(turn: .current, edited: true, kinds: [
+    let checks = RemoteChecks(turn: .current, kinds: [
       .init(kind: "test", status: "pass"), .init(kind: "lint", status: "fail"), .init(kind: "typecheck", status: "not-run")
     ])
     #expect(checksText(checks) == "测试 ✓ · lint ✗ · 类型 未跑")
-    #expect(checksText(RemoteChecks(turn: .previous, edited: true, kinds: [])) == "没跑检查")
+    #expect(checksText(RemoteChecks(turn: .previous, kinds: [])) == "没跑检查")
   }
 
   @Test func aLandscapeCardSaysTheChecksWhenThereAreAnyElseTheSummary() {
-    let checks = RemoteChecks(turn: .current, edited: false, kinds: [.init(kind: "test", status: "pass"), .init(kind: "build", status: "pass")])
+    let checks = RemoteChecks(turn: .current, kinds: [.init(kind: "test", status: "pass"), .init(kind: "build", status: "pass")])
     let withChecks = BoardCard(session: session("a", .running, activity: 1, action: "跑 pnpm test", checks: checks), projectName: "acme-web")
     #expect(withChecks.landscapeThirdLine == "测试 ✓ · 构建 ✓")
     let summary = BoardCard(session: session("b", .running, activity: 1, action: "跑 pnpm test"), projectName: "acme-web")
@@ -92,18 +92,18 @@ private let projects = [RemoteProject(id: "p1", name: "acme-web"), RemoteProject
     author: "lin-wei", labels: ["bug"], comments: 3, updatedAt: now - 2 * 3_600_000)
   private let pr = BoardPr(kind: "pr", number: 145, title: "fix(auth): 刷新 token 前先检查过期时间", url: "https://github.com/acme/web/pull/145",
     author: "mira", labels: ["auth"], comments: 2, updatedAt: now - 40 * 60_000, draft: false, review: "changes-requested",
-    reviewRequestedFromMe: true, checks: ChecksSummary(state: "failing", total: 4, passed: 2, pending: 1,
-      failing: [CheckSummaryFailure(name: "e2e", runId: 1, jobId: 2)]))
+    reviewRequestedFromMe: true, checks: ChecksSummary(state: "failing", total: 4, pending: 1,
+      failing: [CheckSummaryFailure(name: "e2e")]))
   private let board = GitHubBoard(gh: "ready", projects: [
     .init(project: "p1", board: BoardProject(state: "ok", repo: GitHubRepo(host: "github.com", owner: "acme", name: "web"),
-      issues: nil, prs: nil, fetchedAt: now, message: nil)),
-    .init(project: "p2", board: BoardProject(state: "not-github", repo: nil, issues: nil, prs: nil, fetchedAt: nil, message: nil))
+      issues: nil, prs: nil, message: nil)),
+    .init(project: "p2", board: BoardProject(state: "not-github", repo: nil, issues: nil, prs: nil, message: nil))
   ])
 
   private func withRows() -> GitHubBoard {
     GitHubBoard(gh: "ready", projects: [
-      .init(project: "p1", board: BoardProject(state: "ok", repo: repo, issues: [issue], prs: [pr], fetchedAt: now, message: nil)),
-      .init(project: "p2", board: BoardProject(state: "not-github", repo: nil, issues: nil, prs: nil, fetchedAt: nil, message: nil))
+      .init(project: "p1", board: BoardProject(state: "ok", repo: repo, issues: [issue], prs: [pr], message: nil)),
+      .init(project: "p2", board: BoardProject(state: "not-github", repo: nil, issues: nil, prs: nil, message: nil))
     ])
   }
 
@@ -155,7 +155,7 @@ private let projects = [RemoteProject(id: "p1", name: "acme-web"), RemoteProject
     func pr(_ state: String, failing: Int = 0) -> BoardPr {
       BoardPr(kind: "pr", number: 1, title: "t", url: "u", author: "a", labels: [], comments: 0, updatedAt: 0, draft: false,
         review: nil, reviewRequestedFromMe: false,
-        checks: ChecksSummary(state: state, total: 1, passed: 1, pending: 0, failing: (0..<failing).map { _ in CheckSummaryFailure(name: "c", runId: nil, jobId: nil) }))
+        checks: ChecksSummary(state: state, total: 1, pending: 0, failing: (0..<failing).map { _ in CheckSummaryFailure(name: "c") }))
     }
     #expect(checksMeta(pr("none")) == nil)
     #expect(checksMeta(pr("passing"))?.mark == .check)
@@ -166,7 +166,7 @@ private let projects = [RemoteProject(id: "p1", name: "acme-web"), RemoteProject
 
   @Test func aProjectThatCannotBeReadSaysWhy() {
     let failed = GitHubBoard(gh: "ready", projects: [
-      .init(project: "p1", board: BoardProject(state: "error", repo: nil, issues: nil, prs: nil, fetchedAt: nil, message: "rate limited"))
+      .init(project: "p1", board: BoardProject(state: "error", repo: nil, issues: nil, prs: nil, message: "rate limited"))
     ])
     let sections = boardSections(failed, projects: projects, sessions: [], scope: .all)
     #expect(sections[0].state == "error")

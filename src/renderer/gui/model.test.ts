@@ -39,6 +39,9 @@ import {
   userBubble,
   userMarkdown,
   withPendingSend,
+  sentFiles,
+  withSentFiles,
+  userParts,
   turnEnds,
   turnStarts,
   liveStartsTurn,
@@ -314,8 +317,58 @@ describe('a sent message shows at once', () => {
 
   it('carries the pictures sent with it; other files go in its text (Figma 71A)', () => {
     const pending = { id: 'pending-1', text: '看图', users: 0, at: 5, attachments: ['/tmp/a.png', '/tmp/notes.md', '/tmp/b.HEIC'] }
-    expect(withPendingSend([], pending)).toEqual([{ kind: 'user', id: 'pending-1', at: 5, text: '看图', images: 1, attachments: ['/tmp/a.png'] }])
+    expect(withPendingSend([], pending)).toEqual([{ kind: 'user', id: 'pending-1', at: 5, text: '看图\n\n/tmp/notes.md\n/tmp/b.HEIC', images: 1, attachments: ['/tmp/a.png'] }])
     expect(withPendingSend([], { ...pending, attachments: ['/tmp/notes.md'] })[0]).not.toHaveProperty('attachments')
+  })
+})
+
+describe('sent files (PRD F23 v1.284)', () => {
+  it('takes a whole text of paths as files', () => {
+    expect(sentFiles('/tmp/a.pdf\n/Users/me/fixtures')).toEqual({ text: '', files: ['/tmp/a.pdf', '/Users/me/fixtures'] })
+  })
+
+  it('splits the block after a blank line off the words, spaces and trailing whitespace included', () => {
+    expect(sentFiles('看一下\n\n第二段\n\n/Users/me/My Files/spec v2.pdf\n/tmp/b.har')).toEqual({ text: '看一下\n\n第二段', files: ['/Users/me/My Files/spec v2.pdf', '/tmp/b.har'] })
+    expect(sentFiles('看一下\n\n/tmp/a.pdf \n\n')).toEqual({ text: '看一下', files: ['/tmp/a.pdf'] })
+  })
+
+  it.each([
+    '看一下',
+    '',
+    '看一下\n/tmp/a.pdf',
+    '看一下\n\n/tmp/a.pdf\n然后删掉它',
+    '```\nls\n\n/usr/bin/env\n```',
+    '```\n/usr/bin/env\n```',
+    '/compact',
+    '/review src/auth.ts',
+    '// a comment',
+    'Attached files:\n/tmp/a.pdf'
+  ])('leaves %j as it is', (text) => {
+    expect(sentFiles(text)).toEqual({ text, files: [] })
+  })
+
+  it('puts the files back after edited words', () => {
+    expect(withSentFiles('改过的', ['/tmp/a.pdf'])).toBe('改过的\n\n/tmp/a.pdf')
+    expect(withSentFiles('', ['/tmp/a.pdf'])).toBe('/tmp/a.pdf')
+    expect(withSentFiles('改过的', [])).toBe('改过的')
+  })
+
+  it.each(['/api/users', '看这个\n\n/src/main/foo.ts', '看\n\n/images/logo.png'])('keeps %j as text when nothing there exists: it was typed', (text) => {
+    const item = { kind: 'user' as const, id: 'u', at: 1, text, images: 0 }
+    expect(userParts(item, () => 'missing')).toEqual({ text, pictures: [], files: [], sent: [] })
+    expect(galleryOf([item], undefined, () => 'missing')).toEqual([])
+  })
+
+  it('draws the block as files when one of them exists, or while that is not known', () => {
+    const item = { kind: 'user' as const, id: 'u', at: 1, text: '看\n\n/tmp/gone.md\n/tmp/a.pdf', images: 0 }
+    const both = { text: '看', pictures: [], files: ['/tmp/gone.md', '/tmp/a.pdf'], sent: ['/tmp/gone.md', '/tmp/a.pdf'] }
+    expect(userParts(item, (path) => (path === '/tmp/a.pdf' ? 'file' : 'missing'))).toEqual(both)
+    expect(userParts(item)).toEqual(both)
+  })
+
+  it('draws pictures sent by path after the inline ones, and the rest as files', () => {
+    const item = { kind: 'user' as const, id: 'u', at: 1, text: '看\n\n/tmp/big.png\n/tmp/a.pdf', images: 1, attachments: ['/tmp/inline.png'] }
+    expect(userParts(item)).toEqual({ text: '看', pictures: ['/tmp/inline.png', '/tmp/big.png'], files: ['/tmp/a.pdf'], sent: ['/tmp/big.png', '/tmp/a.pdf'] })
   })
 })
 

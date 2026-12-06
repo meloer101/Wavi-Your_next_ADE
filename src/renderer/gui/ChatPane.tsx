@@ -229,9 +229,10 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
     [sessionId, markBranchesStale]
   )
   // Figma 90G: back to before an earlier message — what the agent can take back (the code only when that message
-  // changed files), chosen from a menu; with one thing to take back, no menu. The message goes back into the composer.
+  // changed files), chosen from a menu; with one thing to take back, no menu. The message goes back into the composer,
+  // its files as attachments.
   const rewind = useCallback(
-    async (messageId: string, text: string, anchor: HTMLElement): Promise<void> => {
+    async (messageId: string, text: string, attachments: readonly string[], anchor: HTMLElement): Promise<void> => {
       setSendError(null)
       let info: GuiRewindInfo
       try {
@@ -266,7 +267,8 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
       setGuiState(sessionId, result.state)
       // As Claude Code does: the message is back in the composer, to send again or change.
       if (scope !== 'code') {
-        insertIntoDraft(sessionId, text)
+        if (text) insertIntoDraft(sessionId, text)
+        addAttachments(sessionId, attachments)
         markBranchesStale()
       }
     },

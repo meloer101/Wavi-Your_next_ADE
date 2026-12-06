@@ -57,7 +57,7 @@ private func session(_ id: String = "s", project: String = "p1", status: Session
     #expect(receiptNaming(plan).questions?.first?.question == "计划：登录迁移")
     #expect(receiptText(receiptNaming(plan), decision: nil, onPhone: true) == "在这台手机上回答 · 计划：登录迁移")
     let question = RemotePrompt(kind: "question", id: "s1:q", sessionId: "s1", createdAt: 0, answerable: true,
-      questions: [AgentQuestion(header: nil, question: "按什么排序？", multiSelect: false, options: [])])
+      questions: [AgentQuestion(question: "按什么排序？", multiSelect: false, options: [])])
     #expect(receiptNaming(question) == question)
   }
 

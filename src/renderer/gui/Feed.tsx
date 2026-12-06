@@ -6,15 +6,19 @@
 // the live block only; blocks scrolled far out of view skip layout and paint (`content-visibility`).
 // Figma 54: hovering a message shows its actions — yours: time · copy · edit; the agent's, after a finished turn: copy ·
 // time. 编辑 turns your message into a text box in place and fades what came after it until it is sent or cancelled.
-import { Fragment, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import type { Editor } from '@tiptap/react'
-import { ArrowDown, Bot, Brain, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ClipboardList, FilePlus, FileText, FolderSearch, Globe, Image as ImageMark, ListTodo, ArrowRight, Pencil, Search, Sparkles, Square, Terminal, ToggleLeft, Trash2, Undo2, Wrench, type IconComponent } from '../ui/icons'
+import { create } from 'zustand'
+import { useShallow } from 'zustand/react/shallow'
+import { ArrowDown, Bot, Brain, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ClipboardList, File, FilePlus, FileText, Folder, FolderSearch, Globe, Image as ImageMark, ListTodo, ArrowRight, Pencil, Search, Sparkles, Square, Terminal, ToggleLeft, Trash2, Undo2, Wrench, type IconComponent } from '../ui/icons'
 import type { GuiBranch, GuiLive } from '@shared/gui-chat'
 import { defineMessages } from '@shared/i18n'
 import { formatClock } from '@shared/session-meta'
 import { STATUS_LABEL } from '@shared/session-status'
 import type { ChatItem, FileDiff } from '@shared/transcript-chat'
+import type { FileKind } from '@shared/ipc'
 import type { SessionId } from '@shared/types'
+import { pointerAnchor, popupMenu } from '../ui/menu'
 import { StatusGlyph } from '../ui/StatusGlyph'
 import { ansiSpans } from './ansi'
 import { ChatMarkdown } from './ChatMarkdown'
@@ -54,6 +58,7 @@ import {
   isWorkflowTool,
   liveStartsTurn,
   runClock,
+  sentFiles,
   sentMessage,
   stepParts,
   subagentElapsed,
@@ -63,6 +68,8 @@ import {
   turnStarts,
   userBubble,
   userMarkdown,
+  userParts,
+  withSentFiles,
   type DispatchRow,
   type PendingSend,
   type Point,
@@ -86,6 +93,9 @@ const M = defineMessages({
     previousVersion: '上一个版本',
     nextVersion: '下一个版本',
     editMessage: '编辑消息',
+    files: '文件',
+    revealInFinder: '在 Finder 中显示',
+    openWithDefault: '用默认应用打开',
     cancel: '取消',
     send: '发送',
     waiting: '等你确认',
@@ -106,6 +116,9 @@ const M = defineMessages({
     previousVersion: 'Previous version',
     nextVersion: 'Next version',
     editMessage: 'Edit message',
+    files: 'Files',
+    revealInFinder: 'Show in Finder',
+    openWithDefault: 'Open with default app',
     cancel: 'Cancel',
     send: 'Send',
     waiting: 'Needs you',
@@ -173,7 +186,7 @@ interface FeedProps {
   /** Asks again from `messageId` with `text`; the reason when it did not. */
   onEdit(messageId: string, text: string): Promise<string | null>
   /** Figma 90G: back to before an earlier message (the menu hangs from `anchor`). */
-  onRewind?(messageId: string, text: string, anchor: HTMLElement): Promise<void>
+  onRewind?(messageId: string, text: string, files: readonly string[], anchor: HTMLElement): Promise<void>
   /** Figma 90G′: edited messages and their earlier versions (ChatPane asks main for them). */
   branches?: readonly GuiBranch[]
   /** Claude's workflow runs (PRD F25): drawn as a card at their Workflow call. */
@@ -242,7 +255,8 @@ export function Feed({ sessionId, items: chatItems, live: liveBlock, run: runRow
   const titles = useMemo(() => pageTitles(items), [items])
   // Figma 112G: every picture of the session in order, for the preview its thumbnails open.
   const cwd = worktreeOf(sessionId)
-  const gallery = useMemo(() => galleryOf(all, cwd), [all, cwd])
+  const fileKinds = useKindCache((s) => s.kinds)
+  const gallery = useMemo(() => galleryOf(all, cwd, (path) => fileKinds.get(path)), [all, cwd, fileKinds])
   const [editingId, setEditingId] = useState<string | null>(null)
   // The message being edited, while it is still there (an edit sent replaces the conversation after it).
   const editingAt = editingId === null ? -1 : blocks.findIndex((b) => b.kind === 'item' && b.item.id === editingId)
@@ -475,6 +489,15 @@ function sameBlock(a: FeedBlock, b: FeedBlock): boolean {
   return sameList(a.items, b.items) && a.nested.size === b.nested.size && [...a.nested].every(([id, list]) => sameList(list, b.nested.get(id)))
 }
 
+/** Main answers about this many paths at a time; a message with more draws the rest as files. */
+const FILE_KINDS_MAX = 64
+
+/**
+ * What main last answered per path, kept for the window: a message drawn again (the agent's copy replacing the one just
+ * sent) shows its files right at once.
+ */
+const useKindCache = create<{ kinds: ReadonlyMap<string, FileKind> }>(() => ({ kinds: new Map() }))
+
 /** When a message was sent or a turn ended: `15:04`, with the date on another day. */
 const timeOf = (at: number): string => (at > 0 ? formatClock(at, Date.now()) : '')
 
@@ -505,7 +528,7 @@ interface UserMessageProps {
   onStartEdit(id: string): void
   onCancel(): void
   onSave(id: string, text: string): Promise<string | null>
-  onRewind?(id: string, text: string, anchor: HTMLElement): Promise<void>
+  onRewind?(id: string, text: string, files: readonly string[], anchor: HTMLElement): Promise<void>
   branch?: BranchSwitch
   onSwitch?(messageId: string, index: number): void
 }
@@ -513,28 +536,38 @@ interface UserMessageProps {
 /**
  * 51A: what the user sent, as Markdown, in a bubble with no picture beside it (PRD v1.262). 54A: time ·
  * copy · edit under it on hover; 54C: editing, a text box in its place. 71A: the pictures sent with it over the bubble
- * (71C: no bubble when it had no words; 71D: a file that is gone shows its name).
+ * (71C: no bubble when it had no words; 71D: a file that is gone shows its name). 130A: its other files, whose paths
+ * main put at the end of the text, as file chips under the pictures.
  */
 const UserMessage = memo(function UserMessage({ sessionId, item, faded, editable, editing, onStartEdit, onCancel, onSave, onRewind, branch, onSwitch }: UserMessageProps) {
   const m = useMessages(M)
-  const { header, body } = userBubble(item.text)
+  const candidates = useMemo(() => sentFiles(item.text).files, [item])
+  const kinds = useFileKinds(candidates)
+  const { text, pictures, files, sent } = useMemo(() => userParts(item, (path) => kinds.get(path)), [item, kinds])
+  const { header, body } = userBubble(text)
   const markdown = useMemo(() => userMarkdown(body), [body])
-  const pictures = item.attachments ?? []
   return (
     <div className={styles.userRow} data-item={item.id} data-faded={faded || undefined}>
       <div className={styles.userColumn}>
         {editing ? (
-          <InlineEdit text={item.text} onCancel={onCancel} onSave={(text) => onSave(item.id, text)} />
+          <InlineEdit text={text} allowEmpty={sent.length > 0} onCancel={onCancel} onSave={(edited) => onSave(item.id, withSentFiles(edited, sent))} />
         ) : (
           <>
             {pictures.length > 0 && (
               <ul className={`${styles.attachments} ${styles.sentPictures}`} aria-label={m.pictures} data-testid="gui-message-pictures">
                 {pictures.map((path, i) => (
-                  <Attachment key={`${i}:${path}`} path={path} galleryKey={imageKey(item.id, i)} />
+                  <Attachment key={`${i}:${path}`} path={path} galleryKey={imageKey(item.id, i)} missing={kinds.get(path) === 'missing'} />
                 ))}
               </ul>
             )}
-            {(item.text.trim() || pictures.length === 0) && (
+            {files.length > 0 && (
+              <ul className={`${styles.attachments} ${styles.sentFiles}`} aria-label={m.files} data-testid="gui-message-files">
+                {files.map((path, i) => (
+                  <SentFile key={`${i}:${path}`} path={path} kind={kinds.get(path) ?? 'file'} />
+                ))}
+              </ul>
+            )}
+            {(text.trim() || pictures.length + files.length === 0) && (
               <div className={styles.bubble}>
                 {header && <span className={styles.bubbleHeader}>{header}</span>}
                 <BubbleBody sessionId={sessionId} messageId={item.id} markdown={markdown} />
@@ -543,7 +576,7 @@ const UserMessage = memo(function UserMessage({ sessionId, item, faded, editable
             {branch && onSwitch && <VersionSwitch branch={branch} onSwitch={onSwitch} />}
             <div className={styles.messageActions} data-testid="gui-message-actions">
               <span className={styles.messageTime}>{timeOf(item.at)}</span>
-              <CopyButton text={item.text} />
+              <CopyButton text={text} />
               {editable && (
                 <button type="button" className={styles.actionIcon} aria-label={m.edit} title={m.edit} onClick={() => onStartEdit(item.id)}>
                   <Pencil {...ICON} />
@@ -556,7 +589,7 @@ const UserMessage = memo(function UserMessage({ sessionId, item, faded, editable
                   aria-label={m.rewind}
                   title={m.rewind}
                   data-testid="gui-rewind"
-                  onClick={(event) => void onRewind(item.id, item.text, event.currentTarget)}
+                  onClick={(event) => void onRewind(item.id, text, sent, event.currentTarget)}
                 >
                   <Undo2 {...ICON} />
                 </button>
@@ -569,6 +602,62 @@ const UserMessage = memo(function UserMessage({ sessionId, item, faded, editable
   )
 })
 
+/** What is at each path (one of the files sent may be gone since): the last answer at once, asked again on mount. */
+function useFileKinds(paths: readonly string[]): ReadonlyMap<string, FileKind> {
+  const key = paths.join('\n')
+  const known = useKindCache(useShallow((s) => paths.map((path) => s.kinds.get(path))))
+  useEffect(() => {
+    if (!key) return
+    const asked = key.split('\n').slice(0, FILE_KINDS_MAX)
+    void window.tr.ui.fileKinds(asked).then((found) => {
+      useKindCache.setState((s) => {
+        if (asked.every((path, i) => s.kinds.get(path) === found[i])) return s
+        const kinds = new Map(s.kinds)
+        asked.forEach((path, i) => {
+          const kind = found[i]
+          if (kind) kinds.set(path, kind)
+        })
+        return { kinds }
+      })
+    })
+  }, [key])
+  return useMemo(() => {
+    const out = new Map<string, FileKind>()
+    key.split('\n').forEach((path, i) => {
+      const kind = known[i]
+      if (kind) out.set(path, kind)
+    })
+    return out
+  }, [key, known])
+}
+
+/** 130A / 130C: a sent file's chip — click: Quick Look; right-click: Finder or the default app. A gone one does nothing. */
+function SentFile({ path, kind }: { path: string; kind: FileKind }) {
+  const m = useMessages(M)
+  const onContextMenu = async (event: MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault()
+    const choice = await popupMenu(
+      [
+        { type: 'item', id: 'reveal', label: m.revealInFinder },
+        { type: 'item', id: 'open', label: m.openWithDefault }
+      ],
+      pointerAnchor(event)
+    )
+    if (choice === 'reveal') window.tr.ui.revealInFinder(path)
+    else if (choice === 'open') void window.tr.ui.openPath(path)
+  }
+  return (
+    <Attachment
+      path={path}
+      mark={kind === 'dir' ? <Folder size={14} aria-hidden /> : <File size={14} aria-hidden />}
+      missing={kind === 'missing'}
+      kind={kind}
+      onOpen={() => window.tr.ui.quickLook(path)}
+      onContextMenu={(event) => void onContextMenu(event)}
+    />
+  )
+}
+
 const lastUserRow = (content: HTMLElement): HTMLElement | null => {
   const rows = content.querySelectorAll<HTMLElement>(`.${styles.userRow}`)
   return rows[rows.length - 1] ?? null
@@ -577,7 +666,7 @@ const lastUserRow = (content: HTMLElement): HTMLElement | null => {
 /**
  * Figma 98 / 98D: the message `id` just sent, laid out where it lands, comes in from `from` (its first line in the
  * composer). A copy of its bubble flies there on --motion-spring while the bubble itself stays hidden; the copy's fill
- * and the sent pictures fade in from 60 ms; the feed above, scrolled `shift` to make room, rides the same spring
+ * and the sent pictures and files fade in from 60 ms; the feed above, scrolled `shift` to make room, rides the same spring
  * instead of jumping. A long message, one with only pictures, or reduced motion fades in where it lands instead.
  * Returns what ends the flight at once; `done` runs when it ends.
  */
@@ -630,7 +719,7 @@ function flyIn(scroller: HTMLElement, content: HTMLElement, id: string, from: Po
     slideIn,
     // To the bubble's own fill, so it follows a theme changed on the way.
     copy.animate([{ backgroundColor: 'transparent', offset: 0 }], fadeIn),
-    ...[...row.querySelectorAll<HTMLElement>(`.${styles.sentPictures}`)].map((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], fadeIn)),
+    ...[...row.querySelectorAll<HTMLElement>(`.${styles.sentPictures}, .${styles.sentFiles}`)].map((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], fadeIn)),
     ...(shift ? [content.animate([{ transform: `translateY(${shift}px)` }, { transform: 'none' }], { duration: slide, easing: spring })] : []),
   ]
   // The feed may scroll again while it flies (the run row, the reply): the landing place moves with it, where it left
@@ -739,13 +828,14 @@ function VersionSwitch({ branch, onSwitch }: { branch: BranchSwitch; onSwitch(me
 }
 
 /** 54C: the message as text to change; ⏎ sends it in the original's place (the rest is dropped), ⎋ cancels. */
-function InlineEdit({ text, onCancel, onSave }: { text: string; onCancel(): void; onSave(text: string): Promise<string | null> }) {
+function InlineEdit({ text, allowEmpty, onCancel, onSave }: { text: string; /** Its files are sent even without words. */ allowEmpty: boolean; onCancel(): void; onSave(text: string): Promise<string | null> }) {
   const m = useMessages(M)
   const [draft, setDraft] = useState(text)
   const [sending, setSending] = useState(false)
   const editorRef = useRef<Editor | null>(null)
+  const empty = !allowEmpty && !draft.trim()
   const submit = (): void => {
-    if (!draft.trim() || sending) return
+    if (empty || sending) return
     setSending(true)
     void onSave(draft).then((reason) => {
       if (reason) setSending(false)
@@ -784,7 +874,7 @@ function InlineEdit({ text, onCancel, onSave }: { text: string; onCancel(): void
         <button type="button" className={styles.button} disabled={sending} onClick={onCancel}>
           {m.cancel}
         </button>
-        <button type="button" className={styles.button} data-primary="true" disabled={sending || !draft.trim()} onClick={submit}>
+        <button type="button" className={styles.button} data-primary="true" disabled={sending || empty} onClick={submit}>
           {m.send}
         </button>
       </div>
