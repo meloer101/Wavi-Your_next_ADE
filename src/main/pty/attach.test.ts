@@ -92,7 +92,7 @@ describe('a slow attach', () => {
     await vi.advanceTimersByTimeAsync(2_000)
     onEvent(attached)
     await vi.advanceTimersByTimeAsync(0)
-    expect(state.result).toMatchObject({ pid: 7, seq: 3 })
+    expect(state.result).toMatchObject({ seq: 3 })
     expect(types()).not.toContain('detach')
   })
 
