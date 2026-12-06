@@ -37,7 +37,7 @@ private let plainSessions = RemoteSessionList(projects: projects, sessions: [
     action: "额度用完 · 5:22 重置", stat: RemoteStat(added: 210, removed: 12)),
   session("s4", "登录接口测试", .doneUnread, branch: "jacob/login-tests", activity: now - minute,
     action: "已完成 · 加了 3 个登录用例",
-    checks: RemoteChecks(turn: .current, edited: true, kinds: [
+    checks: RemoteChecks(turn: .current, kinds: [
       .init(kind: "test", status: "pass"), .init(kind: "lint", status: "fail"), .init(kind: "typecheck", status: "not-run")
     ]), stat: RemoteStat(added: 84, removed: 3)),
   session("s5", "会话过期自动续期", .running, branch: "jacob/session-refresh", activity: now - 3 * minute,
@@ -94,8 +94,8 @@ private func pr(_ number: Int, _ title: String, labels: [String], comments: Int,
   requested: Bool, checks: String, failing: Int = 0) -> BoardPr {
   BoardPr(kind: "pr", number: number, title: title, url: "https://github.com/acme/web/pull/\(number)", author: "mira", labels: labels,
     comments: comments, updatedAt: now - age, draft: draft, review: review, reviewRequestedFromMe: requested,
-    checks: ChecksSummary(state: checks, total: 4, passed: checks == "failing" ? 1 : 4, pending: checks == "pending" ? 2 : 0,
-      failing: (0..<failing).map { _ in CheckSummaryFailure(name: "e2e", runId: 1, jobId: 2) }))
+    checks: ChecksSummary(state: checks, total: 4, pending: checks == "pending" ? 2 : 0,
+      failing: (0..<failing).map { _ in CheckSummaryFailure(name: "e2e") }))
 }
 
 /// 103D's list: two projects, four issues and three PRs of the first.
@@ -112,9 +112,9 @@ private let board = GitHubBoard(gh: "ready", projects: [
       requested: false, checks: "pending"),
     pr(140, "chore: 升级 Vite 到 7", labels: ["chore"], comments: 2, age: day, draft: false, review: "changes-requested",
       requested: true, checks: "failing", failing: 1)
-  ], fetchedAt: now, message: nil)),
+  ], message: nil)),
   .init(project: "p2", board: BoardProject(state: "ok", repo: GitHubRepo(host: "github.com", owner: "acme", name: "terminal-reborn"),
-    issues: [issue(85, "侧栏折叠后第 1 会跳到隐藏的会话", labels: ["bug"], comments: 4, age: 2 * day)], prs: [], fetchedAt: now, message: nil))
+    issues: [issue(85, "侧栏折叠后第 1 会跳到隐藏的会话", labels: ["bug"], comments: 4, age: 2 * day)], prs: [], message: nil))
 ])
 
 private let prDetail = BoardDetailPr(draft: false, headRef: "mira/token-expiry", baseRef: "main", crossRepo: false,

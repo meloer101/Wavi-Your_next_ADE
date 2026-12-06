@@ -49,7 +49,6 @@ struct RemoteShip: Codable, Hashable, Sendable {
   /// The glance's editable fields, top to bottom: commit / title / body / draft.
   let fields: [String]
   let submitLabel: String
-  let submitBlocker: String?
   let error: Failure?
 }
 
@@ -193,7 +192,6 @@ struct RemoteChecks: Codable, Hashable, Sendable {
     let status: String
   }
   let turn: Turn
-  let edited: Bool
   let kinds: [Kind]
 }
 
@@ -298,7 +296,6 @@ struct ChatItem: Codable, Hashable, Sendable, Identifiable {
   var state: String? = nil
   var output: String? = nil
   var diff: ToolDiff? = nil
-  var type: String? = nil
   /// A change to more than one file: every file, `diff` being the first.
   var files: [ToolDiff]? = nil
   /// A subagent's own item: the id of the call that started it.
@@ -324,7 +321,6 @@ struct QuestionOption: Codable, Hashable, Sendable {
 }
 
 struct AgentQuestion: Codable, Hashable, Sendable {
-  let header: String?
   let question: String
   let multiSelect: Bool
   let options: [QuestionOption]
@@ -394,9 +390,6 @@ struct GitHubRepo: Codable, Hashable, Sendable {
 
 struct CheckSummaryFailure: Codable, Hashable, Sendable {
   let name: String
-  /// The GitHub Actions run and job behind it; null for other CI.
-  let runId: Double?
-  let jobId: Double?
 }
 
 /// What a list row says about a PR's checks (pull-requests.ts `ChecksSummary`).
@@ -404,7 +397,6 @@ struct ChecksSummary: Codable, Hashable, Sendable {
   /// none / pending / passing / failing
   let state: String
   let total: Int
-  let passed: Int
   let pending: Int
   let failing: [CheckSummaryFailure]
 }
@@ -447,7 +439,6 @@ struct BoardProject: Codable, Hashable, Sendable {
   let repo: GitHubRepo?
   let issues: [BoardItem]?
   let prs: [BoardPr]?
-  let fetchedAt: Double?
   let message: String?
 }
 
@@ -537,7 +528,6 @@ struct GitHubStart: Codable, Hashable, Sendable {
 
 struct Hello: Codable, Sendable {
   let name: String
-  let version: String
   /// REMOTE_PROTOCOL; absent from a Mac before it (that Mac speaks 1).
   let `protocol`: Int?
   let urls: [String]?

@@ -332,7 +332,7 @@ func planParts(_ plan: String) -> PlanParts {
 func receiptNaming(_ prompt: RemotePrompt) -> RemotePrompt {
   guard prompt.kind == "plan" else { return prompt }
   var copy = prompt
-  copy.questions = [AgentQuestion(header: nil, question: planParts(prompt.plan ?? "").namedTitle, multiSelect: false, options: [])]
+  copy.questions = [AgentQuestion(question: planParts(prompt.plan ?? "").namedTitle, multiSelect: false, options: [])]
   return copy
 }
 
