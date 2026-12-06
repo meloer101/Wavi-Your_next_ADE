@@ -84,7 +84,7 @@ export interface WriteRequest {
 export type WriteResult =
   | { ok: true; kind: 'commit'; message: string }
   | { ok: true; kind: 'pr'; title: string; body: string }
-  | { ok: false; message: string }
+  | { ok: false }
 
 /** What one run reads, gathered by main. Every field is data from the repository, quoted as such in the prompt. */
 export interface WriterMaterial {

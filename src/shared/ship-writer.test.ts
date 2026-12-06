@@ -17,13 +17,9 @@ describe('commitMessageOr', () => {
     expect(commitMessageOr({ ok: true, kind: 'commit', message: 'fix: a' }, paths)).toBe('fix: a')
   })
 
-  it.each([
-    ['not installed', '没有找到 claude 或 codex：装好其中一个后再试'],
-    ['failed', 'Claude 没写出来：回答的格式不对'],
-    ['timed out', 'Claude 没写出来：没有拿到回答（超过 30 秒没有结束，已停止）']
-  ])('names the changed files when the CLI is %s', (_why, message) => {
-    expect(commitMessageOr({ ok: false, message }, paths)).toBe('更新 a.ts、b.ts、c.md 等 4 个文件')
-    expect(commitMessageOr({ ok: false, message }, ['a.ts'])).toBe('更新 a.ts')
+  it('names the changed files when the CLI wrote nothing', () => {
+    expect(commitMessageOr({ ok: false }, paths)).toBe('更新 a.ts、b.ts、c.md 等 4 个文件')
+    expect(commitMessageOr({ ok: false }, ['a.ts'])).toBe('更新 a.ts')
   })
 })
 
