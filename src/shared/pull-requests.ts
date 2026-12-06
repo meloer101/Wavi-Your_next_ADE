@@ -199,9 +199,8 @@ export type PrCreateResult =
   /** `pushed`: this call put `branch` on the remote for the first time, so 撤销 may delete it there again (v1.272).
    *  `head`: the commit the PR's remote branch was at when it was created. */
   | { ok: true; url: string; number: number | null; existed: boolean; pushed: boolean; branch: string; head: string }
-  /** `failure`: what git (the push) or gh (`pr create`) said, classified; absent when Wavi refused before running them.
-   *  `step`: which of the two failed (absent when Wavi refused, or from an older main). */
-  | { ok: false; reason: 'declined' | 'blocked' | 'failed'; message: string; failure?: GitFailure; step?: 'push' | 'create' }
+  /** `failure`: what git (the push) or gh (`pr create`) said, classified; absent when Wavi refused before running them. */
+  | { ok: false; message: string; failure?: GitFailure }
 
 /** 撤销 of a PR just created (v1.272): closes it; with `deleteRemoteBranch` also deletes `branch` on its remote. */
 export interface PrCloseRequest extends PrTarget {
