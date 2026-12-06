@@ -72,7 +72,15 @@ private let helloUnread = [
   "version",
 ]
 
+private let sessionsUnread = [
+  // Whether the turn edited files: the phone's checks line does not show it. The Mac still sends it for older phones.
+  "sessions[].checks.edited",
+]
+
 private let githubBoardUnread = [
+  // A row's link: the phone opens a row's detail, which has its own `url`. The Mac still sends it for older phones.
+  "projects[].board.issues[].url",
+  "projects[].board.prs[].url",
   // The passed count: the phone's 看板 shows the failing checks and the state only.
   "projects[].board.prs[].checks.passed",
 ]
@@ -235,7 +243,7 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
       let data = sample["data"]
       switch name {
       case "hello": try expectRoundTrip(Hello.self, data, ignoring: helloUnread, "event hello")
-      case "sessions": try expectRoundTrip(RemoteSessionList.self, data, "event sessions")
+      case "sessions": try expectRoundTrip(RemoteSessionList.self, data, ignoring: sessionsUnread, "event sessions")
       case "prompts": try expectRoundTrip([RemotePrompt].self, data, ignoring: promptUnread.map { "[].\($0)" }, "event prompts")
       case "feed": try expectRoundTrip(FeedUpdate.self, data, ignoring: items("items"), "event feed")
       default: Issue.record("event \(name): RemoteClient.receive does not read it")
@@ -286,7 +294,7 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
     for (name, data) in samples.sorted(by: { $0.key < $1.key }) {
       let label = "answer to \(name)"
       switch name {
-      case "snapshot": try expectRoundTrip(AppModel.Snapshot.self, data, ignoring: promptUnread.map { "prompts[].\($0)" }, label)
+      case "snapshot": try expectRoundTrip(AppModel.Snapshot.self, data, ignoring: sessionsUnread + promptUnread.map { "prompts[].\($0)" }, label)
       case "watch", "feed": try expectRoundTrip(AppModel.Page.self, data, ignoring: items("items"), label)
       case "new-session-info": try expectRoundTrip(NewSessionView.Info.self, data, ignoring: newSessionInfoUnread, label)
       case "agent-models": try expectRoundTrip(NewSessionView.AgentModels.self, data, label)

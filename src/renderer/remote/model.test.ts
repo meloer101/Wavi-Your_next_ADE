@@ -42,7 +42,7 @@ describe('remoteSessions', () => {
       (s) => (s.id === 's1' ? checks : undefined)
     )
     expect(list.sessions[0]).toMatchObject({
-      checks: { turn: 'current', kinds: [{ kind: 'test', status: 'pass' }, { kind: 'lint', status: 'not-run' }] },
+      checks: { turn: 'current', edited: true, kinds: [{ kind: 'test', status: 'pass' }, { kind: 'lint', status: 'not-run' }] },
       stat: { added: 12, removed: 3 },
       github: link
     })

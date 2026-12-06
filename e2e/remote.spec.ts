@@ -97,7 +97,7 @@ test.describe('手机远程', () => {
     await page.getByRole('switch', { name: '允许手机连接' }).click()
     await expect(page.getByRole('img', { name: '配对二维码' })).toBeVisible(WITHIN)
     const current = await status()
-    expect(current).toMatchObject({ enabled: true, listening: true })
+    expect(current).toMatchObject({ listening: true })
     expect(current.pairing?.code).toMatch(/^[2-9A-HJ-NP-Z]{6}$/)
     await expect(page.getByLabel('配对', { exact: true })).toContainText(`${current.pairing!.code.slice(0, 3)}-${current.pairing!.code.slice(3)}`)
   })

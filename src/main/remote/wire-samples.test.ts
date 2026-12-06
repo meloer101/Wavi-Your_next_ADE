@@ -120,6 +120,7 @@ const session: RemoteSession = {
   shipNotice: '已合并到 main 并推送 · a41c9e2',
   checks: {
     turn: 'previous',
+    edited: true,
     kinds: [
       { kind: 'test', status: 'pass' },
       { kind: 'lint', status: 'fail' },
@@ -301,6 +302,7 @@ const results: Results = {
               kind: 'issue',
               number: 139,
               title: 'Safari 17 上结算页白屏',
+              url: 'https://github.com/acme/web/issues/139',
               author: 'lin-wei',
               labels: ['bug'],
               comments: 2,
@@ -312,6 +314,7 @@ const results: Results = {
               kind: 'pr',
               number: 140,
               title: 'chore: 升级 Vite 到 7',
+              url: 'https://github.com/acme/web/pull/140',
               author: 'jacob',
               labels: [],
               comments: 1,

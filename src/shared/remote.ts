@@ -282,6 +282,8 @@ export interface RemoteVendorUsage {
 /** 这一轮跑过的检查 as the phone's 看板 · 进度 row shows it: the view's kinds, without their runs. */
 export interface RemoteChecks {
   turn: 'current' | 'previous'
+  /** Sent for phones before 2026-12-06; the phone no longer reads it. */
+  edited: boolean
   kinds: { kind: CheckKind; status: KindStatus }[]
 }
 
@@ -660,7 +662,7 @@ const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isS
 /** The turn's checks as the phone may show them; null when it does not validate (the session still shows). */
 function windowChecks(raw: unknown): RemoteChecks | null {
   const c = record(raw)
-  if (!c || (c.turn !== 'current' && c.turn !== 'previous')) return null
+  if (!c || (c.turn !== 'current' && c.turn !== 'previous') || typeof c.edited !== 'boolean') return null
   if (!Array.isArray(c.kinds) || c.kinds.length > CHECK_KINDS.size) return null
   const kinds: RemoteChecks['kinds'] = []
   for (const item of c.kinds) {
@@ -668,7 +670,7 @@ function windowChecks(raw: unknown): RemoteChecks | null {
     if (!k || !CHECK_KINDS.has(k.kind) || !KIND_STATUSES.has(k.status)) return null
     kinds.push({ kind: k.kind as CheckKind, status: k.status as KindStatus })
   }
-  return { turn: c.turn, kinds }
+  return { turn: c.turn, edited: c.edited, kinds }
 }
 
 function windowStat(raw: unknown): RemoteStat | null {

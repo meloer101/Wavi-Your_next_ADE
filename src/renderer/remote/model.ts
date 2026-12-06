@@ -166,7 +166,7 @@ export function remoteSessions(
     if (own) row.settings = own
     // 看板 · 进度's third line (PRD F22 v1.229 ②): the desktop card's checks and `+N −M`, as the phone draws them.
     const view = turnCheckView(checks(s))
-    if (view) row.checks = { turn: view.turn, kinds: view.kinds.map((k) => ({ kind: k.kind, status: k.status })) }
+    if (view) row.checks = { turn: view.turn, edited: view.edited, kinds: view.kinds.map((k) => ({ kind: k.kind, status: k.status })) }
     const ring = context(s)
     if (ring) row.context = remoteContext(ring)
     const owner = vendor(s)

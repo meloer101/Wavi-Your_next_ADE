@@ -267,7 +267,7 @@ describe('window messages', () => {
       folders: { s1: { cwd: '/Users/me/acme' } },
       roots: { p1: '/Users/me/acme' }
     }
-    const checks = { turn: 'previous', kinds: [{ kind: 'test', status: 'pass' }, { kind: 'lint', status: 'not-run' }] }
+    const checks = { turn: 'previous', edited: true, kinds: [{ kind: 'test', status: 'pass' }, { kind: 'lint', status: 'not-run' }] }
     const stat = { added: 12, removed: 3 }
     const github = { repo: 'github.com/acme/web', kind: 'issue', number: 139 }
     const full = { ...row, sessions: [{ ...row.sessions[0], checks, stat, github }] }
