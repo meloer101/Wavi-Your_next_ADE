@@ -36,6 +36,8 @@ export interface DriverIO {
   context(context: ContextUsage | null): void
   /** Claude's workflow runs, the whole list each time one changes (ultracode, PRD F25): the run card and the sidebar. */
   workflows?(runs: WorkflowRun[]): void
+  /** `backgroundWork()` may have changed: the host re-evaluates its idle timer. */
+  backgroundChanged?(): void
   /**
    * A turn ended (status: Stop / StopFailure for the agents without hooks). `interrupted`: stopped by the user, which
    * Claude's hooks do not report (no Stop under -p either, §6.17).
@@ -88,6 +90,11 @@ export interface GuiDriver {
    * counts them. Not ok with the agent's reason when it cannot.
    */
   rewindFiles?(messageId: string, dryRun: boolean): Promise<{ ok: true; files: number } | { ok: false; reason: string }>
+  /**
+   * The agent still works without a turn running (Claude's background tasks), so the session is not idle. Absent: the
+   * protocol has no such signal and the agent counts as having none.
+   */
+  backgroundWork?(): boolean
   /** The process is gone: requests still waiting fail. */
   closed(): void
 }

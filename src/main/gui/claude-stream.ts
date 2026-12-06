@@ -288,6 +288,40 @@ export function createClaudeWorkflowTracker(now: () => number = Date.now): Claud
   }
 }
 
+/**
+ * Claude's background tasks of any kind (a workflow run, and whatever else sends `system/task_started` with a
+ * `task_id`): open from `task_started` until a `task_notification` or a `task_updated` with a terminal status. The
+ * agent works while one is open, with no turn running (PRD F23: such a session is not released as idle).
+ */
+export interface ClaudeTaskTracker {
+  /** One stdout message; true when the set of open tasks changed. */
+  push(message: Rec): boolean
+  open(): boolean
+}
+
+export function createClaudeTaskTracker(): ClaudeTaskTracker {
+  const open = new Set<string>()
+  return {
+    open: () => open.size > 0,
+    push(message) {
+      if (message.type !== 'system') return false
+      const taskId = str(message.task_id)
+      if (!taskId) return false
+      if (message.subtype === 'task_started') {
+        if (open.has(taskId)) return false
+        open.add(taskId)
+        return true
+      }
+      if (message.subtype === 'task_notification') return open.delete(taskId)
+      if (message.subtype === 'task_updated' && isRec(message.patch) && typeof message.patch.status === 'string') {
+        const status = workflowStatus(message.patch.status)
+        return status !== 'running' && status !== 'paused' ? open.delete(taskId) : false
+      }
+      return false
+    }
+  }
+}
+
 export function createClaudeStreamNormalizer(cwd: string, now: () => number = Date.now, keep?: KeepImage): ClaudeStreamNormalizer {
   const parser: ChatParser = createChatParser('claude', now, keep)
   const waiting = new Map<string, ClaudePending>()

@@ -155,7 +155,11 @@ async function readImage(path: string): Promise<ImageBlock | null> {
   }
 }
 
+/** TR_GUI_IDLE_RELEASE_MS: a short idle period for tests (the e2e run); unset or invalid is the hour of PRD F23. */
+const idleReleaseMs = Number(process.env.TR_GUI_IDLE_RELEASE_MS)
+
 const host = new GuiHost<WebContents>({
+  ...(Number.isFinite(idleReleaseMs) && idleReleaseMs > 0 ? { idleReleaseMs } : {}),
   link: () => pipeLink(),
   prepare,
   history,
@@ -170,6 +174,12 @@ const host = new GuiHost<WebContents>({
     adoptAgentSession(sessionId, owner, hooks as readonly HookJournalEntry[])
   },
   ended: (sessionId, agent) => {
+    if (agent !== 'claude') return
+    endAgentSession(sessionId)
+    setGuiSession(sessionId, false)
+  },
+  // The killed Claude still runs its SessionEnd hook: it must find no session to report to (hooks/bridge.ts `handle`).
+  released: (sessionId, agent) => {
     if (agent !== 'claude') return
     endAgentSession(sessionId)
     setGuiSession(sessionId, false)
