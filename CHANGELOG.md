@@ -4,6 +4,37 @@ All notable changes to Wavi (named Terminal Reborn until v0.1.1). Format: [Keep 
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-06
+
+Idle GUI sessions free their agent after an hour; the 设置 · 指令 page edits each agent's user-level instructions; task-board cards for every session; chrome agent marks; a large dead-code sweep.
+空闲的 GUI 会话一小时后释放 agent 进程；设置 · 指令 可以改每个 agent 的用户级指令；看板任务卡覆盖所有会话；镀银 agent 标志；一次大范围的死代码清理。
+
+### Sessions / 会话
+- A GUI session idle for an hour releases its agent process; it stays in the sidebar and resumes the same conversation on the next send, model change or rewind.
+  GUI 会话空闲一小时后释放 agent 进程，会话留在侧栏，下次发消息、改模型或回退时在原对话上重新启动。
+- Files sent in a GUI message are file chips over the bubble, not paths in the text; the empty session's welcome mark is drawn without the solid circle.
+  GUI 消息里发送的文件画成气泡上方的文件块，不再是正文里的路径；空会话欢迎语前的标志去掉了实心圆底。
+- The Claude context label hides after a compaction that keeps messages (Claude Code 2.1.337 reports 0 %) until the next reply.
+  Claude 压缩上下文并保留部分消息后（Claude Code 2.1.337 报 0 %），context 标签隐藏到下一次回复。
+- Reopened GUI sessions no longer fail with "session already exists"; a slow reattach after a restart no longer replaces the running session.
+  重新打开的 GUI 会话不再报「session already exists」；重启后重连慢时不再替换正在运行的会话。
+
+### Board and tasks / 看板与任务
+- Sessions made outside the board get a card, plain `wavi run` adds a sub-card, and a split child grows out of its parent; the new-card box is the chat composer with attachments.
+  看板外新建的会话也有卡片，普通 `wavi run` 加一张子卡，拆分出的子卡从父卡长出来；新建卡片的输入框换成对话输入框，可带附件。
+- The 派出的会话 section and 同任务多解 are removed.
+  去掉「派出的会话」一节和「同任务多解」。
+
+### Settings and look / 设置与外观
+- 设置 · 指令 edits each installed agent's user-level instruction file; a failed settings save sends a notification.
+  设置 · 指令 可以编辑每个已安装 agent 的用户级指令文件；设置写盘失败时发通知。
+- Agent marks are chrome-plated, 16 px at the smallest (16 pt on the phone), and shown in the new-session agent menu; the sidebar selection is a background with a hairline, no tree lines.
+  agent 标志改成镀银，最小 16 px（手机最小 16 pt），新建会话的 agent 菜单里也显示；侧栏选中改成底色加细线，去掉树状连线。
+
+### Maintenance / 维护
+- Dead code removed across the app, the phone and the website; `npm run check` now runs knip and fails on unused CSS, tokens and i18n keys.
+  清理桌面端、手机端和官网的死代码；`npm run check` 加入 knip，并检查未使用的 CSS、token 和 i18n 文案。
+
 ## [0.24.0] - 2026-12-03
 
 A new look with one appearance, a chrome logo and chrome accents; git becomes one button in the session header; the board gets a 任务 tab of sticky notes for a leader agent to split and dispatch.
@@ -878,7 +909,8 @@ First public release. Unsigned (ad-hoc signature): see the README for the one-ti
 - The app tells you when a newer GitHub release exists (one notification per version; nothing is downloaded or installed automatically). No telemetry.
   有新版本时提示一次（不会自动下载或安装）；无任何遥测。
 
-[Unreleased]: https://github.com/meloer101/Wavi-Your_next_ADE/compare/v0.24.0...HEAD
+[Unreleased]: https://github.com/meloer101/Wavi-Your_next_ADE/compare/v0.25.0...HEAD
+[0.25.0]: https://github.com/meloer101/Wavi-Your_next_ADE/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/meloer101/Wavi-Your_next_ADE/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/meloer101/Wavi-Your_next_ADE/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/meloer101/Wavi-Your_next_ADE/compare/v0.21.0...v0.22.0

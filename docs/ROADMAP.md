@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- 2026-12-06：发布 v0.25.0（GUI 会话空闲释放、设置 · 指令、看板任务卡覆盖所有会话、镀银 agent 标志、死代码清理和 knip 检查，PRD v1.273–v1.288）。
 - [x] 2026-12-06：GUI 会话的智能体空闲 1 小时后释放进程，会话留在侧栏（空闲），下一次发消息 / 改模型 / 回退代码时在原对话上重新启动（PRD v1.288，F23「空闲释放」）：`main/gui/host.ts` 的空闲计时、`wake`、`GuiSession.dormant`，`driver.ts` 的 `backgroundWork`、`claude-stream.ts` 的 `createClaudeTaskTracker`。已验证：typecheck、lint、`src/main/gui` 的 vitest、`e2e/gui-idle-release.spec.ts`。未验证：真实 Claude 的后台 Bash / subagent 事件、`npm run check`。
 - 2026-12-06：死代码审查的后续小修：关闭的会话不再留打字记录（`pruneTyping`）；看板浮层只有一格时标题保持主色（`data-tiles`）；「从 main 更新」后本地基线没跟上时按钮下方写原因（`baseNotCaughtUp`）；设置写盘失败发系统通知（PRD v1.286，删掉无人订阅的 `onSaveError`）。已验证：typecheck、lint、相关 vitest、`e2e/overview.spec.ts`。手机 Ship 的 edit / pushRefused 留到手机 git 按钮那一轮 Figma。
 - 2026-12-06：死代码检查进 `npm run check`：knip（`lint:dead`：没人用的文件、导出、依赖）、`noUnusedLocals` / `noUnusedParameters`、`src/renderer/styles/dead-styles.test.ts`（没人用的 CSS module class、`tokens.css` 变量、没人写的 `[data-*]` 选择器）、`src/shared/i18n-keys.test.ts`（没人读的 `defineMessages` 键）；按需运行的 `npm run audit:fields` 列出生产代码只写不读的字段。顺带删掉 `usePr` 和 `issueStateLabel` 里没人读的状态词。
