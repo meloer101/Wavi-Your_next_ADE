@@ -109,7 +109,7 @@ describe('right panel per session', () => {
     state().setRightPanel('browser')
     state().setActiveSession('b')
     state().setRightPanel('git')
-    state().archiveWorktrees(['w2'], { id: 'x', at: 1 })
+    state().archiveWorktrees(['w2'], { id: 'x', at: 1, commit: 'a'.repeat(40), dirty: false })
     expect(state().rightPanelBySession).toEqual({ b: 'git' })
     state().closeSession('b')
     expect(state().rightPanelBySession).toEqual({})

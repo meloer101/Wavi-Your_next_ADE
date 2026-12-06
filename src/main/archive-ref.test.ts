@@ -43,9 +43,10 @@ describe('captureWorktreeArchive', () => {
     writeFileSync(join(dir, '.gitignore'), 'secret.txt\n')
     git(dir, 'add', '.gitignore')
 
-    await captureWorktreeArchive(dir, 'w-abc12345')
+    const saved = await captureWorktreeArchive(dir, 'w-abc12345')
 
-    expect(git(dir, 'rev-parse', 'refs/wavi/archive/w-abc12345').trim()).toMatch(/^[0-9a-f]{40}$/)
+    expect(saved.commit).toMatch(/^[0-9a-f]{40}$/)
+    expect(git(dir, 'rev-parse', 'refs/wavi/archive/w-abc12345').trim()).toBe(saved.commit)
     expect(git(dir, 'rev-parse', '--abbrev-ref', 'HEAD').trim()).toBe('main')
     expect(git(dir, 'rev-parse', 'HEAD').trim()).toBe(head)
     expect(git(dir, 'show-ref')).not.toContain('refs/stash')
@@ -57,7 +58,8 @@ describe('captureWorktreeArchive', () => {
   it('points a clean worktree at HEAD', async () => {
     const dir = setup()
     const head = git(dir, 'rev-parse', 'HEAD').trim()
-    await captureWorktreeArchive(dir, 'w-clean')
+    const saved = await captureWorktreeArchive(dir, 'w-clean')
+    expect(saved.commit).toBe(head)
     expect(git(dir, 'rev-parse', 'refs/wavi/archive/w-clean').trim()).toBe(head)
   })
 
