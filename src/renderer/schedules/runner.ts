@@ -106,7 +106,7 @@ async function openSession(schedule: Schedule, planned: number): Promise<Outcome
     prompt: schedule.prompt,
     ...(action.model ? { model: action.model } : {}),
     ...(action.permission ? { permission: action.permission } : {}),
-    patch: { scheduledBy: { id: schedule.id, name: schedule.name, planned } }
+    patch: { scheduledBy: { id: schedule.id, name: schedule.name } }
   })
   if (!id) return fail(pick(M).noSession)
   return { outcome: 'opened', sessionId: id, reason: pick(M).opened(title) }

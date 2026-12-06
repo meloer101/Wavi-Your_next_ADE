@@ -82,9 +82,9 @@ export interface PersistedSession {
 /** A saved 定时任务 origin (PRD F24), or null. */
 function scheduledBy(value: unknown): PersistedSession['scheduledBy'] | null {
   if (!isRecord(value)) return null
-  const { id, name, planned } = value
-  if (!isScheduleId(id) || !isText(name, 60) || name === '' || !isTime(planned)) return null
-  return { id, name, planned }
+  const { id, name } = value
+  if (!isScheduleId(id) || !isText(name, 60) || name === '') return null
+  return { id, name }
 }
 
 /** A saved archive marker (PRD F15), or null when it is not one. */
