@@ -36,9 +36,8 @@ export interface RootGit {
   loadingMore: boolean
   fetching: boolean
   fetchError: string | null
-  /** undefined = not loaded yet; null = not a git repo (or `changesError`). */
+  /** undefined = not loaded yet; null = not a git repo (or the read failed). */
   changes: GitChanges | null | undefined
-  changesError: string | null
   /** 未提交 paths the user unticked (合入链路 v2): left out of 提交… and the exits. Not persisted; pruned when a path
    *  leaves the list. */
   unticked: ReadonlySet<string>
@@ -53,7 +52,6 @@ const EMPTY: RootGit = {
   fetching: false,
   fetchError: null,
   changes: undefined,
-  changesError: null,
   unticked: new Set()
 }
 
@@ -205,9 +203,9 @@ export async function loadChanges(root: string, options?: { base: string | undef
       run.again = false
       try {
         const changes = await api().changes(root, bases.get(root))
-        patch(root, (c) => ({ changes, changesError: null, unticked: pruneUnticked(c.unticked, changes?.uncommitted ?? []) }))
-      } catch (error) {
-        patch(root, { changes: null, changesError: errorMessage(error) })
+        patch(root, (c) => ({ changes, unticked: pruneUnticked(c.unticked, changes?.uncommitted ?? []) }))
+      } catch {
+        patch(root, { changes: null })
       }
     } while (run.again)
   } finally {
