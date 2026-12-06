@@ -511,11 +511,6 @@ function hitsOf(command: string, ctx: Context): Hit[] {
   return out
 }
 
-/** The kinds of check a command line runs, in order (each once). */
-export function checkKindsOf(command: string, dir = '/', scripts?: ScriptsLookup): CheckKind[] {
-  return hitsOf(command, { dir, ...(scripts ? { scripts } : {}), depth: 0, seen: new Set() }).map((h) => h.kind)
-}
-
 // ---------------------------------------------------------------------------------------------
 // Outcome
 // ---------------------------------------------------------------------------------------------

@@ -28,6 +28,6 @@ export const piSource: UsageSource = {
         split: { input: tokenCount(u.input), output: tokenCount(u.output), cacheRead: tokenCount(u.cacheRead), cacheWrite: tokenCount(u.cacheWrite) },
         ...(cost !== undefined ? { cost } : {})
       })
-    }, acc)
+    })
   }
 }

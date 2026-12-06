@@ -162,8 +162,7 @@ const host = new GuiHost<WebContents>({
   resumePoint,
   branches,
   status: (sessionId, agent, events, owner) => {
-    const at = Date.now()
-    for (const event of events) emitGuiAgentEvent({ sessionId, agent: hookAgentOf(agent), at, event }, owner)
+    for (const event of events) emitGuiAgentEvent({ sessionId, agent: hookAgentOf(agent), event }, owner)
   },
   adopted: (sessionId, agent, owner, hooks) => {
     if (agent !== 'claude') return
@@ -312,7 +311,7 @@ export function registerGuiHandlers(): void {
     const listed = await pipeLink()
       .list()
       .catch(() => [])
-    return listed.filter((s) => mayStop(event.sender, s.id)).map((s) => ({ sessionId: s.id, exited: s.exit !== undefined }))
+    return listed.filter((s) => mayStop(event.sender, s.id)).map((s) => ({ sessionId: s.id }))
   })
 
   // Figma 65: an agent's models without a conversation (catalog.ts); any agent name not known is refused.

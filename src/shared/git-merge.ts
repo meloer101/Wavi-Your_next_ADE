@@ -33,7 +33,7 @@ export type MergeBlocker =
   /** git is older than 2.38 (no `merge-tree --write-tree`) */
   | { kind: 'old-git' }
   /** the base's checkout has uncommitted changes in files the merge changes */
-  | { kind: 'base-dirty'; path: string; files: string[] }
+  | { kind: 'base-dirty'; files: string[] }
   /** the worktree is the main checkout (it is on the base, or merging into itself) */
   | { kind: 'main' }
   /** rebase only: the worktree has uncommitted changes to tracked files (git would refuse) */
@@ -62,8 +62,6 @@ export interface MergePrecheck {
   /** The base's upstream (e.g. origin/main) and how many commits it has that the base does not. */
   upstream: string | null
   upstreamAhead: number
-  /** Whether there is a remote to push the base to (`pushRemote`, whatever it is called). */
-  hasOrigin: boolean
   /** The remote a push of the base goes to (the base's own upstream remote first, see main's baseRemoteFor); null without one. */
   pushRemote: string | null
   blocker: MergeBlocker | null

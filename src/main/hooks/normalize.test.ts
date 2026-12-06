@@ -203,10 +203,10 @@ describe('normalizeHook · subagents', () => {
 describe('normalizeHook · Notification', () => {
   it('classifies by notification_type', () => {
     expect(claude('Notification', fx.Notification_permission).events).toEqual([
-      { type: 'notification', kind: 'permission', message: 'Claude needs your permission' }
+      { type: 'notification', kind: 'permission' }
     ])
     expect(claude('Notification', fx.Notification_idle).events).toEqual([
-      { type: 'notification', kind: 'idle', message: 'Claude is waiting for your input' }
+      { type: 'notification', kind: 'idle' }
     ])
   })
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BUNDLED_LATIN_FONT, cjkGroup, classifyFonts, DEFAULT_CJK_FONT, groupCjkFamilies, looksCjk, looksMonospace, uniqueFamilies, withCurrent } from './fonts'
+import { BUNDLED_LATIN_FONT, classifyFonts, DEFAULT_CJK_FONT, groupCjkFamilies, looksCjk, looksMonospace, uniqueFamilies, withCurrent } from './fonts'
 
 describe('looksMonospace', () => {
   it('recognises common terminal families', () => {
@@ -46,7 +46,7 @@ describe('classifyFonts', () => {
   })
 })
 
-describe('cjkGroup', () => {
+describe('CJK font groups', () => {
   it.each([
     ['PingFang SC', '简体中文'],
     ['Hiragino Sans GB', '简体中文'],
@@ -62,7 +62,7 @@ describe('cjkGroup', () => {
     ['Noto Sans KR', '韩文'],
     ['Noto Sans CJK', '其他']
   ])('%s → %s', (family, group) => {
-    expect(cjkGroup(family)).toBe(group)
+    expect(groupCjkFamilies([family])).toEqual([{ family, group }])
   })
 
   it('groups in a fixed order, keeping the pinned default first', () => {

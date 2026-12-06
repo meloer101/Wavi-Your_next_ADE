@@ -137,7 +137,7 @@
         const r = mark.svg.getBoundingClientRect()
         // The W's own box: its letter plus the padding, from the wordmark's left edge.
         const w = (logo.w.width + 2 * logo.pad) * mark.scale
-        return { x: r.left + w / 2, y: r.top + r.height / 2, size: w, angle: 0 }
+        return { x: r.left + w / 2, y: r.top + r.height / 2, size: w }
       },
       () => null
     )

@@ -73,7 +73,6 @@ export function GitButton({ worktreePath, sessionId }: { worktreePath: string; s
           type="button"
           className={styles.main}
           data-testid="git-primary"
-          data-step={shown.id}
           data-running={busy || undefined}
           aria-disabled={busy || shown.blocker !== null || undefined}
           aria-describedby="git-button-hint"
@@ -131,7 +130,6 @@ function Toast({ worktreePath, toast }: { worktreePath: string; toast: GitToast 
       className={styles.toast}
       role="status"
       data-testid="git-toast"
-      data-ok={toast.ok}
       onPointerEnter={() => setHeld(true)}
       onPointerLeave={() => setHeld(false)}
     >

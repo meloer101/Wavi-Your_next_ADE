@@ -94,7 +94,6 @@ function MenuPanel({ entries, placement, label, takeFocus, firstActive = false, 
     const view = el.ownerDocument.defaultView ?? window
     const at = placeMenu(size, placement, { width: view.innerWidth, height: view.innerHeight })
     setPosition({ ...at, origin: originToward(anchorOf(placement), at, size) })
-    // Entries that change while the menu is open (updateMenu) may change its size.
   }, [placement, entries])
 
   // Only once placed: a visibility:hidden panel cannot take focus.

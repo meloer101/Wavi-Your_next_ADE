@@ -3,7 +3,7 @@
 // fix prompt, the report's words and the IPC contract. Pure: main owns `<userData>/issue-watch.json` and the poll
 // (src/main/issue-watch), the window opens the session and runs the report's 批准 (src/renderer/issue-watch).
 import { AGENT_SPECS, isCliAgent, type CliAgent } from './agents'
-import { GUI_PERMISSIONS, isGuiPermission, type GuiPermission } from './gui-chat'
+import { isGuiPermission, type GuiPermission } from './gui-chat'
 import { defineMessages, localized, pick } from './i18n'
 import { slugify } from './new-session'
 import { stripControl, type GitHubRepo } from './pull-requests'
@@ -22,7 +22,6 @@ const M = defineMessages({
     noAcceptance: '未验收：没有设置验收命令',
     accepted: '验收通过',
     acceptFailed: '验收失败',
-    acceptTimedOut: '验收超时',
     doneAwaiting: (text: string) => `${text} · 已处理，等你批准`,
     failedAwaiting: (text: string) => `${text} · 验收失败`,
     fixIntro: (ref: string, title: string) => `Wavi 自动领取的 ${ref}（${title}）验收没过。下面是验收命令和它输出的最后部分。`,
@@ -41,7 +40,6 @@ const M = defineMessages({
     noAcceptance: 'Not checked: no acceptance command set',
     accepted: 'Acceptance passed',
     acceptFailed: 'Acceptance failed',
-    acceptTimedOut: 'Acceptance timed out',
     doneAwaiting: (text: string) => `${text} · done, waiting for your approval`,
     failedAwaiting: (text: string) => `${text} · acceptance failed`,
     fixIntro: (ref: string, title: string) => `The acceptance of ${ref} (${title}), an issue Wavi claimed for you, failed. Below is the command and the end of its output.`,
@@ -79,12 +77,6 @@ const MAX_TITLE = 300
 const MAX_URL = 2048
 const MAX_REASON = 500
 const MAX_NOTE = 500
-
-export const DEFAULT_ISSUE_WATCH_SETTINGS: IssueWatchSettings = {
-  intervalMinutes: DEFAULT_INTERVAL_MINUTES,
-  concurrent: DEFAULT_CONCURRENT,
-  daily: DEFAULT_DAILY
-}
 
 // ── what is stored ────────────────────────────────────────────────────────────
 
@@ -185,7 +177,7 @@ export interface IssueRecord {
 /** What a project's last scan found, as 设置 · 自动化 shows it (a project it cannot check says why). */
 export type IssueWatchScan =
   | { state: 'idle' }
-  | { state: 'ok'; repo: GitHubRepo; checkedAt: number }
+  | { state: 'ok'; repo: GitHubRepo }
   | { state: 'not-github' }
   | { state: 'error'; message: string }
 
@@ -212,9 +204,6 @@ export interface DiscoveredIssue {
   updatedAt: number
 }
 
-/** Why an issue is passed over; `handled` / `linked` / `assigned` are checked before anything is asked of GitHub. */
-export type ClaimSkip = 'handled' | 'linked' | 'assigned' | 'before' | 'label'
-
 export interface ClaimInput {
   issue: DiscoveredIssue
   settings: IssueWatchProjectSettings
@@ -230,7 +219,7 @@ export interface ClaimInput {
   labelAt: number | null
 }
 
-export type ClaimDecision = { claim: true } | { claim: false; reason: ClaimSkip }
+export type ClaimDecision = { claim: boolean }
 
 /**
  * Whether an open issue may be claimed now.
@@ -242,25 +231,22 @@ export type ClaimDecision = { claim: true } | { claim: false; reason: ClaimSkip 
  */
 export function claimDecision(input: ClaimInput): ClaimDecision {
   const { issue, settings, viewer } = input
-  if (input.handled) return { claim: false, reason: 'handled' }
-  if (input.linked) return { claim: false, reason: 'linked' }
+  if (input.handled) return { claim: false }
+  if (input.linked) return { claim: false }
   const mine = viewer !== null && issue.assignees.some((a) => a.toLowerCase() === viewer)
-  if (issue.assignees.length > 0 && !mine) return { claim: false, reason: 'assigned' }
+  if (issue.assignees.length > 0 && !mine) return { claim: false }
   const enabledAt = settings.enabledAt
-  if (enabledAt === null || !settings.enabled) return { claim: false, reason: 'before' }
+  if (enabledAt === null || !settings.enabled) return { claim: false }
   const labelledAfter = input.labelAt !== null && input.labelAt > enabledAt
   // Created before the switch: only a label a member added after it makes the issue new enough, in either mode.
-  if (issue.createdAt <= enabledAt) return labelledAfter ? { claim: true } : { claim: false, reason: 'before' }
+  if (issue.createdAt <= enabledAt) return labelledAfter ? { claim: true } : { claim: false }
   // 全部直接领: whoever wrote it.
   if (settings.mode === 'all') return { claim: true }
   // members: an author with write is claimed; anyone else's issue waits for a member's label.
   if (input.authorCanWrite === true) return { claim: true }
-  if (!issue.labels.includes(settings.label) || !labelledAfter) return { claim: false, reason: 'label' }
+  if (!issue.labels.includes(settings.label) || !labelledAfter) return { claim: false }
   return { claim: true }
 }
-
-/** Whether the author's write permission is needed: the members mode's rule for everyone it sees. */
-export const needsAuthorPermission = (settings: IssueWatchProjectSettings): boolean => settings.mode === 'members'
 
 /**
  * Whether the label's actor has to be looked up from the timeline: an issue that carries the label and is either older
@@ -349,11 +335,6 @@ export function cappedPermission(mode: IssueWatchMode, authorCanWrite: boolean |
 /** Whether the agent can say when its turn ends (hooks or OSC 7501), or it is a GUI session: the others cannot be claimed. */
 export function agentCanReportTurn(agent: CliAgent, ui: SessionUi): boolean {
   return ui === 'gui' || AGENT_SPECS[agent].status !== 'title'
-}
-
-/** The agents 设置 · GitHub issue offers for the chosen interface (the title-only 10 are listed, disabled). */
-export function agentEligible(agent: unknown, ui: SessionUi): agent is CliAgent {
-  return isCliAgent(agent) && agentCanReportTurn(agent, ui)
 }
 
 // ── the state machine ─────────────────────────────────────────────────────────
@@ -518,15 +499,6 @@ export function parseDiscoveredIssues(json: unknown): DiscoveredIssue[] {
 export const isIssueKey = (raw: unknown): raw is string => typeof raw === 'string' && /^[A-Za-z0-9.-]{1,253}\/[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}#[1-9][0-9]{0,9}$/.test(raw)
 
 export const issueKey = (repo: string, number: number): string => `${repo}#${number}`
-
-/** Splits a key back into its repository and number (main only ever reads keys it wrote). */
-export function splitIssueKey(key: string): { repo: string; number: number } | null {
-  const at = key.lastIndexOf('#')
-  if (at <= 0) return null
-  const repo = key.slice(0, at)
-  const number = Number(key.slice(at + 1))
-  return isIssueRepo(repo) && Number.isInteger(number) && number > 0 ? { repo, number } : null
-}
 
 const isMode = (raw: unknown): raw is IssueWatchMode => (ISSUE_WATCH_MODES as readonly unknown[]).includes(raw)
 const isState = (raw: unknown): raw is IssueState => (ISSUE_STATES as readonly unknown[]).includes(raw)
@@ -793,13 +765,3 @@ export function parseAcceptRequest(raw: unknown): IssueWatchAcceptRequest | null
   const worktree = absolutePath(r.worktree)
   return root && worktree ? { key: r.key, root, worktree } : null
 }
-
-/** The linked keys the window sends (`host/owner/repo#n`), lower-cased repositories, at most MAX_ISSUES. */
-export function parseLinked(raw: unknown): string[] | null {
-  if (!Array.isArray(raw)) return null
-  const keys = raw.filter(isIssueKey).slice(0, MAX_ISSUES)
-  return keys.length === raw.length ? [...new Set(keys)] : null
-}
-
-/** The permission choices the settings row offers (ask < accept-edits < auto < full-access). */
-export const ISSUE_WATCH_PERMISSIONS: readonly GuiPermission[] = GUI_PERMISSIONS

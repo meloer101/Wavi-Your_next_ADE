@@ -10,7 +10,6 @@ import {
   runningIssues,
   afterAcceptance,
   agentCanReportTurn,
-  agentEligible,
   byCreatedAt,
   canTransition,
   cappedPermission,
@@ -29,13 +28,11 @@ import {
   parseAcceptRequest,
   parseFile,
   parseIssueRecord,
-  parseLinked,
   parseProject,
   parseProjectDraft,
   parseReport,
   parseSettings,
   savedProject,
-  splitIssueKey,
   tailOutput,
   transition,
   trimRecords,
@@ -105,37 +102,37 @@ const record = (over: Partial<IssueRecord> = {}): IssueRecord => ({
 describe('claimDecision', () => {
   it('members: claims an author who can write, once the issue is newer than the switch', () => {
     expect(claimDecision(claimInput())).toEqual({ claim: true })
-    expect(claimDecision(claimInput({ issue: issue({ createdAt: at(10, 8) }) }))).toEqual({ claim: false, reason: 'before' })
+    expect(claimDecision(claimInput({ issue: issue({ createdAt: at(10, 8) }) }))).toEqual({ claim: false })
   })
 
   it('members: an outsider needs the label, and a member has to have added it after the switch', () => {
     const outsider = claimInput({ authorCanWrite: false, issue: issue({ labels: [DEFAULT_LABEL] }) })
-    expect(claimDecision(outsider)).toEqual({ claim: false, reason: 'label' })
+    expect(claimDecision(outsider)).toEqual({ claim: false })
     // The label was there before the switch was turned on.
-    expect(claimDecision({ ...outsider, labelAt: at(10, 8) })).toEqual({ claim: false, reason: 'label' })
+    expect(claimDecision({ ...outsider, labelAt: at(10, 8) })).toEqual({ claim: false })
     expect(claimDecision({ ...outsider, labelAt: at(11, 14) })).toEqual({ claim: true })
     // Unknown permission counts as an outsider.
-    expect(claimDecision({ ...outsider, authorCanWrite: null })).toEqual({ claim: false, reason: 'label' })
+    expect(claimDecision({ ...outsider, authorCanWrite: null })).toEqual({ claim: false })
     // No label on the issue at all: labelAt is never asked and cannot make it eligible.
-    expect(claimDecision({ ...outsider, issue: issue() })).toEqual({ claim: false, reason: 'label' })
+    expect(claimDecision({ ...outsider, issue: issue() })).toEqual({ claim: false })
   })
 
   it('members: a label added by an issue-form template (no member actor) does not count', () => {
     // The template adds the label for a read-only author: the label is on the issue, but no member applied it.
     const templated = claimInput({ authorCanWrite: false, issue: issue({ labels: ['bug', DEFAULT_LABEL] }), labelAt: null })
-    expect(claimDecision(templated)).toEqual({ claim: false, reason: 'label' })
+    expect(claimDecision(templated)).toEqual({ claim: false })
   })
 
   it('members: a label added by a read-only user does not count', () => {
     // Main only asks the timeline for a member's labelled event; a read-only actor leaves labelAt null.
     const byReader = claimInput({ authorCanWrite: false, issue: issue({ labels: [DEFAULT_LABEL] }), labelAt: null })
-    expect(claimDecision(byReader)).toEqual({ claim: false, reason: 'label' })
+    expect(claimDecision(byReader)).toEqual({ claim: false })
   })
 
   it('all: claims anyone’s issue, even without the label', () => {
     const input = claimInput({ settings: settings({ mode: 'all' }), authorCanWrite: false, issue: issue({ author: 'stranger' }) })
     expect(claimDecision(input)).toEqual({ claim: true })
-    expect(claimDecision({ ...input, issue: issue({ createdAt: at(10, 8) }) })).toEqual({ claim: false, reason: 'before' })
+    expect(claimDecision({ ...input, issue: issue({ createdAt: at(10, 8) }) })).toEqual({ claim: false })
   })
 
   it('claims an issue from before the switch once a member labelled it after, in both modes and for any author', () => {
@@ -143,22 +140,22 @@ describe('claimDecision', () => {
     for (const mode of ['members', 'all'] as const) {
       for (const authorCanWrite of [true, false]) {
         const input = claimInput({ settings: settings({ mode }), authorCanWrite, issue: old })
-        expect(claimDecision(input), `${mode} / ${authorCanWrite}`).toEqual({ claim: false, reason: 'before' })
-        expect(claimDecision({ ...input, labelAt: at(10, 9) }), `${mode} / ${authorCanWrite} / before the switch`).toEqual({ claim: false, reason: 'before' })
+        expect(claimDecision(input), `${mode} / ${authorCanWrite}`).toEqual({ claim: false })
+        expect(claimDecision({ ...input, labelAt: at(10, 9) }), `${mode} / ${authorCanWrite} / before the switch`).toEqual({ claim: false })
         expect(claimDecision({ ...input, labelAt: at(11, 1) }), `${mode} / ${authorCanWrite} / after the switch`).toEqual({ claim: true })
       }
     }
   })
 
   it('never claims an issue twice, one an open session has, or one assigned to someone else', () => {
-    expect(claimDecision(claimInput({ handled: true }))).toEqual({ claim: false, reason: 'handled' })
-    expect(claimDecision(claimInput({ linked: true }))).toEqual({ claim: false, reason: 'linked' })
-    expect(claimDecision(claimInput({ issue: issue({ assignees: ['other'] }) }))).toEqual({ claim: false, reason: 'assigned' })
+    expect(claimDecision(claimInput({ handled: true }))).toEqual({ claim: false })
+    expect(claimDecision(claimInput({ linked: true }))).toEqual({ claim: false })
+    expect(claimDecision(claimInput({ issue: issue({ assignees: ['other'] }) }))).toEqual({ claim: false })
     // Assigned to the viewer: still ours to claim (the assign is a no-op).
     expect(claimDecision(claimInput({ issue: issue({ assignees: ['Me'] }) }))).toEqual({ claim: true })
     // Off: nothing is claimed whatever the issue is.
-    expect(claimDecision(claimInput({ settings: settings({ enabled: false }) }))).toEqual({ claim: false, reason: 'before' })
-    expect(claimDecision(claimInput({ settings: settings({ enabledAt: null }) }))).toEqual({ claim: false, reason: 'before' })
+    expect(claimDecision(claimInput({ settings: settings({ enabled: false }) }))).toEqual({ claim: false })
+    expect(claimDecision(claimInput({ settings: settings({ enabledAt: null }) }))).toEqual({ claim: false })
   })
 
   it('the queue is ordered by creation, oldest first', () => {
@@ -294,15 +291,14 @@ describe('the permission cap', () => {
 })
 
 describe('agent eligibility', () => {
-  it('takes the agents that report a turn’s end, and every GUI session', () => {
+  it('takes the agents that report a turn’s end', () => {
     expect(agentCanReportTurn('claude', 'cli')).toBe(true)
-    expect(agentEligible('gemini', 'cli')).toBe(true)
+    expect(agentCanReportTurn('gemini', 'cli')).toBe(true)
     // The title-only CLIs cannot tell when a turn ends (PRD F26).
     for (const agent of ['copilot', 'cursor', 'kimi', 'droid', 'amp', 'kiro', 'cline', 'antigravity', 'auggie', 'codebuddy'] as const) {
       expect(agentCanReportTurn(agent, 'cli'), agent).toBe(false)
-      expect(agentEligible(agent, 'gui'), agent).toBe(true)
+      expect(agentCanReportTurn(agent, 'gui'), agent).toBe(true)
     }
-    expect(agentEligible('shell', 'cli')).toBe(false)
   })
 })
 
@@ -416,12 +412,9 @@ describe('parsing the file and the IPC payloads', () => {
 
   it('keys are host/owner/repo#n', () => {
     expect(issueKey('github.com/acme/widget', 12)).toBe('github.com/acme/widget#12')
-    expect(splitIssueKey('github.com/acme/widget#12')).toEqual({ repo: 'github.com/acme/widget', number: 12 })
-    expect(splitIssueKey('github.com/acme/widget#0')).toBeNull()
-    expect(splitIssueKey('#12')).toBeNull()
   })
 
-  it('validates the window’s reports, acceptance requests and linked keys', () => {
+  it('validates the window’s reports and acceptance requests', () => {
     expect(parseReport({ key: record().key, type: 'opened', sessionId: 's1' })).toEqual({ key: record().key, type: 'opened', sessionId: 's1' })
     expect(parseReport({ key: record().key, type: 'awaiting', because: 'unchanged' })).toMatchObject({ type: 'awaiting', because: 'unchanged' })
     expect(parseReport({ key: record().key, type: 'awaiting', because: 'whatever' })).toBeNull()
@@ -430,9 +423,6 @@ describe('parsing the file and the IPC payloads', () => {
     expect(parseReport({ key: record().key, type: 'note', note: '' })).toBeNull()
     expect(parseAcceptRequest({ key: record().key, root: '/tmp/repo', worktree: '/tmp/repo-wt' })).toEqual({ key: record().key, root: '/tmp/repo', worktree: '/tmp/repo-wt' })
     expect(parseAcceptRequest({ key: record().key, root: 'repo', worktree: '/tmp/repo-wt' })).toBeNull()
-    expect(parseLinked([record().key, record().key])).toEqual([record().key])
-    expect(parseLinked(['nope'])).toBeNull()
-    expect(parseLinked('x')).toBeNull()
   })
 })
 

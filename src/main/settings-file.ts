@@ -25,8 +25,6 @@ const defaultLog: Log = (message, error) => console.error(`[settings] ${message}
 
 export interface LoadedSettings {
   settings: AppSettings
-  /** Where a corrupt file was moved to, when it was. */
-  backupPath?: string
 }
 
 export function loadSettingsFile(
@@ -55,11 +53,10 @@ export function loadSettingsFile(
   try {
     fs.renameSync(path, backupPath)
     log(`${path} is not valid settings JSON; moved it to ${backupPath} and using defaults`)
-    return { settings: sanitizeSettings(null), backupPath }
   } catch (error) {
     log(`${path} is not valid settings JSON and could not be backed up; using defaults`, error)
-    return { settings: sanitizeSettings(null) }
   }
+  return { settings: sanitizeSettings(null) }
 }
 
 export class SettingsWriter {

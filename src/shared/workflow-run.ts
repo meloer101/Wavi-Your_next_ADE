@@ -17,7 +17,6 @@ export interface WorkflowAgent {
   state: WorkflowAgentState
   /** As Claude names it (`claude-opus-5-5`). */
   model?: string
-  tokens?: number
   startedAt?: number
   ms?: number
   /** Why it failed, as Claude says it (an API error, a stall, skipped by the user). */
@@ -47,8 +46,6 @@ export interface WorkflowRun {
   ms?: number
   /** A run that failed as a whole (the script threw): its error. */
   error?: string
-  /** Only the agents that have started are known (a terminal session reading the journal): totals can still grow. */
-  partial?: boolean
 }
 
 type Rec = Record<string, unknown>
@@ -111,7 +108,6 @@ export function workflowRows(rows: readonly unknown[], declared: readonly Workfl
       phase,
       state,
       ...(str(row.model) ? { model: str(row.model)! } : {}),
-      ...(num(row.tokens) !== undefined ? { tokens: num(row.tokens)! } : {}),
       ...(started !== undefined ? { startedAt: started } : {}),
       ...(num(row.durationMs) !== undefined ? { ms: num(row.durationMs)! } : {}),
       ...(error ? { error: clip(error, ERROR_CHARS) } : {})
@@ -161,7 +157,7 @@ export function runFromSnapshot(raw: unknown): WorkflowRun | null {
 
 /**
  * `journal.jsonl` while a run goes (terminal sessions): `started {key, agentId, label, phase}`, then `result` or
- * `failed` per key. A queued agent has no line yet, so the run is `partial`. A key started again (a retry) is one agent.
+ * `failed` per key. A queued agent has no line yet, so only the started ones are known. A key started again (a retry) is one agent.
  */
 export function runFromJournal(text: string, base: { runId: string; name?: string; phases?: readonly WorkflowPhase[] }): WorkflowRun {
   const phases: WorkflowPhase[] = (base.phases ?? []).map((p) => ({ ...p }))
@@ -192,7 +188,7 @@ export function runFromJournal(text: string, base: { runId: string; name?: strin
       if (agent) agent.state = entry.type === 'result' ? 'done' : 'error'
     }
   }
-  return { key: base.runId, runId: base.runId, name: base.name ?? base.runId, status: 'running', phases, agents: [...byKey.values()], partial: true }
+  return { key: base.runId, runId: base.runId, name: base.name ?? base.runId, status: 'running', phases, agents: [...byKey.values()] }
 }
 
 /**
@@ -299,7 +295,6 @@ function readLiteral(src: string, at: number): { value: unknown; end: number } |
 
 export interface WorkflowPhaseView {
   title: string
-  detail?: string
   /** Agents done, of all known in this phase (Claude's /workflows counts the same way: an error is not done). */
   done: number
   total: number
@@ -332,7 +327,7 @@ export function phaseViews(run: WorkflowRun, now: number): WorkflowPhaseView[] {
     const starts = agents.flatMap((a) => (a.startedAt !== undefined ? [a.startedAt] : []))
     const ends = agents.flatMap((a) => (a.startedAt !== undefined ? [a.ms !== undefined ? a.startedAt + a.ms : live && run.status === 'running' ? now : a.startedAt] : []))
     const ms = starts.length > 0 ? Math.max(0, Math.max(...ends) - Math.min(...starts)) : undefined
-    return { title: phase.title, ...(phase.detail ? { detail: phase.detail } : {}), done, total: agents.length, state, ...(ms !== undefined ? { ms } : {}) }
+    return { title: phase.title, done, total: agents.length, state, ...(ms !== undefined ? { ms } : {}) }
   })
 }
 

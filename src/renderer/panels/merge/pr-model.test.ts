@@ -6,15 +6,13 @@ import sheetSource from './PrMergeSheet.tsx?raw'
 
 const head = 'a'.repeat(40)
 const details = (over: Partial<PrDetails> = {}): PrDetails => ({
-  id: 'PR_1',
   headOid: head,
   reviewDecision: null,
   mergeState: 'clean',
   inMergeQueue: false,
   autoMerge: null,
   required: { total: 3, failing: [], pending: 0 },
-  threads: [],
-  notes: [],
+  threads: 0,
   repo: { autoMergeAllowed: false, deleteBranchOnMerge: false, methods: ['squash', 'merge'], defaultMethod: 'squash' },
   viewer: 'jacob',
   ...over
@@ -22,15 +20,14 @@ const details = (over: Partial<PrDetails> = {}): PrDetails => ({
 const status = (over: Partial<PrDetails> = {}, rest: Partial<PrStatus> = {}): PrStatus => ({
   worktree: '/w',
   branch: 'jacob/x',
-  checkedAt: 0,
   local: { head, remoteAhead: false },
-  pr: { number: 12, state: 'open', url: 'https://github.com/a/b/pull/12', title: 't', checks: { state: 'passing', total: 3, passed: 3, pending: 0, failing: [] }, details: details(over) },
+  pr: { number: 12, state: 'open', url: 'https://github.com/a/b/pull/12', checks: { state: 'passing', total: 3, passed: 3, pending: 0, failing: [] }, details: details(over) },
   ...rest
 })
 
 describe('合并到 GitHub PR (Figma 22C / 22D)', () => {
   it('lists checks, the same code, and what only informs', () => {
-    const view = prMergeView(status({ reviewDecision: 'review-required', threads: [{ id: 'T', path: 'a', line: 1, startLine: null, side: 'new', outdated: false, comments: [] }] }))!
+    const view = prMergeView(status({ reviewDecision: 'review-required', threads: 1 }))!
     expect(view.lines).toEqual([
       { tone: 'ok', text: '检查通过 3/3' },
       { tone: 'ok', text: '本地和 PR 是同一份代码', meta: 'aaaaaaa' },

@@ -42,10 +42,10 @@ describe('parseWorktreePorcelain', () => {
       ''
     ].join('\n')
     expect(parseWorktreePorcelain(out)).toEqual([
-      { path: '/repo', head: '1111111111111111111111111111111111111111', branch: 'main', bare: false, detached: false, locked: false, prunable: null },
-      { path: '/wt/feature x', head: '2222222222222222222222222222222222222222', branch: 'jacob/feature', bare: false, detached: false, locked: true, prunable: null },
-      { path: '/wt/detached', head: '3333333333333333333333333333333333333333', branch: null, bare: false, detached: true, locked: false, prunable: 'gitdir file points to non-existent location' },
-      { path: '/repo.git', head: null, branch: null, bare: true, detached: false, locked: false, prunable: null }
+      { path: '/repo', head: '1111111111111111111111111111111111111111', branch: 'main', bare: false, locked: false, prunable: null },
+      { path: '/wt/feature x', head: '2222222222222222222222222222222222222222', branch: 'jacob/feature', bare: false, locked: true, prunable: null },
+      { path: '/wt/detached', head: '3333333333333333333333333333333333333333', branch: null, bare: false, locked: false, prunable: 'gitdir file points to non-existent location' },
+      { path: '/repo.git', head: null, branch: null, bare: true, locked: false, prunable: null }
     ])
   })
 

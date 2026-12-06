@@ -21,7 +21,7 @@ const toolEnd = (tool = 'Bash') => ev({ type: 'tool-end', tool, input: {}, ok: t
 const promptSubmit = ev({ type: 'prompt-submit', prompt: 'hi' })
 const stop = ev({ type: 'stop' })
 const notification = (kind: 'permission' | 'question' | 'idle' | 'other') =>
-  ev({ type: 'notification', kind, message: 'm' })
+  ev({ type: 'notification', kind })
 const permission = (tool: string, input: Record<string, unknown>, agentId?: string) =>
   ev({ type: 'permission-request', tool, input, ...(agentId ? { agentId } : {}) })
 const subStart = (agentId: string, tool: string, input: Record<string, unknown> = {}) => ev({ type: 'tool-start', tool, input, agentId })

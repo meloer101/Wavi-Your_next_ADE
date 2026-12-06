@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkKindsOf, checkRunsOf, kindOfName, outputVerdict, splitShell, type BashResult } from './check-commands'
+import { checkRunsOf, kindOfName, outputVerdict, splitShell, type BashResult } from './check-commands'
 
 const ok: BashResult = { exitCode: 0, output: '' }
 const failed: BashResult = { exitCode: 1, output: '' }
@@ -24,7 +24,10 @@ describe('splitShell', () => {
   })
 })
 
-describe('checkKindsOf', () => {
+/** The kinds of check a command line runs, in order (each once). */
+const kindsOf = (command: string, dir = '/', scripts?: Parameters<typeof checkRunsOf>[4]) => [...new Set(checkRunsOf(command, ok, 1, dir, scripts).map((r) => r.kind))]
+
+describe('the kinds of check', () => {
   it.each([
     ['npm test', ['test']],
     ['npm t', ['test']],
@@ -78,7 +81,7 @@ describe('checkKindsOf', () => {
     ['tsc --version', []],
     ['rg vitest', []]
   ])('%s', (command, kinds) => {
-    expect(checkKindsOf(command)).toEqual(kinds)
+    expect(kindsOf(command)).toEqual(kinds)
   })
 
   it('expands package scripts through package.json, following cd', () => {
@@ -86,11 +89,11 @@ describe('checkKindsOf', () => {
       dir === '/repo/app'
         ? { check: 'npm run typecheck && npm run lint && vitest run', typecheck: 'tsc -b', lint: 'eslint .', verify: 'node scripts/verify.js' }
         : undefined
-    expect(checkKindsOf('cd app && npm run check', '/repo', scripts)).toEqual(['typecheck', 'lint', 'test'])
+    expect(kindsOf('cd app && npm run check', '/repo', scripts)).toEqual(['typecheck', 'lint', 'test'])
     // A script that runs no check falls back to its name, which says nothing here.
-    expect(checkKindsOf('npm run verify', '/repo/app', scripts)).toEqual([])
+    expect(kindsOf('npm run verify', '/repo/app', scripts)).toEqual([])
     // A script that calls itself does not loop.
-    expect(checkKindsOf('npm run a', '/', () => ({ a: 'npm run a' }))).toEqual([])
+    expect(kindsOf('npm run a', '/', () => ({ a: 'npm run a' }))).toEqual([])
   })
 
   it('names', () => {

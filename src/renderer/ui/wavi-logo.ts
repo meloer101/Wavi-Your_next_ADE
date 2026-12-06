@@ -46,8 +46,6 @@ export const CHROME = {
   scanline: { pitch: 4, height: 1.2, color: '#1a1a2a', opacity: 0.35 }
 } as const
 
-export type ChromeLayer = 'glow' | 'yellow' | 'red' | 'blue' | 'silver'
-
 /** How far each coloured copy sits from the letter, per unit of edge (x, y). */
 export const LAYER_OFFSET: Record<'yellow' | 'red' | 'blue', readonly [number, number]> = {
   yellow: [1, 1.8],

@@ -33,10 +33,8 @@ const preflight = (patch: Partial<Extract<ShipPreflight, { ok: true }>> = {}): S
   uncommitted: 3,
   ahead: 1,
   merged: false,
-  baseAheadOfUpstream: 0,
   baseBehindUpstream: 0,
   openPr: null,
-  mergeMethods: null,
   head: 'h1h1h1h',
   gh: 'ready',
   remoteOnGitHub: true,
@@ -125,7 +123,7 @@ describe('the phone’s exits', () => {
     changes = { ...changes, uncommitted: [] }
     answer = preflight({ uncommitted: 0 })
     const pr = { number: 5, state: 'closed', url: 'https://github.com/o/r/pull/5', title: 't', headOid: 'h1h1h1h' }
-    usePullRequests.setState({ byWorktree: { [tree.path]: { worktree: tree.path, branch: 'feat', pr, checkedAt: 0 } as unknown as PrStatus } })
+    usePullRequests.setState({ byWorktree: { [tree.path]: { worktree: tree.path, branch: 'feat', pr } as unknown as PrStatus } })
     const result = await remoteExits('s1')
     expect(result).toMatchObject({ ok: true, data: { primary: null, secondary: null, pr: { number: 5, state: 'closed' }, archive: { blocker: null } } })
   })
@@ -135,7 +133,7 @@ describe('the phone’s exits', () => {
     changes = { ...changes, uncommitted: [file('vendor/x', { status: 'A', untracked: true, nested: true })] }
     answer = preflight({ openPr: 5, uncommitted: 1, upstream: { ahead: 0, behind: 0 } })
     const pr = { number: 5, state: 'open', url: 'https://github.com/o/r/pull/5', title: 't', headOid: 'h1h1h1h', details: { headOid: 'h1h1h1h', mergeState: 'clean' } }
-    usePullRequests.setState({ byWorktree: { [tree.path]: { worktree: tree.path, branch: 'feat', pr, checkedAt: 0 } as unknown as PrStatus } })
+    usePullRequests.setState({ byWorktree: { [tree.path]: { worktree: tree.path, branch: 'feat', pr } as unknown as PrStatus } })
     const result = await remoteExits('s1')
     expect(result).toMatchObject({ ok: true, data: { primary: { kind: 'open-pr', label: '打开 PR #5' } } })
   })

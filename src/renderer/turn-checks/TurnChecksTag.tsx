@@ -44,7 +44,7 @@ export function TurnChecksBody({ view }: { view: TurnCheckView }) {
   const description = checksDescription(view)
   const tooltip = [description, ...view.runs.map(runLine)].join('\n')
   return (
-    <span className={styles.tag} role="img" aria-label={description} title={tooltip} data-testid="turn-checks" data-turn={view.turn}>
+    <span className={styles.tag} role="img" aria-label={description} title={tooltip} data-testid="turn-checks">
       {view.turn === 'previous' && <span className={styles.when}>{m.previous}</span>}
       {view.kinds.length === 0 ? (
         <span className={styles.none}>{m.none}</span>

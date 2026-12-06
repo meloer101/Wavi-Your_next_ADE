@@ -34,6 +34,6 @@ export const codexSource: UsageSource = {
       running = tc.runningTotal
       const { input, cached, output } = tc.last
       acc.add(session, cwd, { at: entryTime(entry, NaN), model, split: { input: Math.max(0, input - cached), output, cacheRead: cached, cacheWrite: 0 } })
-    }, acc)
+    })
   }
 }

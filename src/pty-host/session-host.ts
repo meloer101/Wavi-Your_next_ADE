@@ -319,7 +319,7 @@ export class SessionHost {
       this.sessions.delete(id)
       void mirror.capture().then(({ seq, screen }) => {
         mirror.dispose()
-        this.options.emit({ type: 'attached', id, pid: session.proc.pid, ...agentOf(session), seq, screen, exit: session.exit })
+        this.options.emit({ type: 'attached', id, pid: session.proc.pid, seq, screen, exit: session.exit })
       })
       return
     }
@@ -329,7 +329,7 @@ export class SessionHost {
     this.resetFlow(session)
     session.attaching++
     void mirror.capture().then(({ seq, screen }) => {
-      this.options.emit({ type: 'attached', id, pid: session.proc.pid, ...agentOf(session), seq, screen })
+      this.options.emit({ type: 'attached', id, pid: session.proc.pid, seq, screen })
       session.attaching--
       if (session.attaching > 0) return
       const held = session.held
@@ -377,8 +377,4 @@ export class SessionHost {
     // An already-gone process throws here; that is fine, but never let it escape.
     if (!session.exit) this.guard(`kill ${id}`, () => session.proc.kill())
   }
-}
-
-function agentOf(session: PtySession): { agent?: AgentKind } {
-  return session.agent ? { agent: session.agent } : {}
 }

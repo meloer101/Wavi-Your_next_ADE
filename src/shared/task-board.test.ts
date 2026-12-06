@@ -61,7 +61,6 @@ describe('buildTaskTree', () => {
     expect(tree.map((n) => n.task.id)).toEqual(['1', '4'])
     const first = must(tree[0])
     expect(first.children.map((n) => n.task.id)).toEqual(['2', '3'])
-    expect(must(first.children[0]).depth).toBe(1)
   })
 })
 

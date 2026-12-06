@@ -4,7 +4,7 @@
 // installs; Wavi never downloads one. Pure.
 
 import type { CliAgent } from './agents'
-import type { GuiPermission, GuiProtocol } from './gui-chat'
+import type { GuiPermission } from './gui-chat'
 import { defineMessages, localized, pick } from './i18n'
 
 const M = defineMessages({ zh: { cliOnly: '这个智能体只能用 CLI' }, en: { cliOnly: 'This agent only works as a CLI' } })
@@ -102,10 +102,6 @@ export function guiPermissionLevels(agent: CliAgent): readonly GuiPermission[] {
 
 /** An ACP agent's levels: 询问, 接受编辑 and 完全访问 (Wavi answers its requests), 自动 when its launch has one. */
 export const acpPermissionLevels = (auto: boolean): readonly GuiPermission[] => ['ask', 'accept-edits', ...(auto ? (['auto'] as const) : []), 'full-access']
-
-export function guiProtocolOf(agent: CliAgent): GuiProtocol | null {
-  return AGENT_GUI[agent]?.protocol ?? null
-}
 
 /** The binary a GUI session of this agent runs: the agent's own, or its adapter. */
 export function guiBinary(agent: CliAgent, agentBinary: string): string {

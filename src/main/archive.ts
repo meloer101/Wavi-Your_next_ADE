@@ -13,7 +13,7 @@ import {
   type ArchiveRestoreRequest,
   type ArchiveRestoreResult
 } from '@shared/archive'
-import { mainWorktreeIndex, parseWorktreePorcelain, type PorcelainWorktree } from '@shared/git-worktrees'
+import { mainWorktreeIndex, parseWorktreePorcelain } from '@shared/git-worktrees'
 import { archiveCommit, captureWorktreeArchive, dropWorktreeArchive, restoreWorktreeArchive } from './archive-ref'
 import { isProjectRoot } from './workspace-store'
 import { gitText, lastLines } from './git/run'
@@ -60,7 +60,6 @@ function safeId(id: unknown): string {
 }
 
 interface Listed {
-  entry: PorcelainWorktree
   real: string
   isMain: boolean
 }
@@ -72,7 +71,7 @@ async function listedWorktree(realRoot: string, path: string): Promise<Listed | 
   const reals = await Promise.all(entries.map((e) => realOrSelf(e.path)))
   const index = reals.findIndex((real, i) => !entries[i]!.bare && (real === target || entries[i]!.path === path))
   if (index < 0) return null
-  return { entry: entries[index]!, real: reals[index]!, isMain: index === mainWorktreeIndex(entries) }
+  return { real: reals[index]!, isMain: index === mainWorktreeIndex(entries) }
 }
 
 export async function captureArchive(root: unknown, worktree: unknown, id: unknown): Promise<ArchiveCaptureResult> {
@@ -117,7 +116,7 @@ export async function restoreArchive(raw: unknown): Promise<ArchiveRestoreResult
     if (listed && existsSync(listed.real)) {
       // The folder is still there with whatever is in it now: never overwrite it with the snapshot.
       if (commit) await dropWorktreeArchive(realRoot, request.id)
-      return { ok: true, recreated: false }
+      return { ok: true }
     }
     if (!commit) return { ok: false, message: pick(M).gone }
     await git(realRoot, ['check-ref-format', '--branch', request.branch])
@@ -138,7 +137,7 @@ export async function restoreArchive(raw: unknown): Promise<ArchiveRestoreResult
     }
     if (dirty) await restoreWorktreeArchive(request.worktree, request.id)
     await dropWorktreeArchive(realRoot, request.id)
-    return { ok: true, recreated: true }
+    return { ok: true }
   } catch (error) {
     return { ok: false, message: error instanceof Error ? error.message : String(error) }
   }

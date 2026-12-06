@@ -9,7 +9,7 @@ const T0 = 1_000_000
 const ev = (event: AgentEvent): Signal => ({ type: 'event', event })
 const toolStart = (tool: string, input: Record<string, unknown> = {}) => ev({ type: 'tool-start', tool, input })
 const promptSubmit = ev({ type: 'prompt-submit', prompt: 'hi' })
-const notification = (kind: 'permission' | 'question' | 'idle' | 'other') => ev({ type: 'notification', kind, message: 'm' })
+const notification = (kind: 'permission' | 'question' | 'idle' | 'other') => ev({ type: 'notification', kind })
 const screen = (text: string): Signal => ({ type: 'screen', text })
 
 function make(status: SessionStatus, options: { kind?: AgentKind; action?: string } = {}): SessionState {
@@ -124,7 +124,7 @@ describe('agent phase', () => {
   })
 
   it('the hook watchdog can flag silence too, but only for a claude that is up and has not heard from its hooks', () => {
-    const heard = reduce(start(), ev({ type: 'notification', kind: 'other', message: '' }), T + 1)
+    const heard = reduce(start(), ev({ type: 'notification', kind: 'other' }), T + 1)
     expect(reduce(heard, { type: 'hooks-silent' }, T + 2).hooksSilent).toBe(false)
     const up = reduce(start(), screen(CLAUDE_UI), T + 1)
     expect(reduce(up, { type: 'hooks-silent' }, T + 2).hooksSilent).toBe(true)

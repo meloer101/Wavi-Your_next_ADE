@@ -62,10 +62,6 @@ export function usePr(worktreePath: string | null | undefined): PullRequestInfo 
   return usePullRequests((s) => (s.gh === 'ready' && worktreePath ? (s.byWorktree[worktreePath]?.pr ?? null) : null))
 }
 
-export function useSessionPr(sessionId: string): PullRequestInfo | null {
-  return usePr(useWorkspace((s) => worktreePathOf(s, sessionId)))
-}
-
 /** The PR of a session's worktree and the last poll's error (合入链路 v2), while gh is ready. */
 export function useSessionPrStatus(sessionId: string): PrStatus | null {
   return usePrStatus(useWorkspace((s) => worktreePathOf(s, sessionId)))

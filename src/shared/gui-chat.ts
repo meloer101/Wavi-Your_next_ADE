@@ -313,8 +313,6 @@ export type GuiOpenResult =
 /** An agent process the pipe host still holds: from before a restart (the pty daemon kept it) or a reload. */
 export interface GuiLiveSession {
   sessionId: string
-  /** It ended while no app was attached; opening it shows why. */
-  exited: boolean
 }
 
 export type GuiSendResult = { ok: true; queued: boolean } | { ok: false; reason: string }

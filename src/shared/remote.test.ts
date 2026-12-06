@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { formatPairingCode, normalizePairingCode, pairingLink, parsePhoneRequest, parseRemoteResult, parseWindowSessions, REMOTE_LIMITS } from './remote'
+import { formatPairingCode, pairingLink, parsePhoneRequest, parseRemoteResult, parseWindowSessions, REMOTE_LIMITS } from './remote'
 
 describe('pairing codes', () => {
-  it('reads what the phone typed, with or without the dash, and refuses misreadable letters', () => {
-    expect(normalizePairingCode('4kx-92q')).toBe('4KX92Q')
-    expect(normalizePairingCode(' 4KX 92Q ')).toBe('4KX92Q')
-    expect(normalizePairingCode('4KX-920')).toBeNull()
-    expect(normalizePairingCode('4KX9')).toBeNull()
-    expect(normalizePairingCode(42)).toBeNull()
+  it('shows the code with a dash', () => {
     expect(formatPairingCode('4KX92Q')).toBe('4KX-92Q')
   })
 
@@ -330,4 +325,3 @@ describe('exits from the phone', () => {
     expect(parseWindowSessions(bad)?.sessions).toEqual([])
   })
 })
-

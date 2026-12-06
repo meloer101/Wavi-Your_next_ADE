@@ -46,7 +46,7 @@ describe('checkoutOf / checkoutIn', () => {
     git(root, 'branch', 'side')
     expect(await checkoutOf(root, 'main')).toBe(realpathSync(root))
     expect(await checkoutOf(root, 'side')).toBeNull()
-    expect(checkoutIn([{ path: '/r.git', head: null, branch: 'main', bare: true, detached: false, locked: false, prunable: null }], 'main')).toBeUndefined()
+    expect(checkoutIn([{ path: '/r.git', head: null, branch: 'main', bare: true, locked: false, prunable: null }], 'main')).toBeUndefined()
   })
 })
 
@@ -81,9 +81,7 @@ describe('fastForwardBase', () => {
     const before = sha(root, 'main')
     expect(await fastForwardBase(root, 'main', 'refs/remotes/origin/main', 'origin/main')).toEqual({
       ok: false,
-      reason: 'dirty',
-      message: 'main 的工作区有未提交的改动，没有快进到 origin/main',
-      files: ['a.txt']
+      message: 'main 的工作区有未提交的改动，没有快进到 origin/main'
     })
     expect(sha(root, 'main')).toBe(before)
   })
@@ -105,7 +103,6 @@ describe('fastForwardBase', () => {
     git(root, 'reset', '-q', '--hard')
     expect(await fastForwardBase(root, 'main', 'refs/remotes/origin/main', 'origin/main')).toEqual({
       ok: false,
-      reason: 'diverged',
       message: 'main 和 origin/main 各有对方没有的提交，没法快进'
     })
 
@@ -113,7 +110,7 @@ describe('fastForwardBase', () => {
     git(busy.root, 'fetch', '-q', 'origin')
     // A rebase stopped at an edit: HEAD detached, main (still behind origin/main) the branch being rewritten.
     execFileSync('git', ['-c', 'rebase.abbreviateCommands=false', 'rebase', '-i', '--root'], { cwd: busy.root, env: { ...env, GIT_SEQUENCE_EDITOR: "sed -i.bak 's/^pick /edit /'" }, stdio: 'ignore' })
-    expect(await fastForwardBase(busy.root, 'main', 'refs/remotes/origin/main', 'origin/main')).toMatchObject({ ok: false, reason: 'busy', message: 'main 有进行中的 rebase，没有快进到 origin/main' })
+    expect(await fastForwardBase(busy.root, 'main', 'refs/remotes/origin/main', 'origin/main')).toMatchObject({ ok: false, message: 'main 有进行中的 rebase，没有快进到 origin/main' })
     git(busy.root, 'rebase', '--abort')
   })
 

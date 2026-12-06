@@ -134,8 +134,6 @@ export type KindStatus = CheckOutcome | 'not-run'
 export interface KindSummary {
   kind: CheckKind
   status: KindStatus
-  /** This kind's runs, oldest first (empty for not-run). */
-  runs: CheckRun[]
 }
 
 export interface TurnCheckView {
@@ -166,8 +164,8 @@ export function turnCheckView(checks: TurnChecks | undefined): TurnCheckView | n
   const kinds: KindSummary[] = []
   for (const kind of KIND_ORDER) {
     const runs = record.runs.filter((r) => r.kind === kind)
-    if (runs.length > 0) kinds.push({ kind, status: kindStatus(runs), runs })
-    else if (EXPECTED.has(kind) && checks.known.includes(kind)) kinds.push({ kind, status: 'not-run', runs: [] })
+    if (runs.length > 0) kinds.push({ kind, status: kindStatus(runs) })
+    else if (EXPECTED.has(kind) && checks.known.includes(kind)) kinds.push({ kind, status: 'not-run' })
   }
   return { turn: record === checks ? 'current' : 'previous', edited: record.edited, kinds, runs: record.runs }
 }

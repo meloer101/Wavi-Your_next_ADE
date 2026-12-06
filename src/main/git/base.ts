@@ -55,7 +55,7 @@ export async function fetchBase(cwd: string, remote: string, remoteRef: string, 
 /** What fastForwardBase did: moved or not (already there), or why it left the base alone. */
 export type FastForward =
   | { ok: true; moved: boolean }
-  | { ok: false; reason: 'diverged' | 'busy' | 'dirty' | 'moved' | 'failed'; message: string; files?: string[] }
+  | { ok: false; message: string }
 
 const commitOf = async (cwd: string, ref: string): Promise<string> => (await gitOut(cwd, ['rev-parse', '--verify', '--quiet', '--end-of-options', `${ref}^{commit}`])).trim()
 
@@ -73,26 +73,26 @@ export async function fastForwardBase(cwd: string, base: string, to: string, nam
   if (!old || !target || old === target) return { ok: true, moved: false }
   if ((await git(cwd, ['merge-base', '--is-ancestor', target, old])).code === 0) return { ok: true, moved: false }
   if ((await git(cwd, ['merge-base', '--is-ancestor', old, target])).code !== 0) {
-    return { ok: false, reason: 'diverged', message: pick(M).diverged(base, name) }
+    return { ok: false, message: pick(M).diverged(base, name) }
   }
   const listing = parseWorktreePorcelain(await gitOut(cwd, ['worktree', 'list', '--porcelain']))
   const busy = await operationOnBranch(listing, base)
-  if (busy) return { ok: false, reason: 'busy', message: pick(M).busy(base, busy, name) }
+  if (busy) return { ok: false, message: pick(M).busy(base, busy, name) }
   const holder = checkoutIn(listing, base)
-  const cannot = (ran: Ran): FastForward => ({ ok: false, reason: 'failed', message: pick(M).cannot(base, lastLines(ran.stderr || ran.stdout)) })
+  const cannot = (ran: Ran): FastForward => ({ ok: false, message: pick(M).cannot(base, lastLines(ran.stderr || ran.stdout)) })
   if (!holder) {
     const ran = await git(cwd, ['update-ref', '-m', `wavi: fast-forward ${base} to ${name}`, baseRef, target, old])
-    return ran.code === 0 ? { ok: true, moved: true } : { ok: false, reason: 'moved', message: pick(M).moved(base) }
+    return ran.code === 0 ? { ok: true, moved: true } : { ok: false, message: pick(M).moved(base) }
   }
   const status = await git(holder.path, ['status', '--porcelain=v1', '-z', '--untracked-files=no', '--ignore-submodules=dirty'])
-  if (status.code !== 0) return { ok: false, reason: 'failed', message: pick(M).statusFailed(base, lastLines(status.stderr || status.stdout)) }
+  if (status.code !== 0) return { ok: false, message: pick(M).statusFailed(base, lastLines(status.stderr || status.stdout)) }
   const dirty = trackedDirtyPaths(status.stdout)
   if (dirty.length > 0) {
     const changed = new Set((await gitOut(cwd, ['diff-tree', '-r', '--name-only', '-z', old, target])).split('\0').filter(Boolean))
     const touched = dirty.filter((path) => changed.has(path))
-    if (touched.length > 0) return { ok: false, reason: 'dirty', message: pick(M).dirty(base, name), files: touched.slice(0, 20) }
+    if (touched.length > 0) return { ok: false, message: pick(M).dirty(base, name) }
   }
-  if ((await commitOf(holder.path, 'HEAD')) !== old) return { ok: false, reason: 'moved', message: pick(M).moved(base) }
+  if ((await commitOf(holder.path, 'HEAD')) !== old) return { ok: false, message: pick(M).moved(base) }
   const ran = await git(holder.path, pinned.merge('--ff-only', '--quiet', '--no-edit', target), {
     timeout: CHECKOUT_TIMEOUT_MS,
     env: { GIT_EDITOR: 'true', GIT_SEQUENCE_EDITOR: 'true' }

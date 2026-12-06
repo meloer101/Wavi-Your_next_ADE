@@ -5,11 +5,10 @@ import { initialState, reduce } from './session-state-machine'
 const b64 = (text: string): string => btoa(String.fromCharCode(...new TextEncoder().encode(text)))
 
 describe('parseProgramStatus (OSC 7501 rev 0.4)', () => {
-  it('reads the root record: state, kind, app and a base64 message', () => {
+  it('reads the root record: state, kind and a base64 message', () => {
     expect(parseProgramStatus(`state=blocked:app=pi:kind=permission:msg=${b64('Bash: npm test')}`)).toEqual({
       state: 'blocked',
       kind: 'permission',
-      app: 'pi',
       message: 'Bash: npm test'
     })
     expect(parseProgramStatus(`state=working:msg=${b64('改 session.ts')}`)).toEqual({ state: 'working', message: '改 session.ts' })
@@ -35,7 +34,7 @@ describe('ProgramStatusScanner', () => {
     expect(scanner.feed('hello\x1b]7501;?\x07\x1b[c')).toEqual([{ type: 'query' }])
     expect(scanner.feed('text \x1b]75')).toEqual([])
     expect(scanner.feed('01;state=wor')).toEqual([])
-    expect(scanner.feed('king:app=pi\x1b\\more')).toEqual([{ type: 'report', status: { state: 'working', app: 'pi' } }])
+    expect(scanner.feed('king:app=pi\x1b\\more')).toEqual([{ type: 'report', status: { state: 'working' } }])
     expect(scanner.feed('\x1b]0;title\x07 \x1b]7501;state=done\x07\x1b]7501;state=working:id=t1\x07')).toEqual([
       { type: 'report', status: { state: 'done' } }
     ])

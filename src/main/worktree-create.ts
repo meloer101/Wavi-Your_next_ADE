@@ -177,7 +177,7 @@ async function fetchRemotes(top: string, base: string): Promise<string | null> {
     await git(top, ['fetch', '--all', '--prune', '--quiet'], { timeout: FETCH_TIMEOUT_MS, env: await pushEnv(top) })
     return null
   } catch (error) {
-    const message = classifyGitFailure('fetch', errorText(error), { base, remote: null }).message
+    const message = classifyGitFailure('fetch', errorText(error), { base }).message
     console.error(`[worktree-create] fetch before branching off ${base} failed; the branch starts from local refs:`, message)
     return message
   }

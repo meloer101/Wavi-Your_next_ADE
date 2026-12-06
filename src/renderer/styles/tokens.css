@@ -16,7 +16,6 @@
   --space-24: 24px;
   --space-32: 32px;
   --space-40: 40px;
-  --radius-none: 0;
   --radius-xs: 2px;
   /* 任务 board's notes and chips (Figma 115A4). */
   --radius-note: 8px;
@@ -102,7 +101,6 @@
   --motion-press-card: 160ms;
   --motion-lift: 150ms;
   --motion-status: 220ms;
-  --motion-pan: 300ms;
   --motion-reduced: 120ms;
   --motion-stagger: 60ms;
   /* Sidebar and right panel opening / closing (AppShell): the same spring, a little longer. Keep DRAWER_MS in step. */
@@ -117,7 +115,6 @@
   color-scheme: dark;
   --bg-app: #0a0a0a;
   --bg-sidebar: #050505;
-  --bg-panel: #0d0d0d;
   --bg-raised: #161616;
   /* Floating layers that sit beside the content, e.g. the right panel card (Figma bg/float). */
   --bg-float: #121212;
@@ -167,7 +164,6 @@
   --term-bg: #0a0a0a;
   --term-fg: #e5e5e5;
   --term-dim: #808080;
-  --term-accent: #e08a5e;
   --term-blue: #5ea1ff;
   --term-green: #3dd68c;
   --term-red: #ff5c5c;
@@ -254,7 +250,6 @@
   --composer-finish: 0 0 #0000;
   --bg-app: #ffffff;
   --bg-sidebar: #fafafa;
-  --bg-panel: #ffffff;
   --bg-raised: #ffffff;
   --bg-float: #ffffff;
   --bg-section: #f5f5f5;
@@ -298,7 +293,6 @@
   --term-bg: #ffffff;
   --term-fg: #121212;
   --term-dim: #808080;
-  --term-accent: #b5562c;
   --term-blue: #2f6fd6;
   --term-green: #1e8e5a;
   --term-red: #d23b3b;
@@ -363,7 +357,6 @@
   --glass-shell-color: #070708;
   --bg-inset: #070708;
   --bg-app: #0d0d10;
-  --bg-panel: #0d0d10;
   --term-bg: #0d0d10;
   --text-inverse: #0d0d10;
   --bg-raised: #131317;
@@ -395,7 +388,6 @@
 :root[data-theme='light'][data-material='solid'] {
   --bg-app: #ffffff;
   --bg-sidebar: #f4f4f5;
-  --bg-panel: #ffffff;
   --bg-raised: #ffffff;
   --bg-float: #ffffff;
   --bg-section: #f4f4f5;

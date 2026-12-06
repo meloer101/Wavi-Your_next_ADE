@@ -92,7 +92,7 @@ export interface GuiDriver {
   closed(): void
 }
 
-export type RpcOutcome = { ok: true; result: unknown } | { ok: false; code: number; message: string }
+export type RpcOutcome = { ok: true; result: unknown } | { ok: false; message: string }
 
 /**
  * JSON-RPC requests over stdio lines (Codex app-server omits `jsonrpc`; ACP is JSON-RPC 2.0). Responses to ids this
@@ -128,8 +128,8 @@ export class RpcClient {
         resolve(outcome)
       }
       this.pending.set(String(id), done)
-      if (timeoutMs) timer = setTimeout(() => done({ ok: false, code: -32000, message: `${method} timed out` }), timeoutMs)
-      if (!this.write(this.envelope({ id, method, params }))) done({ ok: false, code: -32000, message: 'the agent is not running' })
+      if (timeoutMs) timer = setTimeout(() => done({ ok: false, message: `${method} timed out` }), timeoutMs)
+      if (!this.write(this.envelope({ id, method, params }))) done({ ok: false, message: 'the agent is not running' })
     })
   }
 
@@ -150,13 +150,13 @@ export class RpcClient {
     if (!isResponse(message)) return false
     const resolve = this.pending.get(String(message.id))
     if (!resolve) return false
-    if (isRec(message.error)) resolve({ ok: false, code: typeof message.error.code === 'number' ? message.error.code : -32000, message: str(message.error.message) ?? 'error' })
+    if (isRec(message.error)) resolve({ ok: false, message: str(message.error.message) ?? 'error' })
     else resolve({ ok: true, result: message.result })
     return true
   }
 
   failAll(message: string): void {
-    for (const resolve of [...this.pending.values()]) resolve({ ok: false, code: -32000, message })
+    for (const resolve of [...this.pending.values()]) resolve({ ok: false, message })
     this.pending.clear()
   }
 }

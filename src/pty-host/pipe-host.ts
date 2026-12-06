@@ -183,10 +183,10 @@ export class PipeHost {
    * What a client that (re)attaches needs: the kept lines, where the stream continues, and the requests already
    * answered (a replayed prompt among the lines may have been answered by an earlier client).
    */
-  snapshot(id: string): { pid: number; agent?: string; seq: number; lines: string[]; truncated: boolean; exit?: PipeExit; answered: string[] } | null {
+  snapshot(id: string): { pid: number; seq: number; lines: string[]; truncated: boolean; exit?: PipeExit; answered: string[] } | null {
     const s = this.sessions.get(id)
     if (!s) return null
-    return { pid: s.pid, ...(s.agent ? { agent: s.agent } : {}), seq: s.seq, lines: s.lines.slice(), truncated: s.truncated, ...(s.exit ? { exit: s.exit } : {}), answered: s.answered.slice() }
+    return { pid: s.pid, seq: s.seq, lines: s.lines.slice(), truncated: s.truncated, ...(s.exit ? { exit: s.exit } : {}), answered: s.answered.slice() }
   }
 
   kill(id: string): void {

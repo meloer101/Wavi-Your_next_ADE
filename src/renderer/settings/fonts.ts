@@ -91,10 +91,6 @@ function cjkGroupKey(family: string): CjkGroupKey {
   return 'other'
 }
 
-export function cjkGroup(family: string): CjkGroup {
-  return pick(M_GROUP)[cjkGroupKey(family)]
-}
-
 /** The families in CJK_GROUP_ORDER, keeping their order (pinned default first) within each group. */
 export function groupCjkFamilies(families: readonly string[]): { family: string; group: CjkGroup }[] {
   const names = pick(M_GROUP)

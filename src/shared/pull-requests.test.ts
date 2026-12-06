@@ -27,9 +27,7 @@ import {
   mergeBlockers,
   parsePrDetails,
   parsePrMergeRequest,
-  parseRepoMergeMethods,
   repoMergeMethods,
-  prReviewSummary,
   type PrDetails,
   type PullRequestInfo
 } from './pull-requests'
@@ -99,9 +97,8 @@ describe('pickPullRequest', () => {
     expect(pickPullRequest([pr(5, 'OPEN'), fork], 'jacob')).toMatchObject({ number: 6 })
   })
 
-  it('drops entries that are not PRs and strips control characters from titles', () => {
+  it('drops entries that are not PRs', () => {
     expect(pickPullRequest([{ number: 'x' }, pr(0, 'OPEN'), pr(2, 'OPEN', { url: 'javascript:alert(1)' })])).toBeNull()
-    expect(pickPullRequest([pr(4, 'OPEN', { title: 'a\u001b[31mb' })])?.title).toBe('ab')
   })
 })
 
@@ -135,7 +132,6 @@ describe('nextPollDelay', () => {
     number: 1,
     state,
     url: 'https://github.com/a/b/pull/1',
-    title: '',
     checks: { state: checks, total: 1, passed: 0, pending: 0, failing: [] }
   })
 
@@ -191,7 +187,7 @@ describe('words', () => {
     const checks = summarizeChecks([run('test', 'COMPLETED', 'FAILURE'), run('lint', 'COMPLETED', 'SUCCESS')])
     expect(checksLabel(checks)).toBe('1 项检查失败：test')
     expect(checksLabel(summarizeChecks([run('a', 'COMPLETED', 'SUCCESS')]))).toBe('检查通过 1/1')
-    const pr: PullRequestInfo = { number: 12, state: 'open', url: 'https://github.com/a/b/pull/12', title: 't', checks }
+    const pr: PullRequestInfo = { number: 12, state: 'open', url: 'https://github.com/a/b/pull/12', checks }
     expect(prDescription(pr)).toBe('PR #12 · 已打开 · 1 项检查失败：test')
     expect(prDescription({ ...pr, state: 'merged' })).toBe('PR #12 · 已合并')
   })
@@ -211,8 +207,7 @@ describe('PR details (PRD F16 v1.63)', () => {
         viewerDefaultMergeMethod: 'SQUASH',
         ...repo,
         pullRequest: {
-          id: 'PR_1',
-          headRefOid: oid,
+                headRefOid: oid,
           reviewDecision: 'CHANGES_REQUESTED',
           mergeStateStatus: 'HAS_HOOKS',
           isInMergeQueue: false,
@@ -234,32 +229,7 @@ describe('PR details (PRD F16 v1.63)', () => {
               }
             ]
           },
-          reviewThreads: {
-            nodes: [
-              {
-                id: 'T1',
-                isResolved: false,
-                isOutdated: true,
-                path: 'src/a.ts',
-                line: null,
-                startLine: null,
-                originalLine: 12,
-                originalStartLine: 10,
-                diffSide: 'LEFT',
-                comments: { nodes: [{ author: { login: 'copilot', __typename: 'Bot' }, body: 'Use const\r\n\u001b[31mred\u001b[0m', url: 'https://github.com/x', createdAt: '2026-10-21T00:00:00Z' }] }
-              },
-              { id: 'T2', isResolved: true, path: 'b.ts', comments: { nodes: [{ body: 'x' }] } },
-              { id: 'T3', isResolved: false, path: '/etc/passwd', comments: { nodes: [{ body: 'x' }] } },
-              { id: 'T4', isResolved: false, path: 'c.ts', line: 3, comments: { nodes: [] } }
-            ]
-          },
-          comments: { nodes: [{ id: 'C1', author: null, body: 'LGTM', url: 'https://github.com/c', createdAt: '2026-10-21T02:00:00Z' }] },
-          reviews: {
-            nodes: [
-              { id: 'R1', author: { login: 'coderabbitai', __typename: 'Bot' }, body: 'Summary', state: 'COMMENTED', url: 'https://github.com/r', submittedAt: '2026-10-21T01:00:00Z' },
-              { id: 'R2', author: { login: 'amy', __typename: 'User' }, body: '', state: 'APPROVED', url: 'https://github.com/r2', submittedAt: '2026-10-21T03:00:00Z' }
-            ]
-          },
+          reviewThreads: { nodes: [{ isResolved: false }, { isResolved: true }] },
           ...pr
         }
       }
@@ -269,7 +239,6 @@ describe('PR details (PRD F16 v1.63)', () => {
   it('reads the review, merge and repository state', () => {
     const details = parsePrDetails(raw())!
     expect(details).toMatchObject({
-      id: 'PR_1',
       headOid: oid,
       reviewDecision: 'changes-requested',
       mergeState: 'has-hooks',
@@ -280,25 +249,8 @@ describe('PR details (PRD F16 v1.63)', () => {
     })
   })
 
-  it('keeps unresolved threads with a relative path and a comment, at their original place when outdated', () => {
-    const [thread, ...rest] = parsePrDetails(raw())!.threads
-    expect(rest).toEqual([])
-    expect(thread).toEqual({
-      id: 'T1',
-      path: 'src/a.ts',
-      line: 12,
-      startLine: 10,
-      side: 'old',
-      outdated: true,
-      comments: [{ author: { login: 'copilot', bot: true }, body: 'Use const\nred', url: 'https://github.com/x', createdAt: '2026-10-21T00:00:00Z' }]
-    })
-  })
-
-  it('lists PR comments and non-empty review bodies oldest first, with ghost for deleted users', () => {
-    expect(parsePrDetails(raw())!.notes.map((n) => [n.id, n.kind, n.author.login, n.reviewState ?? ''])).toEqual([
-      ['R1', 'review', 'coderabbitai', 'COMMENTED'],
-      ['C1', 'comment', 'ghost', '']
-    ])
+  it('counts the unresolved threads', () => {
+    expect(parsePrDetails(raw())!.threads).toBe(1)
   })
 
   it('refuses output that is not the query shape', () => {
@@ -307,11 +259,6 @@ describe('PR details (PRD F16 v1.63)', () => {
     expect(parsePrDetails({ errors: [{ message: 'x' }] })).toBeNull()
   })
 
-  it('says what stands between the PR and merging', () => {
-    const details = parsePrDetails(raw({ mergeStateStatus: 'DIRTY' }))!
-    expect(prReviewSummary(details)).toBe('1 条评论没解决 · 要求修改 · 和基线冲突')
-    expect(prReviewSummary({ ...details, threads: [], reviewDecision: 'approved', mergeState: 'clean', autoMerge: null })).toBe('')
-  })
 })
 
 describe('repository merge methods (PRD F16 v1.105)', () => {
@@ -328,31 +275,21 @@ describe('repository merge methods (PRD F16 v1.105)', () => {
     expect(repoMergeMethods({ squashMergeAllowed: 'yes', viewerDefaultMergeMethod: 'OCTOPUS' })).toEqual({ methods: [], defaultMethod: 'merge' })
   })
 
-  it('reads the gh answer, null when it is not that shape or allows nothing', () => {
-    const repository = { squashMergeAllowed: true, mergeCommitAllowed: false, rebaseMergeAllowed: false, viewerDefaultMergeMethod: 'MERGE' }
-    expect(parseRepoMergeMethods({ data: { repository } })).toEqual({ methods: ['squash'], defaultMethod: 'squash' })
-    expect(parseRepoMergeMethods({ data: { repository: { ...repository, squashMergeAllowed: false } } })).toBeNull()
-    expect(parseRepoMergeMethods({ data: { repository: null } })).toBeNull()
-    expect(parseRepoMergeMethods({ errors: [{ message: 'Could not resolve to a Repository' }] })).toBeNull()
-    expect(parseRepoMergeMethods('nope')).toBeNull()
-  })
 })
 
 describe('merging (PRD F16 v1.63)', () => {
   const details: PrDetails = {
-    id: 'PR_1',
     headOid: 'a'.repeat(40),
     reviewDecision: null,
     mergeState: 'clean',
     inMergeQueue: false,
     autoMerge: null,
     required: { total: 1, failing: [], pending: 0 },
-    threads: [],
-    notes: [],
+    threads: 0,
     repo: { autoMergeAllowed: false, deleteBranchOnMerge: false, methods: ['squash'], defaultMethod: 'squash' },
     viewer: 'jacob'
   }
-  const pr: PullRequestInfo = { number: 7, state: 'open', url: 'https://github.com/a/b/pull/7', title: 't', checks: { state: 'passing', total: 1, passed: 1, pending: 0, failing: [] }, details }
+  const pr: PullRequestInfo = { number: 7, state: 'open', url: 'https://github.com/a/b/pull/7', checks: { state: 'passing', total: 1, passed: 1, pending: 0, failing: [] }, details }
 
   it('blocks a draft, remote-only commits, failing required checks, a method the repo forbids and a queued PR', () => {
     expect(mergeBlockers({ pr, method: 'squash', remoteAhead: false })).toEqual([])

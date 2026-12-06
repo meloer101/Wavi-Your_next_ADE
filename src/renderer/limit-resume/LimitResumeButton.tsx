@@ -1,7 +1,7 @@
-// 恢复后发送“继续” (PRD F11): next to the used-up UsageChip in the session header, and in the overview row's summary.
+// 恢复后发送“继续” (PRD F11): next to the used-up UsageChip in the session header.
 // A toggle: the first click asks Wavi to type 继续 once the limit resets, then it shows when; the next click calls it off.
 // Figma 待补: drawn like the header's /compact companion button (SessionMeta.module.css), no new token.
-import { armedLabel, RESUME_BUTTON, RESUME_PROMPT, resumeDueAt, resumeHint, stopNote } from '@shared/limit-resume'
+import { armedLabel, RESUME_BUTTON, RESUME_PROMPT, resumeDueAt, resumeHint } from '@shared/limit-resume'
 import { formatClock } from '@shared/session-meta'
 import type { SessionId } from '@shared/types'
 import { defineMessages } from '@shared/i18n'
@@ -58,17 +58,5 @@ export function LimitResumeButton({ sessionId }: { sessionId: SessionId }) {
     >
       {plan ? armedLabel(plan, now, timing()) : RESUME_BUTTON}
     </button>
-  )
-}
-
-/** The overview row's summary while the limit holds the session: when it resets, and the same toggle. */
-export function LimitResumeSummary({ sessionId, fallback }: { sessionId: SessionId; fallback: string }) {
-  const { stop, plan, now } = useResumeView(sessionId)
-  if (!stop && !plan) return <>{fallback}</>
-  return (
-    <span className={styles.summary} data-testid="limit-resume-summary">
-      {stop && <span className={styles.note}>{stopNote(stop, now)}</span>}
-      <LimitResumeButton sessionId={sessionId} />
-    </span>
   )
 }

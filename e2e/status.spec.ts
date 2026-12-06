@@ -68,7 +68,7 @@ test('a background permission request marks the session in place, badges and not
   await expect(row('s-perf').getByRole('img', { name: '运行中' })).toBeVisible(WITHIN)
   await action('s-perf').toBe('运行 pnpm test checkout')
 
-  await emit('s-perf', { type: 'notification', kind: 'permission', message: 'Claude needs permission' })
+  await emit('s-perf', { type: 'notification', kind: 'permission' })
   await expect(row('s-perf').getByRole('img', { name: '等你处理' })).toBeVisible(WITHIN)
   await expect(row('s-perf')).toHaveAttribute('data-attention', 'true', WITHIN)
   await action('s-perf').toBe('等你确认：运行 pnpm test checkout')
@@ -93,7 +93,7 @@ test("the active session's row follows its status (the header no longer repeats 
 
 test('never notifies for the session being looked at', async () => {
   const before = (await calls()).notification.length
-  await emit('s-perf', { type: 'notification', kind: 'question', message: 'q' })
+  await emit('s-perf', { type: 'notification', kind: 'question' })
   await expect(row('s-perf').getByRole('img', { name: '等你处理' })).toBeVisible(WITHIN)
   await emit('s-perf', { type: 'stop' })
   // Viewed + focused: a finished turn is already seen.
@@ -189,7 +189,7 @@ test('screenshots: queue and header in both themes', async () => {
   await setFocused(true)
   await emit('s-cookie', { type: 'tool-start', tool: 'Edit', input: { file_path: '/repo/src/auth/session.ts' } })
   await emit('s-perf', { type: 'tool-start', tool: 'Bash', input: { command: 'pnpm test checkout' } })
-  await emit('s-perf', { type: 'notification', kind: 'permission', message: 'm' })
+  await emit('s-perf', { type: 'notification', kind: 'permission' })
   await action('s-cookie').toBe('编辑 session.ts')
   await expect(row('s-perf')).toHaveAttribute('data-attention', 'true', WITHIN)
   for (const theme of ['dark', 'light'] as const) {

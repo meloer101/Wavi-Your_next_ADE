@@ -58,19 +58,17 @@ export interface EntranceTimes {
   settleEnd: number
   slideEnd: number
   restStart: number
-  end: number
 }
 
 /** When the W has come together (ms): the last copy has landed and the face has settled. */
 export const COMBINED = COMBINE.silverAt + COMBINE.flash
 
-export function entranceTimes(start: EntranceStart, rest: number): EntranceTimes {
+export function entranceTimes(start: EntranceStart): EntranceTimes {
   const settleStart = start.kind === 'boot' ? ENTRANCE.bootSettleDelay : COMBINED
   const settleEnd = settleStart + ENTRANCE.settle
   const slideEnd = settleEnd + ENTRANCE.slide
   const restStart = settleEnd + ENTRANCE.restAt * ENTRANCE.slide
-  const end = Math.max(slideEnd, restStart + Math.max(0, rest - 1) * ENTRANCE.restStagger + ENTRANCE.restDuration)
-  return { settleStart, settleEnd, slideEnd, restStart, end }
+  return { settleStart, settleEnd, slideEnd, restStart }
 }
 
 /**
@@ -97,7 +95,7 @@ export function entranceTracks(start: EntranceStart, g: EntranceGeometry): Entra
     })
     return [fade('mark'), fade('greeting'), ...Array.from({ length: g.rest }, (_, i) => fade({ rest: i }))]
   }
-  const t = entranceTimes(start, g.rest)
+  const t = entranceTimes(start)
   const k0 = start.kind === 'boot' ? start.scale : ENTRANCE.settleScale
   const at = (ms: number): number => ms / t.slideEnd
   const tracks: EntranceTrack[] = []

@@ -17,7 +17,6 @@ export interface PipeHandlers {
 }
 
 export interface PipeAttach {
-  pid: number
   seq: number
   lines: string[]
   truncated: boolean
@@ -28,7 +27,7 @@ export interface PipeAttach {
   answered?: string[]
 }
 
-export type PipeSessionInfo = { id: string; pid: number; agent?: string; exit?: PipeExit }
+export type PipeSessionInfo = { id: string; exit?: PipeExit }
 
 export interface PipeLink {
   /** True when sessions outlive the app (the daemon hosts them). */
@@ -66,7 +65,6 @@ export class LocalPipeLink implements PipeLink {
     if (!snapshot) return Promise.resolve(null)
     this.handlers.set(id, handlers)
     return Promise.resolve({
-      pid: snapshot.pid,
       seq: snapshot.seq,
       lines: snapshot.lines,
       truncated: snapshot.truncated,
@@ -268,7 +266,6 @@ export class HostPipeLink implements PipeLink {
         }
         if (!event.exit) this.handlers.set(event.id, pending.handlers)
         pending.resolve({
-          pid: event.pid,
           seq: event.seq,
           lines: event.lines,
           truncated: event.truncated,
@@ -329,8 +326,6 @@ export function pipeSessionsOf(sessions: HostSessionInfo[]): PipeSessionInfo[] {
     .filter((s) => s.pipe === true)
     .map((s) => ({
       id: s.id,
-      pid: s.pid,
-      ...(s.agent ? { agent: s.agent } : {}),
       // A listing carries no stderr; an attach returns it.
       ...(s.exit ? { exit: { exitCode: s.exit.exitCode, ...(s.exit.signal !== undefined ? { signal: s.exit.signal } : {}), stderr: '' } } : {})
     }))

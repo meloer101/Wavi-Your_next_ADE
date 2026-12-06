@@ -53,7 +53,6 @@ const MAX_SQUASH_SUBJECTS = 100
 interface RunResult {
   code: number
   stdout: string
-  stderr: string
 }
 
 /** A failed git run: git's last lines as the message, and all it printed (`output`) for classifying the failure. */
@@ -163,11 +162,6 @@ export async function baseMergeCheck(cwd: string, base: string, head: string): P
   return { conflicts: [], inBase: await alreadyInBase(cwd, base, head, merged.tree) }
 }
 
-/** Whether the branch's work is already in its base (see `alreadyInBase()`). Rejects as `mergeTreeConflicts()` does. */
-export async function workInBase(cwd: string, base: string, head: string): Promise<boolean> {
-  return (await baseMergeCheck(cwd, base, head)).inBase
-}
-
 /** Whether a merge-tree error means git is too old for `--write-tree`. */
 export const isOldGit = (message: string): boolean => /write-tree|usage: git merge-tree/i.test(message)
 
@@ -192,7 +186,6 @@ const EMPTY: MergePrecheck = {
   baseCheckout: null,
   upstream: null,
   upstreamAhead: 0,
-  hasOrigin: false,
   pushRemote: null,
   blocker: null
 }
@@ -218,7 +211,7 @@ async function inspect(root: unknown, worktree: unknown): Promise<Inspection> {
   const worktreePath = reals[index]!
 
   const remotes = (await orEmpty(git(realRoot, ['remote']))).split('\n').map((r) => r.trim())
-  const check: MergePrecheck = { ...EMPTY, hasOrigin: remotes.includes('origin'), pushRemote: remotes.includes('origin') ? 'origin' : null }
+  const check: MergePrecheck = { ...EMPTY, pushRemote: remotes.includes('origin') ? 'origin' : null }
   const done = (blocker: MergeBlocker | null, tree: string | null = null): Inspection => ({
     check: { ...check, blocker },
     realRoot,
@@ -242,7 +235,6 @@ async function inspect(root: unknown, worktree: unknown): Promise<Inspection> {
   check.base = base
   // The sheet's push switch: the remote the base is pushed to (see baseRemoteFor), not only one called origin.
   check.pushRemote = await baseRemoteFor(realRoot, entry.branch, base)
-  check.hasOrigin = check.pushRemote !== null
 
   const [head, baseHead] = await Promise.all([commitOf(realRoot, `refs/heads/${entry.branch}`), commitOf(realRoot, `refs/heads/${base}`)])
   if (!baseHead) return done({ kind: 'base-missing', base })
@@ -307,7 +299,7 @@ async function inspect(root: unknown, worktree: unknown): Promise<Inspection> {
       if (dirty.length > 0) {
         const changed = new Set((await git(realRoot, ['diff-tree', '-r', '--name-only', '-z', baseHead, tree])).split('\0').filter(Boolean))
         const overlap = dirty.filter((path) => changed.has(path))
-        if (overlap.length > 0) return done({ kind: 'base-dirty', path: check.baseCheckout, files: overlap.slice(0, 20) })
+        if (overlap.length > 0) return done({ kind: 'base-dirty', files: overlap.slice(0, 20) })
       }
     } catch (error) {
       return done({ kind: 'unverified', message: errorText(error) })

@@ -30,7 +30,7 @@ export async function remoteFor(cwd: string, branch: string | null, base: string
 }
 
 /**
- * The remote the base is pushed to (exit A, 再推送, the merge sheet) and read from (its protection, merge settings and
+ * The remote the base is pushed to (exit A, 再推送, the merge sheet) and read from (its protection and
  * CI): the base's own upstream remote (whatever the branch there is called: pushBase refuses another name), else
  * `origin`, else the only remote — a branch published to a fork must not take the base there. Only a repository with
  * several remotes, none of them origin or the base's, falls back to the branch's own upstream remote.

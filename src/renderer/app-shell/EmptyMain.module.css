@@ -95,8 +95,7 @@
   background: var(--bg-hover);
 }
 
-.open:focus-visible,
-.choice:focus-visible {
+.open:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }

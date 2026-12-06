@@ -349,7 +349,7 @@ function normalizeClaude(event: string, payload: Rec, at: number): NormalizedHoo
     case 'Notification': {
       const message = str(payload.message) ?? ''
       return {
-        events: [{ type: 'notification', kind: classifyNotification(str(payload.notification_type), message), message }],
+        events: [{ type: 'notification', kind: classifyNotification(str(payload.notification_type), message) }],
         clears: 'none'
       }
     }

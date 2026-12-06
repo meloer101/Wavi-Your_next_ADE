@@ -1,23 +1,20 @@
-// Context history and token spend per session, read from the agents' own transcripts (PRD F11, Figma 18).
+// Token spend per session, read from the agents' own transcripts (PRD F11, Figma 18).
 // - Claude: `transcript_path` of every hook → `~/.claude/projects/…/<id>.jsonl`. Each assistant message carries
 //   `message.usage`; one message is written as several lines (one per content block), so it is counted once by
-//   `message.id`. A real user prompt ends a turn; `system / compact_boundary` marks a compaction.
+//   `message.id`.
 // - Codex: its rollout (`transcript_path` of its hooks). `event_msg / token_count` after each response (cumulative
-//   `total_token_usage`, this response's `last_token_usage`), `event_msg / user_message` ends a turn, `compacted`
-//   marks a compaction.
+//   `total_token_usage`, this response's `last_token_usage`).
 // The files are only read — incrementally, from where the last read stopped — and only inside the agents' own data
-// directories. Nothing here is persisted: after an app restart a session's history is read again from its file.
+// directories. Nothing here is persisted: after an app restart a session's spend is read again from its file.
 import { open } from 'node:fs/promises'
 import { claudeOrCodex, hasOwnAdapter, type ClaudeOrCodex } from '@shared/agents'
 import type { HookAgent } from '@shared/agent-events'
-import type { ContextHistory, ContextPoint, SessionSpend, UsageVendor } from '@shared/session-meta'
+import type { SessionSpend, UsageVendor } from '@shared/session-meta'
 import { claudeUsage, codexTokenCount, entryTime, isRec, type JsonRec } from '@shared/usage-records'
 import { claudeTranscriptPath, defaultAgentDataDirs, type AgentDataDirs } from './agent-title'
 import { codexRolloutPath } from './codex-usage'
 import type { Scheduler } from './permission-registry'
 
-/** Kept per session; older turns scroll off the sparkline anyway. */
-const MAX_TURNS = 200
 /** Spend is kept for the longest plan window (7 days) and a little more. */
 const SPEND_KEEP_MS = 8 * 24 * 60 * 60_000
 /** Spend entries are merged per minute, which bounds them to ~11 k per session over 8 days. */
@@ -35,11 +32,6 @@ type Rec = JsonRec
 
 /** What the lines read so far say. Mutated by `parseLines`. */
 export interface MeterState {
-  turns: ContextPoint[]
-  /** The newest reply's context, not yet closed by a prompt. */
-  pending: ContextPoint | null
-  compactions: number[]
-  windowTokens?: number
   spend: { at: number; tokens: number }[]
   /** Claude: message id → output tokens already counted (a message's lines can grow its usage). */
   counted: Map<string, number>
@@ -48,7 +40,7 @@ export interface MeterState {
 }
 
 export function emptyMeterState(): MeterState {
-  return { turns: [], pending: null, compactions: [], spend: [], counted: new Map(), cumulative: 0 }
+  return { spend: [], counted: new Map(), cumulative: 0 }
 }
 
 const timeOf = entryTime
@@ -61,23 +53,6 @@ function addSpend(state: MeterState, at: number, tokens: number): void {
   else state.spend.push({ at: bucket, tokens })
 }
 
-function closeTurn(state: MeterState): void {
-  if (!state.pending) return
-  state.turns.push(state.pending)
-  state.pending = null
-  if (state.turns.length > MAX_TURNS) state.turns.splice(0, state.turns.length - MAX_TURNS)
-}
-
-/** A user line that is a prompt the person typed (not a tool result, a command echo or a compaction summary). */
-function isClaudePrompt(entry: Rec): boolean {
-  if (entry.isMeta === true || entry.isSidechain === true || entry.isCompactSummary === true) return false
-  const message = isRec(entry.message) ? entry.message : null
-  if (!message) return false
-  const content = message.content
-  if (typeof content === 'string') return content.trim() !== '' && !content.startsWith('<command-') && !content.startsWith('<local-command')
-  return Array.isArray(content) && content.some((block) => isRec(block) && block.type === 'text') && !content.some((b) => isRec(b) && b.type === 'tool_result')
-}
-
 /**
  * Spend in input-token equivalents at the vendor's API prices, so sessions compare the way the plan meters them more
  * than raw counts do (a long cached prefix is cheap). Claude: cache write 1.25×, cache read 0.1×, output 5× input;
@@ -87,47 +62,27 @@ export const CLAUDE_WEIGHT = { write: 1.25, read: 0.1, output: 5 } as const
 export const CODEX_WEIGHT = { cached: 0.1, output: 8 } as const
 
 function claudeLine(state: MeterState, entry: Rec, now: number): void {
-  const at = timeOf(entry, now)
   const usage = claudeUsage(entry)
-  if (usage) {
-    const { id, input, cacheWrite: write, cacheRead: read, output } = usage
-    const seen = id ? state.counted.get(id) : undefined
-    if (seen === undefined) {
-      addSpend(state, at, Math.round(input + write * CLAUDE_WEIGHT.write + read * CLAUDE_WEIGHT.read + output * CLAUDE_WEIGHT.output))
-      if (id) {
-        state.counted.set(id, output)
-        if (state.counted.size > MAX_IDS) state.counted.delete(state.counted.keys().next().value!)
-      }
-    } else if (output > seen) {
-      addSpend(state, at, (output - seen) * CLAUDE_WEIGHT.output)
+  if (!usage) return
+  const at = timeOf(entry, now)
+  const { id, input, cacheWrite: write, cacheRead: read, output } = usage
+  const seen = id ? state.counted.get(id) : undefined
+  if (seen === undefined) {
+    addSpend(state, at, Math.round(input + write * CLAUDE_WEIGHT.write + read * CLAUDE_WEIGHT.read + output * CLAUDE_WEIGHT.output))
+    if (id) {
       state.counted.set(id, output)
+      if (state.counted.size > MAX_IDS) state.counted.delete(state.counted.keys().next().value!)
     }
-    // Subagents run in their own context; only the main conversation's fill counts.
-    if (!usage.sidechain && input + write + read > 0) state.pending = { at, tokens: input + write + read }
-    return
+  } else if (output > seen) {
+    addSpend(state, at, (output - seen) * CLAUDE_WEIGHT.output)
+    state.counted.set(id, output)
   }
-  if (entry.type === 'system' && entry.subtype === 'compact_boundary') {
-    closeTurn(state)
-    state.compactions.push(at)
-    return
-  }
-  if (entry.type === 'user' && isClaudePrompt(entry)) closeTurn(state)
 }
 
 function codexLine(state: MeterState, entry: Rec, now: number): void {
   const at = timeOf(entry, now)
-  if (entry.type === 'compacted') {
-    closeTurn(state)
-    state.compactions.push(at)
-    return
-  }
-  if (entry.type === 'event_msg' && isRec(entry.payload) && entry.payload.type === 'user_message') {
-    closeTurn(state)
-    return
-  }
   const tc = codexTokenCount(entry)
   if (!tc) return
-  if (tc.window > 0) state.windowTokens = tc.window
   const { last } = tc
   // The same token_count is repeated (e.g. when rate limits update); only a larger running total is new spend.
   if (last && tc.runningTotal > state.cumulative) {
@@ -135,7 +90,6 @@ function codexLine(state: MeterState, entry: Rec, now: number): void {
     const fresh = Math.max(0, last.input - last.cached)
     addSpend(state, at, Math.round(fresh + last.cached * CODEX_WEIGHT.cached + last.output * CODEX_WEIGHT.output))
   }
-  if (last && last.total > 0) state.pending = { at, tokens: last.total }
 }
 
 /** Applies complete JSONL lines to the state. Unparseable lines are skipped. */
@@ -152,11 +106,6 @@ export function parseLines(agent: UsageVendor, state: MeterState, lines: readonl
     if (agent === 'claude') claudeLine(state, entry, now)
     else codexLine(state, entry, now)
   }
-}
-
-export function historyOf(state: MeterState): ContextHistory {
-  const turns = state.pending ? [...state.turns, state.pending] : [...state.turns]
-  return { turns, compactions: [...state.compactions], ...(state.windowTokens ? { windowTokens: state.windowTokens } : {}) }
 }
 
 export function spendSince(state: MeterState, since: number): number {
@@ -222,7 +171,7 @@ export class TranscriptMeter {
       this.sessions.set(sessionId, tracked)
     }
     if (path && path !== tracked.path) {
-      // /clear or /resume moved the conversation to another file: its history starts over, its spend stays.
+      // /clear or /resume moved the conversation to another file: reading starts over, the spend stays.
       const spend = tracked.state.spend
       tracked.state = emptyMeterState()
       tracked.state.spend = spend
@@ -244,24 +193,14 @@ export class TranscriptMeter {
     return { agent, path: tracked.path }
   }
 
-  /** The session's PTY ended. Its history goes; its spend stays for the windows it was in. */
+  /** The session's PTY ended. Its spend stays for the windows it was in. */
   forget(sessionId: string): void {
     const tracked = this.sessions.get(sessionId)
     if (!tracked) return
     for (const timer of tracked.timers) this.scheduler.clearTimeout(timer)
     tracked.timers = []
     tracked.detachedAt = this.now()
-    tracked.state.turns = []
-    tracked.state.pending = null
     this.prune()
-  }
-
-  /** Reads what was appended since the last read, then answers. */
-  async history(sessionId: string): Promise<ContextHistory | null> {
-    const tracked = this.sessions.get(sessionId)
-    if (!tracked || tracked.detachedAt !== undefined) return null
-    await this.pull(tracked)
-    return historyOf(tracked.state)
   }
 
   /** The session's agent said whether it bills its vendor's plan (AgentEvent `billing`). */
@@ -330,7 +269,7 @@ export class TranscriptMeter {
           continue
         }
         if (tracked.offset === 0 && chunk.size > FIRST_READ_BYTES) {
-          // A long transcript: its last stretch is enough for the sparkline and the plan windows.
+          // A long transcript: its last stretch is enough for the plan windows.
           tracked.offset = chunk.size - FIRST_READ_BYTES
           chunk = await this.read(path, tracked.offset)
           skipFirstLine = true

@@ -75,8 +75,9 @@ describe('helper protocol', () => {
     expect(frame[0]).toBe(0x03)
     expect(JSON.parse(new TextDecoder().decode(frame.subarray(1)))).toEqual({ type: 'begin', x: 0.5, y: 0.25 })
     const config = new Uint8Array([0x82, ...new TextEncoder().encode('{"width":1206,"height":2622,"orientation":"landscape_left"}')])
-    expect(parseConfigMessage(config)).toEqual({ width: 1206, height: 2622, orientation: 'landscape_left' })
+    expect(parseConfigMessage(config)).toEqual({ orientation: 'landscape_left' })
     expect(parseConfigMessage(new Uint8Array([0x03, 0x7b, 0x7d]))).toBeNull()
+    expect(parseConfigMessage(new Uint8Array([0x82, ...new TextEncoder().encode('{"orientation":"portrait"}')]))).toBeNull()
   })
 })
 

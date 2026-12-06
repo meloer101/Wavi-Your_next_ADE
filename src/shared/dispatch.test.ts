@@ -37,7 +37,6 @@ import {
   reportText,
   startRefusal,
   systemPromptArgs,
-  takeAll,
   takeDue,
   titleFor,
   waviRunIds,
@@ -352,11 +351,10 @@ describe('report queue', () => {
     const q = ackReport(enqueueReport(emptyQueue(), report({ childId: 'a' }), 0), 'a')
     expect(takeDue(q, 60_000).kind).toBe('none')
   })
-  it('holds reports over the hourly wake budget until the user sends them', () => {
+  it('holds reports over the hourly wake budget', () => {
     let q = { ...emptyQueue(), sent: Array.from({ length: DISPATCH_LIMITS.wakesPerHour }, (_, i) => i * 1000) }
     q = enqueueReport(q, report({}), 30_000)
     expect(takeDue(q, 40_000).kind).toBe('held')
-    expect(takeAll(q).batch).toHaveLength(1)
     expect(takeDue(q, 2 * 60 * 60_000).kind).toBe('send')
   })
 })

@@ -11,8 +11,6 @@ const data = (firstAt: UsageDataset['firstAt']): UsageDataset => ({
   ],
   sessions: [],
   firstAt,
-  skipped: 0,
-  scannedAt: NOW
 })
 
 describe('usage labels', () => {

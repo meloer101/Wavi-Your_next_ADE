@@ -27,7 +27,7 @@ const tip = 'a'.repeat(40)
 const changes: GitChanges = { branch: 'feat', base: 'main', baseRef: 'main', ahead: 1, behind: 0, uncommitted: [], untrackedOmitted: 0, committed: [], head: tip }
 const preflight = {
   ok: true, branch: 'feat', base: 'main', remote: 'origin', baseProtected: false, suggested: 'main', uncommitted: 0, ahead: 1, merged: false,
-  baseAheadOfUpstream: 0, baseBehindUpstream: 0, openPr: null, mergeMethods: null, head: tip, gh: 'ready', remoteOnGitHub: true, operation: null,
+  baseBehindUpstream: 0, openPr: null, head: tip, gh: 'ready', remoteOnGitHub: true, operation: null,
   behindBase: 0, baseConflicts: [], pushed: true, upstream: { ahead: 1, behind: 0 }, pullFrom: 'origin/feat'
 } as ShipPreflight
 

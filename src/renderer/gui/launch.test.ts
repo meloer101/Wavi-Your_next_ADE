@@ -184,7 +184,7 @@ describe('adoptGuiSessions', () => {
       { id: 'g-archived', kind: 'claude', ui: 'gui', worktreeId: 'w2', phase: 'not-started' },
       { id: 't-1', kind: 'claude', worktreeId: 'w1', phase: 'not-started' }
     ]
-    main.live = ['g-new', 'g-open', 'g-archived', 't-1', 'gone'].map((sessionId) => ({ sessionId, exited: false }))
+    main.live = ['g-new', 'g-open', 'g-archived', 't-1', 'gone'].map((sessionId) => ({ sessionId }))
     main.result = { ok: true, state: emptyGuiState() }
     await adoptGuiSessions()
     await new Promise((resolve) => setTimeout(resolve, 0))

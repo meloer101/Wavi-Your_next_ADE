@@ -45,9 +45,8 @@ describe('captureWorktreeArchive', () => {
 
     const saved = await captureWorktreeArchive(dir, 'w-abc12345')
 
-    expect(saved.ref).toBe('refs/wavi/archive/w-abc12345')
     expect(saved.commit).toMatch(/^[0-9a-f]{40}$/)
-    expect(git(dir, 'rev-parse', saved.ref).trim()).toBe(saved.commit)
+    expect(git(dir, 'rev-parse', 'refs/wavi/archive/w-abc12345').trim()).toBe(saved.commit)
     expect(git(dir, 'rev-parse', '--abbrev-ref', 'HEAD').trim()).toBe('main')
     expect(git(dir, 'rev-parse', 'HEAD').trim()).toBe(head)
     expect(git(dir, 'show-ref')).not.toContain('refs/stash')

@@ -16,7 +16,6 @@ const check = (patch: Partial<MergePrecheck> = {}): MergePrecheck => ({
   baseCheckout: '/repo',
   upstream: null,
   upstreamAhead: 0,
-  hasOrigin: true,
   pushRemote: 'origin',
   blocker: null,
   ...patch

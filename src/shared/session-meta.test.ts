@@ -15,19 +15,10 @@ import {
   parsePiContextUsage,
   codexCompactAt,
   codexContextPercent,
-  contextDetail,
   contextHigh,
   contextMark,
-  contextProjection,
-  contextSegments,
   formatClock,
-  formatDuration,
-  formatUpdatedNote,
-  formatUsd,
-  paceNote,
   sameContext,
-  shareRows,
-  shareWindow,
   sparkline,
   usageAlertLevel,
   usageAlertText,
@@ -35,7 +26,6 @@ import {
   windowPace,
   formatReset,
   formatTokens,
-  formatUpdated,
   lastCodexTokenCount,
   orderVendors,
   parseClaudeAccountUsage,
@@ -92,10 +82,6 @@ describe('parseClaudeStatusLine', () => {
         percent: 86,
         usedTokens: 172000,
         windowTokens: 200000,
-        cacheRead: 146116,
-        cacheWrite: 25882,
-        freshInput: 2,
-        model: 'Opus 5.5',
         // Claude Code 2.1.304 compacts at 200k − 20k − 13k.
         compactAt: 167000,
         compactPercent: 84
@@ -146,9 +132,6 @@ describe('Codex rollout', () => {
         percent: codexContextPercent(100005, 258400),
         usedTokens: 100005,
         windowTokens: 258400,
-        cacheRead: 0,
-        freshInput: 100000,
-        outputTotal: 5,
         // 90 % of the 272k model window, i.e. 94 % on Codex's own scale.
         compactAt: 244800,
         compactPercent: 94
@@ -214,15 +197,12 @@ const CLAUDE_RESULT = {
 describe('GUI sessions · context', () => {
   it('Claude: window tokens of a main-thread reply, the window from the turn result', () => {
     const tokens = claudeStreamTokens(CLAUDE_ASSISTANT)
-    expect(tokens).toEqual({ model: 'claude-opus-5-5', used: 52971, cacheRead: 1000, cacheWrite: 51969, freshInput: 2 })
+    expect(tokens).toEqual({ model: 'claude-opus-5-5', used: 52971 })
     expect(claudeStreamWindow(CLAUDE_RESULT, 'claude-opus-5-5')).toBe(1_000_000)
     expect(claudeStreamContext(tokens!, 1_000_000)).toEqual({
       percent: 5,
       usedTokens: 52971,
       windowTokens: 1_000_000,
-      cacheRead: 1000,
-      cacheWrite: 51969,
-      freshInput: 2,
       compactAt: 967_000,
       compactPercent: 97
     })
@@ -309,42 +289,20 @@ describe('formatting', () => {
     expect(windowLabel('codex', 10080)).toBe('每周')
   })
 
-  it('formats reset times, update age and token counts', () => {
+  it('formats reset times and token counts', () => {
     const now = new Date(2026, 9, 19, 14, 0).getTime()
     expect(formatReset(new Date(2026, 9, 19, 18, 30).getTime(), now)).toBe('18:30 重置')
     expect(formatReset(new Date(2026, 9, 20, 9, 0).getTime(), now)).toBe('10 月 20 日重置')
-    expect(formatUpdated(now - 20_000, now)).toBe('刚刚更新')
-    expect(formatUpdated(now - 65_000, now)).toBe('1 分钟前更新')
-    expect(formatUpdated(now - 3 * 3_600_000, now)).toBe('3 小时前更新')
     expect(formatTokens(172_000)).toBe('172k')
     expect(formatTokens(1_000_000)).toBe('1M')
     expect(formatTokens(850)).toBe('850')
-    expect(contextDetail({ percent: 86, usedTokens: 172_000, windowTokens: 200_000 })).toBe('context 172k / 200k · 86%')
-    expect(contextDetail({ percent: 5 })).toBe('context 5%')
   })
 })
 
 describe('Figma 18 · context details', () => {
-  it('reads cost, output and the prompt cache from the Claude statusLine', () => {
-    const reading = parseClaudeStatusLine(
-      {
-        ...STATUSLINE,
-        context_window: { ...STATUSLINE.context_window, total_output_tokens: 38_000 },
-        cost: { total_cost_usd: 3.4217 },
-        prompt_cache: { warm: true, expires_at: 1792413240 }
-      },
-      AT
-    )
-    expect(reading.context).toMatchObject({ outputTotal: 38_000, costUsd: 3.4217, cacheWarm: true, cacheExpiresAt: 1792413240_000 })
-    const cold = parseClaudeStatusLine({ ...STATUSLINE, prompt_cache: { warm: false, expires_at: 1792413240 }, cost: { total_cost_usd: -1 } }, AT)
-    expect(cold.context?.cacheWarm).toBe(false)
-    expect(cold.context?.cacheExpiresAt).toBeUndefined()
-    expect(cold.context?.costUsd).toBeUndefined()
-  })
-
   it('compares every figure, not only the percentage', () => {
-    expect(sameContext({ percent: 5, costUsd: 1 }, { percent: 5, costUsd: 1 })).toBe(true)
-    expect(sameContext({ percent: 5, costUsd: 1 }, { percent: 5, costUsd: 1.5 })).toBe(false)
+    expect(sameContext({ percent: 5, usedTokens: 1 }, { percent: 5, usedTokens: 1 })).toBe(true)
+    expect(sameContext({ percent: 5, usedTokens: 1 }, { percent: 5, usedTokens: 2 })).toBe(false)
     expect(sameContext(undefined, undefined)).toBe(true)
     expect(sameContext({ percent: 5 }, undefined)).toBe(false)
   })
@@ -426,11 +384,6 @@ describe('context near its compaction', () => {
     expect(contextMark(at(1))).toBe(84)
     expect(contextMark({})).toBe(80)
   })
-
-  it('projects to the compaction point when it is known', () => {
-    expect(contextProjection([40, 50, 60, 70], { compactPercent: 84 })).toBe('按最近 3 轮的增速，大约 1–2 轮后自动压缩')
-    expect(contextProjection([70, 80, 90], { compactPercent: 84 })).toBeNull()
-  })
 })
 
 describe('Figma 18 · plan window pace', () => {
@@ -440,7 +393,7 @@ describe('Figma 18 · plan window pace', () => {
 
   it('measures elapsed time and projects the average forward only when it runs out before the reset', () => {
     // 2 of 5 hours gone (40 %).
-    expect(windowPace(fiveHour(20), AT)).toEqual({ exhausted: false, elapsed: 0.4, basis: 'average' })
+    expect(windowPace(fiveHour(20), AT)).toEqual({ exhausted: false, elapsed: 0.4 })
     const ahead = windowPace(fiveHour(62), AT)
     expect(ahead.elapsed).toBe(0.4)
     // 62 % in 2 h → the last 38 % takes ~1.23 h.
@@ -452,40 +405,28 @@ describe('Figma 18 · plan window pace', () => {
   it('projects the recent slope when there is one: a burst shows at once, a pause stops the alarm', () => {
     // 30 % after 2 h is on pace on average, but 20 %/h lately runs out in 3.5 h — after the reset in 3 h, so fine;
     // 40 %/h runs out in 1.75 h, before it.
-    expect(windowPace({ ...fiveHour(30), rate: 20 }, AT)).toEqual({ exhausted: false, elapsed: 0.4, basis: 'recent' })
+    expect(windowPace({ ...fiveHour(30), rate: 20 }, AT)).toEqual({ exhausted: false, elapsed: 0.4 })
     expect(windowPace({ ...fiveHour(30), rate: 40 }, AT).runsOutAt).toBe(AT + 1.75 * HOUR)
-    expect(paceNote({ ...fiveHour(30), rate: 40 }, AT)).toMatch(/^时间过了 40%，用得比时间快 · 按最近的速度约 .+ 用完$/)
     // 62 % on average would run out, but nothing was used lately.
     expect(windowPace({ ...fiveHour(62), rate: 0 }, AT).runsOutAt).toBeUndefined()
-    expect(paceNote({ ...fiveHour(62), rate: 0 }, AT)).toBe('时间过了 40% · 按最近的速度用得完')
     // Below 10 % no projection at all.
-    expect(paceNote({ ...fiveHour(8), rate: 50 }, AT)).toBe('时间过了 40%')
+    expect(windowPace({ ...fiveHour(8), rate: 50 }, AT).runsOutAt).toBeUndefined()
   })
 
   it('does not project from the first minutes of a window', () => {
     const fresh = { minutes: 300, percent: 30, resetsAt: AT + 300 * 60_000 - 5 * 60_000 }
     expect(windowPace(fresh, AT).runsOutAt).toBeUndefined()
-    expect(paceNote(fresh, AT)).toBe('时间过了 2%')
   })
 
-  it('writes the chip and the window note', () => {
+  it('writes the chip', () => {
     expect(usageChipText(fiveHour(62), AT)).toBe('5h 62%')
     expect(usageChipText(fiveHour(100), AT)).toMatch(/^5h 用完 · (\d\d:\d\d|\d+ 月 \d+ 日 \d\d:\d\d) 恢复$/)
-    expect(paceNote(fiveHour(20), AT)).toBe('时间过了 40% · 按这个速度用得完')
-    expect(paceNote(fiveHour(62), AT)).toMatch(/^时间过了 40%，用得比时间快 · 按这个速度约 .+ 用完$/)
-    expect(paceNote(fiveHour(100), AT)).toBe('已用完 · 还有 3 小时恢复')
-    expect(paceNote({ minutes: 300, percent: 50 }, AT)).toBe('')
   })
 
-  it('formats durations and clock times', () => {
-    expect(formatDuration(38 * 60_000)).toBe('38 分钟')
-    expect(formatDuration(125 * 60_000)).toBe('2 小时 5 分钟')
-    expect(formatDuration(27 * HOUR)).toBe('1 天 3 小时')
+  it('formats clock times', () => {
     const noon = new Date(2026, 9, 19, 12, 0).getTime()
     expect(formatClock(new Date(2026, 9, 19, 17, 10).getTime(), noon)).toBe('17:10')
     expect(formatClock(new Date(2026, 9, 20, 9, 5).getTime(), noon)).toBe('10 月 20 日 09:05')
-    expect(formatUpdatedNote(noon - 60_000, noon)).toBe('1 分钟前更新')
-    expect(formatUpdatedNote(noon - 35 * 60_000, noon)).toBe('35 分钟前更新 · 可能不是最新')
   })
 })
 
@@ -551,23 +492,6 @@ describe('Figma 18 · usage alerts', () => {
 })
 
 describe('Figma 18 · context history', () => {
-  const turns = (...tokens: number[]) => tokens.map((t, i) => ({ at: 1000 + i * 10, tokens: t }))
-
-  it('splits the series where the conversation was compacted', () => {
-    const history = { turns: turns(20_000, 60_000, 160_000, 30_000, 50_000), compactions: [1025] }
-    expect(contextSegments(history, 200_000)).toEqual([[10, 30, 80], [15, 25]])
-    expect(contextSegments({ turns: [], compactions: [] }, 200_000)).toEqual([])
-    expect(contextSegments(history, 0)).toEqual([])
-  })
-
-  it('projects from the recent average growth, and only with enough turns', () => {
-    expect(contextProjection([10, 20])).toBeNull()
-    expect(contextProjection([40, 50, 60])).toBe('按最近 2 轮的增速，大约 2 轮后超过 80%')
-    expect(contextProjection([40, 47, 55, 62])).toBe('按最近 3 轮的增速，大约 2–3 轮后超过 80%')
-    expect(contextProjection([70, 80, 86])).toBe('按最近 2 轮的增速，大约 1–2 轮后用满')
-    expect(contextProjection([50, 50, 50])).toBeNull()
-  })
-
   it('lays out the sparkline with a gap per compaction', () => {
     const line = sparkline([[0, 100], [50]], 100, 50)
     expect(line.paths).toEqual(['M0 50 L50 0', 'M100 25'])
@@ -575,51 +499,5 @@ describe('Figma 18 · context history', () => {
     expect(line.last).toEqual({ x: 100, y: 25 })
     expect(line.guideY).toBe(10)
     expect(sparkline([], 100, 50).paths).toEqual([])
-  })
-})
-
-describe('Figma 18 · session shares', () => {
-  const label = (id: string) => (id.startsWith('gone') ? null : { title: `T${id}`, project: 'acme' })
-
-  it('lists the biggest open sessions, then the rest and the closed ones, adding up to 100', () => {
-    const rows = shareRows(
-      [
-        { sessionId: 'a', tokens: 460 },
-        { sessionId: 'b', tokens: 280 },
-        { sessionId: 'c', tokens: 100 },
-        { sessionId: 'd', tokens: 60 },
-        { sessionId: 'e', tokens: 30 },
-        { sessionId: 'gone1', tokens: 70 }
-      ],
-      label
-    )
-    expect(rows.map((r) => [r.sessionId, r.title, r.percent])).toEqual([
-      ['a', 'Ta', 46],
-      ['b', 'Tb', 28],
-      ['c', 'Tc', 10],
-      ['d', 'Td', 6],
-      [null, '其他 1 个会话', 3],
-      [null, '已关闭的会话', 7]
-    ])
-    expect(rows.reduce((n, r) => n + r.percent, 0)).toBe(100)
-  })
-
-  it('shows nothing for a single session', () => {
-    expect(shareRows([{ sessionId: 'a', tokens: 5 }, { sessionId: 'b', tokens: 0 }], label)).toEqual([])
-  })
-
-  it('uses the shortest live window with a reset time', () => {
-    const usage: VendorUsage = {
-      vendor: 'claude',
-      at: AT,
-      windows: [
-        { minutes: 10080, percent: 20, resetsAt: AT + 1e8 },
-        { minutes: 300, percent: 40, resetsAt: AT + 1e6 }
-      ]
-    }
-    expect(shareWindow(usage, AT)?.minutes).toBe(300)
-    expect(shareWindow(usage, AT + 2e6)?.minutes).toBe(10080)
-    expect(formatUsd(3.4217)).toBe('$3.42')
-    expect(formatUsd(128.4)).toBe('$128')
   })
 })

@@ -68,11 +68,6 @@ export function AppShell() {
   // The main window's own panes (F20 · 多窗口: the keyboard may be in another window).
   const mainActive = usePaneView().activeSessionId
   const hasSession = useWorkspace((s) => s.sessions.some((x) => x.id === mainActive))
-  // Which card opacity the sidebar and the right panel follow (PRD v1.179): the shown GUI session's chat, else (a CLI
-  // session, the welcome page, the overview — which keeps the last session active) the terminal's.
-  const sessionUi = useWorkspace((s) =>
-    s.mainView !== 'overview' && s.sessions.find((x) => x.id === mainActive)?.ui === 'gui' ? 'gui' : 'cli'
-  )
   const isKey = useIsKeyWindow()
   // Each session has its own panel (PRD F17); it shows beside a session (not the overview or welcome page).
   const savedPanel = useWorkspace(mainRightPanel)
@@ -121,7 +116,7 @@ export function AppShell() {
   }, [sessionPortKey])
 
   return (
-    <div className={styles.shell} data-sidebar={sidebarCollapsed ? 'closed' : 'open'} data-fullscreen={fullScreen} data-session-ui={sessionUi}>
+    <div className={styles.shell} data-sidebar={sidebarCollapsed ? 'closed' : 'open'} data-fullscreen={fullScreen}>
       <GlassBase watch={GLASS_WATCH} />
       <SidebarDrawer collapsed={sidebarCollapsed} width={sidebarWidth} resizable />
       <div className={styles.surface}>

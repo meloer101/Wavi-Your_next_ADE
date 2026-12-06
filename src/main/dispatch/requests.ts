@@ -69,11 +69,6 @@ export class WaviRequests {
     return { dir, token: waviTokenFor(this.options.secret, sessionId) }
   }
 
-  dirOf(sessionId: string): string | null {
-    const folder = folderOf(sessionId)
-    return folder ? join(this.options.root, folder) : null
-  }
-
   async start(): Promise<void> {
     await mkdir(this.options.root, { recursive: true, mode: 0o700 })
     // Made by an earlier run with a looser umask, or by someone else: keep it ours only.

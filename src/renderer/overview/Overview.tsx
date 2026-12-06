@@ -223,7 +223,7 @@ export function Overview() {
     <Picked.Provider value={pickedSet}>
       <MembersContext.Provider value={membersValue}>
       <MembersNowContext.Provider value={now}>
-      <div className={styles.overview} data-region="overview" data-glass-card="" data-tab={tab} onKeyDown={onKeyDown}>
+      <div className={styles.overview} data-region="overview" data-glass-card="" onKeyDown={onKeyDown}>
         <header className={styles.header} data-sidebar-collapsed={sidebarCollapsed}>
           {sidebarCollapsed && (
             <IconButton label={m.showSidebar} title={`${m.showSidebar} · ${formatAccelerator(SHORTCUTS['toggle-sidebar'])}`} onClick={toggleSidebar}>

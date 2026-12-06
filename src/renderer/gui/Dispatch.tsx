@@ -313,7 +313,7 @@ function NodeLabel({ node, now, left, top, small }: { node: DispatchNode; now: n
       </>
     )
   return (
-    <span className={styles.label} style={{ left, top }} data-small={small || undefined} data-testid="dispatch-node" data-state={node.state}>
+    <span className={styles.label} style={{ left, top }} data-testid="dispatch-node" data-state={node.state}>
       <span className={styles.line}>
         <button type="button" className={styles.title} data-strong={strong || undefined} disabled={node.gone || node.declined !== undefined || node.state === 'pending'} onClick={() => open(node.id)}>
           {node.gone ? m.gone : node.title}
@@ -366,7 +366,7 @@ export function DispatchStripGui({ parentId }: { parentId: SessionId }) {
     <>
     {orphans.length > 0 && <WaitingStrip waiting={orphans} />}
 
-    <div className={styles.strip} data-settled={view.settled || undefined} data-testid="dispatch-crew">
+    <div className={styles.strip} data-testid="dispatch-crew">
       <div className={styles.stripHead}>
         <span className={styles.avatars}>
           {all.slice(0, 6).map((n) => (
