@@ -424,14 +424,13 @@ describe('领取范围', () => {
     expect(t.fires.map((f) => f.record.number)).toEqual([1])
   })
 
-  it('records what the claim could not do and handles the issue anyway', async () => {
+  it('handles the issue even when the claim could not assign it', async () => {
     const t = setup()
     writePermission('alice', 'write')
     writeIssues(issue(1))
     writeGh('assign-fail', '')
     await t.enable()
     expect(t.fires).toHaveLength(1)
-    expect(t.watcher.state().issues[0]?.note).toContain('指派失败')
   })
 
   it('says why a project cannot be checked, and claims nothing', async () => {
@@ -456,7 +455,7 @@ describe('排队和每天上限', () => {
     expect(t.watcher.state().issues.find((r) => r.number === 3)?.state).toBe('queued')
     // #1 is done being processed: the queued third one starts.
     t.watcher.report({ key: t.key(1), type: 'opened', sessionId: 's1' })
-    t.watcher.report({ key: t.key(1), type: 'awaiting', because: 'unchanged' })
+    t.watcher.report({ key: t.key(1), type: 'awaiting' })
     expect(t.fires.map((f) => f.record.number)).toEqual([1, 2, 3])
     expect(t.watcher.state().issues.find((r) => r.number === 3)?.state).toBe('queued')
   })
@@ -511,8 +510,8 @@ describe('状态机 through the window’s reports', () => {
     expect(t.watcher.state().issues[0]?.state).toBe('queued')
     t.watcher.report({ key: t.key(1), type: 'opened', sessionId: 's1' })
     expect(t.watcher.state().issues[0]).toMatchObject({ state: 'working', sessionId: 's1' })
-    t.watcher.report({ key: t.key(1), type: 'awaiting', because: 'unchanged' })
-    expect(t.watcher.state().issues[0]).toMatchObject({ state: 'awaiting', reason: '没有改动' })
+    t.watcher.report({ key: t.key(1), type: 'awaiting' })
+    expect(t.watcher.state().issues[0]).toMatchObject({ state: 'awaiting' })
     t.watcher.report({ key: t.key(1), type: 'merged' })
     expect(t.watcher.state().issues[0]?.state).toBe('merged')
     // A late report cannot undo it.
@@ -523,8 +522,8 @@ describe('状态机 through the window’s reports', () => {
   it('drops an issue the session was archived for', async () => {
     const t = await claimed()
     t.watcher.report({ key: t.key(1), type: 'opened', sessionId: 's1' })
-    t.watcher.report({ key: t.key(1), type: 'dropped', reason: 'issue closed' })
-    expect(t.watcher.state().issues[0]).toMatchObject({ state: 'dropped', reason: 'issue closed' })
+    t.watcher.report({ key: t.key(1), type: 'dropped' })
+    expect(t.watcher.state().issues[0]).toMatchObject({ state: 'dropped' })
   })
 
   it('accepts a passing command and reports 待批准', async () => {
@@ -564,7 +563,7 @@ describe('状态机 through the window’s reports', () => {
     const third = await t.watcher.accept({ key: t.key(1), root: t.root, worktree: t.worktree })
     expect(third).toMatchObject({ ok: true, next: 'awaiting' })
     if (third.ok && third.next === 'awaiting') expect(third.acceptance.passed).toBe(false)
-    expect(t.watcher.state().issues[0]).toMatchObject({ state: 'awaiting', rounds: 2, reason: '验收失败' })
+    expect(t.watcher.state().issues[0]).toMatchObject({ state: 'awaiting', rounds: 2 })
   })
 
   it('stops a command that runs too long and keeps the last 4 KB as failed', async () => {
@@ -595,7 +594,7 @@ describe('状态机 through the window’s reports', () => {
     expect(t.watcher.state().issues[0]?.state).toBe('awaiting')
     writeGh('issue-closed', '')
     await t.watcher.poll('p1')
-    expect(t.watcher.state().issues[0]).toMatchObject({ state: 'dropped', reason: 'issue 在 GitHub 上已经关闭' })
+    expect(t.watcher.state().issues[0]).toMatchObject({ state: 'dropped' })
   })
 
   it('moves a 验收中 record left by a quit back to where it was', async () => {
