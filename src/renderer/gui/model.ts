@@ -370,7 +370,7 @@ export function sentMessage(prev: readonly FeedBlock[] | null, next: readonly Fe
 const SENT_PATH = /^\/[^/\s]+\/./
 
 /**
- * The files sent with a message (PRD F23 v1.283): main appends their absolute paths to the text, a blank line before
+ * The files sent with a message (PRD F23 v1.284): main appends their absolute paths to the text, a blank line before
  * them, or sends them alone. Splits off exactly that trailing block; any other text comes back unchanged. The block is
  * only a candidate: typed paths look the same (`userParts` asks what exists).
  */

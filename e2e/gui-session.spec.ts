@@ -1345,7 +1345,7 @@ test.describe('F23 GUI session (Claude)', () => {
     await input().fill('')
   })
 
-  test('回退 puts a message’s words back as text and its files back as attachments (PRD F23 v1.283)', async () => {
+  test('回退 puts a message’s words back as text and its files back as attachments (PRD F23 v1.284)', async () => {
     const file = join(root, 'rewound.pdf')
     writeFileSync(file, '%PDF-1.4\n')
     await app.evaluate(({ dialog }, picked) => {

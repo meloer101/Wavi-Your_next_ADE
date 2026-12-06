@@ -34,7 +34,6 @@ export const SubagentRow = memo(
         data-agent-id={row.id}
         data-kind={row.kind}
         data-depth={row.depth}
-        data-tree={row.tree}
         data-attention={row.attention}
         onClick={() => (folds ? onToggle(row.id) : onSelect(row.sessionId))}
       >

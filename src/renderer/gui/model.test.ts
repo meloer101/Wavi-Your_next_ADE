@@ -322,7 +322,7 @@ describe('a sent message shows at once', () => {
   })
 })
 
-describe('sent files (PRD F23 v1.283)', () => {
+describe('sent files (PRD F23 v1.284)', () => {
   it('takes a whole text of paths as files', () => {
     expect(sentFiles('/tmp/a.pdf\n/Users/me/fixtures')).toEqual({ text: '', files: ['/tmp/a.pdf', '/Users/me/fixtures'] })
   })

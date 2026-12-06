@@ -38,6 +38,8 @@ const SNAPSHOT_QUIET_MS =
 /** Exiting waits at most this long for pending screens to reach the disk. */
 const SNAPSHOT_FLUSH_MS = 1_000
 const HELLO_TIMEOUT_MS = 5_000
+/** `TR_DAEMON_ATTACH_DELAY_MS` (inherited from the app): e2e makes `attached` replies late, like a daemon too busy. */
+const ATTACH_DELAY_MS = Number(process.env.TR_DAEMON_ATTACH_DELAY_MS) > 0 ? Number(process.env.TR_DAEMON_ATTACH_DELAY_MS) : 0
 /** A relayed hook the app does not answer in time is answered empty (the agent must never hang on us). */
 const HOOK_RELAY_TIMEOUT_MS = 10_000
 /**
@@ -97,7 +99,10 @@ const host = new SessionHost({
     // A reattaching app gets the hook events it missed with the screen (or, for a pipe session, its kept lines).
     const out: HostEvent =
       event.type === 'attached' || event.type === 'pipe-attached' ? { ...event, hooks: hooks.journal.take(event.id) } : event
-    if (active) send(active, out)
+    const client = active
+    if (!client) return
+    if (ATTACH_DELAY_MS && out.type === 'attached') setTimeout(() => send(client, out), ATTACH_DELAY_MS)
+    else send(client, out)
   },
   onSessionsChanged: () => {
     hooks.journal.retain(new Set(host.list().map((s) => s.id)))
@@ -283,6 +288,7 @@ function handle(client: Client, message: ClientMessage & Record<string, unknown>
     log('ignoring an invalid request', String(message.type))
     return
   }
+  hooks.journal.onRequest(message)
   host.handle(message)
 }
 

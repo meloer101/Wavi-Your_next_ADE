@@ -62,7 +62,6 @@ export const SessionRow = memo(function SessionRow({ row, selected, shown = fals
       data-picked={picked}
       data-attention={attention}
       data-depth={row.depth}
-      data-tree={row.tree}
       data-session-id={session.id}
       aria-current={selected ? 'true' : undefined}
       tabIndex={tabStop ? 0 : -1}
