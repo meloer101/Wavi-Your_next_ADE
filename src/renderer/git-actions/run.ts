@@ -230,7 +230,7 @@ async function merge(c: Context): Promise<Outcome> {
   const session = c.place.agent
   const title = session?.title.trim()
   const closes = c.closes !== undefined ? { closes: c.closes } : {}
-  const result = await window.tr.ship.shipToMain({ ...target(c), message: '', method: 'squash', paths: null, ...(title ? { title } : {}), ...closes })
+  const result = await window.tr.ship.shipToMain({ ...target(c), message: '', method: 'squash', ...(title ? { title } : {}), ...closes })
   const base = baseOf(c)
   if (!result.ok) {
     if (result.conflicts && result.conflicts.length > 0) {

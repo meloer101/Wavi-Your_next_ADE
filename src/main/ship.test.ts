@@ -262,30 +262,26 @@ describe('preflight', () => {
 })
 
 describe('shipToMain', () => {
-  it('commits the ticked files, squashes with the agent message, pushes', async () => {
+  it('squashes with the agent message, pushes', async () => {
     const { root, wt, bare } = setup()
-    writeFileSync(join(wt, 'new.txt'), 'n\n')
-    writeFileSync(join(wt, 'other.txt'), 'o\n')
+    commit(wt, 'new.txt', 'n\n', 'add new')
     const message = 'feat(nav): sticky header\n\nWhy: it jumped on scroll.'
-    const result = await shipToMain({ root, worktree: wt, message, method: 'squash', paths: ['new.txt'], push: true })
+    const result = await shipToMain({ root, worktree: wt, message, method: 'squash', push: true })
     expect(result).toMatchObject({ ok: true, pushed: true })
     if (!result.ok) throw new Error('not shipped')
     expect(git(bare, 'log', '-1', '--format=%B', 'main').trim()).toBe(message)
     expect(sha(bare, 'main')).toBe(result.commit)
     expect(sha(root, 'main')).toBe(result.commit)
     expect(git(bare, 'ls-tree', '--name-only', 'main').split('\n')).toEqual(expect.arrayContaining(['b.txt', 'new.txt']))
-    expect(git(bare, 'ls-tree', '--name-only', 'main')).not.toContain('other.txt')
     expect(git(root, 'status', '--porcelain')).toBe('')
-    // The unticked file stayed in the worktree, uncommitted.
-    expect(git(wt, 'status', '--porcelain').trim()).toBe('?? other.txt')
     // The branch sits on the squash commit: merged by ancestry.
     expect(sha(root, 'feat')).toBe(result.commit)
   })
 
-  it('merge: a merge commit with the message git would write, pushed; the agent message only commits the ticked files', async () => {
+  it('merge: a merge commit with the message git would write, pushed', async () => {
     const { root, wt, bare } = setup()
-    writeFileSync(join(wt, 'new.txt'), 'n\n')
-    const result = await shipToMain({ root, worktree: wt, message: 'feat: new file', method: 'merge', paths: ['new.txt'], push: true })
+    commit(wt, 'new.txt', 'n\n', 'feat: new file')
+    const result = await shipToMain({ root, worktree: wt, message: 'feat: new file', method: 'merge', push: true })
     expect(result).toMatchObject({ ok: true, pushed: true })
     expect(git(bare, 'log', '-1', '--format=%s', 'main').trim()).toBe("Merge branch 'feat'")
     expect(git(bare, 'log', '-1', '--format=%P', 'main').trim().split(' ')).toHaveLength(2)
@@ -293,17 +289,15 @@ describe('shipToMain', () => {
     expect(git(root, 'branch', '--merged', 'main', '--format=%(refname:short)').split('\n')).toContain('feat')
   })
 
-  it('rebase: the branch commits land on the base as they are, pushed, with the unticked files left in the worktree', async () => {
+  it('rebase: the branch commits land on the base as they are, pushed', async () => {
     const { root, wt, bare } = setup()
     commit(root, 'd.txt', 'd\n', 'main moved on')
     git(root, 'push', '-q', 'origin', 'main')
-    writeFileSync(join(wt, 'new.txt'), 'n\n')
-    writeFileSync(join(wt, 'other.txt'), 'o\n')
-    const result = await shipToMain({ root, worktree: wt, message: 'feat: new file', method: 'rebase', paths: ['new.txt'], push: true })
+    commit(wt, 'new.txt', 'n\n', 'feat: new file')
+    const result = await shipToMain({ root, worktree: wt, message: 'feat: new file', method: 'rebase', push: true })
     expect(result).toMatchObject({ ok: true, pushed: true })
     expect(git(bare, 'log', '--format=%s', 'main').trim().split('\n')).toEqual(['feat: new file', 'Make nav sticky', 'main moved on', 'init'])
     expect(sha(root, 'feat')).toBe(sha(bare, 'main'))
-    expect(git(wt, 'status', '--porcelain').trim()).toBe('?? other.txt')
   })
 
   // R47: a rebase that stops on a commit's conflicts although the trees merge cleanly is given up with Wavi's own
@@ -314,8 +308,8 @@ describe('shipToMain', () => {
     commit(wt, 'a.txt', 'one\ntwo\nthree\n', 'feat puts a back')
     commit(root, 'a.txt', 'one\nMAIN\nthree\n', 'main edits a')
     git(root, 'push', '-q', 'origin', 'main')
-    const result = await shipToMain({ root, worktree: wt, message: 'feat: x', method: 'rebase', paths: null, push: true })
-    expect(result).toMatchObject({ ok: false, step: 'merge', message: '变基时遇到冲突，已放弃，分支没有变化：改用「压缩」或「合并」' })
+    const result = await shipToMain({ root, worktree: wt, message: 'feat: x', method: 'rebase', push: true })
+    expect(result).toMatchObject({ ok: false, message: '变基时遇到冲突，已放弃，分支没有变化：改用「压缩」或「合并」' })
     if (!result.ok && result.failure) expect(result.failure.message).toBe('变基时遇到冲突，已放弃，分支没有变化：改用「压缩」或「合并」')
     expect(git(wt, 'symbolic-ref', '--short', 'HEAD').trim()).toBe('feat')
   })
@@ -330,8 +324,8 @@ describe('shipToMain', () => {
     const saved = { count: process.env.GIT_CONFIG_COUNT, value: process.env.GIT_CONFIG_VALUE_0 }
     Object.assign(process.env, { GIT_CONFIG_COUNT: '2', GIT_CONFIG_VALUE_0: 'true', GIT_CONFIG_KEY_1: 'gpg.program', GIT_CONFIG_VALUE_1: gpg })
     try {
-      const result = await shipToMain({ root, worktree: wt, message: 'feat: x', method: 'rebase', paths: null, push: true })
-      expect(result).toMatchObject({ ok: false, step: 'merge', failure: { kind: 'signing', message: '提交签名需要口令', next: null } })
+      const result = await shipToMain({ root, worktree: wt, message: 'feat: x', method: 'rebase', push: true })
+      expect(result).toMatchObject({ ok: false, failure: { kind: 'signing', message: '提交签名需要口令', next: null } })
     } finally {
       Object.assign(process.env, { GIT_CONFIG_COUNT: saved.count, GIT_CONFIG_VALUE_0: saved.value })
       delete process.env.GIT_CONFIG_KEY_1
@@ -342,7 +336,7 @@ describe('shipToMain', () => {
 
   it('without paths and without a message keeps the branch own commit message', async () => {
     const { root, wt, bare } = setup()
-    const result = await shipToMain({ root, worktree: wt, message: '', method: 'squash', paths: null, push: true })
+    const result = await shipToMain({ root, worktree: wt, message: '', method: 'squash', push: true })
     expect(result).toMatchObject({ ok: true, pushed: true })
     expect(git(bare, 'log', '-1', '--format=%B', 'main').trim()).toBe('Make nav sticky')
   })
@@ -350,17 +344,17 @@ describe('shipToMain', () => {
   it('does not ship a squash-merged branch again: no empty commit on the base', async () => {
     const { root, wt, bare } = setup()
     const head = sha(root, 'feat')
-    const first = await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'squash', paths: null, push: true })
+    const first = await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'squash', push: true })
     expect(first).toMatchObject({ ok: true, pushed: true })
     // The branch moved onto the squash commit: nothing ahead, and its own commit is in the base (merged).
     expect(await shipPreflight({ root, worktree: wt })).toMatchObject({ ok: true, ahead: 0, merged: true })
     const pushed = sha(bare, 'main')
-    const again = await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'squash', paths: null, push: true })
-    expect(again).toEqual({ ok: false, step: 'merge', reason: 'blocked', message: '分支已经全部合并到 main' })
+    const again = await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'squash', push: true })
+    expect(again).toEqual({ ok: false, reason: 'blocked', message: '分支已经全部合并到 main' })
     // A branch that could not be moved (an agent was editing) is told by content (v1.101).
     git(wt, 'reset', '-q', '--keep', head)
     expect(await shipPreflight({ root, worktree: wt })).toMatchObject({ ok: true, ahead: 1, merged: true })
-    expect(await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'squash', paths: null, push: true })).toEqual(again)
+    expect(await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'squash', push: true })).toEqual(again)
     expect(sha(root, 'main')).toBe(pushed)
     expect(sha(bare, 'main')).toBe(pushed)
     commit(wt, 'more.txt', 'm\n', 'More')
@@ -369,38 +363,25 @@ describe('shipToMain', () => {
 
   it('merges without pushing when there is no remote', async () => {
     const { root, wt } = setup({ remote: false })
-    const result = await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'squash', paths: null, push: true })
+    const result = await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'squash', push: true })
     expect(result).toMatchObject({ ok: true, pushed: false })
     expect(result).not.toHaveProperty('pushError')
     expect(git(root, 'log', '-1', '--format=%s', 'main').trim()).toBe('feat: b')
   })
 
-  it('reports a commit that the repository hooks refused', async () => {
-    const { root, wt } = setup()
-    writeFileSync(join(root, '.git', 'hooks', 'pre-commit'), '#!/bin/sh\necho "lint: no semicolons" >&2\nexit 1\n')
-    chmodSync(join(root, '.git', 'hooks', 'pre-commit'), 0o755)
-    writeFileSync(join(wt, 'new.txt'), 'n\n')
-    const before = sha(root, 'main')
-    const result = await shipToMain({ root, worktree: wt, message: 'feat: x', method: 'squash', paths: ['new.txt'], push: true })
-    expect(result).toMatchObject({ ok: false, step: 'commit', reason: 'failed' })
-    // git does not name the hook that failed, and this one does not either: its own words are the message.
-    expect(result).toMatchObject({ failure: { kind: 'unknown', message: '提交失败：lint: no semicolons' } })
-    expect(sha(root, 'main')).toBe(before)
-  })
-
   it('refuses requests that are not valid', async () => {
     const { root, wt } = setup()
-    expect(await shipToMain({ root, worktree: wt, message: '', method: 'squash', paths: ['x.txt'], push: true })).toMatchObject({ ok: false, reason: 'failed', message: '请求无效' })
-    expect(await shipToMain({ root: join(base, 'elsewhere'), worktree: wt, message: 'x', method: 'squash', paths: null, push: true })).toMatchObject({ ok: false })
+    expect(await shipToMain({ root, worktree: wt, message: 7, method: 'squash', push: true })).toMatchObject({ ok: false, reason: 'failed', message: '请求无效' })
+    expect(await shipToMain({ root: join(base, 'elsewhere'), worktree: wt, message: 'x', method: 'squash', push: true })).toMatchObject({ ok: false })
     expect(await shipToMain(7)).toMatchObject({ ok: false })
   })
 
   it('blocks with a message when there is nothing to merge', async () => {
     const { root, wt } = setup({ github: false })
     git(wt, 'reset', '-q', '--hard', 'main')
-    const result = await shipToMain({ root, worktree: wt, message: '', method: 'squash', paths: null, push: true })
+    const result = await shipToMain({ root, worktree: wt, message: '', method: 'squash', push: true })
     // Its reflog has a commit of its own, now all in main: the merge sheet says the same.
-    expect(result).toEqual({ ok: false, step: 'merge', reason: 'blocked', message: '分支已经全部合并到 main' })
+    expect(result).toEqual({ ok: false, reason: 'blocked', message: '分支已经全部合并到 main' })
   })
 
   it('answers conflicts with the files to hand to the agent, and changes nothing', async () => {
@@ -409,8 +390,8 @@ describe('shipToMain', () => {
     commit(root, 'a.txt', 'one\ntwo from main\nthree\n', 'edit a on main')
     git(root, 'push', '-q', 'origin', 'main')
     const before = sha(root, 'main')
-    const result = await shipToMain({ root, worktree: wt, message: '', method: 'squash', paths: null, push: true })
-    expect(result).toMatchObject({ ok: false, step: 'merge', reason: 'conflicts', conflicts: ['a.txt'] })
+    const result = await shipToMain({ root, worktree: wt, message: '', method: 'squash', push: true })
+    expect(result).toMatchObject({ ok: false, reason: 'conflicts', conflicts: ['a.txt'] })
     expect(sha(root, 'main')).toBe(before)
   })
 
@@ -419,7 +400,7 @@ describe('shipToMain', () => {
     const other = cloneOf(bare)
     commit(other, 'up.txt', 'u\n', 'upstream work')
     git(other, 'push', '-q', 'origin', 'main')
-    const result = await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'squash', paths: null, push: true })
+    const result = await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'squash', push: true })
     expect(result).toMatchObject({ ok: true, pushed: true })
     expect(git(bare, 'log', '--format=%s', 'main').trim().split('\n')).toEqual(['feat: b', 'upstream work', 'init'])
     expect(existsSync(join(root, 'up.txt'))).toBe(true)
@@ -432,7 +413,7 @@ describe('shipToMain', () => {
     const other = cloneOf(bare)
     commit(other, 'up.txt', 'u\n', 'upstream work')
     git(other, 'push', '-q', 'origin', 'main')
-    const result = await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'squash', paths: null, push: true })
+    const result = await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'squash', push: true })
     expect(result).toMatchObject({ ok: true, pushed: true })
     expect(git(bare, 'log', '--format=%s', 'main').trim().split('\n')).toEqual(['feat: b', 'upstream work', 'init'])
     expect(sha(root, 'main')).toBe(sha(bare, 'main'))
@@ -447,8 +428,8 @@ describe('shipToMain', () => {
       git(other, 'push', '-q', 'origin', 'main')
       git(root, 'update-ref', 'refs/heads/main', git(root, 'commit-tree', '-p', 'main', '-m', 'local only', 'main^{tree}').trim())
       const before = sha(root, 'main')
-      const result = await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'squash', paths: null, push: true })
-      expect(result).toMatchObject({ ok: false, step: 'merge', reason: 'blocked' })
+      const result = await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'squash', push: true })
+      expect(result).toMatchObject({ ok: false, reason: 'blocked' })
       expect(result.ok ? '' : result.message).toMatch(/^main (落后 origin\/main 1 个提交，没法快进|和 origin\/main 各有对方没有的提交，没法快进)/)
       expect(sha(root, 'main')).toBe(before)
       expect(sha(bare, 'main')).not.toBe(before)
@@ -460,7 +441,7 @@ describe('shipToMain', () => {
     writeFileSync(join(bare, 'hooks', 'pre-receive'), '#!/bin/sh\necho "no pushes today" >&2\nexit 1\n')
     chmodSync(join(bare, 'hooks', 'pre-receive'), 0o755)
     const before = sha(bare, 'main')
-    const result = await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'squash', paths: null, push: true })
+    const result = await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'squash', push: true })
     expect(result).toMatchObject({ ok: true, pushed: false })
     if (!result.ok) throw new Error('not merged')
     expect(result.pushError).toContain('推送到 origin 失败')
@@ -478,7 +459,7 @@ describe('shipToMain', () => {
     const hook = join(bare, 'hooks', 'pre-receive')
     writeFileSync(hook, '#!/bin/sh\necho "no pushes today" >&2\nexit 1\n')
     chmodSync(hook, 0o755)
-    const first = await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'squash', paths: null, push: true })
+    const first = await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'squash', push: true })
     if (!first.ok) throw new Error('not merged')
     expect(first.pushed).toBe(false)
     // Still refused: the merge stays, nothing new is merged.
@@ -499,19 +480,6 @@ describe('shipToMain', () => {
     const offline = pushFailure('c1', 'main', 'ssh: Could not resolve hostname github.com: nodename nor servname provided')
     expect(offline).not.toHaveProperty('pushRefused')
     expect(offline.ok && offline.pushError).toMatch(/^推送到 origin 失败/)
-  })
-
-  it('says whether the ticked files were committed before a later step failed', async () => {
-    const { root, wt } = setup({ github: false })
-    commit(wt, 'a.txt', 'one\nTWO FROM FEAT\nthree\n', 'edit a on feat')
-    commit(root, 'a.txt', 'one\ntwo from main\nthree\n', 'edit a on main')
-    git(root, 'push', '-q', 'origin', 'main')
-    writeFileSync(join(wt, 'new.txt'), 'n\n')
-    const result = await shipToMain({ root, worktree: wt, message: 'feat: new', method: 'squash', paths: ['new.txt'], push: true })
-    expect(result).toMatchObject({ ok: false, step: 'merge', reason: 'conflicts', committed: true })
-    expect(git(wt, 'log', '-1', '--format=%s').trim()).toBe('feat: new')
-    // Refused before anything ran: nothing was committed.
-    expect(await shipToMain({ root: join(base, 'elsewhere'), worktree: wt, message: 'x', method: 'squash', paths: ['new.txt'], push: true })).not.toHaveProperty('committed')
   })
 
   it('reads the refusal of a protected base through the failure classes', () => {
@@ -535,7 +503,7 @@ describe('合并 · the local merge', () => {
   it('squashes into the local base with the title and the subjects, pushes nothing', async () => {
     const { root, wt, bare } = setup()
     const remoteBefore = sha(bare, 'main')
-    const result = await shipToMain({ root, worktree: wt, message: '', method: 'squash', paths: null, title: '导航吸顶' })
+    const result = await shipToMain({ root, worktree: wt, message: '', method: 'squash', title: '导航吸顶' })
     expect(result).toMatchObject({ ok: true, pushed: false })
     expect(result).not.toHaveProperty('pushError')
     if (!result.ok) throw new Error('not merged')
@@ -552,7 +520,7 @@ describe('合并 · the local merge', () => {
 
   it('counts nothing unpushed for a base without an upstream', async () => {
     const { root, wt } = setup({ remote: false })
-    expect(await shipToMain({ root, worktree: wt, message: '', method: 'squash', paths: null })).toMatchObject({ ok: true, pushed: false })
+    expect(await shipToMain({ root, worktree: wt, message: '', method: 'squash' })).toMatchObject({ ok: true, pushed: false })
     expect(await shipPreflight({ root, worktree: wt })).toMatchObject({ ok: true, merged: true, baseUnpushed: null })
   })
 
@@ -561,10 +529,10 @@ describe('合并 · the local merge', () => {
     const checked = sha(root, 'feat')
     commit(wt, 'c.txt', 'c\n', 'more after the check')
     const before = sha(root, 'main')
-    const result = await shipToMain({ root, worktree: wt, message: '', method: 'squash', paths: null, head: checked })
-    expect(result).toMatchObject({ ok: false, step: 'merge', reason: 'failed', stale: true })
+    const result = await shipToMain({ root, worktree: wt, message: '', method: 'squash', head: checked })
+    expect(result).toMatchObject({ ok: false, reason: 'failed', stale: true })
     expect(sha(root, 'main')).toBe(before)
-    expect(await shipToMain({ root, worktree: wt, message: '', method: 'squash', paths: null, head: sha(root, 'feat') })).toMatchObject({ ok: true, pushed: false })
+    expect(await shipToMain({ root, worktree: wt, message: '', method: 'squash', head: sha(root, 'feat') })).toMatchObject({ ok: true, pushed: false })
   })
 })
 
@@ -914,7 +882,7 @@ describe('同步 <base>', () => {
     git(root, 'remote', 'set-url', 'origin', join(base, 'gone.git'))
     const before = snapshot(wt)
     const result = await syncWorktree({ root, worktree: wt })
-    expect(result).toMatchObject({ ok: false, reason: 'failed', step: 'fetch', failure: { kind: 'no-remote', message: '没有远程仓库，没法拉取' } })
+    expect(result).toMatchObject({ ok: false, reason: 'failed', failure: { kind: 'no-remote', message: '没有远程仓库，没法拉取' } })
     expect(snapshot(wt)).toEqual(before)
   })
 
@@ -1158,7 +1126,7 @@ describe('合并到 base 并推送 · the preflight remote and every method', ()
       git(root, 'push', '-q', '-u', 'upstream', 'main')
       commit(root, 'm.txt', 'm\n', 'main moved on')
       git(root, 'push', '-q', 'upstream', 'main')
-      const result = await shipToMain({ root, worktree: wt, message: 'feat: b', method, paths: null, push: true })
+      const result = await shipToMain({ root, worktree: wt, message: 'feat: b', method, push: true })
       expect(result).toMatchObject({ ok: true, pushed: true })
       if (!result.ok) throw new Error('not shipped')
       expect(sha(bare, 'main')).toBe(result.commit)
@@ -1178,7 +1146,7 @@ describe('合并到 base 并推送 · the preflight remote and every method', ()
     git(root, 'push', '-q', 'myfork', 'main')
     git(wt, 'push', '-q', '-u', 'myfork', 'feat')
     const forkMain = sha(fork, 'main')
-    const result = await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'merge', paths: null, push: true })
+    const result = await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'merge', push: true })
     expect(result).toMatchObject({ ok: true, pushed: true })
     expect(sha(bare, 'main')).toBe(sha(root, 'main'))
     expect(sha(fork, 'main')).toBe(forkMain)
@@ -1194,7 +1162,7 @@ describe('合并到 base 并推送 · the preflight remote and every method', ()
     git(root, 'push', '-q', 'myfork', 'main')
     git(wt, 'push', '-q', '-u', 'myfork', 'feat')
     const forkMain = sha(fork, 'main')
-    expect(await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'merge', paths: null, push: true })).toMatchObject({ ok: true, pushed: true })
+    expect(await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'merge', push: true })).toMatchObject({ ok: true, pushed: true })
     expect(sha(bare, 'main')).toBe(sha(root, 'main'))
     expect(sha(fork, 'main')).toBe(forkMain)
   })
@@ -1208,9 +1176,8 @@ describe('合并到 base 并推送 · the preflight remote and every method', ()
     git(other, 'push', '-q', 'origin', 'main')
     execFileSync('git', ['-c', 'rebase.abbreviateCommands=false', 'rebase', '-i', 'HEAD~1'], { cwd: root, env: { ...process.env, GIT_SEQUENCE_EDITOR: "sed -i.bak 's/^pick /edit /'" }, stdio: 'ignore' })
     const before = sha(root, 'refs/heads/main')
-    expect(await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'merge', paths: null, push: true })).toMatchObject({
+    expect(await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'merge', push: true })).toMatchObject({
       ok: false,
-      step: 'merge',
       reason: 'blocked',
       message: 'main 的工作区里有进行中的变基：先完成或放弃它'
     })
@@ -1227,7 +1194,7 @@ describe('合并到 base 并推送 · the preflight remote and every method', ()
     const hook = join(bare, 'hooks', 'pre-receive')
     writeFileSync(hook, '#!/bin/sh\nexit 1\n')
     chmodSync(hook, 0o755)
-    const first = await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'merge', paths: null, push: true })
+    const first = await shipToMain({ root, worktree: wt, message: 'feat: b', method: 'merge', push: true })
     expect(first).toMatchObject({ ok: true, pushed: false, pushError: expect.stringMatching(/^推送到 gh 失败/) })
     if (!first.ok) throw new Error('not merged')
     rmSync(hook)
@@ -1282,7 +1249,7 @@ describe('拉取 <base> and the push range', () => {
     const remoteBefore = sha(bare, 'main')
     const listed = worktreeCount(root)
     const result = await pullBaseWorktree({ root, worktree: wt })
-    expect(result).toMatchObject({ ok: false, reason: 'blocked', from: 'origin/main' })
+    expect(result).toMatchObject({ ok: false, reason: 'blocked' })
     expect(!result.ok && result.reason === 'blocked' ? result.message : '').toMatch(/^把 main 的提交变基到 origin\/main 时冲突（a\.txt），已放弃，main 没有变化/)
     expect(sha(root, 'refs/heads/main')).toBe(own)
     expect(sha(bare, 'main')).toBe(remoteBefore)
@@ -1293,7 +1260,7 @@ describe('拉取 <base> and the push range', () => {
     const { root, bare } = aheadAndBehind({ conflict: true })
     const remoteBefore = sha(bare, 'main')
     const result = await pullBaseWorktree({ root, worktree: root })
-    expect(result).toMatchObject({ ok: false, reason: 'conflicts', files: ['a.txt'], from: 'origin/main', checkout: realpathSync(root) })
+    expect(result).toEqual({ ok: false, reason: 'conflicts', files: ['a.txt'] })
     expect(sha(bare, 'main')).toBe(remoteBefore)
     expect(await shipPreflight({ root, worktree: root })).toMatchObject({ ok: false, operation: { kind: 'rebase', unresolved: ['a.txt'] } })
     git(root, 'rebase', '--abort')
@@ -1303,7 +1270,7 @@ describe('拉取 <base> and the push range', () => {
     const { root, wt, own } = aheadAndBehind()
     writeFileSync(join(root, 'a.txt'), 'dirty\n')
     const result = await pullBaseWorktree({ root, worktree: wt })
-    expect(result).toMatchObject({ ok: false, reason: 'blocked', from: 'origin/main' })
+    expect(result).toMatchObject({ ok: false, reason: 'blocked' })
     expect(!result.ok && result.reason === 'blocked' ? result.message : '').toContain('main 的工作区有未提交的改动')
     expect(sha(root, 'main')).toBe(own)
   })
@@ -1355,14 +1322,14 @@ describe('the base lock', () => {
     expect(existsSync(started)).toBe(true)
     const refusal = '正在合并、推送或提交 main：等它完成再试'
     expect(await pullBaseWorktree({ root, worktree: root })).toEqual({ ok: false, reason: 'blocked', message: refusal })
-    expect(await pushBaseAgain({ root, worktree: root })).toMatchObject({ ok: false, step: 'push', reason: 'blocked', message: refusal })
+    expect(await pushBaseAgain({ root, worktree: root })).toMatchObject({ ok: false, reason: 'blocked', message: refusal })
     writeFileSync(join(root, 'e.txt'), 'e\n')
     expect(await commitWorktree({ root, worktree: root, message: 'on main too', paths: ['e.txt'] })).toEqual({ ok: false, reason: 'blocked', message: refusal })
     const wt2 = join(base, `wt-second-${++counter}`)
     git(root, 'worktree', 'add', '-q', '-b', 'feat2', wt2)
     git(root, 'config', 'branch.feat2.base', 'main')
     commit(wt2, 'f.txt', 'f\n', 'second branch')
-    expect(await shipToMain({ root, worktree: wt2, message: '', method: 'squash', paths: null })).toMatchObject({ ok: false, step: 'merge', reason: 'blocked', message: refusal })
+    expect(await shipToMain({ root, worktree: wt2, message: '', method: 'squash' })).toMatchObject({ ok: false, reason: 'blocked', message: refusal })
     expect(await first).toMatchObject({ ok: true, pushed: true })
     // Free again once the push is done; a commit on another branch never needed it.
     expect(await commitWorktree({ root, worktree: root, message: 'on main too', paths: ['e.txt'] })).toMatchObject({ ok: true })

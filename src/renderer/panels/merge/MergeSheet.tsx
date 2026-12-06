@@ -235,12 +235,11 @@ function Sheet({ target, targetSwitch }: { target: MergeTarget; targetSwitch: Re
         worktree: target.worktreePath,
         message: '',
         method: 'squash',
-        paths: null,
         head: ready.head,
         ...(title ? { title } : {})
       })
     } catch (error) {
-      result = { ok: false, step: 'merge', reason: 'failed', message: error instanceof Error ? error.message : String(error) }
+      result = { ok: false, reason: 'failed', message: error instanceof Error ? error.message : String(error) }
     }
     if (!result.ok) {
       // Moved since the check (or the base it caught up with now conflicts): the checklist is read again.

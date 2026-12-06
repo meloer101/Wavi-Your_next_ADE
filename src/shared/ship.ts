@@ -83,14 +83,13 @@ export type ShipPreflight =
       operation?: ShipOperation | null
     }
 
-/** 合并 (exit A, local only): commit `paths` (null: nothing to commit) with `message`, fast-forward the base to its
- *  upstream, merge the branch into it; push the base only when `push` asks (自动修复 of the base). */
+/** 合并 (exit A, local only): fast-forward the base to its upstream, merge the branch into it; push the base only when
+ *  `push` asks (自动修复 of the base). */
 export interface ShipMainRequest extends PrTarget {
-  /** The commit message, subject first; also the squash commit's message. '': the squash message is `title` and the
-   *  branch's commit subjects (the branch's own message without a title). */
+  /** The squash commit's message, subject first. '': the squash message is `title` and the branch's commit subjects
+   *  (the branch's own message without a title). */
   message: string
   method: MergeMethod
-  paths: string[] | null
   /** Push the base after the merge (自动修复's fix of the base). Absent or false: the merge stays local (合并). */
   push?: boolean
   /** The session's title: the squash commit's subject when `message` is ''. */
@@ -118,10 +117,7 @@ export type ShipMainResult =
     }
   | {
       ok: false
-      /** The ticked paths were committed before this step failed: a retry must not commit them again. */
-      committed?: true
-      step: 'commit' | 'merge' | 'push'
-      reason: 'blocked' | 'conflicts' | 'failed' | 'declined'
+      reason: 'blocked' | 'conflicts' | 'failed'
       message: string
       /** reason 'conflicts': the files to hand to the agent. */
       conflicts?: string[]
@@ -140,12 +136,12 @@ export interface ShipUncommitRequest extends PrTarget {
 export type ShipUncommitResult = { ok: true } | { ok: false; message: string }
 
 /** 拉取 <base>: the base's upstream commits come in, its unpushed ones rebased onto them (never a push). `conflicts`:
- *  the rebase stopped in `checkout`, to resolve there. */
+ *  the rebase stopped in the checkout that has the base out, to resolve there. */
 export type ShipPullBaseResult =
   | { ok: true; pulled: { from: string; commits: number } | null }
-  | { ok: false; reason: 'blocked'; message: string; from?: string }
-  | { ok: false; reason: 'failed'; failure: GitFailure; from?: string }
-  | { ok: false; reason: 'conflicts'; files: string[]; from: string; message: string; checkout: string }
+  | { ok: false; reason: 'blocked'; message: string }
+  | { ok: false; reason: 'failed'; failure: GitFailure }
+  | { ok: false; reason: 'conflicts'; files: string[] }
 
 export interface ShipApi {
   preflight(target: PrTarget): Promise<ShipPreflight>
@@ -211,8 +207,7 @@ export type ShipSyncResult =
   /** Nothing ran (or what ran was aborted): these files would conflict. `mode` is what 同步 would have run, so the
    *  hand-off names the right steps; `conflicts` adds how each conflicts when the pre-check could tell (else []). */
   | ({ ok: false; reason: 'conflicts'; files: string[]; mode: 'rebase' | 'merge'; conflicts: MergeConflict[]; baseNotCaughtUp?: string } & ShipSyncOnto)
-  /** `step: 'fetch'`: the fetch failed and nothing else ran (otherwise the rebase or merge failed). */
-  | { ok: false; reason: 'failed'; failure: GitFailure; step?: 'fetch' }
+  | { ok: false; reason: 'failed'; failure: GitFailure }
 
 /** 拉取: fast-forward the branch to its upstream, nothing else (a diverged branch fails as `diverged`). */
 export type ShipPullRequest = PrTarget

@@ -33,7 +33,7 @@ import { baseCompareRef } from './git-graph'
 import { checkoutOf, fastForwardBase, fetchBase, withBase } from './git/base'
 import { baseRemoteFor, remoteFor } from './git/remote'
 import { git, gitOut, lastLines, pinned, pushEnv, refExists, searchPath, type Ran } from './git/run'
-import { branchInfo, catchUpBase, commitWorktree, detectGh, gh, ghPausedUntil, openPrNumber, pauseGhForRateLimit, prRepoFor, uncommittedFiles } from './pull-requests'
+import { branchInfo, catchUpBase, detectGh, gh, ghPausedUntil, openPrNumber, pauseGhForRateLimit, prRepoFor, uncommittedFiles } from './pull-requests'
 import { isProjectRoot } from './workspace-store'
 import { defineMessages, localized, pick } from '@shared/i18n'
 
@@ -80,7 +80,6 @@ const M = defineMessages({
     gone: (remote: string, branch: string) => `${remote} 上已经没有分支 ${branch}`,
     baseBehindDirty: (base: string, from: string, behind: number) =>
       `${base} 落后 ${from} ${behind} 个提交，要先把 ${base} 的提交变基上去，但 ${base} 的工作区有未提交的改动：先提交或放弃它们`,
-    rebaseStopped: (base: string, from: string, count: number) => `把 ${base} 的提交变基到 ${from} 时停在了冲突上：${count} 个文件`,
     rebaseConflict: (base: string, from: string, files: readonly string[], output: string) =>
       `把 ${base} 的提交变基到 ${from} 时冲突${files.length > 0 ? `（${files.slice(0, 3).join('、')}${files.length > 3 ? ` 等 ${files.length} 个文件` : ''}）` : `：${output}`}，已放弃，${base} 没有变化`,
     movedDuringRebase: (base: string) => `${base} 在变基时又变了：再试一次`,
@@ -129,7 +128,6 @@ const M = defineMessages({
     gone: (remote: string, branch: string) => `${remote} no longer has the branch ${branch}`,
     baseBehindDirty: (base: string, from: string, behind: number) =>
       `${base} is ${behind} ${behind === 1 ? 'commit' : 'commits'} behind ${from}, so its commits have to be rebased onto it first, but ${base}'s working tree has uncommitted changes: commit or discard them first`,
-    rebaseStopped: (base: string, from: string, count: number) => `Rebasing ${base}'s commits onto ${from} stopped on conflicts: ${fileCount(count)}`,
     rebaseConflict: (base: string, from: string, files: readonly string[], output: string) =>
       `Rebasing ${base}'s commits onto ${from} hit conflicts${files.length > 0 ? ` (${files.slice(0, 3).join(', ')}${files.length > 3 ? ` and ${files.length - 3} more` : ''})` : `: ${output}`}; gave up, ${base} is unchanged`,
     movedDuringRebase: (base: string) => `${base} changed during the rebase: try again`,
@@ -422,13 +420,11 @@ export function blockerMessage(blocker: MergeBlocker, base: string): string {
 }
 
 const stepFailure = (
-  step: 'commit' | 'merge' | 'push',
-  reason: 'blocked' | 'conflicts' | 'failed' | 'declined',
+  reason: 'blocked' | 'conflicts' | 'failed',
   message: string,
-  more: { conflicts?: string[]; committed?: true; failure?: GitFailure; stale?: true } = {}
+  more: { conflicts?: string[]; failure?: GitFailure; stale?: true } = {}
 ): ShipMainResult => ({
   ok: false,
-  step,
   reason,
   message,
   ...more
@@ -472,21 +468,21 @@ function mergeFailure(result: Extract<MergeResult, { ok: false }>, check: MergeP
     printed ? { failure: classifyGitFailure(step, printed, { base: check.base }) } : {}
   switch (result.reason) {
     case 'stale':
-      return stepFailure('merge', 'failed', pick(M).staleMerge(check.base), { stale: true })
+      return stepFailure('failed', pick(M).staleMerge(check.base), { stale: true })
     case 'conflict':
       if (result.conflicts && result.conflicts.length > 0) {
-        return stepFailure('merge', 'conflicts', pick(M).conflicts(result.conflicts.length, check.base), { conflicts: result.conflicts.map((c) => c.path) })
+        return stepFailure('conflicts', pick(M).conflicts(result.conflicts.length, check.base), { conflicts: result.conflicts.map((c) => c.path) })
       }
       {
         const failure = gaveUp(classified('rebase'))
-        return stepFailure('merge', 'failed', failure?.message ?? rebaseGaveUp(), failure ? { failure } : {})
+        return stepFailure('failed', failure?.message ?? rebaseGaveUp(), failure ? { failure } : {})
       }
     case 'blocked':
-      return stepFailure('merge', 'blocked', result.blocker ? blockerMessage(result.blocker, check.base) : pick(M).cantMerge)
+      return stepFailure('blocked', result.blocker ? blockerMessage(result.blocker, check.base) : pick(M).cantMerge)
     case 'invalid':
-      return stepFailure('merge', 'failed', pick(M).invalid)
+      return stepFailure('failed', pick(M).invalid)
     case 'git':
-      return stepFailure('merge', 'failed', pick(M).mergeFailed(result.rebased ? check.base : null, result.message ?? pick(M).gitError), {
+      return stepFailure('failed', pick(M).mergeFailed(result.rebased ? check.base : null, result.message ?? pick(M).gitError), {
         ...classified(method === 'rebase' ? 'rebase' : 'merge')
       })
   }
@@ -510,45 +506,32 @@ export function pushFailure(commit: string, base: string, push: string, remote =
 }
 
 /**
- * 合并 (exit A): commit the ticked paths with the message (hooks run), bring the base up to its upstream, merge the
- * branch into it — and only when `push` asks (自动修复 of the base), push it. The merge stays local otherwise: 推送 of
+ * 合并 (exit A): bring the base up to its upstream, merge the branch into it — and only when `push` asks (自动修复 of the base), push it. The merge stays local otherwise: 推送 of
  * the base is the chain's next move (pushBaseAgain). A push that fails keeps the merge (`pushed: false`); a push that
  * works answers `pushed`.
  */
 export async function shipToMain(raw: unknown): Promise<ShipMainResult> {
   const request = parseShipMainRequest(raw)
-  if (!request || !isProjectRoot(request.root)) return stepFailure('merge', 'failed', pick(M).invalid)
-  if (shipping.has(request.worktree)) return stepFailure('merge', 'blocked', pick(M).merging)
+  if (!request || !isProjectRoot(request.root)) return stepFailure('failed', pick(M).invalid)
+  if (shipping.has(request.worktree)) return stepFailure('blocked', pick(M).merging)
   shipping.add(request.worktree)
-  const done = { committed: false }
   try {
-    const result = await shipSteps(request, done)
-    return !result.ok && done.committed ? { ...result, committed: true } : result
+    return await shipSteps(request)
   } catch (error) {
-    return stepFailure('merge', 'failed', pick(M).mergeFailed(null, errorText(error)), done.committed ? { committed: true } : {})
+    return stepFailure('failed', pick(M).mergeFailed(null, errorText(error)))
   } finally {
     shipping.delete(request.worktree)
   }
 }
 
-async function shipSteps(request: ShipMainRequest, done: { committed: boolean }): Promise<ShipMainResult> {
-  if (request.paths) {
-    const committed = await commitWorktree({ root: request.root, worktree: request.worktree, message: request.message, paths: request.paths })
-    if (!committed.ok) {
-      return stepFailure('commit', committed.reason, committed.message, {
-        ...(committed.failure ? { failure: committed.failure } : {})
-      })
-    }
-    done.committed = true
-  }
-
+async function shipSteps(request: ShipMainRequest): Promise<ShipMainResult> {
   const check = await precheck(request.root, request.worktree)
-  if (typeof check === 'string') return stepFailure('merge', 'failed', pick(M).checkFailed(check))
+  if (typeof check === 'string') return stepFailure('failed', pick(M).checkFailed(check))
   // The tip the caller checked (the merge sheet's precheck and test) is the one merged, or nothing is.
-  if (request.head && check.head && check.head !== request.head) return stepFailure('merge', 'failed', pick(M).staleBranch, { stale: true })
+  if (request.head && check.head && check.head !== request.head) return stepFailure('failed', pick(M).staleBranch, { stale: true })
   const root = await realOrSelf(request.root)
   if (!check.base) return mergeSteps(request, check, root)
-  return withBase(root, check.base, (message) => stepFailure('merge', 'blocked', message), () => mergeSteps(request, check, root))
+  return withBase(root, check.base, (message) => stepFailure('blocked', message), () => mergeSteps(request, check, root))
 }
 
 /** 合并's catch-up, merge and (自动修复) push, holding the base. */
@@ -556,16 +539,16 @@ async function mergeSteps(request: ShipMainRequest, checked: MergePrecheck, root
   let check = checked
   if (check.base && !check.blocker) {
     const caught = await syncBase(root, check)
-    if ('message' in caught) return stepFailure('merge', 'blocked', caught.message)
+    if ('message' in caught) return stepFailure('blocked', caught.message)
     if (caught.moved) {
       const again = await precheck(request.root, request.worktree)
-      if (typeof again === 'string') return stepFailure('merge', 'failed', pick(M).checkFailed(again))
+      if (typeof again === 'string') return stepFailure('failed', pick(M).checkFailed(again))
       check = again
     }
   }
-  if (check.blocker) return stepFailure('merge', 'blocked', blockerMessage(check.blocker, check.base))
+  if (check.blocker) return stepFailure('blocked', blockerMessage(check.blocker, check.base))
   if (check.conflicts.length > 0) {
-    return stepFailure('merge', 'conflicts', pick(M).conflicts(check.conflicts.length, check.base), { conflicts: check.conflicts.map((c) => c.path) })
+    return stepFailure('conflicts', pick(M).conflicts(check.conflicts.length, check.base), { conflicts: check.conflicts.map((c) => c.path) })
   }
 
   // Where the preflight read the base's protection: the base's own upstream remote first (see baseRemoteFor).
@@ -578,7 +561,7 @@ async function mergeSteps(request: ShipMainRequest, checked: MergePrecheck, root
       head: check.head,
       baseHead: check.baseHead,
       push: request.push === true && remote !== null,
-      // '' (only without paths): the title and the branch's subjects (its own message without a title).
+      // '': the title and the branch's subjects (its own message without a title).
       ...(request.message ? { message: request.message } : request.title ? { title: request.title } : {}),
       ...(request.closes !== undefined ? { closes: request.closes } : {})
     },
@@ -598,20 +581,20 @@ async function mergeSteps(request: ShipMainRequest, checked: MergePrecheck, root
  */
 export async function pushBaseAgain(raw: unknown): Promise<ShipMainResult> {
   const target = parsePrTarget(raw)
-  if (!target || !isProjectRoot(target.root)) return stepFailure('push', 'failed', pick(M).invalid)
-  if (shipping.has(target.worktree)) return stepFailure('push', 'blocked', pick(M).merging)
+  if (!target || !isProjectRoot(target.root)) return stepFailure('failed', pick(M).invalid)
+  if (shipping.has(target.worktree)) return stepFailure('blocked', pick(M).merging)
   shipping.add(target.worktree)
   try {
     const info = await branchInfo(target)
-    if (!info) return stepFailure('push', 'failed', pick(M).notWorktree)
+    if (!info) return stepFailure('failed', pick(M).notWorktree)
     // The main checkout on its base pushes the base itself (base === branch there).
     const { base } = info
-    if (!base) return stepFailure('push', 'failed', pick(M).noTarget)
+    if (!base) return stepFailure('failed', pick(M).noTarget)
     const root = await realOrSelf(target.root)
-    return await withBase(root, base, (message) => stepFailure('push', 'blocked', message), async () => {
+    return await withBase(root, base, (message) => stepFailure('blocked', message), async () => {
       const baseRef = `refs/heads/${base}`
       const before = (await gitOut(root, ['rev-parse', '--verify', '--quiet', baseRef])).trim()
-      if (!before) return stepFailure('push', 'failed', pick(M).noBase(base))
+      if (!before) return stepFailure('failed', pick(M).noBase(base))
       const remote = await baseRemoteFor(root, info.branch, base)
       if (!remote) return { ok: true, commit: before, pushed: false }
       const push = await pushBase(root, base, remote)
@@ -619,7 +602,7 @@ export async function pushBaseAgain(raw: unknown): Promise<ShipMainResult> {
       return { ok: true, commit: before, pushed: true }
     })
   } catch (error) {
-    return stepFailure('push', 'failed', pick(M).pushError(errorText(error)))
+    return stepFailure('failed', pick(M).pushError(errorText(error)))
   } finally {
     shipping.delete(target.worktree)
   }
@@ -671,10 +654,10 @@ async function exclusive<T>(worktree: string, step: GitStep, work: () => Promise
  * Fetches only these refspecs, per remote (an unrelated ref the remote moved, or a stale one, cannot block the step);
  * the failure, answered at the fetch step, or null when every fetch went through.
  */
-async function fetchOnly(cwd: string, wanted: ReadonlyMap<string, readonly string[]>, base: string): Promise<{ ok: false; reason: 'failed'; failure: GitFailure; step: 'fetch' } | null> {
+async function fetchOnly(cwd: string, wanted: ReadonlyMap<string, readonly string[]>, base: string): Promise<{ ok: false; reason: 'failed'; failure: GitFailure } | null> {
   for (const [remote, refspecs] of wanted) {
     const ran = await git(cwd, pinned.fetch('--quiet', '--', remote, ...refspecs), { timeout: FETCH_TIMEOUT_MS, env: await pushEnv(cwd) })
-    if (ran.code !== 0) return { ...failedResult('fetch', printed(ran), { base }), step: 'fetch' }
+    if (ran.code !== 0) return failedResult('fetch', printed(ran), { base })
   }
   return null
 }
@@ -826,36 +809,36 @@ async function pullBaseFirst(root: string, base: string): Promise<PullFirst> {
   const from = remoteName(up)
   const context = { base, remote: up.remote }
   const fetched = await fetchBase(root, up.remote, up.remoteRef, up.ref)
-  if (fetched.code !== 0) return { ok: false, reason: 'failed', failure: classifyGitFailure('fetch', printed(fetched), context), from }
+  if (fetched.code !== 0) return { ok: false, reason: 'failed', failure: classifyGitFailure('fetch', printed(fetched), context) }
   const counts = await aheadBehind(root, up.ref, `refs/heads/${base}`)
   if (!counts || counts.behind === 0) return { ok: true, pulled: null }
   const pulled = { ok: true as const, pulled: { from, commits: counts.behind } }
   if (counts.ahead === 0) {
     const moved = await fastForwardBase(root, base, up.ref, from)
-    return moved.ok ? pulled : { ok: false, reason: 'blocked', message: moved.message, from }
+    return moved.ok ? pulled : { ok: false, reason: 'blocked', message: moved.message }
   }
   const checkout = await checkoutOf(root, base)
   if (checkout) {
     const busy = await operationOf(checkout)
-    if (busy) return { ok: false, reason: 'blocked', message: pick(M).busyIn(pick(M).baseTree(base), operationNames[busy.kind]), from }
+    if (busy) return { ok: false, reason: 'blocked', message: pick(M).busyIn(pick(M).baseTree(base), operationNames[busy.kind]) }
   }
   if (!checkout) return rebaseAway(root, base, up.ref, from, pulled)
   const status = await git(checkout, ['status', '--porcelain=v1', '-z', '--untracked-files=no', '--ignore-submodules=dirty'])
-  if (status.code !== 0) return { ok: false, reason: 'failed', failure: classifyGitFailure('rebase', printed(status), context), from }
+  if (status.code !== 0) return { ok: false, reason: 'failed', failure: classifyGitFailure('rebase', printed(status), context) }
   if (trackedDirtyPaths(status.stdout).length > 0) {
-    return { ok: false, reason: 'blocked', message: pick(M).baseBehindDirty(base, from, counts.behind), from }
+    return { ok: false, reason: 'blocked', message: pick(M).baseBehindDirty(base, from, counts.behind) }
   }
   const ran = await git(checkout, pinned.rebase('--quiet', up.ref), { timeout: CHECKOUT_TIMEOUT_MS, env: await commitEnv() })
   if (ran.code === 0) return pulled
   const stopped = await operationOf(checkout)
   if (stopped && stopped.unresolved.length > 0) {
-    return { ok: false, reason: 'conflicts', files: stopped.unresolved, from, checkout, message: pick(M).rebaseStopped(base, from, stopped.unresolved.length) }
+    return { ok: false, reason: 'conflicts', files: stopped.unresolved }
   }
   if (stopped) {
     const aborted = await git(checkout, [stopped.kind, '--abort'], { timeout: CHECKOUT_TIMEOUT_MS, env: NO_EDITOR })
     if (aborted.code !== 0) console.error(`[ship] could not abort the ${stopped.kind} of ${base} started in ${checkout}:`, lastLines(printed(aborted)))
   }
-  return { ok: false, reason: 'failed', failure: classifyGitFailure('rebase', printed(ran), context), from }
+  return { ok: false, reason: 'failed', failure: classifyGitFailure('rebase', printed(ran), context) }
 }
 
 /**
@@ -866,23 +849,23 @@ async function pullBaseFirst(root: string, base: string): Promise<PullFirst> {
 async function rebaseAway(root: string, base: string, onto: string, from: string, pulled: PullFirst & { ok: true }): Promise<PullFirst> {
   const baseRef = `refs/heads/${base}`
   const old = (await gitOut(root, ['rev-parse', '--verify', '--quiet', baseRef])).trim()
-  if (!old) return { ok: false, reason: 'blocked', message: pick(M).noBase(base), from }
+  if (!old) return { ok: false, reason: 'blocked', message: pick(M).noBase(base) }
   const dir = await mkdtemp(join(tmpdir(), 'wavi-base-rebase-'))
   const tree = join(dir, 'tree')
   let added = false
   try {
     const add = await git(root, ['worktree', 'add', '--detach', '--quiet', tree, old], { timeout: CHECKOUT_TIMEOUT_MS })
-    if (add.code !== 0) return { ok: false, reason: 'failed', failure: classifyGitFailure('rebase', printed(add), { base }), from }
+    if (add.code !== 0) return { ok: false, reason: 'failed', failure: classifyGitFailure('rebase', printed(add), { base }) }
     added = true
     const ran = await git(tree, pinned.rebase('--quiet', onto), { timeout: CHECKOUT_TIMEOUT_MS, env: await commitEnv() })
     if (ran.code !== 0) {
       const files = await unresolvedPaths(tree)
       await git(tree, ['rebase', '--abort'], { timeout: CHECKOUT_TIMEOUT_MS, env: NO_EDITOR })
-      return { ok: false, reason: 'blocked', message: pick(M).rebaseConflict(base, from, files, lastLines(printed(ran))), from }
+      return { ok: false, reason: 'blocked', message: pick(M).rebaseConflict(base, from, files, lastLines(printed(ran))) }
     }
     const tip = (await gitOut(tree, ['rev-parse', '--verify', '--quiet', 'HEAD'])).trim()
     const moved = tip ? await git(root, ['update-ref', '-m', `wavi: rebase ${base} onto ${from}`, baseRef, tip, old]) : null
-    if (!moved || moved.code !== 0) return { ok: false, reason: 'blocked', message: pick(M).movedDuringRebase(base), from }
+    if (!moved || moved.code !== 0) return { ok: false, reason: 'blocked', message: pick(M).movedDuringRebase(base) }
     return pulled
   } finally {
     if (added) {

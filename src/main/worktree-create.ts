@@ -168,18 +168,15 @@ export async function newSessionInfo(root: unknown): Promise<NewSessionInfo> {
 
 /**
  * Brings remote branches up to date before branching off. No remote is fine; a fetch that fails (offline, a login git
- * cannot ask for) still lets the branch start from the local refs, and why it failed is returned, in words, so the
- * sheet can say the base may be behind. null when it went through or there is no remote.
+ * cannot ask for) still lets the branch start from the local refs, and why it failed goes to the log (PRD v1.170).
  */
-async function fetchRemotes(top: string, base: string): Promise<string | null> {
-  if ((await orEmpty(git(top, ['remote']))).trim() === '') return null
+async function fetchRemotes(top: string, base: string): Promise<void> {
+  if ((await orEmpty(git(top, ['remote']))).trim() === '') return
   try {
     await git(top, ['fetch', '--all', '--prune', '--quiet'], { timeout: FETCH_TIMEOUT_MS, env: await pushEnv(top) })
-    return null
   } catch (error) {
     const message = classifyGitFailure('fetch', errorText(error), { base }).message
     console.error(`[worktree-create] fetch before branching off ${base} failed; the branch starts from local refs:`, message)
-    return message
   }
 }
 
@@ -223,9 +220,8 @@ async function trackPrHead(top: string, branch: string, startAt: string): Promis
   )
 }
 
-/** Copies the `.worktreeinclude` files into the new worktree (copy-on-write clones on APFS). Returns how many failed. */
-async function copyIncluded(top: string, target: string): Promise<number> {
-  let failures = 0
+/** Copies the `.worktreeinclude` files into the new worktree (copy-on-write clones on APFS); one that fails is skipped. */
+async function copyIncluded(top: string, target: string): Promise<void> {
   for (const entry of await includedFiles(top)) {
     const rel = entry.replace(/\/$/, '')
     const from = join(top, rel)
@@ -236,10 +232,9 @@ async function copyIncluded(top: string, target: string): Promise<number> {
       await mkdir(join(to, '..'), { recursive: true })
       await cp(from, to, { recursive: true, verbatimSymlinks: true, errorOnExist: false, force: false, mode: constants.COPYFILE_FICLONE })
     } catch {
-      failures++
+      // Skipped: the worktree is usable without it.
     }
   }
-  return failures
 }
 
 /** The repository's shared git dir, as an absolute path (the same for every worktree of one repository). */
@@ -282,8 +277,8 @@ async function createSnapshotWorktree(top: string, from: string, path: string, p
   } catch (error) {
     return { ok: false, reason: 'git', message: error instanceof Error ? error.message : String(error) }
   }
-  const copyFailures = prepare ? await copyIncluded(top, path) : 0
-  return { ok: true, path, copyFailures }
+  if (prepare) await copyIncluded(top, path)
+  return { ok: true, path }
 }
 
 export async function createWorktree(raw: unknown): Promise<WorktreeCreateResult> {
@@ -301,7 +296,7 @@ export async function createWorktree(raw: unknown): Promise<WorktreeCreateResult
   const path = join(dir, request.folder)
   if (await exists(path)) return { ok: false, reason: 'folder-exists' }
 
-  const fetchFailed = await fetchRemotes(top, request.base)
+  await fetchRemotes(top, request.base)
   // 看板 · GitHub: a PR's head is where the branch starts; `base` stays what it merges into.
   const start = request.startAt ? ((await refExists(top, request.startAt)) ? request.startAt : null) : await startPoint(top, request.base)
   if (!start) return { ok: false, reason: 'base-missing' }
@@ -313,13 +308,11 @@ export async function createWorktree(raw: unknown): Promise<WorktreeCreateResult
   }
   if (request.startAt) await trackPrHead(top, request.branch, request.startAt)
   // The Worktree view and the merge compare against this (PRD F17 / F4); without it they fall back on the main branch.
-  const baseNotSaved = await git(top, ['config', `branch.${request.branch}.base`, request.base]).then(
-    () => null,
-    (error: unknown) => pick(M).baseNotSaved(request.base, errorText(error) || pick(M).configFailed)
+  await git(top, ['config', `branch.${request.branch}.base`, request.base]).catch((error: unknown) =>
+    console.error(`[worktree-create] branch.${request.branch}.base not written:`, pick(M).baseNotSaved(request.base, errorText(error) || pick(M).configFailed))
   )
-  if (baseNotSaved) console.error(`[worktree-create] branch.${request.branch}.base not written:`, baseNotSaved)
-  const copyFailures = request.prepare ? await copyIncluded(top, path) : 0
-  return { ok: true, path, copyFailures, ...(fetchFailed ? { fetchFailed } : {}), ...(baseNotSaved ? { baseNotSaved } : {}) }
+  if (request.prepare) await copyIncluded(top, path)
+  return { ok: true, path }
 }
 
 export function registerWorktreeCreateHandlers(): void {

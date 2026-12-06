@@ -22,7 +22,7 @@ export interface InstructionFileRead extends InstructionFileContent {
 }
 
 /** `exists` is what the disk says after the write: an empty first write creates nothing. */
-export type InstructionWriteResult = { ok: true; exists: boolean } | { ok: false; error: string }
+export type InstructionWriteResult = { ok: true; exists: boolean } | { ok: false }
 
 /** The watched file's content on disk changed. */
 export interface InstructionFileChange extends InstructionFileContent {
