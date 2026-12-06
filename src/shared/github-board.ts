@@ -74,7 +74,7 @@ export interface BoardItem {
   kind: GitHubItemKind
   number: number
   title: string
-  /** Sent for phones before 2026-12-06; the phone no longer reads it. */
+  /** The phone no longer reads it, but phones built before 2026-12-06 decode it as required: keep sending it until REMOTE_PROTOCOL is raised. */
   url: string
   author: string
   labels: string[]

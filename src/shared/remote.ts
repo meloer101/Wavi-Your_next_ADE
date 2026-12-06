@@ -282,7 +282,7 @@ export interface RemoteVendorUsage {
 /** 这一轮跑过的检查 as the phone's 看板 · 进度 row shows it: the view's kinds, without their runs. */
 export interface RemoteChecks {
   turn: 'current' | 'previous'
-  /** Sent for phones before 2026-12-06; the phone no longer reads it. */
+  /** The phone no longer reads it, but phones built before 2026-12-06 decode it as required: keep sending it until REMOTE_PROTOCOL is raised. */
   edited: boolean
   kinds: { kind: CheckKind; status: KindStatus }[]
 }
