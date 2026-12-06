@@ -129,6 +129,9 @@ const api: TrApi = {
     onFullScreen: (listener) => listen(IPC.uiFullScreen, listener),
     confirm: (options) => ipcRenderer.invoke(IPC.uiConfirm, options),
     revealInFinder: (path) => ipcRenderer.send(IPC.uiRevealInFinder, path),
+    quickLook: (path) => ipcRenderer.send(IPC.uiQuickLook, path),
+    fileKinds: (paths) => ipcRenderer.invoke(IPC.uiFileKinds, paths),
+    openPath: (path) => ipcRenderer.invoke(IPC.uiOpenPath, path),
     copyImage: (path) => ipcRenderer.invoke(IPC.uiCopyImage, path),
     setImagePreviewOpen: (open) => ipcRenderer.send(IPC.uiSetImagePreviewOpen, open),
     onImageZoom: (listener) => listen(IPC.uiImageZoom, (action: unknown) => {

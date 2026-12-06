@@ -1,13 +1,18 @@
 // Native pickers and system services the renderer cannot reach itself.
 import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, nativeImage, Notification, shell, type WebContents } from 'electron'
 import { existsSync } from 'node:fs'
+import { realpath, stat } from 'node:fs/promises'
 import { extname, isAbsolute } from 'node:path'
-import { IPC } from '@shared/ipc'
+import { IPC, type FileKind } from '@shared/ipc'
 import { hostWindowFor } from './app-windows'
+import { opensAsProgram } from './open-guard'
 import { secondaryWindowsOf } from './secondary-windows'
 import { defineMessages, pick } from '@shared/i18n'
 
-const M = defineMessages({ zh: { openProject: '打开项目', add: '添加' }, en: { openProject: 'Open project', add: 'Add' } })
+const M = defineMessages({
+  zh: { openProject: '打开项目', add: '添加', openMissing: '文件不存在', openRefused: '不打开应用和可执行文件' },
+  en: { openProject: 'Open project', add: 'Add', openMissing: 'No such file', openRefused: 'Apps and executables are not opened' }
+})
 
 const COPYABLE_IMAGE: ReadonlySet<string> = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp'])
 
@@ -22,6 +27,8 @@ export function routeToImagePreview(page: WebContents | undefined, step: 'bigger
   return true
 }
 
+const isFilePath = (path: unknown): path is string => typeof path === 'string' && path.length <= 4096 && isAbsolute(path) && !path.includes('\0')
+
 const text = (value: unknown, max: number): string => (typeof value === 'string' ? value.slice(0, max) : '')
 
 // Notifications are garbage-collected (and their click handlers lost) unless something holds them.
@@ -30,7 +37,34 @@ const liveNotifications = new Set<Notification>()
 export function registerUiHandlers(): void {
 
   ipcMain.on(IPC.uiRevealInFinder, (_event, path: unknown) => {
-    if (typeof path === 'string' && path.length <= 4096 && isAbsolute(path)) shell.showItemInFolder(path)
+    if (isFilePath(path)) shell.showItemInFolder(path)
+  })
+
+  ipcMain.on(IPC.uiQuickLook, (event, path: unknown) => {
+    if (isFilePath(path) && existsSync(path)) BrowserWindow.fromWebContents(event.sender)?.previewFile(path)
+  })
+
+  ipcMain.handle(IPC.uiFileKinds, (_event, paths: unknown): Promise<FileKind[]> => {
+    if (!Array.isArray(paths) || paths.length > 64) return Promise.resolve([])
+    return Promise.all(
+      paths.map(async (path: unknown): Promise<FileKind> => {
+        if (!isFilePath(path)) return 'missing'
+        return stat(path).then(
+          (found) => (found.isDirectory() ? 'dir' : 'file'),
+          () => 'missing'
+        )
+      })
+    )
+  })
+
+  ipcMain.handle(IPC.uiOpenPath, async (_event, path: unknown): Promise<string> => {
+    if (!isFilePath(path)) return pick(M).openMissing
+    // Judged by what a link points to as well as by its own name.
+    const target = await realpath(path).catch(() => null)
+    const found = target === null ? null : await stat(target).catch(() => null)
+    if (target === null || !found) return pick(M).openMissing
+    if (opensAsProgram(path, found) || opensAsProgram(target, found)) return pick(M).openRefused
+    return shell.openPath(target)
   })
 
   // The image preview's 复制图片 (Figma 112G): a picture file the chat shows, as an image on the clipboard.
