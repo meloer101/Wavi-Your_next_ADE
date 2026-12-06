@@ -179,6 +179,12 @@ const host = new GuiHost<WebContents>({
     endAgentSession(sessionId)
     setGuiSession(sessionId, false)
   },
+  // The killed Claude still runs its SessionEnd hook: it must find no session to report to (hooks/bridge.ts `handle`).
+  released: (sessionId, agent) => {
+    if (agent !== 'claude') return
+    endAgentSession(sessionId)
+    setGuiSession(sessionId, false)
+  },
   image: readImage,
   keepImage: keepInlineImage,
   clientVersion: app.getVersion(),

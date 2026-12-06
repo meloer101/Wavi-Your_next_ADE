@@ -101,6 +101,12 @@ export interface GuiHostDeps<O extends GuiOwner> {
   /** The process ended or was stopped. */
   ended(sessionId: string, agent: CliAgent): void
   /**
+   * An idle agent is about to be killed (PRD F23) and the session goes on: hooks stop reaching it first, because the
+   * killed `claude -p` still runs its SessionEnd hook (reason "other"), which would show the session as exited. The next
+   * wake's `prepare` attaches it again.
+   */
+  released?(sessionId: string, agent: CliAgent): void
+  /**
    * What the session waits on now (PRD F22 v1.220 ①): its whole open set, each time it changes — a prompt asked, one
    * answered or withdrawn, a turn ending. The phone answers these with the same GuiAnswer as the desktop card.
    */
@@ -567,6 +573,7 @@ class GuiSession<O extends GuiOwner> {
     this.stopped = true
     this.flush()
     this.driver.closed()
+    this.deps.released?.(this.id, this.launch.agent)
     this.deps.link().kill(this.id)
   }
 

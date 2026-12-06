@@ -32,6 +32,8 @@ interface Harness {
   status: AgentEvent[]
   adopted: string[]
   ended: string[]
+  /** Sessions `deps.released` was told about, in order with kills: before the process is gone. */
+  released: { id: string; aliveThen: boolean }[]
   /** What `deps.prompts` was told, in order (PRD F22 v1.220 ①: the phone's list of what a session waits on). */
   reported: { sessionId: string; prompts: readonly GuiPrompt[] }[]
   /** The prompts last reported for a session ([] before anything was said). */
@@ -62,6 +64,7 @@ function harness(link = new LocalPipeLink(), history: ChatItem[] | null = null, 
   const status: AgentEvent[] = []
   const adopted: string[] = []
   const ended: string[] = []
+  const released: { id: string; aliveThen: boolean }[] = []
   const reported: { sessionId: string; prompts: readonly GuiPrompt[] }[] = []
   const opened = new Map<string, GuiState>()
   const host = new GuiHost<FakeOwner>({
@@ -83,6 +86,7 @@ function harness(link = new LocalPipeLink(), history: ChatItem[] | null = null, 
     status: (_id, _agent, events) => status.push(...events),
     adopted: (id) => adopted.push(id),
     ended: (id) => ended.push(id),
+    released: (id) => released.push({ id, aliveThen: link.has(id) }),
     prompts: (sessionId, prompts) => reported.push({ sessionId, prompts }),
     image: () => Promise.resolve({ mediaType: 'image/png', data: 'iVBORw0KGgo=' }),
     clientVersion: '0.0.0-test',
@@ -101,7 +105,7 @@ function harness(link = new LocalPipeLink(), history: ChatItem[] | null = null, 
   const view = (sessionId: string) =>
     owner.batches.filter((b) => b.sessionId === sessionId).reduce((state, b) => b.events.reduce(applyGuiEvent, state), opened.get(sessionId)!)
   const promptsOf = (sessionId: string) => reported.filter((r) => r.sessionId === sessionId).at(-1)?.prompts ?? []
-  return { host, owner, status, adopted, ended, reported, promptsOf, view, opened }
+  return { host, owner, status, adopted, ended, released, reported, promptsOf, view, opened }
 }
 
 async function until(check: () => boolean, ms = 20_000): Promise<void> {
@@ -969,6 +973,8 @@ describe('GuiHost · idle release (PRD F23)', () => {
     await until(() => !alive(link, 'i1'), 5000)
     await settle()
     expect(h.ended).toEqual([])
+    // Hooks are cut off first, while the process is still there to run its SessionEnd hook.
+    expect(h.released).toEqual([{ id: 'i1', aliveThen: true }])
     expect(h.host.has('i1')).toBe(true)
     expect(stateOf(h, 'i1').failure).toBeNull()
     expect(texts(stateOf(h, 'i1'))).toEqual(['user:hello', 'text:Hello: hello'])

@@ -69,7 +69,10 @@ test('an idle GUI session releases its agent process, stays in the sidebar, and 
 
     // Idle past the period: the process is gone; the session and its chat are not.
     await expect.poll(() => alive(first), { timeout: 30_000 }).toBe(false)
+    // The killed Claude runs its SessionEnd hook (the fake does, as the real CLI does): it must not reach the status.
+    await page.waitForTimeout(2000)
     await expect(row.getByRole('img', { name: '已退出' })).toHaveCount(0)
+    await expect(row.getByRole('img', { name: '空闲' })).toBeVisible()
     await expect(feed).toContainText('Hello: first')
 
     // The next message starts the agent again on the same conversation and is answered.
@@ -81,6 +84,15 @@ test('an idle GUI session releases its agent process, stays in the sidebar, and 
     const second = launched().find((pid) => pid !== first)!
     expect(alive(second)).toBe(true)
     await expect(row.getByRole('img', { name: '已退出' })).toHaveCount(0)
+
+    // A released session closes like any other: it is gone from the sidebar, and the agent is not started for it.
+    await expect.poll(() => alive(second), { timeout: 30_000 }).toBe(false)
+    await page.waitForTimeout(2000)
+    const count = launched().length
+    await row.click()
+    await page.keyboard.press('Meta+w')
+    await expect(row).toHaveCount(0, WITHIN)
+    expect(launched().length).toBe(count)
   } finally {
     await app.close().catch(() => {})
   }

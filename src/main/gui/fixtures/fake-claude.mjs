@@ -12,6 +12,8 @@
 // `get_settings` says ultracode can be on and `apply_flag_settings` turns it on or off. With
 // CLAUDE_CONFIG_DIR set it writes its messages to a transcript there like the real CLI (`uuid` / `parentUuid`, a
 // `--resume-session-at` resume hangs the next message under that message). `--version` answers as Claude Code 2.1.318.
+// Like the real CLI (claude 2.1.337, measured 2026-12-06) it runs the SessionStart hook of its `--settings` file at launch
+// (`source: startup`) and, on SIGTERM, the SessionEnd hook with `reason: "other"` before it exits.
 // "shoot" calls an MCP screenshot tool whose result carries a 1600×1000 PNG (a tool that returns a picture, Figma 112F).
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -48,6 +50,27 @@ const out = (m) => {
 }
 const log = process.env.FAKE_ARGS_FILE
 if (log) writeFileSync(log, JSON.stringify({ args, entrypoint: process.env.CLAUDE_CODE_ENTRYPOINT ?? null }))
+
+// The command hooks of `--settings <file>` (Wavi's hooks-only file): the payload goes to each command's stdin.
+const settingsFile = argAfter('--settings')
+const hookCommands = (event) => {
+  try {
+    const settings = JSON.parse(readFileSync(settingsFile, 'utf8'))
+    return (settings.hooks?.[event] ?? []).flatMap((entry) => (entry.hooks ?? []).flatMap((h) => (h.type === 'command' && typeof h.command === 'string' ? [h.command] : [])))
+  } catch {
+    return []
+  }
+}
+const runHooks = (event, extra) => {
+  if (!settingsFile) return
+  const payload = JSON.stringify({ session_id: SESSION, cwd: process.cwd(), hook_event_name: event, ...extra })
+  for (const command of hookCommands(event)) spawnSync('/bin/sh', ['-c', command], { input: payload, env: process.env, timeout: 10_000 })
+}
+runHooks('SessionStart', { source: args.includes('--resume') ? 'resume' : 'startup' })
+process.on('SIGTERM', () => {
+  runHooks('SessionEnd', { reason: 'other' })
+  process.exit(143)
+})
 
 // Not JSON: what a login shell's rc files may print.
 process.stdout.write('welcome to zsh\n')
