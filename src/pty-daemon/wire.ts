@@ -55,7 +55,7 @@ export function hookDirFor(dir: string, uid: number): string {
 }
 
 export type ClientMessage =
-  | { type: 'hello'; token: string; protocol: number; appVersion: string }
+  | { type: 'hello'; token: string; protocol: number }
   | { type: 'shutdown'; killSessions: boolean }
   /** Electron's powerMonitor `shutdown`: a logout, restart or shutdown is under way (ignored by older daemons). */
   | { type: 'system-shutdown' }
@@ -90,10 +90,6 @@ export type DaemonMessage =
 /** What the daemon writes to `daemon.json` once it listens. */
 export interface DaemonRecord {
   pid: number
-  protocol: number
-  buildId: string
-  socketPath: string
-  startedAt: number
 }
 
 /** A frame larger than this ends the connection (a screen snapshot is capped far below it). */

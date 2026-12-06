@@ -12,10 +12,6 @@ import type { SessionUi } from './types'
 const M = defineMessages({
   zh: {
     queued: '排队',
-    unchanged: '没有改动',
-    noAcceptance: '未验收：没有设置验收命令',
-    accepted: '验收通过',
-    acceptFailed: '验收失败',
     doneAwaiting: (text: string) => `${text} · 已处理，等你批准`,
     failedAwaiting: (text: string) => `${text} · 验收失败`,
     fixIntro: (ref: string, title: string) => `Wavi 自动领取的 ${ref}（${title}）验收没过。下面是验收命令和它输出的最后部分。`,
@@ -24,10 +20,6 @@ const M = defineMessages({
   },
   en: {
     queued: 'Queued',
-    unchanged: 'No changes',
-    noAcceptance: 'Not checked: no acceptance command set',
-    accepted: 'Acceptance passed',
-    acceptFailed: 'Acceptance failed',
     doneAwaiting: (text: string) => `${text} · done, waiting for your approval`,
     failedAwaiting: (text: string) => `${text} · acceptance failed`,
     fixIntro: (ref: string, title: string) => `The acceptance of ${ref} (${title}), an issue Wavi claimed for you, failed. Below is the command and the end of its output.`,
@@ -63,8 +55,6 @@ export const MAX_ISSUES = 500
 const MAX_TOKEN = 100
 const MAX_TITLE = 300
 const MAX_URL = 2048
-const MAX_REASON = 500
-const MAX_NOTE = 500
 
 // ── what is stored ────────────────────────────────────────────────────────────
 
@@ -113,17 +103,16 @@ export interface IssueAcceptance {
   at: number
   /** The last MAX_ACCEPT_OUTPUT characters of what it printed (kept when it failed). */
   output?: string
-  /** It was stopped at ACCEPT_TIMEOUT_MS: failed. */
-  timedOut?: boolean
-  /** Fix rounds sent to the agent when it ran. */
+  /** No longer read, but v0.23–v0.24 drop the record without it: keep writing it (`rounds`). */
   rounds: number
 }
 
-/** What 批准 did, kept so a reload still shows the three steps (Figma 102B3 / 102B4). */
+/**
+ * What 批准 did; its presence marks the approval.
+ * No longer read, but v0.23–v0.24 drop the record without it: keep writing it (`merge`, `commits`, `at`).
+ */
 export interface IssueApproval {
-  /** The squash commit 合并到 main made (what 推送 sends too). */
   merge: string
-  /** The branch's commits at that moment (`2 个提交`). */
   commits: number
   at: number
 }
@@ -136,6 +125,7 @@ export interface IssueRecord {
   repo: string
   number: number
   title: string
+  /** No longer read, but v0.23–v0.24 drop the record without it: keep writing it (`url`, `author`). */
   url: string
   author: string
   /** Epoch ms; the queue's order and the switch's enabledAt guard. */
@@ -154,10 +144,6 @@ export interface IssueRecord {
   approval?: IssueApproval
   /** Abandoned because the issue was closed on GitHub (a later `merged` report may still come). */
   droppedBy?: 'issue-closed'
-  /** Why it is where it is (`没有改动`, `验收失败`), shown in the report as is. */
-  reason?: string
-  /** What the claim could not do (`指派失败：…`), shown in the report. */
-  note?: string
   /** The issue's author can write to the repository (the members mode's rule; shown with a capped permission). */
   authorCanWrite?: boolean
 }
@@ -354,10 +340,8 @@ export function transition(record: IssueRecord, to: IssueState, patch: Partial<O
 }
 
 /** The acceptance result's move: passed (or out of fix rounds) → 待批准; failed with rounds left → 修复中. */
-export function afterAcceptance(record: IssueRecord, acceptance: IssueAcceptance): { to: IssueState; patch: { acceptance: IssueAcceptance; reason?: string } } {
-  const m = pick(M)
-  if (acceptance.passed) return { to: 'awaiting', patch: { acceptance, reason: m.accepted } }
-  if (record.rounds >= MAX_FIX_ROUNDS) return { to: 'awaiting', patch: { acceptance, reason: m.acceptFailed } }
+export function afterAcceptance(record: IssueRecord, acceptance: IssueAcceptance): { to: IssueState; patch: { acceptance: IssueAcceptance } } {
+  if (acceptance.passed || record.rounds >= MAX_FIX_ROUNDS) return { to: 'awaiting', patch: { acceptance } }
   return { to: 'fixing', patch: { acceptance } }
 }
 
@@ -367,9 +351,6 @@ export const issueQueuedLabel = (): string => pick(M).queued
 
 /** `#139 结算页在 Safari 17 上白屏`. */
 export const issueTitle = (issue: Pick<IssueRecord, 'number' | 'title'>): string => `#${issue.number} ${issue.title}`.slice(0, 140)
-
-/** What the claim's report says when the issue was not claimed: no acceptance command / nothing changed. */
-export const issueReason = (kind: 'unchanged' | 'no-acceptance'): string => (kind === 'unchanged' ? pick(M).unchanged : pick(M).noAcceptance)
 
 /** The notification when the session reaches 待批准 (F10's path): `#139 … · 已处理，等你批准` / `· 验收失败`. */
 export function issueNotice(record: IssueRecord): string {
@@ -540,7 +521,7 @@ export function parseAcceptance(raw: unknown): IssueAcceptance | null {
   if (!r || at === null || rounds === null || command === null || typeof r.passed !== 'boolean') return null
   const output = r.output === undefined ? undefined : typeof r.output === 'string' && r.output.length <= MAX_ACCEPT_OUTPUT ? r.output : null
   if (output === null) return null
-  return { passed: r.passed, command, at, rounds, ...(output ? { output } : {}), ...(r.timedOut === true ? { timedOut: true } : {}) }
+  return { passed: r.passed, command, at, rounds, ...(output ? { output } : {}) }
 }
 
 export function parseApproval(raw: unknown): IssueApproval | null {
@@ -575,9 +556,6 @@ export function parseIssueRecord(raw: unknown): IssueRecord | null {
   if (acceptance === null) return null
   const approval = r.approval === undefined ? undefined : parseApproval(r.approval)
   if (approval === null) return null
-  const reason = r.reason === undefined ? undefined : line(r.reason, MAX_REASON)
-  const note = r.note === undefined ? undefined : line(r.note, MAX_NOTE)
-  if (reason === null || note === null) return null
   return {
     key: r.key,
     projectId,
@@ -595,8 +573,6 @@ export function parseIssueRecord(raw: unknown): IssueRecord | null {
     ...(fixSentAt !== undefined ? { fixSentAt } : {}),
     ...(acceptance ? { acceptance } : {}),
     ...(approval ? { approval } : {}),
-    ...(reason ? { reason } : {}),
-    ...(note ? { note } : {}),
     ...(r.droppedBy === 'issue-closed' ? { droppedBy: 'issue-closed' as const } : {}),
     ...(typeof r.authorCanWrite === 'boolean' ? { authorCanWrite: r.authorCanWrite } : {})
   }
@@ -638,7 +614,7 @@ export type IssueWatchReport =
   /** The session is open and working on the issue (its worktree: where 验收 runs). */
   | { key: string; type: 'opened'; sessionId: string; worktree?: string }
   /** Its turn ended with nothing changed, or there is no acceptance command: 待批准, no acceptance run. */
-  | { key: string; type: 'awaiting'; because: 'unchanged' | 'no-acceptance' }
+  | { key: string; type: 'awaiting' }
   /** The turn after a failed acceptance ended: run the acceptance again. */
   | { key: string; type: 'fix-done' }
   /** The fix prompt went into the session (so a reload does not send it again). */
@@ -648,9 +624,7 @@ export type IssueWatchReport =
   /** 批准's chain finished: merged into the base and pushed. */
   | { key: string; type: 'merged' }
   /** The issue was closed on GitHub, or the session was archived: this one ends. */
-  | { key: string; type: 'dropped'; reason?: string }
-  /** Something the report shows (a claim that failed, no worktree). */
-  | { key: string; type: 'note'; note: string }
+  | { key: string; type: 'dropped' }
 
 /** 验收: run the project's acceptance command in the session's worktree (main validates both paths). */
 export interface IssueWatchAcceptRequest {
@@ -715,7 +689,7 @@ export function parseReport(raw: unknown): IssueWatchReport | null {
       return { key, type: 'opened', sessionId, ...(worktree ? { worktree } : {}) }
     }
     case 'awaiting':
-      return r.because === 'unchanged' || r.because === 'no-acceptance' ? { key, type: 'awaiting', because: r.because } : null
+      return { key, type: 'awaiting' }
     case 'fix-done':
       return { key, type: 'fix-done' }
     case 'fix-sent':
@@ -727,14 +701,8 @@ export function parseReport(raw: unknown): IssueWatchReport | null {
     }
     case 'merged':
       return { key, type: 'merged' }
-    case 'dropped': {
-      const reason = r.reason === undefined ? undefined : line(r.reason, MAX_REASON)
-      return reason === null ? null : { key, type: 'dropped', ...(reason ? { reason } : {}) }
-    }
-    case 'note': {
-      const note = line(r.note, MAX_NOTE)
-      return note ? { key, type: 'note', note } : null
-    }
+    case 'dropped':
+      return { key, type: 'dropped' }
     default:
       return null
   }

@@ -137,7 +137,7 @@ export class DaemonConnection {
   }
 
   /** Sends `hello` on a connected socket and waits for `welcome`. */
-  static handshake(socket: Socket, token: string, appVersion: string, handlers: DaemonConnectionHandlers): Promise<DaemonConnection> {
+  static handshake(socket: Socket, token: string, handlers: DaemonConnectionHandlers): Promise<DaemonConnection> {
     return new Promise((resolve, reject) => {
       socket.setEncoding('utf8')
       socket.setNoDelay(true)
@@ -174,7 +174,7 @@ export class DaemonConnection {
         if (!welcome) fail(error)
       })
       socket.on('error', () => undefined)
-      socket.write(frame({ type: 'hello', token, protocol: PROTOCOL_VERSION, appVersion }))
+      socket.write(frame({ type: 'hello', token, protocol: PROTOCOL_VERSION }))
     })
   }
 
@@ -220,7 +220,6 @@ export interface OpenDaemonOptions {
   userData: string
   /** `out/main/pty-daemon.js`. */
   script: string
-  appVersion: string
   handlers: DaemonConnectionHandlers
   log?: (message: string) => void
 }
@@ -288,7 +287,7 @@ export async function openDaemon(options: OpenDaemonOptions): Promise<DaemonConn
   ensurePrivateDir(location.dir)
   if (dirname(location.socketPath) !== location.dir) ensurePrivateDir(dirname(location.socketPath))
   const token = readOrCreateToken(location.dir)
-  const handshake = (socket: Socket) => DaemonConnection.handshake(socket, token, options.appVersion, options.handlers)
+  const handshake = (socket: Socket) => DaemonConnection.handshake(socket, token, options.handlers)
 
   const first = await tryConnect(location.socketPath)
   if (first.ok) {
@@ -309,7 +308,7 @@ export async function openDaemon(options: OpenDaemonOptions): Promise<DaemonConn
     if (attempt.ok) {
       const connection = await handshake(attempt.socket)
       log(`started pty daemon ${connection.pid} in ${Date.now() - started} ms`)
-      void retireOtherProtocols(location, token, options.appVersion)
+      void retireOtherProtocols(location, token)
       return connection
     }
     if (Date.now() - started > LAUNCH_TIMEOUT_MS) throw new Error(`the pty daemon did not come up: ${attempt.error.message}`)
@@ -385,7 +384,7 @@ async function retireIfOrphaned(connection: DaemonConnection, log: (message: str
  * Daemons of another protocol version (left by an older or newer app) cannot be driven by this app: ask them to end
  * their sessions and exit, so those sessions come back through the cold path (saved screen + `--resume`).
  */
-async function retireOtherProtocols(location: DaemonLocation, token: string, appVersion: string): Promise<void> {
+async function retireOtherProtocols(location: DaemonLocation, token: string): Promise<void> {
   let names: string[]
   try {
     names = readdirSync(location.dir)
@@ -398,7 +397,7 @@ async function retireOtherProtocols(location: DaemonLocation, token: string, app
     const result = await tryConnect(join(location.dir, name))
     if (!result.ok) continue
     // hello/shutdown are frozen across versions; the welcome's protocol does not matter here.
-    result.socket.write(frame({ type: 'hello', token, protocol: PROTOCOL_VERSION, appVersion }))
+    result.socket.write(frame({ type: 'hello', token, protocol: PROTOCOL_VERSION }))
     result.socket.end(frame({ type: 'shutdown', killSessions: true }))
   }
 }

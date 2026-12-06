@@ -21,7 +21,6 @@ import {
   issueBranch,
   issueKey,
   issueNotice,
-  issueReason,
   issueQueuedLabel,
   issueTitle,
   localDay,
@@ -265,7 +264,6 @@ describe('the state machine', () => {
     current = transition(current, 'accepting')!
     const third = afterAcceptance(current, acceptance(false))
     expect(third.to).toBe('awaiting')
-    expect(third.patch.reason).toBe('验收失败')
     expect(MAX_FIX_ROUNDS).toBe(2)
 
     // A passing acceptance goes to 待批准 with its result.
@@ -347,8 +345,6 @@ describe('the report’s words', () => {
     expect(issueNotice(record())).toBe('#1 结算页在 Safari 17 上白屏 · 已处理，等你批准')
     const failed = record({ acceptance: { passed: false, command: 'npm test', at: at(11, 30), rounds: 0 } })
     expect(issueNotice(failed)).toBe('#1 结算页在 Safari 17 上白屏 · 验收失败')
-    expect(issueReason('unchanged')).toBe('没有改动')
-    expect(issueReason('no-acceptance')).toBe('未验收：没有设置验收命令')
     expect(ACCEPT_TIMEOUT_MS).toBe(15 * 60 * 1000)
   })
 })
@@ -414,11 +410,10 @@ describe('parsing the file and the IPC payloads', () => {
 
   it('validates the window’s reports and acceptance requests', () => {
     expect(parseReport({ key: record().key, type: 'opened', sessionId: 's1' })).toEqual({ key: record().key, type: 'opened', sessionId: 's1' })
-    expect(parseReport({ key: record().key, type: 'awaiting', because: 'unchanged' })).toMatchObject({ type: 'awaiting', because: 'unchanged' })
-    expect(parseReport({ key: record().key, type: 'awaiting', because: 'whatever' })).toBeNull()
+    expect(parseReport({ key: record().key, type: 'awaiting' })).toEqual({ key: record().key, type: 'awaiting' })
     expect(parseReport({ key: 'bad', type: 'merged' })).toBeNull()
-    expect(parseReport({ key: record().key, type: 'dropped', reason: 'issue closed' })).toMatchObject({ type: 'dropped', reason: 'issue closed' })
-    expect(parseReport({ key: record().key, type: 'note', note: '' })).toBeNull()
+    expect(parseReport({ key: record().key, type: 'dropped' })).toEqual({ key: record().key, type: 'dropped' })
+    expect(parseReport({ key: record().key, type: 'note', note: 'x' })).toBeNull()
     expect(parseAcceptRequest({ key: record().key, root: '/tmp/repo', worktree: '/tmp/repo-wt' })).toEqual({ key: record().key, root: '/tmp/repo', worktree: '/tmp/repo-wt' })
     expect(parseAcceptRequest({ key: record().key, root: 'repo', worktree: '/tmp/repo-wt' })).toBeNull()
   })
