@@ -20,6 +20,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "lint": "eslint .",
     "lint:dead": "knip",
+    "audit:fields": "node scripts/audit-fields.mjs",
     "lint:deps": "depcruise src --config .dependency-cruiser.cjs --ignore-known .dependency-cruiser-known-violations.json --output-type err",
     "test": "vitest run",
     "test:watch": "vitest",
