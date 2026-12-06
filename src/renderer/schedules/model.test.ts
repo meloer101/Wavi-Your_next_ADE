@@ -14,7 +14,7 @@ describe('a due 定时任务', () => {
   })
 
   it('is skipped while its previous session still works or waits on the user', () => {
-    const by = { id: 's1', name: 'n' }
+    const by = { id: 's1', name: 'n', planned: 0 }
     expect(previousRunActive([session({ scheduledBy: by, status: 'running' })], 's1')).toBe(true)
     expect(previousRunActive([session({ scheduledBy: by, status: 'done_unread' })], 's1')).toBe(false)
   })

@@ -125,6 +125,7 @@ export interface GitHubLink {
 export interface ScheduledBy {
   id: string
   name: string
+  planned: number
 }
 
 /**
