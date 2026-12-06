@@ -72,7 +72,6 @@ export interface RemoteAddress {
 export interface RemoteDevice {
   id: string
   name: string
-  pairedAt: number
   lastSeenAt: number | null
   online: boolean
 }
