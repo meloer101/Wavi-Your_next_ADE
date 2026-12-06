@@ -8,7 +8,7 @@ import type { AgentEvent } from '@shared/agent-events'
 import { agentName, type CliAgent } from '@shared/agents'
 import { AGENT_GUI, launchPermissionOf } from '@shared/gui-agents'
 import { sameContext, type ContextUsage } from '@shared/session-meta'
-import { applyGuiEvent, emptyGuiState, GUI_IPC, guiCanEdit, guiCanRewindFiles, type GuiAnswer, type GuiBranch, type GuiRewindInfo, type GuiRewindScope, type GuiConfigOption, type GuiEvent, type GuiLaunch, type GuiOpenResult, type GuiPermission, type GuiPrompt, type GuiProtocol, type GuiSendResult, type GuiState } from '@shared/gui-chat'
+import { applyGuiEvent, picksOf, emptyGuiState, GUI_IPC, guiCanEdit, guiCanRewindFiles, type GuiAnswer, type GuiBranch, type GuiRewindInfo, type GuiRewindScope, type GuiConfigOption, type GuiEvent, type GuiLaunch, type GuiOpenResult, type GuiPermission, type GuiPrompt, type GuiProtocol, type GuiSendResult, type GuiState } from '@shared/gui-chat'
 import type { ChatItem, KeepImage } from '@shared/transcript-chat'
 import type { WorkflowRun } from '@shared/workflow-run'
 import type { PipeAttach, PipeHandlers, PipeLink } from '../pty/pipes'
@@ -54,6 +54,8 @@ const M = defineMessages({
 
 /** PRD F23: an agent idle this long is released (its process killed); the session stays and wakes on the next action. */
 export const GUI_IDLE_RELEASE_MS = 60 * 60 * 1000
+/** A wake waits this long at most for the released process to exit. */
+const PROCESS_GONE_CAP_MS = 15_000
 
 export interface GuiOwner {
   isDestroyed(): boolean
@@ -134,6 +136,8 @@ class GuiSession<O extends GuiOwner> {
   /** The last window that owned it (maybe destroyed): a wake with no window still hands `prepare` an owner. */
   lastOwner: O
   private idleTimer: NodeJS.Timeout | null = null
+  /** The agent process's id, to see when a released one is really gone. */
+  private pid: number | undefined
   private endedReported = false
   private readyWaiters: ((ready: boolean) => void)[] = []
   private stopped = false
@@ -307,6 +311,7 @@ class GuiSession<O extends GuiOwner> {
       this.reportEnded()
       return { ok: false, reason: pick(M).startFailed(prepared.binary, started.message) }
     }
+    this.pid = started.pid
     this.driver.start()
     return { ok: true, state: this.snapshot() }
   }
@@ -577,6 +582,25 @@ class GuiSession<O extends GuiOwner> {
     this.deps.link().kill(this.id)
   }
 
+  /**
+   * Resolves once the released agent's process is gone (at most `capMs`): `claude -p` runs its SessionEnd hook after
+   * SIGTERM and before it exits, so a wake that registers the session again earlier would see that hook end it. The pipe
+   * link reports no exit for a killed session, so the pid is looked at.
+   */
+  async processGone(capMs = PROCESS_GONE_CAP_MS): Promise<void> {
+    const pid = this.pid
+    if (pid === undefined) return
+    const end = Date.now() + capMs
+    while (Date.now() < end) {
+      try {
+        process.kill(pid, 0)
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ESRCH') return
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    }
+  }
+
   /** A wake could not start the agent: the same end a failed start has, with the failure shown above the composer. */
   abort(reason: string): void {
     this.stopped = true
@@ -785,9 +809,12 @@ export class GuiHost<O extends GuiOwner> {
   }
 
   async setConfig(sessionId: string, optionId: string, value: string): Promise<boolean> {
+    const wasDormant = this.sessions.get(sessionId)?.dormant === true
     const awake = await this.awake(sessionId)
+    if (awake?.ok !== true) return false
     // A woken agent takes pickers once its handshake is done.
-    return awake?.ok === true && (await awake.session.whenReady()) && awake.session.setConfig(optionId, value)
+    if (wasDormant && !(await awake.session.whenReady())) return false
+    return awake.session.setConfig(optionId, value)
   }
 
   editQueued(sessionId: string, queuedId: string, text: string): boolean {
@@ -808,15 +835,12 @@ export class GuiHost<O extends GuiOwner> {
    * many files the code would get back (a dry run of the agent's file checkpoint).
    */
   async rewindInfo(sessionId: string, messageId: string): Promise<GuiRewindInfo> {
-    // Counting the files to put back asks the agent: only an agent that can is woken for it.
-    const current = this.sessions.get(sessionId)
-    const woken = current?.dormant && guiCanRewindFiles(current.launch.agent) ? await this.awake(sessionId) : null
-    if (woken?.ok) await woken.session.whenReady()
-    const session = woken?.ok ? woken.session : this.sessions.get(sessionId)
+    const session = this.sessions.get(sessionId)
     if (!session || session.exited) return { conversation: false, files: null }
     const known = session.state.items.some((item) => item.kind === 'user' && item.id === messageId)
     const conversation = known && guiCanEdit(session.launch.agent)
-    if (!known || !guiCanRewindFiles(session.launch.agent)) return { conversation, files: null }
+    // A released agent is not woken to count files: `rewind` wakes it when it needs them.
+    if (!known || session.dormant || !guiCanRewindFiles(session.launch.agent)) return { conversation, files: null }
     const dry = await session.rewindFiles(messageId, true)
     return { conversation, files: dry.ok ? dry.files : null }
   }
@@ -935,7 +959,7 @@ export class GuiHost<O extends GuiOwner> {
    * Replaces `session` with a new one that starts its agent on the same conversation (the model, effort and 快速 now
    * chosen; `launch` otherwise): a failed start drops the replacement from the host.
    */
-  private async resume(session: GuiSession<O>, owner: O, launch: GuiLaunch, kept: ChatItem[], quiet = false): Promise<{ result: GuiOpenResult; replacement: GuiSession<O> }> {
+  private async resume(session: GuiSession<O>, owner: O, launch: GuiLaunch, kept: ChatItem[], quiet = false): Promise<{ result: GuiOpenResult; replacement: GuiSession<O>; current: boolean }> {
     const { id: sessionId, state, agentSessionId } = session
     const next: GuiLaunch = { ...launch, ...currentModel(state), ...(agentSessionId ? { resumeAgentSessionId: agentSessionId } : {}) }
     delete next.initialPrompt
@@ -945,8 +969,10 @@ export class GuiHost<O extends GuiOwner> {
     const replacement = new GuiSession(next, owner, this.deps, this.relaunchOf(sessionId), kept)
     this.sessions.set(sessionId, replacement)
     const result = await replacement.begin(agentSessionId)
-    if (!result.ok && this.sessions.get(sessionId) === replacement) this.sessions.delete(sessionId)
-    return { result, replacement }
+    // False when the user closed the session while it started (`stop` took it out of the host already).
+    const current = this.sessions.get(sessionId) === replacement
+    if (!result.ok && current) this.sessions.delete(sessionId)
+    return { result, replacement, current }
   }
 
   /**
@@ -966,10 +992,17 @@ export class GuiHost<O extends GuiOwner> {
   }
 
   private async wake(session: GuiSession<O>): Promise<Awake<O>> {
+    await session.processGone()
+    // Closed while waiting for the old process: nothing to start.
+    if (this.sessions.get(session.id) !== session) return { ok: false, reason: pick(M).closed }
     // The conversation the chat holds goes on drawn; an ACP agent replays it over its protocol instead.
     const kept = AGENT_GUI[session.launch.agent]?.protocol === 'acp' ? [] : session.state.items.slice()
-    const { result, replacement } = await this.resume(session, session.owner ?? session.lastOwner, session.launch, kept, true)
+    // The permission and 计划 the pickers show now, not the ones it was launched with.
+    const { permission, plan } = picksOf(session.state.config)
+    const launch: GuiLaunch = { ...session.launch, ...(permission ? { permission } : {}), ...(plan !== undefined ? { plan } : {}) }
+    const { result, replacement, current } = await this.resume(session, session.owner ?? session.lastOwner, launch, kept, true)
     if (result.ok) return { ok: true, session: replacement }
+    if (!current) return { ok: false, reason: result.reason }
     // The replacement stays, ended, so the chat shows why and a later `open` starts a new process.
     this.sessions.set(session.id, replacement)
     replacement.abort(result.reason)

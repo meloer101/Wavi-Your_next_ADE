@@ -67,9 +67,11 @@ const runHooks = (event, extra) => {
   for (const command of hookCommands(event)) spawnSync('/bin/sh', ['-c', command], { input: payload, env: process.env, timeout: 10_000 })
 }
 runHooks('SessionStart', { source: args.includes('--resume') ? 'resume' : 'startup' })
+// FAKE_EXIT_DELAY_MS: a process that takes that long to go once it is told to (a wake must wait for it).
+const leave = (code) => setTimeout(() => process.exit(code), Number(process.env.FAKE_EXIT_DELAY_MS) || 0)
 process.on('SIGTERM', () => {
   runHooks('SessionEnd', { reason: 'other' })
-  process.exit(143)
+  leave(143)
 })
 
 // Not JSON: what a login shell's rc files may print.
@@ -440,4 +442,4 @@ process.stdin.on('data', (d) => {
     else if (m.type === 'user') onUser(m)
   }
 })
-process.stdin.on('end', () => process.exit(0))
+process.stdin.on('end', () => leave(0))

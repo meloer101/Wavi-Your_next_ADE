@@ -85,8 +85,17 @@ test('an idle GUI session releases its agent process, stays in the sidebar, and 
     expect(alive(second)).toBe(true)
     await expect(row.getByRole('img', { name: '已退出' })).toHaveCount(0)
 
-    // A released session closes like any other: it is gone from the sidebar, and the agent is not started for it.
+    // Released again, and woken at once: the old process's SessionEnd hook may not have arrived yet, and must not end the new one.
     await expect.poll(() => alive(second), { timeout: 30_000 }).toBe(false)
+    await input.fill('third')
+    await input.press('Enter')
+    await expect(feed).toContainText('Hello: third', WITHIN)
+    await page.waitForTimeout(1500)
+    await expect(row.getByRole('img', { name: '已退出' })).toHaveCount(0)
+    const third = launched().find((pid) => pid !== first && pid !== second)!
+    await expect.poll(() => alive(third), { timeout: 30_000 }).toBe(false)
+
+    // A released session closes like any other: it is gone from the sidebar, and the agent is not started for it.
     await page.waitForTimeout(2000)
     const count = launched().length
     await row.click()
