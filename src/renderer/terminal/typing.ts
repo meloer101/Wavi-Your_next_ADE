@@ -76,8 +76,7 @@ export function typingIn(sessionId: SessionId): { lastKeyAt: number | null; draf
   return { lastKeyAt: t?.at ?? null, draft: t?.draft ?? false }
 }
 
-export function forgetTyping(sessionId: SessionId): void {
-  typing.delete(sessionId)
-  lastChar.delete(sessionId)
-  submits.delete(sessionId)
+/** Drops the sessions that left the workspace (`alive` holds every record, archived ones included). */
+export function pruneTyping(alive: ReadonlySet<SessionId>): void {
+  for (const map of [typing, lastChar, submits]) for (const id of map.keys()) if (!alive.has(id)) map.delete(id)
 }

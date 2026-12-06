@@ -22,6 +22,7 @@ import { useLang } from '../ui/i18n'
 import { borrowTerminal, useBorrowedTerminal } from './borrow'
 import { useLiveSessions } from './live-sessions'
 import { ensureTerminal, getSurface, getXtermSurface, pruneTerminals, resyncTerminal, setTerminalShown } from './registry'
+import { pruneTyping } from './typing'
 import { addFiles, attachFileInput } from './file-input'
 import { closeTerminalSearch } from './search-store'
 import { TerminalSearch } from './TerminalSearch'
@@ -356,6 +357,7 @@ export function TerminalArea({ placements }: { placements: Readonly<Record<Sessi
     // Every record, archived ones included: their saved screens stay for the restore.
     const alive = new Set(sessions.map((s) => s.id))
     pruneTerminals(alive)
+    pruneTyping(alive)
     // A closed GUI session's agent process ends with it.
     for (const id of forgetGuiSessions(sessions)) void window.tr.gui.stop(id).catch(() => {})
   }, [sessions])
