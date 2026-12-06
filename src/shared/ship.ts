@@ -140,12 +140,12 @@ export interface ShipUncommitRequest extends PrTarget {
 export type ShipUncommitResult = { ok: true } | { ok: false; message: string }
 
 /** 拉取 <base>: the base's upstream commits come in, its unpushed ones rebased onto them (never a push). `conflicts`:
- *  the rebase stopped in `checkout`, to resolve there. */
+ *  the rebase stopped in the checkout that has the base out, to resolve there. */
 export type ShipPullBaseResult =
   | { ok: true; pulled: { from: string; commits: number } | null }
-  | { ok: false; reason: 'blocked'; message: string; from?: string }
-  | { ok: false; reason: 'failed'; failure: GitFailure; from?: string }
-  | { ok: false; reason: 'conflicts'; files: string[]; from: string; message: string; checkout: string }
+  | { ok: false; reason: 'blocked'; message: string }
+  | { ok: false; reason: 'failed'; failure: GitFailure }
+  | { ok: false; reason: 'conflicts'; files: string[] }
 
 export interface ShipApi {
   preflight(target: PrTarget): Promise<ShipPreflight>
@@ -211,8 +211,7 @@ export type ShipSyncResult =
   /** Nothing ran (or what ran was aborted): these files would conflict. `mode` is what 同步 would have run, so the
    *  hand-off names the right steps; `conflicts` adds how each conflicts when the pre-check could tell (else []). */
   | ({ ok: false; reason: 'conflicts'; files: string[]; mode: 'rebase' | 'merge'; conflicts: MergeConflict[]; baseNotCaughtUp?: string } & ShipSyncOnto)
-  /** `step: 'fetch'`: the fetch failed and nothing else ran (otherwise the rebase or merge failed). */
-  | { ok: false; reason: 'failed'; failure: GitFailure; step?: 'fetch' }
+  | { ok: false; reason: 'failed'; failure: GitFailure }
 
 /** 拉取: fast-forward the branch to its upstream, nothing else (a diverged branch fails as `diverged`). */
 export type ShipPullRequest = PrTarget
