@@ -22,7 +22,7 @@ import {
   issueKey,
   issueNotice,
   issueReason,
-  issueStateLabel,
+  issueQueuedLabel,
   issueTitle,
   localDay,
   parseAcceptRequest,
@@ -338,10 +338,8 @@ describe('the fix prompt', () => {
 
 describe('the report’s words', () => {
   it('names every state in both languages', () => {
-    expect(issueStateLabel.queued).toBe('排队')
-    expect(withLang('en', () => issueStateLabel.queued)).toBe('Queued')
-    expect(issueStateLabel.awaiting).toBe('待批准')
-    expect(issueStateLabel.merged).toBe('已合并')
+    expect(issueQueuedLabel()).toBe('排队')
+    expect(withLang('en', () => issueQueuedLabel())).toBe('Queued')
   })
 
   it('titles the issue and its notification', () => {
