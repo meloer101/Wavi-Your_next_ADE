@@ -212,7 +212,7 @@ async function pullBase(c: Context): Promise<Outcome> {
 async function update(c: Context): Promise<Outcome> {
   const result = await window.tr.ship.sync(target(c))
   const base = baseOf(c)
-  if (result.ok) return done(pick(M).updated(base))
+  if (result.ok) return done(pick(M).updated(base), result.baseNotCaughtUp ?? null)
   if (result.reason === 'blocked') return failed(c, result.message)
   if (result.reason === 'failed') return failed(c, result.failure.message, result.failure)
   const text = agentHandoffPrompt({
