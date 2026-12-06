@@ -290,7 +290,7 @@ describe('status', () => {
     watchTargets(w, [{ root, worktree: wt }])
     const status = await checkWorktree(wt)
     expect(status?.pr).toMatchObject({ number: 7, state: 'open', checks: { state: 'failing', total: 2, passed: 1 } })
-    expect(status?.pr?.checks.failing).toEqual([{ name: 'test', runId: 11, jobId: 22 }])
+    expect(status?.pr?.checks.failing).toEqual([{ name: 'test' }])
     const list = ghCalls('pr list')[0]!
     expect(list).toContain('--repo=github.com/acme/widget')
     expect(list).toContain('--head=feat')

@@ -15,7 +15,7 @@ private func item(_ n: Int) -> ChatItem { ChatItem(kind: "text", id: "i\(n)", at
 
 private func session(_ id: String, status: SessionStatus = .running) -> RemoteSession {
   RemoteSession(id: id, projectId: "p1", title: "会话 \(id)", agent: "claude", status: status, action: "跑测试", since: 0,
-    activity: 1_000, branch: "main", model: nil, reply: nil, ship: nil, shipNotice: nil)
+    activity: 1_000, branch: "main", reply: nil, ship: nil, shipNotice: nil)
 }
 
 private let list = RemoteSessionList(
@@ -256,7 +256,7 @@ private func tempCache(_ name: String = UUID().uuidString) -> PhoneCache {
     // The list was sent while a 合并到 main was running: that was minutes or hours ago, and an exit it showed then may be
     // over — the row shows without it (the Mac's snapshot sends it again if it still runs).
     let shipping = RemoteSession(id: "s1", projectId: "p1", title: "合并这一轮改动", agent: "claude", status: .running,
-      action: "合并到 main", since: 0, activity: 0, branch: "main", model: nil, reply: nil,
+      action: "合并到 main", since: 0, activity: 0, branch: "main", reply: nil,
       ship: RemoteShip(kind: "main", title: "合并到 main", agent: "claude", stage: .running, steps: [],
         texts: RemoteShip.Texts(commit: "合并", title: "合并这一轮改动", body: "", draft: false), fields: [],
         submitLabel: "提交", error: nil), shipNotice: nil)

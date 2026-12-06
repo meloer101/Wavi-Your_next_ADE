@@ -129,7 +129,7 @@ export async function listBoard(raw: unknown): Promise<BoardList> {
     console.error(`[github-board] listing ${repoArg(where.repo)} failed:`, message)
     return { gh: 'ready', project: { state: 'error', message } }
   }
-  const project: BoardProject = { state: 'ok', repo: where.repo, issues: parseIssueList(issues.json), prs: parsePrList(prs.json, me), fetchedAt: Date.now() }
+  const project: BoardProject = { state: 'ok', repo: where.repo, issues: parseIssueList(issues.json), prs: parsePrList(prs.json, me) }
   cache.set(key, { at: Date.now(), project })
   return { gh: 'ready', project }
 }

@@ -45,6 +45,8 @@ interface Results {
 }
 
 const PHOTO = Buffer.from('not really a jpeg').toString('base64')
+// The phone still sends the file's name with each photo; main ignores it, so `RemotePhoto` does not list it.
+const PHONE_PHOTO = { name: 'IMG_0001.HEIC', data: PHOTO }
 
 const shipActions: ShipActions = {
   start: { do: 'start', exit: 'push-pr' },
@@ -60,7 +62,7 @@ const commands: Commands = {
   snapshot: { type: 'snapshot' },
   watch: { type: 'watch', session: 's1' },
   feed: { type: 'feed', session: 's1', before: 120 },
-  send: { type: 'send', session: 's1', text: '看看这个 bug', photos: [{ name: 'IMG_0001.HEIC', data: PHOTO }] },
+  send: { type: 'send', session: 's1', text: '看看这个 bug', photos: [PHONE_PHOTO] },
   interrupt: { type: 'interrupt', session: 's1' },
   permission: { type: 'permission', prompt: 'p1', decision: 'allow-always' },
   plan: { type: 'plan', prompt: 'p3', decision: 'approve-ask' },
@@ -100,7 +102,6 @@ const session: RemoteSession = {
   since: 1_730_000_000_000,
   activity: 1_730_000_100_000,
   branch: 'jacoy/fix-login',
-  model: 'Opus 5.5',
   reply: '登录已经修好了。',
   ship: {
     kind: 'pr',
@@ -114,7 +115,6 @@ const session: RemoteSession = {
     texts: { commit: 'fix: login', title: 'Fix login', body: 'Body', draft: false },
     fields: ['commit', 'title', 'body', 'draft'],
     submitLabel: '创建 PR',
-    submitBlocker: '先填标题',
     error: { step: 'push', message: '推送被拒绝', output: 'rejected', conflicts: false, pushRefused: true }
   },
   shipNotice: '已合并到 main 并推送 · a41c9e2',
@@ -130,7 +130,6 @@ const session: RemoteSession = {
   stat: { added: 12, removed: 3 },
   context: { percent: 86, usedTokens: 172_000, windowTokens: 200_000, markPercent: 92, high: true },
   usageVendor: 'claude',
-  parentId: 's0',
   group: {
     total: 5,
     counts: [{ status: 'needs_you', count: 1 }, { status: 'running', count: 3 }, { status: 'done_unread', count: 1 }],
@@ -231,7 +230,7 @@ const items: ChatItem[] = [
   },
   { kind: 'tool', id: 't2', at: 1_730_000_000_400, name: 'Bash', arg: 'pnpm test', state: 'error', output: 'FAIL' },
   { kind: 'system', id: 'y1', at: 1_730_000_000_500, text: '上下文已压缩' },
-  { kind: 'unknown', id: 'n1', at: 1_730_000_000_600, type: 'brand-new-line' }
+  { kind: 'unknown', id: 'n1', at: 1_730_000_000_600 }
 ]
 
 const events: Events = {
@@ -280,7 +279,7 @@ const results: Results = {
     committed: [{ path: 'src/auth.ts', status: 'M', added: 10, removed: 2 }]
   },
   diff: { text: 'diff --git a/src/new.ts b/src/new.ts\n@@ -1 +1 @@\n-a\n+b\n' },
-  file: { kind: 'text', text: 'export const a = 1\n', size: 19 },
+  file: { kind: 'text', text: 'export const a = 1\n' },
   exits: {
     primary: { kind: 'push-pr', label: '推送并创建 PR', blocker: '有未提交的改动' },
     secondary: { kind: 'open-pr', label: '打开 PR #12', blocker: '正在读取 PR…', url: 'https://github.com/o/r/pull/12' },
@@ -323,10 +322,9 @@ const results: Results = {
               draft: false,
               review: 'changes-requested',
               reviewRequestedFromMe: true,
-              checks: { state: 'failing', total: 2, passed: 1, pending: 0, failing: [{ name: 'e2e (playwright)', runId: 500, jobId: 1 }] }
+              checks: { state: 'failing', total: 2, passed: 1, pending: 0, failing: [{ name: 'e2e (playwright)' }] }
             }
-          ],
-          fetchedAt: 1_730_000_200_000
+          ]
         }
       },
       { project: 'proj2', board: { state: 'not-github' } }
@@ -407,7 +405,9 @@ describe('phone protocol samples', () => {
 
   it('every command sample passes main validation unchanged', () => {
     for (const command of Object.values(commands)) {
-      expect(parsePhoneRequest({ ...command, id: 7 }), command.type).toEqual({ ...command, id: 7 })
+      // A photo's name is dropped by main's validation.
+      const kept = command.type === 'send' ? { ...command, photos: command.photos.map(({ data }) => ({ data })) } : command
+      expect(parsePhoneRequest({ ...command, id: 7 }), command.type).toEqual({ ...kept, id: 7 })
     }
     for (const action of Object.values(shipActions)) {
       expect(parsePhoneRequest({ id: 7, type: 'ship', session: 's1', action }), action.do).toEqual({ id: 7, type: 'ship', session: 's1', action })

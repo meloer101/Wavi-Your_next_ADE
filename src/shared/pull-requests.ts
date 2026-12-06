@@ -70,9 +70,6 @@ export type ChecksState = 'none' | 'pending' | 'passing' | 'failing'
 
 export interface FailingCheck {
   name: string
-  /** The GitHub Actions run and job behind it (from its details URL); null for other CI. */
-  runId: number | null
-  jobId: number | null
 }
 
 export interface ChecksSummary {
@@ -317,14 +314,6 @@ export function stripControl(text: string): string {
 const PASSED = new Set(['SUCCESS', 'NEUTRAL', 'SKIPPED'])
 const FAILED = new Set(['FAILURE', 'ERROR', 'CANCELLED', 'TIMED_OUT', 'ACTION_REQUIRED', 'STARTUP_FAILURE'])
 
-/** `…/actions/runs/<run>/job/<job>` → the ids; anything else → nulls. */
-export function actionsIds(url: unknown): { runId: number | null; jobId: number | null } {
-  if (typeof url !== 'string') return { runId: null, jobId: null }
-  const match = /\/actions\/runs\/(\d{1,20})(?:\/job\/(\d{1,20}))?/.exec(url)
-  const id = (text: string | undefined) => (text && Number.isSafeInteger(Number(text)) ? Number(text) : null)
-  return { runId: id(match?.[1]), jobId: id(match?.[2]) }
-}
-
 /** `statusCheckRollup` (CheckRun and StatusContext entries) → counts and the failing checks. */
 export function summarizeChecks(rollup: unknown): ChecksSummary {
   const summary: ChecksSummary = { state: 'none', total: 0, passed: 0, pending: 0, failing: [] }
@@ -341,7 +330,7 @@ export function summarizeChecks(rollup: unknown): ChecksSummary {
         : String(item.status ?? '').toUpperCase()
     summary.total++
     if (PASSED.has(verdict)) summary.passed++
-    else if (FAILED.has(verdict)) summary.failing.push({ name, ...actionsIds(isContext ? item.targetUrl : item.detailsUrl) })
+    else if (FAILED.has(verdict)) summary.failing.push({ name })
     else summary.pending++
   }
   summary.state = summary.total === 0 ? 'none' : summary.failing.length > 0 ? 'failing' : summary.pending > 0 ? 'pending' : 'passing'

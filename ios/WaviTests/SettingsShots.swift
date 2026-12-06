@@ -18,7 +18,7 @@ private let minute: Double = 60_000
 private func session(_ id: String, _ title: String, _ status: SessionStatus, project: String = "p1", branch: String, activity: Double,
   since: Double? = nil, action: String? = nil) -> RemoteSession {
   RemoteSession(id: id, projectId: project, title: title, agent: "claude", status: status, action: action, since: since,
-    activity: activity, branch: branch, model: nil, reply: nil, ship: nil, shipNotice: nil)
+    activity: activity, branch: branch, reply: nil, ship: nil, shipNotice: nil)
 }
 
 private let sessions = RemoteSessionList(

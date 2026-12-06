@@ -170,14 +170,14 @@ async function readPreview(root: unknown, path: unknown): Promise<FilePreview> {
   }
   const info = await stat(abs)
   if (!info.isFile()) throw new Error('not a file')
-  if (info.size > MAX_PREVIEW_BYTES) return { kind: 'too-large', size: info.size }
+  if (info.size > MAX_PREVIEW_BYTES) return { kind: 'too-large' }
   const handle = await open(abs, 'r')
   try {
     const buffer = Buffer.alloc(info.size)
     const { bytesRead } = await handle.read(buffer, 0, info.size, 0)
     const data = buffer.subarray(0, bytesRead)
-    if (looksBinary(data)) return { kind: 'binary', size: info.size }
-    return { kind: 'text', text: data.toString('utf8'), size: info.size }
+    if (looksBinary(data)) return { kind: 'binary' }
+    return { kind: 'text', text: data.toString('utf8') }
   } finally {
     await handle.close()
   }

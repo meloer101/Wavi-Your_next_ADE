@@ -74,6 +74,7 @@ export interface BoardItem {
   kind: GitHubItemKind
   number: number
   title: string
+  /** The phone no longer reads it, but phones built before 2026-12-06 decode it as required: keep sending it until REMOTE_PROTOCOL is raised. */
   url: string
   author: string
   labels: string[]
@@ -92,7 +93,7 @@ export interface BoardPr extends BoardItem {
 }
 
 export type BoardProject =
-  | { state: 'ok'; repo: GitHubRepo; issues: BoardItem[]; prs: BoardPr[]; fetchedAt: number }
+  | { state: 'ok'; repo: GitHubRepo; issues: BoardItem[]; prs: BoardPr[] }
   /** No remote of the project is on GitHub (or on a host gh is logged in to). */
   | { state: 'not-github' }
   | { state: 'error'; message: string }

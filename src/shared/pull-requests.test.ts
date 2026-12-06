@@ -4,7 +4,6 @@ import {
   commitSubject,
   parsePrCommitRequest,
   parseStatusZ,
-  actionsIds,
   checksLabel,
   ghResolvedRemote,
   isRateLimited,
@@ -52,8 +51,8 @@ describe('summarizeChecks', () => {
     ])
     expect(summary).toMatchObject({ state: 'failing', total: 6, passed: 2, pending: 2 })
     expect(summary.failing).toEqual([
-      { name: 'test', runId: 17, jobId: 7 },
-      { name: 'ci/circle', runId: null, jobId: null }
+      { name: 'test' },
+      { name: 'ci/circle' }
     ])
   })
 
@@ -62,12 +61,6 @@ describe('summarizeChecks', () => {
     expect(summarizeChecks([run('a', 'COMPLETED', 'NEUTRAL'), run('b', 'COMPLETED', 'SUCCESS')]).state).toBe('passing')
     expect(summarizeChecks([]).state).toBe('none')
     expect(summarizeChecks(null).state).toBe('none')
-  })
-
-  it('reads Actions ids only from their URLs', () => {
-    expect(actionsIds('https://github.com/o/r/actions/runs/39133387764/job/117692932376')).toEqual({ runId: 39133387764, jobId: 117692932376 })
-    expect(actionsIds('https://github.com/o/r/actions/runs/5')).toEqual({ runId: 5, jobId: null })
-    expect(actionsIds('https://example.com/build/5')).toEqual({ runId: null, jobId: null })
   })
 })
 

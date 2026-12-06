@@ -9,7 +9,7 @@ const pr = (patch: Partial<BoardPr>): BoardPr => ({
 })
 const ok = (issues: number, prs: number): BoardList => ({
   gh: 'ready',
-  project: { state: 'ok', repo: { host: 'github.com', owner: 'a', name: 'b' }, issues: Array.from({ length: issues }, () => item), prs: Array.from({ length: prs }, () => pr({})), fetchedAt: 0 }
+  project: { state: 'ok', repo: { host: 'github.com', owner: 'a', name: 'b' }, issues: Array.from({ length: issues }, () => item), prs: Array.from({ length: prs }, () => pr({})) }
 })
 
 describe('github model', () => {
@@ -38,7 +38,7 @@ describe('github model', () => {
     expect(prTags(pr({ draft: true, reviewRequestedFromMe: true }))).toEqual([{ text: '草稿', tone: 'quiet' }, { text: '待你审阅', tone: 'attention' }])
     expect(prTags(pr({ review: 'approved' }))).toEqual([{ text: '已批准', tone: 'plain' }])
     expect(prTags(pr({ review: 'changes-requested' }))).toEqual([{ text: '要求修改', tone: 'attention' }])
-    expect(checksMark(pr({ checks: { state: 'failing', total: 2, passed: 1, pending: 0, failing: [{ name: 'e2e', runId: null, jobId: null }] } }))).toEqual({ state: 'failing', text: '1 失败' })
+    expect(checksMark(pr({ checks: { state: 'failing', total: 2, passed: 1, pending: 0, failing: [{ name: 'e2e' }] } }))).toEqual({ state: 'failing', text: '1 失败' })
     expect(checksMark(pr({}))).toBeNull()
   })
 

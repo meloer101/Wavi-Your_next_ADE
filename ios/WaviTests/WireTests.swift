@@ -56,8 +56,6 @@ private let chatItemUnread = [
   "exit",
   // A task list (TodoWrite / plan): the phone shows the tool row only.
   "todos",
-  // The item's `type` field: the phone shows an item by its `kind`.
-  "type",
 ]
 
 private func items(_ prefix: String) -> [String] { chatItemUnread.map { "\(prefix)[].\($0)" } }
@@ -75,18 +73,16 @@ private let helloUnread = [
 ]
 
 private let sessionsUnread = [
-  // Why 提交 is blocked, and whether the turn edited files: the phone's ship sheet and checks line show neither.
-  "sessions[].ship.submitBlocker",
+  // Whether the turn edited files: the phone's checks line does not show it. The Mac still sends it for older phones.
   "sessions[].checks.edited",
 ]
 
 private let githubBoardUnread = [
-  // The passed count, the Actions run and job behind a failure, and when the Mac fetched the board: the phone's 看板
-  // shows none of them.
+  // A row's link: the phone opens a row's detail, which has its own `url`. The Mac still sends it for older phones.
+  "projects[].board.issues[].url",
+  "projects[].board.prs[].url",
+  // The passed count: the phone's 看板 shows the failing checks and the state only.
   "projects[].board.prs[].checks.passed",
-  "projects[].board.prs[].checks.failing[].runId",
-  "projects[].board.prs[].checks.failing[].jobId",
-  "projects[].board.fetchedAt",
 ]
 
 private let gitChangesUnread = [
@@ -273,21 +269,20 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
     #expect(decodedOld.usage == nil && decodedOld.sessions.first?.context == nil)
   }
 
-  /// PRD v1.243: `parentId` and the group, read by value; an older Mac sends neither, a kind this phone does not know is a subagent line.
+  /// PRD v1.243: the group, read by value; an older Mac sends neither, a kind this phone does not know is a subagent line.
   @Test func collaborationGroupsDecodeWithTheMacsValues() throws {
     let list = try decoded(try Samples.load().events["sessions"]?["data"], RemoteSessionList.self, "event sessions")
     let first = try #require(list.sessions.first)
-    #expect(first.parentId == "s0")
     let group = try #require(first.group)
     #expect(group.total == 5)
     #expect(group.counts.map(\.status) == [.needsYou, .running, .doneUnread] && group.counts.map(\.count) == [1, 3, 1])
     #expect(group.members.map(\.kind) == [.session, .subagent, .teammate, .workflow])
     #expect(group.members[1].meta == "Opus 5.5" && group.members[0].meta == nil)
-    #expect(list.sessions.last?.parentId == nil && list.sessions.last?.group == nil)
+    #expect(list.sessions.last?.group == nil)
     // A group this phone cannot read is dropped for that session; the list still decodes.
-    let bad = Data(#"{"projects":[],"sessions":[{"id":"a","projectId":"p","title":"t","agent":"claude","status":"idle","activity":1,"parentId":"z","group":{"total":"many","members":7}},{"id":"b","projectId":"p","title":"u","agent":"claude","status":"idle","activity":2}]}"#.utf8)
+    let bad = Data(#"{"projects":[],"sessions":[{"id":"a","projectId":"p","title":"t","agent":"claude","status":"idle","activity":1,"group":{"total":"many","members":7}},{"id":"b","projectId":"p","title":"u","agent":"claude","status":"idle","activity":2}]}"#.utf8)
     let lenient = try JSONDecoder().decode(RemoteSessionList.self, from: bad)
-    #expect(lenient.sessions.map(\.id) == ["a", "b"] && lenient.sessions[0].group == nil && lenient.sessions[0].parentId == "z")
+    #expect(lenient.sessions.map(\.id) == ["a", "b"] && lenient.sessions[0].group == nil)
     let odd = Data(#"{"id":"x","kind":"robot","title":"t","status":"running"}"#.utf8)
     #expect(try JSONDecoder().decode(RemoteMember.self, from: odd).kind == .subagent)
   }

@@ -6,7 +6,7 @@ import Testing
 private func text(_ n: Int, _ t: String? = nil) -> ChatItem { ChatItem(kind: "text", id: "i\(n)", at: 0, text: t ?? "t\(n)") }
 
 private func session(_ id: String = "s", project: String = "p1", status: SessionStatus = .idle, since: Double? = nil, activity: Double = 0) -> RemoteSession {
-  RemoteSession(id: id, projectId: project, title: "x", agent: "claude", status: status, action: nil, since: since, activity: activity, branch: nil, model: nil, reply: nil, ship: nil, shipNotice: nil)
+  RemoteSession(id: id, projectId: project, title: "x", agent: "claude", status: status, action: nil, since: since, activity: activity, branch: nil, reply: nil, ship: nil, shipNotice: nil)
 }
 
 @Suite struct FormatTests {
@@ -119,7 +119,7 @@ private func session(_ id: String = "s", project: String = "p1", status: Session
     // Running: what the agent does now, counted from the turn's start; the mark only right after the user's message,
     // not under a message the phone sent meanwhile (it waits on the Mac).
     let running = RemoteSession(id: "s", projectId: "p1", title: "x", agent: "claude", status: .running,
-      action: "运行 npm test", since: 3000, activity: 0, branch: nil, model: nil, reply: nil, ship: nil, shipNotice: nil)
+      action: "运行 npm test", since: 3000, activity: 0, branch: nil, reply: nil, ship: nil, shipNotice: nil)
     #expect(runRow(session: running, turnStart: 1000, sending: [], lastIsUser: false) == RunRow(action: "运行 npm test", since: 1000, startsTurn: false))
     #expect(runRow(session: running, turnStart: 1000, sending: [sent], lastIsUser: false)?.startsTurn == false)
     #expect(runRow(session: running, turnStart: nil, sending: [], lastIsUser: true) == RunRow(action: "运行 npm test", since: 3000, startsTurn: true))
@@ -193,21 +193,17 @@ private func session(_ id: String = "s", project: String = "p1", status: Session
 
   // PRD v1.243: a session under a listed parent is no row of its project; it stays in 等你处理 while it needs the user.
   @Test func aMemberOfAListedParentIsNoProjectRow() {
-    func child(_ id: String, _ status: SessionStatus, parent: String) -> RemoteSession {
-      var s = session(id, status: status, activity: 1)
-      s.parentId = parent
-      return s
-    }
+    func child(_ id: String, _ status: SessionStatus) -> RemoteSession { session(id, status: status, activity: 1) }
     var holder = session("parent", activity: 9)
     holder.group = RemoteGroup(total: 2, counts: [.init(status: .running, count: 1), .init(status: .needsYou, count: 1)], members: [
       RemoteMember(id: "kid", kind: .session, title: "kid", status: .running, meta: nil),
       RemoteMember(id: "asking", kind: .session, title: "asking", status: .needsYou, meta: nil)
     ])
     let list = RemoteSessionList(projects: [.init(id: "p1", name: "acme-web")], sessions: [
-      holder, child("kid", .running, parent: "parent"), child("asking", .needsYou, parent: "parent"),
-      child("orphan", .idle, parent: "gone"),
-      // parentId alone is not enough: this parent's group does not list it, so it keeps its row.
-      child("unlisted", .idle, parent: "parent")
+      holder, child("kid", .running), child("asking", .needsYou),
+      child("orphan", .idle),
+      // The parent's group does not list it, so it keeps its row.
+      child("unlisted", .idle)
     ])
     let groups = groupSessions(list)
     #expect(groups.map(\.title) == ["等你处理", "acme-web"])

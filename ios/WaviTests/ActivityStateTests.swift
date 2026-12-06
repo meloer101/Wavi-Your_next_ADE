@@ -5,7 +5,7 @@ import Testing
 
 private func session(_ id: String, status: SessionStatus, since: Double? = nil, activity: Double = 0, action: String? = nil) -> RemoteSession {
   RemoteSession(id: id, projectId: "p", title: "t-\(id)", agent: "claude", status: status, action: action, since: since, activity: activity, branch: nil,
-    model: nil, reply: nil, ship: nil, shipNotice: nil)
+    reply: nil, ship: nil, shipNotice: nil)
 }
 
 private func question(_ id: String, at: Double, options: [String], multi: Bool = false, count: Int = 1, answerable: Bool = true) -> RemotePrompt {

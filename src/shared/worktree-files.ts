@@ -16,9 +16,9 @@ export interface GitStatusSnapshot {
 }
 
 export type FilePreview =
-  | { kind: 'text'; text: string; size: number }
-  | { kind: 'binary'; size: number }
-  | { kind: 'too-large'; size: number }
+  | { kind: 'text'; text: string }
+  | { kind: 'binary' }
+  | { kind: 'too-large' }
   | { kind: 'missing' }
 
 export type LineMark = 'add' | 'mod'
