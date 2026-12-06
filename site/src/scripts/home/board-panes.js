@@ -20,7 +20,7 @@ import { wv } from './shell.js'
 .f3-drag{position:absolute;left:0;top:0;z-index:60;display:flex;align-items:center;gap:8px;max-width:320px;padding:6px 12px 6px 8px;border:1px solid #ffffff1c;border-radius:5px;background:#131317;box-shadow:0 12px 32px #000000a0;color:#fff;font:500 14px/20px 'Google Sans Variable','Google Sans',Inter,system-ui,sans-serif;white-space:nowrap;pointer-events:none}
 .f3-drag .f3-hint{position:absolute;left:0;top:40px}
 .f3-row{cursor:grab}
-.wv-term .f3g{color:#3dd68c}.wv-term .f3c{color:#4ccce6}.wv-term .f3y{color:#f2c230}.wv-term .f3r{color:#ff5c5c}.wv-term .f3p{color:#ff5fb0}.wv-term .f3d{color:var(--t3)}.wv-term .f3w{color:#fff;font-weight:500}
+.wv-term .f3g{color:#3dd68c}.wv-term .f3c{color:#4ccce6}.wv-term .f3r{color:#ff5c5c}.wv-term .f3p{color:#ff5fb0}.wv-term .f3d{color:var(--t3)}.wv-term .f3w{color:#fff;font-weight:500}
 .f3-pane .wv-hd>*,.f3-w2 .wv-hd>*{flex:none}
 .f3-pane .wv-hd .wv-ttl,.f3-w2 .wv-hd .wv-ttl{flex:0 0 auto;max-width:46%}
 .f3-pane .wv-hd .wv-bra,.f3-w2 .wv-hd .wv-bra{flex:0 1 auto;min-width:0;overflow:hidden}

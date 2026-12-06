@@ -16,7 +16,7 @@ async function relabel(run, btn, text) {
   const silver = 'background:linear-gradient(180deg,#ffffff 0%,#f2f4f8 12%,#d3d7df 40%,#8e94a1 50%,#c4c8d1 57%,#eceef2 80%,#ffffff 91%,#b2b7c1 100%);border:1px solid #ffffffd9;box-shadow:inset 0 1px 0 #fff,inset 0 -6px 10px -6px #5d6472aa,0 2px 0 #6f7480,0 3px 0 #3b3e46,0 10px 26px -6px #000c,0 0 22px -8px #dfe6ff66'
   document.head.insertAdjacentHTML('beforeend', `<style id="x-more-c">
 .xc-bead{width:76px;height:40px;border-radius:20px;display:flex;gap:5px;align-items:center;justify-content:center;cursor:grab;touch-action:none;z-index:20;${silver}}
-.xc-bead i,.xc-knob i{position:static;width:2px;height:14px;border-radius:1px;background:#5d6472;box-shadow:1px 0 0 #fff}
+.xc-bead i{position:static;width:2px;height:14px;border-radius:1px;background:#5d6472;box-shadow:1px 0 0 #fff}
 .xc-bead.lock{cursor:default;box-shadow:inset 0 1px 0 #fff,inset 0 -6px 10px -6px #5d6472aa,0 2px 0 #6f7480,0 3px 0 #3b3e46,0 10px 26px -6px #000c,0 0 28px -4px #3dd68c88}
 .xc-track{height:2px;border-radius:1px;background:#ffffff1f}
 .xc-fill{height:4px;border-radius:2px;background:linear-gradient(180deg,#ffffff,#a9aeb9 55%,#eceef2);box-shadow:0 0 10px #dfe6ff55}
@@ -25,14 +25,6 @@ async function relabel(run, btn, text) {
 .xc-sl{font-size:13px;color:var(--ink2);white-space:nowrap;transform:translateX(-50%);transition:color .3s}
 .xc-sl.on{color:#ededed}
 .xc-del{color:#ff5c5c}
-.xc-hd{width:0;z-index:12}
-.xc-hd>*{position:absolute}
-.xc-hd .xc-line{left:-1px;top:0;bottom:0;width:2px;background:linear-gradient(#fff0,#ffffffd0 12%,#ffffffd0 88%,#fff0);box-shadow:0 0 14px #dfe6ff99}
-.xc-hd .xc-hit{left:-14px;top:0;bottom:0;width:28px;cursor:ew-resize;touch-action:none}
-.xc-knob{left:-19px;width:38px;height:58px;border-radius:19px;display:flex;gap:5px;align-items:center;justify-content:center;cursor:ew-resize;touch-action:none;${silver}}
-.xc-tag{font:500 11px var(--mono);letter-spacing:.04em;color:var(--ink2);white-space:nowrap;padding:2px 8px;border-radius:99px;background:#15151a;border:1px solid #ffffff14}
-.xc-sum{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink2);white-space:nowrap}
-.xc-sum svg{position:static}
 </style>`)
 })()
 
