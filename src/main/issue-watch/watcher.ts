@@ -501,14 +501,13 @@ export class IssueWatcher {
     } finally {
       this.accepting.delete(record.key)
     }
-    const timedOut = run.cancelled || run.code === null
-    const passed = !timedOut && run.code === 0
+    const passed = !run.cancelled && run.code === 0
     const acceptance: IssueAcceptance = {
       passed,
       command,
       at: this.deps.now(),
       rounds: record.rounds,
-      ...(passed ? {} : { output: tailOutput(run.output), ...(timedOut ? { timedOut: true } : {}) })
+      ...(passed ? {} : { output: tailOutput(run.output) })
     }
     const current = this.get(record.key) ?? record
     const move = afterAcceptance(current, acceptance)

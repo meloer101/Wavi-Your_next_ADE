@@ -574,10 +574,10 @@ describe('状态机 through the window’s reports', () => {
     const result = await t.watcher.accept({ key: t.key(1), root: t.root, worktree: t.worktree })
     expect(result).toMatchObject({ ok: true })
     if (!result.ok || result.next === 'none') throw new Error('expected a result')
-    expect(result.acceptance).toMatchObject({ passed: false, timedOut: true })
+    expect(result.acceptance).toMatchObject({ passed: false })
     expect(result.acceptance.output?.length).toBeLessThanOrEqual(MAX_ACCEPT_OUTPUT)
     expect(result.acceptance.output).toContain('wavi')
-    expect(t.watcher.state().issues[0]).toMatchObject({ state: 'fixing', acceptance: { passed: false, timedOut: true } })
+    expect(t.watcher.state().issues[0]).toMatchObject({ state: 'fixing', acceptance: { passed: false } })
   })
 
   it('refuses a worktree that is not the project’s', async () => {

@@ -125,8 +125,6 @@ export interface IssueAcceptance {
   at: number
   /** The last MAX_ACCEPT_OUTPUT characters of what it printed (kept when it failed). */
   output?: string
-  /** It was stopped at ACCEPT_TIMEOUT_MS: failed. */
-  timedOut?: boolean
   /** Fix rounds sent to the agent when it ran. */
   rounds: number
 }
@@ -557,7 +555,7 @@ export function parseAcceptance(raw: unknown): IssueAcceptance | null {
   if (!r || at === null || rounds === null || command === null || typeof r.passed !== 'boolean') return null
   const output = r.output === undefined ? undefined : typeof r.output === 'string' && r.output.length <= MAX_ACCEPT_OUTPUT ? r.output : null
   if (output === null) return null
-  return { passed: r.passed, command, at, rounds, ...(output ? { output } : {}), ...(r.timedOut === true ? { timedOut: true } : {}) }
+  return { passed: r.passed, command, at, rounds, ...(output ? { output } : {}) }
 }
 
 export function parseApproval(raw: unknown): IssueApproval | null {
