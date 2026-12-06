@@ -107,7 +107,7 @@ export function ComposerEditor({ draft, onChange, onKeyDown, editorRef, label: l
     shouldRerenderOnTransaction: false,
     editorProps: {
       attributes: { class: styles.input ?? '', role: 'textbox', 'aria-label': label, 'aria-multiline': 'true', 'data-gui-input': '', spellcheck: 'false' },
-      handleKeyDown: (view, event) => {
+      handleKeyDown: (_view, event) => {
         const current = editorRef.current
         return current ? handlers.current.onKeyDown(event, caretOf(current)) : false
       },
