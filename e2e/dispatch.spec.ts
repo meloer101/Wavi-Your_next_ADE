@@ -22,6 +22,7 @@ const fs = require('node:fs')
 const dir = process.cwd()
 fs.writeFileSync(dir + '/.fake-pid', String(process.pid))
 fs.writeFileSync(dir + '/.fake-argv', JSON.stringify(process.argv.slice(2)))
+fs.appendFileSync(dir + '/.fake-launches', JSON.stringify(process.argv.slice(2)) + '\\n')
 fs.writeFileSync(dir + '/.fake-env', JSON.stringify({ PATH: process.env.PATH, WAVI_DIR: process.env.WAVI_DIR || '', WAVI_BIN: process.env.WAVI_BIN || '' }))
 const wavi = (s) => {
   const r = spawnSync('wavi', s.args, { encoding: 'utf8', input: s.input || '', env: process.env, timeout: 20000 })
@@ -41,11 +42,11 @@ const net = require('node:net')
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null }
 const settings = arg('--settings') ? JSON.parse(fs.readFileSync(arg('--settings'), 'utf8')) : {}
 // A cross-session inbox like Claude Code's: newline JSON, auth first; its path and token in the env of hooks and Bash.
-const inbox = '/tmp/wavi-e2e-inbox-' + process.pid + '.sock'
+let inbox = '/tmp/wavi-e2e-inbox-' + process.pid + '.sock'
 try { fs.rmSync(inbox) } catch {}
 process.env.CLAUDE_CODE_MESSAGING_SOCKET = inbox
 process.env.CLAUDE_CODE_MESSAGING_TOKEN = 'tok-' + process.pid
-net.createServer((c) => {
+const receive = (c) => {
   let buf = ''
   c.on('data', (d) => {
     buf += d.toString()
@@ -56,7 +57,20 @@ net.createServer((c) => {
       if (m.type === 'user') fs.appendFileSync(dir + '/.fake-inbox', JSON.stringify(m.message.content) + '\\n')
     }
   })
-}).listen(inbox)
+}
+let server = net.createServer(receive).listen(inbox)
+// The inbox moves to a new socket (the old one is gone) and SessionStart reports it, as a /clear or a resume would.
+const moveInbox = () => {
+  server.close()
+  try { fs.rmSync(inbox) } catch {}
+  inbox = inbox.replace('.sock', '-moved.sock')
+  try { fs.rmSync(inbox) } catch {}
+  process.env.CLAUDE_CODE_MESSAGING_SOCKET = inbox
+  server = net.createServer(receive).listen(inbox, () => {
+    hook('SessionStart', { source: 'resume' })
+    fs.writeFileSync(dir + '/.fake-moved', inbox)
+  })
+}
 const hook = (event, payload) => {
   const entry = settings.hooks && settings.hooks[event] && settings.hooks[event][0].hooks[0]
   if (!entry) return
@@ -73,6 +87,7 @@ setInterval(() => {
     if (step.exit !== undefined) process.exit(step.exit)
     if (step.hook) hook(step.hook, step.payload || {})
     if (step.wavi) wavi(step.wavi)
+    if (step.moveInbox) moveInbox()
   }
 }, 150)
 `
@@ -676,8 +691,9 @@ test.describe('leader 会话', () => {
 
 // A restart of the app while the pty daemon keeps the agents (PRD §6.14): the child's SessionStart hook does not run
 // again and the child says nothing, so only the inbox Wavi kept on disk reaches it.
-test.describe('派活 · app 重启后', () => {
-  const fake = fakeHookClaude('tr-e2e-dispatch-restart-')
+/** A profile with one Claude session, whose daemon (started with `env`) survives the app's restarts. */
+function restartProfile(prefix: string, env: Record<string, string> = {}) {
+  const fake = fakeHookClaude(prefix)
   const home = join(fake.root, 'home')
   const project = join(fake.root, 'demo')
   const profile = join(fake.root, 'profile')
@@ -704,10 +720,10 @@ test.describe('派活 · app 重启后', () => {
   }
 
   async function launch(): Promise<void> {
-    app = await launchApp({ ...fake.env, HOME: home, CLAUDE_CONFIG_DIR: join(fake.root, 'claude-config'), TR_KILL_SESSIONS_ON_QUIT: undefined }, { userDataDir: profile })
+    app = await launchApp({ ...fake.env, ...env, HOME: home, CLAUDE_CONFIG_DIR: join(fake.root, 'claude-config'), TR_KILL_SESSIONS_ON_QUIT: undefined }, { userDataDir: profile })
     page = await app.firstWindow()
     await setWindowSize(app, page, 1440, 900)
-    await expect(page.locator('[data-region="terminal"] .xterm').first()).toBeVisible(WITHIN)
+    await expect(page.locator('[data-region="terminal"] .xterm:visible').first()).toBeVisible(WITHIN)
   }
 
   test.beforeAll(() => {
@@ -751,7 +767,8 @@ test.describe('派活 · app 重启后', () => {
     killProfileDaemons(profile)
   })
 
-  test('wavi send still reaches the child’s inbox, and says so when it cannot', async () => {
+  /** Starts the app and has the top session dispatch a child whose inbox answers. */
+  async function startChild(): Promise<void> {
     await launch()
     const started = await wavi('run', 'claude', 'Fix the login form', '--title', 'Fix login')
     childId = /Session (\S+)/.exec(started.out)![1]!
@@ -763,31 +780,101 @@ test.describe('派活 · app 重启后', () => {
     // Its SessionStart hook has reported the inbox once a message goes in.
     await expect.poll(async () => (await wavi('send', childId, 'before the restart')).out, WITHIN).toContain('It is in.')
     await expect.poll(() => inbox(childDir), WITHIN).toContain('before the restart')
-    const pid = read(childDir, '.fake-pid')
+  }
 
+  async function quit(): Promise<void> {
     const closed = app.waitForEvent('close', { timeout: 15_000 })
     await app.evaluate(({ app: electronApp }) => electronApp.quit())
     await closed
-    await launch()
+  }
 
-    const sent = await wavi('send', childId, 'after the restart')
-    expect(sent.out).toContain('It is in.')
-    await expect.poll(() => inbox(childDir), WITHIN).toContain('after the restart')
-    // The same process as before the restart, and nothing waits for 送进去.
-    expect(read(childDir, '.fake-pid')).toBe(pid)
-    // The child is folded under its dispatcher (PRD v1.243): open the group and show its terminal, where a held
-    // message would wait.
+  /** The child is folded under its dispatcher (PRD v1.243): open the group and show its terminal, where a held message would wait. */
+  async function showChild(): Promise<void> {
     await page.locator('[data-region="sidebar"] [data-testid="fold-row"][data-group-owner="s-top"]').click()
     const childRow = page.locator(`[data-region="sidebar"] [data-session-id="${childId}"]`)
     await childRow.click()
     await expect(childRow).toHaveAttribute('aria-current', 'true')
-    await expect(page.getByTestId('held-reports')).toHaveCount(0)
+  }
 
-    rmSync(`/tmp/wavi-e2e-inbox-${pid}.sock`)
-    const held = await wavi('send', childId, 'with no inbox')
-    expect(held.out).toContain('It was NOT sent')
-    expect(held.out).toContain('under the terminal of 「Fix login」')
-    await expect(page.getByTestId('held-reports')).toContainText('1 条派活消息还没送进去', WITHIN)
-    expect(inbox(childDir)).not.toContain('with no inbox')
+  return {
+    read,
+    inbox: () => inbox(childDir),
+    wavi,
+    startChild,
+    quit,
+    launch,
+    showChild,
+    page: () => page,
+    childId: () => childId,
+    childDir: () => childDir
+  }
+}
+
+test.describe('派活 · app 重启后', () => {
+  test.describe('inbox kept on disk', () => {
+    const run = restartProfile('tr-e2e-dispatch-restart-')
+
+    test('wavi send still reaches the child’s inbox, and says so when it cannot', async () => {
+      await run.startChild()
+      const pid = run.read(run.childDir(), '.fake-pid')
+
+      await run.quit()
+      await run.launch()
+
+      const sent = await run.wavi('send', run.childId(), 'after the restart')
+      expect(sent.out).toContain('It is in.')
+      await expect.poll(run.inbox, WITHIN).toContain('after the restart')
+      // The same process as before the restart, and nothing waits for 送进去.
+      expect(run.read(run.childDir(), '.fake-pid')).toBe(pid)
+      await run.showChild()
+      await expect(run.page().getByTestId('held-reports')).toHaveCount(0)
+
+      rmSync(`/tmp/wavi-e2e-inbox-${pid}.sock`)
+      const held = await run.wavi('send', run.childId(), 'with no inbox')
+      expect(held.out).toContain('It was NOT sent')
+      expect(held.out).toContain('under the terminal of 「Fix login」')
+      await expect(run.page().getByTestId('held-reports')).toContainText('1 条派活消息还没送进去', WITHIN)
+      expect(run.inbox()).not.toContain('with no inbox')
+    })
+  })
+
+  // PRD §6.8: a daemon that answers an attach later than main's 5 s check still runs the session.
+  test.describe('a daemon slow to answer the attach', () => {
+    const DELAY_MS = 7_000
+    const run = restartProfile('tr-e2e-dispatch-slow-', { TR_DAEMON_ATTACH_DELAY_MS: String(DELAY_MS) })
+    const launches = () => run.read(run.childDir(), '.fake-launches').split('\n').filter(Boolean).length
+    /** Past the delayed reply, and past what a respawn would take. */
+    const settle = () => run.page().waitForTimeout(DELAY_MS + 5_000)
+
+    test('the running process is reattached, not replaced', async () => {
+      await run.startChild()
+      const pid = run.read(run.childDir(), '.fake-pid')
+      const launched = launches()
+
+      await run.quit()
+      await run.launch()
+      await settle()
+
+      expect(run.read(run.childDir(), '.fake-pid')).toBe(pid)
+      expect(launches()).toBe(launched)
+      const sent = await run.wavi('send', run.childId(), 'after the slow restart')
+      expect(sent.out).toContain('It is in.')
+      await expect.poll(run.inbox, WITHIN).toContain('after the slow restart')
+      await run.showChild()
+      await expect(run.page().getByTestId('held-reports')).toHaveCount(0)
+    })
+
+    test('an inbox reported while the app is closed is the one messages reach', async () => {
+      await run.quit()
+      appendFileSync(join(run.childDir(), '.fake-steps'), `${JSON.stringify({ moveInbox: true })}\n`)
+      await expect.poll(() => run.read(run.childDir(), '.fake-moved'), WITHIN).toContain('-moved.sock')
+
+      await run.launch()
+      await settle()
+
+      const sent = await run.wavi('send', run.childId(), 'to the new socket')
+      expect(sent.out).toContain('It is in.')
+      await expect.poll(run.inbox, WITHIN).toContain('to the new socket')
+    })
   })
 })
