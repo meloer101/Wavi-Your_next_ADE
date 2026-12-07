@@ -107,7 +107,8 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
   // once it takes the message). A message that will wait in the queue shows there instead.
   const [pending, setPending] = useState<PendingSend | null>(null)
   const users = userCount(state.items)
-  const willQueue = state.busy || state.queued.length > 0
+  // A message still on its way (the agent starting, or woken after its idle release) is ahead of the next one too.
+  const willQueue = state.busy || state.queued.length > 0 || pending !== null
   // Its copy arrived: drop it (state adjusted while rendering, React's pattern for state derived from props).
   if (pending && users > pending.users) setPending(null)
   const items = useMemo(() => withPendingSend(state.items, pending), [state.items, pending])

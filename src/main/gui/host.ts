@@ -158,6 +158,8 @@ class GuiSession<O extends GuiOwner> {
   private seq = 0
   private attachments = new Map<string, string[]>()
   private queuedSeq = 0
+  /** Settles once the launch's picks are applied after the handshake (becomeReady); a message sent while starting waits for it. */
+  private picked: Promise<void> = Promise.resolve()
   private initialSent = false
   /** Reattached to a running process: its first message went long ago. */
   private reattached = false
@@ -398,7 +400,10 @@ class GuiSession<O extends GuiOwner> {
     this.started()
     // The agent's last picks go first, so the first message already runs with them.
     if (this.reattached) this.sendInitial()
-    else void this.applyPicks().finally(() => this.sendInitial())
+    else {
+      this.picked = this.applyPicks().catch(() => {})
+      void this.picked.finally(() => this.sendInitial())
+    }
   }
 
   private sendInitial(): void {
@@ -637,6 +642,13 @@ class GuiSession<O extends GuiOwner> {
 
   async send(text: string, attachments: readonly string[]): Promise<GuiSendResult> {
     if (this.exited) return { ok: false, reason: this.state.failure ?? pick(M).exited }
+    // Still starting (a new chat, or one woken after its idle release) with nothing ahead of it: the message is the next
+    // turn, not one queued behind a turn (排队), so it waits for the agent and goes out as soon as it is up.
+    if (!this.ready && !this.state.busy && this.state.queued.length === 0) {
+      const up = await this.whenReady()
+      await this.picked
+      if (!up || this.exited) return { ok: false, reason: this.state.failure ?? pick(M).exited }
+    }
     if (!this.ready || this.state.busy || this.state.queued.length > 0) {
       this.enqueue(text, attachments)
       return { ok: true, queued: true }

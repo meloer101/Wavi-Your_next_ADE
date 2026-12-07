@@ -1042,8 +1042,11 @@ describe('GuiHost · idle release (PRD F23)', () => {
     await h.host.send('i1', { text: 'hello', attachments: [] })
     await until(() => !stateOf(h, 'i1').busy && texts(stateOf(h, 'i1')).includes('text:Hello: hello'))
     await until(() => !alive(link, 'i1'), 5000)
+    const before = h.owner.batches.length
     const result = await h.host.send('i1', { text: 'again', attachments: [] })
-    expect(result.ok).toBe(true)
+    // The message is the next turn, not one queued behind a turn: it never shows as 排队.
+    expect(result).toEqual({ ok: true, queued: false })
+    expect(h.owner.batches.slice(before).flatMap((b) => b.events).some((e) => e.type === 'queued' && e.queued.length > 0)).toBe(false)
     expect(prepared.at(-1)).toMatchObject({ sessionId: 'i1', resumeAgentSessionId: 'fake-claude-session' })
     await until(() => texts(stateOf(h, 'i1')).includes('text:Hello: again') && !stateOf(h, 'i1').busy)
     expect(texts(stateOf(h, 'i1'))).toEqual(['user:hello', 'text:Hello: hello', 'user:again', 'text:Hello: again'])
