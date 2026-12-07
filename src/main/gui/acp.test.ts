@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { isWaviRun } from '@shared/dispatch'
 import { applyGuiEvent, emptyGuiState, type GuiConfigOption, type GuiEvent, type GuiState } from '@shared/gui-chat'
 import { acpAnswerResult, acpAutoAllow, acpCommands, acpConfig, acpConfigRequest, acpPickers, acpPlanValue, createAcpNormalizer } from './acp'
 
@@ -35,6 +36,26 @@ describe('createAcpNormalizer', () => {
     expect(s.items.at(-1)).toMatchObject({ kind: 'text', text: 'Done.' })
   })
 
+  it('keeps a shell call’s command line and output, where the title wraps the command (Cursor, Grok; measured 2026-12-07)', () => {
+    const run = 'cd . && wavi run codex "Check tests"'
+    const answer = 'Session s-1a2b3c4d (codex, branch wavi/check-tests) waits for the user\'s Start in Wavi.\n'
+    // Cursor: the command only in rawInput, the output only in rawOutput.stdout.
+    const cursor = createAcpNormalizer('/repo', () => 1)
+    let s = fold(cursor.update({ sessionUpdate: 'tool_call', toolCallId: 'c1', title: 'Terminal', kind: 'execute', status: 'pending', rawInput: {} }))
+    s = fold(cursor.update({ sessionUpdate: 'tool_call_update', toolCallId: 'c1', title: `\`${run}\``, rawInput: { command: run } }), s)
+    s = fold(cursor.update({ sessionUpdate: 'tool_call_update', toolCallId: 'c1', status: 'completed', rawOutput: { exitCode: 0, stdout: answer, stderr: '' } }), s)
+    expect(s.items[0]).toMatchObject({ name: 'Bash', input: run, output: answer, state: 'ok' })
+    expect(isWaviRun(String((s.items[0] as { input?: string }).input))).toBe(true)
+    // Grok: the title is `Execute \`…\``, the output in content.
+    const grok = createAcpNormalizer('/repo', () => 1)
+    s = fold(grok.update({ sessionUpdate: 'tool_call', toolCallId: 'g1', title: 'run_terminal_command', rawInput: { command: run, description: 'Dispatch' } }))
+    s = fold(grok.update({ sessionUpdate: 'tool_call_update', toolCallId: 'g1', kind: 'execute', title: `Execute \`${run}\``, rawInput: { variant: 'Bash', command: run } }), s)
+    s = fold(grok.update({ sessionUpdate: 'tool_call_update', toolCallId: 'g1', status: 'completed', content: [{ type: 'content', content: { type: 'text', text: answer } }], rawOutput: { type: 'Bash', output: [83] } }), s)
+    expect(s.items[0]).toMatchObject({ name: 'Bash', input: run, output: answer, state: 'ok' })
+    // Not a shell call: no command line is read from its input.
+    const read = createAcpNormalizer('/repo', () => 1)
+    expect(fold(read.update({ sessionUpdate: 'tool_call', toolCallId: 'r1', title: 'Read a.ts', kind: 'read', rawInput: { command: 'x' } })).items[0]).not.toHaveProperty('input')
+  })
   it('draws an edit from its old and new text, with the path relative to the session', () => {
     const n = createAcpNormalizer('/repo', () => 0)
     const s = fold(
