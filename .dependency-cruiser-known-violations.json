@@ -128,20 +128,6 @@
   {
     "type": "dependency",
     "from": "src/renderer/terminal/TerminalArea.tsx",
-    "to": "src/renderer/app-shell/layout.ts",
-    "unresolvedTo": "../app-shell/layout",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "renderer-app-shell-on-top"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/renderer/terminal/TerminalArea.tsx",
     "to": "src/renderer/app-shell/windows-runtime.ts",
     "unresolvedTo": "../app-shell/windows-runtime",
     "dependencyTypes": [

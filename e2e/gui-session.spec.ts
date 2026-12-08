@@ -196,10 +196,10 @@ test.describe('F23 GUI session (Claude)', () => {
     await page.screenshot({ path: join(SHOTS, 'full-screen-corners.png') })
     // Sidebar hidden: the left edge is in from the window's too.
     await page.getByRole('button', { name: '隐藏侧栏' }).click()
-    await expect.poll(placed).toMatchObject({ top: 6, right: 6, bottom: 6, left: 6, corners: round })
+    await expect.poll(placed).toMatchObject({ top: 44, right: 6, bottom: 6, left: 6, corners: round })
     await page.screenshot({ path: join(SHOTS, 'full-screen-corners-no-sidebar.png') })
     await fullScreen(false)
-    await expect.poll(placed).toMatchObject({ top: 6, right: 6, bottom: 6, left: 6, corners: round })
+    await expect.poll(placed).toMatchObject({ top: 44, right: 6, bottom: 6, left: 6, corners: round })
     await page.getByRole('button', { name: '显示侧栏' }).click()
     await expect.poll(placed).toMatchObject({ top: 44, right: 6, bottom: 6, corners: round })
   })

@@ -37,7 +37,7 @@
 
   /* Chrome dimensions (Screens 01–08) */
   --sidebar-width: 264px;
-  /* Keep app-shell/layout.ts HEADER_HEIGHT in step. */
+  /* Keep split/model.ts PANE_HEADER_HEIGHT in step. */
   --titlebar-height: 36px;
   /* A pane's session header row (PRD v1.297, Figma 131E): on the window, above the cards, from the window's top edge. */
   --pane-header-height: 44px;

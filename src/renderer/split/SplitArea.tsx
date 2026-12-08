@@ -19,11 +19,10 @@ import { subscribeClock } from '../sidebar/clock'
 import { shownEverywhere, useWorkspace } from '../state/workspace'
 import { usePaneView, useSidebarCollapsed, useWindowKey, useWindowScope } from '../state/window-scope'
 import { PaneHosts, TerminalArea, type PanePlacement } from '../terminal/TerminalArea'
-import { HEADER_HEIGHT } from '../app-shell/layout'
 import { IconButton } from '../ui/IconButton'
 import { StatusGlyph } from '../ui/StatusGlyph'
 import './font-zoom'
-import { dropLabel, pickerRows, stackHandles } from './model'
+import { dropLabel, PANE_HEADER_HEIGHT, pickerRows, stackHandles } from './model'
 import { setSplitGeometry, useSessionDrag, type SessionDrag } from './store'
 import styles from './SplitArea.module.css'
 
@@ -96,11 +95,11 @@ export function SplitArea() {
 
   const root: SplitNode | null = split ?? (activeId ? viewRoot({ split: null, activeSessionId: activeId }) : null)
   const { panes, handles } = useMemo(() => (root ? measureSplit(root, size.width, size.height) : NO_PANES), [root, size.width, size.height])
-  // The pane's header is its top HEADER_HEIGHT, on the window; the card is the rest (Figma 131E).
+  // The pane's header is its top PANE_HEADER_HEIGHT, on the window; the card is the rest (Figma 131E).
   const placements = useMemo(
     () =>
       Object.fromEntries(
-        panes.filter((p) => p.id !== PICKER_PANE).map((p): [string, PanePlacement] => [p.id, { x: p.x, y: p.y + HEADER_HEIGHT, width: p.width, height: Math.max(0, p.height - HEADER_HEIGHT) }])
+        panes.filter((p) => p.id !== PICKER_PANE).map((p): [string, PanePlacement] => [p.id, { x: p.x, y: p.y + PANE_HEADER_HEIGHT, width: p.width, height: Math.max(0, p.height - PANE_HEADER_HEIGHT) }])
       ),
     [panes]
   )
