@@ -152,6 +152,9 @@ export function Tabs({ sessionId, renaming, onRename }: { sessionId: SessionId; 
                     onRename(null)
                   }}
                 />
+              ) : active ? (
+                // The session the pane is on is the header's heading.
+                <h1 className={styles.title}>{tab.title}</h1>
               ) : (
                 <span className={styles.title}>{tab.title}</span>
               )}

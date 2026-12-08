@@ -79,6 +79,9 @@
 }
 
 .title {
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
