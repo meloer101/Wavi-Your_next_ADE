@@ -22,7 +22,7 @@ function baseOptions(): BrowserWindowConstructorOptions {
   return {
     show: false,
     titleBarStyle: 'hiddenInset',
-    // Centred on the session header row's centre line (y = 22 of its 44, --pane-header-height): the 14px button cluster
+    // Centred on the session header row's centre line (y = 22: 2 top inset + 40 / 2 of its 42, --pane-header-height): the 14px button cluster
     // starts at 22 - 14 / 2 = 15. The sidebar's top buttons and the tabs share the same line.
     trafficLightPosition: { x: 16, y: 15 },
     backgroundColor: windowBackground(),

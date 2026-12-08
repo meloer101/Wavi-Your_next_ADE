@@ -164,7 +164,7 @@ test.describe('F17 right panel · 文件', () => {
     const b = await box()
     // 6px in from the window's right edge, under the header row, where the session's tools are (PRD v1.297, Figma 131E).
     expect(Math.round(width - (b.x + b.width))).toBe(6)
-    expect(Math.round(b.y)).toBe(44)
+    expect(Math.round(b.y)).toBe(42)
 
     const handle = panel().getByRole('separator', { name: '调整右侧栏宽度' })
     const h = (await handle.boundingBox())!

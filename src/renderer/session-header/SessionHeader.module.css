@@ -5,8 +5,9 @@
   display: flex;
   align-items: center;
   gap: var(--space-12);
-  /* The first tab's left edge is the card's (Figma 131A). */
-  padding: 0 var(--space-8) 0 0;
+  /* The first tab's left edge is the card's (Figma 131A). 2 on top: the row's centre stays at 22, on the traffic lights'
+     (PRD v1.308). */
+  padding: var(--space-2) var(--space-8) 0 0;
   -webkit-app-region: drag;
 }
 

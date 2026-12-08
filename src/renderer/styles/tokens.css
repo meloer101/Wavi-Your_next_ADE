@@ -43,8 +43,9 @@
   --sidebar-width: 264px;
   /* Keep split/pane-header.ts PANE_HEADER_HEIGHT in step. */
   --titlebar-height: 36px;
-  /* A pane's session header row (PRD v1.297, Figma 131E): on the window, above the cards, from the window's top edge. */
-  --pane-header-height: 44px;
+  /* A pane's session header row (PRD v1.297, Figma 131E): on the window, above the cards, from the window's top edge.
+     42 since PRD v1.308: its 28-high controls sit 2 below its top edge, centred at 22 (8 above them, 6 to the card). */
+  --pane-header-height: 42px;
   /* Sidebar text line (Figma 34P): 8 row inset + a 16px column for icons, chevrons and status glyphs + 8 gap. Nav labels,
      project names and every line of a session row start here. */
   --indent-tree: 32px;
