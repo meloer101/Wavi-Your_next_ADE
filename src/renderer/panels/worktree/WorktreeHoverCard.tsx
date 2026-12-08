@@ -68,7 +68,7 @@ export function WorktreeHoverCard({ row, root, anchor, hover, onClose }: Props) 
               }}
             >
               <StatusGlyph status={s.status} />
-              <AgentIcon kind={s.kind} size={14} />
+              <AgentIcon kind={s.kind} />
               <span className={styles.sessionTitle}>{s.title}</span>
               {s.said && <span className={styles.said}>{s.said}</span>}
               <span className={styles.ago}>{s.ago}</span>
