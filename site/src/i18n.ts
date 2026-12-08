@@ -48,7 +48,7 @@ export interface Copy {
 const en: Copy = {
   htmlLang: 'en',
   meta: {
-    title: 'Wavi — Hand your tasks to your own agent army',
+    title: 'Wavi — Probably the best ADE for next-generation vibe coding',
     description:
       'Run Claude Code, Codex and 17 more coding agents at once, each in its own worktree. Watch them on one board, ship from one window. Free, open source, for Mac.'
   },
@@ -151,7 +151,7 @@ const en: Copy = {
 const zh: Copy = {
   htmlLang: 'zh-CN',
   meta: {
-    title: 'Wavi — 把任务交给你自己的 agent 军团',
+    title: 'Wavi — 大概是下一代 vibe coding 最好的 ADE',
     description:
       'Claude Code、Codex 和另外 17 家 CLI 同时开工，各在各的 worktree 里。一块看板看全部，一个窗口交付。Wavi 是 Mac 上免费开源的 coding 终端。'
   },
