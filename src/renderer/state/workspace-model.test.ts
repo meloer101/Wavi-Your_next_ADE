@@ -10,6 +10,7 @@ import {
   addSessionInWorktree,
   closeSession,
   moveTab,
+  toggleTabGroups,
   retargetSession,
   EMPTY_WORKSPACE,
   forgetWorktrees,
@@ -231,20 +232,37 @@ describe('moveTab (PRD v1.294)', () => {
   const order = (d: WorkspaceData) => d.sessions.map((s) => s.id)
 
   it('puts a tab before another tab of its worktree, leaving the other worktrees’ sessions where they are', () => {
-    expect(order(moveTab(data, 's-6', 's-3'))).toEqual(['s-6', 's-3', 's-4', 's-5'])
-    expect(order(moveTab(data, 's-5', 's-3'))).toEqual(['s-5', 's-3', 's-4', 's-6'])
+    expect(order(moveTab(data, 's-6', 's-3'))).toEqual(['s-6', 's-4', 's-3', 's-5'])
+    expect(order(moveTab(data, 's-5', 's-3'))).toEqual(['s-5', 's-4', 's-3', 's-6'])
   })
 
   it('moves a tab to the end of its worktree with no neighbour, and refuses a neighbour from elsewhere', () => {
-    expect(order(moveTab(data, 's-3', null))).toEqual(['s-4', 's-5', 's-6', 's-3'])
+    expect(order(moveTab(data, 's-3', null))).toEqual(['s-5', 's-4', 's-6', 's-3'])
     expect(moveTab(data, 's-3', 's-4')).toBe(data)
     expect(moveTab(data, 's-3', 'gone')).toBe(data)
+  })
+
+  it('keeps the other worktrees where they are, so the sidebar rows keep their order', () => {
+    // [A1, B1, A2]: dragging A1 after A2 must not put B before A.
+    const slots = moveTab(data, 's-3', 's-6')
+    expect(order(slots)).toEqual(['s-5', 's-4', 's-3', 's-6'])
+    expect(slots.sessions.map((s) => s.worktreeId === 'w-other')).toEqual(data.sessions.map((s) => s.worktreeId === 'w-other'))
+    const abab = { ...data, sessions: [data.sessions[0]!, data.sessions[1]!, data.sessions[2]!] }
+    expect(order(moveTab(abab, 's-3', null))).toEqual(['s-5', 's-4', 's-3'])
   })
 
   it('is a no-op when nothing moves', () => {
     expect(moveTab(data, 's-3', 's-3')).toBe(data)
     expect(moveTab(data, 's-6', null)).toBe(data)
     expect(moveTab(data, 'gone', null)).toBe(data)
+  })
+})
+
+describe('toggleTabGroups (PRD v1.294)', () => {
+  it('opens the row’s own session when none of its tabs is open, and closes every tab’s group when any is', () => {
+    expect(toggleTabGroups(['x'], 't1', ['t1', 't2'])).toEqual(['x', 't1'])
+    expect(toggleTabGroups(['x', 't2'], 't1', ['t1', 't2'])).toEqual(['x'])
+    expect(toggleTabGroups(['t1', 't2'], 't1', ['t1', 't2'])).toEqual([])
   })
 })
 

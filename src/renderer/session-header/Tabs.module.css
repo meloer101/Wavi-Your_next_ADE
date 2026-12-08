@@ -111,12 +111,14 @@
 }
 
 .tab:hover .agent,
-.tab:focus-within .agent {
+.tab:focus-visible .agent,
+.tab:has(:focus-visible) .agent {
   display: none;
 }
 
 .tab:hover .close,
-.tab:focus-within .close {
+.tab:focus-visible .close,
+.tab:has(:focus-visible) .close {
   display: flex;
 }
 

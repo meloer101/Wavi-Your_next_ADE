@@ -244,6 +244,8 @@ const hostWindow = (node: Node | null | undefined): Window & typeof globalThis =
 /** Whether moving the keyboard focus now (in `doc`, the terminal's window) would take it from something the user is typing in. */
 function canStealFocus(doc: Document): boolean {
   if (doc.querySelector('[role="dialog"][aria-modal="true"]')) return false
+  // An open menu has the keyboard (↑↓ ↵ Esc): a terminal that finishes opening under it must not take it.
+  if (doc.querySelector('[data-menu-panel]')) return false
   const active = doc.activeElement
   if (!active || active === doc.body) return true
   // By tag, not instanceof: a secondary window's elements come from that window's constructors.

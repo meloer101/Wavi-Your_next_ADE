@@ -60,6 +60,7 @@ import {
   restoreWorkspace,
   retargetSession,
   serializeWorkspace,
+  toggleTabGroups,
   withRightPanel,
   type MakeId,
   type RightPanels,
@@ -156,6 +157,8 @@ interface WorkspaceState extends WorkspaceData {
   toggleStatusGroupCollapsed(status: SessionStatus): void
   /** Opens or folds one session's collaboration group in the sidebar. */
   toggleGroupExpanded(id: SessionId): void
+  /** Folds or unfolds a worktree row's group (PRD v1.294): open while any of its `tabs` is open; `ownerId` is the row's session. */
+  toggleWorktreeGroups(ownerId: SessionId, tabs: readonly SessionId[]): void
   /** Opens these sessions' groups (⌘J lands on a folded member: every ancestor opens). */
   expandGroups(ids: readonly SessionId[]): void
   /** Adds (or finds) the project for a folder. */
@@ -462,6 +465,7 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => {
     setSidebarGroupBy: (groupBy) => set({ sidebarGroupBy: groupBy }),
     toggleGroupExpanded: (id) =>
       set((s) => ({ expandedGroups: s.expandedGroups.includes(id) ? s.expandedGroups.filter((x) => x !== id) : [...s.expandedGroups, id] })),
+    toggleWorktreeGroups: (ownerId, tabs) => set((s) => ({ expandedGroups: toggleTabGroups(s.expandedGroups, ownerId, tabs) })),
     expandGroups: (ids) =>
       set((s) => {
         const add = ids.filter((id) => !s.expandedGroups.includes(id))
@@ -659,6 +663,8 @@ useWorkspace.subscribe((state, prev) => {
 
 // A session that starts to be shown anywhere is its worktree's current tab (PRD v1.294): the sidebar row stands for it.
 useWorkspace.subscribe((state, prev) => {
+  // Every PTY status tick lands here: only a change of what is shown can make a tab current.
+  if (shownInputsSame(state, prev)) return
   const before = new Set(shownEverywhere(prev))
   let tabs = state.worktreeTabs
   for (const id of shownEverywhere(state)) {
@@ -668,6 +674,23 @@ useWorkspace.subscribe((state, prev) => {
   }
   if (tabs !== state.worktreeTabs) useWorkspace.setState({ worktreeTabs: tabs })
 })
+
+type ShownInputs = Pick<WorkspaceState, 'windows' | 'keyWindow' | 'windowViews' | 'split' | 'activeSessionId'>
+
+/** Whether what `shownEverywhere` reads is the same in both states (reference-equal), so its answer is too. */
+export function shownInputsSame(a: ShownInputs, b: ShownInputs): boolean {
+  return a.windows === b.windows && a.windowViews === b.windowViews && a.split === b.split && a.activeSessionId === b.activeSessionId && a.keyWindow === b.keyWindow
+}
+
+let shownLast: { state: ShownInputs; ids: SessionId[] } | undefined
+
+/** `shownEverywhere`, computed once per change of its inputs: selectors that run on every store update share it. */
+export function shownEverywhereCached(state: ShownInputs): SessionId[] {
+  if (shownLast && shownInputsSame(shownLast.state, state)) return shownLast.ids
+  const ids = shownEverywhere(state)
+  shownLast = { state: { windows: state.windows, windowViews: state.windowViews, split: state.split, activeSessionId: state.activeSessionId, keyWindow: state.keyWindow }, ids }
+  return ids
+}
 
 /** The sessions every window shows (F20 · 多窗口): they all have a terminal on screen. */
 export function shownEverywhere(state: Pick<WorkspaceState, 'windows' | 'keyWindow' | 'windowViews' | 'split' | 'activeSessionId'>): SessionId[] {

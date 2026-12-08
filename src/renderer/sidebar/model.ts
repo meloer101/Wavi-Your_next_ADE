@@ -464,12 +464,15 @@ export interface WorktreeUnit {
 }
 
 /**
- * The tab a worktree row stands for: the most urgent tab when its status ranks above the current tab's, else the current
- * tab (the one in `worktreeTabs`, else the first). Same status never switches, so the row does not jump between idle tabs.
+ * The tab a worktree row stands for (PRD v1.294): the most urgent tab when a tab needs the user (等你处理, 出错,
+ * 已完成 · 未读), else the current tab (the one in `worktreeTabs`, else the first). A running tab never overrides the
+ * viewed one, and a current tab that needs the user stays when the others rank the same.
  */
+const NEEDS_YOU: ReadonlySet<SessionStatus> = new Set(['needs_you', 'error', 'done_unread'])
 export function representative(tabs: readonly Session[], current: SessionId | undefined): Session {
   const on = tabs.find((t) => t.id === current) ?? tabs[0]!
   const urgent = [...tabs].sort(compareByUrgency)[0]!
+  if (!NEEDS_YOU.has(glyphStatus(urgent))) return on
   return urgent.status !== on.status && compareByUrgency(urgent, on) < 0 ? urgent : on
 }
 

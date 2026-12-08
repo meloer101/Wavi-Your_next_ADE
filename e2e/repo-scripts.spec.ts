@@ -167,7 +167,9 @@ test.describe('F4 脚本与端口', () => {
     await shoot('run-idle')
 
     await runButton().click()
-    await expect(sidebar().locator('section[aria-label="demo"] [data-session-id]')).toHaveCount(3)
+    // The run session is a second tab of the worktree (PRD v1.294), not a third row.
+    await expect(sidebar().locator('section[aria-label="demo"] [data-session-id]')).toHaveCount(2)
+    await expect(page.locator('[data-region="main"] [data-session-tab]')).toHaveCount(2)
     await expect(page.locator('[data-region="main"] h1')).toHaveText('run')
     await expect.poll(activeScreen, { timeout: 15_000 }).toContain(`RUN_PORT=${firstPort}`)
     // Already approved: no second sheet.
@@ -176,7 +178,7 @@ test.describe('F4 脚本与端口', () => {
     await shoot('run-running')
 
     // From the worktree's other session the button shows the running one.
-    await sidebar().locator(`[data-session-id="${shellId}"]`).click()
+    await page.locator(`[data-region="main"] [data-session-tab="${shellId}"]`).click()
     await expect(runButton()).toHaveAttribute('aria-label', '显示正在运行的 run')
     await runButton().click()
     await expect(page.locator('[data-region="main"] h1')).toHaveText('run')
@@ -189,7 +191,7 @@ test.describe('F4 脚本与端口', () => {
     // Run again: same session, the earlier output stays above.
     await runButton().click()
     await expect.poll(async () => (await activeScreen()).split(`RUN_PORT=${firstPort}`).length - 1, { timeout: 15_000 }).toBe(2)
-    await expect(sidebar().locator('section[aria-label="demo"] [data-session-id]')).toHaveCount(3)
+    await expect(sidebar().locator('section[aria-label="demo"] [data-session-id]')).toHaveCount(2)
     await runButton().click()
     await expect(runButton()).toHaveAttribute('aria-label', '运行 run 脚本')
   })

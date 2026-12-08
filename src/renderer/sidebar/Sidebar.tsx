@@ -264,10 +264,8 @@ export function Sidebar() {
   )
   // A worktree's group is open while any of its tabs is listed: folding closes it for all of them (PRD v1.294).
   const onToggleFold = useCallback((ownerId: SessionId) => {
-    const { expandedGroups: open } = useWorkspace.getState()
     const tabs = latest.current.groups.flatMap((g) => g.rows.filter((r) => r.session.id === ownerId).flatMap((r) => r.tabs.map((t) => t.id)))
-    const isOpen = tabs.some((id) => open.includes(id))
-    useWorkspace.setState({ expandedGroups: isOpen ? open.filter((id) => !tabs.includes(id)) : [...open, ownerId] })
+    useWorkspace.getState().toggleWorktreeGroups(ownerId, tabs)
   }, [])
   const waiting = useMemo(() => sessions.filter((s) => needsAttention(s.status)).sort(compareByUrgency), [sessions])
   // Roving tabindex: the selected row if it is listed, else the first one.

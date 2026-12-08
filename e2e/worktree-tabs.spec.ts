@@ -92,9 +92,55 @@ test('+ lists every agent with the current tab’s first and highlighted, and �
   expect(added).not.toBe('s-cookie')
   await expect(tab(added)).toHaveAttribute('aria-selected', 'true')
   await expect(rows()).toHaveCount(6)
-  // The row stands for the most urgent tab: s-cookie runs, the new tab is idle, so the row stays on s-cookie.
-  await expect(page.locator('[data-region="sidebar"] [data-session-id="s-cookie"] [title^="Claude Code"]')).toHaveCount(2)
+  // A running tab does not override the viewed one: the row stands for the new tab, with a mark per tab.
+  await expect(page.locator(`[data-region="sidebar"] [data-session-id="${added}"] [title^="Claude Code"]`)).toHaveCount(2)
+  await expect(page.locator('[data-region="sidebar"] [data-session-id="s-cookie"]')).toHaveCount(0)
   await shoot('two-tabs')
+})
+
+test('+ greys the agents that are not installed and choosing one opens 设置 · 智能体 at its install command', async () => {
+  await page.getByTestId('new-tab').click()
+  const missing = page.getByRole('menu').locator('[data-muted="true"]')
+  if ((await missing.count()) === 0) {
+    // Every agent is installed on this machine: nothing to grey.
+    await page.keyboard.press('Escape')
+    return
+  }
+  const name = ((await missing.last().textContent()) ?? '').trim()
+  await missing.last().scrollIntoViewIfNeeded()
+  await missing.last().click()
+  const settings = page.getByRole('dialog', { name: '设置' })
+  await expect(settings.getByRole('tab', { name: '智能体' })).toHaveAttribute('aria-selected', 'true')
+  await expect(settings.getByRole('group', { name, exact: true })).toBeInViewport()
+  await page.keyboard.press('Escape')
+  await expect(settings).toHaveCount(0)
+  // No session was started by it.
+  await expect(tabs()).toHaveCount(2)
+})
+
+test('with every agent listed the + menu stays inside the window, 终端 last and in view, in a short window too', async () => {
+  const view = () => page.evaluate(() => ({ width: (globalThis as unknown as { innerWidth: number }).innerWidth, height: (globalThis as unknown as { innerHeight: number }).innerHeight }))
+  // 600 is the window's smallest height.
+  for (const height of [900, 600]) {
+    await setWindowSize(app, page, 1440, height)
+    await expect.poll(async () => (await view()).height < 700).toBe(height === 600)
+    await page.getByTestId('new-tab').click()
+    const menu = page.locator('[data-menu-panel]').first()
+    const items = menuItems()
+    await expect(items.last()).toHaveText('终端')
+    await items.last().scrollIntoViewIfNeeded()
+    await expect(items.last()).toBeInViewport()
+    const box = (await menu.boundingBox())!
+    const size = await view()
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.y).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(size.width)
+    expect(box.y + box.height).toBeLessThanOrEqual(size.height)
+    if (height === 900) await shoot('plus-menu-every-agent')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menu')).toHaveCount(0)
+  }
+  await setWindowSize(app, page, 1440, 900)
 })
 
 test('⌘T opens a third tab without a menu, with the current tab’s agent', async () => {
@@ -226,4 +272,39 @@ test('⌘W closes the current tab and the neighbour takes over', async () => {
   expect(await tabsOf(wt)).not.toContain(current)
   expect(before).toContain(current)
   expect(await tabsOf(wt)).toContain((await activeId())!)
+})
+
+test('a tab dragged along the strip only reorders; just under the strip it only splits, with no insertion line', async () => {
+  // The worktree of the current tab, with two tabs to drag.
+  const now = await state()
+  const wt = now.sessions.find((s) => s.id === now.activeSessionId)!.worktreeId
+  const mine = await tabsOf(wt)
+  expect(mine.length).toBeGreaterThanOrEqual(2)
+  const strip = page.getByTestId('session-tabs')
+  const line = page.locator('[data-testid="session-tabs"] > div > span[aria-hidden]')
+  const zone = page.locator('[data-region="split"] [data-zone]')
+  // A tab no pane shows: dragged onto its own pane there is nothing to drop.
+  const dragged = mine.find((id) => id !== now.activeSessionId)!
+  const first = await tab(dragged).boundingBox()
+  const bar = await strip.boundingBox()
+  const area = await page.locator('[data-region="split"]').boundingBox()
+  if (!first || !bar || !area) throw new Error('nothing to drag')
+  await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2)
+  await page.mouse.down()
+  // Inside the strip's band: the insertion line, and no drop zone.
+  await page.mouse.move(first.x + first.width / 2 + 30, bar.y + bar.height + 4, { steps: 6 })
+  await expect(line).toHaveCount(1)
+  await expect(zone).toHaveCount(0)
+  // Past the band, over the terminal area: a drop zone, and no insertion line.
+  await page.mouse.move(area.x + area.width * 0.9, area.y + area.height * 0.6, { steps: 10 })
+  await expect(line).toHaveCount(0)
+  await expect(zone).toHaveCount(1)
+  // Back into the band: the other way round.
+  await page.mouse.move(first.x + first.width / 2 + 30, bar.y + bar.height / 2, { steps: 10 })
+  await expect(line).toHaveCount(1)
+  await expect(zone).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await expect(line).toHaveCount(0)
+  expect(await tabsOf(wt)).toEqual(mine)
 })

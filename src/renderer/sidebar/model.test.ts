@@ -638,6 +638,18 @@ describe('one row per worktree (PRD v1.294)', () => {
     expect(build({ worktreeTabs: { wa1: 'gone' } })[0]!.rows[0]!.session.id).toBe('t1')
   })
 
+  it('a running or idle background tab never overrides the viewed tab', () => {
+    const running = tabs.map((s) => (s.id === 't3' ? { ...s, status: 'running' as const } : { ...s, status: 'idle' as const }))
+    expect(buildSidebarGroups({ projects, worktrees, sessions: running, worktreeTabs: { wa1: 't1' } })[0]!.rows[0]!.session.id).toBe('t1')
+  })
+
+  it('a background tab that needs the user overrides the viewed one: 等你处理, 出错 and 已完成 · 未读', () => {
+    for (const status of ['needs_you', 'error', 'done_unread'] as const) {
+      const waiting = tabs.map((s) => (s.id === 't3' ? { ...s, status } : { ...s, status: 'idle' as const }))
+      expect(buildSidebarGroups({ projects, worktrees, sessions: waiting, worktreeTabs: { wa1: 't1' } })[0]!.rows[0]!.session.id).toBe('t3')
+    }
+  })
+
   it('stands for the most urgent tab when it ranks above the current one, never for an equal one', () => {
     const asking = tabs.map((s) => (s.id === 't3' ? { ...s, status: 'needs_you' as const } : s))
     expect(buildSidebarGroups({ projects, worktrees, sessions: asking, worktreeTabs: { wa1: 't1' } })[0]!.rows[0]!.session.id).toBe('t3')

@@ -7,7 +7,7 @@ import type { SessionId } from '@shared/types'
 import { glyphStatus } from '../lifecycle/present'
 import { pressSession } from '../split/drag'
 import { closeSessionInteractive, renameSession } from '../state/session-actions'
-import { shownEverywhere, useWorkspace } from '../state/workspace'
+import { shownEverywhereCached, useWorkspace } from '../state/workspace'
 import { AgentIcon } from '../ui/AgentIcon'
 import { IconButton } from '../ui/IconButton'
 import { Plus, X } from '../ui/icons'
@@ -37,7 +37,7 @@ const DRAG_THRESHOLD = 4
 export function Tabs({ sessionId, renaming, onRename }: { sessionId: SessionId; renaming: SessionId | null; onRename(id: SessionId | null): void }) {
   const m = useMessages(M)
   const tabs = useWorkspace(useShallow((s) => tabsOf(s.sessions, sessionId)))
-  const elsewhere = useWorkspace((s) => shownEverywhere(s).filter((id) => id !== sessionId).join('\n'))
+  const elsewhere = useWorkspace((s) => shownEverywhereCached(s).filter((id) => id !== sessionId).join('\n'))
   const scroller = useRef<HTMLDivElement>(null)
   const els = useRef(new Map<SessionId, HTMLElement>())
   // The 2 px insertion line of a tab being dragged along the strip (B5): its left in the scroller, and the tab it lands before.
@@ -51,18 +51,22 @@ export function Tabs({ sessionId, renaming, onRename }: { sessionId: SessionId; 
   const follow = useCallback(
     (e: PointerEvent<HTMLElement>, id: SessionId) => {
       if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || (e.target as HTMLElement).closest('button, input')) return
-      // Into the terminal area it splits and out of the window it moves to a window of its own (drag.ts); along the strip, it reorders.
-      pressSession(e, id, 'pane')
       const win = e.currentTarget.ownerDocument.defaultView
       const strip = scroller.current
       if (!win || !strip) return
+      // The two never run together: in the strip's band the tab only reorders; beyond it, it splits into the terminal
+      // area or moves to a window of its own (drag.ts).
+      const inBand = (x: number, y: number): boolean => {
+        const box = strip.getBoundingClientRect()
+        return x >= 0 && x < win.innerWidth && y >= box.top - REORDER_BAND && y <= box.bottom + REORDER_BAND
+      }
+      pressSession(e, id, 'pane', inBand)
       const { clientX: startX, clientY: startY, pointerId } = e
       const order = tabs.map((t) => t.id)
       const others = order.filter((x) => x !== id)
       let dragging = false
       const landing = (x: number, y: number): { index: number; left: number } | null => {
-        const box = strip.getBoundingClientRect()
-        if (y < box.top - REORDER_BAND || y > box.bottom + REORDER_BAND) return null
+        if (!inBand(x, y)) return null
         const rects = others.map((x2) => els.current.get(x2)?.getBoundingClientRect())
         if (rects.some((r) => !r)) return null
         const index = insertionAt(rects.map((r) => (r!.left + r!.right) / 2), x)
