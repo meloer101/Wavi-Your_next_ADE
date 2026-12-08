@@ -98,12 +98,18 @@ export function HoverCard({
 
   useLayoutEffect(() => {
     const card = ref.current
-    const box = anchor.current?.getBoundingClientRect()
-    if (!card || !box) return
-    const side = besideClosest ? anchor.current?.closest(besideClosest)?.getBoundingClientRect() : undefined
+    const el = anchor.current
+    if (!card || !el) return
+    // The anchor left the page (its row moved to another group): there is nowhere to place the card.
+    if (!el.isConnected || (besideClosest && !el.closest(besideClosest))) {
+      onClose()
+      return
+    }
+    const box = el.getBoundingClientRect()
+    const side = besideClosest ? el.closest(besideClosest)?.getBoundingClientRect() : undefined
     if (side && side.left - BESIDE_GAP - card.offsetWidth >= EDGE) {
-      // The first line (not the whole card) is level with the row.
-      const first = card.firstElementChild?.getBoundingClientRect().height ?? 0
+      // The first line (not the whole card) is level with the row. offsetHeight: the pop-in scales the card's rect.
+      const first = (card.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0
       const lineMiddle = parseFloat(getComputedStyle(card).paddingTop) + first / 2
       const top = Math.max(EDGE, Math.min(box.top + box.height / 2 - lineMiddle, win.innerHeight - EDGE - card.offsetHeight))
       setPosition({ left: side.left - BESIDE_GAP - card.offsetWidth, top })
@@ -113,7 +119,7 @@ export function HoverCard({
     const below = box.bottom + GAP
     const top = below + card.offsetHeight > win.innerHeight - EDGE ? Math.max(EDGE, box.top - GAP - card.offsetHeight) : below
     setPosition({ left, top })
-  }, [anchor, besideClosest, win, children])
+  }, [anchor, besideClosest, onClose, win, children])
 
   // A scroll moves the link away from the card; Esc closes it like any popover. Beside the panel only a scroll that
   // carries the anchor counts: the terminal next to it scrolls with every line an agent prints.

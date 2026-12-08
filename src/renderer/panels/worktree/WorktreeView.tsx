@@ -198,7 +198,7 @@ export function WorktreeView({ projectId, root, projectName, activeWorktreeId }:
   // One card for the whole view (PRD v1.295): none while rows are picked.
   const cards = useHoverCards<string>()
   const cardAnchor = useRef<HTMLElement | null>(null)
-  const closeCard = cards.close
+  const { enter: enterCard, close: closeCard } = cards
   useEffect(() => {
     if (selection.length > 0) closeCard()
   }, [selection.length, closeCard])
@@ -206,11 +206,16 @@ export function WorktreeView({ projectId, root, projectName, activeWorktreeId }:
     (key: string, el: HTMLElement) => {
       if (selection.length > 0) return
       cardAnchor.current = el
-      cards.enter(key)
+      enterCard(key)
     },
-    [selection.length, cards.enter] // eslint-disable-line react-hooks/exhaustive-deps
+    [selection.length, enterCard]
   )
   const cardRow = cards.shown !== null ? allRows.find((row) => row.key === cards.shown) : undefined
+  // The shown row left the list (deleted, cleaned up): the card is gone, so is the open state.
+  const cardGone = cards.shown !== null && !cardRow
+  useEffect(() => {
+    if (cardGone) closeCard()
+  }, [cardGone, closeCard])
   const rowProps = { projectId, root, refresh: refreshAll, onRowEnter, onRowLeave: cards.leave, closeCard }
 
   const empty =
