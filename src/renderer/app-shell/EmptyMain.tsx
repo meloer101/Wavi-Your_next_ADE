@@ -10,6 +10,7 @@ import { SHORTCUTS } from '@shared/shortcuts'
 import { defineMessages } from '@shared/i18n'
 import { useMessages } from '../ui/i18n'
 import { openProjectInteractive, openProjectPath } from '../state/session-actions'
+import { startUi } from '../new-session/model'
 import { useWorkspace } from '../state/workspace'
 import { IconButton } from '../ui/IconButton'
 import { Segmented } from '../ui/Segmented'
@@ -266,7 +267,7 @@ export function EmptyMain() {
     e.preventDefault()
     setDragging(false)
     const path = droppedFolder(e)
-    if (path) openProjectPath(path, kind)
+    if (path) openProjectPath(path, kind, startUi(kind, agents))
   }
 
   return (

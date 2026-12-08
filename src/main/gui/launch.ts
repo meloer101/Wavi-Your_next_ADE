@@ -4,9 +4,9 @@
 
 import { AGENT_SPECS, type CliAgent } from '@shared/agents'
 import { shellQuote, tomlString } from '@shared/agent-launch'
-import { AGENT_GUI, guiBinary, launchPermissionArgs } from '@shared/gui-agents'
+import { AGENT_GUI, guiBinary, launchPermissionArgs, launchPermissionEnv } from '@shared/gui-agents'
 import { CLAUDE_MODE_OF } from './claude-stream'
-import type { GuiLaunch, GuiProtocol } from '@shared/gui-chat'
+import type { GuiLaunch, GuiPermission, GuiProtocol } from '@shared/gui-chat'
 import { isSafeAgentSessionId } from '@shared/workspace-file'
 import { compareSemver, parseSemver } from '../update-check'
 import type { ImageBlock } from './driver'
@@ -117,7 +117,7 @@ export function guiArgv(input: GuiArgvInput): string[] | null {
 }
 
 /** The agent's own environment for its GUI protocol (ACP agents' auto-update switches) on top of its CLI row's. */
-export function guiEnv(agent: CliAgent): Record<string, string> {
+export function guiEnv(agent: CliAgent, permission?: GuiPermission): Record<string, string> {
   const driver = AGENT_GUI[agent]
   const acpEnv = driver?.protocol === 'acp' && 'env' in driver ? driver.env : undefined
   // Figma 90G: Claude keeps a file checkpoint per message, so 回退 can put the code back (`rewind_files`).
@@ -127,7 +127,7 @@ export function guiEnv(agent: CliAgent): Record<string, string> {
     driver?.protocol === 'claude-stream'
       ? { CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING: 'true', CLAUDE_CODE_ENABLE_TODO_TOOLS: '1', CLAUDE_CODE_ENABLE_TASKS: '0' }
       : undefined
-  return { ...AGENT_SPECS[agent].env, ...acpEnv, ...claudeEnv }
+  return { ...AGENT_SPECS[agent].env, ...acpEnv, ...launchPermissionEnv(agent, permission), ...claudeEnv }
 }
 
 /**

@@ -8,9 +8,9 @@ import {
 } from '@shared/lifecycle'
 import { batchConfirmation, batchFailureNotice, batchPlan } from '@shared/batch-actions'
 import { dispatchDescendants } from '@shared/session-group'
-import type { AgentKind, ProjectId, SessionId } from '@shared/types'
+import type { AgentKind, ProjectId, SessionId, SessionUi } from '@shared/types'
 import { defineMessages, pick } from '@shared/i18n'
-import { hereChoice, hereMenu } from '../new-session/model'
+import { hereChoice, hereMenu, startUi } from '../new-session/model'
 import { closeNewSessionSheet, installedAgents, isNewSessionSheetOpen, openNewSessionSheet } from '../new-session/sheet-store'
 import { closeArchiveSheet, openArchiveSheet, useArchiveSheet } from '../archive/store'
 import { closeMergeSheet, isMergeSheetOpen } from '../panels/merge/store'
@@ -55,7 +55,7 @@ const M = defineMessages({
  * Opens a folder as a project: a known one selects its latest session (or starts `kind` when it has none),
  * a new one starts with a `kind` session. Used by ⌘O, the first-run screen's recent list and folder drop.
  */
-export function openProjectPath(path: string, kind: AgentKind = 'claude'): SessionId | null {
+export function openProjectPath(path: string, kind: AgentKind = 'claude', ui?: SessionUi): SessionId | null {
   const state = useWorkspace.getState()
   const projectId = state.addProject(path)
   const worktreeIds = new Set(state.worktrees.filter((w) => w.projectId === projectId).map((w) => w.id))
@@ -64,14 +64,16 @@ export function openProjectPath(path: string, kind: AgentKind = 'claude'): Sessi
     state.setActiveSession(latest.id)
     return latest.id
   }
-  return useWorkspace.getState().addSession(projectId, kind)
+  return useWorkspace.getState().addSession(projectId, kind, ui)
 }
 
 /** "打开项目… ⌘O": pick a folder, then openProjectPath (`kind` unset: the agent used last, newProjectAgent). */
 export async function openProjectInteractive(kind?: AgentKind): Promise<SessionId | null> {
   if (isNewSessionSheetOpen()) return null
-  const [path, installed] = await Promise.all([window.tr.ui.pickFolder(), kind ? null : installedAgents()])
-  return path ? openProjectPath(path, kind ?? newProjectAgent(useWorkspace.getState().sessions, installed)) : null
+  const [path, installed] = await Promise.all([window.tr.ui.pickFolder(), installedAgents()])
+  if (!path) return null
+  const agent = kind ?? newProjectAgent(useWorkspace.getState().sessions, installed)
+  return openProjectPath(path, agent, startUi(agent, installed))
 }
 
 /**
@@ -247,12 +249,13 @@ export async function openSessionContextMenu(sessionId: SessionId, anchor: MenuA
   if (here && 'install' in here) openSettings('agents', here.install)
   if (!here || !('kind' in here) || !worktree) return
   const { kind } = here
+  const ui = startUi(kind, await installedAgents())
   const workspace = useWorkspace.getState()
   if (worktree.isMain) {
-    const id = workspace.addSession(worktree.projectId, kind)
+    const id = workspace.addSession(worktree.projectId, kind, ui)
     if (id) useWorkspace.getState().setActiveSession(id)
   } else {
-    workspace.addSessionInWorktree(worktree.projectId, { path: worktree.path, branch: worktree.branch }, kind)
+    workspace.addSessionInWorktree(worktree.projectId, { path: worktree.path, branch: worktree.branch }, kind, ui)
   }
 }
 

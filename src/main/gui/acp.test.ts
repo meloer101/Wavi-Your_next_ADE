@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isWaviRun } from '@shared/dispatch'
 import { applyGuiEvent, emptyGuiState, type GuiConfigOption, type GuiEvent, type GuiState } from '@shared/gui-chat'
-import { acpAnswerResult, acpAutoAllow, acpCommands, acpConfig, acpConfigRequest, acpPickers, acpPlanValue, createAcpNormalizer } from './acp'
+import { acpAnswerResult, acpAutoAllow, acpCommands, acpConfig, acpConfigRequest, acpPickers, acpPlanValue, createAcpNormalizer, toolNameOfTitle } from './acp'
 
 // Shapes per the Agent Client Protocol (protocolVersion 1), as Grok `agent stdio` and Cursor `agent acp` send them (PRD §6.17).
 const fold = (events: GuiEvent[], state: GuiState = emptyGuiState()) => events.reduce(applyGuiEvent, state)
@@ -144,6 +144,27 @@ describe('createAcpNormalizer', () => {
     expect(s.items[1]).toMatchObject({ images: ['/kept/BBBB.png'] })
     s = fold([...n.update({ sessionUpdate: 'agent_message_chunk', content: image('CCCC') }), ...n.promptDone('end_turn')], s)
     expect(s.items[2]).toMatchObject({ kind: 'text', text: '', images: ['/kept/CCCC.png'] })
+  })
+
+  it('names tools of an agent that reports every kind as `other` from their title (DeepSeek Harness)', () => {
+    const n = createAcpNormalizer('/repo', () => 0)
+    let s = fold(n.update({ sessionUpdate: 'tool_call', toolCallId: 'w', title: 'write', kind: 'other', status: 'in_progress', rawInput: { file_path: '/repo/src/hello.txt', content: 'hi\n' } }))
+    s = fold(n.update({ sessionUpdate: 'tool_call', toolCallId: 'b', title: 'bash', kind: 'other', status: 'in_progress', rawInput: { description: 'list', command: 'ls -la', workdir: '/repo' } }), s)
+    s = fold(n.update({ sessionUpdate: 'tool_call', toolCallId: 'x', title: 'mystery', kind: 'other', status: 'in_progress' }), s)
+    s = fold(n.update({ sessionUpdate: 'tool_call_update', toolCallId: 'b', status: 'completed', content: [{ type: 'content', content: { type: 'text', text: 'total 0' } }] }), s)
+    expect(s.items[0]).toMatchObject({ kind: 'tool', name: 'Edit', arg: 'src/hello.txt', state: 'running' })
+    expect(s.items[1]).toMatchObject({ kind: 'tool', name: 'Bash', input: 'ls -la', output: 'total 0', state: 'ok' })
+    expect(s.items[2]).toMatchObject({ kind: 'tool', name: 'Tool', arg: 'mystery' })
+  })
+
+  it.each([
+    ['bash', 'Bash'], ['Shell', 'Bash'], ['pwsh', 'Bash'], ['terminal_run', 'Bash'],
+    ['write', 'Edit'], ['edit', 'Edit'], ['str_replace_editor', 'Edit'], ['str_replace_based_edit', 'Edit'], ['apply_patch', 'Edit'], ['fs_patch', 'Edit'],
+    ['read', 'Read'], ['view', 'Read'],
+    ['grep', 'Search'], ['glob', 'Search'], ['search_files', 'Search'], ['ls', 'Search'],
+    ['web_fetch', 'Fetch'], ['fetch', 'Fetch']
+  ])('toolNameOfTitle: %s → %s', (title, name) => {
+    expect(toolNameOfTitle(title)).toBe(name)
   })
 
   it('keeps the pictures of a replayed message as files (session/load, Figma 71A)', () => {

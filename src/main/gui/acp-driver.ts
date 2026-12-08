@@ -54,6 +54,8 @@ export function createAcpDriver(io: DriverIO, options: DriverOptions & { label: 
   let viaConfigOptions = false
   let images = false
   let loadSession = false
+  /** `sessionCapabilities.resume`: the conversation continues without being replayed (DeepSeek Harness). */
+  let resumeSession = false
   let isReady = false
   let sent = 0
   /** A reattached session: updates of a turn arrived after the last `stopReason` (it is still running). */
@@ -76,6 +78,7 @@ export function createAcpDriver(io: DriverIO, options: DriverOptions & { label: 
   const takeCapabilities = (result: Rec) => {
     const caps = isRec(result.agentCapabilities) ? result.agentCapabilities : {}
     loadSession = caps.loadSession === true
+    resumeSession = isRec(caps.sessionCapabilities) && isRec(caps.sessionCapabilities.resume)
     images = isRec(caps.promptCapabilities) && caps.promptCapabilities.image === true
   }
 
@@ -105,6 +108,15 @@ export function createAcpDriver(io: DriverIO, options: DriverOptions & { label: 
       if (loaded.ok && takeSession(isRec(loaded.result) ? loaded.result : {}, options.resume)) {
         // The replayed conversation's last block has no end of its own: close it like a finished turn.
         io.emit(normalizer.promptDone(undefined))
+        await ready()
+        return
+      }
+    }
+    if (options.resume && !loadSession && resumeSession) {
+      const resumed = await rpc.request('session/resume', { sessionId: options.resume, cwd: options.cwd, mcpServers: [] }, HANDSHAKE_TIMEOUT_MS)
+      if (resumed.ok && takeSession(isRec(resumed.result) ? resumed.result : {}, options.resume)) {
+        // Nothing is replayed: the host keeps what the chat drew.
+        io.noReplay?.()
         await ready()
         return
       }
@@ -139,6 +151,8 @@ export function createAcpDriver(io: DriverIO, options: DriverOptions & { label: 
     if (!level) return false
     // 自动 is a launch argument; 询问 and 接受编辑 share one (Wavi tells them apart): only crossing 自动 restarts, and
     // not while planning (the plan argument holds; the level is where 计划 off returns to).
+    // An agent whose levels are all launch properties (DeepSeek Harness) restarts on every change.
+    if (launch?.perLevel) return level === picks.permission || io.relaunch({ permission: level, plan: false })
     if (launch && !picks.launchPlan && (level === 'auto') !== (picks.permission === 'auto')) return io.relaunch({ permission: level, plan: false })
     picks.permission = level
     showConfig()

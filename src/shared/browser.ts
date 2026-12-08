@@ -414,7 +414,7 @@ export function serverLabel(args: string): string {
   return binary && !RUNTIMES.has(binary) && !/^python\d/.test(binary) ? binary.slice(0, 16) : ''
 }
 
-const AGENT_BINARIES = new Set(Object.values(AGENT_SPECS).map((spec) => spec.binary))
+const AGENT_BINARIES = new Set(Object.values(AGENT_SPECS).flatMap((spec) => [spec.binary, ...(spec.tui ? [spec.tui.binary] : [])]))
 
 /**
  * Whether a process is an agent CLI itself (its args as `ps` prints them). Its own listeners (Claude Code's local

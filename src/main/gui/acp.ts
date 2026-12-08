@@ -93,6 +93,27 @@ function imagesOfContent(content: unknown, keep: KeepImage | undefined): string[
   return keptImagesOfContent((Array.isArray(content) ? content : []).filter(isRec).map((c) => (c.type === 'content' ? c.content : undefined)), keep)
 }
 
+/**
+ * The chat name for an agent that reports every tool as kind `other` (DeepSeek Harness: `write`, `bash`, …), from the
+ * tool's own name. Any other title stays `Tool`.
+ */
+const TOOL_NAMES: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^(bash|shell|pwsh|terminal.*)$/, 'Bash'],
+  [/^(write|edit|str_replace_editor|str_replace.*|apply_patch|fs_patch)$/, 'Edit'],
+  [/^(read|view)$/, 'Read'],
+  [/^(grep|glob|search.*|ls)$/, 'Search'],
+  [/^(web_fetch|fetch)$/, 'Fetch']
+]
+export function toolNameOfTitle(title: string | undefined): string | undefined {
+  const lower = title?.trim().toLowerCase()
+  return lower ? TOOL_NAMES.find(([pattern]) => pattern.test(lower))?.[1] : undefined
+}
+
+/** The file a call names in its `rawInput` when it has no `locations`. */
+function pathOfRaw(raw: unknown): string | undefined {
+  return isRec(raw) ? (str(raw.file_path) ?? str(raw.path)) : undefined
+}
+
 const STATE: Record<string, ToolItem['state']> = { pending: 'running', in_progress: 'running', completed: 'ok', failed: 'error' }
 
 export interface AcpPending {
@@ -157,11 +178,12 @@ export function createAcpNormalizer(cwd: string, now: () => number = Date.now, k
     const kind = str(update.kind)
     const title = str(update.title)
     const locations = (Array.isArray(update.locations) ? update.locations : []).filter(isRec)
-    const path = str(locations[0]?.path)
+    const path = str(locations[0]?.path) ?? pathOfRaw(update.rawInput)
     const status = str(update.status)
     const files = 'content' in update ? diffsOfContent(update.content, cwd) : (before?.files ?? (before?.diff ? [before.diff] : []))
     const diff = files[0]
-    const name = kind ? (KIND_NAMES[kind] ?? 'Tool') : (before?.name ?? 'Tool')
+    const explicit = kind && kind !== 'other' ? (KIND_NAMES[kind] ?? 'Tool') : undefined
+    const name = explicit ?? toolNameOfTitle(title) ?? before?.name ?? 'Tool'
     // A shell call keeps its command line and output: the chat reads `wavi run` and its answer from them (Figma 68′).
     const shell = name === 'Bash'
     const output = ('content' in update ? outputOfContent(update.content) : before?.output) ?? (shell ? outputOfRaw(update.rawOutput) : undefined)

@@ -36,6 +36,11 @@ export interface DriverIO {
   context(context: ContextUsage | null): void
   /** Claude's workflow runs, the whole list each time one changes (ultracode, PRD F25): the run card and the sidebar. */
   workflows?(runs: WorkflowRun[]): void
+  /**
+   * The agent continued a conversation without replaying it (ACP `session/resume`): what the chat drew stays, a restart
+   * or an idle release keeps it (GuiHost.relaunch).
+   */
+  noReplay?(): void
   /** `backgroundWork()` may have changed: the host re-evaluates its idle timer. */
   backgroundChanged?(): void
   /**
@@ -67,7 +72,7 @@ export interface DriverOptions {
   permission?: GuiPermission
   plan?: boolean
   /** An ACP agent whose permission mode is a launch argument: which of 自动 / 计划 its arguments offer. */
-  launchPermission?: { auto: boolean; plan: boolean }
+  launchPermission?: { auto: boolean; plan: boolean; perLevel: boolean }
   /** Keeps the pictures a message carries inline as files, for the chat to draw them (Figma 71A). */
   keepImage?: KeepImage
 }

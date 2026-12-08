@@ -1,6 +1,6 @@
 // How a session's agent is started inside the user's login shell (PRD §6.2).
 // Pure: the pty-host supplies the shell and the real cwd.
-import { AGENT_SPECS, hasOwnAdapter, type ClaudeOrCodex, type CliAgent } from './agents'
+import { AGENT_SPECS, cliBinary, hasOwnAdapter, type ClaudeOrCodex, type CliAgent } from './agents'
 import { CLAUDE_MODE_OF, claudeLevel, GUI_PERMISSIONS, type CliPermission, type GuiPermission } from './gui-chat'
 import { guiPermissionLevels } from './gui-agents'
 import type { AgentKind, SessionUi } from './types'
@@ -70,7 +70,9 @@ export const CLI_PERMISSIONS: Readonly<Record<CliAgent, Partial<Record<GuiPermis
   cline: { ask: { args: ['--auto-approve', 'false'] }, 'full-access': { args: ['--auto-approve', 'true'] } },
   antigravity: { ask: {}, 'accept-edits': { args: ['--mode', 'accept-edits'] }, auto: { args: ['--mode', 'auto'] }, 'full-access': { args: ['--dangerously-skip-permissions'] } },
   auggie: {},
-  codebuddy: mode('--permission-mode', { ask: 'default', 'accept-edits': 'acceptEdits', auto: 'auto', 'full-access': 'bypassPermissions' })
+  codebuddy: mode('--permission-mode', { ask: 'default', 'accept-edits': 'acceptEdits', auto: 'auto', 'full-access': 'bypassPermissions' }),
+  // dsh-tui has no launch permission flag: a plain launch.
+  dsh: {}
 }
 
 /** The levels a terminal session of this CLI can be launched with, least to most access. */
@@ -261,7 +263,7 @@ function otherAgentArgv(kind: Exclude<AgentKind, 'shell' | ClaudeOrCodex>, resum
           ? ['--', options.initialPrompt ?? '']
           : [options.initialPrompt ?? '']
   return [
-    spec.binary,
+    cliBinary(kind),
     ...(spec.baseArgs ?? []),
     ...(options.extraArgs ?? []),
     ...(permissionLaunch(kind, options).args ?? []),
@@ -310,7 +312,7 @@ export function agentShellArgs(kind: AgentKind, realCwd: string, shell: string, 
   const vars = Object.entries(permissionLaunch(kind, options).env ?? {}).map(([name, value]) => `${name}=${value}`)
   const line = [...(vars.length > 0 ? ['env', ...vars] : []), ...agentArgv(kind, realCwd, options)].map(shellQuote).join(' ')
   const marker = (payload: string) => `printf '\\033]${AGENT_MARKER_OSC};${payload}\\007'`
-  const check = `command -v ${AGENT_SPECS[kind].binary} >/dev/null 2>&1`
+  const check = `command -v ${cliBinary(kind)} >/dev/null 2>&1`
   const script = fish
     ? `if ${check}; ${line}; ${marker('exit;%s')} $status; else; ${marker('missing')}; end`
     : `if ${check}; then ${line}; ${marker('exit;%s')} "$?"; else ${marker('missing')}; fi`

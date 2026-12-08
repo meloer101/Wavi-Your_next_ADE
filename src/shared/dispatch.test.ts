@@ -142,6 +142,13 @@ describe('childUi (PRD F21 v1.163)', () => {
     expect(childUi({ agent: 'amp', parentUi: 'gui', installed: none })).toEqual({ ui: 'cli' })
   })
 
+  it('opens DeepSeek Harness as a GUI while dsh-tui is missing, and says so when a terminal was asked for', () => {
+    const noTui = (binary: string): boolean => binary !== 'dsh-tui'
+    expect(childUi({ agent: 'dsh', parentUi: 'cli', installed: noTui })).toEqual({ ui: 'gui' })
+    expect(childUi({ agent: 'dsh', requested: 'cli', parentUi: 'cli', installed: noTui }).note).toContain('dsh-tui is not installed')
+    expect(childUi({ agent: 'dsh', requested: 'cli', parentUi: 'cli', installed: all })).toEqual({ ui: 'cli' })
+  })
+
   it('follows --ui, and says why a GUI it asked for opens in a terminal', () => {
     expect(childUi({ agent: 'claude', requested: 'gui', parentUi: 'cli', installed: all })).toEqual({ ui: 'gui' })
     expect(childUi({ agent: 'claude', requested: 'cli', parentUi: 'gui', installed: all })).toEqual({ ui: 'cli' })

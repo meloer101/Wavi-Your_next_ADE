@@ -18,6 +18,11 @@ export interface GuiLaunchPermission {
   ask: readonly string[]
   auto?: readonly string[]
   plan?: readonly string[]
+  /**
+   * An environment variable instead of arguments (DeepSeek Harness `DSH_PERMISSION_MODE`): its value per level. Every
+   * level it lists is a launch property, so changing between them restarts the agent; a level it lacks is not offered.
+   */
+  env?: { name: string; levels: Readonly<Partial<Record<GuiPermission, string>>> }
 }
 
 export type GuiDriver =
@@ -68,7 +73,17 @@ export const AGENT_GUI: Readonly<Record<CliAgent, GuiDriver | null>> = {
   cline: { protocol: 'acp', args: ['--acp'] },
   antigravity: null,
   auggie: { protocol: 'acp', args: ['--acp'], env: { AUGMENT_DISABLE_AUTO_UPDATE: '1' } },
-  codebuddy: { protocol: 'acp', args: ['--acp'] }
+  codebuddy: { protocol: 'acp', args: ['--acp'] },
+  // `dsh --profile acp` (0.2.2-rc.5). `DSH_PERMISSION_MODE` read-only / workspace-write (its default) ask through
+  // session/request_permission when a tool needs more; danger-full-access never asks. No ACP modes, no plan mode.
+  dsh: {
+    protocol: 'acp',
+    args: ['--profile', 'acp'],
+    launchPermission: {
+      ask: [],
+      env: { name: 'DSH_PERMISSION_MODE', levels: { ask: 'read-only', 'accept-edits': 'workspace-write', 'full-access': 'danger-full-access' } }
+    }
+  }
 }
 
 /** The launch arguments for a permission level and 计划 (an agent with launchPermission); none otherwise. */
@@ -80,11 +95,25 @@ export function launchPermissionArgs(agent: CliAgent, permission: GuiPermission 
   return permission === 'auto' && spec.auto ? spec.auto : spec.ask
 }
 
-/** What an ACP agent's launch arguments allow (the driver offers 自动 / 计划 only then); undefined without any. */
-export function launchPermissionOf(agent: CliAgent): { auto: boolean; plan: boolean } | undefined {
+/**
+ * The environment a permission level adds to an ACP agent's launch (`DSH_PERMISSION_MODE=read-only`); a launch without a
+ * level is 询问, which the picker shows. Empty for an agent whose levels are arguments or not launch properties.
+ */
+export function launchPermissionEnv(agent: CliAgent, permission: GuiPermission | undefined): Record<string, string> {
+  const driver = AGENT_GUI[agent]
+  const env = driver?.protocol === 'acp' && 'launchPermission' in driver ? driver.launchPermission?.env : undefined
+  const value = env?.levels[permission ?? 'ask']
+  return env && value !== undefined ? { [env.name]: value } : {}
+}
+
+/**
+ * What an ACP agent's launch allows (the driver offers 自动 / 计划 only then); undefined without any. `perLevel`: every
+ * level is a launch property (an environment variable), so any change of level restarts the agent.
+ */
+export function launchPermissionOf(agent: CliAgent): { auto: boolean; plan: boolean; perLevel: boolean } | undefined {
   const driver = AGENT_GUI[agent]
   const spec = driver?.protocol === 'acp' && 'launchPermission' in driver ? driver.launchPermission : undefined
-  return spec ? { auto: !!spec.auto, plan: !!spec.plan } : undefined
+  return spec ? { auto: !!spec.auto, plan: !!spec.plan, perLevel: spec.env !== undefined } : undefined
 }
 
 /**

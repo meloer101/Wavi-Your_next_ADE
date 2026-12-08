@@ -63,7 +63,8 @@ function runPrompt(id, params) {
 function request(m) {
   switch (m.method) {
     case 'initialize':
-      return out({ id: m.id, result: { protocolVersion: 1, agentCapabilities: { loadSession: true, promptCapabilities: { image: false } }, authMethods: [] } })
+      // FAKE_ACP_RESUME_ONLY: DeepSeek Harness's shape: no loadSession, `session/resume` that replays nothing.
+      return out({ id: m.id, result: { protocolVersion: 1, agentCapabilities: process.env.FAKE_ACP_RESUME_ONLY ? { sessionCapabilities: { close: {}, list: {}, resume: {} }, promptCapabilities: { image: false } } : { loadSession: true, promptCapabilities: { image: false } }, authMethods: [] } })
     case 'session/new':
       sessionId = 'acp-session-1'
       out({ id: m.id, result: { sessionId, configOptions: configOptions() } })
@@ -72,6 +73,9 @@ function request(m) {
       sessionId = m.params.sessionId
       update(sessionId, { sessionUpdate: 'user_message_chunk', content: { type: 'text', text: 'earlier question' } })
       update(sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'earlier answer' } })
+      return out({ id: m.id, result: { configOptions: configOptions() } })
+    case 'session/resume':
+      sessionId = m.params.sessionId
       return out({ id: m.id, result: { configOptions: configOptions() } })
     case 'session/set_config_option':
       picked[m.params.configId] = m.params.value

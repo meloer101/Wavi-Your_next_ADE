@@ -6,7 +6,7 @@ describe('leader picks', () => {
     const { installed, missing } = leaderAgents({ claude: true, pi: true, codex: true })
     expect(installed).toEqual(['claude', 'codex', 'pi'])
     expect(missing[0]).toBe('opencode')
-    expect(missing).toHaveLength(16)
+    expect(missing).toHaveLength(17)
   })
   it('offers models only to a CLI with a model flag, without its own "default" entry or ids no command line takes', () => {
     const probed = [{ value: 'default', label: 'Default' }, { value: 'opus', label: 'Opus' }, { value: 'bad id', label: 'x' }]
