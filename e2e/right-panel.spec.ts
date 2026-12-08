@@ -373,7 +373,7 @@ test.describe('F17 right panel · per session', () => {
   let app: ElectronApplication
   let page: Page
 
-  const sidebarRow = (id: string) => page.locator(`[data-region="sidebar"] [data-session-id="${id}"]`)
+  const panel = () => page.locator('[data-region="panel"]')
 
   test.beforeAll(async () => {
     writeFileSync(
