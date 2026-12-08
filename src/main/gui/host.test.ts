@@ -628,16 +628,16 @@ describe('GuiHost · ACP', () => {
     expect(h.status[0]).toEqual({ type: 'session-start', agentSessionId: 'dsh-old' })
     expect(texts(stateOf(h, 'd1'))).toEqual([])
     const levels = () => stateOf(h, 'd1').config.flatMap((c) => (c.category === 'permission' ? [`${c.id}=${c.current}[${c.values.map((v) => v.label).join('/')}]`] : []))
-    expect(levels()).toEqual(['permission=ask[询问/接受编辑/完全访问]'])
+    expect(levels()).toEqual(['permission=ask[询问/完全访问]'])
     await h.host.send('d1', { text: 'hello', attachments: [] })
     await until(() => stateOf(h, 'd1').prompts.length === 1)
     h.host.answer('d1', { kind: 'permission', id: stateOf(h, 'd1').prompts[0]!.id, optionId: 'yes' })
     await until(() => !stateOf(h, 'd1').busy && texts(stateOf(h, 'd1')).length >= 2)
     const drawn = texts(stateOf(h, 'd1'))
-    // Every level is a launch property (DSH_PERMISSION_MODE): even 询问 → 接受编辑 restarts, on the same conversation.
-    expect(await h.host.setConfig('d1', 'permission', 'accept-edits')).toBe(true)
-    expect(prepared.at(-1)).toMatchObject({ permission: 'accept-edits', resumeAgentSessionId: 'dsh-old' })
-    await until(() => levels()[0] === 'permission=accept-edits[询问/接受编辑/完全访问]')
+    // Every level is a launch property (DSH_PERMISSION_MODE): 询问 → 完全访问 restarts, on the same conversation.
+    expect(await h.host.setConfig('d1', 'permission', 'full-access')).toBe(true)
+    expect(prepared.at(-1)).toMatchObject({ permission: 'full-access', resumeAgentSessionId: 'dsh-old' })
+    await until(() => levels()[0] === 'permission=full-access[询问/完全访问]')
     // The agent replays nothing, so what the chat drew is still there.
     expect(texts(stateOf(h, 'd1'))).toEqual(drawn)
   }, 30_000)

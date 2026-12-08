@@ -44,9 +44,11 @@ export function createAcpDriver(io: DriverIO, options: DriverOptions & { label: 
   let agentConfig: GuiConfigOption[] = []
   let config: GuiConfigOption[] = []
   const launch = options.launchPermission
+  const levels = launch?.levels ?? acpPermissionLevels(launch?.auto === true)
   const picks: AcpPickerState = {
-    levels: acpPermissionLevels(launch?.auto === true),
-    permission: options.permission ?? 'ask',
+    levels,
+    // A level this agent does not offer (a pick remembered from another agent) starts at 询问.
+    permission: options.permission && levels.includes(options.permission) ? options.permission : 'ask',
     ...(launch?.plan ? { launchPlan: options.plan ?? false } : {})
   }
   const showConfig = () => {

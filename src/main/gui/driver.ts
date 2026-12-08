@@ -72,7 +72,7 @@ export interface DriverOptions {
   permission?: GuiPermission
   plan?: boolean
   /** An ACP agent whose permission mode is a launch argument: which of 自动 / 计划 its arguments offer. */
-  launchPermission?: { auto: boolean; plan: boolean; perLevel: boolean }
+  launchPermission?: { auto: boolean; plan: boolean; perLevel: boolean; levels?: readonly GuiPermission[] }
   /** Keeps the pictures a message carries inline as files, for the chat to draw them (Figma 71A). */
   keepImage?: KeepImage
 }

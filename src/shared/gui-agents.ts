@@ -74,14 +74,15 @@ export const AGENT_GUI: Readonly<Record<CliAgent, GuiDriver | null>> = {
   antigravity: null,
   auggie: { protocol: 'acp', args: ['--acp'], env: { AUGMENT_DISABLE_AUTO_UPDATE: '1' } },
   codebuddy: { protocol: 'acp', args: ['--acp'] },
-  // `dsh --profile acp` (0.2.2-rc.5). `DSH_PERMISSION_MODE` read-only / workspace-write (its default) ask through
-  // session/request_permission when a tool needs more; danger-full-access never asks. No ACP modes, no plan mode.
+  // `dsh --profile acp` (0.2.2-rc.5). `DSH_PERMISSION_MODE` workspace-write (its default) writes in the workspace and asks
+  // through session/request_permission when a tool needs more; danger-full-access never asks. read-only is not offered:
+  // every write would fail once before it asks (PRD v1.295). No ACP modes, no plan mode.
   dsh: {
     protocol: 'acp',
     args: ['--profile', 'acp'],
     launchPermission: {
       ask: [],
-      env: { name: 'DSH_PERMISSION_MODE', levels: { ask: 'read-only', 'accept-edits': 'workspace-write', 'full-access': 'danger-full-access' } }
+      env: { name: 'DSH_PERMISSION_MODE', levels: { ask: 'workspace-write', 'full-access': 'danger-full-access' } }
     }
   }
 }
@@ -108,12 +109,15 @@ export function launchPermissionEnv(agent: CliAgent, permission: GuiPermission |
 
 /**
  * What an ACP agent's launch allows (the driver offers 自动 / 计划 only then); undefined without any. `perLevel`: every
- * level is a launch property (an environment variable), so any change of level restarts the agent.
+ * level is a launch property (an environment variable), so any change of level restarts the agent; `levels`: then only
+ * the ones its variable has a value for.
  */
-export function launchPermissionOf(agent: CliAgent): { auto: boolean; plan: boolean; perLevel: boolean } | undefined {
+export function launchPermissionOf(agent: CliAgent): { auto: boolean; plan: boolean; perLevel: boolean; levels?: readonly GuiPermission[] } | undefined {
   const driver = AGENT_GUI[agent]
   const spec = driver?.protocol === 'acp' && 'launchPermission' in driver ? driver.launchPermission : undefined
-  return spec ? { auto: !!spec.auto, plan: !!spec.plan, perLevel: spec.env !== undefined } : undefined
+  if (!spec) return undefined
+  const env = spec.env
+  return { auto: !!spec.auto, plan: !!spec.plan, perLevel: env !== undefined, ...(env ? { levels: acpPermissionLevels(false).filter((l) => env.levels[l] !== undefined) } : {}) }
 }
 
 /**
@@ -126,7 +130,8 @@ export function guiPermissionLevels(agent: CliAgent): readonly GuiPermission[] {
   if (!protocol) return []
   if (protocol === 'claude-stream' || protocol === 'codex-app-server') return ['ask', 'accept-edits', 'auto', 'full-access']
   if (protocol === 'pi-rpc') return ['ask', 'accept-edits', 'full-access']
-  return acpPermissionLevels(launchPermissionOf(agent)?.auto === true)
+  const launch = launchPermissionOf(agent)
+  return launch?.levels ?? acpPermissionLevels(launch?.auto === true)
 }
 
 /** An ACP agent's levels: 询问, 接受编辑 and 完全访问 (Wavi answers its requests), 自动 when its launch has one. */

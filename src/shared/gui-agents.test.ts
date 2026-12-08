@@ -13,10 +13,10 @@ describe('gui agents', () => {
     expect(AGENT_GUI.crush).toBeNull()
   })
 
-  it('DeepSeek Harness: 询问, 接受编辑 and 完全访问 only, each a launch property', () => {
+  it('DeepSeek Harness: 询问 and 完全访问 only, each a launch property', () => {
     expect(AGENT_GUI.dsh).toMatchObject({ protocol: 'acp', args: ['--profile', 'acp'] })
-    expect(guiPermissionLevels('dsh')).toEqual(['ask', 'accept-edits', 'full-access'])
-    expect(launchPermissionOf('dsh')).toEqual({ auto: false, plan: false, perLevel: true })
+    expect(guiPermissionLevels('dsh')).toEqual(['ask', 'full-access'])
+    expect(launchPermissionOf('dsh')).toEqual({ auto: false, plan: false, perLevel: true, levels: ['ask', 'full-access'] })
     expect(launchPermissionOf('grok')).toEqual({ auto: true, plan: true, perLevel: false })
   })
 

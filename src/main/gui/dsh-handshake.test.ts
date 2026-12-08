@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { GuiConfigOption, GuiEvent } from '@shared/gui-chat'
+import { launchPermissionOf } from '@shared/gui-agents'
 import { agentBinaryPath } from '../agents-installed'
 import { createAcpDriver } from './acp-driver'
 import { isRec, type DriverIO } from './driver'
@@ -44,7 +45,7 @@ describe.skipIf(dsh === null)('dsh --profile acp (the installed one)', () => {
       image: () => Promise.resolve(null),
       relaunch: () => Promise.resolve(false)
     }
-    const driver = createAcpDriver(io, { cwd, clientVersion: '0.0.0-test', label: 'DeepSeek Harness', permission: 'ask', launchPermission: { auto: false, plan: false, perLevel: true } })
+    const driver = createAcpDriver(io, { cwd, clientVersion: '0.0.0-test', label: 'DeepSeek Harness', permission: 'ask', launchPermission: launchPermissionOf('dsh') })
     let buffer = ''
     child.stdout.setEncoding('utf8')
     child.stdout.on('data', (chunk: string) => {
@@ -69,7 +70,7 @@ describe.skipIf(dsh === null)('dsh --profile acp (the installed one)', () => {
       expect(session).toBeTruthy()
       expect(config.find((o) => o.category === 'model')?.values.length).toBeGreaterThan(0)
       expect(config.find((o) => o.id === 'reasoning_effort')?.values.map((v) => v.value)).toEqual(expect.arrayContaining(['off', 'low', 'high', 'max']))
-      expect(config.find((o) => o.category === 'permission')?.values.map((v) => v.value)).toEqual(['ask', 'accept-edits', 'full-access'])
+      expect(config.find((o) => o.category === 'permission')?.values.map((v) => v.value)).toEqual(['ask', 'full-access'])
     } finally {
       child.kill('SIGKILL')
       rmSync(home, { recursive: true, force: true })
