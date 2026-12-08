@@ -2,6 +2,7 @@
 import type { GitRef, GitWorktreeEntry } from '@shared/git-graph/log'
 import type { GraphRow } from '@shared/git-graph/lanes'
 import type { SessionId, SessionStatus } from '@shared/types'
+import { AGENT_SPECS, CLI_AGENTS, type CliAgent } from '@shared/agents'
 
 /** Figma 13B: rows 28 high, lanes 17 apart starting 18 in, text 15 past the last lane. */
 export const ROW_HEIGHT = 28
@@ -79,6 +80,8 @@ export interface GraphPill {
   /** Worktree pills: the session to switch to and the glyph to show. */
   sessionId?: SessionId
   status?: SessionStatus
+  /** Worktree pills: the worktree's real path, which identifies its hover card. */
+  path?: string
 }
 
 /** The most urgent session of each workspace worktree, keyed by its real path. */
@@ -102,7 +105,7 @@ export function buildPills(refs: readonly GitRef[], worktrees: readonly GitWorkt
     const session = sessions.get(worktree.path)
     if (!worktree.head || !session) continue
     if (worktree.branch) shownAsWorktree.add(worktree.branch)
-    add(worktree.head, { kind: 'worktree', name: worktree.branch ?? baseName(worktree.path), ...session })
+    add(worktree.head, { kind: 'worktree', name: worktree.branch ?? baseName(worktree.path), path: worktree.path, ...session })
   }
   const order: Record<GitRef['kind'], number> = { local: 0, remote: 1, tag: 2 }
   const sorted = [...refs].sort((a, b) => order[a.kind] - order[b.kind])
@@ -127,4 +130,43 @@ export function commitAge(nowMs: number, timeSec: number): string {
   if (days < 60) return `${Math.floor(days / 7)}w`
   if (days < 365) return `${Math.floor(days / 30)}mo`
   return `${Math.floor(days / 365)}y`
+}
+
+// --- hover cards (PRD F17 v1.303) -----------------------------------------------------------------------------------
+
+/**
+ * Which card a pill opens: a worktree pill, or a local branch checked out in a worktree, the worktree's card; any
+ * other local branch its own; remote branches and tags none (the pointer is then on the row).
+ */
+export function pillCardKey(pill: GraphPill, worktrees: readonly GitWorktreeEntry[]): string | null {
+  if (pill.kind === 'worktree') return pill.path ? `worktree:${pill.path}` : null
+  if (pill.kind !== 'local') return null
+  const checkedOut = worktrees.find((w) => w.branch === pill.name)
+  return checkedOut ? `worktree:${checkedOut.path}` : `branch:${pill.name}`
+}
+
+/** The agent a `Co-Authored-By` name or email belongs to (every agent Wavi supports), or null. */
+export function agentOfCoAuthor(name: string, email: string): CliAgent | null {
+  const tokens = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+  const nameTokens = tokens(name)
+  const domain = email.toLowerCase().split('@')[1] ?? ''
+  const local = tokens(email.split('@')[0] ?? '')
+  // Vendors whose agents sign with a bare noreply address.
+  if (domain === 'anthropic.com') return 'claude'
+  if (domain === 'openai.com') return 'codex'
+  for (const id of CLI_AGENTS) {
+    const label = tokens(AGENT_SPECS[id].label)
+    const hasLabel = label.length > 0 && nameTokens.some((_, i) => label.every((word, j) => nameTokens[i + j] === word))
+    if (hasLabel || nameTokens.includes(id) || local.includes(id)) return id
+  }
+  return null
+}
+
+const pad = (n: number): string => String(n).padStart(2, '0')
+
+/** Commit time on a card: `MM-DD HH:mm`, with the year (`YYYY-MM-DD HH:mm`) outside the current one. Local time. */
+export function cardTime(timeSec: number, nowMs: number): string {
+  const date = new Date(timeSec * 1000)
+  const day = `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+  return date.getFullYear() === new Date(nowMs).getFullYear() ? day : `${date.getFullYear()}-${day}`
 }

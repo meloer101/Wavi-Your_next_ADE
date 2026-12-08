@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
   isBaseRef,
+  isCommitId,
   isValidRefName,
+  parseCommitDetail,
   parseLeftRight,
   parseLog,
   parseRawNumstat,
   parseRefs,
   parseWorktreeList,
+  parseUpstream,
   pickTrunk,
   type GitRef
 } from './log'
@@ -165,5 +168,62 @@ describe('changes', () => {
   it('reads ahead / behind', () => {
     expect(parseLeftRight('3\t5\n')).toEqual({ behind: 3, ahead: 5 })
     expect(parseLeftRight('')).toEqual({ behind: 0, ahead: 0 })
+  })
+})
+
+describe('parseCommitDetail', () => {
+  const head = (message: string, parents = B) => `\x1e${message}\n\x1e${parents}\x1e`
+  it('splits body, trailers, parents and files', () => {
+    const out =
+      head('feat: x\n\nWhy it matters.\nSecond line.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nSigned-off-by: J <j@x.io>') +
+      '\n3\t1\tsrc/a.ts\0-\t-\timg.png\0'
+    expect(parseCommitDetail(out)).toEqual({
+      body: 'Why it matters.\nSecond line.',
+      coAuthors: [{ name: 'Claude Opus 5.5', email: 'noreply@anthropic.com' }],
+      parents: [B],
+      files: [
+        { path: 'src/a.ts', added: 3, removed: 1, binary: false },
+        { path: 'img.png', added: 0, removed: 0, binary: true }
+      ],
+      total: { added: 3, removed: 1 }
+    })
+  })
+  it('keeps a subject-only message with a colon and reads several co-authors', () => {
+    expect(parseCommitDetail(head('fix: thing', '')).body).toBe('')
+    expect(parseCommitDetail(head('fix: thing', '')).parents).toEqual([])
+    const out = head('s\n\nCo-authored-by: A <a@x>\nco-authored-by: Codex')
+    expect(parseCommitDetail(out).coAuthors).toEqual([{ name: 'A', email: 'a@x' }, { name: 'Codex', email: '' }])
+  })
+  it('keeps a body paragraph that is not trailers', () => {
+    expect(parseCommitDetail(head('s\n\nNote: but then\nmore text')).body).toBe('Note: but then\nmore text')
+  })
+  it('reads renames (new path) and merge parents', () => {
+    const out = head('Merge x', `${B} ${C}`) + '\0' + '2\t0\t\0old.ts\0new.ts\0' + '1\t1\tb.ts\0'
+    const detail = parseCommitDetail(out)
+    expect(detail.parents).toEqual([B, C])
+    expect(detail.files.map((f) => f.path)).toEqual(['new.ts', 'b.ts'])
+    expect(detail.total).toEqual({ added: 3, removed: 1 })
+  })
+  it('has no files for an empty commit', () => {
+    expect(parseCommitDetail(head('empty')).files).toEqual([])
+  })
+})
+
+describe('isCommitId', () => {
+  it('takes 7–64 lower-case hex digits only', () => {
+    expect(isCommitId('abcdef1')).toBe(true)
+    expect(isCommitId(A)).toBe(true)
+    expect(isCommitId('abcdef')).toBe(false)
+    expect(isCommitId('--output=x')).toBe(false)
+    expect(isCommitId('ABCDEF1')).toBe(false)
+  })
+})
+
+describe('parseUpstream', () => {
+  it('reads name and tracking state', () => {
+    expect(parseUpstream('origin/x\0[ahead 2, behind 1]\n')).toEqual({ name: 'origin/x', ahead: 2, behind: 1, gone: false })
+    expect(parseUpstream('origin/x\0\n')).toEqual({ name: 'origin/x', ahead: 0, behind: 0, gone: false })
+    expect(parseUpstream('origin/x\0[gone]\n')).toEqual({ name: 'origin/x', ahead: 0, behind: 0, gone: true })
+    expect(parseUpstream('\0\n')).toBeNull()
   })
 })

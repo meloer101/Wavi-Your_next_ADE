@@ -1,0 +1,129 @@
+/* Cards beside the Git graph — Figma 134A / 134A′ (commit, 360) and 134B₂ (branch, 320). Rows are 24 high, 8 in from
+   the card's 4 padding; a hairline row separates the groups. */
+.commit.commit {
+  width: 360px;
+  gap: 0;
+  overflow: hidden;
+}
+
+.branch.branch {
+  width: 320px;
+  gap: 0;
+  overflow: hidden;
+}
+
+.text {
+  margin: 0;
+  padding: var(--space-4) var(--space-8);
+  font: var(--text-caption);
+  overflow-wrap: anywhere;
+}
+
+.subject {
+  color: var(--text-primary);
+}
+
+/* At most six lines, the rest cut with an ellipsis. */
+.body {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+}
+
+.hairline {
+  height: 1px;
+  margin: var(--space-4) var(--space-8);
+  background: var(--border-subtle);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  height: 24px;
+  padding: 0 var(--space-8);
+  font: var(--text-caption);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+.rowTall {
+  height: 28px;
+}
+
+.fileRow {
+  height: 22px;
+}
+
+.spacer {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.mono {
+  font: var(--text-mono-s);
+}
+
+.primary {
+  color: var(--text-primary);
+}
+
+.secondary {
+  color: var(--text-secondary);
+}
+
+.shrink {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.noShrink {
+  flex: none;
+}
+
+.coAuthors {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.coAuthor {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex: none;
+}
+
+.add {
+  flex: none;
+  font: var(--text-mono-s);
+  color: var(--diff-add-fg);
+}
+
+.del {
+  flex: none;
+  font: var(--text-mono-s);
+  color: var(--diff-del-fg);
+}
+
+.fileCount {
+  flex: none;
+  font: var(--text-mono-s);
+  color: var(--text-tertiary);
+}
+
+.path {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font: var(--text-mono-s);
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+}

@@ -10,17 +10,23 @@ import { IPC } from '@shared/ipc'
 import {
   byPath,
   GRAPH_MAX_RELOAD,
+  DETAIL_FORMAT,
   isBaseRef,
+  isCommitId,
   isValidRefName,
   LOG_FORMAT,
+  parseCommitDetail,
   parseLeftRight,
   parseLog,
   parseRawNumstat,
   parseRefs,
+  parseUpstream,
   parseWorktreeList,
   pickTrunk,
   REF_FORMAT,
+  type GitBranchDetail,
   type GitChanges,
+  type GitCommitDetail,
   type GitFileChange,
   type GitLogPage,
   type GitLogScope,
@@ -28,6 +34,7 @@ import {
 } from '@shared/git-graph/log'
 import { looksBinary, MAX_PREVIEW_BYTES } from '@shared/worktree-files'
 import { appPath, gitEnv, NO_OPTIONAL_LOCKS, pushEnv, runProcess } from './git/run'
+import { branchBase } from './git-worktrees'
 import { isInside, normalizeRelative, workspaceFolder } from './worktree-files'
 import { defineMessages, pick } from '@shared/i18n'
 
@@ -385,6 +392,32 @@ export async function fileDiff(request: unknown): Promise<string> {
   return git(cwd, [...flags, hasHead ? 'HEAD' : EMPTY_TREE, '--', ...paths])
 }
 
+// --- 悬停卡 (F17 v1.303) ------------------------------------------------------------------------------------------
+
+/** What the commit card shows beyond the graph row: body, co-authors, parents and files (one `git show`). Null when unreadable. */
+export async function commitDetail(root: unknown, hash: unknown): Promise<GitCommitDetail | null> {
+  if (!isCommitId(hash)) throw new Error('invalid commit')
+  const cwd = await topLevel(root)
+  if (!cwd) return null
+  try {
+    // `-m --first-parent`: a merge is shown against its first parent; a root commit against the empty tree.
+    const out = await git(cwd, ['show', '--no-show-signature', '-m', '--first-parent', '-M', '--numstat', '-z', `--format=${DETAIL_FORMAT}`, hash, '--'])
+    return parseCommitDetail(out)
+  } catch {
+    return null
+  }
+}
+
+/** The branch card's base and upstream. Null when `root` is not a repo or the branch does not exist. */
+export async function branchDetail(root: unknown, branch: unknown): Promise<GitBranchDetail | null> {
+  if (!isValidRefName(branch)) throw new Error('invalid branch')
+  const cwd = await topLevel(root)
+  if (!cwd) return null
+  const upstream = await gitOrEmpty(cwd, ['for-each-ref', '--format=%(upstream:short)%00%(upstream:track)', `refs/heads/${branch}`])
+  const counts = await branchBase(cwd, branch).catch(() => ({ base: null, ahead: null, behind: null }))
+  return { ...counts, upstream: parseUpstream(upstream) }
+}
+
 /** A request whose `root` is a workspace folder (throws otherwise), as every other folder IPC requires. */
 function workspaceRequest(request: unknown): unknown {
   workspaceFolder(typeof request === 'object' && request !== null ? (request as { root?: unknown }).root : undefined)
@@ -403,5 +436,7 @@ export function registerGitGraphHandlers(): void {
   })
   ipcMain.handle(IPC.gitFetch, (_event, root: unknown) => fetchAll(workspaceFolder(root)))
   ipcMain.handle(IPC.gitChanges, (_event, root: unknown, base: unknown) => changes(workspaceFolder(root), base))
+  ipcMain.handle(IPC.gitCommitDetail, (_event, root: unknown, hash: unknown) => commitDetail(workspaceFolder(root), hash))
+  ipcMain.handle(IPC.gitBranchDetail, (_event, root: unknown, branch: unknown) => branchDetail(workspaceFolder(root), branch))
   ipcMain.handle(IPC.gitFileDiff, (_event, request: unknown) => fileDiff(workspaceRequest(request)))
 }

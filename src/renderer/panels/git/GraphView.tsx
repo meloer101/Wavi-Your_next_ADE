@@ -1,11 +1,13 @@
 // The commit graph (PRD F6, Figma 13B / 13H): one 28px row per commit — lanes drawn as SVG, ✓ on the active worktree's
 // HEAD, GraphRef pills, subject and age. Rows have a fixed height, so only the visible window is rendered.
 import { Check, GitBranch, Globe } from '../../ui/icons'
-import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type CSSProperties, type MouseEvent } from 'react'
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type CSSProperties, type MouseEvent, type PointerEvent } from 'react'
 import type { GraphRow } from '@shared/git-graph/lanes'
 import type { GitCommit } from '@shared/git-graph/log'
 import { defineMessages } from '@shared/i18n'
+import type { ProjectId } from '@shared/types'
 import { useMessages } from '../../ui/i18n'
+import { useHoverCards } from '../../gui/HoverCard'
 import { subscribeClock } from '../../sidebar/clock'
 import { showSessionKeepingPanel } from '../../state/workspace'
 import { pointerAnchor, popupMenu } from '../../ui/menu'
@@ -19,12 +21,14 @@ import {
   LINE_WIDTH,
   NODE_GAP,
   NODE_RADIUS,
+  pillCardKey,
   ROW_HEIGHT,
   rowPaths,
   textLeft,
   type GraphPill,
   type SessionsByPath
 } from './graph-model'
+import { GraphCard } from './GraphCard'
 import { loadMore, type RootGit } from './store'
 import { useViewport } from './virtual'
 import styles from './GitView.module.css'
@@ -41,7 +45,6 @@ const M = defineMessages({
     copySha: '复制 SHA',
     copySubject: '复制提交说明',
     head: '当前 worktree 的 HEAD',
-    switchTo: (name: string) => `切换到 ${name} 的会话`,
     localBranch: '本地分支',
     remoteBranch: '远程分支'
   },
@@ -56,7 +59,6 @@ const M = defineMessages({
     copySha: 'Copy SHA',
     copySubject: 'Copy commit message',
     head: "HEAD of the current worktree",
-    switchTo: (name: string) => `Switch to ${name}'s session`,
     localBranch: 'Local branch',
     remoteBranch: 'Remote branch'
   }
@@ -70,7 +72,21 @@ const PREFETCH_ROWS = 60
 /** The current minute, re-read on the shared clock's tick (ages only show minutes). */
 const currentMinute = () => Math.floor(Date.now() / 60_000)
 
-export function GraphView({ root, git, sessions }: { root: string; git: RootGit; sessions: SessionsByPath }) {
+interface GraphViewProps {
+  root: string
+  git: RootGit
+  sessions: SessionsByPath
+  projectId: ProjectId
+  /** The project's main checkout (the Worktree view's store is keyed by it). */
+  projectRoot: string
+  /** The workspace's worktree paths of the project. */
+  knownPaths: string[]
+}
+
+/** A pointer move inside a row names the card it should open: a pill's own, else the commit's. */
+const CARD_ATTR = 'data-card'
+
+export function GraphView({ root, git, sessions, projectId, projectRoot, knownPaths }: GraphViewProps) {
   const m = useMessages(M)
   const graph = git.graph
   const scroller = useRef<HTMLDivElement>(null)
@@ -81,6 +97,37 @@ export function GraphView({ root, git, sessions }: { root: string; git: RootGit;
     () => (graph ? buildPills(graph.meta.refs, graph.meta.worktrees, sessions) : new Map<string, GraphPill[]>()),
     [graph, sessions]
   )
+
+  const cardKeys = useMemo(() => {
+    const keys = new Map<string, (string | null)[]>()
+    for (const [hash, list] of pills) keys.set(hash, list.map((pill) => pillCardKey(pill, graph?.meta.worktrees ?? [])))
+    return keys
+  }, [pills, graph])
+
+  // One card for the whole graph (PRD v1.303): rows and pills report what the pointer rests on.
+  const cards = useHoverCards<string>()
+  const cardAnchor = useRef<HTMLElement | null>(null)
+  const lastKey = useRef<string | null>(null)
+  const { enter: enterCard, leave: leaveCard, close: closeCard } = cards
+  const onCardEnter = useCallback(
+    (key: string, el: HTMLElement) => {
+      if (lastKey.current === key) return
+      lastKey.current = key
+      cardAnchor.current = el
+      enterCard(key)
+    },
+    [enterCard]
+  )
+  const onCardLeave = useCallback(() => {
+    lastKey.current = null
+    leaveCard()
+  }, [leaveCard])
+  const onCardClose = useCallback(() => {
+    lastKey.current = null
+    closeCard()
+  }, [closeCard])
+  // Another worktree's graph: the shown card belongs to the old one.
+  useEffect(() => onCardClose, [root, onCardClose])
 
   // Keep the commit at the top of the view in place when the graph reloads (new commits arrive above it).
   const anchor = useRef<{ hash: string; offset: number } | null>(null)
@@ -136,6 +183,10 @@ export function GraphView({ root, git, sessions }: { root: string; git: RootGit;
         age={commitAge(now, commit.time)}
         graphWidth={left - NODE_GAP * 2}
         textLeft={left}
+        cardKeys={cardKeys.get(commit.hash)}
+        onCardEnter={onCardEnter}
+        onCardLeave={onCardLeave}
+        onCardClose={onCardClose}
       />
     )
   }
@@ -146,6 +197,19 @@ export function GraphView({ root, git, sessions }: { root: string; git: RootGit;
         {rows}
       </div>
       {git.loadingMore && <p className={styles.loadingMore}>{m.loadingMore}</p>}
+      {cards.shown !== null && (
+        <GraphCard
+          shown={cards.shown}
+          graph={graph}
+          root={root}
+          projectId={projectId}
+          projectRoot={projectRoot}
+          knownPaths={knownPaths}
+          anchor={cardAnchor}
+          hover={cards.hover}
+          onClose={onCardClose}
+        />
+      )}
     </div>
   )
 }
@@ -159,15 +223,34 @@ interface RowProps {
   age: string
   graphWidth: number
   textLeft: number
+  /** The card each of `pills` opens (null: none, the pointer is on the row). */
+  cardKeys: (string | null)[] | undefined
+  onCardEnter(key: string, el: HTMLElement): void
+  onCardLeave(): void
+  onCardClose(): void
 }
 
-const CommitRow = memo(function CommitRow({ index, commit, row, head, pills, age, graphWidth, textLeft }: RowProps) {
+const CommitRow = memo(function CommitRow({ index, commit, row, head, pills, age, graphWidth, textLeft, cardKeys, onCardEnter, onCardLeave, onCardClose }: RowProps) {
   const m = useMessages(M)
   const color = laneColor(row.color)
   const sessionPill = pills?.find((p) => p.kind === 'worktree' && p.sessionId)
 
+  // pointerenter does not fire again when the pointer moves from a pill to the row around it, so the target decides.
+  const onPointerOver = (e: PointerEvent<HTMLDivElement>) => {
+    const target = e.target instanceof Element ? e.target : null
+    const pill = target?.closest(`[${CARD_ATTR}]`)
+    if (pill instanceof HTMLElement && e.currentTarget.contains(pill)) onCardEnter(pill.getAttribute(CARD_ATTR)!, pill)
+    else onCardEnter(`commit:${commit.hash}`, e.currentTarget)
+  }
+
+  const openSession = (sessionId: string) => {
+    onCardClose()
+    showSessionKeepingPanel(sessionId)
+  }
+
   const onContextMenu = (e: MouseEvent<HTMLDivElement>) => {
     e.preventDefault()
+    onCardClose()
     void popupMenu(
       [
         ...(sessionPill ? [{ type: 'item' as const, id: 'session', label: m.switchToSession(sessionPill.name) }] : []),
@@ -189,13 +272,14 @@ const CommitRow = memo(function CommitRow({ index, commit, row, head, pills, age
       data-hash={commit.hash}
       data-head={head || undefined}
       style={{ top: index * ROW_HEIGHT }}
-      title={`${commit.hash.slice(0, 8)} · ${commit.author}`}
+      onPointerOver={onPointerOver}
+      onPointerLeave={onCardLeave}
       onContextMenu={onContextMenu}
     >
       <Lanes row={row} head={head} width={graphWidth} />
       <div className={styles.commitText} style={{ left: textLeft }}>
         {head && <Check size={16} className={styles.headCheck} aria-label={m.head} />}
-        {pills && <Pills pills={pills} color={color} onOpen={showSessionKeepingPanel} />}
+        {pills && <Pills pills={pills} cardKeys={cardKeys} color={color} onOpen={openSession} />}
         <span className={styles.subject} data-head={head || undefined}>
           {commit.subject}
         </span>
@@ -233,7 +317,7 @@ function Lanes({ row, head, width }: { row: GraphRow; head: boolean; width: numb
  * the first line, which CSS cannot do for a wrapped box, so the subject starts right after them instead of at the
  * box's full width.
  */
-function Pills({ pills, color, onOpen }: { pills: GraphPill[]; color: string; onOpen(sessionId: string): void }) {
+function Pills({ pills, cardKeys, color, onOpen }: { pills: GraphPill[]; cardKeys: (string | null)[] | undefined; color: string; onOpen(sessionId: string): void }) {
   const box = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => {
     const element = box.current
@@ -255,17 +339,18 @@ function Pills({ pills, color, onOpen }: { pills: GraphPill[]; color: string; on
   }, [pills])
   return (
     <span ref={box} className={styles.pills}>
-      {pills.map((pill) => (
-        <RefPill key={`${pill.kind}:${pill.name}`} pill={pill} color={color} onOpen={onOpen} />
+      {pills.map((pill, i) => (
+        <RefPill key={`${pill.kind}:${pill.name}`} pill={pill} cardKey={cardKeys?.[i] ?? null} color={color} onOpen={onOpen} />
       ))}
     </span>
   )
 }
 
 /** Figma GraphRef (153:210): stroke and icon take the commit's lane colour. */
-function RefPill({ pill, color, onOpen }: { pill: GraphPill; color: string; onOpen(sessionId: string): void }) {
+function RefPill({ pill, cardKey, color, onOpen }: { pill: GraphPill; cardKey: string | null; color: string; onOpen(sessionId: string): void }) {
   const m = useMessages(M)
   const style = { '--pill-color': color } as CSSProperties
+  const card = cardKey ? { [CARD_ATTR]: cardKey } : {}
   if (pill.kind === 'worktree' && pill.sessionId && pill.status) {
     const sessionId = pill.sessionId
     return (
@@ -274,7 +359,7 @@ function RefPill({ pill, color, onOpen }: { pill: GraphPill; color: string; onOp
         className={styles.pill}
         data-kind="worktree"
         style={style}
-        title={m.switchTo(pill.name)}
+        {...card}
         onClick={() => onOpen(sessionId)}
       >
         <StatusGlyph status={pill.status} />
@@ -283,7 +368,7 @@ function RefPill({ pill, color, onOpen }: { pill: GraphPill; color: string; onOp
     )
   }
   return (
-    <span className={styles.pill} data-kind={pill.kind} style={style} title={pill.name}>
+    <span className={styles.pill} data-kind={pill.kind} style={style} {...card} title={pill.kind === 'local' ? undefined : pill.name}>
       {pill.kind === 'local' && <GitBranch size={14} className={styles.pillIcon} aria-label={m.localBranch} />}
       {pill.kind === 'remote' && <Globe size={14} className={styles.pillIcon} aria-label={m.remoteBranch} />}
       <span className={styles.pillName}>{pill.name}</span>

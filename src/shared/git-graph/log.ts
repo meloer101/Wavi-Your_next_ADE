@@ -271,3 +271,103 @@ export function parseLeftRight(out: string): { ahead: number; behind: number } {
   const [behind = '0', ahead = '0'] = out.trim().split(/\s+/)
   return { ahead: Number(ahead) || 0, behind: Number(behind) || 0 }
 }
+
+// --- 悬停卡 (F17 v1.303) ------------------------------------------------------------------------------------------
+
+/** `git show` format for a commit card: raw body and parents between record separators; `--numstat -z` follows. */
+export const DETAIL_FORMAT = '%x1e%B%x1e%P%x1e'
+
+/** A full or abbreviated commit id: what main accepts for `commitDetail`. */
+export const isCommitId = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{7,64}$/.test(value)
+
+export interface GitCoAuthor {
+  name: string
+  email: string
+}
+
+export interface GitCommitFile {
+  /** The new path of a rename. */
+  path: string
+  added: number
+  removed: number
+  binary: boolean
+}
+
+export interface GitCommitDetail {
+  /** Message without its subject line and without the trailer block, trimmed. */
+  body: string
+  coAuthors: GitCoAuthor[]
+  parents: string[]
+  /** Against the first parent (the empty tree for a root commit). */
+  files: GitCommitFile[]
+  total: { added: number; removed: number }
+}
+
+const TRAILER_LINE = /^[A-Za-z][A-Za-z0-9-]*:\s/
+
+/** `Name <email>` → name and email; a bare value is a name. */
+function parsePerson(value: string): GitCoAuthor {
+  const match = /^(.*?)\s*<([^<>]*)>\s*$/.exec(value.trim())
+  return match ? { name: match[1]!.trim(), email: match[2]!.trim() } : { name: value.trim(), email: '' }
+}
+
+/** `git show --numstat -z -M` entries: `added\tremoved\tpath\0`, a rename `added\tremoved\t\0old\0new\0`; `-` = binary. */
+function parseNumstatFiles(out: string): GitCommitFile[] {
+  const files: GitCommitFile[] = []
+  const fields = out.split('\0')
+  for (let i = 0; i < fields.length; i++) {
+    const field = fields[i]
+    if (!field) continue
+    const [added = '', removed = '', path = ''] = field.split('\t')
+    if (!/^(\d+|-)$/.test(added) || !/^(\d+|-)$/.test(removed)) continue
+    const target = path || (i += 2, fields[i] ?? '')
+    if (!target) continue
+    const binary = added === '-' || removed === '-'
+    files.push({ path: target, added: binary ? 0 : Number(added), removed: binary ? 0 : Number(removed), binary })
+  }
+  return files
+}
+
+/** Output of `git show -m --first-parent -M --numstat -z --format=DETAIL_FORMAT <commit>`. */
+export function parseCommitDetail(out: string): GitCommitDetail {
+  const [, message = '', parentList = '', ...rest] = out.split('\x1e')
+  const paragraphs = message.replace(/\s+$/, '').split(/\n{2,}/)
+  // The last paragraph is trailers when every line is `Key: value` — never the subject's own paragraph.
+  const last = paragraphs.length > 1 ? paragraphs[paragraphs.length - 1]!.split('\n') : []
+  const trailers = last.length > 0 && last.every((line) => TRAILER_LINE.test(line)) ? last : []
+  if (trailers.length > 0) paragraphs.pop()
+  const coAuthors = trailers
+    .filter((line) => /^co-authored-by:/i.test(line))
+    .map((line) => parsePerson(line.slice(line.indexOf(':') + 1)))
+    .filter((person) => person.name !== '' || person.email !== '')
+  const files = parseNumstatFiles(rest.join('\x1e').replace(/^[\n\0]+/, ''))
+  return {
+    body: paragraphs.slice(1).join('\n\n').trim(),
+    coAuthors,
+    parents: parentList.split(' ').filter(Boolean),
+    files,
+    total: files.reduce((sum, f) => ({ added: sum.added + f.added, removed: sum.removed + f.removed }), { added: 0, removed: 0 })
+  }
+}
+
+export interface GitBranchDetail {
+  /** The base the Worktree view compares against; null when the branch is the base or none is found. */
+  base: string | null
+  ahead: number | null
+  behind: number | null
+  /** null: no upstream configured. */
+  upstream: { name: string; ahead: number; behind: number; gone: boolean } | null
+}
+
+/** `%(upstream:short)%00%(upstream:track)` of one ref: `[ahead 1, behind 2]`, `[gone]` or empty. */
+export function parseUpstream(out: string): GitBranchDetail['upstream'] {
+  const [name = '', track = ''] = out.replace(/\n$/, '').split('\0')
+  if (!name) return null
+  const gone = /\bgone\b/.test(track)
+  return {
+    name,
+    gone,
+    ahead: Number(/ahead (\d+)/.exec(track)?.[1] ?? 0),
+    behind: Number(/behind (\d+)/.exec(track)?.[1] ?? 0)
+  }
+}

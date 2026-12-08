@@ -211,7 +211,9 @@ const api: TrApi = {
     signature: (root) => ipcRenderer.invoke(IPC.gitSignature, root),
     fetch: (root) => ipcRenderer.invoke(IPC.gitFetch, root),
     changes: (root, base) => ipcRenderer.invoke(IPC.gitChanges, root, base),
-    fileDiff: (request) => ipcRenderer.invoke(IPC.gitFileDiff, request)
+    fileDiff: (request) => ipcRenderer.invoke(IPC.gitFileDiff, request),
+    commitDetail: (root, hash) => ipcRenderer.invoke(IPC.gitCommitDetail, root, hash),
+    branchDetail: (root, branch) => ipcRenderer.invoke(IPC.gitBranchDetail, root, branch)
   },
   gitWorktrees: {
     list: (root, knownPaths, only) => ipcRenderer.invoke(IPC.gitWorktreesList, root, knownPaths, only),

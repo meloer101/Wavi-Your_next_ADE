@@ -43,7 +43,12 @@ function makeRepo(): { project: string; linked: string } {
   git(project, 'checkout', '-q', 'main')
   git(project, 'checkout', '-q', '-b', 'nav')
   commit(project, 'src/nav.ts', 'export const nav = 1\n', 'Add nav')
-  commit(project, 'src/nav.ts', 'export const nav = 2\n', 'Make nav sticky')
+  commit(
+    project,
+    'src/nav.ts',
+    'export const nav = 2\n',
+    'Make nav sticky\n\nStays pinned while the page scrolls.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'
+  )
   git(project, 'checkout', '-q', 'main')
   commit(project, 'README.md', '# acme\n', 'Add readme')
   git(project, 'merge', '-q', '--no-ff', '-m', "Merge branch 'nav'", 'nav')
@@ -165,6 +170,81 @@ test.describe('F17 right panel · Git', () => {
     await panel().getByRole('button', { name: '仅 worktree' }).click()
     await page.getByRole('menuitem', { name: '全部分支' }).click()
     await expect(graph().getByRole('listitem')).toHaveCount(9)
+  })
+
+  test('resting on a commit, a branch pill or a worktree pill opens its card beside the panel (PRD v1.303)', async () => {
+    const commitCard = page.getByTestId('commit-card')
+    const branchCard = page.getByTestId('branch-card')
+    const worktreeCard = page.getByTestId('worktree-card')
+    const subjectOf = (subject: string) => commitRow(subject).getByText(subject, { exact: true })
+    await page.mouse.move(5, 5)
+    await expect(commitCard).toHaveCount(0)
+
+    // The old tooltips are gone from the row and from worktree / local pills; remote and tag pills keep theirs.
+    await expect(commitRow('Make nav sticky')).not.toHaveAttribute('title', /.+/)
+    await expect(commitRow('Make nav sticky').locator('[data-kind="local"]')).not.toHaveAttribute('title', /.+/)
+    await expect(commitRow('Release v1.0').locator('[data-kind="tag"]')).toHaveAttribute('title', 'v1.0')
+
+    // (a) a commit: subject, body, author with the agent that co-wrote it, sha, parent and files.
+    const sticky = execFileSync('git', ['rev-parse', 'nav'], { cwd: project }).toString().trim()
+    await subjectOf('Make nav sticky').hover()
+    await expect(commitCard).toBeVisible()
+    await expect(commitCard.getByTestId('commit-card-subject')).toHaveText('Make nav sticky')
+    await expect(commitCard).toContainText('Stays pinned while the page scrolls.')
+    await expect(commitCard).not.toContainText('Co-Authored-By')
+    await expect(commitCard.getByTestId('commit-card-coauthors')).toHaveText('Claude 合写')
+    await expect(commitCard.getByTestId('commit-card-coauthors').locator('svg, span[aria-hidden]').first()).toBeVisible()
+    await expect(commitCard.getByTestId('commit-card-sha')).toHaveText(sticky.slice(0, 8))
+    await expect(commitCard).toContainText('父提交')
+    await expect(commitCard.getByTestId('commit-card-files')).toContainText('改动 1 个文件')
+    await expect(commitCard.getByTestId('commit-card-files')).toContainText('src/nav.ts')
+    await expect(commitCard.getByTestId('commit-card-files')).toContainText('+1')
+    const panelBox = (await panel().boundingBox())!
+    await expect
+      .poll(async () => {
+        const box = (await commitCard.boundingBox())!
+        return Math.round(box.x + box.width)
+      })
+      .toBe(Math.round(panelBox.x) - 8)
+    await shoot('134a-commit-hover')
+    // Resting keeps it open; the card can be entered and its button copies the full sha.
+    await page.waitForTimeout(1500)
+    await expect(commitCard).toBeVisible()
+    await commitCard.getByRole('button', { name: '复制完整 SHA' }).click()
+    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(sticky)
+    // Another row: swapped at once, without the opening delay.
+    await subjectOf('Add readme').hover()
+    await expect(commitCard.getByTestId('commit-card-subject')).toHaveText('Add readme', { timeout: 250 })
+
+    // (b) a local branch that no worktree has checked out: its base, ahead / behind and "no worktree".
+    await pill('fix-lcp').hover()
+    await expect(branchCard).toBeVisible({ timeout: 250 })
+    await expect(commitCard).toHaveCount(0)
+    await expect(branchCard).toContainText('fix-lcp')
+    await expect(branchCard).toContainText('基于 main')
+    await expect(branchCard.getByTestId('branch-card-counts')).toHaveText('↑1 ↓5')
+    await expect(branchCard).toContainText('没有 worktree')
+    await shoot('134b2-branch-hover')
+    // The pill wins over its row; leaving it for the row's subject swaps to the commit card.
+    await subjectOf('Preload hero image').hover()
+    await expect(commitCard.getByTestId('commit-card-subject')).toHaveText('Preload hero image', { timeout: 250 })
+    await expect(branchCard).toHaveCount(0)
+
+    // (c) a worktree pill: the Worktree view's own card.
+    await pill('jacob/mobile-nav').hover()
+    await expect(worktreeCard).toBeVisible({ timeout: 5000 })
+    await expect(worktreeCard).toContainText('jacob/mobile-nav')
+    await expect(worktreeCard).toContainText('基于 main')
+    await expect(worktreeCard.getByTestId('worktree-card-sessions')).toContainText('修复移动端导航抖动')
+    await expect(commitCard).toHaveCount(0)
+
+    // A scroll or a right-click closes the card.
+    await subjectOf('Add readme').hover()
+    await expect(commitCard).toBeVisible()
+    await commitRow('Add readme').click({ button: 'right' })
+    await expect(commitCard).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await page.mouse.move(5, 5)
   })
 
   test('a worktree pill switches to its session; the graph and the git button follow', async () => {

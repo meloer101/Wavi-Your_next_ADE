@@ -8,8 +8,10 @@ import { initialLaneState, layoutRows, type GraphRow, type LaneState } from '@sh
 import {
   GRAPH_MAX_RELOAD,
   GRAPH_PAGE_SIZE,
+  type GitBranchDetail,
   type GitChanges,
   type GitCommit,
+  type GitCommitDetail,
   type GitLogPage,
   type GitLogScope
 } from '@shared/git-graph/log'
@@ -243,3 +245,29 @@ export function listenForChanges(): void {
 /** Whether git is installed; asked once per app run. */
 let gitInstalled: Promise<boolean> | null = null
 export const gitAvailable = (): Promise<boolean> => (gitInstalled ??= api().available().catch(() => false))
+
+// --- hover cards (PRD F17 v1.303) ---------------------------------------------------------------------------------
+
+const CARD_CACHE_MAX = 200
+
+/** Answers kept by key, oldest dropped first; a null answer (unreadable) is not kept, so the next hover asks again. */
+function cachedRead<T>(cache: Map<string, Promise<T | null>>, key: string, read: () => Promise<T | null>): Promise<T | null> {
+  const hit = cache.get(key)
+  if (hit) return hit
+  const answer = read().catch(() => null)
+  cache.set(key, answer)
+  if (cache.size > CARD_CACHE_MAX) cache.delete(cache.keys().next().value!)
+  void answer.then((value) => value === null && cache.get(key) === answer && cache.delete(key))
+  return answer
+}
+
+const commitDetails = new Map<string, Promise<GitCommitDetail | null>>()
+const branchDetails = new Map<string, Promise<GitBranchDetail | null>>()
+
+/** What the commit card needs beyond the row; a commit never changes, so the answer is kept by its hash. */
+export const readCommitDetail = (root: string, hash: string): Promise<GitCommitDetail | null> =>
+  cachedRead(commitDetails, hash, () => api().commitDetail(root, hash))
+
+/** The branch card's base and upstream; they move with the refs, so the answer is kept per graph `signature`. */
+export const readBranchDetail = (root: string, branch: string, signature: string): Promise<GitBranchDetail | null> =>
+  cachedRead(branchDetails, `${root}\0${signature}\0${branch}`, () => api().branchDetail(root, branch))

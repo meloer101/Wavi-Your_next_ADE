@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { buildPills, commitAge, laneColor, laneX, rowPaths, textLeft } from './graph-model'
+import { CLI_AGENTS } from '@shared/agents'
+import { agentOfCoAuthor, buildPills, cardTime, commitAge, laneColor, laneX, pillCardKey, rowPaths, textLeft } from './graph-model'
 
 describe('geometry', () => {
   it('matches the Figma 13B grid', () => {
@@ -88,10 +89,10 @@ describe('buildPills', () => {
       { kind: 'remote', name: 'origin/main' },
       { kind: 'tag', name: 'v1.0' }
     ])
-    expect(pills.get('b')).toEqual([{ kind: 'worktree', name: 'jacob/nav', sessionId: 's1', status: 'running' }])
+    expect(pills.get('b')).toEqual([{ kind: 'worktree', name: 'jacob/nav', path: '/wt/nav', sessionId: 's1', status: 'running' }])
     // A detached worktree is named after its folder; a worktree without a session keeps its plain branch pill.
     expect(pills.get('c')).toEqual([
-      { kind: 'worktree', name: 'detached', sessionId: 's2', status: 'needs_you' },
+      { kind: 'worktree', name: 'detached', path: '/wt/detached', sessionId: 's2', status: 'needs_you' },
       { kind: 'local', name: 'idle-branch' }
     ])
   })
@@ -109,5 +110,51 @@ describe('commitAge', () => {
     expect(ago(90 * 86400_000)).toBe('3mo')
     expect(ago(800 * 86400_000)).toBe('2y')
     expect(commitAge(now, now / 1000 + 60)).toBe('<1m')
+  })
+})
+
+describe('pillCardKey', () => {
+  const worktrees = [
+    { path: '/r', head: 'a', branch: 'main' },
+    { path: '/r-wt', head: 'b', branch: 'feature' }
+  ]
+  it('opens the worktree card for a worktree pill and for a branch checked out in a worktree', () => {
+    expect(pillCardKey({ kind: 'worktree', name: 'feature', path: '/r-wt' }, worktrees)).toBe('worktree:/r-wt')
+    expect(pillCardKey({ kind: 'local', name: 'main' }, worktrees)).toBe('worktree:/r')
+  })
+  it('opens the branch card for any other local branch and none for remotes and tags', () => {
+    expect(pillCardKey({ kind: 'local', name: 'old' }, worktrees)).toBe('branch:old')
+    expect(pillCardKey({ kind: 'remote', name: 'origin/main' }, worktrees)).toBeNull()
+    expect(pillCardKey({ kind: 'tag', name: 'v1' }, worktrees)).toBeNull()
+  })
+})
+
+describe('agentOfCoAuthor', () => {
+  it('knows Claude and Codex by name or vendor address', () => {
+    expect(agentOfCoAuthor('Claude Opus 5.5', 'noreply@anthropic.com')).toBe('claude')
+    expect(agentOfCoAuthor('Claude', '')).toBe('claude')
+    expect(agentOfCoAuthor('Codex', 'x@y.z')).toBe('codex')
+    expect(agentOfCoAuthor('', 'noreply@openai.com')).toBe('codex')
+  })
+  it('knows the other agents too, by label or id', () => {
+    expect(agentOfCoAuthor('Gemini CLI', '')).toBe('gemini')
+    expect(agentOfCoAuthor('Cursor Agent', 'cursoragent@cursor.com')).toBe('cursor')
+    expect(agentOfCoAuthor('Kimi Code', '')).toBe('kimi')
+    expect(agentOfCoAuthor('Qwen Code', '')).toBe('qwen')
+    expect(agentOfCoAuthor('x', 'opencode@example.com')).toBe('opencode')
+    // Every agent is found by its own label.
+    for (const id of CLI_AGENTS) expect(agentOfCoAuthor(id === 'claude' ? 'Claude Code' : id, '')).not.toBeNull()
+  })
+  it('leaves people and unknown tools without a mark', () => {
+    expect(agentOfCoAuthor('Jacoy Yu', 'jacoy@example.com')).toBeNull()
+    expect(agentOfCoAuthor('Some Bot', 'bot@example.com')).toBeNull()
+  })
+})
+
+describe('cardTime', () => {
+  const now = new Date(2026, 11, 8, 15, 0).getTime()
+  it('drops the year in the current one and keeps it otherwise', () => {
+    expect(cardTime(new Date(2026, 11, 8, 13, 2).getTime() / 1000, now)).toBe('12-08 13:02')
+    expect(cardTime(new Date(2025, 0, 3, 9, 5).getTime() / 1000, now)).toBe('2025-01-03 09:05')
   })
 })

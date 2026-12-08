@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({ ipcMain: { handle: vi.fn(), on: vi.fn() } }))
 
-const { changes, fileDiff, logPage } = await import('./git-graph')
+const { branchDetail, changes, commitDetail, fileDiff, logPage } = await import('./git-graph')
 const { sshCommandFor } = await import('./git/run')
 
 function repo(): { dir: string; git(...args: string[]): string; write(path: string, text: string): void; commit(message: string): void } {
@@ -82,6 +82,89 @@ describe('logPage', () => {
     r.git('update-ref', 'refs/remotes/origin/old', 'HEAD')
     expect((await logPage(logRequest(r.dir)))?.refs.map((x) => x.name)).toEqual(['main', 'origin/main', 'origin/old'])
     expect((await logPage({ ...logRequest(r.dir), remotes: false }))?.refs.map((x) => x.name)).toEqual(['main'])
+  })
+})
+
+describe('commitDetail', () => {
+  const r = repo()
+  let root = ''
+  let merge = ''
+  beforeAll(() => {
+    r.write('a.txt', 'one\n')
+    r.commit('root commit')
+    root = r.git('rev-parse', 'HEAD').trim()
+    r.write('a.txt', 'one\ntwo\n')
+    r.write('b.bin', 'x\0y\0')
+    r.commit('feat: second\n\nThe why.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>')
+    r.git('checkout', '-q', '-b', 'side', root)
+    r.write('c.txt', 'c\n')
+    r.commit('side')
+    r.git('checkout', '-q', 'main')
+    r.git('merge', '--no-ff', '-q', '-m', 'merge side', 'side')
+    merge = r.git('rev-parse', 'HEAD').trim()
+  })
+
+  it('reads body, co-author, parents and numstat of a commit', async () => {
+    const hash = r.git('rev-parse', 'main~1').trim()
+    const detail = await commitDetail(r.dir, hash)
+    expect(detail?.body).toBe('The why.')
+    expect(detail?.coAuthors).toEqual([{ name: 'Claude Opus 5.5', email: 'noreply@anthropic.com' }])
+    expect(detail?.parents).toEqual([root])
+    expect(detail?.files).toEqual([
+      { path: 'a.txt', added: 1, removed: 0, binary: false },
+      { path: 'b.bin', added: 0, removed: 0, binary: true }
+    ])
+  })
+
+  it('diffs a root commit against the empty tree and a merge against its first parent', async () => {
+    expect((await commitDetail(r.dir, root))?.files).toEqual([{ path: 'a.txt', added: 1, removed: 0, binary: false }])
+    const detail = await commitDetail(r.dir, merge)
+    expect(detail?.parents).toHaveLength(2)
+    expect(detail?.files.map((f) => f.path)).toEqual(['c.txt'])
+  })
+
+  it('refuses anything that is not a commit id', async () => {
+    await expect(commitDetail(r.dir, '--output=/tmp/x')).rejects.toThrow()
+    expect(await commitDetail(r.dir, 'deadbeef')).toBeNull()
+  })
+})
+
+describe('branchDetail', () => {
+  const r = repo()
+  beforeAll(() => {
+    r.write('a.txt', 'one\n')
+    r.commit('init')
+    r.git('checkout', '-q', '-b', 'feature')
+    r.write('b.txt', 'b\n')
+    r.commit('f1')
+    r.git('checkout', '-q', 'main')
+    r.write('c.txt', 'c\n')
+    r.commit('m1')
+  })
+
+  it('compares with the default branch: ahead, behind, no upstream', async () => {
+    expect(await branchDetail(r.dir, 'feature')).toEqual({ base: 'main', ahead: 1, behind: 1, upstream: null })
+  })
+
+  it('drops base and counts for the base itself and honours branch.<name>.base', async () => {
+    expect(await branchDetail(r.dir, 'main')).toMatchObject({ base: null, ahead: null, behind: null })
+    r.git('branch', 'stacked', 'feature')
+    r.git('config', 'branch.stacked.base', 'feature')
+    expect(await branchDetail(r.dir, 'stacked')).toMatchObject({ base: 'feature', ahead: 0, behind: 0 })
+  })
+
+  it('reads the upstream and that it is gone', async () => {
+    r.git('remote', 'add', 'origin', '/nonexistent')
+    r.git('update-ref', 'refs/remotes/origin/feature', r.git('rev-parse', 'feature').trim())
+    r.git('config', 'branch.feature.remote', 'origin')
+    r.git('config', 'branch.feature.merge', 'refs/heads/feature')
+    expect((await branchDetail(r.dir, 'feature'))?.upstream).toEqual({ name: 'origin/feature', ahead: 0, behind: 0, gone: false })
+    r.git('update-ref', '-d', 'refs/remotes/origin/feature')
+    expect((await branchDetail(r.dir, 'feature'))?.upstream).toEqual({ name: 'origin/feature', ahead: 0, behind: 0, gone: true })
+  })
+
+  it('rejects names git could read as options', async () => {
+    await expect(branchDetail(r.dir, '--all')).rejects.toThrow()
   })
 })
 

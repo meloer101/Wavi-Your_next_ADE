@@ -26,7 +26,7 @@ import type { MenuCommand } from './shortcuts'
 import type { AgentKind, SessionId } from './types'
 import type { WindowKey, WindowStateEvent } from './window-layout'
 import type { DirEntry, FilePreview, GitStatusSnapshot, LineMarkRange, WorktreeChange } from './worktree-files'
-import type { GitChanges, GitFileDiffRequest, GitLogPage, GitLogRequest } from './git-graph/log'
+import type { GitBranchDetail, GitChanges, GitCommitDetail, GitFileDiffRequest, GitLogPage, GitLogRequest } from './git-graph/log'
 import type { GitWorktreeListing, WorktreeDiscard, WorktreeRemoveResult } from './git-worktrees'
 import type { DispatchApi } from './dispatch'
 import type { RemoteApi } from './remote'
@@ -242,6 +242,10 @@ export interface GitGraphApi {
   changes(root: string, base?: string): Promise<GitChanges | null>
   /** Unified diff text of one file. */
   fileDiff(request: GitFileDiffRequest): Promise<string>
+  /** The commit card's body, co-authors, parents and files (against the first parent); null when unreadable. */
+  commitDetail(root: string, hash: string): Promise<GitCommitDetail | null>
+  /** The branch card's base, ahead / behind and upstream; null when `root` is not a repo or the branch is gone. */
+  branchDetail(root: string, branch: string): Promise<GitBranchDetail | null>
 }
 
 /**
@@ -633,6 +637,8 @@ export const IPC = {
   gitFetch: 'git:fetch',
   gitChanges: 'git:changes',
   gitFileDiff: 'git:file-diff',
+  gitCommitDetail: 'git:commit-detail',
+  gitBranchDetail: 'git:branch-detail',
   /** invoke(root, knownPaths, only?) → GitWorktreeListing | null */
   gitWorktreesList: 'git-worktrees:list',
   /** invoke(root, path, force) → WorktreeRemoveResult */

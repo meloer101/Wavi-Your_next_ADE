@@ -75,6 +75,7 @@ function GitPane({ worktree }: { worktree: Worktree }) {
   const root = worktree.path
   const git = useGit((s) => s.roots[root]) ?? gitOf(root)
   const projectName = useWorkspace((s) => s.projects.find((p) => p.id === worktree.projectId)?.name ?? '')
+  const projectRoot = useWorkspace((s) => s.projects.find((p) => p.id === worktree.projectId)?.rootPath ?? worktree.path)
   // Every workspace worktree of this project, with its most urgent session.
   const projectWorktrees = useWorkspace(
     useShallow((s) => s.worktrees.filter((w) => w.projectId === worktree.projectId).map((w) => w.path))
@@ -160,7 +161,7 @@ function GitPane({ worktree }: { worktree: Worktree }) {
           {m.fetchFailed(git.fetchError.split('\n')[0] ?? '')}
         </p>
       )}
-      <GraphView root={root} git={git} sessions={sessions} />
+      <GraphView root={root} git={git} sessions={sessions} projectId={worktree.projectId} projectRoot={projectRoot} knownPaths={projectWorktrees} />
     </>
   )
 }

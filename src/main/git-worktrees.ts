@@ -228,6 +228,25 @@ function aheadBehindOf(info: BaseInfo, realRoot: string, baseSha: string) {
   return counts
 }
 
+/**
+ * A local branch's base and its ahead / behind, found as the Worktree view finds them (`branch.<name>.base`, else the
+ * default branch); the Git graph's branch card reads it. `base` is null when the branch is the base or none resolves.
+ */
+export async function branchBase(cwd: string, branch: string): Promise<{ base: string | null; ahead: number | null; behind: number | null }> {
+  const all = await readPorcelain(cwd)
+  const mainIndex = all ? mainWorktreeIndex(all) : null
+  const info = await readBaseInfo(cwd, all && mainIndex !== null ? all[mainIndex]!.branch : null)
+  const wanted = info.bases[branch] ?? info.mainBranch
+  const base = wanted && wanted !== branch ? wanted : null
+  const baseSha = base ? await baseHeadOf(info, cwd, base) : null
+  const head = info.heads[branch]
+  if (!base || !baseSha || !head) return { base: null, ahead: null, behind: null }
+  const counts =
+    (await aheadBehindOf(info, cwd, baseSha))?.[branch] ??
+    parseAheadBehind(await orEmpty(git(cwd, ['rev-list', '--left-right', '--count', `${baseSha}...${head}`])))
+  return { base, ahead: counts?.ahead ?? null, behind: counts?.behind ?? null }
+}
+
 async function details(realRoot: string, entry: PorcelainWorktree, info: BaseInfo): Promise<Omit<GitWorktreeInfo, 'path' | 'realPath' | 'isMain'>> {
   const exists = entry.prunable === null && (await isDirectory(entry.path))
   const wanted = entry.branch ? (info.bases[entry.branch] ?? info.mainBranch) : info.mainBranch
