@@ -1,5 +1,6 @@
 // The Wavi logo (Figma Logo page, "Logo 母版 · V2 镀银", 2105:268; letterforms W1 · V2, 2090:301): WAVI in sharp italic
-// capitals, chrome-plated. One source for every place it is drawn: the welcome page (ChromeLogo), the boot screen
+// capitals, chrome-plated. One source for every place it is drawn: the welcome page (ChromeLogo), the sidebar's plate
+// (plateSvg), the boot screen
 // (public/boot-logo.js), the app icon (build/icon.svg, the iPhone's AppIcon) and the website (site/src/assets/home).
 // Those files are written from here by wavi-logo.test.ts (WAVI_WRITE_LOGO=1), never edited by hand.
 //
@@ -121,6 +122,28 @@ export function chromeSvgFile(letters: 'W' | 'WAVI', id: string, px: number, edg
   const svg = chromeSvg(letters, id, edge ?? edgeFor(px * (WORD.height / (W_BOX.height + 2 * PAD))))
   const w = r((svg.width / svg.height) * px)
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${px}" viewBox="${svg.viewBox}">${svg.inner}</svg>\n`
+}
+
+/**
+ * The plate (Figma Logo page, "G 反白牌", 2219:651): WAVI knocked out of a rounded plate, one path filled with
+ * `currentColor` (evenodd), so the letters show whatever is behind it. Padding and corner are in wordmark units:
+ * 5 × 3 px and a 3 px corner at a 20 px letter height.
+ */
+export const PLATE = { padX: 57.75, padY: 34.65, radius: 34.65 } as const
+
+export function plateSvg(): { viewBox: string; d: string; width: number; height: number } {
+  const { padX, padY, radius: k } = PLATE
+  const x0 = -padX
+  const y0 = -padY
+  const x1 = WORD.width + padX
+  const y1 = WORD.height + padY
+  const rect =
+    `M${r(x0 + k)} ${r(y0)} H${r(x1 - k)} A${k} ${k} 0 0 1 ${r(x1)} ${r(y0 + k)} V${r(y1 - k)} ` +
+    `A${k} ${k} 0 0 1 ${r(x1 - k)} ${r(y1)} H${r(x0 + k)} A${k} ${k} 0 0 1 ${r(x0)} ${r(y1 - k)} V${r(y0 + k)} ` +
+    `A${k} ${k} 0 0 1 ${r(x0 + k)} ${r(y0)} Z`
+  const width = r(x1 - x0)
+  const height = r(y1 - y0)
+  return { viewBox: `${r(x0)} ${r(y0)} ${width} ${height}`, d: [rect, ...LETTERS].join(' '), width, height }
 }
 
 /** The tile behind the app icon's W: top to bottom. */

@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { bootLogoScript, chromeSvg, chromeSvgFile, COMBINE_END, combineCss, EDGE, edgeFor, iconSvg, LETTERS, WORD } from './wavi-logo'
+import { bootLogoScript, chromeSvg, chromeSvgFile, COMBINE_END, combineCss, EDGE, edgeFor, iconSvg, LETTERS, plateSvg, PLATE, WORD } from './wavi-logo'
 
 const root = join(__dirname, '../../..')
 
@@ -44,6 +44,17 @@ describe('chromeSvg', () => {
     const word = chromeSvg('WAVI', 'x')
     expect(w.height).toBe(word.height)
     expect(w.width).toBeLessThan(word.width / 2)
+  })
+})
+
+describe('plateSvg', () => {
+  it('frames the wordmark with the plate padding and knocks every letter out of one path', () => {
+    const plate = plateSvg()
+    expect(plate.width).toBeCloseTo(WORD.width + 2 * PLATE.padX)
+    expect(plate.height).toBeCloseTo(WORD.height + 2 * PLATE.padY)
+    expect(plate.viewBox).toBe(`${-PLATE.padX} ${-PLATE.padY} ${plate.width} ${plate.height}`)
+    for (const letter of LETTERS) expect(plate.d).toContain(letter)
+    expect(plate.d.match(/Z/g)).toHaveLength(LETTERS.length + 1)
   })
 })
 

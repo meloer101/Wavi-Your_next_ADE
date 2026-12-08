@@ -20,10 +20,10 @@
   align-items: center;
 }
 
-/* Full screen (AppShell's `data-fullscreen`) has no traffic lights: the chrome WAVI (wavi-logo.ts) takes their place. */
+/* Full screen (AppShell's `data-fullscreen`) has no traffic lights: the WAVI plate (wavi-logo.ts plateSvg) takes their place. */
 .logo {
   display: none;
-  overflow: visible;
+  color: var(--text-primary);
 }
 
 :global([data-fullscreen='true']) .logo {
