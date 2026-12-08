@@ -1584,9 +1584,8 @@
   gap: var(--space-4);
 }
 
-/* Figma 79B / 123: a fill and a hairline round the box, drawn inside it so it takes no room (59J, as Paseo); while
-   you type in it the hairline gives way to the logo's colours (Figma 125B). Dark: bg/section with a lit top line and a
-   soft shadow (Figma 103); light: white with a light shadow. */
+/* Figma 79B / 123: a fill and a hairline round the box, drawn inside it so it takes no room (59J, as Paseo); stronger
+   while typing. Dark: bg/section with a lit top line and a soft shadow (Figma 103); light: white with a light shadow. */
 .composer {
   position: relative;
   display: flex;
@@ -1600,29 +1599,7 @@
 }
 
 .composer:focus-within {
-  box-shadow: var(--composer-finish);
-}
-
-/* The rim: eases in, lingers on the way out. */
-.composer::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  padding: var(--rim-width);
-  border-radius: inherit;
-  corner-shape: var(--corner-smooth);
-  background: var(--iris-ring);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 400ms var(--ease-out);
-  -webkit-mask: var(--rim-mask);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-}
-
-.composer:focus-within::after {
-  opacity: 1;
-  transition-duration: var(--duration-fast);
+  box-shadow: inset 0 0 0 1px var(--border-strong), var(--composer-finish);
 }
 
 .editBox:focus-within {
@@ -2176,7 +2153,7 @@ button.thumbButton:focus-visible {
   gap: var(--space-4);
 }
 
-/* Stop (a running turn) / send: a 28 circle in the chrome (Figma 125B). */
+/* Stop (a running turn) / send: a 28 circle, filled. */
 .round {
   display: inline-grid;
   flex-shrink: 0;
@@ -2186,9 +2163,9 @@ button.thumbButton:focus-visible {
   padding: 0;
   border: 0;
   border-radius: 14px;
-  background: var(--chrome);
-  box-shadow: var(--chrome-finish);
-  color: var(--chrome-fg);
+  background: var(--fill-primary);
+  box-shadow: var(--primary-finish);
+  color: var(--text-inverse);
   transition: transform var(--duration-press) var(--ease-out);
 }
 
@@ -2196,9 +2173,9 @@ button.thumbButton:focus-visible {
   transform: scale(0.97);
 }
 
-/* Nothing to send: still chrome (Figma 125B), the arrow faded. */
 .round:disabled {
-  color: color-mix(in srgb, var(--chrome-fg) 40%, transparent);
+  background: var(--bg-selected);
+  color: var(--text-disabled);
 }
 
 .barIcon:focus-visible,
