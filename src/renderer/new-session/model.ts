@@ -169,11 +169,6 @@ export function createFailureText(result: Exclude<WorktreeCreateResult, { ok: tr
 
 // --- 界面 (PRD F23, Figma 49″A / 49″B) ----------------------------------------------------------------------------
 
-/** Whether a binary is on the login shell's PATH, from what main reported for the agent CLIs, the ACP adapters and the separate terminal UIs. */
-export function binaryInstalled(found: AgentAvailability | null): (binary: string) => boolean {
-  return (binary) => found?.adapters?.[binary] === true || CLI_AGENTS.some((id) => AGENT_SPECS[id].binary === binary && found?.[id] === true)
-}
-
 export interface UiRow {
   /** The 界面 the session gets: the choice, unless the agent cannot run as GUI. */
   value: SessionUi
@@ -206,12 +201,6 @@ export function uiRow(kind: AgentKind, choice: SessionUi, installed: (binary: st
   }
   return { value: 'cli', guiDisabled: true, guiTitle: availability.reason, forced }
 }
-
-/**
- * The 界面 of a session nobody picked one for (a menu's 在此新建会话, ⌘O, the first-run screen): a terminal, except where
- * the agent's terminal UI is not installed and its GUI is (DeepSeek Harness without dsh-tui), which opens as GUI.
- */
-export const startUi = (kind: AgentKind, found: AgentAvailability | null): SessionUi => uiRow(kind, 'cli', binaryInstalled(found))?.value ?? 'cli'
 
 /** 已安装: Claude Code and Codex always (a missing one says so in the terminal), every other CLI only when it is on PATH. */
 export function listedAgents(found: AgentAvailability | null): AgentKind[] {

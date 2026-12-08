@@ -10,7 +10,7 @@ import { batchConfirmation, batchFailureNotice, batchPlan } from '@shared/batch-
 import { dispatchDescendants } from '@shared/session-group'
 import type { AgentKind, ProjectId, SessionId, SessionUi } from '@shared/types'
 import { defineMessages, pick } from '@shared/i18n'
-import { startUi } from '../new-session/model'
+import { startUi } from '@shared/gui-agents'
 import { closeNewSessionSheet, installedAgents, isNewSessionSheetOpen, openNewSessionSheet } from '../new-session/sheet-store'
 import { closeArchiveSheet, openArchiveSheet, useArchiveSheet } from '../archive/store'
 import { closeMergeSheet, isMergeSheetOpen } from '../panels/merge/store'

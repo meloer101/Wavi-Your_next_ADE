@@ -3,7 +3,9 @@
 // them (cdn.agentclientprotocol.com/registry/v1/latest/registry.json, read 2026-11-05). Amp needs an adapter the user
 // installs; Wavi never downloads one. Pure.
 
-import type { CliAgent } from './agents'
+import { AGENT_SPECS, CLI_AGENTS, type CliAgent } from './agents'
+import type { AgentAvailability } from './ipc'
+import type { AgentKind, SessionUi } from './types'
 import type { GuiPermission } from './gui-chat'
 import { defineMessages, localized, pick } from './i18n'
 
@@ -159,4 +161,20 @@ export function guiAvailability(agent: CliAgent, installed: (binary: string) => 
     return { kind: 'needs-adapter', binary: driver.adapter.binary, install: driver.adapter.install }
   }
   return { kind: 'available' }
+}
+
+/** Whether a binary is on the login shell's PATH, from what main reported for the agent CLIs, the ACP adapters and the separate terminal UIs. */
+export function binaryInstalled(found: AgentAvailability | null): (binary: string) => boolean {
+  return (binary) => found?.adapters?.[binary] === true || CLI_AGENTS.some((id) => AGENT_SPECS[id].binary === binary && found?.[id] === true)
+}
+
+/**
+ * The 界面 of a session nobody picked one for (the tab strip's +, a Worktree row's 新建会话, ⌘O, the first-run screen):
+ * a terminal, except where the agent's terminal UI is not installed and its GUI is (DeepSeek Harness without dsh-tui).
+ */
+export function startUi(kind: AgentKind, found: AgentAvailability | null): SessionUi {
+  if (kind === 'shell') return 'cli'
+  const installed = binaryInstalled(found)
+  const tui = AGENT_SPECS[kind].tui
+  return tui && !installed(tui.binary) && guiAvailability(kind, installed).kind === 'available' ? 'gui' : 'cli'
 }

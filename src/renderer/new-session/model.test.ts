@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { CLI_AGENTS } from '@shared/agents'
 import type { NewSessionInfo } from '@shared/new-session'
-import { binaryInstalled, branchProblemText, createFailureText, hereChoice, hereMenu, newTabMenu, planCreate, prepareText, startUi, tilde, uiRow, type SheetForm } from './model'
+import { branchProblemText, createFailureText, hereChoice, hereMenu, newTabMenu, planCreate, prepareText, tilde, uiRow, type SheetForm } from './model'
+import { binaryInstalled, startUi } from '@shared/gui-agents'
 
 const info: NewSessionInfo = {
   repo: true,
