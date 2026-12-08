@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- [x] 2026-12-08：代码按语言上色（PRD v1.307）：文件视图的只读预览用 `gui/highlight.ts` 上色（`panels/files/preview-model.ts` 整个文件高亮再按行拆，上限 200 000 字符），函数和类型分色、最内层 scope 决定颜色，GUI 对话的代码块 / diff / 文件卡片同一套颜色（`gui/Chat.module.css`）。已验证：typecheck、lint、`src/renderer/gui` 和 `src/renderer/panels/files` 的 vitest、`e2e/right-panel.spec.ts`（新增用例比对五类颜色互不相同，深浅色截图 `13f-code-colors`）。
 - [x] 2026-12-08：侧栏选中的会话和会话头的当前标签改成凸起的玻璃块（PRD v1.306，Figma 135B）：`styles/tokens.css` 新增 `--selected-raised-bg` / `--selected-raised-finish`（深浅各一组），`sidebar/SelectionDrop.module.css`、`session-header/Tabs.module.css` 用它们。已验证：真实 app 深浅两色截图、typecheck、lint。
 - [x] 2026-12-08：侧栏收起时会话头的「N 个会话需要你」点击改为展开侧栏，不再打开看板（PRD v1.305）：`session-header/SessionHeader.tsx`，`e2e/status.spec.ts` 跟着改。
 - [x] 2026-12-08：启动画面的合色修卡顿和放不完（PRD v1.304）：`public/boot.js` 把字标拆成每字母每层一个 HTML 盒子、动画停在第一帧等 `start()`，`main/windows.ts` 显示窗口后调用；恢复到会话时、启动中途点开会话时都放完再淡出；欢迎页接管后底色透明。已验证：Chromium trace 里合色期间启动画面的动画全部在 compositor 上（改前飞入 12 个 `compositeFailed`）、`e2e/smoke.spec.ts`、typecheck、lint、`wavi-logo.test.ts`。未做：欢迎页接过 W 后的滑动（`mark-entrance.ts` 动画 `<svg>` 根元素的 scale / translate）仍在主线程。
