@@ -16,6 +16,10 @@
   --space-24: 24px;
   --space-32: 32px;
   --space-40: 40px;
+  /* 标注 (PRD v1.297): frames and numbers drawn over any page are black and white in both themes. */
+  --mark-black: #0a0a0a;
+  --mark-white: #ffffff;
+  --mark-fill: #0a0a0a0f;
   --radius-xs: 2px;
   /* 任务 board's notes and chips (Figma 115A4). */
   --radius-note: 8px;

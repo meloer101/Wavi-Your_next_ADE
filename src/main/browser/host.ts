@@ -289,6 +289,7 @@ export class BrowserHost implements AgentHost {
       canGoBack: false,
       canGoForward: false,
       mobile: saved?.mobile ?? false,
+      documents: 0,
       loadError: null,
       console: EMPTY_CONSOLE
     }
@@ -648,7 +649,7 @@ export class BrowserHost implements AgentHost {
     contents.on('did-stop-loading', () => update({ loading: false }))
     contents.on('did-navigate', (_event, url) => {
       // A new document: its console starts empty, and the mobile viewport applies to it too.
-      update({ url, console: EMPTY_CONSOLE, loadError: null })
+      update({ url, console: EMPTY_CONSOLE, loadError: null, documents: page.state.documents + 1 })
       this.applyEmulation(page)
       this.remember(page)
     })
@@ -661,7 +662,7 @@ export class BrowserHost implements AgentHost {
     contents.on('did-fail-load', (_event, code, description, url, isMainFrame) => {
       // -3 = aborted (another navigation took over).
       if (!isMainFrame || code === -3) return
-      update({ url, loadError: loadErrorText(code, description, url), console: EMPTY_CONSOLE })
+      update({ url, loadError: loadErrorText(code, description, url), console: EMPTY_CONSOLE, documents: page.state.documents + 1 })
       // The address is still what the user wants here: a server that is not up yet will be.
       this.remember(page)
     })
@@ -696,6 +697,9 @@ export class BrowserHost implements AgentHost {
         return this.back(page.worktree)
       case 'forward':
         return this.forward(page.worktree)
+      case 'annotate':
+        this.owner.focus()
+        return this.send(BROWSER_IPC.toggleAnnotate, page.worktree)
       case 'nothing':
         return
     }

@@ -8,6 +8,7 @@ import { sessionRoots } from '../pty'
 import { isProjectRoot, isWorkspaceDir } from '../workspace-store'
 import { parseSessionId } from '../pty/validate'
 import { runBrowserOp } from './agent'
+import { elementAt, parsePng, saveAnnotated } from './annotate'
 import { BrowserHost, isPageContents, warmBrowserSession } from './host'
 import { portsOf, scanPortsFresh, startPortScanning, unwatchPorts, watchPorts } from './ports'
 import { lookupFile } from './file-scheme'
@@ -122,6 +123,30 @@ export function registerBrowserHandlers(): void {
     if (!parsed.ok || parsed.command.name !== 'browser') return waviFail('invalid_request', parsed.ok ? 'not a browser command' : parsed.error)
     if (!sessionRoots().some((root) => root.sessionId === sessionId && root.owner === host.owner)) return waviFail('not_allowed', 'This window does not run that session.')
     return runBrowserOp(host, { sessionId, worktree, deadline: deadlineRaw }, parsed.command.op)
+  })
+
+  // 标注 (PRD F17 v1.297): the element under a point of the worktree's page, for the window that shows it.
+  ipcMain.handle(BROWSER_IPC.annotateAt, async (event, worktreeRaw: unknown, xRaw: unknown, yRaw: unknown) => {
+    const host = hostOf(event)
+    if (!host) return null
+    try {
+      const worktree = parseWorktree(worktreeRaw)
+      if (!isWorkspaceDir(worktree) && !isProjectRoot(worktree)) return null
+      const { x, y } = parsePoint({ x: xRaw, y: yRaw })
+      return await elementAt(host, worktree, x, y)
+    } catch (error) {
+      console.error('[browser] annotate-at:', error instanceof Error ? error.message : error)
+      return null
+    }
+  })
+
+  // The numbered screenshot of a session's annotations: a PNG of at most 20 MB, written where `wavi browser screenshot` writes.
+  ipcMain.handle(BROWSER_IPC.annotateSave, async (event, sessionIdRaw: unknown, pngRaw: unknown): Promise<string> => {
+    const host = hostOf(event)
+    if (!host) throw new Error('not an app window')
+    const sessionId = parseSessionId(sessionIdRaw)
+    if (!sessionRoots().some((root) => root.sessionId === sessionId && root.owner === host.owner)) throw new Error('This window does not run that session.')
+    return saveAnnotated(sessionId, parsePng(pngRaw))
   })
 
   // Ports are per window: only the window that drives a session sees its ports.
