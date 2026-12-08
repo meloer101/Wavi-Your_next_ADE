@@ -1,6 +1,6 @@
 # Wavi 路线图与进度
 
-> 最后更新：2026-12-06
+> 最后更新：2026-12-07
 > 本文只记**做到哪了**：已完成什么、正在做什么、还没做什么。产品最终长什么样写在 [PRD](PRD.md)。
 > 维护规则：完成、新增、取消一项时直接改这里（勾选、移动或划掉），更新顶部日期；不要另建任务单、验收记录或计划文档。验收结论写进对应里程碑下面，几行即可。
 
@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- [x] 2026-12-07：全部图标从 Phosphor Fill/Bold 换回 Hugeicons stroke-rounded（PRD v1.289）：`ui/glyphs.ts` 取 `@hugeicons/core-free-icons` 的数据并用 `glyphElements` 画（线宽 1.75，快速开启为实心 FlashIcon），`ui/icons.tsx` 与 `phone-assets.test.ts` 共用，`ios/.../Icons` 重新生成，移除 `@phosphor-icons/core`；已验证：typecheck、lint、lint:deps、lint:dead、相关 vitest、xcodebuild、深浅色截图（主窗口、GUI 会话、设置）；`npm run check`、`e2e/session-meta.spec.ts` / `git-panel.spec.ts` / `gui-session.spec.ts`（`gui-session` 的「发出的消息飞入」「回到最新」「/ 命令列表」三条在改动前的基线上同样失败，与本改动无关）。未验证：真实 app 里的「思考」行、iPhone 上的图标。
 - 2026-12-06：发布 v0.25.0（GUI 会话空闲释放、设置 · 指令、看板任务卡覆盖所有会话、镀银 agent 标志、死代码清理和 knip 检查，PRD v1.273–v1.288）。
 - [x] 2026-12-06：GUI 会话的智能体空闲 1 小时后释放进程，会话留在侧栏（空闲），下一次发消息 / 改模型 / 回退代码时在原对话上重新启动（PRD v1.288，F23「空闲释放」）：`main/gui/host.ts` 的空闲计时、`wake`、`GuiSession.dormant`，`driver.ts` 的 `backgroundWork`、`claude-stream.ts` 的 `createClaudeTaskTracker`。已验证：typecheck、lint、`src/main/gui` 的 vitest、`e2e/gui-idle-release.spec.ts`。未验证：真实 Claude 的后台 Bash / subagent 事件、`npm run check`。
 - 2026-12-06：死代码审查的后续小修：关闭的会话不再留打字记录（`pruneTyping`）；看板浮层只有一格时标题保持主色（`data-tiles`）；「从 main 更新」后本地基线没跟上时按钮下方写原因（`baseNotCaughtUp`）；设置写盘失败发系统通知（PRD v1.286，删掉无人订阅的 `onSaveError`）。已验证：typecheck、lint、相关 vitest、`e2e/overview.spec.ts`。手机 Ship 的 edit / pushRefused 留到手机 git 按钮那一轮 Figma。

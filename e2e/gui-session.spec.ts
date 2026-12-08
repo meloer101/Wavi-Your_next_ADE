@@ -1229,7 +1229,7 @@ test.describe('F23 GUI session (Claude)', () => {
     await page.keyboard.press('Escape')
     // 78B: on, a solid ⚡ after the 模式's name (the author, 2026-11-08: from outline to solid).
     await expect(mode).toHaveText('接受编辑')
-    await expect(onMark.locator('svg')).toHaveAttribute('fill', 'currentColor')
+    expect(await onMark.locator('svg > *').evaluateAll((els) => els.every((el) => el.getAttribute('fill') === 'currentColor'))).toBe(true)
     await page.screenshot({ path: join(SHOTS, 'fast-on-light.png') })
     await page.emulateMedia({ colorScheme: 'dark' })
     // Saved with the session, and on the agent for its next session.

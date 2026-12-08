@@ -1,19 +1,30 @@
-// Wavi's icons (PRD v1.263, Figma 123E): every icon the renderer draws comes from here, drawn from the glyphs chosen in
-// ui/glyphs.ts, so the set is swapped in one place. Lint keeps @phosphor-icons/* out of every other file. Icons take the
+// Wavi's icons (PRD v1.289): every icon the renderer draws comes from here, drawn from the glyphs chosen in
+// ui/glyphs.ts, so the set is swapped in one place. Lint keeps @hugeicons/* out of every other file. Icons take the
 // colour of the text around them; call sites pass `size={16}` (CLAUDE.md).
 import type { ComponentType, SVGProps } from 'react'
-import { GLYPH_VIEW_BOX, glyphPaths, type GlyphName } from './glyphs'
+import { GLYPH_STROKE_WIDTH, GLYPH_VIEW_BOX, glyphElements, type GlyphName } from './glyphs'
 
-/** No `strokeWidth`: the glyphs are filled outlines. */
+/** No `strokeWidth`: every icon draws at the one width in ui/glyphs.ts. */
 export type IconProps = Omit<SVGProps<SVGSVGElement>, 'ref' | 'children' | 'strokeWidth'> & { size?: number }
 /** Any icon from this module (a tool row's, a menu item's, a nav entry's). */
 export type IconComponent = ComponentType<IconProps>
 
 function icon(name: GlyphName): IconComponent {
-  const paths = glyphPaths(name).map((d) => <path key={d} d={d} />)
+  const elements = glyphElements(name).map(({ tag: Tag, attrs }, i) => <Tag key={i} {...attrs} />)
   const Icon = ({ size = 24, ...props }: IconProps) => (
-    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox={GLYPH_VIEW_BOX} fill="currentColor" {...props}>
-      {paths}
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox={GLYPH_VIEW_BOX}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={GLYPH_STROKE_WIDTH}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+    >
+      {elements}
     </svg>
   )
   Icon.displayName = name
@@ -81,9 +92,7 @@ export const Minus = icon('Minus')
 export const OctagonAlert = icon('OctagonAlert')
 export const Palette = icon('Palette')
 export const PanelLeft = icon('PanelLeft')
-const SidebarSimple = icon('PanelRight')
-/** The sidebar glyph mirrored: Phosphor draws only the left-hand one. */
-export const PanelRight = ({ style, ...props }: IconProps) => <SidebarSimple {...props} style={{ ...style, transform: 'scaleX(-1)' }} />
+export const PanelRight = icon('PanelRight')
 export const Paperclip = icon('Paperclip')
 export const Pencil = icon('Pencil')
 export const Play = icon('Play')
