@@ -157,6 +157,23 @@ describe('createAcpNormalizer', () => {
     expect(s.items[2]).toMatchObject({ kind: 'tool', name: 'Tool', arg: 'mystery' })
   })
 
+  it('a permission request that carries only the tool call id takes its tool and detail from the earlier tool_call (DeepSeek Harness)', () => {
+    const n = createAcpNormalizer('/repo', () => 0)
+    const options = [{ optionId: 'allow-once', name: 'Allow', kind: 'allow_once' }, { optionId: 'reject-once', name: 'Reject', kind: 'reject_once' }]
+    n.update({ sessionUpdate: 'tool_call', toolCallId: 'call_00_x', title: 'write', kind: 'other', status: 'in_progress', rawInput: { file_path: '/abs/demo/hello.txt', content: 'hi\n' } })
+    n.update({ sessionUpdate: 'tool_call', toolCallId: 'call_00_b', title: 'bash', kind: 'other', status: 'in_progress', rawInput: { command: 'ls -la', workdir: '/abs/demo' } })
+    const prompt = (s: ReturnType<typeof fold>) => s.prompts[0]
+    let s = fold(n.request('1', { sessionId: 's', toolCall: { toolCallId: 'call_00_x' }, options }))
+    expect(prompt(s)).toMatchObject({ kind: 'permission', tool: 'Edit', detail: '/abs/demo/hello.txt' })
+    s = fold(n.request('2', { sessionId: 's', toolCall: { toolCallId: 'call_00_b' }, options }))
+    expect(s.prompts.at(-1)).toMatchObject({ tool: 'Bash', detail: 'ls -la' })
+    // A request with its own kind or title keeps them; an unknown id stays a plain Tool.
+    s = fold(n.request('3', { sessionId: 's', toolCall: { toolCallId: 'call_00_x', kind: 'execute', title: 'rm -rf x' }, options }))
+    expect(s.prompts.at(-1)).toMatchObject({ tool: 'Bash', detail: 'rm -rf x' })
+    s = fold(n.request('4', { sessionId: 's', toolCall: { toolCallId: 'nope' }, options }))
+    expect(s.prompts.at(-1)).toMatchObject({ tool: 'Tool', detail: '' })
+  })
+
   it.each([
     ['bash', 'Bash'], ['Shell', 'Bash'], ['pwsh', 'Bash'],
     ['write', 'Edit'], ['edit', 'Edit'], ['str_replace_editor', 'Edit'], ['apply_patch', 'Edit'], ['fs_patch', 'Edit'],
