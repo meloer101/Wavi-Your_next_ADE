@@ -47,7 +47,10 @@ function makeRepo(): { project: string; linked: string } {
     project,
     'src/nav.ts',
     'export const nav = 2\n',
-    'Make nav sticky\n\nStays pinned while the page scrolls.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'
+    'Make nav sticky\n\nStays pinned while the page scrolls.\n' +
+      '- the header keeps its height\n- the hero starts below it\n- anchors scroll past it\n' +
+      '- print hides it\n- the menu opens over it\n- the shadow shows once scrolled\n- iOS keeps it on bounce\n' +
+      '- the last line of a long body\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'
   )
   git(project, 'checkout', '-q', 'main')
   commit(project, 'README.md', '# acme\n', 'Add readme')
@@ -230,6 +233,16 @@ test.describe('F17 right panel · Git', () => {
     await expect(commitCard).toBeVisible()
     await commitCard.getByRole('button', { name: '复制完整 SHA' }).click()
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(sticky)
+    // A long body is all there, six lines high (no seventh line peeking), and scrolls inside the card.
+    const body = commitCard.getByTestId('commit-card-body')
+    await expect(body).toContainText('the last line of a long body')
+    const fit = await body.evaluate((el) => ({ client: el.clientHeight, scroll: el.scrollHeight, line: parseFloat(getComputedStyle(el).lineHeight) }))
+    expect(fit.client).toBe(fit.line * 6)
+    expect(fit.scroll).toBeGreaterThan(fit.client)
+    await body.hover()
+    await page.mouse.wheel(0, 200)
+    await expect.poll(() => body.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+    await expect(commitCard).toBeVisible()
     // Another row: swapped at once, without the opening delay.
     await subjectOf('Add readme').hover()
     await expect(commitCard.getByTestId('commit-card-subject')).toHaveText('Add readme', { timeout: 250 })

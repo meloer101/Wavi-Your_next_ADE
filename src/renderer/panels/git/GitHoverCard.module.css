@@ -23,12 +23,14 @@
   color: var(--text-primary);
 }
 
-/* At most six lines, the rest cut with an ellipsis. */
+/* The whole message, six lines high; a longer one scrolls inside the card. The 4 above and below is margin, not
+   padding, so the box ends on a line edge and the seventh line does not show at rest. */
 .body {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 6;
-  overflow: hidden;
+  padding-block: 0;
+  margin-block: var(--space-4);
+  max-height: 6lh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   color: var(--text-secondary);
   white-space: pre-wrap;
 }

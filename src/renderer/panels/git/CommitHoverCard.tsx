@@ -65,7 +65,11 @@ export function CommitHoverCard({ commit, root, anchor, hover, onClose }: Props)
       <p className={`${styles.text} ${styles.subject}`} data-testid="commit-card-subject">
         {commit.subject}
       </p>
-      {detail?.body && <p className={`${styles.text} ${styles.body}`}>{detail.body}</p>}
+      {detail?.body && (
+        <p className={`${styles.text} ${styles.body}`} data-testid="commit-card-body">
+          {detail.body}
+        </p>
+      )}
       <div className={styles.hairline} />
       <div className={styles.row}>
         <span className={`${styles.shrink} ${styles.secondary}`}>{commit.author}</span>
