@@ -20,6 +20,7 @@ import {
   decidePopup,
   EMPTY_CONSOLE,
   isAllowedUrl,
+  isLoopbackHost,
   pageChord,
   pageScope,
   pageUserAgent,
@@ -112,6 +113,8 @@ function browserSession(worktree: string, scope: PageScope): Session {
     event.preventDefault()
     noticeTargets.get(contents)?.(pick(M).download(item.getFilename() || pick(M).aFile))
   })
+  // https dev servers on this machine use self-signed certificates; every other host keeps Chromium's check (-3).
+  ses.setCertificateVerifyProc((request, callback) => callback(isLoopbackHost(request.hostname) ? 0 : -3))
   // With a system PAC / WPAD proxy, a fresh session's first request waits seconds for the proxy lookup:
   // resolve once now, so that wait does not land on the first page.
   ses.resolveProxy('http://localhost/').catch(() => {})

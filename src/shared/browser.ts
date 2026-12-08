@@ -38,6 +38,16 @@ export function isAllowedUrl(url: string): boolean {
 }
 
 const LOCAL_HOST = /^(localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[::1?\]|[\w-]+\.(?:localhost|local|test))(?::\d+)?$/i
+/**
+ * Hosts whose TLS certificate the built-in browser does not check (PRD F17 · 浏览器): this machine only, like Chrome's
+ * `allow-insecure-localhost`, so https dev servers with a self-signed certificate open. LAN names and addresses are
+ * still checked: another machine could stand in for them.
+ */
+export function isLoopbackHost(hostname: string): boolean {
+  const bare = hostname.replace(/^\[|\]$/g, '').toLowerCase()
+  return bare === 'localhost' || bare.endsWith('.localhost') || /^127(?:\.\d{1,3}){3}$/.test(bare) || bare === '::1'
+}
+
 /** Hosts that get plain http when typed without a scheme: this machine and bare IPv4 addresses (LAN dev servers). */
 const PLAIN_HTTP_HOST = /^\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?$/
 const MAX_PORT = 65535

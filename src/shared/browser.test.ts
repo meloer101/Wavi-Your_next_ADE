@@ -4,6 +4,7 @@ import {
   decidePopup,
   EMPTY_CONSOLE,
   formatErrorsForAgent,
+  isLoopbackHost,
   MAX_AGENT_TEXT,
   mergePorts,
   pageChord,
@@ -79,6 +80,13 @@ describe('isAllowedUrl', () => {
     expect(isAllowedUrl('file:///tmp/x.html')).toBe(false)
     expect(isAllowedUrl('javascript:void 0')).toBe(false)
     expect(isAllowedUrl('not a url')).toBe(false)
+  })
+})
+
+describe('isLoopbackHost', () => {
+  it('is true for this machine only', () => {
+    for (const host of ['localhost', 'LOCALHOST', 'app.localhost', '127.0.0.1', '127.1.2.3', '::1', '[::1]']) expect(isLoopbackHost(host)).toBe(true)
+    for (const host of ['192.168.1.5', '10.0.0.2', 'mac.local', 'site.test', 'example.com', 'localhost.example.com', '0.0.0.0', '']) expect(isLoopbackHost(host)).toBe(false)
   })
 })
 
