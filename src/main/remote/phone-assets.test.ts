@@ -1,5 +1,5 @@
 // What the iPhone app (ios/, PRD F22) takes from the desktop instead of keeping its own copy: status words, agent names
-// and marks, the icons it uses (the desktop's Phosphor set, src/renderer/ui/icons.tsx), the words of generated branch names and the
+// and marks, the icons it uses (the desktop's Hugeicons set, src/renderer/ui/icons.tsx), the words of generated branch names and the
 // link's limits, and the words and icons of a chat's tool rows (the desktop's gui/model.ts). This test writes them into ios/ from the
 // shared modules and fails when the files there differ, so the Swift app cannot drift;
 // `WAVI_WRITE_PHONE_ASSETS=1 npx vitest run src/main/remote/phone-assets.test.ts` writes them after a change here.
@@ -12,7 +12,7 @@ import { withLang, type Lang } from '../../shared/i18n'
 import { ADJECTIVES, NOUNS } from '../../shared/new-session'
 import { DEFAULT_REMOTE_PORT, PAIRING_ALPHABET, PAIRING_CODE_LENGTH, REMOTE_LIMITS, REMOTE_PROTOCOL } from '../../shared/remote'
 import { STATUS_LABEL } from '../../shared/session-status'
-import { GLYPH_VIEW_BOX, glyphPaths, type GlyphName } from '../../renderer/ui/glyphs'
+import { GLYPH_STROKE_WIDTH, GLYPH_VIEW_BOX, glyphElements, type GlyphName } from '../../renderer/ui/glyphs'
 import { GROUP_WORDS, phoneToolWords, TOOL_ICONS } from '../../renderer/gui/model'
 
 const IOS = join(__dirname, '../../../ios/Wavi')
@@ -205,10 +205,10 @@ function spellPath(d: string): string {
 
 const marks = () => imagesets(Object.fromEntries(Object.entries(AGENT_ICON_SVG).filter((e): e is [string, string] => e[1] !== undefined).map(([id, svg]) => [id, forCoreSvg(svg)])))
 
-/** The desktop's glyphs at 24 pt, path data spelled for CoreSVG. */
+/** The desktop's glyphs at 24 pt (the desktop's stroke width), path data spelled for CoreSVG. */
 const iconSvg = (glyph: GlyphName) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="${GLYPH_VIEW_BOX}" fill="currentColor">${glyphPaths(glyph)
-    .map((d) => `<path d="${d}"/>`)
+  `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="${GLYPH_VIEW_BOX}" fill="none" stroke="currentColor" stroke-width="${GLYPH_STROKE_WIDTH}" stroke-linecap="round" stroke-linejoin="round">${glyphElements(glyph)
+    .map(({ tag, attrs }) => `<${tag} ${Object.entries(attrs).map(([k, v]) => `${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="${v}"`).join(' ')}/>`)
     .join('')}</svg>`
 
 const icons = () => imagesets(Object.fromEntries(Object.entries(ICON_NAMES).map(([name, glyph]) => [name, forCoreSvg(iconSvg(glyph))])))
