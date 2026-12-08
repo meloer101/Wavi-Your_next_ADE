@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- [x] 2026-12-08：智能体标志换回黑白单色（PRD v1.291，撤回 v1.273）：`ui/AgentIcon.tsx` / `.module.css` 回到 v1.273 之前（保留默认 16），手机 `Glyphs.swift` 的 `AgentMark` 去掉 `Chrome`；官网未改。
 - [x] 2026-12-08：图标描边从 1.75 加粗到 2（PRD v1.290）：`ui/glyphs.ts` 的 `GLYPH_STROKE_WIDTH`，手机图标重新生成。已验证：typecheck、lint、`src/renderer/ui` 和 `phone-assets.test.ts` 的 vitest。
 - [x] 2026-12-07：全部图标从 Phosphor Fill/Bold 换回 Hugeicons stroke-rounded（PRD v1.289）：`ui/glyphs.ts` 取 `@hugeicons/core-free-icons` 的数据并用 `glyphElements` 画（线宽 1.75，快速开启为实心 FlashIcon），`ui/icons.tsx` 与 `phone-assets.test.ts` 共用，`ios/.../Icons` 重新生成，移除 `@phosphor-icons/core`；已验证：typecheck、lint、lint:deps、lint:dead、相关 vitest、xcodebuild、深浅色截图（主窗口、GUI 会话、设置）；`npm run check`、`e2e/session-meta.spec.ts` / `git-panel.spec.ts` / `gui-session.spec.ts`（`gui-session` 的「发出的消息飞入」「回到最新」「/ 命令列表」三条在改动前的基线上同样失败，与本改动无关）。未验证：真实 app 里的「思考」行、iPhone 上的图标。
 - 2026-12-06：发布 v0.25.0（GUI 会话空闲释放、设置 · 指令、看板任务卡覆盖所有会话、镀银 agent 标志、死代码清理和 knip 检查，PRD v1.273–v1.288）。
