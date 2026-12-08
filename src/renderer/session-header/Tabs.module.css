@@ -34,7 +34,7 @@
   min-width: 120px;
   max-width: 280px;
   padding: 0 var(--space-8);
-  border: 1px solid transparent;
+  /* No border: the active tab's edge is drawn by its box-shadow, which a border would push 1px in from the edge. */
   border-radius: var(--radius-md);
   color: var(--text-secondary);
   font: var(--text-body);
@@ -61,7 +61,7 @@
 
 /* A tab another pane shows: only the outline (Figma 131B · B7). */
 .tab[data-elsewhere='true'] {
-  border-color: var(--border-default);
+  box-shadow: inset 0 0 0 1px var(--border-default);
 }
 
 .tab[data-dragged='true'] {
