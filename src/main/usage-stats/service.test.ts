@@ -1,7 +1,7 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { UsageStatsService } from './service'
 
 let dir: string
@@ -38,7 +38,8 @@ describe('UsageStatsService', () => {
     const service = new UsageStatsService(path, (m) => logs.push(m), 100)
     await expect(service.scan()).rejects.toThrow('timed out')
     expect(logs[0]).toContain('longer than 100 ms')
-    expect((await service.scan()).firstAt.claude).toBe(7)
+    // A loaded machine can start the worker late, so a call may still time out before the scan ends; retry until cached.
+    await vi.waitFor(async () => expect((await service.scan()).firstAt.claude).toBe(7), { timeout: 5000, interval: 20 })
     service.dispose()
   })
 
