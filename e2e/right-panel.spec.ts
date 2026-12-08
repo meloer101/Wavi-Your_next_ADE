@@ -144,7 +144,7 @@ test.describe('F17 right panel · 文件', () => {
     await expect(tree()).toBeVisible()
   })
 
-  test('the panel sits 6px in from the window\'s right and top edges, 480 wide, and resizes from its left edge (min 400)', async () => {
+  test('the panel sits 6px in from the window\'s right edge and 44px under its top (the header row), 480 wide, and resizes from its left edge (min 400)', async () => {
     const card = panel().getByTestId('right-panel')
     const box = async () => (await card.boundingBox())!
     const width = await page.evaluate(() => window.innerWidth)
@@ -152,9 +152,9 @@ test.describe('F17 right panel · 文件', () => {
     await expect.poll(async () => Math.round((await box()).width)).toBe(480)
     await expect.poll(async () => Math.round(width - ((await box()).x + (await box()).width))).toBe(6)
     const b = await box()
-    // 6px in from the window's right and top edges; the session's tools are the card's top row (Figma 75C).
+    // 6px in from the window's right edge, under the header row, where the session's tools are (PRD v1.297, Figma 131E).
     expect(Math.round(width - (b.x + b.width))).toBe(6)
-    expect(Math.round(b.y)).toBe(6)
+    expect(Math.round(b.y)).toBe(44)
 
     const handle = panel().getByRole('separator', { name: '调整右侧栏宽度' })
     const h = (await handle.boundingBox())!
@@ -408,12 +408,14 @@ test.describe('F17 right panel · per session', () => {
     await browserButton.click()
     await expect(panel().getByTestId('browser-empty')).toBeVisible()
 
-    await sidebarRow('s-b').click()
-    await expect(sidebarRow('s-b')).toHaveAttribute('data-selected', 'true')
+    // s-a and s-b share w1: one sidebar row (PRD v1.296), so the sessions are the tabs in the header.
+    const tab = (id: string) => page.locator(`[data-session-tab="${id}"]`)
+    await tab('s-b').click()
+    await expect(tab('s-b')).toHaveAttribute('aria-selected', 'true')
     await expect(panel()).toHaveCount(0)
     await expect(browserButton).toHaveAttribute('aria-pressed', 'false')
 
-    await sidebarRow('s-a').click()
+    await tab('s-a').click()
     await expect(panel().getByTestId('browser-empty')).toBeVisible()
     await expect(browserButton).toHaveAttribute('aria-pressed', 'true')
 
@@ -423,10 +425,10 @@ test.describe('F17 right panel · per session', () => {
     await page.getByRole('listbox', { name: '智能体' }).getByRole('option', { name: '终端', exact: true }).click()
     await sheet.getByRole('radio', { name: '当前目录', exact: true }).click()
     await page.keyboard.press('Meta+Enter')
-    await expect(page.locator('[data-region="sidebar"] [data-session-id]')).toHaveCount(3)
+    await expect(page.locator('[data-session-tab]')).toHaveCount(3)
     await expect(panel()).toHaveCount(0)
 
-    await sidebarRow('s-a').click()
+    await tab('s-a').click()
     await expect(panel().getByTestId('browser-empty')).toBeVisible()
   })
 })
