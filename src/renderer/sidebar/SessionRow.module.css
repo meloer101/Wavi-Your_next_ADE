@@ -46,7 +46,7 @@
 }
 
 /* Picked with ⇧ / ⌘ click to close several at once: the selected tint (Figma 129B). The row the user is in has its
-   block instead, the same tint with a hairline, so it is not tinted twice. */
+   raised block instead (SelectionDrop), so it is not tinted twice. */
 .row[data-picked='true']:not([data-selected='true']),
 .row[data-picked='true']:not([data-selected='true']):hover {
   background: var(--bg-selected);

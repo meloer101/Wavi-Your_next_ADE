@@ -1,6 +1,6 @@
 // Session metrics in the session header and the overview (PRD F11 / F12, Figma 17 + 18 + 27): TodoChip 261:9961 +
 // TodoPopover; in the header one MetersChip (UsageChip v2 274:10443's face, ContextChip v2 274:10418's without plan
-// figures) opening context over usage (PRD v1.306); on the overview UsageChip + UsagePopover (27B). The
+// figures) opening context over usage (PRD v1.308); on the overview UsageChip + UsagePopover (27B). The
 // popovers show only the figures (as UsageRows' tick gauges, Figma 118) — no captions, no trend. Neutral meters and numbers only — no status colors; near
 // the limit is drawn heavier. No data, no chip.
 import { Check } from '../ui/icons'
@@ -198,7 +198,7 @@ function PaceMeter({ w, now }: { w: UsageWindow; now: number }) {
 // ---------------------------------------------------------------------------------------------
 
 /**
- * The session header's one meter chip (PRD v1.306): the face is this session's vendor's UsageChip (mark, PaceMeter,
+ * The session header's one meter chip (PRD v1.308): the face is this session's vendor's UsageChip (mark, PaceMeter,
  * `7d 13%`), or ContextChip v2's `context ▬ 62%` while there are no plan figures; a click opens the context block over
  * every vendor's windows. Where the agent itself starts warning about context (20k before it compacts by itself; else
  * 80 %) /compact appears beside it and puts the command into the input line.
@@ -383,7 +383,7 @@ function UsageList({ all, current, now, context }: { all: VendorUsage[]; current
 // ---------------------------------------------------------------------------------------------
 
 /**
- * The header's metrics, in Figma 17A order: todo · context and usage in one chip (this session's vendor; PRD v1.306) ·
+ * The header's metrics, in Figma 17A order: todo · context and usage in one chip (this session's vendor; PRD v1.308) ·
  * `children` (actions on them). Without `meters` only the todo and `children`: a GUI session shows context and usage under its composer
  * (Figma 52F).
  */

@@ -220,7 +220,7 @@ test.describe('session metrics: todo · context · usage', () => {
   test('the statusLine relay feeds context and usage, and still prints the user’s own statusLine', async () => {
     await expect(header().getByTestId('session-meta')).toHaveCount(0)
     repo.step(statusLine(62, { five: 13, seven: 26 }))
-    // One chip for both (PRD v1.306): the face is the plan usage; context is in its popover.
+    // One chip for both (PRD v1.308): the face is the plan usage; context is in its popover.
     await expect(header().getByTestId('meters-button')).toHaveText('7d 26%', WITHIN)
     await expect(header().getByTestId('meters-button')).toHaveAttribute('aria-label', 'Claude 额度 7 天已用 26%，context 已用 62%')
     await expect.poll(repo.statusLines, WITHIN).toContain('USER-SL')
