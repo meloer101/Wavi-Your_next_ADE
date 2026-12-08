@@ -408,7 +408,7 @@ export function TaskBoard() {
   // ── Opening a card, pasting one ──
   const openDetail = useTaskBoard.getState().openDetail
   const onSelect = useCallback((id: string, additive: boolean) => (additive ? useTaskBoard.getState().toggle(id) : useTaskBoard.getState().select(id)), [])
-  const onOpen = useCallback((id: string) => useTaskBoard.getState().openDetail(id), [])
+  const onOpen = useCallback((id: string) => openCard(id), [])
   const projectIds = useMemo(() => projects.map((p) => p.id), [projects])
   const focusBoard = useCallback(() => host.current?.parentElement?.focus({ preventScroll: true }), [])
   const startCompose = useCallback(
@@ -529,7 +529,7 @@ export function TaskBoard() {
     const canceled = card.task.manual === 'canceled'
     return [
       [
-        { key: 'open', label: m.open, shortcut: '↵', run: () => openDetail(id) },
+        { key: 'open', label: m.open, shortcut: '↵', run: () => openCard(id) },
         ...(canRedispatch(id) ? [{ key: 'dispatch', label: m.dispatch, run: () => redispatch(id) }] : []),
         { key: 'edit', label: m.edit, shortcut: '⌘E', run: () => openDetail(id, true) },
         ...(canAddChild(id) ? [{ key: 'add-child', label: m.addChild, shortcut: '⇥', run: () => addChild(id) }] : [])
@@ -617,7 +617,7 @@ export function TaskBoard() {
         acts.current.addChild(only)
       } else if (e.key === 'Enter' && only !== null) {
         e.preventDefault()
-        state.openDetail(only)
+        openCard(only)
       } else if (e.key === 'Escape' && state.selected.length > 0) {
         e.preventDefault()
         state.select(null)
@@ -950,6 +950,23 @@ export function TaskBoard() {
       )}
     </div>
   )
+}
+
+/**
+ * ↵, a double-click and 打开: a card whose session is on 进度 opens that session's terminal in the board's overlay,
+ * as a 进度 card does (PRD v1.312); a card without one (待派发, or its worktree archived) opens its details.
+ */
+function openCard(id: TaskId): void {
+  const board = useTaskBoard.getState()
+  const sessionId = board.tasks.find((t) => t.id === id)?.sessionId
+  const { sessions, worktrees } = useWorkspace.getState()
+  const session = sessionId !== undefined ? sessions.find((s) => s.id === sessionId) : undefined
+  if (!session || worktrees.find((w) => w.id === session.worktreeId)?.archived) {
+    board.openDetail(id)
+    return
+  }
+  board.openDetail(null)
+  useOverviewStore.getState().openOverlay(session.id)
 }
 
 /** A connector's S curve, in the world's coordinates. */

@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- [x] 2026-12-08：任务看板打开一张有会话的卡时出进度页的会话浮层（PRD v1.312）：`tasks/TaskBoard.tsx` 的 `openCard`；没有会话的卡和 ⌘E 仍是详情。
 - [x] 2026-12-08：Git 图谱提交卡的正文整段显示、6 行高、在卡内滚动（PRD v1.311）：`panels/git/GitHoverCard.module.css` 的 `.body`，`e2e/git-panel.spec.ts` 的长正文断言。
 - [x] 2026-12-08：Git 图谱的悬停卡（PRD v1.310，Figma 134A / 134A′ / 134B / 134B₂）：一行出提交卡（`panels/git/CommitHoverCard.tsx`，数据来自主进程 `git-graph.ts` 的 `commitDetail`，`log.ts` 的 `parseCommitDetail` 解析，合写的 agent 由 `graph-model.ts` 的 `agentOfCoAuthor` 对照全部 agent 认出）；本地分支胶囊出分支卡（`BranchHoverCard.tsx`，`branchDetail` 的基线复用 `git-worktrees.ts` 的 `branchBase`）；worktree 胶囊、或检出在 worktree 里的本地分支胶囊出 Worktree 视图那张卡（`GraphCard.tsx`）；去掉行、worktree 和本地分支胶囊上的 `title`。已验证：typecheck、lint、lint:deps、lint:dead、相关 vitest、`e2e/git-panel.spec.ts`。
 - [x] 2026-12-08：会话头的 context 和额度合成一个标签，点开看 context 和各厂商额度（PRD v1.309）：`session-meta/MetaChips.tsx`（`MetersChip` 取代 `ContextChip`）、`session-header/SessionHeader.module.css` 的变窄规则；`e2e/session-meta.spec.ts`、`limit-resume.spec.ts`、`gui-session.spec.ts` 跟着改。
