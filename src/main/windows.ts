@@ -22,8 +22,9 @@ function baseOptions(): BrowserWindowConstructorOptions {
   return {
     show: false,
     titleBarStyle: 'hiddenInset',
-    // Centred on the 36px title strip (--titlebar-height), which starts 6px (--card-gap) below the window's top.
-    trafficLightPosition: { x: 16, y: 17 },
+    // Centred on the session header row's centre line (y = 22 of its 44, --pane-header-height): the 14px button cluster
+    // starts at 22 - 14 / 2 = 15. The sidebar's top buttons and the tabs share the same line.
+    trafficLightPosition: { x: 16, y: 15 },
     backgroundColor: windowBackground(),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

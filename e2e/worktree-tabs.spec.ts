@@ -87,6 +87,9 @@ test('the header row sits on the window at y 0, 44 high; the card starts under i
   expect(Math.abs(card.y + card.height - 894)).toBeLessThanOrEqual(1)
   expect(Math.abs(firstTab.x - card.x)).toBeLessThanOrEqual(1)
   await expect(page.locator('[data-region="session-header"]').first().getByText('session-cookie')).toHaveCount(0)
+  // One centre line for the row (y = 22): the sidebar's top buttons sit on the tabs' centre.
+  const toggle = (await page.getByRole('button', { name: '隐藏侧栏' }).boundingBox())!
+  expect(Math.abs(toggle.y + toggle.height / 2 - (firstTab.y + firstTab.height / 2))).toBeLessThanOrEqual(1)
   await shoot('single', HEADER_OUT)
 })
 
