@@ -1,6 +1,6 @@
 # Wavi PRD
 
-> 版本 v1.304 · 2026-12-08 · 本文写**产品最终会长什么样**：目标、功能、设计和技术架构。做到哪了见 [ROADMAP](ROADMAP.md)。
+> 版本 v1.306 · 2026-12-08 · 本文写**产品最终会长什么样**：目标、功能、设计和技术架构。做到哪了见 [ROADMAP](ROADMAP.md)。
 > 维护规则：产品决定一变就改这里，并在“变更记录”里加一行。不再另建产品简报、调研、spike 或任务单；实测得到的技术结论压缩后写进 §6。
 > 设计稿：[Figma](https://www.figma.com/design/x6HGsLiMTk7fWDoKI5YkKh/coding-terminal)
 
@@ -8,6 +8,7 @@
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
+| v1.306 | 2026-12-08 | **侧栏选中的会话和会话头的当前标签改成凸起的玻璃块**（F2 / F21，修改 v1.281 ①、v1.296 ②；Figma Screens 2 第 135 节 `2262:10957`，定稿 135B：深色 `2262:11488`、浅色 `2262:11896`；作者 2026-12-08 看过 A 现状 / B 轻凸起 / C 明显凸起后选 B；选中的会话「还是一种陷下去的感觉」，要「做成液态玻璃然后凸出来一点的感觉」，上面的标签页也是）：选中块和当前标签不再是 `bg/selected` 底色 + 发丝边，改为比底面亮一级的实心块：浅色是纯白底、7% 黑内描边、底边 1 px 暗线、两层短投影；深色是白 11% 底、顶上 1 px 白 28% 亮线、底边 1 px 暗线、6% 白内描边、两层投影（深色底上投影几乎看不出，凸起主要靠亮线和暗线）（token `--selected-raised-bg` / `--selected-raised-finish`）。没有 `backdrop-filter`、没有渐变。圆角 5、选中块的弹簧动效、成员被选中时整组的 `bg/selected` 底色、⇧ / ⌘ 多选的底色、另一格显示的标签只描边，都不变。 |
 | v1.305 | 2026-12-08 | **侧栏收起时会话头的「N 个会话需要你」改为展开侧栏**（F17 外壳；作者 2026-12-08：点它「最自然的做法是打开左侧栏而非直接跳转进入 board 界面」）：点击等同「显示侧栏」（⌘B，作用于当前窗口），不再打开看板；悬停提示写「显示侧栏 · ⌘B」。侧栏展开后这条提示随之消失。 |
 | v1.304 | 2026-12-08 | **启动画面的合色一定完整、流畅地播完**（修改 v1.268 ⑤；作者 2026-12-08：「每次打开的时候的开机动画都非常卡，要么是启动太快来不及放完，要么就是卡」）。实测原因：① 合色从 `boot.js` 运行时就开始计时，窗口约 100–200 ms 后才显示，飞入最快的前段在窗口显示前就放掉了；② 飞入、镀银、外发光都动画在同一个 SVG 里的元素上，Chromium 不把它们交给 compositor（trace `compositeFailed`），和 app bundle 求值（50–100 ms 长任务）、React 首次渲染抢主线程；③ 恢复到会话时，React 一挂上（约 150 ms）字标就淡出，启动中途点开会话时也立刻淡出；④ 欢迎页接管后启动画面移走自己的卡片，但底色不透明，侧栏和卡片被遮住约 0.8 s。现在：每个字母的每一层是单独的 HTML 盒子（各自一份只含该层的 SVG，渐变和模糊共用一份 defs），只动画 transform / opacity / filter，全部在 compositor 上跑；动画先停在第一帧，主进程显示窗口后调用 `window.__waviBoot.start()` 才开始（后台启动时 React 接管时才开始）；恢复到会话时、启动中途点开会话时（启动画面重新盖住会话）也先放完合色（约 940 ms）再淡出，作者 2026-12-08：「我希望每次动画都会被播完」；欢迎页接管后启动画面的底色变透明，露出 React 的侧栏和卡片。画面与 v1.268 相同（同一时间点逐帧截图对比）。 |
 | v1.303 | 2026-12-08 | **新增智能体 DeepSeek Harness（`dsh`；F4 / F23 / §6.17）**：GUI 会话用官方的 `dsh --profile acp`（ACP v1，走现有 ACP 驱动）；CLI 会话用社区的终端界面 `dsh-tui`（`npm install -g @deepseek-harness-tui/dsh-tui`，官方 dsh 没有 TUI），没装时 新建会话 的「CLI」段灰掉，写「CLI 要先装 dsh-tui」+ 复制安装命令（同 49″B 的适配器行），`wavi run dsh`、定时任务、⌘O、在此新建会话 这些没让人选界面的地方改开 GUI。① 权限：`DSH_PERMISSION_MODE` 是启动环境变量，只有两档：询问 → `workspace-write`（dsh 自己的默认：工作区里直接写，越出工作区才问）、完全访问 → `danger-full-access`，没有接受编辑、自动和计划；换档在同一个对话上重启（`GuiLaunchPermission` 加 `env`，只给变量有值的档；别的 agent 记下的档进来按询问）。不用 `read-only`：实测每次写文件都先失败一次、模型再申请，对话里多一行「1 个失败」（作者 2026-12-08 选这个对应）。② 续上：dsh 没有 `loadSession`、有 `session/resume`，续上用它，不重放历史，所以重启和空闲释放（v1.288）时对话里已画的条目保留（同 Pi）。③ 工具行：dsh 的 `kind` 一律是 `other`，按工具名认（`bash` → Bash，`write` / `edit` / `str_replace*` / `apply_patch` / `fs_patch` → Edit，`read` / `view` → Read，`grep` / `glob` / `search*` / `ls` → Search，`web_fetch` → Fetch），路径取 `rawInput.file_path` / `path`；所有 ACP agent 通用。④ 找 dsh：登录 shell 的 PATH 没有时用桌面版里的 `/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh`，再试 `~/Applications/…`（数据在 `agents.ts` 的 `fallbackPaths`）。⑤ 设置 · 指令 编辑 `~/.dsh/AGENTS.md`；标志取 `@lobehub/icons-static-svg` 1.99.0 的 `deepseek.svg`。没做：dsh 的 hooks（状态只看标题）、读 dsh 自己的会话文件补历史。 |
@@ -472,7 +473,7 @@ Project（git 仓库根目录）
 
 ### F2 状态侧栏 · P0 · Figma 01 / 02（Sidebar、SessionRow、NavItem）
 - 项目 › worktree 两级树，层级规则见 §3.3；项目可折叠。一个 worktree 的会话是主区会话头里的标签页（v1.296，Figma 131A / 131B）：标签 = 状态图形 + 标题 + agent 标志，+ 和 ⌘T 在这个 worktree 新开，⌃Tab、⇧⌘[ ] 切换，双击重命名，拖动换顺序或拖进终端区分屏。也可以切到按状态分组（v1.131，§3.3，Figma 53C）。跨项目分诊的完整视图仍是 F9 看板。
-- 选中的会话下面是一块会在行间流动的块（v1.94，Figma 37；v1.281 起是 `bg/selected` + 1 px `border/default`、圆角 5，Figma 129B）；分屏时每一格的会话各有一块（v1.96，Figma 37B）。
+- 选中的会话下面是一块会在行间流动的块（v1.94，Figma 37；v1.306 起是凸起的玻璃块 `--selected-raised-*`、圆角 5，Figma 135B；v1.281 的 129B 是 `bg/selected` + 1 px `border/default`）；分屏时每一格的会话各有一块（v1.96，Figma 37B）。
 - 每行显示（v1.91，Figma 34P）：StatusGlyph、会话标题、耗时（等你处理时显示“已等 3m”，见 F10）/ 当前动作或上一句回复、端口 / 分支、`#123 ✓`（F16）· agent 标志。`+N −M` 不在侧栏写。
 - **会话标题**：用 agent 自己给对话起的名字（Claude `ai-title`，Codex `thread_name`，见 §6.6、§6.7），Wavi 不自己调模型。首条 prompt（第一行，40 字）先占位；agent 起名后替换，agent 里 /rename 也跟着变。在 Wavi 里重命名后永远不再被替换。优先级：Wavi 重命名 > agent 标题 > 首条 prompt。没有 agent 标题的（Codex 0.163 以前、其他 agent、终端）保留首条 prompt。
 - 导航区：打开项目 ⌘O（新项目启动最近用过的 agent，v1.175）· 跳转到 ⌘K · 看板 ⌘⇧A（右侧显示需要处理的数量，形式为状态图形加数字）。底部：更新（v1.259，只在有新版本时出现，没装新版前一直在，点开是「有新版本 x · 下载 x」的小浮窗；版本号和检查更新在设置导航底部）· 额度 ⇧⌘U · 设置 ⌘,。
