@@ -28,14 +28,35 @@ const M = defineMessages({
   }
 })
 
-/** Only these schemes are ever loaded in the built-in browser. */
+/** The read-only scheme that serves a worktree's files to its own pages (PRD F17 v1.296). */
+export const FILE_SCHEME = 'wavi-file'
+
+/** Only http(s) and the worktree's own `wavi-file:` pages are ever loaded in the built-in browser. */
 export function isAllowedUrl(url: string): boolean {
   try {
     const { protocol } = new URL(url)
-    return protocol === 'http:' || protocol === 'https:'
+    return protocol === 'http:' || protocol === 'https:' || protocol === `${FILE_SCHEME}:`
   } catch {
     return false
   }
+}
+
+export function isFileUrl(url: string): boolean {
+  try {
+    return new URL(url).protocol === `${FILE_SCHEME}:`
+  } catch {
+    return false
+  }
+}
+
+/** `wavi-file://<worktree id>/<path relative to the worktree>`, each segment percent-encoded. */
+export function fileUrl(worktreeId: string, relativePath: string): string {
+  return `${FILE_SCHEME}://${worktreeId}/${relativePath.split('/').filter(Boolean).map(encodeURIComponent).join('/')}`
+}
+
+/** Whether a file opens in the built-in browser rather than the source preview. */
+export function isHtmlFile(path: string): boolean {
+  return /\.html?$/i.test(path)
 }
 
 const LOCAL_HOST = /^(localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[::1?\]|[\w-]+\.(?:localhost|local|test))(?::\d+)?$/i
@@ -203,6 +224,14 @@ export const POPUP_INTERVAL_MS = 1000
 
 export type PopupDecision = 'same-view' | 'window' | 'external' | 'blocked'
 
+function sameOriginAs(url: string, pageUrl: string): boolean {
+  try {
+    return new URL(url).origin === new URL(pageUrl).origin
+  } catch {
+    return false // No page yet.
+  }
+}
+
 /**
  * Where a `window.open` / `target=_blank` goes. A sized pop-up (`window.open` with features — sign-in with Google,
  * Apple, GitHub …) opens as a small in-app window that keeps `window.opener`, so the page gets the sign-in result.
@@ -219,17 +248,14 @@ export function decidePopup(input: {
   now: number
 }): PopupDecision {
   if (!isAllowedUrl(input.url)) return 'blocked'
+  // A local file address stays in its own page's origin, whatever the disposition; it is never handed on.
+  if (isFileUrl(input.url)) return sameOriginAs(input.url, input.pageUrl) ? 'same-view' : 'blocked'
   const gesture = input.now - input.lastInputAt <= POPUP_GESTURE_MS
   const rested = input.now - input.lastExternalAt >= POPUP_INTERVAL_MS
   if (input.disposition === 'new-window' && gesture && rested) return 'window'
   const target = new URL(input.url)
-  let sameOrigin = false
-  try {
-    sameOrigin = target.origin === new URL(input.pageUrl).origin
-  } catch {
-    // No page yet.
-  }
-  if (sameOrigin || LOCAL_HOST.test(target.host)) return 'same-view'
+  if (sameOriginAs(input.url, input.pageUrl)) return 'same-view'
+  if (LOCAL_HOST.test(target.host)) return 'same-view'
   return gesture && rested ? 'external' : 'blocked'
 }
 
@@ -245,7 +271,8 @@ export type PageScope = 'local' | 'web'
 
 export function pageScope(url: string): PageScope {
   try {
-    const { host, hostname } = new URL(url)
+    const { host, hostname, protocol } = new URL(url)
+    if (protocol === `${FILE_SCHEME}:`) return 'local'
     return LOCAL_HOST.test(host) || PRIVATE_IPV4.test(hostname) ? 'local' : 'web'
   } catch {
     return 'local'
@@ -524,6 +551,8 @@ export interface BrowserApi {
   /** Runs a context-menu item on the page; `at` is the right-click point (for 检查元素). */
   pageCommand(worktree: string, command: PageCommand, at: { x: number; y: number }): void
   getState(worktree: string): Promise<BrowserPageState>
+  /** The `wavi-file:` address of a file in the worktree (a workspace folder); null when main refuses the folder or the path, or the file is missing or not one the scheme serves. */
+  fileUrl(worktree: string, relativePath: string): Promise<string | null>
   onState(listener: (state: BrowserPageState) => void): () => void
   onNotice(listener: (notice: BrowserNotice) => void): () => void
   onContextMenu(listener: (menu: PageContextMenu) => void): () => void
@@ -555,6 +584,8 @@ export const BROWSER_IPC = {
   openExternal: 'browser:open-external',
   /** invoke → BrowserPageState */
   getState: 'browser:get-state',
+  /** invoke(worktree, relativePath) → string | null */
+  fileUrl: 'browser:file-url',
   /** main → renderer, payload BrowserPageState */
   state: 'browser:state',
   /** main → renderer, payload BrowserNotice */

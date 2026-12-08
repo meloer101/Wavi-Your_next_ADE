@@ -31,6 +31,11 @@ describe('linkHint', () => {
   it('shows the path and line of a file link', () => {
     expect(linkHint({ kind: 'file', path: 'src/a.ts', line: 3, column: null })).toBe('src/a.ts:3\n单击预览 · ⌘ 单击用默认编辑器打开')
   })
+
+  it('says an .html / .htm file opens in the built-in browser', () => {
+    expect(linkHint({ kind: 'file', path: 'site/index.html', line: null, column: null })).toBe('site/index.html\n单击在内置浏览器打开 · ⌘ 单击用默认编辑器打开')
+    expect(linkHint({ kind: 'file', path: 'a.HTM', line: null, column: null }).split('\n')[1]).toBe('单击在内置浏览器打开 · ⌘ 单击用默认编辑器打开')
+  })
 })
 
 /** What WebLinksAddon links in a line: every match of the pattern (it adds the `g` flag), as text. */

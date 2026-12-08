@@ -1,6 +1,7 @@
 // Links clicked in a session's terminal (PRD F17), like Claude's desktop app: a URL opens in the built-in browser
-// (the page of the session's worktree), a file path in the 文件 view's read-only preview. A secondary window has no
+// (the page of the session's worktree), a file path in the 文件 view's read-only preview (an .html file in the built-in browser). A secondary window has no
 // right panel: there both open outside Wavi, as ⌘-click does.
+import { isHtmlFile } from '@shared/browser'
 import { defineMessages, pick } from '@shared/i18n'
 import { isPanelTerminalId, parsePanelTerminalId } from '@shared/panel-terminal'
 import type { SessionId } from '@shared/types'
@@ -111,15 +112,36 @@ export interface FileLink {
 
 const fileTarget = (file: FileLink): FileTarget => ({ root: file.root, path: file.path, dir: false, sessionId: file.sessionId })
 
-/** The 文件 view's preview, scrolled to the line; or the default editor (`shell.openPath`). */
+/**
+ * Opens an `.html` / `.htm` file of the worktree in its built-in browser page (`wavi-file:`, PRD F17 v1.296).
+ * Resolves false, having done nothing, when `path` is no such file or main refuses the address.
+ */
+export async function openHtmlFile(root: string, path: string): Promise<boolean> {
+  if (!isHtmlFile(path)) return false
+  const url = await window.tr.browser.fileUrl(root, path)
+  if (!url) return false
+  openInBrowser(root, url)
+  return true
+}
+
+/** The 文件 view's source preview, scrolled to the line. */
+export function previewFile(file: FileLink): void {
+  showSession(file.sessionId)
+  showPreview(file.root, file.path, file.line)
+  useWorkspace.getState().setRightPanel('files')
+}
+
+/** An HTML file in the built-in browser, any other file in the 文件 view's preview; ⌘-click: the default editor (`shell.openPath`). */
 export function openFile(file: FileLink, target: LinkTarget): void {
   if (target === 'external' || inSecondaryWindow(file.sessionId)) {
     runFileAction('open', fileTarget(file))
     return
   }
-  showSession(file.sessionId)
-  showPreview(file.root, file.path, file.line)
-  useWorkspace.getState().setRightPanel('files')
+  if (!isHtmlFile(file.path)) return previewFile(file)
+  void openHtmlFile(file.root, file.path).then((opened) => {
+    if (opened) showSession(file.sessionId)
+    else previewFile(file)
+  })
 }
 
 export async function openFileLinkMenu(file: FileLink, at: { x: number; y: number }): Promise<void> {
@@ -130,6 +152,6 @@ export async function openFileLinkMenu(file: FileLink, at: { x: number; y: numbe
     { type: 'item', id: 'copy', label: pick(M).copyPath }
   ]
   const choice = await popupMenu(entries, at)
-  if (choice === 'preview') openFile(file, 'internal')
+  if (choice === 'preview') previewFile(file)
   else if (choice === 'open' || choice === 'reveal' || choice === 'copy') runFileAction(choice, fileTarget(file))
 }

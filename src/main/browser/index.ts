@@ -1,7 +1,7 @@
 // IPC for the right panel's 浏览器 view (PRD F17) and its port list (F14, minimal). Every payload is validated here.
 import { app, BrowserWindow, ipcMain, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from 'electron'
-import { join } from 'node:path'
-import { BROWSER_IPC, sessionListener } from '@shared/browser'
+import { isAbsolute, join } from 'node:path'
+import { BROWSER_IPC, fileUrl, sessionListener } from '@shared/browser'
 import { parseWaviCommand, waviFail, type WaviResult } from '@shared/dispatch'
 import { confirm } from '../confirm'
 import { sessionRoots } from '../pty'
@@ -10,6 +10,8 @@ import { parseSessionId } from '../pty/validate'
 import { runBrowserOp } from './agent'
 import { BrowserHost, isPageContents, warmBrowserSession } from './host'
 import { portsOf, scanPortsFresh, startPortScanning, unwatchPorts, watchPorts } from './ports'
+import { lookupFile } from './file-scheme'
+import { worktreeKey } from './partition'
 import { RememberedPages } from './remembered'
 import { parseBoolean, parseBounds, parsePageCommand, parsePoint, parseUrl, parseWorktree } from './validate'
 import { defineMessages, pick } from '@shared/i18n'
@@ -81,6 +83,23 @@ export function registerBrowserHandlers(): void {
     // The view just opened: get this worktree's session ready before the user opens a page.
     warmBrowserSession(key)
     return host.state(key)
+  })
+
+  // The address of a file of a worktree (PRD F17 v1.296); the id hash stays in main.
+  ipcMain.handle(BROWSER_IPC.fileUrl, async (event, worktreeRaw: unknown, pathRaw: unknown): Promise<string | null> => {
+    if (!hostOf(event)) return null
+    let worktree: string
+    try {
+      worktree = parseWorktree(worktreeRaw)
+    } catch {
+      return null
+    }
+    if (!isWorkspaceDir(worktree) && !isProjectRoot(worktree)) return null
+    if (typeof pathRaw !== 'string' || pathRaw === '' || pathRaw.length > 4096 || pathRaw.includes('\0') || isAbsolute(pathRaw)) return null
+    if (pathRaw.split('/').includes('..')) return null
+    // Only a file the handler would serve (inside the worktree, no dotfile): anything else falls back to the source preview.
+    const found = await lookupFile(worktree, pathRaw.split('/').filter(Boolean).join('/'))
+    return found.ok ? fileUrl(worktreeKey(worktree), pathRaw) : null
   })
 
   // An agent's `wavi browser …` (PRD F17 v1.295), relayed by the window that owns its session; the page is the one of

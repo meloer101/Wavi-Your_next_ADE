@@ -22,6 +22,7 @@ export const browserApi: BrowserApi = {
   openExternal: (worktree) => ipcRenderer.send(BROWSER_IPC.openExternal, worktree),
   pageCommand: (worktree, command, at) => ipcRenderer.send(BROWSER_IPC.pageCommand, worktree, command, at),
   getState: (worktree) => ipcRenderer.invoke(BROWSER_IPC.getState, worktree),
+  fileUrl: (worktree, relativePath) => ipcRenderer.invoke(BROWSER_IPC.fileUrl, worktree, relativePath),
   onState: (listener) => listen(BROWSER_IPC.state, listener),
   onNotice: (listener) => listen(BROWSER_IPC.notice, listener),
   onContextMenu: (listener) => listen(BROWSER_IPC.contextMenu, listener),

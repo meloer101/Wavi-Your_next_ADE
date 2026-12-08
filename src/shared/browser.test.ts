@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   addConsoleEntry,
   decidePopup,
+  fileUrl,
+  isFileUrl,
+  isHtmlFile,
   EMPTY_CONSOLE,
   formatErrorsForAgent,
   isLoopbackHost,
@@ -80,6 +83,27 @@ describe('isAllowedUrl', () => {
     expect(isAllowedUrl('file:///tmp/x.html')).toBe(false)
     expect(isAllowedUrl('javascript:void 0')).toBe(false)
     expect(isAllowedUrl('not a url')).toBe(false)
+  })
+
+  it('also allows the worktree file scheme', () => {
+    expect(isAllowedUrl('wavi-file://0123456789abcdef/site/index.html')).toBe(true)
+    expect(isFileUrl('wavi-file://0123456789abcdef/a')).toBe(true)
+    expect(isFileUrl('https://example.com/')).toBe(false)
+    expect(isAllowedUrl('wavi-files://x/')).toBe(false)
+  })
+})
+
+describe('fileUrl / isHtmlFile', () => {
+  it('builds the address from the worktree id and the relative path, each segment encoded', () => {
+    expect(fileUrl('0123456789abcdef', 'site/index.html')).toBe('wavi-file://0123456789abcdef/site/index.html')
+    expect(fileUrl('0123456789abcdef', 'a b/ü#?.html')).toBe('wavi-file://0123456789abcdef/a%20b/%C3%BC%23%3F.html')
+  })
+
+  it('knows html files', () => {
+    expect(isHtmlFile('a/b.html')).toBe(true)
+    expect(isHtmlFile('B.HTM')).toBe(true)
+    expect(isHtmlFile('a.htmlx')).toBe(false)
+    expect(isHtmlFile('html')).toBe(false)
   })
 })
 
@@ -276,7 +300,22 @@ describe('decidePopup', () => {
   })
 })
 
+describe('decidePopup · file scheme', () => {
+  const base = { lastInputAt: 9_500, lastExternalAt: 0, now: 10_000 }
+  it('keeps a file page inside its own view and never hands file addresses on', () => {
+    expect(decidePopup({ ...base, pageUrl: 'wavi-file://0123456789abcdef/a.html', url: 'wavi-file://0123456789abcdef/b.html' })).toBe('same-view')
+    expect(decidePopup({ ...base, pageUrl: 'https://example.com/', url: 'wavi-file://0123456789abcdef/b.html' })).toBe('blocked')
+    expect(decidePopup({ ...base, pageUrl: 'http://localhost:5173/', url: 'wavi-file://0123456789abcdef/b.html', disposition: 'foreground-tab' })).toBe('blocked')
+    expect(decidePopup({ ...base, pageUrl: 'http://localhost:5173/', url: 'wavi-file://0123456789abcdef/b.html', disposition: 'new-window' })).toBe('blocked')
+    expect(decidePopup({ ...base, pageUrl: 'wavi-file://0123456789abcdef/a.html', url: 'wavi-file://0123456789abcdef/b.html', disposition: 'new-window' })).toBe('same-view')
+  })
+})
+
 describe('pageScope', () => {
+  it('keeps file pages with the worktree', () => {
+    expect(pageScope('wavi-file://0123456789abcdef/site/index.html')).toBe('local')
+  })
+
   it('keeps this machine and the LAN per worktree', () => {
     for (const url of ['http://localhost:5173/', 'http://127.0.0.1:3000', 'http://app.localhost/', 'http://[::1]:8080/', 'http://192.168.1.20:5173/', 'http://10.0.0.5/', 'http://172.20.1.1/'])
       expect(pageScope(url)).toBe('local')

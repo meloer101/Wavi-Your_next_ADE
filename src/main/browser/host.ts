@@ -1,9 +1,12 @@
 // The built-in browser's pages (PRD F17 · 浏览器): one WebContentsView per worktree, laid over the rectangle the
 // renderer reports. Pages on this machine or the LAN run in a session partition per worktree; every other site in
 // one shared partition, so a sign-in sticks (a navigation across the two swaps the view). No preload, sandboxed and
-// context-isolated, so pages can never reach `window.tr` or Node; only http(s) is ever loaded. Right after the user
+// context-isolated, so pages can never reach `window.tr` or Node; only http(s) and the worktree's own `wavi-file:` pages load. Right after the user
 // pressed a key or the mouse in a page, it may open a sign-in pop-up (an in-app window) or another site in the
 // system browser, never in bursts.
+import { createReadStream } from 'node:fs'
+import { Readable } from 'node:stream'
+import { pathToFileURL } from 'node:url'
 import {
   app,
   BrowserWindow,
@@ -19,7 +22,9 @@ import {
   BROWSER_IPC,
   decidePopup,
   EMPTY_CONSOLE,
+  FILE_SCHEME,
   isAllowedUrl,
+  isFileUrl,
   isLoopbackHost,
   pageChord,
   pageScope,
@@ -37,7 +42,8 @@ import { IPC } from '@shared/ipc'
 import { isMenuCommand } from '@shared/shortcuts'
 import type { AgentHost, AgentPage } from './agent'
 import { cdpOf } from './cdp'
-import { partitionFor, WEB_PARTITION } from './partition'
+import { fileRequestAllowed, lookupFile, mimeOf, parseFileAddress, parseRange } from './file-scheme'
+import { partitionFor, WEB_PARTITION, worktreeKey } from './partition'
 import type { RememberedPages } from './remembered'
 import { defineMessages, pick } from '@shared/i18n'
 
@@ -132,7 +138,47 @@ function browserSession(worktree: string, scope: PageScope): Session {
   // With a system PAC / WPAD proxy, a fresh session's first request waits seconds for the proxy lookup:
   // resolve once now, so that wait does not land on the first page.
   ses.resolveProxy('http://localhost/').catch(() => {})
+  // Only this worktree's own partition serves its files; the web partition has no handler for the scheme.
+  if (scope === 'local') {
+    // Only the page itself (an address, a link, a navigation) and a file page's own subresources: a local http page of
+    // this worktree cannot pull a file in with <script>, <iframe>, fetch or <img> (file-scheme.ts · fileRequestAllowed).
+    ses.webRequest.onBeforeRequest({ urls: [`${FILE_SCHEME}://*/*`] }, (details, callback) => {
+      const initiator = details.resourceType === 'subFrame' ? details.frame?.parent?.url : details.frame?.url
+      callback({ cancel: !fileRequestAllowed(details, initiator) })
+    })
+    ses.protocol.handle(FILE_SCHEME, (request) => serveWorktreeFile(worktree, request))
+  }
   return ses
+}
+
+const FILE_HEADERS = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "frame-ancestors 'self'" }
+
+const refusal = (status: number, text: string, extra: Record<string, string> = {}): Response =>
+  new Response(text, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', ...FILE_HEADERS, ...extra } })
+
+/** `wavi-file://<worktree id>/<path>` (PRD F17 v1.296): a file of this worktree, read-only. */
+async function serveWorktreeFile(worktree: string, request: Request): Promise<Response> {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return refusal(405, 'Method not allowed')
+  const address = parseFileAddress(request.url)
+  if (!address) return refusal(403, 'Forbidden')
+  if (address.id !== worktreeKey(worktree)) return refusal(404, 'Not found')
+  const found = await lookupFile(worktree, address.path)
+  if (!found.ok) return refusal(found.status, found.status === 403 ? 'Forbidden' : 'Not found')
+  const range = parseRange(request.headers.get('Range'), found.size)
+  if (range === 'unsatisfiable') return refusal(416, 'Range not satisfiable', { 'Content-Range': `bytes */${found.size}`, 'Accept-Ranges': 'bytes' })
+  const part = range ?? { start: 0, end: found.size - 1 }
+  const length = found.size === 0 ? 0 : part.end - part.start + 1
+  const headers: Record<string, string> = {
+    ...FILE_HEADERS,
+    'Content-Type': mimeOf(found.file),
+    'Content-Length': String(length),
+    'Accept-Ranges': 'bytes'
+  }
+  if (range) headers['Content-Range'] = `bytes ${range.start}-${range.end}/${found.size}`
+  const status = range ? 206 : 200
+  if (request.method === 'HEAD' || length === 0) return new Response(null, { status, headers })
+  const stream = createReadStream(found.file, { start: part.start, end: part.end })
+  return new Response(Readable.toWeb(stream) as ReadableStream<Uint8Array>, { status, headers })
 }
 
 /** Sets a worktree's session up ahead of its first page (the view opened; the user has not typed yet). */
@@ -335,7 +381,14 @@ export class BrowserHost implements AgentHost {
 
   openExternal(worktree: string): void {
     const url = this.pages.get(worktree)?.state.url ?? this.remembered.get(worktree)?.url
-    if (url && isAllowedUrl(url)) void shell.openExternal(url)
+    if (!url || !isAllowedUrl(url)) return
+    if (!isFileUrl(url)) return void shell.openExternal(url)
+    // A file page: the file itself, checked like the handler checks it.
+    const address = parseFileAddress(url)
+    if (!address || address.id !== worktreeKey(worktree)) return
+    void lookupFile(worktree, address.path).then((found) => {
+      if (found.ok) void shell.openExternal(pathToFileURL(found.file).href)
+    })
   }
 
   /** A context-menu item (the menu itself is drawn by the app). */
@@ -549,6 +602,8 @@ export class BrowserHost implements AgentHost {
       if (!isAllowedUrl(event.url)) return event.preventDefault()
       if (!event.isMainFrame || pageScope(event.url) === scope) return
       event.preventDefault()
+      // A web site never reaches this machine's files.
+      if (isFileUrl(event.url)) return
       const url = event.url
       setImmediate(() => {
         if (this.pages.get(worktree) === page) this.load(page, url)
@@ -768,14 +823,14 @@ export class BrowserHost implements AgentHost {
     child.on('closed', () => page.popups.delete(child))
     // A pop-up opening another (some sign-in flows do): load it in this pop-up, never a third window.
     contents.setWindowOpenHandler(({ url }) => {
-      if (isAllowedUrl(url)) contents.loadURL(url).catch(() => {})
+      if (isAllowedUrl(url) && !isFileUrl(url)) contents.loadURL(url).catch(() => {})
       return { action: 'deny' }
     })
     contents.on('will-navigate', (event) => {
-      if (!isAllowedUrl(event.url)) event.preventDefault()
+      if (!isAllowedUrl(event.url) || isFileUrl(event.url)) event.preventDefault()
     })
     contents.on('will-redirect', (event) => {
-      if (event.isMainFrame && !isAllowedUrl(event.url)) event.preventDefault()
+      if (event.isMainFrame && (!isAllowedUrl(event.url) || isFileUrl(event.url))) event.preventDefault()
     })
     contents.on('will-attach-webview', (event) => event.preventDefault())
     contents.on('will-prevent-unload', (event) => event.preventDefault())
