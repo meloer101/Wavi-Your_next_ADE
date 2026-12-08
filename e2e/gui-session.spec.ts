@@ -88,7 +88,7 @@ test.describe('F23 GUI session (Claude)', () => {
     expect(Math.abs(hello!.x + hello!.width / 2 - (box!.x + box!.width / 2))).toBeLessThan(1)
     expect(box!.y).toBeGreaterThan(card!.y + card!.height / 3)
     await page.screenshot({ path: join(SHOTS, 'empty-dark.png') })
-    // PRD v1.297 (Figma 131E): the chat's card starts under the 42 px header row (v1.307), which is on the window.
+    // PRD v1.297 (Figma 131E): the chat's card starts under the 42 px header row (v1.308), which is on the window.
     expect(Math.abs(card!.y - 42)).toBeLessThanOrEqual(1)
     mkdirSync(join(process.cwd(), 'test-results', 'header-out'), { recursive: true })
     for (const theme of ['dark', 'light'] as const) {

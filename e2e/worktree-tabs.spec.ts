@@ -75,7 +75,7 @@ test('a worktree with one session still draws its tab, and the + after it', asyn
   await expect(rows()).toHaveCount(6)
 })
 
-test('the header row sits on the window at y 0, 42 high (PRD v1.307); the card starts under it and ends 6 from the right and bottom edges; no branch chip (PRD v1.297, Figma 131E)', async () => {
+test('the header row sits on the window at y 0, 42 high (PRD v1.308); the card starts under it and ends 6 from the right and bottom edges; no branch chip (PRD v1.297, Figma 131E)', async () => {
   const header = page.locator('[data-region="split"] [data-pane-id]').first()
   const h = (await header.boundingBox())!
   const card = (await terminal().boundingBox())!

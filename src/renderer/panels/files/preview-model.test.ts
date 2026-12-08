@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_PREVIEW_LINES, previewLines } from './preview-model'
+import { MAX_PREVIEW_HIGHLIGHT_CHARS, MAX_PREVIEW_LINES, previewLines } from './preview-model'
 
 describe('previewLines', () => {
   it('numbers lines and marks the changed ones', () => {
@@ -26,5 +26,25 @@ describe('previewLines', () => {
     const long = previewLines('l\n'.repeat(MAX_PREVIEW_LINES + 5), [])
     expect(long.rows).toHaveLength(MAX_PREVIEW_LINES)
     expect(long.truncated).toBe(true)
+  })
+
+  it('colors each line by the language, across lines and with tabs expanded', () => {
+    const { rows } = previewLines('/* a\nb */\n\tconst x = new Map()\n', [], 'typescript')
+    expect(rows[1]!.tokens).toEqual([{ text: 'b */', kind: 'comment' }])
+    expect(rows[2]!.tokens!.map((t) => t.text).join('')).toBe(rows[2]!.text)
+    expect(rows[2]!.tokens!.find((t) => t.text === 'const')?.kind).toBe('keyword')
+    expect(rows[2]!.tokens!.find((t) => t.text === 'Map')?.kind).toBe('title class')
+  })
+
+  it('keeps a type inside parameters colored as a type', () => {
+    const { rows } = previewLines('function f(a: Item, b: string) {}', [], 'typescript')
+    expect(rows[0]!.tokens!.find((t) => t.text === 'Item')?.kind).toBe('title class')
+    expect(rows[0]!.tokens!.find((t) => t.text === 'string')?.kind).toBe('built_in')
+  })
+
+  it('stays plain without a known language or past the highlight cap', () => {
+    expect(previewLines('const x = 1', []).rows[0]!.tokens).toBeUndefined()
+    expect(previewLines('const x = 1', [], 'no-such-language').rows[0]!.tokens).toBeUndefined()
+    expect(previewLines('a'.repeat(MAX_PREVIEW_HIGHLIGHT_CHARS + 1), [], 'typescript').rows[0]!.tokens).toBeUndefined()
   })
 })
