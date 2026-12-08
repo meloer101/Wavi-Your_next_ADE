@@ -12,9 +12,16 @@ interface BrowserStore {
   notices: Record<string, string>
   /** 标注 (v1.297): what the user marked on a worktree's page and has not sent; gone when the page loads or navigates. */
   annotations: Record<string, Annotation[]>
+  /** The CSS size of the page the worktree's annotations were made on: a page of another size is not that page. */
+  annotationPage: Record<string, PageSize>
 }
 
-export const useBrowser = create<BrowserStore>(() => ({ pages: {}, ports: {}, notices: {}, annotations: {} }))
+export interface PageSize {
+  width: number
+  height: number
+}
+
+export const useBrowser = create<BrowserStore>(() => ({ pages: {}, ports: {}, notices: {}, annotations: {}, annotationPage: {} }))
 
 let nextAnnotationId = 1
 
@@ -36,27 +43,34 @@ export function applyPageState(state: BrowserPageState): void {
     const moved = before !== undefined && (before.url !== state.url || before.documents !== state.documents || (!before.loading && state.loading))
     const pages = { ...s.pages, [state.worktree]: state }
     if (!moved || s.annotations[state.worktree] === undefined) return { pages }
-    const annotations = { ...s.annotations }
-    delete annotations[state.worktree]
-    return { pages, annotations }
+    const { [state.worktree]: _list, ...annotations } = s.annotations
+    const { [state.worktree]: _page, ...annotationPage } = s.annotationPage
+    return { pages, annotations, annotationPage }
   })
 }
 
 const setList = (worktree: string, change: (list: Annotation[]) => Annotation[]): void =>
   useBrowser.setState((s) => {
     const next = change(s.annotations[worktree] ?? [])
-    const annotations = { ...s.annotations }
-    if (next.length === 0) delete annotations[worktree]
-    else annotations[worktree] = next
-    return { annotations }
+    if (next.length > 0) return { annotations: { ...s.annotations, [worktree]: next } }
+    const { [worktree]: _list, ...annotations } = s.annotations
+    const { [worktree]: _page, ...annotationPage } = s.annotationPage
+    return { annotations, annotationPage }
   })
 
-/** Adds an annotation (without its id); its id, or null when the worktree already has the most there can be. */
-export function addAnnotation(worktree: string, annotation: Omit<Annotation, 'id' | 'note'>): number | null {
+/** Adds an annotation (without its id) made on a page of CSS size `page`; its id, or null when the worktree already has the most there can be. */
+export function addAnnotation(worktree: string, annotation: Omit<Annotation, 'id' | 'note'>, page: PageSize): number | null {
   if ((useBrowser.getState().annotations[worktree]?.length ?? 0) >= MAX_ANNOTATIONS) return null
   const id = nextAnnotationId++
   setList(worktree, (list) => [...list, { ...annotation, id, note: '' }])
+  useBrowser.setState((s) => ({ annotationPage: { ...s.annotationPage, [worktree]: page } }))
   return id
+}
+
+/** Entering 标注 on a page of another size than the one the annotations were made on drops them, like a navigation does. */
+export function reconcileAnnotationPage(worktree: string, page: PageSize): void {
+  const known = useBrowser.getState().annotationPage[worktree]
+  if (known && (Math.round(known.width) !== Math.round(page.width) || Math.round(known.height) !== Math.round(page.height))) clearAnnotations(worktree)
 }
 
 export function setAnnotationNote(worktree: string, id: number, note: string): void {

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { BrowserPageState } from '@shared/browser'
-import { addAnnotation, applyPageState, clearAnnotations, removeAnnotation, setAnnotationNote, useBrowser } from './store'
+import { addAnnotation, applyPageState, clearAnnotations, reconcileAnnotationPage, removeAnnotation, setAnnotationNote, useBrowser } from './store'
 
 const W = '/w'
 const state = (patch: Partial<BrowserPageState> = {}): BrowserPageState => ({
@@ -16,12 +16,12 @@ const state = (patch: Partial<BrowserPageState> = {}): BrowserPageState => ({
   console: { errors: 0, warnings: 0, recentErrors: [] },
   ...patch
 })
-const mark = () => addAnnotation(W, { kind: 'region', box: { x: 1, y: 2, width: 30, height: 40 }, element: null })
+const mark = () => addAnnotation(W, { kind: 'region', box: { x: 1, y: 2, width: 30, height: 40 }, element: null }, { width: 464, height: 776 })
 const list = () => useBrowser.getState().annotations[W] ?? []
 
 describe('annotations', () => {
   beforeEach(() => {
-    useBrowser.setState({ pages: {}, annotations: {} })
+    useBrowser.setState({ pages: {}, annotations: {}, annotationPage: {} })
     applyPageState(state())
   })
 
@@ -35,6 +35,23 @@ describe('annotations', () => {
     expect(list().map((x) => x.id)).toEqual([b])
     clearAnnotations(W)
     expect(useBrowser.getState().annotations[W]).toBeUndefined()
+  })
+
+  it('drops them when 标注 is entered on a page of another size, keeps them on the same size', () => {
+    mark()
+    reconcileAnnotationPage(W, { width: 464.2, height: 776 })
+    expect(list()).toHaveLength(1)
+    reconcileAnnotationPage(W, { width: 600, height: 776 })
+    expect(list()).toHaveLength(0)
+    expect(useBrowser.getState().annotationPage[W]).toBeUndefined()
+    // Nothing recorded: nothing to drop.
+    reconcileAnnotationPage(W, { width: 1, height: 1 })
+  })
+
+  it('forgets the page size together with the annotations on a navigation', () => {
+    mark()
+    applyPageState(state({ url: 'http://localhost:5173/other' }))
+    expect(useBrowser.getState().annotationPage[W]).toBeUndefined()
   })
 
   it('refuses the 21st', () => {

@@ -10,6 +10,18 @@
   user-select: none;
 }
 
+.layer[data-full='true'] {
+  cursor: not-allowed;
+}
+
+/* The page as it was captured: its own size, top-left of the layer; a slot that changed size clips it or leaves room. */
+.canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+}
+
 /* A frame is two boxes: the white 3 px one under the black 1.5 px one (Figma 标注框 · 外 / 标注框). */
 .frameOuter,
 .frame {
@@ -144,13 +156,14 @@
   padding: 0 calc(var(--space-8) + var(--space-2));
 }
 
-.tool:hover:not([aria-pressed='true']),
+.tool:hover:not([aria-pressed='true']):not(:disabled),
 .ghost:hover:not(:disabled) {
   background: var(--bg-hover);
   color: var(--text-primary);
 }
 
-.ghost:disabled {
+.ghost:disabled,
+.tool:disabled {
   color: var(--text-tertiary);
 }
 

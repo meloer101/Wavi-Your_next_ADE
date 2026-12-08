@@ -384,5 +384,7 @@ describe('cleanPageText', () => {
     expect(cleanPageText('a\u0000b\u001b[31m\n\n c', 80)).toBe('a b [31m c')
     expect(cleanPageText('x'.repeat(100), 10)).toBe(`${'x'.repeat(9)}…`)
     expect(cleanPageText(42, 10)).toBe('')
+    // Bidi controls, zero-width and tag characters (Unicode Cf) are stripped too.
+    expect(cleanPageText('a\u202eb\u200bc\u{E0041}d', 80)).toBe('a b c d')
   })
 })

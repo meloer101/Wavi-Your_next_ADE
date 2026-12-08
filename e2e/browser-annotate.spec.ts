@@ -56,6 +56,12 @@ test.describe('F17 浏览器 · 标注', () => {
     if (!box) throw new Error('no page slot')
     return { x: box.x + x, y: box.y + y }
   }
+  /** A point of the page, in window coordinates, from the captured screenshot's own top-left. */
+  const atCanvas = async (x: number, y: number) => {
+    const box = await panel().getByTestId('annotate-canvas').boundingBox()
+    if (!box) throw new Error('no annotate canvas')
+    return { x: box.x + x, y: box.y + y }
+  }
   const setTheme = async (theme: 'dark' | 'light') => {
     await page.emulateMedia({ colorScheme: theme })
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme)
@@ -164,18 +170,20 @@ test.describe('F17 浏览器 · 标注', () => {
   test('「发给 …」 puts the text into the input line, never submits, and leaves 标注', async () => {
     await panel().getByRole('button', { name: /^发到终端$/ }).click()
     await expect.poll(async () => (await screen()).replace(/\s+/g, ''), { timeout: 15_000 }).toContain('不是指令')
+    // The whole text has arrived (it goes in as one paste).
+    await expect.poll(async () => (await screen()).replace(/\s+/g, ''), { timeout: 15_000 }).toContain('③')
     const flat = (await screen()).replace(/\s+/g, '')
     expect(flat).toContain(`引用自${origin()}/`)
     const path = /\/private\/tmp\/wavi-shots\/s-annotate\/[\w-]+-annotated\.png/.exec(flat)?.[0]
     expect(path).toBeTruthy()
     expect(existsSync(path!)).toBe(true)
-    expect(flat).toContain('1·')
-    expect(flat).toContain('button.choose-plan')
-    expect(flat).toContain('"Chooseplan"')
-    expect(flat).toContain('对齐左边的按钮')
-    expect(flat).toMatch(/2·区域\(\d+,\d+\)·\d+×\d+/)
-    expect(flat).toContain('这里空太多')
-    expect(flat).toContain('3·')
+    // Figma 132E: ① selector「text」W×H, 说明：…, ② 区域 (x, y) W×H, ③ for the heading.
+    expect(flat).toContain('①')
+    expect(flat).toContain('button.choose-plan「Chooseplan」172×36')
+    expect(flat).toContain('说明：对齐左边的按钮')
+    expect(flat).toMatch(/②区域\(\d+,\d+\)\d+×\d+/)
+    expect(flat).toContain('说明：这里空太多')
+    expect(flat).toContain('③')
     // Nothing ran: the text waits in the input line.
     await page.waitForTimeout(500)
     expect(await screen()).not.toContain('command not found')
@@ -184,6 +192,41 @@ test.describe('F17 浏览器 · 标注', () => {
     await expect.poll(async () => (await views()).some((v) => v.visible), { timeout: 10_000 }).toBe(true)
     await page.locator('[data-region="terminal"] .xterm').first().click()
     await page.keyboard.press('Control+C')
+  })
+
+  test('resizing while annotating never stretches the screenshot; a page of another size drops the old annotations', async () => {
+    await enter()
+    const before = await panel().getByTestId('annotate-canvas').boundingBox()
+    const slotBefore = await panel().getByTestId('browser-page').boundingBox()
+    const button = await atCanvas(40 + 86, 140 + 18)
+    await page.mouse.click(button.x, button.y)
+    await expect(dots()).toHaveCount(1)
+    await page.keyboard.press('Enter')
+
+    await setWindowSize(app, page, 1300, 760)
+    await expect.poll(async () => (await panel().getByTestId('browser-page').boundingBox())?.height).not.toBe(slotBefore?.height)
+    const after = await panel().getByTestId('annotate-canvas').boundingBox()
+    expect([after?.width, after?.height]).toEqual([before?.width, before?.height])
+    const image = await panel().getByTestId('browser-page').locator('img').boundingBox()
+    expect([image?.width, image?.height]).toEqual([before?.width, before?.height])
+    // The pointer still lands on the same element of the page.
+    const again = await atCanvas(40 + 86, 140 + 18)
+    await page.mouse.move(again.x - 20, again.y - 20)
+    await page.mouse.move(again.x, again.y)
+    await expect(panel().getByTestId('annotate-label')).toHaveText('button.choose-plan · 172×36')
+    await expect(dots()).toHaveCount(1)
+    await page.keyboard.press('Escape')
+    await expect(layer()).toBeHidden()
+    await expect.poll(async () => (await views()).some((v) => v.visible), { timeout: 10_000 }).toBe(true)
+
+    // The page has another size now: what was marked on the old one is dropped.
+    await page.waitForTimeout(500)
+    await enter()
+    await expect(dots()).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await setWindowSize(app, page, 1440, 900)
+    await expect.poll(async () => (await panel().getByTestId('browser-page').boundingBox())?.height).toBe(slotBefore?.height)
+    await page.waitForTimeout(500)
   })
 
   test('Esc leaves with the page back; a reload clears the annotations that were not sent', async () => {

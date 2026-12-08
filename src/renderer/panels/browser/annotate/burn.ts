@@ -1,7 +1,7 @@
 // 标注: the screenshot with the numbered frames burned in, as PNG bytes. The same black and white frames and dots as
 // the overlay (Figma 132A–132D), drawn at the screenshot's own scale (device pixels per CSS px).
 import { MAX_ANNOTATED_PNG_BYTES } from '@shared/browser'
-import type { Annotation } from './model'
+import { dotPosition, type Annotation } from './model'
 
 const BLACK = '#0a0a0a'
 const WHITE = '#ffffff'
@@ -15,7 +15,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   })
 }
 
-/** `cssWidth`: the page's width in CSS px, to know the screenshot's scale. */
+/** `cssWidth`: the width in CSS px the page had when it was captured, to know the screenshot's scale. */
 export async function burnAnnotations(snapshot: string, cssWidth: number, items: readonly Annotation[]): Promise<Uint8Array> {
   const image = await loadImage(snapshot)
   const scale = cssWidth > 0 ? image.naturalWidth / cssWidth : 1
@@ -52,8 +52,9 @@ export async function burnAnnotations(snapshot: string, cssWidth: number, items:
     ctx.setLineDash([])
     // The number: a black dot at the frame's top-left corner.
     const d = 10 * scale
-    const cx = x - 8 * scale + d
-    const cy = y - 8 * scale + d
+    const dot = dotPosition(a.box)
+    const cx = (dot.left + 10) * scale
+    const cy = (dot.top + 10) * scale
     ctx.beginPath()
     ctx.arc(cx, cy, d, 0, Math.PI * 2)
     ctx.fillStyle = BLACK

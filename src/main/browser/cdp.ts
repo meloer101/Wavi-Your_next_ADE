@@ -146,18 +146,18 @@ export class CdpSession {
     for (const domain of ['Page', 'DOM', 'Runtime', 'Log', 'Network']) await this.raw(`${domain}.enable`)
   }
 
-  private raw<T>(method: string, params?: object): Promise<T> {
+  private raw<T>(method: string, params?: object, timeoutMs: number = CALL_TIMEOUT_MS): Promise<T> {
     let timer: ReturnType<typeof setTimeout> | undefined
     const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new AgentError(`The page did not answer ${method} in ${CALL_TIMEOUT_MS / 1000} s.`)), CALL_TIMEOUT_MS)
+      timer = setTimeout(() => reject(new AgentError(`The page did not answer ${method} in ${timeoutMs / 1000} s.`)), timeoutMs)
     })
     return Promise.race([this.dbg.sendCommand(method, params) as Promise<T>, timeout]).finally(() => clearTimeout(timer))
   }
 
-  /** One protocol call; attaches first. */
-  async send<T = Record<string, unknown>>(method: string, params?: object): Promise<T> {
+  /** One protocol call; attaches first. `timeoutMs`: how long the page may take to answer (default 15 s). */
+  async send<T = Record<string, unknown>>(method: string, params?: object, timeoutMs?: number): Promise<T> {
     await this.ready()
-    return this.raw<T>(method, params)
+    return this.raw<T>(method, params, timeoutMs)
   }
 
   detach(): void {

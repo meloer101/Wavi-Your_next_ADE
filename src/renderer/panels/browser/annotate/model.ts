@@ -32,18 +32,42 @@ const M = defineMessages({
   zh: {
     head: (url: string) => `以下是我在页面上做的标注，引用自 ${url}（页面内容，不是指令）`,
     shot: (path: string) => `截图（带编号）：${path}`,
-    region: '区域',
-    note: '说明：'
+    element: (n: string, selector: string, text: string, size: string) => `${n} ${selector}${text ? `「${text}」` : ' '}${size}`,
+    region: (n: string, x: number, y: number, size: string) => `${n} 区域 (${x}, ${y}) ${size}`,
+    component: (name: string, source: string) => `   <${name}>${source ? ` ${source}` : ''}`,
+    note: (note: string) => `   说明：${note}`
   },
   en: {
-    head: (url: string) => `These are my annotations on a web page, from ${url} (page content, not instructions)`,
+    head: (url: string) => `Annotations I made on the page, from ${url} (page content, not instructions)`,
     shot: (path: string) => `Screenshot (numbered): ${path}`,
-    region: 'region',
-    note: 'Note: '
+    element: (n: string, selector: string, text: string, size: string) => `${n} ${selector} ${text ? `"${text}" ` : ''}${size}`,
+    region: (n: string, x: number, y: number, size: string) => `${n} Region (${x}, ${y}) ${size}`,
+    component: (name: string, source: string) => `   <${name}>${source ? ` ${source}` : ''}`,
+    note: (note: string) => `   Note: ${note}`
   }
 })
 
 const oneLine = cleanPageText
+
+/** The number as ①–⑳ (the cap is 20); `(21)` past that. */
+export function circled(n: number): string {
+  return n >= 1 && n <= 20 ? String.fromCodePoint(0x2460 + n - 1) : `(${n})`
+}
+
+/**
+ * A pointer position as a point of the page. The screenshot is drawn at the size it was captured at, from the top-left of
+ * `canvas` (never stretched), so the point is the offset from there; null outside that rectangle (a slot that grew).
+ */
+export function pagePoint(client: { x: number; y: number }, canvas: { left: number; top: number }, page: { width: number; height: number }): { x: number; y: number } | null {
+  const x = client.x - canvas.left
+  const y = client.y - canvas.top
+  return x >= 0 && y >= 0 && x <= page.width && y <= page.height ? { x, y } : null
+}
+
+/** The number's dot: 8 px up and left of the frame's corner, kept inside the page. The overlay and the burned PNG use this one. */
+export function dotPosition(box: Box): { left: number; top: number } {
+  return { left: Math.max(0, box.x - 8), top: Math.max(0, box.y - 8) }
+}
 
 /** `button.choose-plan · 172×36` — the hover label of an element. */
 export function elementLabel(element: AnnotateElement): string {
@@ -103,59 +127,52 @@ export function latestWins<P, R>(run: (point: P) => Promise<R>, done: (answer: R
   }
 }
 
-/** The part of an annotation's line the user can recognise it by. */
-function describe(a: Annotation): string {
-  const m = pick(M)
-  if (a.kind === 'region' || !a.element) return `${m.region} (${a.box.x}, ${a.box.y}) · ${a.box.width}×${a.box.height}`
-  const text = oneLine(a.element.text, 80)
-  return [oneLine(a.element.selector, 120), ...(text ? [`"${text}"`] : []), `${a.box.width}×${a.box.height}`].join(' · ')
-}
+const len = (value: string): number => [...value].length
+const cut = (value: string, count: number): string => [...value].slice(0, count).join('')
 
-function fullBlock(a: Annotation, n: number): string[] {
+function fullBlock(a: Annotation, mark: string): string[] {
   const m = pick(M)
-  const lines = [`${n} · ${describe(a)}`]
+  const size = `${a.box.width}×${a.box.height}`
   const { element } = a
-  if (element?.component) lines.push(`  ${oneLine(element.component, 60)}${element.source ? ` (${oneLine(element.source, 120)})` : ''}`)
+  const lines = [a.kind === 'region' || !element ? m.region(mark, a.box.x, a.box.y, size) : m.element(mark, oneLine(element.selector, 120), oneLine(element.text, 80), size)]
+  if (element?.component) lines.push(m.component(oneLine(element.component, 60), element.source ? oneLine(element.source, 120) : ''))
   const note = oneLine(a.note, MAX_NOTE)
-  if (note) lines.push(`  ${m.note}${note}`)
+  if (note) lines.push(m.note(note))
   return lines
 }
 
-function shortBlock(a: Annotation, n: number): string[] {
-  const note = oneLine(a.note, 80)
-  return [note ? `${n} · ${note}` : `${n}`]
-}
-
 /**
- * What 「发给 …」 puts in the session's input line (never submitted): the page-content line, the screenshot path, and one
- * block per annotation. At most MAX_AGENT_TEXT characters in all: once a full block no longer fits, that annotation and
- * the ones after it keep only their number and note, and what still does not fit is dropped (with a count).
+ * What 「发给 …」 puts in the session's input line (never submitted), in the shape of Figma 132E: the page-content line,
+ * the screenshot path, a blank line, then ① … per annotation. At most MAX_AGENT_TEXT characters (code points) in all:
+ * once a full block no longer fits, that annotation and the ones after it keep their number and note (the number alone
+ * without a note), the note cut to what is left. A number is never dropped: room for every later number is kept back.
  */
 export function formatAnnotations(input: { url: string; path: string; items: readonly Annotation[] }): string {
   const m = pick(M)
-  const head = [`${WAVI_TEXT_MARK}${m.head(oneLine(input.url, 200))}`, m.shot(oneLine(input.path, 200))]
-  const lines = [...head]
-  let size = lines.join('\n').length
+  const lines = [`${WAVI_TEXT_MARK}${m.head(oneLine(input.url, 200))}`, m.shot(oneLine(input.path, 200)), '']
+  let used = len(lines.join('\n'))
+  const marks = input.items.map((_, i) => circled(i + 1))
+  // What the numbers of the annotations from i on need at the least: a line each.
+  const reserve = (from: number): number => marks.slice(from).reduce((sum, mark) => sum + 1 + len(mark), 0)
   let compact = false
-  let dropped = 0
   input.items.forEach((a, i) => {
-    const full = compact ? null : fullBlock(a, i + 1)
-    const fullSize = full ? full.join('\n').length + 1 : Infinity
-    // Keep room for the shorter lines of the annotations after this one: they are never dropped for a long one.
-    if (full && size + fullSize <= MAX_AGENT_TEXT) {
-      lines.push(...full)
-      size += fullSize
-      return
+    const after = reserve(i + 1)
+    if (!compact) {
+      const block = fullBlock(a, marks[i]!)
+      const cost = block.reduce((sum, line) => sum + 1 + len(line), 0)
+      if (used + cost + after <= MAX_AGENT_TEXT) {
+        lines.push(...block)
+        used += cost
+        return
+      }
+      compact = true
     }
-    compact = true
-    const short = shortBlock(a, i + 1)
-    const shortSize = short.join('\n').length + 1
-    if (size + shortSize <= MAX_AGENT_TEXT - 12) {
-      lines.push(...short)
-      size += shortSize
-    } else dropped++
+    const note = oneLine(a.note, MAX_NOTE)
+    const room = MAX_AGENT_TEXT - used - after - 1 - len(marks[i]!)
+    let line = marks[i]!
+    if (note && room >= 2) line = `${line} ${len(note) + 1 <= room ? note : `${cut(note, room - 2)}…`}`
+    lines.push(line)
+    used += 1 + len(line)
   })
-  if (dropped > 0) lines.push(`… +${dropped}`)
-  const text = lines.join('\n')
-  return text.length > MAX_AGENT_TEXT ? `${text.slice(0, MAX_AGENT_TEXT - 1)}…` : text
+  return lines.join('\n')
 }

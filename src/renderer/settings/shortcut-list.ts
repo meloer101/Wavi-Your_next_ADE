@@ -81,6 +81,7 @@ export const SHORTCUT_GROUPS = [
       { id: 'address', keys: ['CmdOrCtrl+L'] },
       { id: 'reload', keys: ['CmdOrCtrl+R', 'Shift+CmdOrCtrl+R'] },
       { id: 'history', keys: ['CmdOrCtrl+[', 'CmdOrCtrl+]'] },
+      { id: 'annotate', keys: [S['browser-annotate']] },
       { id: 'port-outside', keys: ['click:Alt'] }
     ]
   },

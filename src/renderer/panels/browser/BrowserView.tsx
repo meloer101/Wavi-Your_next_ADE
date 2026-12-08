@@ -14,10 +14,10 @@ import { getSurface } from '../../terminal/registry'
 import { popupMenu } from '../../ui/menu'
 import { StatusGlyph } from '../../ui/StatusGlyph'
 import { AnnotateBar, AnnotateLayer, type Tool } from './annotate/Annotate'
-import type { Annotation } from './annotate/model'
+import { MAX_ANNOTATIONS, type Annotation } from './annotate/model'
 import { sendAnnotations } from './annotate/send'
 import { BrowserBar } from './BrowserBar'
-import { usePageSlot } from './page-slot'
+import { usePageSlot, type PageSnapshot } from './page-slot'
 import { clearAnnotations, listenForBrowser, loadPage, setNotice, useBrowser } from './store'
 import { browserLayout, consoleLine, emptyHint, isOpenPort, portText, sendLabel } from './view-model'
 import styles from './BrowserView.module.css'
@@ -108,11 +108,11 @@ function useAnnotate(worktree: string, can: boolean, url: string, loading: boole
     setOn(false)
   }
 
-  const send = async (sessionId: SessionId, pageUrl: string, snapshot: string | null, cssWidth: number, items: Annotation[]) => {
+  const send = async (sessionId: SessionId, pageUrl: string, snapshot: PageSnapshot | null, items: Annotation[]) => {
     if (!snapshot || items.length === 0) return
     setBusy(true)
     try {
-      await sendAnnotations({ sessionId, url: pageUrl, snapshot, cssWidth, items })
+      await sendAnnotations({ sessionId, url: pageUrl, snapshot: snapshot.src, cssWidth: snapshot.width, items })
       clearAnnotations(worktree)
       setOn(false)
       getSurface(sessionId)?.focus()
@@ -236,8 +236,8 @@ export function BrowserView({ worktree, sessionId, kind }: { worktree: string; s
               aria-label={page?.title || m.page}
               role="region"
             >
-              {snapshot && <img className={styles.snapshot} src={snapshot} alt="" />}
-              {annotate.on && <AnnotateLayer key={annotate.tool} worktree={worktree} tool={annotate.tool} />}
+              {snapshot && <img className={styles.snapshot} src={snapshot.src} style={{ width: snapshot.width, height: snapshot.height }} alt="" />}
+              {annotate.on && <AnnotateLayer key={annotate.tool} worktree={worktree} tool={annotate.tool} snapshot={snapshot} />}
             </div>
           </div>
         )}
@@ -247,10 +247,11 @@ export function BrowserView({ worktree, sessionId, kind }: { worktree: string; s
           tool={annotate.tool}
           onTool={annotate.setTool}
           count={marks.length}
+          full={marks.length >= MAX_ANNOTATIONS}
           sendLabel={sendLabel(kind)}
           busy={annotate.busy}
           onClear={() => clearAnnotations(worktree)}
-          onSend={() => void annotate.send(sessionId, page?.url ?? '', snapshot, slot.current?.getBoundingClientRect().width ?? 0, marks)}
+          onSend={() => void annotate.send(sessionId, page?.url ?? '', snapshot, marks)}
         />
       )}
       {!annotate.on && layout.console && page && <ConsoleRow worktree={worktree} sessionId={sessionId} kind={kind} />}

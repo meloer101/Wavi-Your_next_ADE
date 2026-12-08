@@ -1,7 +1,10 @@
+import { mkdirSync, mkdtempSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { MAX_ANNOTATED_PNG_BYTES } from '@shared/browser'
 import type { AgentHost, AgentPage } from './agent'
-import { boxOf, buildLabel, buildSelector, elementAt, PAGE_SCRIPT, parsePng, sourceOf, type Level } from './annotate'
+import { boxOf, buildLabel, buildSelector, elementAt, KEEP_SHOTS, PAGE_SCRIPT, parsePng, saveAnnotated, sourceOf, type Level } from './annotate'
 
 const level = (tag: string, extra: Partial<Level> = {}): Level => ({ tag, id: '', classes: [], nth: 1, same: 1, ...extra })
 
@@ -47,9 +50,9 @@ describe('boxOf and sourceOf', () => {
 
 describe('PAGE_SCRIPT', () => {
   const run = (el: unknown): { chain: Level[]; text: string; component: string; file: string; line: number } =>
-    (new Function(`return (${PAGE_SCRIPT})`)() as () => never).call(el as never)
+    (new Function('innerWidth', 'innerHeight', `return (${PAGE_SCRIPT})`)(1000, 800) as () => never).call(el as never)
   const node = (tagName: string, extra: Record<string, unknown>, parent?: Record<string, unknown>) => {
-    const el: Record<string, unknown> = { nodeType: 1, tagName, id: '', className: '', parentElement: parent ?? null, ...extra }
+    const el: Record<string, unknown> = { nodeType: 1, tagName, id: '', className: '', parentElement: parent ?? null, getBoundingClientRect: () => ({ width: 100, height: 20 }), ...extra }
     return el
   }
 
@@ -69,6 +72,25 @@ describe('PAGE_SCRIPT', () => {
     expect(facts.component).toBe('PlanCard')
     expect(facts.file).toBe('/w/src/PlanCard.tsx')
     expect(facts.line).toBe(41)
+  })
+
+  it('cuts what the page reports: four classes of 60 characters, an id of 60, the text from textContent for a big element', () => {
+    const big = node('MAIN', {
+      id: 'i'.repeat(100),
+      className: Array.from({ length: 9 }, () => 'c'.repeat(90)).join(' '),
+      getBoundingClientRect: () => ({ width: 5000, height: 9000 }),
+      textContent: 't'.repeat(1000)
+    })
+    Object.defineProperty(big, 'innerText', {
+      get() {
+        throw new Error('innerText must not be read for an element bigger than the viewport')
+      }
+    })
+    const facts = run(big)
+    expect(facts.chain[0]!.id).toHaveLength(60)
+    expect(facts.chain[0]!.classes).toHaveLength(4)
+    expect(facts.chain[0]!.classes.every((c) => c.length === 60)).toBe(true)
+    expect(facts.text).toHaveLength(400)
   })
 
   it('reports no component for a page without React', () => {
@@ -139,3 +161,25 @@ describe('parsePng', () => {
   })
 })
 
+
+describe('saveAnnotated', () => {
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+
+  it('writes a private file, never over an existing one, and keeps the newest 50 annotated shots only', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'tr-annotate-'))
+    const dir = join(root, 's-1')
+    mkdirSync(dir)
+    writeFileSync(join(dir, 'notes.txt'), 'mine')
+    for (let i = 0; i < KEEP_SHOTS + 2; i++) await saveAnnotated('s-1', png, new Date(Date.UTC(2026, 0, 1, 0, 0, i)), root)
+    const files = readdirSync(dir)
+    expect(files.filter((f) => f.endsWith('-annotated.png'))).toHaveLength(KEEP_SHOTS)
+    expect(files).toContain('notes.txt')
+    expect(files).not.toContain('2026-01-01T00-00-00-000Z-annotated.png')
+    expect(files).toContain('2026-01-01T00-00-51-000Z-annotated.png')
+
+    const again = new Date(Date.UTC(2026, 0, 1, 0, 0, 51))
+    const second = await saveAnnotated('s-1', png, again, root)
+    expect(second).toContain('-1-annotated.png')
+    expect(statSync(second).mode & 0o777).toBe(0o600)
+  })
+})

@@ -9,8 +9,9 @@ import { defineMessages } from '@shared/i18n'
 import { Cursor, SquareOutline, Trash2 } from '../../../ui/icons'
 import { IconButton } from '../../../ui/IconButton'
 import { useMessages } from '../../../ui/i18n'
-import { addAnnotation, removeAnnotation, setAnnotationNote, useBrowser } from '../store'
-import { elementLabel, labelPlacement, latestWins, popoverPlacement, regionBox, type Annotation, type Box } from './model'
+import { addAnnotation, reconcileAnnotationPage, removeAnnotation, setAnnotationNote, useBrowser } from '../store'
+import type { PageSnapshot } from '../page-slot'
+import { dotPosition, elementLabel, labelPlacement, latestWins, MAX_ANNOTATIONS, pagePoint, popoverPlacement, regionBox, type Annotation, type Box } from './model'
 import styles from './Annotate.module.css'
 
 const M = defineMessages({
@@ -42,79 +43,104 @@ const NO_ANNOTATIONS: Annotation[] = []
 const NOTE_WIDTH = 248
 const NOTE_HEIGHT = 86
 
-interface Hover {
-  element: AnnotateElement
-}
-
-export function AnnotateLayer({ worktree, tool }: { worktree: string; tool: Tool }) {
+/**
+ * The screenshot is drawn at the size the page had when it was captured, from the layer's top-left (`canvas`), never
+ * stretched: a slot that resized meanwhile clips it or leaves room. Every point, frame and dot is a point of that page.
+ */
+export function AnnotateLayer({ worktree, tool, snapshot }: { worktree: string; tool: Tool; snapshot: PageSnapshot | null }) {
   const m = useMessages(M)
   const list = useBrowser((s) => s.annotations[worktree] ?? NO_ANNOTATIONS)
-  const root = useRef<HTMLDivElement>(null)
-  const [size, setSize] = useState({ width: 0, height: 0 })
-  const [hover, setHover] = useState<Hover | null>(null)
+  const full = list.length >= MAX_ANNOTATIONS
+  const canvas = useRef<HTMLDivElement>(null)
+  const [hover, setHover] = useState<AnnotateElement | null>(null)
   const [drag, setDrag] = useState<{ from: { x: number; y: number }; to: { x: number; y: number } } | null>(null)
   const [openId, setOpenId] = useState<number | null>(null)
+  const page = useMemo(() => (snapshot ? { width: snapshot.width, height: snapshot.height } : null), [snapshot])
+  const alive = useRef(true)
+  const inside = useRef(false)
   const picking = useRef(false)
 
-  useLayoutEffect(() => {
-    const element = root.current
-    if (!element) return
-    const measure = () => setSize({ width: element.clientWidth, height: element.clientHeight })
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(element)
-    return () => observer.disconnect()
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+    }
   }, [])
 
-  // One hover question in flight; the newest point wins. The page is frozen, so the screenshot and the DOM agree.
-  const ask = useMemo(
-    () =>
-      latestWins(
-        (point: { x: number; y: number }) => window.tr.browser.annotateAt(worktree, point.x, point.y),
-        (element) => setHover(element ? { element } : null)
-      ),
-    [worktree]
-  )
+  useEffect(() => {
+    if (page) reconcileAnnotationPage(worktree, page)
+  }, [worktree, page])
 
-  const local = (e: PointerEvent): { x: number; y: number } => {
-    const rect = root.current?.getBoundingClientRect()
+  // One hover question in flight; the newest point wins. The page is frozen, so the screenshot and the DOM agree. An
+  // answer is dropped when the layer is gone, the pointer has left it, or the page is another document by now.
+  const documents = (): number | undefined => useBrowser.getState().pages[worktree]?.documents
+  const ask = useRef<((point: { x: number; y: number; documents: number | undefined }) => void) | null>(null)
+  useEffect(() => {
+    ask.current = latestWins(
+      (point: { x: number; y: number; documents: number | undefined }) => window.tr.browser.annotateAt(worktree, point.x, point.y),
+      (element, point) => {
+        if (!alive.current || !inside.current || useBrowser.getState().pages[worktree]?.documents !== point.documents) return
+        setHover(element)
+      }
+    )
+    return () => {
+      ask.current = null
+    }
+  }, [worktree])
+
+  const offset = (e: PointerEvent | React.MouseEvent): { x: number; y: number } => {
+    const rect = canvas.current?.getBoundingClientRect()
     return { x: e.clientX - (rect?.left ?? 0), y: e.clientY - (rect?.top ?? 0) }
+  }
+  /** The pointer as a point of the page; null outside the captured page. */
+  const onPage = (e: PointerEvent | React.MouseEvent): { x: number; y: number } | null => {
+    const rect = canvas.current?.getBoundingClientRect()
+    return rect && page ? pagePoint({ x: e.clientX, y: e.clientY }, rect, page) : null
   }
 
   const onPointerMove = (e: PointerEvent) => {
-    const at = local(e)
-    if (drag) setDrag({ ...drag, to: at })
-    else if (tool === 'element') ask(at)
+    inside.current = true
+    if (drag) return setDrag({ ...drag, to: offset(e) })
+    if (tool !== 'element') return
+    const at = onPage(e)
+    if (at) ask.current?.({ ...at, documents: documents() })
+    else setHover(null)
+  }
+
+  const onPointerLeave = () => {
+    inside.current = false
+    if (!drag) setHover(null)
   }
 
   const onPointerDown = (e: PointerEvent) => {
     if (e.button !== 0) return
     setOpenId(null)
-    if (tool !== 'region') return
+    if (tool !== 'region' || full) return
+    const at = onPage(e)
+    if (!at) return
     e.currentTarget.setPointerCapture(e.pointerId)
-    const at = local(e)
     setDrag({ from: at, to: at })
   }
 
   const onPointerUp = (e: PointerEvent) => {
-    if (!drag) return
-    const box = regionBox(drag.from, local(e), size)
+    if (!drag || !page) return
+    const box = regionBox(drag.from, offset(e), page)
     setDrag(null)
     if (!box) return
-    const id = addAnnotation(worktree, { kind: 'region', box, element: null })
+    const id = addAnnotation(worktree, { kind: 'region', box, element: null }, page)
     if (id !== null) setOpenId(id)
   }
 
   // A click selects the element under it: asked again, so a pointer that moved after the last hover answer is right.
   const onClick = async (e: React.MouseEvent) => {
-    if (tool !== 'element' || e.button !== 0 || picking.current) return
-    const rect = root.current?.getBoundingClientRect()
-    const at = { x: e.clientX - (rect?.left ?? 0), y: e.clientY - (rect?.top ?? 0) }
+    const at = onPage(e)
+    if (tool !== 'element' || e.button !== 0 || picking.current || full || !at || !page) return
+    const before = documents()
     picking.current = true
     try {
-      const element = (await window.tr.browser.annotateAt(worktree, at.x, at.y).catch(() => null)) ?? hover?.element ?? null
-      if (!element) return
-      const id = addAnnotation(worktree, { kind: 'element', box: element.box, element })
+      const element = (await window.tr.browser.annotateAt(worktree, at.x, at.y).catch(() => null)) ?? hover
+      if (!element || !alive.current || documents() !== before) return
+      const id = addAnnotation(worktree, { kind: 'element', box: element.box, element }, page)
       if (id !== null) {
         setHover(null)
         setOpenId(id)
@@ -131,37 +157,43 @@ export function AnnotateLayer({ worktree, tool }: { worktree: string; tool: Tool
 
   return (
     <div
-      ref={root}
       className={styles.layer}
       data-covers-page=""
       data-testid="annotate-layer"
+      data-full={full}
       role="group"
       aria-label={m.layer}
       onPointerMove={onPointerMove}
-      onPointerLeave={() => !drag && setHover(null)}
+      onPointerLeave={onPointerLeave}
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
+      onPointerCancel={() => setDrag(null)}
+      onLostPointerCapture={() => setDrag(null)}
       onClick={(e) => void onClick(e)}
     >
-      {list.map((a, i) => (
-        <Marked key={a.id} annotation={a} n={i + 1} label={m.mark(i + 1)} onOpen={() => setOpenId(a.id)} />
-      ))}
-      {hover && !drag && !open && (
-        <>
-          <div className={styles.frameOuter} style={boxStyle(hover.element.box)} />
-          <div className={styles.frame} data-kind="element" data-testid="annotate-hover" style={boxStyle(hover.element.box)} />
-          <div className={styles.label} data-testid="annotate-label" style={labelPlacement(hover.element.box)}>
-            {elementLabel(hover.element)}
-          </div>
-        </>
+      {page && (
+        <div ref={canvas} className={styles.canvas} data-testid="annotate-canvas" style={{ width: page.width, height: page.height }}>
+          {list.map((a, i) => (
+            <Marked key={a.id} annotation={a} n={i + 1} label={m.mark(i + 1)} onOpen={() => setOpenId(a.id)} />
+          ))}
+          {hover && !drag && !open && (
+            <>
+              <div className={styles.frameOuter} style={boxStyle(hover.box)} />
+              <div className={styles.frame} data-kind="element" data-testid="annotate-hover" style={boxStyle(hover.box)} />
+              <div className={styles.label} data-testid="annotate-label" style={labelPlacement(hover.box)}>
+                {elementLabel(hover)}
+              </div>
+            </>
+          )}
+          {dragBox && (
+            <>
+              <div className={styles.frameOuter} style={boxStyle(dragBox)} />
+              <div className={styles.frame} data-kind="region" style={boxStyle(dragBox)} />
+            </>
+          )}
+          {open && <NoteBox key={open.id} worktree={worktree} annotation={open} page={page} onClose={() => setOpenId(null)} />}
+        </div>
       )}
-      {dragBox && (
-        <>
-          <div className={styles.frameOuter} style={boxStyle(dragBox)} />
-          <div className={styles.frame} data-kind="region" style={boxStyle(dragBox)} />
-        </>
-      )}
-      {open && <NoteBox key={open.id} worktree={worktree} annotation={open} page={size} onClose={() => setOpenId(null)} />}
     </div>
   )
 }
@@ -178,7 +210,7 @@ function Marked({ annotation, n, label, onOpen }: { annotation: Annotation; n: n
       <button
         type="button"
         className={styles.dot}
-        style={{ left: Math.max(0, box.x - 8), top: Math.max(0, box.y - 8) }}
+        style={dotPosition(box)}
         aria-label={label}
         data-testid="annotate-dot"
         onPointerDown={(e) => e.stopPropagation()}
@@ -266,6 +298,7 @@ export function AnnotateBar({
   tool,
   onTool,
   count,
+  full,
   sendLabel,
   busy,
   onClear,
@@ -274,6 +307,8 @@ export function AnnotateBar({
   tool: Tool
   onTool: (tool: Tool) => void
   count: number
+  /** The most annotations there can be are made: the tools cannot add another. */
+  full: boolean
   sendLabel: string
   busy: boolean
   onClear: () => void
@@ -282,11 +317,11 @@ export function AnnotateBar({
   const m = useMessages(M)
   return (
     <div className={styles.bar} data-testid="annotate-bar" role="toolbar" aria-label={m.layer}>
-      <button type="button" className={styles.tool} aria-pressed={tool === 'element'} onClick={() => onTool('element')}>
+      <button type="button" className={styles.tool} aria-pressed={tool === 'element'} disabled={full} onClick={() => onTool('element')}>
         <Cursor size={16} aria-hidden />
         {m.elementTool}
       </button>
-      <button type="button" className={styles.tool} aria-pressed={tool === 'region'} onClick={() => onTool('region')}>
+      <button type="button" className={styles.tool} aria-pressed={tool === 'region'} disabled={full} onClick={() => onTool('region')}>
         <SquareOutline size={16} aria-hidden />
         {m.regionTool}
       </button>

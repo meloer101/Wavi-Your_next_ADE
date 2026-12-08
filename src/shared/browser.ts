@@ -549,9 +549,9 @@ export interface AnnotateElement {
 }
 
 // eslint-disable-next-line no-control-regex
-const CONTROL_LINE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g
+const CONTROL_LINE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\p{Cf}]+/gu
 
-/** One line of page text: control characters and runs of white space become one space; cut at `max` characters with an ellipsis. */
+/** One line of page text: control and format characters (bidi controls, zero-width, tag characters) and runs of white space become one space; cut at `max` characters (code points) with an ellipsis. */
 export function cleanPageText(value: unknown, max: number): string {
   const flat = (typeof value === 'string' ? value : '').replace(CONTROL_LINE, ' ').replace(/\s+/g, ' ').trim()
   const chars = [...flat]

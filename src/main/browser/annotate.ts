@@ -2,7 +2,7 @@
 // numbered screenshot written to /private/tmp/wavi-shots/<session>/. No Electron runtime import: the host lends the page
 // through `AgentHost`, so this runs under Vitest with a fake one. Everything the page says is untrusted text: cut and
 // stripped of control characters before it leaves here.
-import { writeFile } from 'node:fs/promises'
+import { readdir, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { cleanPageText as cleanText, MAX_ANNOTATED_PNG_BYTES, type AnnotateElement } from '@shared/browser'
 import { privateDir, SHOTS_ROOT, type AgentHost } from './agent'
@@ -11,6 +11,10 @@ import { AgentError } from './cdp'
 const MAX_TEXT = 80
 const MAX_SOURCE = 200
 const MAX_SEGMENT = 60
+/** A hover question the page answers in this long, or not at all (the page stays parked meanwhile). */
+const QUERY_TIMEOUT_MS = 2_000
+/** The newest annotated screenshots kept per session. */
+export const KEEP_SHOTS = 50
 
 /** What the page script reports for one level of the element's ancestry (the element first). */
 export interface Level {
@@ -97,11 +101,16 @@ export const PAGE_SCRIPT = `function () {
       }
     }
     const raw = typeof node.className === 'string' ? node.className : ''
-    chain.push({ tag: String(node.tagName), id: typeof node.id === 'string' ? node.id : '', classes: raw.split(/\\s+/).filter(Boolean).slice(0, 8), nth, same })
+    chain.push({ tag: String(node.tagName).slice(0, 30), id: typeof node.id === 'string' ? node.id.slice(0, 60) : '', classes: raw.split(/\\s+/).filter(Boolean).slice(0, 4).map((c) => c.slice(0, 60)), nth, same })
     if (node.id) break
   }
   let text = ''
-  try { text = String(el.innerText || el.textContent || '').slice(0, 400) } catch (e) {}
+  try {
+    // innerText lays the whole subtree out: only for an element no bigger than the viewport.
+    const box = el.getBoundingClientRect()
+    const small = box.width <= innerWidth && box.height <= innerHeight
+    text = String((small ? el.innerText : '') || el.textContent || '').slice(0, 400)
+  } catch (e) {}
   let component = ''
   let file = ''
   let line = 0
@@ -169,15 +178,15 @@ export async function elementAt(host: AgentHost, worktree: string, x: number, y:
   const release = await page.park()
   try {
     const { cdp } = page
-    const found = await cdp.send<Located>('DOM.getNodeForLocation', { x: Math.round(x), y: Math.round(y), includeUserAgentShadowDOM: false, ignorePointerEventsNone: true })
+    const found = await cdp.send<Located>('DOM.getNodeForLocation', { x: Math.round(x), y: Math.round(y), includeUserAgentShadowDOM: false, ignorePointerEventsNone: true }, QUERY_TIMEOUT_MS)
     if (found.backendNodeId === undefined) return null
-    const box = boxOf((await cdp.send<BoxModel>('DOM.getBoxModel', { backendNodeId: found.backendNodeId })).model?.border)
+    const box = boxOf((await cdp.send<BoxModel>('DOM.getBoxModel', { backendNodeId: found.backendNodeId }, QUERY_TIMEOUT_MS)).model?.border)
     if (!box) return null
-    const resolved = await cdp.send<Resolved>('DOM.resolveNode', { backendNodeId: found.backendNodeId })
+    const resolved = await cdp.send<Resolved>('DOM.resolveNode', { backendNodeId: found.backendNodeId }, QUERY_TIMEOUT_MS)
     const objectId = resolved.object?.objectId
     if (!objectId) return null
     try {
-      const called = await cdp.send<Called>('Runtime.callFunctionOn', { objectId, functionDeclaration: PAGE_SCRIPT, returnByValue: true, silent: true })
+      const called = await cdp.send<Called>('Runtime.callFunctionOn', { objectId, functionDeclaration: PAGE_SCRIPT, returnByValue: true, silent: true }, QUERY_TIMEOUT_MS)
       const facts = called.exceptionDetails ? null : asFacts(called.result?.value)
       if (!facts) return null
       const self = facts.chain[0]!
@@ -207,16 +216,32 @@ export function parsePng(value: unknown): Buffer {
   return Buffer.from(value.buffer, value.byteOffset, value.byteLength)
 }
 
-/** Writes the numbered screenshot to the session's folder (0700, like `wavi browser screenshot`); the path. */
-export async function saveAnnotated(sessionId: string, png: Buffer, now: Date = new Date()): Promise<string> {
-  const dir = join(SHOTS_ROOT, sessionId)
+/**
+ * Writes the numbered screenshot to the session's folder (0700, like `wavi browser screenshot`); the path. A name that
+ * exists is never overwritten, and only the newest KEEP_SHOTS annotated screenshots stay (other files are not touched).
+ */
+export async function saveAnnotated(sessionId: string, png: Buffer, now: Date = new Date(), root: string = SHOTS_ROOT): Promise<string> {
+  const dir = join(root, sessionId)
   try {
-    await privateDir(SHOTS_ROOT)
+    await privateDir(root)
     await privateDir(dir)
   } catch (error) {
     throw error instanceof AgentError ? new Error(error.message) : error
   }
-  const path = join(dir, `${now.toISOString().replace(/[:.]/g, '-')}-annotated.png`)
-  await writeFile(path, png, { mode: 0o600 })
-  return path
+  const stamp = now.toISOString().replace(/[:.]/g, '-')
+  for (let attempt = 0; ; attempt++) {
+    const path = join(dir, `${stamp}${attempt ? `-${attempt}` : ''}-annotated.png`)
+    try {
+      await writeFile(path, png, { mode: 0o600, flag: 'wx' })
+      await pruneAnnotated(dir)
+      return path
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST' || attempt >= 5) throw error
+    }
+  }
+}
+
+async function pruneAnnotated(dir: string): Promise<void> {
+  const names = (await readdir(dir)).filter((name) => name.endsWith('-annotated.png')).sort()
+  for (const name of names.slice(0, Math.max(0, names.length - KEEP_SHOTS))) await unlink(join(dir, name)).catch(() => {})
 }
