@@ -133,6 +133,12 @@
   --bg-inset: #050505;
   --bg-hover: #ffffff0a;
   --bg-selected: #ffffff12;
+  /* The selected sidebar session and the active header tab (PRD v1.306, Figma 135B): a raised glass chip, a step
+     lighter than the surface, with a lit top line, a dark bottom line, an edge and a short drop, so it sits above the list
+     instead of sinking into it. */
+  --selected-raised-bg: #ffffff1c;
+  --selected-raised-finish: inset 0 1px 0 #ffffff47, inset 0 -1px 0 #00000080, inset 0 0 0 1px #ffffff0f, 0 1px 2px #000000cc,
+    0 4px 10px -3px #000000cc;
   --border-subtle: #ffffff12;
   --border-default: #ffffff1c;
   --border-strong: #ffffff2e;
@@ -254,6 +260,8 @@
   --bg-inset: #fafafa;
   --bg-hover: #0000000a;
   --bg-selected: #00000014;
+  --selected-raised-bg: #ffffff;
+  --selected-raised-finish: inset 0 0 0 1px #00000012, inset 0 -1px 0 #0000000a, 0 1px 2px #0000001f, 0 3px 8px -3px #00000024;
   --border-subtle: #00000014;
   --border-default: #0000001f;
   --border-strong: #00000033;

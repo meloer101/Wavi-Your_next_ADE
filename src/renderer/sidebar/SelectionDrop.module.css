@@ -9,13 +9,13 @@
   pointer-events: none;
 }
 
-/* Figma 129B: bg/selected with a 1px border/default hairline inside, radius 5 (selection-drop.ts REST_RADIUS). */
+/* PRD v1.306: a raised glass chip (tokens.css --selected-raised-*), radius 5 (selection-drop.ts REST_RADIUS). */
 .drop {
   position: absolute;
   top: 0;
   left: 0;
   border-radius: var(--radius-md);
-  background: var(--bg-selected);
-  box-shadow: inset 0 0 0 1px var(--border-default);
+  background: var(--selected-raised-bg);
+  box-shadow: var(--selected-raised-finish);
   will-change: transform;
 }
