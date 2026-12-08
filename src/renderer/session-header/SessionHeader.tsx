@@ -40,7 +40,6 @@ const M = defineMessages({
   zh: {
     showSidebar: '显示侧栏',
     leaderWakes: (n: number) => `leader · 本小时叫醒 ${n} 次`,
-    openBoard: '打开看板 · ⇧⌘A',
     waiting: (n: number) => `${n} 个会话需要你`,
     scheduledBefore: '由定时任务「',
     scheduledAfter: '」开出',
@@ -65,7 +64,6 @@ const M = defineMessages({
   en: {
     showSidebar: 'Show sidebar',
     leaderWakes: (n: number) => `leader · woken ${n} ${n === 1 ? 'time' : 'times'} this hour`,
-    openBoard: 'Open board · ⇧⌘A',
     waiting: (n: number) => (n === 1 ? '1 session needs you' : `${n} sessions need you`),
     scheduledBefore: 'Started by scheduled task “',
     scheduledAfter: '”',
@@ -130,14 +128,6 @@ export function SessionHeader({ sessionId, pane, part: asked = 'full' }: { sessi
   const toggleSidebar = useWorkspace((s) => s.toggleSidebar)
   const waiting = useWorkspace((s) => s.sessions.filter((x) => needsAttention(x.status)).length)
   const mostUrgent = useWorkspace((s) => s.sessions.filter((x) => needsAttention(x.status)).sort(compareByUrgency)[0]?.status)
-  // The overview is the main window's: from another window (F20 · 多窗口) that one comes forward.
-  const openOverview = (): void => {
-    if (windowKey !== MAIN_WINDOW) {
-      useWorkspace.getState().focusWindow(MAIN_WINDOW)
-      windowEffects.reveal(MAIN_WINDOW)
-    }
-    useWorkspace.getState().setMainView('overview')
-  }
   const rightPanel = useWorkspace(mainRightPanel)
   const overview = useWorkspace((s) => s.mainView === 'overview')
   const togglePanelView = useWorkspace((s) => s.togglePanelView)
@@ -177,9 +167,9 @@ export function SessionHeader({ sessionId, pane, part: asked = 'full' }: { sessi
           <PanelLeft size={16} />
         </IconButton>
       )}
-      {/* With the sidebar hidden nothing else says another session is waiting (B9). */}
+      {/* With the sidebar hidden nothing else says another session is waiting (B9); it brings the sidebar back, whose rows show which. */}
       {showTitle && sidebarCollapsed && waiting > 0 && mostUrgent && (
-        <button type="button" className={styles.waiting} title={m.openBoard} onClick={openOverview}>
+        <button type="button" className={styles.waiting} title={`${m.showSidebar} · ${formatAccelerator(SHORTCUTS['toggle-sidebar'])}`} onClick={toggleSidebar}>
           <span aria-hidden className={styles.waitingGlyph}>
             <StatusGlyph status={mostUrgent} />
           </span>
@@ -389,7 +379,7 @@ function AutoClaimed({ sessionId, projectId }: { sessionId: SessionId; projectId
   const windowKey = useWindowKey()
   if (!record) return null
   const open = (): void => {
-    // The 看板 · GitHub tab is the main window's (as openOverview in the header).
+    // The 看板 · GitHub tab is the main window's: from another window (F20 · 多窗口) that one comes forward.
     if (windowKey !== MAIN_WINDOW) {
       useWorkspace.getState().focusWindow(MAIN_WINDOW)
       windowEffects.reveal(MAIN_WINDOW)

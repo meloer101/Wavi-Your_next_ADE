@@ -168,7 +168,7 @@ test('clicking a notification activates its session', async () => {
   await expect(header()).toContainText('侧边栏状态聚合', WITHIN)
 })
 
-test('with the sidebar hidden, the header says how many sessions need you and opens the overview', async () => {
+test('with the sidebar hidden, the header says how many sessions need you and shows the sidebar', async () => {
   await page.getByRole('button', { name: '隐藏侧栏' }).click()
   const hint = header().getByRole('button', { name: /个会话需要你/ })
   await expect(hint).toBeVisible(WITHIN)
@@ -176,10 +176,9 @@ test('with the sidebar hidden, the header says how many sessions need you and op
   await expect(hint).toHaveText(`${badge} 个会话需要你`)
   await page.screenshot({ path: join(SHOTS, 'collapsed-waiting.png') })
   await hint.click()
-  await expect(page.locator('[data-region="overview"]')).toBeVisible(WITHIN)
-  await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: '显示侧栏' }).first().click()
   await expect(row('s-cookie')).toBeVisible(WITHIN)
+  await expect(page.locator('[data-region="overview"]')).toHaveCount(0)
+  await expect(hint).toHaveCount(0)
 })
 
 test('screenshots: queue and header in both themes', async () => {
