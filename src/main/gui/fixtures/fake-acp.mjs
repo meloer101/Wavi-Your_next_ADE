@@ -75,6 +75,7 @@ function request(m) {
       update(sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'earlier answer' } })
       return out({ id: m.id, result: { configOptions: configOptions() } })
     case 'session/resume':
+      if (process.env.FAKE_ACP_RESUME_FAIL) return out({ id: m.id, error: { code: -32602, message: 'unknown session' } })
       sessionId = m.params.sessionId
       return out({ id: m.id, result: { configOptions: configOptions() } })
     case 'session/set_config_option':

@@ -53,6 +53,7 @@ const M = defineMessages({
     base: '基于',
     agent: '智能体',
     interface: '界面',
+    tuiNeeded: (binary: string) => `CLI 要先装 ${binary}`,
     model: '模型',
     permission: '权限',
     defaultChoice: '默认',
@@ -101,6 +102,7 @@ const M = defineMessages({
     base: 'Based on',
     agent: 'Agent',
     interface: 'Interface',
+    tuiNeeded: (binary: string) => `CLI needs ${binary} first`,
     model: 'Model',
     permission: 'Permissions',
     defaultChoice: 'Default',
@@ -496,7 +498,7 @@ function Sheet({ state }: { state: SheetState }) {
               </Field>
               {ui && (
                 <Field label={m.interface}>
-                  <Segmented label={m.interface} value={ui.value} options={UIS.map((o) => (o.value === 'gui' ? { ...o, disabled: ui.guiDisabled, title: ui.guiTitle } : o))} onChange={(v) => set('ui', v)} />
+                  <Segmented label={m.interface} value={ui.value} options={UIS.map((o) => (o.value === 'gui' ? { ...o, disabled: ui.guiDisabled, title: ui.guiTitle } : { ...o, disabled: ui.cliDisabled === true, title: ui.tui ? m.tuiNeeded(ui.tui.binary) : undefined }))} onChange={(v) => set('ui', v)} />
                 </Field>
               )}
               <Field label={m.model}>

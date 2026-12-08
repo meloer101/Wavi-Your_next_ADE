@@ -642,6 +642,34 @@ describe('GuiHost · ACP', () => {
     expect(texts(stateOf(h, 'd1'))).toEqual(drawn)
   }, 30_000)
 
+  it('DeepSeek Harness: a new conversation keeps its chat through a level change and through an idle release', async () => {
+    const link = new LocalPipeLink()
+    const prepared: GuiLaunch[] = []
+    const h = harness(link, null, 5, false, { prepared, idleReleaseMs: 500, fakeEnv: { FAKE_ACP_RESUME_ONLY: '1' } })
+    // No resumeAgentSessionId: session/new, yet the agent has only session/resume, so nothing is ever replayed.
+    await h.host.open(launchOf('dsh', 'd3'), h.owner)
+    await ready(h, 'd3')
+    await h.host.send('d3', { text: 'refuse this', attachments: [] })
+    await until(() => !stateOf(h, 'd3').busy && texts(stateOf(h, 'd3')).includes('user:refuse this'))
+    expect(await h.host.setConfig('d3', 'permission', 'full-access')).toBe(true)
+    await until(() => prepared.length === 2 && stateOf(h, 'd3').config.some((c) => c.category === 'permission' && c.current === 'full-access'))
+    expect(texts(stateOf(h, 'd3'))).toEqual(['user:refuse this'])
+    // Idle release, then a message wakes it: the chat is still drawn.
+    await until(() => !link.has('d3'), 5000)
+    await h.host.send('d3', { text: 'refuse again', attachments: [] })
+    await until(() => !stateOf(h, 'd3').busy && texts(stateOf(h, 'd3')).includes('user:refuse again'))
+    expect(texts(stateOf(h, 'd3'))).toEqual(['user:refuse this', 'user:refuse again'])
+    expect(prepared.at(-1)).toMatchObject({ resumeAgentSessionId: 'acp-session-1' })
+  }, 30_000)
+
+  it('DeepSeek Harness: a session/resume that fails starts a new conversation and says so in the chat', async () => {
+    const h = harness(new LocalPipeLink(), null, 5, false, { fakeEnv: { FAKE_ACP_RESUME_ONLY: '1', FAKE_ACP_RESUME_FAIL: '1' } })
+    await h.host.open(launchOf('dsh', 'd4', { resumeAgentSessionId: 'dsh-gone' }), h.owner)
+    await ready(h, 'd4')
+    expect(h.status[0]).toEqual({ type: 'session-start', agentSessionId: 'acp-session-1' })
+    expect(stateOf(h, 'd4').items.filter((i) => i.kind === 'system').map((i) => i.text)).toEqual(['没能接上之前的对话，已开始新对话'])
+  }, 30_000)
+
   it('reattaches mid-turn and the turn ends through the earlier prompt request', async () => {
     const link = new LocalPipeLink()
     const a = harness(link)

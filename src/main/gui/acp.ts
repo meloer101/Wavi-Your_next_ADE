@@ -98,10 +98,10 @@ function imagesOfContent(content: unknown, keep: KeepImage | undefined): string[
  * tool's own name. Any other title stays `Tool`.
  */
 const TOOL_NAMES: ReadonlyArray<readonly [RegExp, string]> = [
-  [/^(bash|shell|pwsh|terminal.*)$/, 'Bash'],
-  [/^(write|edit|str_replace_editor|str_replace.*|apply_patch|fs_patch)$/, 'Edit'],
+  [/^(bash|shell|pwsh)$/, 'Bash'],
+  [/^(write|edit|str_replace_editor|apply_patch|fs_patch)$/, 'Edit'],
   [/^(read|view)$/, 'Read'],
-  [/^(grep|glob|search.*|ls)$/, 'Search'],
+  [/^(grep|glob|ls|search|web_search)$/, 'Search'],
   [/^(web_fetch|fetch)$/, 'Fetch']
 ]
 export function toolNameOfTitle(title: string | undefined): string | undefined {

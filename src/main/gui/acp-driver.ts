@@ -19,6 +19,7 @@ const M = defineMessages({
     signedOut: (agent: string) => `${agent} 还没有登录：先在终端里运行它登录一次`,
     startFailed: (agent: string, why: string) => `${agent} 没能开始对话：${why}`,
     noSessionId: '没有返回 sessionId',
+    resumeFailed: '没能接上之前的对话，已开始新对话',
     refused: (agent: string) => `${agent} 拒绝了这个请求`
   },
   en: {
@@ -26,6 +27,7 @@ const M = defineMessages({
     signedOut: (agent: string) => `${agent} is not signed in: run it once in a terminal to sign in`,
     startFailed: (agent: string, why: string) => `${agent} couldn't start a conversation: ${why}`,
     noSessionId: 'no sessionId returned',
+    resumeFailed: "Couldn't continue the earlier conversation; this is a new one",
     refused: (agent: string) => `${agent} refused this request`
   }
 })
@@ -79,6 +81,8 @@ export function createAcpDriver(io: DriverIO, options: DriverOptions & { label: 
     const caps = isRec(result.agentCapabilities) ? result.agentCapabilities : {}
     loadSession = caps.loadSession === true
     resumeSession = isRec(caps.sessionCapabilities) && isRec(caps.sessionCapabilities.resume)
+    // Such an agent replays nothing, a new conversation included: the host keeps what the chat drew on a restart.
+    if (!loadSession && resumeSession) io.noReplay?.()
     images = isRec(caps.promptCapabilities) && caps.promptCapabilities.image === true
   }
 
@@ -115,11 +119,11 @@ export function createAcpDriver(io: DriverIO, options: DriverOptions & { label: 
     if (options.resume && !loadSession && resumeSession) {
       const resumed = await rpc.request('session/resume', { sessionId: options.resume, cwd: options.cwd, mcpServers: [] }, HANDSHAKE_TIMEOUT_MS)
       if (resumed.ok && takeSession(isRec(resumed.result) ? resumed.result : {}, options.resume)) {
-        // Nothing is replayed: the host keeps what the chat drew.
-        io.noReplay?.()
         await ready()
         return
       }
+      // The agent forgot it: a new conversation starts below, and the chat says so.
+      io.emit(normalizer.promptDone(undefined, pick(M).resumeFailed))
     }
     const created = await rpc.request('session/new', { cwd: options.cwd, mcpServers: [] }, HANDSHAKE_TIMEOUT_MS)
     const result = created.ok && isRec(created.result) ? created.result : null

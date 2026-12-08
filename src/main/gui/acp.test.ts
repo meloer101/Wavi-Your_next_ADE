@@ -158,13 +158,17 @@ describe('createAcpNormalizer', () => {
   })
 
   it.each([
-    ['bash', 'Bash'], ['Shell', 'Bash'], ['pwsh', 'Bash'], ['terminal_run', 'Bash'],
-    ['write', 'Edit'], ['edit', 'Edit'], ['str_replace_editor', 'Edit'], ['str_replace_based_edit', 'Edit'], ['apply_patch', 'Edit'], ['fs_patch', 'Edit'],
+    ['bash', 'Bash'], ['Shell', 'Bash'], ['pwsh', 'Bash'],
+    ['write', 'Edit'], ['edit', 'Edit'], ['str_replace_editor', 'Edit'], ['apply_patch', 'Edit'], ['fs_patch', 'Edit'],
     ['read', 'Read'], ['view', 'Read'],
-    ['grep', 'Search'], ['glob', 'Search'], ['search_files', 'Search'], ['ls', 'Search'],
+    ['grep', 'Search'], ['glob', 'Search'], ['search', 'Search'], ['web_search', 'Search'], ['ls', 'Search'],
     ['web_fetch', 'Fetch'], ['fetch', 'Fetch']
   ])('toolNameOfTitle: %s → %s', (title, name) => {
     expect(toolNameOfTitle(title)).toBe(name)
+  })
+
+  it.each(['Search the web', 'Edit a.txt', 'terminal_run', 'str_replace_based_edit', 'search_files', 'Read file'])('toolNameOfTitle: only whole tool names, not "%s"', (title) => {
+    expect(toolNameOfTitle(title)).toBeUndefined()
   })
 
   it('keeps the pictures of a replayed message as files (session/load, Figma 71A)', () => {
