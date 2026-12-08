@@ -148,15 +148,9 @@
   }
 }
 
-/* Narrower still, as a pane of a split (Figma 21F): the account's usage goes, then the context. */
-@container session-header (max-width: 640px) {
-  .header[data-part='full'] [data-testid^='usage-chip-'] {
-    display: none;
-  }
-}
-
+/* Narrower still, as a pane of a split (Figma 21F): the context and usage chip goes with the todo. */
 @container session-header (max-width: 480px) {
-  .header[data-part='full'] [data-testid='context-chip'],
+  .header[data-part='full'] [data-testid='meters-chip'],
   .header[data-part='full'] [data-testid='todo-chip'] {
     display: none;
   }
@@ -176,16 +170,10 @@
   }
 }
 
-/* The panel's narrowest widths (container widths are the header's content box, 24 less than the panel): the account's
-   usage goes below a 524 panel, then the context below 468, so no chip runs into the six view icons (Figma 76A / 76D). */
-@container session-header (max-width: 500px) {
-  .header[data-part='tools'] [data-testid^='usage-chip-'] {
-    display: none;
-  }
-}
-
+/* The panel's narrowest widths (container widths are the header's content box, 24 less than the panel): the context and
+   usage chip goes below a 468 panel, so no chip runs into the six view icons (Figma 76A / 76D). */
 @container session-header (max-width: 444px) {
-  .header[data-part='tools'] [data-testid='context-chip'] {
+  .header[data-part='tools'] [data-testid='meters-chip'] {
     display: none;
   }
 }

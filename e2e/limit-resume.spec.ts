@@ -38,7 +38,7 @@ test.describe('continue after the plan limit resets', () => {
 
   const header = () => page.locator('[data-region="main"] header').first()
   const toggle = () => header().getByTestId('limit-resume')
-  const usageChip = () => header().getByTestId('usage-chip-claude')
+  const usageChip = () => header().getByTestId('meters-button')
   const errorBar = () => page.getByTestId('session-error')
   const row = () => page.locator(`[data-region="sidebar"] [data-session-id="${ID}"]`)
   const shown = () => app.evaluate(() => (globalThis as unknown as { __shown: Shown[] }).__shown)
@@ -216,7 +216,7 @@ test.describe('continue after the plan limit resets', () => {
     // the CI runner): size it once more so the 文件 panel docks beside the header instead of floating over /compact.
     await setWindowSize(app, page, 1440, 900)
     // Wherever the session's tools are: its header, or above the right panel once that is open (Figma 28G).
-    const compact = page.getByTestId('context-chip').getByRole('button', { name: '/compact' })
+    const compact = page.getByTestId('meters-chip').getByRole('button', { name: '/compact' })
     await expect(compact).toBeVisible(WITHIN)
     await header().getByRole('group', { name: '右侧栏' }).getByRole('button', { name: '文件' }).click()
     const panel = page.locator('[data-region="panel"]')

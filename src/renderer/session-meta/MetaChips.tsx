@@ -1,5 +1,6 @@
 // Session metrics in the session header and the overview (PRD F11 / F12, Figma 17 + 18 + 27): TodoChip 261:9961 +
-// TodoPopover, ContextChip v2 274:10418 + ContextPopover (27B), UsageChip v2 274:10443 + UsagePopover (27B). The two
+// TodoPopover; in the header one MetersChip (UsageChip v2 274:10443's face, ContextChip v2 274:10418's without plan
+// figures) opening context over usage (PRD v1.306); on the overview UsageChip + UsagePopover (27B). The
 // popovers show only the figures (as UsageRows' tick gauges, Figma 118) — no captions, no trend. Neutral meters and numbers only — no status colors; near
 // the limit is drawn heavier. No data, no chip.
 import { Check } from '../ui/icons'
@@ -44,7 +45,9 @@ const M = defineMessages({
     compactTitle: '把 /compact 放进输入行（不回车）',
     usageAria: (vendor: string, window: string, exhausted: boolean, percent: number) =>
       `${vendor} 额度 ${window}${exhausted ? '已用完' : `已用 ${percent}%`}`,
-    usage: '额度'
+    usage: '额度',
+    contextAndUsage: 'context 和额度',
+    separator: '，'
   },
   en: {
     todoAria: (done: number, total: number, current: string) => `Tasks ${done}/${total}: ${current}`,
@@ -56,7 +59,9 @@ const M = defineMessages({
     compactTitle: 'Put /compact into the input line (without Enter)',
     usageAria: (vendor: string, window: string, exhausted: boolean, percent: number) =>
       `${vendor} usage ${window} ${exhausted ? 'used up' : `${percent}% used`}`,
-    usage: 'Usage'
+    usage: 'Usage',
+    contextAndUsage: 'Context and usage',
+    separator: ', '
   }
 })
 
@@ -189,17 +194,30 @@ function PaceMeter({ w, now }: { w: UsageWindow; now: number }) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Context
+// Context and usage, one chip
 // ---------------------------------------------------------------------------------------------
 
 /**
- * ContextChip v2 (Figma 18 274:10418): always shown once the agent reported it; a click opens ContextPopover.
- * Where the agent itself starts warning (20k before it compacts by itself; else 80 %) the number is heavier and
- * /compact puts the command into the input line.
+ * The session header's one meter chip (PRD v1.306): the face is this session's vendor's UsageChip (mark, PaceMeter,
+ * `7d 13%`), or ContextChip v2's `context ▬ 62%` while there are no plan figures; a click opens the context block over
+ * every vendor's windows. Where the agent itself starts warning about context (20k before it compacts by itself; else
+ * 80 %) /compact appears beside it and puts the command into the input line.
  */
-export function ContextChip({ sessionId, context, compact = true }: { sessionId: SessionId; context: ContextUsage; compact?: boolean }) {
+export function MetersChip({
+  sessionId,
+  context,
+  usage,
+  current,
+  all
+}: {
+  sessionId: SessionId
+  context: ContextUsage | undefined
+  usage: VendorUsage | undefined
+  current: UsageVendor | null
+  all: VendorUsage[]
+}) {
   const m = useMessages(M)
-  const high = contextHigh(context)
+  const now = useMetaNow()
   const [open, setOpen] = useState(false)
   const anchor = useRef<HTMLButtonElement>(null)
   const close = useCallback(() => setOpen(false), [])
@@ -207,29 +225,51 @@ export function ContextChip({ sessionId, context, compact = true }: { sessionId:
   const [refusal, setRefusal] = useState<string | null>(null)
   const compactButton = useRef<HTMLButtonElement>(null)
   const closeRefusal = useCallback(() => setRefusal(null), [])
+  const top = usage ? topWindow(usage, now) : null
+  if (!context && !(usage && top)) return null
+  const high = context ? contextHigh(context) : false
   const insertCompact = (): void => {
     setRefusal(null)
     insertSlashCommand(sessionId, '/compact').catch((error: unknown) => setRefusal(error instanceof Error ? error.message : m.notInserted))
   }
+  const pace = top ? windowPace(top, now) : null
+  const usageLevel = top && pace ? (pace.exhausted ? 'exhausted' : isHigh(top.percent) ? 'high' : 'normal') : null
+  const contextAria = context ? m.contextAria(context.percent) : null
+  const usageAria = usage && top && pace ? m.usageAria(VENDOR_LABEL[usage.vendor], windowLabel(usage.vendor, top.minutes, top.scope), pace.exhausted, top.percent) : null
   return (
-    <span className={styles.chipGroup} data-testid="context-chip" data-level={high ? 'high' : 'normal'}>
+    <span className={styles.chipGroup} data-testid="meters-chip">
       <button
         ref={anchor}
         type="button"
-        className={styles.chip}
-        data-level={high ? 'high' : 'normal'}
+        className={usage && top ? `${styles.chip} ${styles.usageChip}` : styles.chip}
+        data-level={usageLevel ?? (high ? 'high' : 'normal')}
         data-open={open}
+        data-testid="meters-button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={m.contextAria(context.percent)}
+        aria-label={[usageAria, contextAria].filter(Boolean).join(m.separator)}
         onMouseDown={keepFocus}
         onClick={() => setOpen((v) => !v)}
       >
-        <span className={styles.contextLabel}>context</span>
-        <MiniMeter percent={context.percent} />
-        <span className={styles.contextValue}>{context.percent}%</span>
+        {usage && top && pace ? (
+          <>
+            <span className={styles.usageVendor} data-part="usage-vendor">
+              <AgentIcon kind={usage.vendor} />
+            </span>
+            {!pace.exhausted && <PaceMeter w={top} now={now} />}
+            <span className={styles.usageValue}>{usageChipText(top, now)}</span>
+          </>
+        ) : (
+          context && (
+            <>
+              <span className={styles.contextLabel}>context</span>
+              <MiniMeter percent={context.percent} />
+              <span className={styles.contextValue}>{context.percent}%</span>
+            </>
+          )
+        )}
       </button>
-      {high && compact && (
+      {high && (
         <button
           ref={compactButton}
           type="button"
@@ -249,20 +289,11 @@ export function ContextChip({ sessionId, context, compact = true }: { sessionId:
         </Popover>
       )}
       {open && (
-        <Popover anchor={anchor} label="context" onClose={close} testId="context-popover">
-          <ContextPanel context={context} />
+        <Popover anchor={anchor} label={m.contextAndUsage} onClose={close} testId="meters-popover">
+          <UsageList all={usage ? all : EMPTY} current={current} now={now} context={context} />
         </Popover>
       )}
     </span>
-  )
-}
-
-/** Figma 118A′'s context block, alone. */
-function ContextPanel({ context }: { context: ContextUsage }) {
-  return (
-    <div className={styles.contextPanel}>
-      <UsageContext context={context} />
-    </div>
   )
 }
 
@@ -328,14 +359,15 @@ export function UsageChip({ usage, current, all, opensOnRequest = false }: { usa
   )
 }
 
-/** Figma 118D: every vendor's windows, current session's vendor first. */
-function UsageList({ all, current, now }: { all: VendorUsage[]; current: UsageVendor | null; now: number }) {
+/** Figma 118D: every vendor's windows, current session's vendor first; in the session header under its context (118A′). */
+function UsageList({ all, current, now, context }: { all: VendorUsage[]; current: UsageVendor | null; now: number; context?: ContextUsage }) {
   const vendors = orderVendors(all, current, now)
   const accounts = useSessionMeta((s) => s.accounts)
   // Opening the list asks the accounts for fresh figures (main keeps its own minimum gap per vendor).
   useEffect(() => window.tr.agent.refreshUsage(), [])
   return (
     <div className={styles.usagePanel}>
+      {context && <UsageContext context={context} />}
       {vendors.map((usage) => {
         const { text, windows } = vendorStatus(usage, accounts[usage.vendor], now)
         return (
@@ -351,8 +383,8 @@ function UsageList({ all, current, now }: { all: VendorUsage[]; current: UsageVe
 // ---------------------------------------------------------------------------------------------
 
 /**
- * The header's metrics, in Figma 17A order: todo · context · usage (this session's vendor) · `children` (actions on
- * them). Without `meters` only the todo and `children`: a GUI session shows context and usage under its composer
+ * The header's metrics, in Figma 17A order: todo · context and usage in one chip (this session's vendor; PRD v1.306) ·
+ * `children` (actions on them). Without `meters` only the todo and `children`: a GUI session shows context and usage under its composer
  * (Figma 52F).
  */
 export function SessionMetaChips({ sessionId, vendor, meters = true, children }: { sessionId: SessionId; vendor: UsageVendor | null; meters?: boolean; children?: ReactNode }) {
@@ -367,8 +399,7 @@ export function SessionMetaChips({ sessionId, vendor, meters = true, children }:
   return (
     <span className={styles.headerChips} data-testid="session-meta">
       {metrics?.todos && <TodoChip items={metrics.todos} />}
-      {context && <ContextChip sessionId={sessionId} context={context} />}
-      {usage && showsUsage && <UsageChip usage={usage} current={vendor} all={all} />}
+      {(context || showsUsage) && <MetersChip sessionId={sessionId} context={context} usage={showsUsage ? usage : undefined} current={vendor} all={all} />}
       {children}
     </span>
   )

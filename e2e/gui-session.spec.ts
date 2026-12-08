@@ -1181,8 +1181,7 @@ test.describe('F23 GUI session (Claude)', () => {
     const ring = composer().getByTestId('gui-context-ring')
     await expect(ring).toHaveAttribute('aria-label', 'context 已用 48%', WITHIN)
     const header = page.locator('[data-region="session-header"]')
-    await expect(header.getByTestId('context-chip')).toHaveCount(0)
-    await expect(header.getByTestId('usage-chip-claude')).toHaveCount(0)
+    await expect(header.getByTestId('meters-chip')).toHaveCount(0)
     // Figma 65: the ring sits just before send, on the controls' line.
     const [sendBox, ringBox] = await Promise.all([composer().getByRole('button', { name: '发送' }).boundingBox(), ring.boundingBox()])
     expect(Math.round(ringBox!.y + ringBox!.height / 2)).toBe(Math.round(sendBox!.y + sendBox!.height / 2))

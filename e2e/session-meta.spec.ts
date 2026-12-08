@@ -220,8 +220,9 @@ test.describe('session metrics: todo · context · usage', () => {
   test('the statusLine relay feeds context and usage, and still prints the user’s own statusLine', async () => {
     await expect(header().getByTestId('session-meta')).toHaveCount(0)
     repo.step(statusLine(62, { five: 13, seven: 26 }))
-    await expect(header().getByTestId('context-chip')).toHaveText('context62%', WITHIN)
-    await expect(header().getByTestId('usage-chip-claude')).toHaveText('7d 26%')
+    // One chip for both (PRD v1.306): the face is the plan usage; context is in its popover.
+    await expect(header().getByTestId('meters-button')).toHaveText('7d 26%', WITHIN)
+    await expect(header().getByTestId('meters-button')).toHaveAttribute('aria-label', 'Claude 额度 7 天已用 26%，context 已用 62%')
     await expect.poll(repo.statusLines, WITHIN).toContain('USER-SL')
   })
 
@@ -385,10 +386,10 @@ test.describe('session metrics: todo · context · usage', () => {
     await expect(mates).toHaveCount(0)
   })
 
-  test('context ≥ 80%: heavier number, /compact only fills the input line', async () => {
+  test('context ≥ 80%: /compact beside the chip only fills the input line', async () => {
     repo.step(statusLine(86, { five: 13, seven: 26 }))
-    const chip = header().getByTestId('context-chip')
-    await expect(chip).toHaveAttribute('data-level', 'high', WITHIN)
+    const chip = header().getByTestId('meters-chip')
+    await expect(chip.getByRole('button', { name: '/compact' })).toBeVisible(WITHIN)
     await shoot('17B-context-high')
     await chip.getByRole('button', { name: '/compact' }).click()
     await expect.poll(repo.typed, WITHIN).toContain('/compact')
@@ -396,19 +397,20 @@ test.describe('session metrics: todo · context · usage', () => {
     expect(repo.typed()).not.toContain('<ENTER>')
   })
 
-  test('clicking context opens its popover: the figures and the gauge with its mark, nothing else', async () => {
-    const chip = header().getByTestId('context-chip')
-    await chip.getByRole('button', { name: 'context 已用 86%' }).click()
-    const popover = page.getByTestId('context-popover')
+  test('clicking the chip opens context over usage: the figures and the gauge with its mark, nothing else', async () => {
+    await header().getByTestId('meters-button').click()
+    const popover = page.getByTestId('meters-popover')
     await expect(popover).toBeVisible()
-    await expect(popover).toContainText('context86%172k/ 200k')
+    await expect(popover.getByTestId('usage-context-row')).toHaveText('context86%172k/ 200k')
+    await expect(popover.getByRole('region').first()).toHaveText(/^Claude5 小时.*13%.*7 天.*26%/)
     // No model line, no mark note, no trend: the popover is only the number and the bar.
     await expect(popover).not.toContainText('Opus')
     await expect(popover).not.toContainText('刻度')
     await expect(popover).not.toContainText('最近')
-    await expect(popover.locator('svg')).toHaveCount(0)
+    // The only drawing is the vendor's mark: no curve under the context.
+    await expect(popover.getByTestId('usage-context-row').locator('svg')).toHaveCount(0)
     await expect(popover.getByRole('button', { name: '/compact' })).toHaveCount(0)
-    await shoot('27B-context-popover')
+    await shoot('27B-meters-popover')
     await page.keyboard.press('Escape')
     await expect(popover).toHaveCount(0)
   })
@@ -423,17 +425,18 @@ test.describe('session metrics: todo · context · usage', () => {
       ]
     })
     repo.step(statusLine(62, { five: 13, seven: 84 }))
-    const chip = header().getByTestId('usage-chip-claude')
+    const chip = header().getByTestId('meters-button')
     await expect(chip).toHaveText('7d 84%', WITHIN)
     await expect(chip).toHaveAttribute('data-level', 'high')
     await chip.click()
-    const popover = page.getByTestId('usage-popover')
+    const popover = page.getByTestId('meters-popover')
+    await expect(popover.getByTestId('usage-context-row')).toContainText('context62%')
     await expect(popover.getByRole('region')).toHaveText([/^Claude5 小时.*13%.*7 天.*84%/, /^Codex5 小时.*40%.*每周.*12%/])
     // 5 h: 2 of 5 hours gone, 13 % used — on pace. 7 d: 5 of 7 days gone, 84 % used — ahead (a heavier figure, no sentence).
     await expect(popover.getByTestId('usage-window-claude-300')).toHaveAttribute('data-level', 'normal')
     await expect(popover.getByTestId('usage-window-claude-10080')).toHaveAttribute('data-level', 'ahead')
     for (const gone of ['当前会话', '刚刚更新', '时间过了', '用得比时间快', '各会话的用量', 'API 价格']) await expect(popover).not.toContainText(gone)
-    await shoot('27B-usage-popover')
+    await shoot('27B-meters-popover-two-vendors')
     await page.keyboard.press('Escape')
     await expect(popover).toHaveCount(0)
   })
@@ -477,9 +480,8 @@ test.describe('session metrics: todo · context · usage', () => {
     await expect.poll(async () => Math.round((await card.boundingBox())!.width)).toBe(480)
     await expect.poll(async () => card.evaluate((el) => Math.round(window.innerWidth - el.getBoundingClientRect().right))).toBe(6)
     const tools = page.locator('[data-region="panel"] header')
-    // At the default width the account's usage has already gone for the six view icons (Figma 76A); the context stays.
-    await expect(tools.getByTestId('context-chip')).toBeVisible()
-    await expect(tools.getByTestId('usage-chip-claude')).toBeHidden()
+    // At the default width the context and usage chip stays beside the six view icons (Figma 76A).
+    await expect(tools.getByTestId('meters-chip')).toBeVisible()
     const handle = page.locator('[data-region="panel"]').getByRole('separator', { name: '调整右侧栏宽度' })
     // Drag the panel's left edge so the panel is `width` wide (it springs, so poll until it settles). A slow runner can
     // drop a drag, so it is dragged again until the width is there.
@@ -505,17 +507,16 @@ test.describe('session metrics: todo · context · usage', () => {
         const toolLeft = Math.min(...[...toolbar.children].filter(visible).map((c) => c.getBoundingClientRect().left), Infinity)
         return chipRight === -Infinity ? -1 : Math.round(chipRight - toolLeft)
       })
-    // Wider than 524 every chip is there: todo, context and the account's usage.
+    // Wider than 468 every chip is there: todo, and context and usage.
     await widen(560)
-    await expect(tools.getByTestId('usage-chip-claude')).toBeVisible()
+    await expect(tools.getByTestId('meters-chip')).toBeVisible()
     expect(await overlap(), 'chips overlap the tools at 560').toBeLessThanOrEqual(0)
     for (const width of [500, 440, 400]) {
       await widen(width)
       expect(await overlap(), `chips overlap the tools at ${width}`).toBeLessThanOrEqual(0)
     }
-    // At the panel's minimum the account's usage and the context have gone; the todo count stays.
-    await expect(tools.getByTestId('usage-chip-claude')).toBeHidden()
-    await expect(tools.getByTestId('context-chip')).toBeHidden()
+    // At the panel's minimum the context and usage chip has gone; the todo count stays.
+    await expect(tools.getByTestId('meters-chip')).toBeHidden()
     await expect(tools.getByTestId('todo-chip')).toBeVisible()
     await shoot('17B-narrowest')
     await handle.dblclick()
@@ -525,10 +526,9 @@ test.describe('session metrics: todo · context · usage', () => {
   test('a Codex session shows its context and Codex usage, and no todo', async () => {
     await fromMain('agent:event', { sessionId: 's-graph', agent: 'codex', at: Date.now(), event: { type: 'context', context: { percent: 41, usedTokens: 105000, windowTokens: 258400 } } })
     await sidebarRow('s-graph').click()
-    await expect(header().getByTestId('context-chip')).toHaveText('context41%')
-    await expect(header().getByTestId('usage-chip-codex')).toHaveText('5h 40%')
+    await expect(header().getByTestId('meters-button')).toHaveText('5h 40%')
+    await expect(header().getByTestId('meters-button')).toHaveAttribute('aria-label', /^Codex 额度 .*，context 已用 41%$/)
     await expect(header().getByTestId('todo-chip')).toHaveCount(0)
-    await expect(header().getByTestId('usage-chip-claude')).toHaveCount(0)
     await shoot('17B-codex')
   })
 
@@ -605,8 +605,7 @@ test.describe('session metrics: todo · context · usage', () => {
     await expect(header().getByTestId('todo-chip')).toBeVisible()
     repo.step({ hook: 'SessionStart', payload: { source: 'clear' } })
     await expect(header().getByTestId('todo-chip')).toHaveCount(0, WITHIN)
-    await expect(header().getByTestId('context-chip')).toHaveCount(0)
-    await expect(header().getByTestId('usage-chip-claude')).toBeVisible()
+    await expect(header().getByTestId('meters-button')).toHaveAttribute('aria-label', 'Claude 额度 7 天已用 85%')
     await expect(sidebarRow('s-cookie').getByTestId('todo-line')).toHaveCount(0)
   })
 
@@ -620,13 +619,12 @@ test.describe('session metrics: todo · context · usage', () => {
     await page.keyboard.type('claude')
     await page.keyboard.press('Enter')
     repo.shellStep(statusLine(55, { five: 20, seven: 85 }))
-    await expect(header().getByTestId('context-chip')).toHaveText('context55%', WITHIN)
-    await expect(header().getByTestId('usage-chip-claude')).toHaveText('7d 85%')
+    await expect(header().getByTestId('meters-button')).toHaveText('7d 85%', WITHIN)
+    await expect(header().getByTestId('meters-button')).toHaveAttribute('aria-label', /context 已用 55%$/, WITHIN)
     await expect(page.locator('[data-region="sidebar"] [data-session-id="s-main"]')).toContainText('main')
     await shoot('shell-claude')
     repo.shellStep({ exit: 0 })
-    await expect(header().getByTestId('context-chip')).toHaveCount(0, WITHIN)
-    await expect(header().getByTestId('usage-chip-claude')).toHaveCount(0)
+    await expect(header().getByTestId('meters-chip')).toHaveCount(0, WITHIN)
   })
 
   test('a claude on a third-party endpoint (CC Switch) shows its context, not the account’s usage', async () => {
@@ -640,12 +638,12 @@ test.describe('session metrics: todo · context · usage', () => {
     await page.keyboard.type('ANTHROPIC_BASE_URL=https://api.moonshot.cn/anthropic claude')
     await page.keyboard.press('Enter')
     repo.shellStep(statusLine(30, { five: 20, seven: 85 }))
-    await expect(header().getByTestId('context-chip')).toHaveText('context30%', WITHIN)
-    await expect(header().getByTestId('usage-chip-claude')).toHaveCount(0)
+    // Without the account's figures the chip falls back to the context face.
+    await expect(header().getByTestId('meters-button')).toHaveText('context30%', WITHIN)
     // The account's usage is still there for the sessions on it.
     await expect(page.locator('[data-region="sidebar"]')).toBeVisible()
     await sidebarRow('s-cookie').click()
-    await expect(header().getByTestId('usage-chip-claude')).toBeVisible(WITHIN)
+    await expect(header().getByTestId('meters-button')).toHaveText(/^7d /, WITHIN)
     repo.shellStep({ exit: 0 })
   })
 })
