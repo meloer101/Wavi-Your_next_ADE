@@ -1,9 +1,10 @@
 // The built-in browser's pages (PRD F17 · 浏览器): one WebContentsView per worktree, laid over the rectangle the
 // renderer reports. Pages on this machine or the LAN run in a session partition per worktree; every other site in
 // one shared partition, so a sign-in sticks (a navigation across the two swaps the view). No preload, sandboxed and
-// context-isolated, so pages can never reach `window.tr` or Node; only http(s) is ever loaded. Right after the user
+// context-isolated, so pages can never reach `window.tr` or Node; only http(s) and the worktree's own `wavi-file:` pages load. Right after the user
 // pressed a key or the mouse in a page, it may open a sign-in pop-up (an in-app window) or another site in the
 // system browser, never in bursts.
+import { readFile } from 'node:fs/promises'
 import {
   app,
   BrowserWindow,
@@ -19,7 +20,9 @@ import {
   BROWSER_IPC,
   decidePopup,
   EMPTY_CONSOLE,
+  FILE_SCHEME,
   isAllowedUrl,
+  isFileUrl,
   isLoopbackHost,
   pageChord,
   pageScope,
@@ -37,7 +40,8 @@ import { IPC } from '@shared/ipc'
 import { isMenuCommand } from '@shared/shortcuts'
 import type { AgentHost, AgentPage } from './agent'
 import { cdpOf } from './cdp'
-import { partitionFor, WEB_PARTITION } from './partition'
+import { lookupFile, mimeOf, parseFileAddress } from './file-scheme'
+import { partitionFor, WEB_PARTITION, worktreeKey } from './partition'
 import type { RememberedPages } from './remembered'
 import { defineMessages, pick } from '@shared/i18n'
 
@@ -132,7 +136,29 @@ function browserSession(worktree: string, scope: PageScope): Session {
   // With a system PAC / WPAD proxy, a fresh session's first request waits seconds for the proxy lookup:
   // resolve once now, so that wait does not land on the first page.
   ses.resolveProxy('http://localhost/').catch(() => {})
+  // Only this worktree's own partition serves its files; the web partition has no handler for the scheme.
+  if (scope === 'local') ses.protocol.handle(FILE_SCHEME, (request) => serveWorktreeFile(worktree, request))
   return ses
+}
+
+const refusal = (status: number, text: string): Response => new Response(text, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } })
+
+/** `wavi-file://<worktree id>/<path>` (PRD F17 v1.296): a file of this worktree, read-only. */
+async function serveWorktreeFile(worktree: string, request: Request): Promise<Response> {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return refusal(405, 'Method not allowed')
+  const address = parseFileAddress(request.url)
+  if (!address) return refusal(403, 'Forbidden')
+  if (address.id !== worktreeKey(worktree)) return refusal(404, 'Not found')
+  const found = await lookupFile(worktree, address.path)
+  if (!found.ok) return refusal(found.status, found.status === 403 ? 'Forbidden' : 'Not found')
+  try {
+    const body = await readFile(found.file)
+    return new Response(request.method === 'HEAD' ? null : body, {
+      headers: { 'Content-Type': mimeOf(found.file), 'Content-Length': String(body.length), 'Cache-Control': 'no-store' }
+    })
+  } catch {
+    return refusal(404, 'Not found')
+  }
 }
 
 /** Sets a worktree's session up ahead of its first page (the view opened; the user has not typed yet). */
@@ -335,7 +361,7 @@ export class BrowserHost implements AgentHost {
 
   openExternal(worktree: string): void {
     const url = this.pages.get(worktree)?.state.url ?? this.remembered.get(worktree)?.url
-    if (url && isAllowedUrl(url)) void shell.openExternal(url)
+    if (url && isAllowedUrl(url) && !isFileUrl(url)) void shell.openExternal(url)
   }
 
   /** A context-menu item (the menu itself is drawn by the app). */
@@ -549,6 +575,8 @@ export class BrowserHost implements AgentHost {
       if (!isAllowedUrl(event.url)) return event.preventDefault()
       if (!event.isMainFrame || pageScope(event.url) === scope) return
       event.preventDefault()
+      // A web site never reaches this machine's files.
+      if (isFileUrl(event.url)) return
       const url = event.url
       setImmediate(() => {
         if (this.pages.get(worktree) === page) this.load(page, url)

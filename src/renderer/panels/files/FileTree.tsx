@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, type DragEvent, type KeyboardEvent, type Mous
 import type { SessionId } from '@shared/types'
 import { defineMessages } from '@shared/i18n'
 import { useMessages } from '../../ui/i18n'
+import { openHtmlFile } from '../../state/link-actions'
 import { PATHS_DRAG_TYPE } from '../../terminal/attachments'
 import { pointerAnchor } from '../../ui/menu'
 import { openFileMenu, runFileAction, type FileTarget } from './actions'
@@ -162,7 +163,11 @@ export function FileTree({ ref, root, sessionId, rows, selected }: Props) {
           style={{ paddingLeft: `calc(var(--space-8) + ${row.depth} * var(--space-16))` }}
           onClick={(e) => onClick(e, row)}
           onDoubleClick={() => {
-            if (!row.dir) showPreview(root, row.path)
+            if (row.dir) return
+            // An HTML file opens in the built-in browser; the right-click menu's 预览 still shows its source.
+            void openHtmlFile(root, row.path).then((opened) => {
+              if (!opened) showPreview(root, row.path)
+            })
           }}
           onContextMenu={(e) => onContextMenu(e, row)}
           draggable
