@@ -66,6 +66,8 @@ export const SHORTCUTS = {
   settings: 'CmdOrCtrl+,',
   // 退出并结束所有会话 (the app menu; ⌘Q quits and leaves the sessions running).
   'quit-ending-sessions': 'Alt+CmdOrCtrl+Q',
+  // 标注 in the browser view (PRD F17 v1.297); handled by the view and by the page's chords (shared/browser.ts), not the menu.
+  'browser-annotate': 'Shift+CmdOrCtrl+E',
   'open-usage': 'Shift+CmdOrCtrl+U',
   'open-schedules': 'Shift+CmdOrCtrl+T',
   'font-bigger': 'CmdOrCtrl+Plus',

@@ -298,7 +298,7 @@ export interface PageKey {
   control: boolean
 }
 
-export type PageAction = 'focus-address' | 'reload' | 'hard-reload' | 'back' | 'forward' | 'nothing'
+export type PageAction = 'focus-address' | 'reload' | 'hard-reload' | 'back' | 'forward' | 'annotate' | 'nothing'
 
 /** What a chord does when the page has focus: an app command (forwarded to the window), a page action, or null (the page's). */
 export type ChordTarget = { kind: 'app'; command: AppChordCommand } | { kind: 'page'; action: PageAction } | null
@@ -333,6 +333,8 @@ const PAGE_CHORDS: Record<string, PageAction> = {
   'shift+KeyR': 'hard-reload',
   BracketLeft: 'back',
   BracketRight: 'forward',
+  // 标注 (v1.297): ⇧⌘E, also while the page has the keyboard.
+  'shift+KeyE': 'annotate',
   // The app menu's ⌘F is the terminal's find; in the page it does nothing (no find-in-page yet).
   KeyF: 'nothing'
 }
@@ -504,6 +506,8 @@ export interface BrowserPageState {
   canGoForward: boolean
   /** 375-wide mobile viewport. */
   mobile: boolean
+  /** How many documents the page has loaded (a navigation or a reload adds one): 标注 ends with the document it marked, even when a reload is too quick to show as `loading`. */
+  documents: number
   /** The last main-frame load failed (e.g. nothing listens on that port): user-facing text. */
   loadError: string | null
   console: ConsoleSummary
@@ -528,6 +532,34 @@ export interface PageContextMenu {
 /** What the page's context menu (drawn by the app) can do. */
 export const PAGE_COMMANDS = ['back', 'reload', 'copy', 'paste', 'inspect'] as const
 export type PageCommand = (typeof PAGE_COMMANDS)[number]
+
+/** What the page says about the element under a point, for 标注 (v1.297). All text comes from the page: capped, no control characters. */
+export interface AnnotateElement {
+  /** A short CSS selector: `#id`, else up to four `tag.class:nth-of-type(n)` levels. */
+  selector: string
+  /** `tag.class` (first class, else `tag#id`, else `tag`). */
+  label: string
+  /** Border box in CSS px, from the page's top-left. */
+  box: { x: number; y: number; width: number; height: number }
+  /** Visible text, at most 80 characters. */
+  text: string
+  /** React component name and `file:line`, when the page is a React development build that exposes them. */
+  component: string | null
+  source: string | null
+}
+
+// eslint-disable-next-line no-control-regex
+const CONTROL_LINE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\p{Cf}]+/gu
+
+/** One line of page text: control and format characters (bidi controls, zero-width, tag characters) and runs of white space become one space; cut at `max` characters (code points) with an ellipsis. */
+export function cleanPageText(value: unknown, max: number): string {
+  const flat = (typeof value === 'string' ? value : '').replace(CONTROL_LINE, ' ').replace(/\s+/g, ' ').trim()
+  const chars = [...flat]
+  return chars.length > max ? `${chars.slice(0, max - 1).join('')}…` : flat
+}
+
+/** The largest annotated screenshot main writes. */
+export const MAX_ANNOTATED_PNG_BYTES = 20 * 1024 * 1024
 
 export interface SessionPorts {
   sessionId: SessionId
@@ -567,6 +599,12 @@ export interface BrowserApi {
    * Main accepts the pid only when it is in that session's latest scan (`sessionListener`).
    */
   endListener(sessionId: SessionId, pid: number): Promise<boolean>
+  /** 标注 (v1.297): the element under a point (CSS px from the page's top-left) of the worktree's page; null when there is none or the page cannot be asked. */
+  annotateAt(worktree: string, x: number, y: number): Promise<AnnotateElement | null>
+  /** Writes the numbered screenshot (PNG bytes) of the session's annotations to /private/tmp/wavi-shots/<session>/ and answers with the path. */
+  annotateSave(sessionId: SessionId, png: Uint8Array): Promise<string>
+  /** ⇧⌘E while the page has the keyboard: toggle 标注 for the worktree. */
+  onToggleAnnotate(listener: (worktree: string) => void): () => void
   /** An agent's `wavi browser …` (PRD F17 v1.295), run on the worktree's page; answers with what `wavi` prints. `deadline`: epoch ms after which `wavi` has stopped waiting. */
   agent(sessionId: SessionId, worktree: string, op: WaviBrowserOp, deadline: number): Promise<WaviResult>
 }
@@ -602,5 +640,11 @@ export const BROWSER_IPC = {
   /** invoke(sessionId, pid) → boolean. pid must be in that session's latest scan. */
   endListener: 'browser:end-listener',
   /** invoke(sessionId, worktree, WaviBrowserOp, deadline) → WaviResult */
-  agent: 'browser:agent'
+  agent: 'browser:agent',
+  /** invoke(worktree, x, y) → AnnotateElement | null */
+  annotateAt: 'browser:annotate-at',
+  /** invoke(sessionId, Uint8Array) → string (the path) */
+  annotateSave: 'browser:annotate-save',
+  /** main → renderer, payload worktree */
+  toggleAnnotate: 'browser:toggle-annotate'
 } as const

@@ -345,7 +345,7 @@ function pngSize(png: Buffer): string {
 }
 
 /** A folder only this user may use: made 0700, never one that is a link or someone else's. */
-async function privateDir(path: string): Promise<void> {
+export async function privateDir(path: string): Promise<void> {
   await mkdir(path, { recursive: true, mode: 0o700 })
   const info = await lstat(path)
   if (!info.isDirectory() || info.isSymbolicLink() || (process.getuid && info.uid !== process.getuid())) throw new AgentError(`${path} is not a folder of this user; screenshots are not written there.`, 'failed')

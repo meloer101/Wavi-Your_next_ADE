@@ -16,6 +16,7 @@ function fake() {
     isAttached: () => state.attached,
     sendCommand: (method) => {
       calls.push(method)
+      if (method === 'Hang.call') return new Promise(() => {})
       return Promise.resolve({})
     },
     on: ((event: 'message' | 'detach', listener: never) => {
@@ -29,6 +30,11 @@ function fake() {
 }
 
 describe('CdpSession', () => {
+  it('gives up on a call after the timeout it was given', async () => {
+    const t = fake()
+    await expect(t.session.send('Hang.call', {}, 20)).rejects.toThrow('did not answer Hang.call in 0.02 s')
+  })
+
   it('attaches once, turns the domains on, and attaches again after a detach', async () => {
     const t = fake()
     await t.session.send('Page.reload')

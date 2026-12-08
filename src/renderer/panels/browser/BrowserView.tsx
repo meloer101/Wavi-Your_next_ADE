@@ -2,7 +2,7 @@
 // Toolbar on top, the worktree's listening ports below it, the page in a bg/inset well, console counts at the bottom.
 // Mounted with key = worktree.
 import { Globe } from '../../ui/icons'
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { formatErrorsForAgent, mergePorts, portUrl, type ListeningPort } from '@shared/browser'
 import type { AgentKind, SessionId } from '@shared/types'
@@ -13,9 +13,12 @@ import { useWorkspace } from '../../state/workspace'
 import { getSurface } from '../../terminal/registry'
 import { popupMenu } from '../../ui/menu'
 import { StatusGlyph } from '../../ui/StatusGlyph'
+import { AnnotateBar, AnnotateLayer, type Tool } from './annotate/Annotate'
+import { MAX_ANNOTATIONS, type Annotation } from './annotate/model'
+import { sendAnnotations } from './annotate/send'
 import { BrowserBar } from './BrowserBar'
-import { usePageSlot } from './page-slot'
-import { listenForBrowser, loadPage, setNotice, useBrowser } from './store'
+import { usePageSlot, type PageSnapshot } from './page-slot'
+import { clearAnnotations, listenForBrowser, loadPage, setNotice, useBrowser } from './store'
 import { browserLayout, consoleLine, emptyHint, isOpenPort, portText, sendLabel } from './view-model'
 import styles from './BrowserView.module.css'
 
@@ -55,6 +58,73 @@ const M = defineMessages({
 /** Mirrors MOBILE_WIDTH in main (src/main/browser/host.ts). */
 const MOBILE_WIDTH = 375
 const NO_PORTS: ListeningPort[] = []
+const NO_MARKS: Annotation[] = []
+
+/**
+ * 标注 (v1.297): on or off for this view, the tool, and ⇧⌘E (here when the app has the keyboard; main sends it when the
+ * page has). Esc leaves; so does the page loading or moving, which also ends the annotations (store).
+ */
+function useAnnotate(worktree: string, can: boolean, url: string, loading: boolean) {
+  const m = useMessages(M)
+  const [on, setOn] = useState(false)
+  const [tool, setTool] = useState<Tool>('element')
+  const [busy, setBusy] = useState(false)
+  const latest = useRef({ on, can })
+  useEffect(() => {
+    latest.current = { on, can }
+  })
+
+  const toggle = useCallback(() => {
+    const { on: now, can: possible } = latest.current
+    if (now) setOn(false)
+    else if (possible) setOn(true)
+  }, [])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey && e.shiftKey && !e.altKey && !e.ctrlKey && e.code === 'KeyE') {
+        e.preventDefault()
+        toggle()
+      } else if (e.key === 'Escape' && latest.current.on && !e.defaultPrevented) {
+        e.preventDefault()
+        setOn(false)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    const unsubscribe = window.tr.browser.onToggleAnnotate((target) => {
+      if (target === worktree) toggle()
+    })
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      unsubscribe()
+    }
+  }, [worktree, toggle])
+
+  // A page that loads or moves is not the one that was marked.
+  const pageKey = `${url} ${loading} ${can}`
+  const [seenKey, setSeenKey] = useState(pageKey)
+  if (seenKey !== pageKey) {
+    setSeenKey(pageKey)
+    setOn(false)
+  }
+
+  const send = async (sessionId: SessionId, pageUrl: string, snapshot: PageSnapshot | null, items: Annotation[]) => {
+    if (!snapshot || items.length === 0) return
+    setBusy(true)
+    try {
+      await sendAnnotations({ sessionId, url: pageUrl, snapshot: snapshot.src, cssWidth: snapshot.width, items })
+      clearAnnotations(worktree)
+      setOn(false)
+      getSurface(sessionId)?.focus()
+    } catch (error) {
+      setNotice(worktree, error instanceof Error ? error.message : m.notInserted)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return { on, tool, setTool, busy, can, toggle, send }
+}
 
 /** Every session in the active session's worktree: a dev server may run in a shell next to the agent. */
 function useWorktreeSessions(sessionId: SessionId): SessionId[] {
@@ -81,6 +151,8 @@ export function BrowserView({ worktree, sessionId, kind }: { worktree: string; s
   const layout = browserLayout(page, ports)
   const mobile = page?.mobile ?? false
   const snapshot = usePageSlot(slot, worktree, layout.well === 'page', mobile ? 'mobile' : 'desktop')
+  const marks = useBrowser((s) => s.annotations[worktree] ?? NO_MARKS)
+  const annotate = useAnnotate(worktree, layout.well === 'page' && !!page?.url && !page.loading, page?.url ?? '', page?.loading ?? false)
 
   useEffect(() => {
     listenForBrowser()
@@ -105,7 +177,13 @@ export function BrowserView({ worktree, sessionId, kind }: { worktree: string; s
 
   return (
     <>
-      <BrowserBar worktree={worktree} page={page} onError={(message) => setNotice(worktree, message)} />
+      <BrowserBar
+        worktree={worktree}
+        page={page}
+        annotating={annotate.on}
+        canAnnotate={annotate.can}
+        onToggleAnnotate={annotate.toggle}
+        onError={(message) => setNotice(worktree, message)} />
       {notice ? (
         <div className={styles.row} role="alert">
           <StatusGlyph status="error" />
@@ -158,12 +236,25 @@ export function BrowserView({ worktree, sessionId, kind }: { worktree: string; s
               aria-label={page?.title || m.page}
               role="region"
             >
-              {snapshot && <img className={styles.snapshot} src={snapshot} alt="" />}
+              {snapshot && <img className={styles.snapshot} src={snapshot.src} style={{ width: snapshot.width, height: snapshot.height }} alt="" />}
+              {annotate.on && <AnnotateLayer key={annotate.tool} worktree={worktree} tool={annotate.tool} snapshot={snapshot} />}
             </div>
           </div>
         )}
       </div>
-      {layout.console && page && <ConsoleRow worktree={worktree} sessionId={sessionId} kind={kind} />}
+      {annotate.on && (
+        <AnnotateBar
+          tool={annotate.tool}
+          onTool={annotate.setTool}
+          count={marks.length}
+          full={marks.length >= MAX_ANNOTATIONS}
+          sendLabel={sendLabel(kind)}
+          busy={annotate.busy}
+          onClear={() => clearAnnotations(worktree)}
+          onSend={() => void annotate.send(sessionId, page?.url ?? '', snapshot, marks)}
+        />
+      )}
+      {!annotate.on && layout.console && page && <ConsoleRow worktree={worktree} sessionId={sessionId} kind={kind} />}
     </>
   )
 }

@@ -31,5 +31,8 @@ export const browserApi: BrowserApi = {
   unwatchPorts: (sessionId) => ipcRenderer.send(BROWSER_IPC.unwatchPorts, sessionId),
   onPorts: (listener) => listen(BROWSER_IPC.ports, listener),
   endListener: (sessionId, pid) => ipcRenderer.invoke(BROWSER_IPC.endListener, sessionId, pid),
+  annotateAt: (worktree, x, y) => ipcRenderer.invoke(BROWSER_IPC.annotateAt, worktree, x, y),
+  annotateSave: (sessionId, png) => ipcRenderer.invoke(BROWSER_IPC.annotateSave, sessionId, png),
+  onToggleAnnotate: (listener) => listen(BROWSER_IPC.toggleAnnotate, listener),
   agent: (sessionId, worktree, op, deadline) => ipcRenderer.invoke(BROWSER_IPC.agent, sessionId, worktree, op, deadline)
 }

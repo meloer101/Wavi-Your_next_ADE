@@ -10,6 +10,7 @@ import {
   isLoopbackHost,
   MAX_AGENT_TEXT,
   mergePorts,
+  cleanPageText,
   pageChord,
   pageScope,
   pageUserAgent,
@@ -363,6 +364,8 @@ describe('pageChord', () => {
 
   it('maps the page chords', () => {
     expect(pageChord(key('KeyL'))).toEqual({ kind: 'page', action: 'focus-address' })
+    expect(pageChord(key('KeyE', { shift: true }))).toEqual({ kind: 'page', action: 'annotate' })
+    expect(pageChord(key('KeyE'))).toBeNull()
     expect(pageChord(key('KeyR', { shift: true }))).toEqual({ kind: 'page', action: 'hard-reload' })
     expect(pageChord(key('BracketLeft'))).toEqual({ kind: 'page', action: 'back' })
     expect(pageChord(key('KeyF'))).toEqual({ kind: 'page', action: 'nothing' })
@@ -373,5 +376,15 @@ describe('pageChord', () => {
     expect(pageChord(key('KeyK', { meta: false }))).toBeNull()
     expect(pageChord(key('KeyK', { control: true }))).toBeNull()
     expect(pageChord(key('KeyK', {}, 'keyUp'))).toBeNull()
+  })
+})
+
+describe('cleanPageText', () => {
+  it('strips control characters, collapses white space and cuts with an ellipsis', () => {
+    expect(cleanPageText('a\u0000b\u001b[31m\n\n c', 80)).toBe('a b [31m c')
+    expect(cleanPageText('x'.repeat(100), 10)).toBe(`${'x'.repeat(9)}…`)
+    expect(cleanPageText(42, 10)).toBe('')
+    // Bidi controls, zero-width and tag characters (Unicode Cf) are stripped too.
+    expect(cleanPageText('a\u202eb\u200bc\u{E0041}d', 80)).toBe('a b c d')
   })
 })

@@ -188,11 +188,12 @@
   border-radius: var(--radius-sm);
 }
 
+/* Drawn at the size the page had when it was captured (inline), from the top-left: never stretched to the slot. */
 .snapshot {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  left: 0;
+  top: 0;
+  max-width: none;
 }
 
 /* Empty state (151:7259): centered globe · line · hint, no background. */
