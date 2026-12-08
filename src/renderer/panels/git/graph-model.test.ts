@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CLI_AGENTS } from '@shared/agents'
+import { AGENT_SPECS, CLI_AGENTS } from '@shared/agents'
 import { agentOfCoAuthor, buildPills, cardTime, commitAge, laneColor, laneX, pillCardKey, rowPaths, textLeft } from './graph-model'
 
 describe('geometry', () => {
@@ -130,24 +130,30 @@ describe('pillCardKey', () => {
 })
 
 describe('agentOfCoAuthor', () => {
-  it('knows Claude and Codex by name or vendor address', () => {
+  it('knows an agent by its name and a bare, noreply, bot or vendor address', () => {
     expect(agentOfCoAuthor('Claude Opus 5.5', 'noreply@anthropic.com')).toBe('claude')
     expect(agentOfCoAuthor('Claude', '')).toBe('claude')
-    expect(agentOfCoAuthor('Codex', 'x@y.z')).toBe('codex')
-    expect(agentOfCoAuthor('', 'noreply@openai.com')).toBe('codex')
-  })
-  it('knows the other agents too, by label or id', () => {
-    expect(agentOfCoAuthor('Gemini CLI', '')).toBe('gemini')
+    expect(agentOfCoAuthor('Codex', '')).toBe('codex')
+    expect(agentOfCoAuthor('Codex', 'x@y.z')).toBeNull()
     expect(agentOfCoAuthor('Cursor Agent', 'cursoragent@cursor.com')).toBe('cursor')
-    expect(agentOfCoAuthor('Kimi Code', '')).toBe('kimi')
-    expect(agentOfCoAuthor('Qwen Code', '')).toBe('qwen')
-    expect(agentOfCoAuthor('x', 'opencode@example.com')).toBe('opencode')
-    // Every agent is found by its own label.
-    for (const id of CLI_AGENTS) expect(agentOfCoAuthor(id === 'claude' ? 'Claude Code' : id, '')).not.toBeNull()
+    expect(agentOfCoAuthor('Copilot', 'copilot@github.com')).toBe('copilot')
+    expect(agentOfCoAuthor('Gemini CLI', 'gemini[bot]@example.com')).toBe('gemini')
+    // The vendor's domain with a noreply address alone is enough.
+    expect(agentOfCoAuthor('AI', 'noreply@openai.com')).toBe('codex')
   })
-  it('leaves people and unknown tools without a mark', () => {
+  it('knows every agent by its own label', () => {
+    for (const id of CLI_AGENTS) expect(agentOfCoAuthor(AGENT_SPECS[id].label, '')).toBe(id)
+  })
+  it('leaves people without a mark, whatever they are called or where they work', () => {
+    expect(agentOfCoAuthor('Jane', 'jane@anthropic.com')).toBeNull()
+    expect(agentOfCoAuthor('Claude Martin', 'claude@gmail.com')).toBeNull()
     expect(agentOfCoAuthor('Jacoy Yu', 'jacoy@example.com')).toBeNull()
     expect(agentOfCoAuthor('Some Bot', 'bot@example.com')).toBeNull()
+  })
+  it('does not match a short id that is a later word of a name', () => {
+    expect(agentOfCoAuthor('Mary Pi', '')).toBeNull()
+    expect(agentOfCoAuthor('Lee Amp Jones', '')).toBeNull()
+    expect(agentOfCoAuthor('Anna Kiro', '')).toBeNull()
   })
 })
 

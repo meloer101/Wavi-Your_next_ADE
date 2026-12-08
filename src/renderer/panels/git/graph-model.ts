@@ -145,20 +145,33 @@ export function pillCardKey(pill: GraphPill, worktrees: readonly GitWorktreeEntr
   return checkedOut ? `worktree:${checkedOut.path}` : `branch:${pill.name}`
 }
 
-/** The agent a `Co-Authored-By` name or email belongs to (every agent Wavi supports), or null. */
+/** Vendors whose agents sign with their own domain. */
+const VENDOR_DOMAINS: Partial<Record<CliAgent, string>> = {
+  claude: 'anthropic.com',
+  codex: 'openai.com',
+  cursor: 'cursor.com',
+  copilot: 'github.com',
+  gemini: 'google.com',
+  amp: 'ampcode.com'
+}
+
+/**
+ * The agent a `Co-Authored-By` person is, or null. An agent signs with its name first (its label or id as whole words)
+ * and no address, a noreply / `[bot]` address or its vendor's domain; a person who happens to be called Claude, or who
+ * works at the vendor, is not one. The vendor's domain with a noreply address alone is enough.
+ */
 export function agentOfCoAuthor(name: string, email: string): CliAgent | null {
-  const tokens = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
-  const nameTokens = tokens(name)
-  const domain = email.toLowerCase().split('@')[1] ?? ''
-  const local = tokens(email.split('@')[0] ?? '')
-  // Vendors whose agents sign with a bare noreply address.
-  if (domain === 'anthropic.com') return 'claude'
-  if (domain === 'openai.com') return 'codex'
+  const words = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+  const nameWords = words(name)
+  const [localPart = '', domain = ''] = email.toLowerCase().split('@')
+  const noreply = localPart.includes('noreply') || localPart.endsWith('[bot]')
+  const startsWith = (list: string[]) => list.length > 0 && list.every((word, i) => nameWords[i] === word)
   for (const id of CLI_AGENTS) {
-    const label = tokens(AGENT_SPECS[id].label)
-    const hasLabel = label.length > 0 && nameTokens.some((_, i) => label.every((word, j) => nameTokens[i + j] === word))
-    if (hasLabel || nameTokens.includes(id) || local.includes(id)) return id
+    const vendor = VENDOR_DOMAINS[id] === domain
+    if (!startsWith(words(AGENT_SPECS[id].label)) && !startsWith([id])) continue
+    if (email === '' || noreply || vendor) return id
   }
+  for (const id of CLI_AGENTS) if (noreply && VENDOR_DOMAINS[id] === domain) return id
   return null
 }
 

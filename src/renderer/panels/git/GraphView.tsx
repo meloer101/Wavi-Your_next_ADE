@@ -45,6 +45,7 @@ const M = defineMessages({
     copySha: '复制 SHA',
     copySubject: '复制提交说明',
     head: '当前 worktree 的 HEAD',
+    switchTo: (name: string) => `切换到 ${name} 的会话`,
     localBranch: '本地分支',
     remoteBranch: '远程分支'
   },
@@ -59,6 +60,7 @@ const M = defineMessages({
     copySha: 'Copy SHA',
     copySubject: 'Copy commit message',
     head: "HEAD of the current worktree",
+    switchTo: (name: string) => `Switch to ${name}'s session`,
     localBranch: 'Local branch',
     remoteBranch: 'Remote branch'
   }
@@ -111,7 +113,9 @@ export function GraphView({ root, git, sessions, projectId, projectRoot, knownPa
   const { enter: enterCard, leave: leaveCard, close: closeCard } = cards
   const onCardEnter = useCallback(
     (key: string, el: HTMLElement) => {
-      if (lastKey.current === key) return
+      // The same target is not reported again — unless its element is gone or another one now stands for it (a row
+      // that unmounted or re-rendered under the pointer never sent a pointerleave).
+      if (lastKey.current === key && cardAnchor.current === el && el.isConnected) return
       lastKey.current = key
       cardAnchor.current = el
       enterCard(key)
@@ -126,6 +130,10 @@ export function GraphView({ root, git, sessions, projectId, projectRoot, knownPa
     lastKey.current = null
     closeCard()
   }, [closeCard])
+  // A closed card forgets the target: the pointer may rest on it again without leaving and re-entering.
+  useEffect(() => {
+    if (cards.shown === null) lastKey.current = null
+  }, [cards.shown])
   // Another worktree's graph: the shown card belongs to the old one.
   useEffect(() => onCardClose, [root, onCardClose])
 
@@ -273,7 +281,14 @@ const CommitRow = memo(function CommitRow({ index, commit, row, head, pills, age
       data-head={head || undefined}
       style={{ top: index * ROW_HEIGHT }}
       onPointerOver={onPointerOver}
-      onPointerLeave={onCardLeave}
+      onPointerLeave={(e) => {
+        // Measured (e2e, theme switch under a resting pointer): Chromium sends pointerleave / pointerover pairs on the
+        // same row without a move, and sometimes a lone pointerleave after which nothing re-opens the card. A leave
+        // whose position is still inside the row is not the pointer leaving.
+        const box = e.currentTarget.getBoundingClientRect()
+        if (e.clientX >= box.left && e.clientX < box.right && e.clientY >= box.top && e.clientY < box.bottom) return
+        onCardLeave()
+      }}
       onContextMenu={onContextMenu}
     >
       <Lanes row={row} head={head} width={graphWidth} />
@@ -360,6 +375,7 @@ function RefPill({ pill, cardKey, color, onOpen }: { pill: GraphPill; cardKey: s
         data-kind="worktree"
         style={style}
         {...card}
+        aria-label={m.switchTo(pill.name)}
         onClick={() => onOpen(sessionId)}
       >
         <StatusGlyph status={pill.status} />

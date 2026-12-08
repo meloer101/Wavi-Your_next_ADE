@@ -34,9 +34,6 @@ const M = defineMessages({
   }
 })
 
-/** Files listed on the card; the rest is counted. */
-const LISTED_FILES = 5
-
 const short = (hash: string, length: number): string => hash.slice(0, length)
 
 interface Props {
@@ -62,6 +59,7 @@ export function CommitHoverCard({ commit, root, anchor, hover, onClose }: Props)
   }, [root, commit.hash])
 
   const files = detail?.files ?? []
+  const fileCount = detail?.fileCount ?? 0
   return (
     <HoverCard anchor={anchor} besideClosest='[data-region="panel"]' hover={hover} onClose={onClose} className={styles.commit} testId="commit-card">
       <p className={`${styles.text} ${styles.subject}`} data-testid="commit-card-subject">
@@ -107,16 +105,16 @@ export function CommitHoverCard({ commit, root, anchor, hover, onClose }: Props)
           <div className={styles.row}>{m.unreadable}</div>
         </>
       )}
-      {detail && files.length > 0 && (
+      {detail && fileCount > 0 && (
         <div data-testid="commit-card-files">
           <div className={styles.hairline} />
           <div className={styles.row}>
-            <span className={styles.secondary}>{m.files(files.length)}</span>
+            <span className={styles.secondary}>{m.files(fileCount)}</span>
             <span className={styles.spacer} />
             <span className={styles.add}>+{detail.total.added}</span>
             <span className={styles.del}>−{detail.total.removed}</span>
           </div>
-          {files.slice(0, LISTED_FILES).map((file) => (
+          {files.map((file) => (
             <div key={file.path} className={`${styles.row} ${styles.fileRow}`}>
               <span className={styles.path} title={file.path}>
                 {file.path}
@@ -131,7 +129,7 @@ export function CommitHoverCard({ commit, root, anchor, hover, onClose }: Props)
               )}
             </div>
           ))}
-          {files.length > LISTED_FILES && <div className={`${styles.row} ${styles.fileRow}`}>{m.more(files.length - LISTED_FILES)}</div>}
+          {fileCount > files.length && <div className={`${styles.row} ${styles.fileRow}`}>{m.more(fileCount - files.length)}</div>}
         </div>
       )}
     </HoverCard>

@@ -129,6 +129,20 @@ describe('commitDetail', () => {
   })
 })
 
+describe('commitDetail limits and trailers', () => {
+  const r = repo()
+  it('returns the first five files with the full count and totals, and keeps a body git finds no trailers in', async () => {
+    for (let i = 0; i < 7; i++) r.write(`f${i}.txt`, 'x\n'.repeat(i + 1))
+    r.commit('many files\n\nNote: but then\nmore text')
+    const detail = await commitDetail(r.dir, r.git('rev-parse', 'HEAD').trim())
+    expect(detail?.files).toHaveLength(5)
+    expect(detail?.fileCount).toBe(7)
+    expect(detail?.total).toEqual({ added: 28, removed: 0 })
+    expect(detail?.body).toBe('Note: but then\nmore text')
+    expect(detail?.coAuthors).toEqual([])
+  })
+})
+
 describe('branchDetail', () => {
   const r = repo()
   beforeAll(() => {

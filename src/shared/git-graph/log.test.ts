@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  COMMIT_CARD_FILES,
   isBaseRef,
   isCommitId,
   isValidRefName,
@@ -172,12 +173,18 @@ describe('changes', () => {
 })
 
 describe('parseCommitDetail', () => {
-  const head = (message: string, parents = B) => `\x1e${message}\n\x1e${parents}\x1e`
+  // The fields git prints: message, parents, trailers git found, Co-authored-by values.
+  const out = (message: string, o: { parents?: string; trailers?: string; co?: string; files?: string } = {}) =>
+    `\x1e${message}\n\x1e${o.parents ?? B}\x1e${o.trailers ?? ''}\x1e${o.co ?? ''}\x1e${o.files ?? ''}`
   it('splits body, trailers, parents and files', () => {
-    const out =
-      head('feat: x\n\nWhy it matters.\nSecond line.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nSigned-off-by: J <j@x.io>') +
-      '\n3\t1\tsrc/a.ts\0-\t-\timg.png\0'
-    expect(parseCommitDetail(out)).toEqual({
+    const detail = parseCommitDetail(
+      out('feat: x\n\nWhy it matters.\nSecond line.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nSigned-off-by: J <j@x.io>', {
+        trailers: 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nSigned-off-by: J <j@x.io>\n',
+        co: 'Claude Opus 5.5 <noreply@anthropic.com>\n',
+        files: '\n3\t1\tsrc/a.ts\0-\t-\timg.png\0'
+      })
+    )
+    expect(detail).toEqual({
       body: 'Why it matters.\nSecond line.',
       coAuthors: [{ name: 'Claude Opus 5.5', email: 'noreply@anthropic.com' }],
       parents: [B],
@@ -185,27 +192,34 @@ describe('parseCommitDetail', () => {
         { path: 'src/a.ts', added: 3, removed: 1, binary: false },
         { path: 'img.png', added: 0, removed: 0, binary: true }
       ],
+      fileCount: 2,
       total: { added: 3, removed: 1 }
     })
   })
-  it('keeps a subject-only message with a colon and reads several co-authors', () => {
-    expect(parseCommitDetail(head('fix: thing', '')).body).toBe('')
-    expect(parseCommitDetail(head('fix: thing', '')).parents).toEqual([])
-    const out = head('s\n\nCo-authored-by: A <a@x>\nco-authored-by: Codex')
-    expect(parseCommitDetail(out).coAuthors).toEqual([{ name: 'A', email: 'a@x' }, { name: 'Codex', email: '' }])
+  it('strips a trailer block only when git reports one', () => {
+    expect(parseCommitDetail(out('fix: thing', { parents: '' }))).toMatchObject({ body: '', parents: [] })
+    // Subject-only message that git reports trailers for: nothing to strip but the subject itself stays out of the body.
+    const several = parseCommitDetail(out('s\n\nCo-authored-by: A <a@x>\nco-authored-by: Codex', { trailers: 'x\n', co: 'A <a@x>\nCodex\n' }))
+    expect(several.coAuthors).toEqual([{ name: 'A', email: 'a@x' }, { name: 'Codex', email: '' }])
+    expect(several.body).toBe('')
+    // A last paragraph git does not treat as trailers stays in the body.
+    expect(parseCommitDetail(out('s\n\nNote: but then\nmore text')).body).toBe('Note: but then\nmore text')
   })
-  it('keeps a body paragraph that is not trailers', () => {
-    expect(parseCommitDetail(head('s\n\nNote: but then\nmore text')).body).toBe('Note: but then\nmore text')
-  })
-  it('reads renames (new path) and merge parents', () => {
-    const out = head('Merge x', `${B} ${C}`) + '\0' + '2\t0\t\0old.ts\0new.ts\0' + '1\t1\tb.ts\0'
-    const detail = parseCommitDetail(out)
+  it('reads renames (new path), a tab inside a path and merge parents', () => {
+    const detail = parseCommitDetail(out('Merge x', { parents: `${B} ${C}`, files: '\0' + '2\t0\t\0old.ts\0new.ts\0' + '1\t1\ta\tb.ts\0' }))
     expect(detail.parents).toEqual([B, C])
-    expect(detail.files.map((f) => f.path)).toEqual(['new.ts', 'b.ts'])
+    expect(detail.files.map((f) => f.path)).toEqual(['new.ts', 'a\tb.ts'])
     expect(detail.total).toEqual({ added: 3, removed: 1 })
   })
+  it('keeps only the first files but counts and sums all of them', () => {
+    const files = Array.from({ length: 8 }, (_, i) => `${i + 1}\t1\tf${i}.ts\0`).join('')
+    const detail = parseCommitDetail(out('many', { files }))
+    expect(detail.files).toHaveLength(COMMIT_CARD_FILES)
+    expect(detail.fileCount).toBe(8)
+    expect(detail.total).toEqual({ added: 36, removed: 8 })
+  })
   it('has no files for an empty commit', () => {
-    expect(parseCommitDetail(head('empty')).files).toEqual([])
+    expect(parseCommitDetail(out('empty'))).toMatchObject({ files: [], fileCount: 0 })
   })
 })
 

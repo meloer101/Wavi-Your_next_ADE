@@ -274,8 +274,15 @@ export function parseLeftRight(out: string): { ahead: number; behind: number } {
 
 // --- 悬停卡 (F17 v1.303) ------------------------------------------------------------------------------------------
 
-/** `git show` format for a commit card: raw body and parents between record separators; `--numstat -z` follows. */
-export const DETAIL_FORMAT = '%x1e%B%x1e%P%x1e'
+/**
+ * `git show` format for a commit card, fields between record separators: raw message, parents, the trailers git itself
+ * finds (so a last paragraph git does not treat as trailers stays in the body) and the Co-authored-by values;
+ * `--numstat -z` follows.
+ */
+export const DETAIL_FORMAT = '%x1e%B%x1e%P%x1e%(trailers:only,unfold)%x1e%(trailers:key=Co-authored-by,valueonly,unfold)%x1e'
+
+/** Files a commit card lists; the rest is only counted. */
+export const COMMIT_CARD_FILES = 5
 
 /** A full or abbreviated commit id: what main accepts for `commitDetail`. */
 export const isCommitId = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{7,64}$/.test(value)
@@ -298,12 +305,13 @@ export interface GitCommitDetail {
   body: string
   coAuthors: GitCoAuthor[]
   parents: string[]
-  /** Against the first parent (the empty tree for a root commit). */
+  /** The first `COMMIT_CARD_FILES` against the first parent (the empty tree for a root commit). */
   files: GitCommitFile[]
+  /** All files changed, `files` or not. */
+  fileCount: number
+  /** Lines over all files. */
   total: { added: number; removed: number }
 }
-
-const TRAILER_LINE = /^[A-Za-z][A-Za-z0-9-]*:\s/
 
 /** `Name <email>` → name and email; a bare value is a name. */
 function parsePerson(value: string): GitCoAuthor {
@@ -318,9 +326,15 @@ function parseNumstatFiles(out: string): GitCommitFile[] {
   for (let i = 0; i < fields.length; i++) {
     const field = fields[i]
     if (!field) continue
-    const [added = '', removed = '', path = ''] = field.split('\t')
+    // Split at the first two tabs only: a path may contain tabs.
+    const first = field.indexOf('\t')
+    const second = first < 0 ? -1 : field.indexOf('\t', first + 1)
+    if (second < 0) continue
+    const added = field.slice(0, first)
+    const removed = field.slice(first + 1, second)
     if (!/^(\d+|-)$/.test(added) || !/^(\d+|-)$/.test(removed)) continue
-    const target = path || (i += 2, fields[i] ?? '')
+    const path = field.slice(second + 1)
+    const target = path || ((i += 2), (fields[i] ?? ''))
     if (!target) continue
     const binary = added === '-' || removed === '-'
     files.push({ path: target, added: binary ? 0 : Number(added), removed: binary ? 0 : Number(removed), binary })
@@ -330,22 +344,22 @@ function parseNumstatFiles(out: string): GitCommitFile[] {
 
 /** Output of `git show -m --first-parent -M --numstat -z --format=DETAIL_FORMAT <commit>`. */
 export function parseCommitDetail(out: string): GitCommitDetail {
-  const [, message = '', parentList = '', ...rest] = out.split('\x1e')
+  const [, message = '', parentList = '', trailers = '', coAuthorList = '', ...rest] = out.split('\x1e')
   const paragraphs = message.replace(/\s+$/, '').split(/\n{2,}/)
-  // The last paragraph is trailers when every line is `Key: value` — never the subject's own paragraph.
-  const last = paragraphs.length > 1 ? paragraphs[paragraphs.length - 1]!.split('\n') : []
-  const trailers = last.length > 0 && last.every((line) => TRAILER_LINE.test(line)) ? last : []
-  if (trailers.length > 0) paragraphs.pop()
-  const coAuthors = trailers
-    .filter((line) => /^co-authored-by:/i.test(line))
-    .map((line) => parsePerson(line.slice(line.indexOf(':') + 1)))
+  // The trailer block git reports is the message's last paragraph — never the subject's own.
+  if (trailers.trim() !== '' && paragraphs.length > 1) paragraphs.pop()
+  const coAuthors = coAuthorList
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .map(parsePerson)
     .filter((person) => person.name !== '' || person.email !== '')
   const files = parseNumstatFiles(rest.join('\x1e').replace(/^[\n\0]+/, ''))
   return {
     body: paragraphs.slice(1).join('\n\n').trim(),
     coAuthors,
     parents: parentList.split(' ').filter(Boolean),
-    files,
+    files: files.slice(0, COMMIT_CARD_FILES),
+    fileCount: files.length,
     total: files.reduce((sum, f) => ({ added: sum.added + f.added, removed: sum.removed + f.removed }), { added: 0, removed: 0 })
   }
 }

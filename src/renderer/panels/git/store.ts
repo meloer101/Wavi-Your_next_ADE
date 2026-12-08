@@ -268,6 +268,9 @@ const branchDetails = new Map<string, Promise<GitBranchDetail | null>>()
 export const readCommitDetail = (root: string, hash: string): Promise<GitCommitDetail | null> =>
   cachedRead(commitDetails, hash, () => api().commitDetail(root, hash))
 
-/** The branch card's base and upstream; they move with the refs, so the answer is kept per graph `signature`. */
+/**
+ * The branch card's base and upstream; they move with the refs, so the answer is kept per graph `signature`. Edits to
+ * `branch.<name>.base` or the upstream config alone refresh only once a ref moves.
+ */
 export const readBranchDetail = (root: string, branch: string, signature: string): Promise<GitBranchDetail | null> =>
   cachedRead(branchDetails, `${root}\0${signature}\0${branch}`, () => api().branchDetail(root, branch))

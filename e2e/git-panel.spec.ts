@@ -177,6 +177,8 @@ test.describe('F17 right panel · Git', () => {
     const branchCard = page.getByTestId('branch-card')
     const worktreeCard = page.getByTestId('worktree-card')
     const subjectOf = (subject: string) => commitRow(subject).getByText(subject, { exact: true })
+    // The previous test's scope toggles reloaded the graph: start once it is drawn again, with the pointer away.
+    await expect(graph().getByRole('listitem')).toHaveCount(9)
     await page.mouse.move(5, 5)
     await expect(commitCard).toHaveCount(0)
 
@@ -188,6 +190,11 @@ test.describe('F17 right panel · Git', () => {
     // (a) a commit: subject, body, author with the agent that co-wrote it, sha, parent and files.
     const sticky = execFileSync('git', ['rev-parse', 'nav'], { cwd: project }).toString().trim()
     await subjectOf('Make nav sticky').hover()
+    // A pointer event can be lost to a row that was redrawn under the pointer (logs: no pointerover at all, in about
+    // 1 run in 15): a real pointer keeps moving, so move by a pixel once the row has settled.
+    await page.waitForTimeout(100)
+    const sticking = (await subjectOf('Make nav sticky').boundingBox())!
+    await page.mouse.move(sticking.x + sticking.width / 2 + 1, sticking.y + sticking.height / 2)
     await expect(commitCard).toBeVisible()
     await expect(commitCard.getByTestId('commit-card-subject')).toHaveText('Make nav sticky')
     await expect(commitCard).toContainText('Stays pinned while the page scrolls.')
