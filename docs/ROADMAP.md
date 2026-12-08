@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- [x] 2026-12-08：侧栏收起时会话头的「N 个会话需要你」点击改为展开侧栏，不再打开看板（PRD v1.305）：`session-header/SessionHeader.tsx`，`e2e/status.spec.ts` 跟着改。
 - [x] 2026-12-08：启动画面的合色修卡顿和放不完（PRD v1.304）：`public/boot.js` 把字标拆成每字母每层一个 HTML 盒子、动画停在第一帧等 `start()`，`main/windows.ts` 显示窗口后调用；恢复到会话时、启动中途点开会话时都放完再淡出；欢迎页接管后底色透明。已验证：Chromium trace 里合色期间启动画面的动画全部在 compositor 上（改前飞入 12 个 `compositeFailed`）、`e2e/smoke.spec.ts`、typecheck、lint、`wavi-logo.test.ts`。未做：欢迎页接过 W 后的滑动（`mark-entrance.ts` 动画 `<svg>` 根元素的 scale / translate）仍在主线程。
 - [x] 2026-12-08：新增智能体 DeepSeek Harness（`dsh`，PRD v1.303）：GUI 走 `dsh --profile acp`（`DSH_PERMISSION_MODE` 两档：询问 = workspace-write、完全访问、`session/resume` 不重放、`kind: other` 的工具行按名字认），CLI 走 `dsh-tui`（没装时 新建会话 的 CLI 段灰掉，其余入口改开 GUI），找不到 `dsh` 时用桌面版里的启动器。已验证：typecheck、lint、相关 vitest、真 dsh 的 ACP 握手（`dsh-handshake.test.ts`）、`dsh-tui -- "say hi"` 在 pty 里提交了提示词。未做：dsh 的 hooks、读 dsh 自己的会话文件补历史、官网。
 - [x] 2026-12-08：Worktree 视图每一行的悬停卡（PRD v1.302，Figma 133A / 133A′ / 133C）：`panels/worktree/WorktreeHoverCard.tsx`（卡片）、`model.ts` 的 `worktreeCard`（卡里的字）、`gui/HoverCard.tsx` 的 `useHoverCards` 和 `besideClosest`（整个视图一张卡、换行立即换卡、放在右侧栏左边）；去掉行上的路径 `title`。已验证：typecheck、lint、lint:deps、lint:dead、`src/renderer/panels/worktree` 和 `src/renderer/gui` 的 vitest、`e2e/worktree-panel.spec.ts`（深浅色截图 `133a-worktree-hover`）。未验证：有冲突 / PR 的行的卡（只有模型和样式，e2e 没造这两种数据）。
