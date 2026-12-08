@@ -4,6 +4,47 @@ All notable changes to Wavi (named Terminal Reborn until v0.1.1). Format: [Keep 
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-08
+
+Worktree tabs in a header row above the cards; agents can drive the built-in browser, and 标注 marks up a page for them; DeepSeek Harness joins as an agent; hover cards on the Git graph and the Worktree view; icons back to Hugeicons line icons and agent marks back to one colour.
+会话头搬到卡片上方并按 worktree 分标签页；agent 可以操作内置浏览器，「标注」把截图标好发给 agent；新增智能体 DeepSeek Harness；Git 图谱和 Worktree 视图有悬停卡；图标换回 Hugeicons 线条，agent 标志换回黑白单色。
+
+### Sessions and layout / 会话与布局
+- The sidebar has one row per worktree and its sessions are tabs in the main area: + or ⌘T opens one, ⌃Tab and ⇧⌘[ ] switch, tabs drag, rename and have a menu.
+  侧栏一行一个 worktree，会话是主区顶上的标签页：+ 或 ⌘T 新开，⌃Tab、⇧⌘[ ] 切换，标签可拖动、重命名，有右键菜单。
+- The session header is a 42-high row on the window above the cards, sharing its centre line with the traffic lights; context and usage are one header chip.
+  会话头是卡片上方、窗口底色上 42 高的一行，和红绿灯同一中线；context 和额度合成一个标签。
+- The selected session and the active tab are a raised glass chip; the collapsed sidebar's waiting hint opens the sidebar.
+  选中的会话和当前标签是凸起的玻璃块；侧栏收起时「N 个会话需要你」点开侧栏。
+- A task card with a session opens 进度's session overlay.
+  任务看板上有会话的卡片，打开时显示进度页的会话浮层。
+
+### Agents / 智能体
+- DeepSeek Harness (`dsh`) is a new agent: GUI over ACP, CLI through `dsh-tui`.
+  新增智能体 DeepSeek Harness（`dsh`）：GUI 走 ACP，CLI 走 `dsh-tui`。
+- The `wavi run` fan-out graph is drawn for Codex and ACP agents too; a message sent while the agent starts or wakes is the next turn, not queued.
+  Codex 和 ACP agent 的 `wavi run` 也画派发树；agent 启动或唤醒时发出的消息直接作为下一轮，不再排队。
+
+### Browser / 内置浏览器
+- `wavi browser …` lets an agent open, read, click and type in the built-in browser, even with the right panel closed.
+  `wavi browser …` 让 agent 在内置浏览器里打开、读取、点击和输入，右侧栏关着也行。
+- 标注 (⇧⌘E) marks elements and regions on a page screenshot and sends the numbered picture with notes to the agent.
+  「标注」（⇧⌘E）在页面截图上标元素和区域，把带编号的截图和说明发给 agent。
+- `.html` files in a worktree preview in the built-in browser; self-signed https dev servers on this machine open.
+  worktree 里的 `.html` 文件在内置浏览器预览；本机自签名 https 开发服务器可以打开。
+
+### Git and files / Git 与文件
+- Hover cards on the Git graph's commits and branch pills and on each Worktree view row; the commit card shows the whole body, scrolling inside.
+  Git 图谱的提交和分支胶囊、Worktree 视图每一行都有悬停卡；提交卡显示完整正文，卡内滚动。
+- The file preview colours code by its language, the same colours as code in GUI chats.
+  文件预览按语言给代码上色，和 GUI 对话里的代码同一套颜色。
+
+### Look / 外观
+- Icons are Hugeicons stroke-rounded line icons at stroke 2; agent marks are one colour again; the GUI composer has no colour rim.
+  图标换回 Hugeicons 线条图标（描边 2）；agent 标志换回黑白单色；GUI 输入框去掉彩色边。
+- The full-screen sidebar WAVI is a knocked-out plate; the boot animation always plays to the end without stutter.
+  全屏时侧栏的 WAVI 是反白牌；启动动画不再卡顿，总是放完。
+
 ## [0.25.0] - 2026-12-06
 
 Idle GUI sessions free their agent after an hour; the 设置 · 指令 page edits each agent's user-level instructions; task-board cards for every session; chrome agent marks; a large dead-code sweep.
@@ -909,7 +950,8 @@ First public release. Unsigned (ad-hoc signature): see the README for the one-ti
 - The app tells you when a newer GitHub release exists (one notification per version; nothing is downloaded or installed automatically). No telemetry.
   有新版本时提示一次（不会自动下载或安装）；无任何遥测。
 
-[Unreleased]: https://github.com/meloer101/Wavi-Your_next_ADE/compare/v0.25.0...HEAD
+[Unreleased]: https://github.com/meloer101/Wavi-Your_next_ADE/compare/v0.26.0...HEAD
+[0.26.0]: https://github.com/meloer101/Wavi-Your_next_ADE/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/meloer101/Wavi-Your_next_ADE/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/meloer101/Wavi-Your_next_ADE/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/meloer101/Wavi-Your_next_ADE/compare/v0.22.0...v0.23.0
