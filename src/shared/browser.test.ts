@@ -306,6 +306,8 @@ describe('decidePopup · file scheme', () => {
     expect(decidePopup({ ...base, pageUrl: 'wavi-file://0123456789abcdef/a.html', url: 'wavi-file://0123456789abcdef/b.html' })).toBe('same-view')
     expect(decidePopup({ ...base, pageUrl: 'https://example.com/', url: 'wavi-file://0123456789abcdef/b.html' })).toBe('blocked')
     expect(decidePopup({ ...base, pageUrl: 'http://localhost:5173/', url: 'wavi-file://0123456789abcdef/b.html', disposition: 'foreground-tab' })).toBe('blocked')
+    expect(decidePopup({ ...base, pageUrl: 'http://localhost:5173/', url: 'wavi-file://0123456789abcdef/b.html', disposition: 'new-window' })).toBe('blocked')
+    expect(decidePopup({ ...base, pageUrl: 'wavi-file://0123456789abcdef/a.html', url: 'wavi-file://0123456789abcdef/b.html', disposition: 'new-window' })).toBe('same-view')
   })
 })
 

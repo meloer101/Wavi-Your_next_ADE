@@ -224,6 +224,14 @@ export const POPUP_INTERVAL_MS = 1000
 
 export type PopupDecision = 'same-view' | 'window' | 'external' | 'blocked'
 
+function sameOriginAs(url: string, pageUrl: string): boolean {
+  try {
+    return new URL(url).origin === new URL(pageUrl).origin
+  } catch {
+    return false // No page yet.
+  }
+}
+
 /**
  * Where a `window.open` / `target=_blank` goes. A sized pop-up (`window.open` with features — sign-in with Google,
  * Apple, GitHub …) opens as a small in-app window that keeps `window.opener`, so the page gets the sign-in result.
@@ -240,19 +248,13 @@ export function decidePopup(input: {
   now: number
 }): PopupDecision {
   if (!isAllowedUrl(input.url)) return 'blocked'
+  // A local file address stays in its own page's origin, whatever the disposition; it is never handed on.
+  if (isFileUrl(input.url)) return sameOriginAs(input.url, input.pageUrl) ? 'same-view' : 'blocked'
   const gesture = input.now - input.lastInputAt <= POPUP_GESTURE_MS
   const rested = input.now - input.lastExternalAt >= POPUP_INTERVAL_MS
   if (input.disposition === 'new-window' && gesture && rested) return 'window'
   const target = new URL(input.url)
-  let sameOrigin = false
-  try {
-    sameOrigin = target.origin === new URL(input.pageUrl).origin
-  } catch {
-    // No page yet.
-  }
-  if (sameOrigin) return 'same-view'
-  // A local file address is never handed to the system or to another page's view.
-  if (isFileUrl(input.url)) return 'blocked'
+  if (sameOriginAs(input.url, input.pageUrl)) return 'same-view'
   if (LOCAL_HOST.test(target.host)) return 'same-view'
   return gesture && rested ? 'external' : 'blocked'
 }
@@ -549,7 +551,7 @@ export interface BrowserApi {
   /** Runs a context-menu item on the page; `at` is the right-click point (for 检查元素). */
   pageCommand(worktree: string, command: PageCommand, at: { x: number; y: number }): void
   getState(worktree: string): Promise<BrowserPageState>
-  /** The `wavi-file:` address of a file in the worktree (a workspace folder); null when main refuses the folder or the path. */
+  /** The `wavi-file:` address of a file in the worktree (a workspace folder); null when main refuses the folder or the path, or the file is missing or not one the scheme serves. */
   fileUrl(worktree: string, relativePath: string): Promise<string | null>
   onState(listener: (state: BrowserPageState) => void): () => void
   onNotice(listener: (notice: BrowserNotice) => void): () => void

@@ -31,8 +31,13 @@ test.describe('F17 浏览器 · .html files', () => {
   const other = join(base, 'other')
   const id = idOf(project)
   const otherId = idOf(other)
-  const web = createServer((_req, res) => {
+  const web = createServer((req, res) => {
     res.setHeader('content-type', 'text/html; charset=utf-8')
+    // A local page of the same worktree that tries to pull the worktree's files in.
+    if (req.url === '/loader')
+      return void res.end(
+        `<title>loader</title><script src="wavi-file://${id}/site/app.js"></script><iframe src="wavi-file://${id}/site/index.html"></iframe><img src="wavi-file://${id}/site/logo.png">`
+      )
     res.end('<title>web page</title><p>web</p>')
   })
   let webPort = 0
@@ -74,6 +79,9 @@ test.describe('F17 浏览器 · .html files', () => {
     writeFileSync(join(project, 'site', 'logo.png'), PNG)
     writeFileSync(join(other, 'site', 'index.html'), '<title>other worktree</title>')
     writeFileSync(join(base, 'secret.txt'), 'top secret')
+    writeFileSync(join(project, '.env'), 'KEY=1')
+    mkdirSync(join(project, '.hidden'))
+    writeFileSync(join(project, '.hidden', 'x.html'), 'x')
     symlinkSync(join(base, 'secret.txt'), join(project, 'site', 'leak.txt'))
     const git = (cwd: string, ...args: string[]) =>
       execFileSync('git', ['-c', 'user.email=e2e@example.com', '-c', 'user.name=e2e', '-c', 'commit.gpgsign=false', ...args], { cwd })
@@ -127,6 +135,7 @@ test.describe('F17 浏览器 · .html files', () => {
     const url = `wavi-file://${id}/site/index.html`
     await expect(address()).toHaveValue(url)
     const prefix = `wavi-file://${id}/`
+    await page.waitForTimeout(500)
     await expect.poll(() => inPage(prefix, 'document.title'), { timeout: 15_000 }).toBe('set by app.js')
     expect(await inPage(prefix, "getComputedStyle(document.querySelector('h1')).color")).toBe('rgb(1, 2, 3)')
     expect(await inPage(prefix, "document.querySelector('img').naturalWidth")).toBe(1)
@@ -152,9 +161,49 @@ test.describe('F17 浏览器 · .html files', () => {
     expect(await body(prefix)).not.toContain('top secret')
     await go(`wavi-file://${otherId}/site/index.html`)
     await expect.poll(() => body(`wavi-file://${otherId}/`)).toBe('Not found')
+    // Dotfiles and dot directories are not served.
+    await go(`wavi-file://${id}/.env`)
+    await expect.poll(() => body(prefix)).toBe('Not found')
+    await go(`wavi-file://${id}/.hidden/x.html`)
+    await expect.poll(() => body(prefix)).toBe('Not found')
     // A directory is not listed.
     await go(`wavi-file://${id}/site/`)
     await expect.poll(() => body(prefix)).toBe('Not found')
+  })
+
+  test('serves byte ranges, streams, and marks its responses', async () => {
+    await go(`wavi-file://${id}/site/index.html`)
+    const prefix = `wavi-file://${id}/`
+    await expect.poll(() => inPage(prefix, 'document.title'), { timeout: 15_000 }).toBe('set by app.js')
+    const probe = (init: string) =>
+      inPage(prefix, `fetch('app.js', ${init}).then(async (r) => [r.status, r.headers.get('content-range'), r.headers.get('accept-ranges'), r.headers.get('x-content-type-options'), r.headers.get('content-security-policy'), await r.text()])`)
+    expect(await probe("{ headers: { Range: 'bytes=0-7' } }")).toEqual([206, 'bytes 0-7/32', 'bytes', 'nosniff', "frame-ancestors 'self'", 'document'])
+    expect(await probe("{ headers: { Range: 'bytes=-5' } }")).toEqual([206, 'bytes 27-31/32', 'bytes', 'nosniff', "frame-ancestors 'self'", "p.js'"])
+    expect((await probe("{ headers: { Range: 'bytes=500-' } }")) as unknown[]).toHaveLength(6)
+    expect(((await probe("{ headers: { Range: 'bytes=500-' } }")) as unknown[])[0]).toBe(416)
+    expect(((await probe('{}')) as unknown[]).slice(0, 5)).toEqual([200, null, 'bytes', 'nosniff', "frame-ancestors 'self'"])
+  })
+
+  test('a local http page of the same worktree cannot load its files as script, frame or image', async () => {
+    const loader = `http://localhost:${webPort}/loader`
+    await go(loader)
+    await expect.poll(() => inPage(loader, 'document.title'), { timeout: 15_000 }).toBe('loader')
+    await page.waitForTimeout(1000)
+    // app.js would have set the title.
+    expect(await inPage(loader, 'document.title')).toBe('loader')
+    expect(await inPage(loader, "document.querySelector('img').naturalWidth")).toBe(0)
+    // The frame request is cancelled: the frame never shows the page.
+    const frameText = await app.evaluate(async ({ webContents }, l) => {
+      const frame = webContents.getAllWebContents().find((w) => w.getURL() === l)?.mainFrame.frames[0]
+      if (!frame) return 'no frame'
+      try {
+        return (await frame.executeJavaScript('document.body ? document.body.innerText : ""')) as string
+      } catch {
+        return 'unreadable'
+      }
+    }, loader)
+    expect(frameText).not.toContain('file page')
+    expect(frameText).not.toBe('no frame')
   })
 
   test('a web page cannot open a file address', async () => {

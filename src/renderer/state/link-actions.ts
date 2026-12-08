@@ -138,9 +138,9 @@ export function openFile(file: FileLink, target: LinkTarget): void {
     return
   }
   if (!isHtmlFile(file.path)) return previewFile(file)
-  showSession(file.sessionId)
   void openHtmlFile(file.root, file.path).then((opened) => {
-    if (!opened) previewFile(file)
+    if (opened) showSession(file.sessionId)
+    else previewFile(file)
   })
 }
 

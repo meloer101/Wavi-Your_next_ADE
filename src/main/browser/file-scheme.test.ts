@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { fileUrl } from '@shared/browser'
-import { isInside, lookupFile, mimeOf, parseFileAddress } from './file-scheme'
+import { fileRequestAllowed, isInside, lookupFile, mimeOf, parseFileAddress, parseRange } from './file-scheme'
 
 const ID = '0123456789abcdef'
 
@@ -66,8 +66,8 @@ describe('lookupFile', () => {
   afterEach(() => rm(base, { recursive: true, force: true }))
 
   it('finds a file of the worktree, also through a symlink that stays inside', async () => {
-    expect(await lookupFile(root, 'site/index.html')).toEqual({ ok: true, file: join(root, 'site', 'index.html') })
-    expect(await lookupFile(root, 'site/alias.html')).toEqual({ ok: true, file: join(root, 'site', 'index.html') })
+    expect(await lookupFile(root, 'site/index.html')).toEqual({ ok: true, file: join(root, 'site', 'index.html'), size: 9 })
+    expect(await lookupFile(root, 'site/alias.html')).toEqual({ ok: true, file: join(root, 'site', 'index.html'), size: 9 })
   })
 
   it('refuses a symlink that leads out of the worktree (file or directory)', async () => {
@@ -80,6 +80,14 @@ describe('lookupFile', () => {
     expect(await lookupFile(root, 'site')).toEqual({ ok: false, status: 404 })
     expect(await lookupFile(root, '')).toEqual({ ok: false, status: 404 })
     expect(await lookupFile(join(base, 'gone'), 'a.html')).toEqual({ ok: false, status: 404 })
+  })
+
+  it('answers 404 for dotfiles and anything below a dot directory', async () => {
+    await writeFile(join(root, '.env'), 'KEY=1')
+    await mkdir(join(root, '.git'))
+    await writeFile(join(root, '.git', 'config'), '[core]')
+    await writeFile(join(root, 'site', '.hidden.html'), 'x')
+    for (const path of ['.env', '.git/config', 'site/.hidden.html', 'site/./.env']) expect(await lookupFile(root, path)).toEqual({ ok: false, status: 404 })
   })
 
   it('works when the worktree path itself is a symlink', async () => {
@@ -106,9 +114,65 @@ describe('mimeOf', () => {
       'a.webp': 'image/webp',
       'a.woff2': 'font/woff2',
       'a.txt': 'text/plain; charset=utf-8',
+      'a.wasm': 'application/wasm',
+      'a.ico': 'image/x-icon',
+      'a.avif': 'image/avif',
+      'a.mp4': 'video/mp4',
+      'a.webm': 'video/webm',
+      'a.mp3': 'audio/mpeg',
+      'a.wav': 'audio/wav',
+      'a.ogg': 'audio/ogg',
+      'a.woff': 'font/woff',
+      'a.ttf': 'font/ttf',
+      'a.otf': 'font/otf',
+      'a.xml': 'application/xml; charset=utf-8',
+      'a.map': 'application/json; charset=utf-8',
+      'a.pdf': 'application/pdf',
+      'a.csv': 'text/csv; charset=utf-8',
       'a.bin': 'application/octet-stream',
       noext: 'application/octet-stream'
     }
     for (const [name, type] of Object.entries(table)) expect(mimeOf(name)).toBe(type)
+  })
+})
+
+describe('parseRange', () => {
+  it('reads one byte range against the size', () => {
+    expect(parseRange(null, 100)).toBeNull()
+    expect(parseRange('bytes=0-9', 100)).toEqual({ start: 0, end: 9 })
+    expect(parseRange('bytes=90-', 100)).toEqual({ start: 90, end: 99 })
+    expect(parseRange('bytes=90-500', 100)).toEqual({ start: 90, end: 99 })
+    expect(parseRange('bytes=-10', 100)).toEqual({ start: 90, end: 99 })
+    expect(parseRange('bytes=-500', 100)).toEqual({ start: 0, end: 99 })
+  })
+
+  it('refuses ranges outside the file and serves what it does not understand whole', () => {
+    expect(parseRange('bytes=100-', 100)).toBe('unsatisfiable')
+    expect(parseRange('bytes=5-2', 100)).toBe('unsatisfiable')
+    expect(parseRange('bytes=-0', 100)).toBe('unsatisfiable')
+    expect(parseRange('bytes=0-0', 0)).toBe('unsatisfiable')
+    expect(parseRange('bytes=0-1,5-6', 100)).toBeNull()
+    expect(parseRange('items=0-1', 100)).toBeNull()
+    expect(parseRange('bytes=-', 100)).toBeNull()
+  })
+})
+
+describe('fileRequestAllowed', () => {
+  const file = `wavi-file://${ID}/site/app.js`
+  const page = `wavi-file://${ID}/site/index.html`
+  it('allows a top-level navigation from anywhere', () => {
+    expect(fileRequestAllowed({ resourceType: 'mainFrame', url: page }, 'http://localhost:5173/')).toBe(true)
+    expect(fileRequestAllowed({ resourceType: 'mainFrame', url: page }, undefined)).toBe(true)
+  })
+
+  it('allows subresources and frames only from a file page of the same worktree', () => {
+    for (const resourceType of ['script', 'stylesheet', 'image', 'xhr', 'subFrame', 'media', 'font']) {
+      expect(fileRequestAllowed({ resourceType, url: file }, page)).toBe(true)
+      expect(fileRequestAllowed({ resourceType, url: file }, 'http://localhost:5173/')).toBe(false)
+      expect(fileRequestAllowed({ resourceType, url: file }, 'https://example.com/')).toBe(false)
+      expect(fileRequestAllowed({ resourceType, url: file }, `wavi-file://${'f'.repeat(16)}/x.html`)).toBe(false)
+      expect(fileRequestAllowed({ resourceType, url: file }, undefined)).toBe(false)
+      expect(fileRequestAllowed({ resourceType, url: file }, '')).toBe(false)
+    }
   })
 })
