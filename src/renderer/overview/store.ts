@@ -79,7 +79,7 @@ export const useOverviewStore = create<OverviewState>()((set, get) => ({
   pickAnchor: null,
 
   setTab(tab) {
-    // The session overlay belongs to 进度: switching to GitHub closes it.
+    // The session overlay (进度 and 任务's cards open it): switching tabs closes it.
     set({ tab, layout: null, picking: false, filter: '' })
     savePrefs({ ...prefsOf(get()), tab })
   },
