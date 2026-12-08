@@ -22,7 +22,8 @@ import { PaneHosts, TerminalArea, type PanePlacement } from '../terminal/Termina
 import { IconButton } from '../ui/IconButton'
 import { StatusGlyph } from '../ui/StatusGlyph'
 import './font-zoom'
-import { dropLabel, PANE_HEADER_HEIGHT, pickerRows, stackHandles } from './model'
+import { dropLabel, pickerRows, stackHandles } from './model'
+import { PANE_HEADER_HEIGHT } from './pane-header'
 import { setSplitGeometry, useSessionDrag, type SessionDrag } from './store'
 import styles from './SplitArea.module.css'
 
