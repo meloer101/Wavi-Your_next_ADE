@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- [x] 2026-12-08：会话头的 context 和额度合成一个标签，点开看 context 和各厂商额度（PRD v1.309）：`session-meta/MetaChips.tsx`（`MetersChip` 取代 `ContextChip`）、`session-header/SessionHeader.module.css` 的变窄规则；`e2e/session-meta.spec.ts`、`limit-resume.spec.ts`、`gui-session.spec.ts` 跟着改。
 - [x] 2026-12-08：会话头和卡片之间的间距 8 → 6（PRD v1.308）：`--pane-header-height` / `PANE_HEADER_HEIGHT` 44 → 42，会话头和分屏选会话条顶上留 2，中线仍在 22；`e2e/worktree-tabs` / `right-panel` / `gui-session` 的 44 跟着改。
 - [x] 2026-12-08：代码按语言上色（PRD v1.307）：文件视图的只读预览用 `gui/highlight.ts` 上色（`panels/files/preview-model.ts` 整个文件高亮再按行拆，上限 200 000 字符），函数和类型分色、最内层 scope 决定颜色，GUI 对话的代码块 / diff / 文件卡片同一套颜色（`gui/Chat.module.css`）。已验证：typecheck、lint、`src/renderer/gui` 和 `src/renderer/panels/files` 的 vitest、`e2e/right-panel.spec.ts`（新增用例比对五类颜色互不相同，深浅色截图 `13f-code-colors`）。
 - [x] 2026-12-08：侧栏选中的会话和会话头的当前标签改成凸起的玻璃块（PRD v1.306，Figma 135B）：`styles/tokens.css` 新增 `--selected-raised-bg` / `--selected-raised-finish`（深浅各一组），`sidebar/SelectionDrop.module.css`、`session-header/Tabs.module.css` 用它们。已验证：真实 app 深浅两色截图、typecheck、lint。
