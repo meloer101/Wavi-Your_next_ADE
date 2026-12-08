@@ -6,6 +6,7 @@ import { compareByUrgency } from '@shared/session-status'
 import type { AgentKind, Session, SessionStatus, Worktree, WorktreeId } from '@shared/types'
 import { defineMessages, pick } from '@shared/i18n'
 import { rangeBetween, togglePicked } from '@shared/batch-actions'
+import { formatElapsed } from '../../sidebar/format-elapsed'
 
 const M = defineMessages({
   zh: {
@@ -28,7 +29,13 @@ const M = defineMessages({
     unreachable: (count: number) => `有 ${count} 个提交不在任何分支上，先给它建一个分支`,
     hasSession: '有会话',
     branchKept: (branch: string) => `分支 ${branch} 保留`,
-    commitsElsewhere: '它的提交都已在其他分支上'
+    commitsElsewhere: '它的提交都已在其他分支上',
+    basedOn: (base: string) => `基于 ${base}`,
+    mergedInto: (base: string) => `已合并到 ${base}`,
+    commitsOffBranch: (count: number) => `${count} 个提交不在任何分支上`,
+    uncommittedFiles: (count: number) => `未提交 ${count} 个文件`,
+    filesLeft: (count: number) => `还有 ${count} 个`,
+    cannotReadChanges: '无法读取未提交的改动'
   },
   en: {
     noCommit: 'no commits',
@@ -50,7 +57,13 @@ const M = defineMessages({
     unreachable: (count: number) => `${count} ${count === 1 ? 'commit is' : 'commits are'} not on any branch. Create a branch for ${count === 1 ? 'it' : 'them'} first`,
     hasSession: 'Has a session',
     branchKept: (branch: string) => `Branch ${branch} is kept`,
-    commitsElsewhere: 'Its commits are all on other branches'
+    commitsElsewhere: 'Its commits are all on other branches',
+    basedOn: (base: string) => `based on ${base}`,
+    mergedInto: (base: string) => `merged into ${base}`,
+    commitsOffBranch: (count: number) => `${count} ${count === 1 ? 'commit is' : 'commits are'} not on any branch`,
+    uncommittedFiles: (count: number) => `${count} uncommitted ${count === 1 ? 'file' : 'files'}`,
+    filesLeft: (count: number) => `${count} more`,
+    cannotReadChanges: "Can't read the uncommitted changes"
   }
 })
 
@@ -364,4 +377,75 @@ export function selectedRow(rows: readonly WorktreeRow[], picked: string | null,
     (picked === COLLAPSED ? undefined : activeWorktreeId ? rows.find((r) => r.worktreeIds.includes(activeWorktreeId)) : undefined) ??
     null
   )
+}
+
+/** The files a hover card lists before it says how many more there are. */
+export const CARD_FILES = 5
+
+export interface CardSession {
+  id: string
+  status: SessionStatus
+  kind: AgentKind
+  title: string
+  /** What it is doing now, else its last reply; '' when it has neither. */
+  said: string
+  /** Time since its last activity (`<1m`, `4m`, `2h`, `1d`). */
+  ago: string
+}
+
+export interface WorktreeCard {
+  /** Branch, or the short commit when detached. */
+  name: string
+  /** After the name, quieter: 基于 base · 已合并到 base · 分离的 HEAD · 主目录 · 变基中; '' when none applies. */
+  note: string
+  /** `↑ahead ↓behind` against the base; null without a base. */
+  counts: { ahead: number; behind: number } | null
+  /** Under the header: 文件夹已不在, N 个提交不在任何分支上. */
+  warnings: string[]
+  /** Every session of the worktree, most urgent first. */
+  sessions: CardSession[]
+  /** Uncommitted work: null when clean (or not read yet), `unknown` when git could not tell. */
+  uncommitted: { unknown: true; title: string } | { unknown: false; title: string; diff: string; files: string[]; left: string } | null
+  /** `~`-abbreviated path; `gone` when the folder no longer exists (no copy button then). */
+  path: { text: string; full: string; gone: boolean }
+}
+
+/** The words of a row's hover card (PRD F17 v1.295 ①②③⑥); the conflict lines and the PR come from their own stores. */
+export function worktreeCard(row: WorktreeRow, home: string, now: number): WorktreeCard {
+  const m = pick(M)
+  const { info } = row
+  let note = ''
+  if (info.isMain) note = m.main
+  else if (info.rebasing) note = m.rebasing
+  else if (info.branch === null) note = m.detached
+  else if (info.merged && info.base) note = m.mergedInto(info.base)
+  else if (info.base) note = m.basedOn(info.base)
+  const warnings: string[] = []
+  if (info.prunable !== null) warnings.push(m.folderGone)
+  if (info.branch === null && !info.rebasing && info.unreachableCommits) warnings.push(m.commitsOffBranch(info.unreachableCommits))
+  let uncommitted: WorktreeCard['uncommitted'] = null
+  if (info.detailed) {
+    if (info.dirtyCount === null) uncommitted = { unknown: true, title: m.cannotReadChanges }
+    else if (info.dirtyCount > 0) {
+      const files = info.dirtyFiles.slice(0, CARD_FILES)
+      const left = Math.max(info.dirtyCount, info.dirtyFiles.length) - files.length
+      uncommitted = { unknown: false, title: m.uncommittedFiles(info.dirtyCount), diff: formatDiff(info), files, left: left > 0 ? m.filesLeft(left) : '' }
+    }
+  }
+  return {
+    name: row.name,
+    note,
+    counts: info.base && info.ahead !== null && info.behind !== null ? { ahead: info.ahead, behind: info.behind } : null,
+    warnings,
+    sessions: row.sessions.map((s) => ({
+      id: s.id,
+      status: s.status,
+      kind: s.kind,
+      title: s.title,
+      said: s.currentAction || s.lastReply || '',
+      ago: formatElapsed(now - s.lastActivityAt)
+    })),
+    uncommitted,
+    path: { text: tildePath(row.openPath, home), full: row.openPath, gone: info.prunable !== null }
+  }
 }

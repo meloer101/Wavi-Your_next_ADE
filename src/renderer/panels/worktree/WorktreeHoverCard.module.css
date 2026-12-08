@@ -1,0 +1,223 @@
+/* Card beside a Worktree row — Figma 133A / 133A′ / 133C. Sections are separated by a hairline; empty ones are not drawn. */
+.card.card {
+  width: 360px;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.header,
+.section,
+.path {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-8) var(--space-12);
+}
+
+.section,
+.sessions,
+.path {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.header {
+  flex-direction: row;
+  align-items: baseline;
+  gap: var(--space-8);
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  font: var(--text-mono-s-medium);
+  color: var(--text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font: var(--text-caption);
+  color: var(--text-tertiary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.counts {
+  flex: none;
+  margin-left: auto;
+  font: var(--text-mono-s);
+  color: var(--text-tertiary);
+}
+
+/* Under the header, no line between (PRD v1.295 ①). */
+.warnings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 0 var(--space-12) var(--space-8);
+}
+
+.warning {
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--text-secondary);
+}
+
+.sessions {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4);
+}
+
+.session {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-4) var(--space-8);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  font: var(--text-body);
+  text-align: left;
+}
+
+.session:hover {
+  background: var(--bg-hover);
+}
+
+.session:focus-visible,
+.file:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.sessionTitle {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.said {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font: var(--text-caption);
+  color: var(--text-tertiary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ago {
+  flex: none;
+  margin-left: auto;
+  font: var(--text-caption);
+  color: var(--text-tertiary);
+}
+
+.sectionHead {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--text-secondary);
+}
+
+.diff {
+  font: var(--text-mono-s);
+  color: var(--text-tertiary);
+}
+
+.file,
+.fileText {
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--text-mono-s);
+  color: var(--text-primary);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file:hover {
+  text-decoration: underline;
+}
+
+.left {
+  font: var(--text-caption);
+  color: var(--text-tertiary);
+}
+
+.radarLine {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+  min-width: 0;
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--text-secondary);
+}
+
+.radarIcon {
+  flex: none;
+  display: inline-flex;
+  align-self: center;
+  color: var(--text-tertiary);
+}
+
+.radarLine[data-tone='conflict'] .radarIcon {
+  color: var(--status-error);
+}
+
+.radarText {
+  flex: none;
+}
+
+.radarFiles {
+  min-width: 0;
+  overflow: hidden;
+  font: var(--text-mono-s);
+  color: var(--text-tertiary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pr {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.path {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding-block: var(--space-4);
+}
+
+.pathText {
+  min-width: 0;
+  overflow: hidden;
+  font: var(--text-mono-s);
+  color: var(--text-tertiary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pathText[data-gone] {
+  text-decoration: line-through;
+}

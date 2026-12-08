@@ -23,9 +23,11 @@ import { radarDetailLines } from '../../conflict-radar/model'
 import { RadarTag } from '../../conflict-radar/RadarTag'
 import { useWorktreeRadarMark } from '../../conflict-radar/store'
 import { AgentIcon } from '../../ui/AgentIcon'
+import { useHoverCards } from '../../gui/HoverCard'
 import { PaneHeader } from '../PaneHeader'
 import { cleanUpInteractive, deletePickedInteractive, openPickedMenu, openRowMenu, pickRow, selectRow } from './actions'
-import { buildRows, selectedRow, tildePath, type WorktreeGroups, type WorktreeRow } from './model'
+import { buildRows, selectedRow, type WorktreeGroups, type WorktreeRow } from './model'
+import { WorktreeHoverCard } from './WorktreeHoverCard'
 import { patchRoot, refreshWorktrees, useWorktrees, watchRepo, worktreesOf } from './store'
 import styles from './WorktreeView.module.css'
 
@@ -193,7 +195,23 @@ export function WorktreeView({ projectId, root, projectName, activeWorktreeId }:
 
   // While rows are picked none is expanded: the details and their buttons are for one row only.
   const selected = groups && selection.length === 0 ? selectedRow(allRows, state.picked, activeWorktreeId) : null
-  const rowProps = { projectId, root, refresh: refreshAll }
+  // One card for the whole view (PRD v1.295): none while rows are picked.
+  const cards = useHoverCards<string>()
+  const cardAnchor = useRef<HTMLElement | null>(null)
+  const closeCard = cards.close
+  useEffect(() => {
+    if (selection.length > 0) closeCard()
+  }, [selection.length, closeCard])
+  const onRowEnter = useCallback(
+    (key: string, el: HTMLElement) => {
+      if (selection.length > 0) return
+      cardAnchor.current = el
+      cards.enter(key)
+    },
+    [selection.length, cards.enter] // eslint-disable-line react-hooks/exhaustive-deps
+  )
+  const cardRow = cards.shown !== null ? allRows.find((row) => row.key === cards.shown) : undefined
+  const rowProps = { projectId, root, refresh: refreshAll, onRowEnter, onRowLeave: cards.leave, closeCard }
 
   const empty =
     state.listing === undefined ? m.reading : state.listing === null ? (state.failed ? m.readFailed : m.notRepo) : null
@@ -224,6 +242,9 @@ export function WorktreeView({ projectId, root, projectName, activeWorktreeId }:
               <Row key={row.key} row={row} selected={row === selected} picked={pickedSet.has(row.key)} onPick={onPick} onPickedMenu={onPickedMenu} {...rowProps} />
             ))}
           </ul>
+          {cardRow && selection.length === 0 && (
+            <WorktreeHoverCard key={cardRow.key} row={cardRow} root={root} anchor={cardAnchor} hover={cards.hover} onClose={closeCard} />
+          )}
           {groups.cleanable.length > 0 && (
             <section aria-label={m.cleanable}>
               <div className={styles.groupHeader}>
@@ -278,10 +299,14 @@ interface RowProps {
   projectId: ProjectId
   root: string
   refresh: () => Promise<void>
+  /** The pointer rests on / leaves the row: the view's one hover card follows it. */
+  onRowEnter(key: string, el: HTMLElement): void
+  onRowLeave(): void
+  closeCard(): void
 }
 
 /** One worktree (Figma 85B″): a single line; the selected one expands into its conflicts and the actions. */
-function Row({ row, selected, picked, onPick, onPickedMenu, cleanable = false, projectId, root, refresh }: RowProps) {
+function Row({ row, selected, picked, onPick, onPickedMenu, cleanable = false, projectId, root, refresh, onRowEnter, onRowLeave, closeCard }: RowProps) {
   const m = useMessages(M)
   const { info } = row
   const radar = useWorktreeRadarMark(root, row.worktreeIds)
@@ -294,13 +319,16 @@ function Row({ row, selected, picked, onPick, onPickedMenu, cleanable = false, p
         type="button"
         className={styles.row}
         aria-expanded={selected}
-        title={tildePath(row.openPath, window.tr.homeDir)}
+        onPointerEnter={(e) => onRowEnter(row.key, e.currentTarget)}
+        onPointerLeave={onRowLeave}
         onClick={(e) => {
+          closeCard()
           if (e.shiftKey || e.metaKey) onPick(row, e.shiftKey ? 'range' : 'toggle')
           else selectRow(root, row, selected)
         }}
         onContextMenu={(e) => {
           // A row that is not picked has no menu here; a picked one offers only 删除 (PRD v1.216 ③).
+          closeCard()
           if (!picked) return
           e.preventDefault()
           onPickedMenu(pointerAnchor(e))

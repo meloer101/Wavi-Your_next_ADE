@@ -191,6 +191,73 @@ test.describe('F17 right panel · Worktree', () => {
     await expect(page.locator('header h1')).toHaveText('Cookie 会话迁移')
   })
 
+  test('resting on a row opens its card beside the panel; another row swaps it at once; the card is clickable (PRD v1.295, Figma 133A)', async () => {
+    const card = page.getByTestId('worktree-card')
+    const row = (path: string) => item(path).locator('button[aria-expanded]')
+    await page.mouse.move(5, 5)
+    await expect(card).toHaveCount(0)
+
+    // The old path tooltip is gone; the card comes after the delay with the worktree's words.
+    await expect(row(repo.feature)).not.toHaveAttribute('title', /.+/)
+    await row(repo.feature).hover()
+    await expect(card).toBeVisible()
+    await expect(card).toContainText('jacob/feature')
+    await expect(card).toContainText('基于 main')
+    await expect(card.getByTestId('worktree-card-sessions')).toContainText('Cookie 会话迁移')
+    await expect(card.getByTestId('worktree-card-uncommitted')).toContainText('未提交 1 个文件')
+    await expect(card.getByTestId('worktree-card-uncommitted')).toContainText('README.md')
+    // The temp folder is not under the home folder, so the path is drawn whole (a copy button beside it).
+    await expect(card).toContainText(repo.feature)
+    await expect(card.getByRole('button', { name: '复制' })).toBeVisible()
+    // Beside the panel: its right edge 8 px left of the panel's left edge.
+    // (Measured once its pop-in has settled: the box is scaled while it plays.)
+    const panelBox = (await panel().boundingBox())!
+    await expect
+      .poll(async () => {
+        const box = (await card.boundingBox())!
+        return Math.round(box.x + box.width)
+      })
+      .toBe(Math.round(panelBox.x) - 8)
+    await shoot('133a-worktree-hover')
+    // The pointer rests on the row: nothing closes the card by itself.
+    await page.waitForTimeout(2000)
+    await expect(card).toBeVisible()
+
+    // Another row: the card is swapped, without the opening delay.
+    await row(repo.busy).hover()
+    await expect(card).toContainText('jacob/busy', { timeout: 250 })
+    await expect(card).not.toContainText('jacob/feature')
+
+    // A session line switches to that session (a card's click closes it).
+    await card.getByTestId('worktree-card-sessions').getByRole('button', { name: /还在看的/ }).click()
+    await expect(page.locator('header h1')).toHaveText('还在看的')
+    await expect(card).toHaveCount(0)
+
+    // A file line opens the file view's preview.
+    await page.mouse.move(5, 5)
+    await row(repo.feature).hover()
+    await expect(card).toBeVisible()
+    await card.getByTestId('worktree-card-uncommitted').getByRole('button', { name: 'README.md' }).click()
+    await expect(page.locator('header h1')).toHaveText('Cookie 会话迁移')
+    await expect(page.getByTestId('file-preview')).toBeVisible(WITHIN)
+    await expect(card).toHaveCount(0)
+    await page.locator('header').getByRole('group', { name: '右侧栏' }).getByRole('button', { name: 'Worktree' }).click()
+    await expect(working()).toBeVisible()
+  })
+
+  test('no card while rows are picked with ⇧ / ⌘', async () => {
+    const card = page.getByTestId('worktree-card')
+    await page.mouse.move(5, 5)
+    await item(repo.detached).locator('button[aria-expanded]').click({ modifiers: ['Meta'] })
+    await expect(item(repo.detached)).toHaveAttribute('data-picked', 'true')
+    await item(repo.merged).locator('button[aria-expanded]').hover()
+    await page.waitForTimeout(700)
+    await expect(card).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(panel().locator('li[data-picked="true"]')).toHaveCount(0)
+    await page.mouse.move(5, 5)
+  })
+
   test('a merged worktree offers no 合并到 main…; ⇧⌘M runs its next Git step, 归档…, which only opens the sheet (Figma 30D, 87⁗)', async () => {
     await item(repo.busy).locator('button[aria-expanded]').click()
     const busy = item(repo.busy)
