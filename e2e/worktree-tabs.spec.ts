@@ -348,6 +348,13 @@ test('a window too narrow to dock the right panel floats it over main: its card 
   const live = (await state()).sessions[0]!.id
   await page.evaluate((id) => (globalThis as unknown as { __trWorkspace: Hook }).__trWorkspace.getState().setActiveSession(id), live)
   await page.waitForTimeout(300)
+  // A long main header: five tabs, so the last ones run under the floating panel's tools row.
+  await terminal().click()
+  for (let i = 0; i < 6 && (await tabs().count()) < 5; i++) {
+    await page.keyboard.press('Meta+KeyT')
+    await page.waitForTimeout(250)
+  }
+  await expect.poll(() => tabs().count()).toBeGreaterThanOrEqual(5)
   await page.locator('[data-region="session-header"]').getByRole('button', { name: '文件', exact: true }).first().click()
   await expect(page.locator('[data-region="panel"][data-mode="overlay"]')).toBeVisible()
   await page.waitForTimeout(600)
@@ -356,6 +363,14 @@ test('a window too narrow to dock the right panel floats it over main: its card 
   const tools = (await page.locator('[data-region="panel"] [data-region="session-header"]').boundingBox())!
   expect(tools.y).toBe(0)
   expect(tools.height).toBe(44)
+  // The row is opaque: a tab of the main header under it is hidden, none is drawn on top of it.
+  const last = (await tabs().last().boundingBox())!
+  expect(last.x + last.width).toBeGreaterThan(tools.x + 10)
+  const hit = await page.evaluate(([x, y]) => (document.elementFromPoint(x!, y!)?.closest('[data-region="panel"]') ? 'panel' : 'other'), [tools.x + 10, 22])
+  expect(hit).toBe('panel')
+  // elementFromPoint also hits a transparent row, so the fill itself is checked too.
+  const fill = await page.locator('[data-region="panel"] [data-region="session-header"]').evaluate((el) => getComputedStyle(el).backgroundColor)
+  expect(fill).not.toBe('rgba(0, 0, 0, 0)')
   await shoot('overlay-panel', HEADER_OUT)
   await page.locator('[data-region="session-header"]').getByRole('button', { name: '文件', exact: true }).first().click()
   await setWindowSize(app, page, 1440, 900)

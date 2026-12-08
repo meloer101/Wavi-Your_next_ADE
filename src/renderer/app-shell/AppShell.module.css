@@ -112,6 +112,12 @@
   max-width: calc(100% - var(--space-40));
 }
 
+/* The tools row above the floating card is part of the window's header row: opaque in the window's own colour, so the
+   main header's tabs and chips under it do not show through. */
+.panel[data-mode='overlay'] .panelInner > :global([data-region='session-header']) {
+  background: var(--glass-shell-color);
+}
+
 .panel[data-mode='overlay'] :global([data-testid='right-panel']) {
   background: var(--float-bg);
   box-shadow: var(--shadow-glass-menu);
