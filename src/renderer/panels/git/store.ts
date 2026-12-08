@@ -246,7 +246,7 @@ export function listenForChanges(): void {
 let gitInstalled: Promise<boolean> | null = null
 export const gitAvailable = (): Promise<boolean> => (gitInstalled ??= api().available().catch(() => false))
 
-// --- hover cards (PRD F17 v1.303) ---------------------------------------------------------------------------------
+// --- hover cards (PRD F17 v1.310) ---------------------------------------------------------------------------------
 
 const CARD_CACHE_MAX = 200
 

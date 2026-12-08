@@ -132,7 +132,7 @@ export function commitAge(nowMs: number, timeSec: number): string {
   return `${Math.floor(days / 365)}y`
 }
 
-// --- hover cards (PRD F17 v1.303) -----------------------------------------------------------------------------------
+// --- hover cards (PRD F17 v1.310) -----------------------------------------------------------------------------------
 
 /**
  * Which card a pill opens: a worktree pill, or a local branch checked out in a worktree, the worktree's card; any

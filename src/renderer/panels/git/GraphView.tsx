@@ -106,7 +106,7 @@ export function GraphView({ root, git, sessions, projectId, projectRoot, knownPa
     return keys
   }, [pills, graph])
 
-  // One card for the whole graph (PRD v1.303): rows and pills report what the pointer rests on.
+  // One card for the whole graph (PRD v1.310): rows and pills report what the pointer rests on.
   const cards = useHoverCards<string>()
   const cardAnchor = useRef<HTMLElement | null>(null)
   const lastKey = useRef<string | null>(null)

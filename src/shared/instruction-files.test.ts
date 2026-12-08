@@ -15,7 +15,8 @@ describe('instructionFileOf', () => {
       qwen: '.qwen/QWEN.md',
       pi: '.pi/agent/AGENTS.md',
       copilot: '.copilot/copilot-instructions.md',
-      droid: '.factory/AGENTS.md'
+      droid: '.factory/AGENTS.md',
+      dsh: '.dsh/AGENTS.md'
     })
   })
 

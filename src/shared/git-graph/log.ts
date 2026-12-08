@@ -272,7 +272,7 @@ export function parseLeftRight(out: string): { ahead: number; behind: number } {
   return { ahead: Number(ahead) || 0, behind: Number(behind) || 0 }
 }
 
-// --- 悬停卡 (F17 v1.303) ------------------------------------------------------------------------------------------
+// --- 悬停卡 (F17 v1.310) ------------------------------------------------------------------------------------------
 
 /**
  * `git show` format for a commit card, fields between record separators: raw message, parents, the trailers git itself

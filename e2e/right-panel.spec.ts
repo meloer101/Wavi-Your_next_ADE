@@ -39,6 +39,16 @@ A **small** project with \`inline code\` and a [link to util](src/util.ts#L2), [
 > 中文段落会随宽度换行，${'这是一段很长的说明文字。'.repeat(12)}
 `
 
+const NAV = `import { useState } from 'react'
+import type { Item } from './types'
+
+/* The top bar: one link per item. */
+export function Nav({ items }: { items: Item[] }) {
+  const [open, setOpen] = useState<boolean>(false)
+  return items.map((item) => <a href={item.href}>{item.title.trim()}</a>)
+}
+`
+
 /** A small repo: one modified file, one untracked file, one ignored folder. */
 function makeRepo(): string {
   const project = mkdtempSync(join(tmpdir(), 'tr-e2e-files-'))
@@ -49,7 +59,7 @@ function makeRepo(): string {
   const lines = Array.from({ length: 12 }, (_, i) => `export const line${i + 1} = ${i + 1}`)
   writeFileSync(join(project, 'src', 'app.ts'), `${lines.join('\n')}\n`)
   writeFileSync(join(project, 'src', 'util.ts'), `export const util = 1\nexport const long = '${'很长的一行 long line '.repeat(30)}'\n`)
-  writeFileSync(join(project, 'src', 'components', 'Nav.tsx'), 'export function Nav() {}\n')
+  writeFileSync(join(project, 'src', 'components', 'Nav.tsx'), NAV)
   writeFileSync(join(project, 'README.md'), README)
   writeFileSync(join(project, '.gitignore'), 'build/\n')
   git('init', '-q', '-b', 'main')
@@ -154,7 +164,7 @@ test.describe('F17 right panel · 文件', () => {
     const b = await box()
     // 6px in from the window's right edge, under the header row, where the session's tools are (PRD v1.297, Figma 131E).
     expect(Math.round(width - (b.x + b.width))).toBe(6)
-    expect(Math.round(b.y)).toBe(44)
+    expect(Math.round(b.y)).toBe(42)
 
     const handle = panel().getByRole('separator', { name: '调整右侧栏宽度' })
     const h = (await handle.boundingBox())!
@@ -215,6 +225,28 @@ test.describe('F17 right panel · 文件', () => {
     await expect(preview).toBeVisible()
     await page.keyboard.press('ArrowLeft')
     await expect(tree()).toBeVisible()
+  })
+
+  test('code is colored by its language: keywords, strings, functions, types and comments each their own color', async () => {
+    await row('src/components').click()
+    await row('src/components/Nav.tsx').dblclick()
+    const preview = panel().getByTestId('file-preview')
+    await expect(preview).toBeVisible()
+    const colorOf = (text: string, kind: string) =>
+      preview.locator(`[data-hl="${kind}"]`, { hasText: text }).first().evaluate((el) => getComputedStyle(el).color)
+    const colors = await Promise.all([
+      colorOf('import', 'keyword'),
+      colorOf("'react'", 'string'),
+      colorOf('Nav', 'title function'),
+      colorOf('Item', 'title class'),
+      colorOf('The top bar', 'comment')
+    ])
+    expect(new Set(colors).size).toBe(colors.length)
+    const plain = await preview.locator('[data-line="1"] > span').last().evaluate((el) => getComputedStyle(el).color)
+    expect(colors).not.toContain(plain)
+    await shoot('13f-code-colors')
+    await page.keyboard.press('Escape')
+    await expect(tree()).toBeFocused()
   })
 
   test('Markdown renders, its source is a click away; its links open files; long lines wrap', async () => {

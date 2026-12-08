@@ -1,5 +1,5 @@
 // The card beside a local branch pill of the Git graph, for a branch that is not checked out in a worktree (PRD F17
-// v1.303, Figma 134B₂): its base with ahead / behind, and its upstream. The base is found as the Worktree view finds it.
+// v1.310, Figma 134B₂): its base with ahead / behind, and its upstream. The base is found as the Worktree view finds it.
 import { useEffect, useState, type RefObject } from 'react'
 import type { GitBranchDetail } from '@shared/git-graph/log'
 import { defineMessages } from '@shared/i18n'

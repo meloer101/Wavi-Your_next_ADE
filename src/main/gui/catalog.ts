@@ -13,7 +13,7 @@ import { homedir } from 'node:os'
 import { createInterface } from 'node:readline'
 import { AGENT_SPECS, type CliAgent } from '@shared/agents'
 import type { GuiCatalogResult, GuiModelCatalog } from '@shared/gui-chat'
-import { executableOnPath, userLoginPath } from '../agents-installed'
+import { agentBinaryPath, userLoginPath } from '../agents-installed'
 import { claudeConfig } from './claude-stream'
 import { codexConfig } from './codex-app-server'
 import { defineMessages, pick } from '@shared/i18n'
@@ -208,7 +208,7 @@ export function agentModels(agent: CliAgent): Promise<GuiCatalogResult> {
   if (hit && Date.now() - hit.at < KEEP_MS) return hit.result
   const result = (async (): Promise<GuiCatalogResult> => {
     const path = (await userLoginPath()) ?? process.env.PATH ?? ''
-    const binary = executableOnPath(path, AGENT_SPECS[agent].binary)
+    const binary = agentBinaryPath(agent, path)
     if (!binary) return { ok: false, reason: pick(M).notFound(AGENT_SPECS[agent].binary) }
     try {
       const catalog = await ask(agent, binary, { ...process.env, PATH: path })

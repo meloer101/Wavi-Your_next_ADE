@@ -1,4 +1,4 @@
-// The one card the Git graph shows (PRD F17 v1.303), picked by the key GraphView hands it: `commit:<hash>`,
+// The one card the Git graph shows (PRD F17 v1.310), picked by the key GraphView hands it: `commit:<hash>`,
 // `branch:<name>` or `worktree:<real path>`. A worktree's card is the Worktree view's own, built from the same listing.
 import { useEffect, useMemo, type RefObject } from 'react'
 import { useShallow } from 'zustand/react/shallow'

@@ -392,7 +392,7 @@ export async function fileDiff(request: unknown): Promise<string> {
   return git(cwd, [...flags, hasHead ? 'HEAD' : EMPTY_TREE, '--', ...paths])
 }
 
-// --- 悬停卡 (F17 v1.303) ------------------------------------------------------------------------------------------
+// --- 悬停卡 (F17 v1.310) ------------------------------------------------------------------------------------------
 
 /** What the commit card shows beyond the graph row: body, co-authors, parents and files (one `git show`). Null when unreadable. */
 export async function commitDetail(root: unknown, hash: unknown): Promise<GitCommitDetail | null> {

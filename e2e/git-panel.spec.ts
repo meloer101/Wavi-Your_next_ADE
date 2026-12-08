@@ -183,7 +183,7 @@ test.describe('F17 right panel · Git', () => {
     await expect(graph().getByRole('listitem')).toHaveCount(9)
   })
 
-  test('resting on a commit, a branch pill or a worktree pill opens its card beside the panel (PRD v1.303)', async () => {
+  test('resting on a commit, a branch pill or a worktree pill opens its card beside the panel (PRD v1.310)', async () => {
     const commitCard = page.getByTestId('commit-card')
     const branchCard = page.getByTestId('branch-card')
     const worktreeCard = page.getByTestId('worktree-card')

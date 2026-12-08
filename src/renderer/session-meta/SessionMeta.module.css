@@ -331,10 +331,6 @@ button.chip:hover {
   width: 360px;
 }
 
-.popover:has(.contextPanel) {
-  width: 340px;
-}
-
 /* Overview top bar: one UsageChip per vendor (Figma 17C PlanUsage), 28 before the filter. */
 .planUsage {
   flex: none;
@@ -343,10 +339,6 @@ button.chip:hover {
   gap: var(--space-4);
   margin-right: var(--space-16);
   -webkit-app-region: no-drag;
-}
-
-.contextPanel {
-  padding: var(--space-16);
 }
 
 .usagePanel {

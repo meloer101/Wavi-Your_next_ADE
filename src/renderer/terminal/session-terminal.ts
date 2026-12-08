@@ -1,6 +1,6 @@
 // Binds one XtermSurface to one PTY session through window.tr.pty.
 import { isPanelTerminalId } from '@shared/panel-terminal'
-import { AGENT_SPECS, type CliAgent } from '@shared/agents'
+import { cliBinary, cliInstall, type CliAgent } from '@shared/agents'
 import { AGENT_MARKER_OSC, parseAgentMarker } from '@shared/agent-launch'
 import { parseScriptMarker, SCRIPT_MARKER_OSC } from '@shared/script-launch'
 import { QuietTimer } from '@shared/quiet-timer'
@@ -46,7 +46,7 @@ const M = defineMessages({
   }
 })
 
-const installHint = (kind: CliAgent): string => pick(M).install(AGENT_SPECS[kind].binary, AGENT_SPECS[kind].install)
+const installHint = (kind: CliAgent): string => pick(M).install(cliBinary(kind), cliInstall(kind))
 
 export class SessionTerminal {
   readonly surface = new XtermSurface()

@@ -93,6 +93,27 @@ function imagesOfContent(content: unknown, keep: KeepImage | undefined): string[
   return keptImagesOfContent((Array.isArray(content) ? content : []).filter(isRec).map((c) => (c.type === 'content' ? c.content : undefined)), keep)
 }
 
+/**
+ * The chat name for an agent that reports every tool as kind `other` (DeepSeek Harness: `write`, `bash`, …), from the
+ * tool's own name. Any other title stays `Tool`.
+ */
+const TOOL_NAMES: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^(bash|shell|pwsh)$/, 'Bash'],
+  [/^(write|edit|str_replace_editor|apply_patch|fs_patch)$/, 'Edit'],
+  [/^(read|view)$/, 'Read'],
+  [/^(grep|glob|ls|search|web_search)$/, 'Search'],
+  [/^(web_fetch|fetch)$/, 'Fetch']
+]
+export function toolNameOfTitle(title: string | undefined): string | undefined {
+  const lower = title?.trim().toLowerCase()
+  return lower ? TOOL_NAMES.find(([pattern]) => pattern.test(lower))?.[1] : undefined
+}
+
+/** The file a call names in its `rawInput` when it has no `locations`. */
+function pathOfRaw(raw: unknown): string | undefined {
+  return isRec(raw) ? (str(raw.file_path) ?? str(raw.path)) : undefined
+}
+
 const STATE: Record<string, ToolItem['state']> = { pending: 'running', in_progress: 'running', completed: 'ok', failed: 'error' }
 
 export interface AcpPending {
@@ -157,11 +178,12 @@ export function createAcpNormalizer(cwd: string, now: () => number = Date.now, k
     const kind = str(update.kind)
     const title = str(update.title)
     const locations = (Array.isArray(update.locations) ? update.locations : []).filter(isRec)
-    const path = str(locations[0]?.path)
+    const path = str(locations[0]?.path) ?? pathOfRaw(update.rawInput)
     const status = str(update.status)
     const files = 'content' in update ? diffsOfContent(update.content, cwd) : (before?.files ?? (before?.diff ? [before.diff] : []))
     const diff = files[0]
-    const name = kind ? (KIND_NAMES[kind] ?? 'Tool') : (before?.name ?? 'Tool')
+    const explicit = kind && kind !== 'other' ? (KIND_NAMES[kind] ?? 'Tool') : undefined
+    const name = explicit ?? toolNameOfTitle(title) ?? before?.name ?? 'Tool'
     // A shell call keeps its command line and output: the chat reads `wavi run` and its answer from them (Figma 68′).
     const shell = name === 'Bash'
     const output = ('content' in update ? outputOfContent(update.content) : before?.output) ?? (shell ? outputOfRaw(update.rawOutput) : undefined)
@@ -250,7 +272,8 @@ export function createAcpNormalizer(cwd: string, now: () => number = Date.now, k
       return [...flush(), put(id, { kind: 'user', id, at: now(), text: clip(text, CHAT_LIMITS.text), images, ...files }), { type: 'busy', busy: true }]
     },
     request(id, params) {
-      const prompt = acpPermissionPrompt(id, params)
+      const known = isRec(params.toolCall) ? tools.get(str(params.toolCall.toolCallId) ?? '') : undefined
+      const prompt = acpPermissionPrompt(id, params, known)
       const options = (Array.isArray(params.options) ? params.options : []).filter(isRec).map((o) => ({ optionId: str(o.optionId) ?? '', kind: str(o.kind) ?? '' }))
       waiting.set(id, { options })
       const toolCall = isRec(params.toolCall) ? params.toolCall : undefined
@@ -269,7 +292,11 @@ export function createAcpNormalizer(cwd: string, now: () => number = Date.now, k
 const OPTION_ORDER: GuiPermissionOption['kind'][] = ['reject_once', 'reject_always', 'allow_always', 'allow_once']
 const OPTION_LABELS = localized(M_OPTIONS)
 
-export function acpPermissionPrompt(id: string, params: Rec): GuiPrompt {
+/**
+ * `known`: the tool row an earlier `tool_call` drew for this request's `toolCallId`. An agent whose request carries only
+ * the id (DeepSeek Harness) gets its tool and detail from it; a request with its own kind or title keeps them.
+ */
+export function acpPermissionPrompt(id: string, params: Rec, known?: ToolItem): GuiPrompt {
   const toolCall = isRec(params.toolCall) ? params.toolCall : {}
   const options = (Array.isArray(params.options) ? params.options : [])
     .filter(isRec)
@@ -280,7 +307,9 @@ export function acpPermissionPrompt(id: string, params: Rec): GuiPrompt {
     })
     .sort((x, y) => OPTION_ORDER.indexOf(x.kind) - OPTION_ORDER.indexOf(y.kind))
   const kind = str(toolCall.kind)
-  return { kind: 'permission', id, tool: kind ? (KIND_NAMES[kind] ?? 'Tool') : 'Tool', detail: str(toolCall.title) ?? '', options }
+  const title = str(toolCall.title)
+  if (known && !kind && !title) return { kind: 'permission', id, tool: known.name, detail: (known.name === 'Bash' ? known.input : undefined) ?? known.arg, options }
+  return { kind: 'permission', id, tool: kind ? (KIND_NAMES[kind] ?? 'Tool') : 'Tool', detail: title ?? '', options }
 }
 
 /** The `session/request_permission` result for an answer. */

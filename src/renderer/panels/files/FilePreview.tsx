@@ -1,5 +1,5 @@
-// Read-only file preview (PRD F17, Figma 13F): line numbers and change marks, long lines wrap; Markdown renders,
-// with its source one click away. Esc / ← goes back to the tree.
+// Read-only file preview (PRD F17, Figma 13F): line numbers and change marks, code colored by its language (Figma 90C's
+// palette), long lines wrap; Markdown renders, with its source one click away. Esc / ← goes back to the tree.
 import { ArrowLeft, BookOpen, Code, Ellipsis, FileCode } from '../../ui/icons'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { SessionId } from '@shared/types'
@@ -17,6 +17,8 @@ import { MarkdownView } from './MarkdownView'
 import { reveal, showPreview, useFiles } from './store'
 import { parentOf } from './tree-model'
 import { previewLines, MAX_PREVIEW_LINES } from './preview-model'
+import { languageOfPath } from '../../gui/highlight'
+import { Tokens } from '../../gui/Highlighted'
 import styles from './FilesView.module.css'
 
 const M = defineMessages({
@@ -104,7 +106,10 @@ export function FilePreview({ root, path, sessionId, letter, onBack }: Props) {
   const rendered = !source && loaded?.preview.kind === 'text' ? loaded.preview.text : null
 
   const lines = useMemo(
-    () => (loaded?.preview.kind === 'text' ? previewLines(loaded.preview.text, letter === 'U' ? 'all-added' : loaded.marks) : null),
+    () =>
+      loaded?.preview.kind === 'text'
+        ? previewLines(loaded.preview.text, letter === 'U' ? 'all-added' : loaded.marks, languageOfPath(loaded.path))
+        : null,
     [loaded, letter]
   )
 
@@ -206,7 +211,7 @@ export function FilePreview({ root, path, sessionId, letter, onBack }: Props) {
                 >
                   <span className={styles.changeMark} aria-label={line.mark ? m.mark[line.mark] : undefined} />
                   <span className={styles.lineNo}>{line.number}</span>
-                  <span className={styles.lineText}>{line.text}</span>
+                  <span className={styles.lineText}>{line.tokens ? <Tokens tokens={line.tokens} /> : line.text}</span>
                 </div>
               ))}
               {lines.truncated && (

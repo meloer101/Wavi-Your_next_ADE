@@ -1,4 +1,4 @@
-// The card beside a commit row of the Git graph (PRD F17 v1.303, Figma 134A / 134A′): subject, body, author with the
+// The card beside a commit row of the Git graph (PRD F17 v1.310, Figma 134A / 134A′): subject, body, author with the
 // agents that co-wrote it, sha with copy and the parents, and the files it changed. The row's own data draws at once;
 // body, co-authors and files come from one `git show` (cached by sha) and fill in when it answers.
 import { useEffect, useState, type RefObject } from 'react'
