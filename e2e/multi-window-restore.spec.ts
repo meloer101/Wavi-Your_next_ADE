@@ -105,8 +105,10 @@ test.describe('window persistence', () => {
   })
 
   test('windows opened, moved and closed are saved and come back after a restart', async () => {
-    // Alpha two goes to a window of its own (its row's menu), which is then moved.
-    await page.locator('[data-region="sidebar"] [data-session-id="s-b"]').click({ button: 'right' })
+    // Alpha two goes to a window of its own (its tab's menu: s-a and s-b share a worktree, so one sidebar row), which is then moved.
+    // A tab's right-click does not select it (a row's does), so select it first.
+    await page.locator('[data-session-tab="s-b"]').click()
+    await page.locator('[data-session-tab="s-b"]').click({ button: 'right' })
     await page.getByRole('menuitem', { name: '移到新窗口' }).click()
     const two = await pageShowing('s-b')
     await expect(terminalIn(two, 's-b')).toBeVisible({ timeout: 20_000 })
@@ -126,7 +128,7 @@ test.describe('window persistence', () => {
     })
     await expect.poll(() => saved().windows?.map((w) => w.activeSessionId), { timeout: 10_000 }).toEqual(['s-b'])
     await expect(page.locator('[data-region="sidebar"] [data-session-id="s-c"]')).toBeVisible()
-    // The right-click selected Alpha two in the main window first, so moving it out left the main window empty.
+    // Alpha two was the selected tab in the main window, so moving it out left the main window empty.
     expect(saved().activeSessionId).toBeNull()
     await app.close()
 
