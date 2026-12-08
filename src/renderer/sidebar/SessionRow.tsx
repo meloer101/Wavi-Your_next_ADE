@@ -43,7 +43,7 @@ export const SessionRow = memo(function SessionRow({ row, selected, shown = fals
 
   const mark = (
     <span className={styles.mark} title={branch ? `${agentName(session.kind)} · ${branch}` : agentName(session.kind)}>
-      <AgentIcon kind={session.kind} />
+      <AgentIcon kind={session.kind} size={14} />
     </span>
   )
 
