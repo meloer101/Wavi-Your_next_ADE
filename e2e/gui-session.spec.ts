@@ -88,8 +88,8 @@ test.describe('F23 GUI session (Claude)', () => {
     expect(Math.abs(hello!.x + hello!.width / 2 - (box!.x + box!.width / 2))).toBeLessThan(1)
     expect(box!.y).toBeGreaterThan(card!.y + card!.height / 3)
     await page.screenshot({ path: join(SHOTS, 'empty-dark.png') })
-    // PRD v1.297 (Figma 131E): the chat's card starts under the 44 px header row, which is on the window.
-    expect(Math.abs(card!.y - 44)).toBeLessThanOrEqual(1)
+    // PRD v1.297 (Figma 131E): the chat's card starts under the 42 px header row (v1.307), which is on the window.
+    expect(Math.abs(card!.y - 42)).toBeLessThanOrEqual(1)
     mkdirSync(join(process.cwd(), 'test-results', 'header-out'), { recursive: true })
     for (const theme of ['dark', 'light'] as const) {
       await page.emulateMedia({ colorScheme: theme })
@@ -189,19 +189,19 @@ test.describe('F23 GUI session (Claude)', () => {
       })
     const round = ['10px', '10px', '10px', '10px']
     // Sidebar open: the card's left edge faces the sidebar column.
-    await expect.poll(placed).toMatchObject({ top: 44, right: 6, bottom: 6, corners: round })
+    await expect.poll(placed).toMatchObject({ top: 42, right: 6, bottom: 6, corners: round })
     const fullScreen = (on: boolean) => app.evaluate(({ BrowserWindow }, on) => BrowserWindow.getAllWindows()[0]!.webContents.send('ui:full-screen', on), on)
     await fullScreen(true)
-    await expect.poll(placed).toMatchObject({ top: 44, right: 6, bottom: 6, corners: round })
+    await expect.poll(placed).toMatchObject({ top: 42, right: 6, bottom: 6, corners: round })
     await page.screenshot({ path: join(SHOTS, 'full-screen-corners.png') })
     // Sidebar hidden: the left edge is in from the window's too.
     await page.getByRole('button', { name: '隐藏侧栏' }).click()
-    await expect.poll(placed).toMatchObject({ top: 44, right: 6, bottom: 6, left: 6, corners: round })
+    await expect.poll(placed).toMatchObject({ top: 42, right: 6, bottom: 6, left: 6, corners: round })
     await page.screenshot({ path: join(SHOTS, 'full-screen-corners-no-sidebar.png') })
     await fullScreen(false)
-    await expect.poll(placed).toMatchObject({ top: 44, right: 6, bottom: 6, left: 6, corners: round })
+    await expect.poll(placed).toMatchObject({ top: 42, right: 6, bottom: 6, left: 6, corners: round })
     await page.getByRole('button', { name: '显示侧栏' }).click()
-    await expect.poll(placed).toMatchObject({ top: 44, right: 6, bottom: 6, corners: round })
+    await expect.poll(placed).toMatchObject({ top: 42, right: 6, bottom: 6, corners: round })
   })
 
   test('sends a message and shows the reply, top down (Figma 50A)', async () => {

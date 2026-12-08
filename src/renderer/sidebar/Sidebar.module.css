@@ -7,7 +7,7 @@
   /* 会话分组 · 隐藏侧栏 sit 4 apart (Figma 53C). */
   gap: var(--space-4);
   /* The buttons (28 high) are centred on the session header row's centre line, 22 below the window's top
-     (--pane-header-height / 2): 8 above them, 28 + 8 = 36 in all, so the nav below stays where it was. */
+     (the header row's 2 top inset + half its 40 below): 8 above them, 28 + 8 = 36 in all, so the nav below stays where it was. */
   padding: var(--space-8) var(--space-8) 0 var(--space-16);
   -webkit-app-region: drag;
 }
