@@ -123,6 +123,8 @@ export interface PaletteInput {
   /** The sidebar's grouping and folded status groups: ⌘1–⌘9 follow the sidebar as drawn. */
   groupBy?: SidebarGroupBy
   collapsedStatusGroups?: readonly SessionStatus[]
+  /** The tab each worktree is on: the session its sidebar row (and so ⌘1–⌘9) lands on. */
+  worktreeTabs?: Readonly<Record<WorktreeId, SessionId | undefined>>
   /** For 历史's "3 天前归档". */
   now?: number
   /** The merge chain's runnable actions for the active session's worktree (CommandPalette.tsx works them out). */
@@ -189,8 +191,10 @@ export interface RankedEntry {
 export function buildSessionEntries(input: PaletteInput): PaletteEntry[] {
   const projectById = new Map(input.projects.map((p) => [p.id, p]))
   const worktreeById = new Map(input.worktrees.map((w) => [w.id, w]))
-  const ordered = buildSidebarGroups({ projects: input.projects, worktrees: input.worktrees, sessions: input.sessions }).flatMap(
-    (group) => group.rows.map((row) => row.session)
+  // ⌘K stays per session (PRD v1.294): a worktree's row lists all its tabs, in tab order.
+  const sessionById = new Map(input.sessions.map((s) => [s.id, s]))
+  const ordered = buildSidebarGroups({ projects: input.projects, worktrees: input.worktrees, sessions: input.sessions }).flatMap((group) =>
+    group.rows.flatMap((row) => row.tabs.flatMap((tab) => sessionById.get(tab.id) ?? []))
   )
   const numbered = visibleSessionIds(
     buildSidebarGroups({ ...input, collapsedProjectIds: input.collapsedProjectIds ?? [] })

@@ -1,6 +1,6 @@
 import { usageVendor } from '@shared/agents'
 import { AlertCircle, Ellipsis, Folder, GitBranch, GitFork, Globe, PanelLeft, Paperclip, Play, Square, Workflow, X, type IconComponent } from '../ui/icons'
-import { useEffect, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { emptyQueue, wakesThisHour } from '@shared/dispatch'
 import { useDispatch } from '../dispatch/store'
 import { subscribeClock } from '../sidebar/clock'
@@ -10,7 +10,7 @@ import { useHooksHealth } from '../lifecycle/hooks-health'
 import { useWorktreeCreations } from '../new-session/creation'
 import { PANEL_VIEW_LABEL } from '../state/workspace-model'
 import { pressRun, runAction, runSessionOf, useRepoScripts, useRunRunning, type RunAction } from '../scripts/run-script'
-import { openSessionHeaderMenu, renameSession } from '../state/session-actions'
+import { openSessionHeaderMenu } from '../state/session-actions'
 import { MAIN_WINDOW } from '@shared/window-layout'
 import { mainRightPanel, useSessionView, useWorkspace, windowEffects, type PanelView } from '../state/workspace'
 import { openSchedules } from '../schedules/store'
@@ -32,6 +32,7 @@ import { useMessages } from '../ui/i18n'
 import { useSessionMeta } from '../session-meta/store'
 import styles from './SessionHeader.module.css'
 import { GitButton } from './GitButton'
+import { Tabs } from './Tabs'
 import { formatAccelerator } from '../ui/menu-model'
 import { SHORTCUTS } from '@shared/shortcuts'
 
@@ -41,7 +42,6 @@ const M = defineMessages({
     leaderWakes: (n: number) => `leader · 本小时叫醒 ${n} 次`,
     openBoard: '打开看板 · ⇧⌘A',
     waiting: (n: number) => `${n} 个会话需要你`,
-    dragTitle: '拖动到别的格或边上 · 双击重命名',
     scheduledBefore: '由定时任务「',
     scheduledAfter: '」开出',
     autoClaimed: (n: number) => `自动领取 #${n}`,
@@ -58,7 +58,6 @@ const M = defineMessages({
     runShow: '显示正在运行的 run',
     runStop: '停止 run 脚本',
     ultracode: 'Ultracode 开着：每个任务都编排多个 agent 并行做',
-    sessionName: '会话名称',
     dispatchedTitle: (title: string) => `这个会话是「${title}」里的 agent 开的，它做完的结果会报告给那边 · 点击前往`,
     dispatchedBefore: '由「',
     dispatchedAfter: '」派出'
@@ -68,7 +67,6 @@ const M = defineMessages({
     leaderWakes: (n: number) => `leader · woken ${n} ${n === 1 ? 'time' : 'times'} this hour`,
     openBoard: 'Open board · ⇧⌘A',
     waiting: (n: number) => (n === 1 ? '1 session needs you' : `${n} sessions need you`),
-    dragTitle: 'Drag to another pane or an edge · double-click to rename',
     scheduledBefore: 'Started by scheduled task “',
     scheduledAfter: '”',
     autoClaimed: (n: number) => `Auto-claimed #${n}`,
@@ -85,7 +83,6 @@ const M = defineMessages({
     runShow: 'Show the running run',
     runStop: 'Stop the run script',
     ultracode: 'Ultracode is on: every task is split across several agents working in parallel',
-    sessionName: 'Session name',
     dispatchedTitle: (title: string) => `An agent in “${title}” started this session and reports its result there · click to go`,
     dispatchedBefore: 'Dispatched from “',
     dispatchedAfter: '”'
@@ -110,8 +107,6 @@ export interface PaneChrome {
   top: boolean
   /** The × that closes only this pane (absent with a single pane). */
   onClose?: () => void
-  /** A press on the session name, which drags the pane elsewhere. */
-  onTitlePointerDown?: (e: PointerEvent<HTMLElement>) => void
 }
 
 /**
@@ -154,13 +149,14 @@ export function SessionHeader({ sessionId, pane, part: asked = 'full' }: { sessi
   const limitResume = useLimitResumeShown(active?.session.id ?? '')
   // Inline rename from the … menu: the session being renamed (so switching sessions ends it).
   const [renaming, setRenaming] = useState<string | null>(null)
-  // 会话 › 重命名会话 in the app menu: each new request starts renaming the active session.
+  // 会话 › 重命名会话 in the app menu: each new request starts renaming the active session, in the pane that shows it.
+  const shownId = active?.session.id
   useEffect(
     () =>
       useWorkspace.subscribe((next, prev) => {
-        if (next.renameRequest !== prev.renameRequest && next.activeSessionId) setRenaming(next.activeSessionId)
+        if (next.renameRequest !== prev.renameRequest && next.activeSessionId && next.activeSessionId === shownId) setRenaming(next.activeSessionId)
       }),
-    []
+    [shownId]
   )
   // The worktree's `run` script (PRD F4): the button only exists when `.tr/settings.toml` has one.
   // A new worktree's folder appears after its session does: read again once it is there.
@@ -192,26 +188,8 @@ export function SessionHeader({ sessionId, pane, part: asked = 'full' }: { sessi
       )}
       {active && showTitle && (
         <>
-          {renaming === active.session.id ? (
-            <TitleEditor
-              key={active.session.id}
-              initial={active.session.title}
-              onDone={(value) => {
-                if (value !== null) renameSession(active.session.id, value)
-                setRenaming(null)
-              }}
-            />
-          ) : (
-            <h1
-              className={styles.title}
-              data-movable={pane?.onTitlePointerDown !== undefined}
-              title={pane?.onTitlePointerDown ? m.dragTitle : undefined}
-              onPointerDown={pane?.onTitlePointerDown}
-              onDoubleClick={() => setRenaming(active.session.id)}
-            >
-              {active.session.title}
-            </h1>
-          )}
+          {/* The worktree's sessions are its tabs (PRD v1.294, Figma 131A); renaming is in the tab. */}
+          <Tabs sessionId={active.session.id} renaming={renaming} onRename={setRenaming} />
           {active.session.kind === 'claude' && active.session.ui !== 'gui' && <UltracodeBadge sessionId={active.session.id} />}
           {active.worktree?.branch && (
             <span className={styles.branch}>
@@ -371,43 +349,6 @@ function UltracodeBadge({ sessionId }: { sessionId: SessionId }) {
       <Workflow size={14} aria-hidden />
       Ultracode
     </span>
-  )
-}
-
-/** The title as a text field: ↵ or leaving it saves, Esc cancels (IME composition keeps its own ↵ / Esc). */
-function TitleEditor({ initial, onDone }: { initial: string; onDone(value: string | null): void }) {
-  const m = useMessages(M)
-  const [value, setValue] = useState(initial)
-  const [done, setDone] = useState(false)
-  const finish = (result: string | null) => {
-    if (done) return
-    setDone(true)
-    onDone(result)
-  }
-  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.nativeEvent.isComposing) return
-    if (e.key === 'Enter') {
-      e.preventDefault()
-      finish(value)
-    } else if (e.key === 'Escape') {
-      e.preventDefault()
-      e.stopPropagation()
-      finish(null)
-    }
-  }
-  return (
-    <input
-      className={styles.titleInput}
-      aria-label={m.sessionName}
-      value={value}
-      maxLength={200}
-      spellCheck={false}
-      autoFocus
-      onFocus={(e) => e.currentTarget.select()}
-      onChange={(e) => setValue(e.target.value)}
-      onKeyDown={onKeyDown}
-      onBlur={() => finish(value)}
-    />
   )
 }
 

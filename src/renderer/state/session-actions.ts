@@ -10,12 +10,10 @@ import { batchConfirmation, batchFailureNotice, batchPlan } from '@shared/batch-
 import { dispatchDescendants } from '@shared/session-group'
 import type { AgentKind, ProjectId, SessionId } from '@shared/types'
 import { defineMessages, pick } from '@shared/i18n'
-import { hereChoice, hereMenu } from '../new-session/model'
 import { closeNewSessionSheet, installedAgents, isNewSessionSheetOpen, openNewSessionSheet } from '../new-session/sheet-store'
 import { closeArchiveSheet, openArchiveSheet, useArchiveSheet } from '../archive/store'
 import { closeMergeSheet, isMergeSheetOpen } from '../panels/merge/store'
 import { removeWorktreeWithSessions } from '../panels/worktree/actions'
-import { openSettings } from '../settings/SettingsDialog'
 import { Smartphone, SquareTerminal } from '../ui/icons'
 import { popupMenu, type MenuAnchor, type MenuEntry } from '../ui/menu'
 import { everyWindow, windowOf } from '../app-shell/windows-runtime'
@@ -218,15 +216,16 @@ export async function quickNewSession(): Promise<void> {
 }
 
 /**
- * Right-click on a session: 关闭会话, 在此新建会话 — another session in the same worktree folder, started directly
- * without the sheet (PRD F4) — and, in a linked worktree, 归档 worktree… (PRD F15). On a session whose members are
- * folded (PRD v1.243), 关闭 N 个会话 also closes the sessions it dispatched, at any depth, after one confirmation.
+ * Right-click on a sidebar row: 移到新窗口, 关闭会话 and, in a linked worktree, 归档 worktree… (PRD F15). On a row whose
+ * members are folded (PRD v1.243), 关闭 N 个会话 also closes the sessions it dispatched, at any depth, after one
+ * confirmation. Another session in the worktree is the tab strip's + (PRD v1.294), not an item here.
  */
 export async function openSessionContextMenu(sessionId: SessionId, anchor: MenuAnchor): Promise<void> {
   const state = useWorkspace.getState()
   const session = state.sessions.find((s) => s.id === sessionId)
   const worktree = state.worktrees.find((w) => w.id === session?.worktreeId)
-  const folded = state.sidebarGroupBy !== 'status' && !state.expandedGroups.includes(sessionId)
+  // A worktree's group is open while any of its tabs is listed (PRD v1.294).
+  const folded = state.sidebarGroupBy !== 'status' && !state.sessions.some((s) => s.worktreeId === session?.worktreeId && state.expandedGroups.includes(s.id))
   const group = folded ? [sessionId, ...dispatchDescendants(state.sessions, sessionId)] : []
   const m = pick(M)
   const entries: MenuEntry[] = [
@@ -234,26 +233,12 @@ export async function openSessionContextMenu(sessionId: SessionId, anchor: MenuA
     { type: 'item', id: 'close', label: m.closeSession, accelerator: 'CmdOrCtrl+W' },
     ...(group.length > 1 ? [{ type: 'item', id: 'close-group', label: m.closeSessions(group.length) } as const] : [])
   ]
-  if (worktree) {
-    entries.push(hereMenu(await installedAgents(), 'here:'))
-    if (!worktree.isMain) entries.push({ type: 'item', id: 'archive', label: m.archiveWorktree })
-  }
+  if (worktree && !worktree.isMain) entries.push({ type: 'item', id: 'archive', label: m.archiveWorktree })
   const choice = await popupMenu(entries, anchor)
   if (choice === 'close') await closeSessionInteractive(sessionId)
   if (choice === 'close-group') await closeSessionsInteractive(group)
   if (choice === 'window') moveSessionToNewWindow(sessionId)
   if (choice === 'archive' && worktree) openArchiveSheet(worktree.id)
-  const here = hereChoice(choice, 'here:')
-  if (here && 'install' in here) openSettings('agents', here.install)
-  if (!here || !('kind' in here) || !worktree) return
-  const { kind } = here
-  const workspace = useWorkspace.getState()
-  if (worktree.isMain) {
-    const id = workspace.addSession(worktree.projectId, kind)
-    if (id) useWorkspace.getState().setActiveSession(id)
-  } else {
-    workspace.addSessionInWorktree(worktree.projectId, { path: worktree.path, branch: worktree.branch }, kind)
-  }
 }
 
 /**

@@ -11,6 +11,7 @@ import { isKeyEcho, noteKeyCommand } from '../state/key-commands'
 import { closeActiveSession, openProjectInNewWindowInteractive, openProjectInteractive, quickNewSession } from '../state/session-actions'
 import { focusMainWindow, useWorkspace } from '../state/workspace'
 import { openTerminalSearch } from '../terminal/search-store'
+import { newTabLikeActive, switchTab } from '../session-header/tab-actions'
 import { gitShortcut } from '../git-actions/act'
 import { openSettings } from '../settings/SettingsDialog'
 import { closeFocusedPane, focusPaneToward, moveFocusedPaneToNewWindow, splitFocusedPane } from '../split/commands'
@@ -26,6 +27,9 @@ function inMainWindow(run: () => void): () => void {
 
 const RUN: Record<MenuCommand, () => void> = {
   'new-session': () => void quickNewSession(),
+  'new-tab': newTabLikeActive,
+  'next-tab': () => switchTab(1),
+  'prev-tab': () => switchTab(-1),
   'open-project': () => void openProjectInteractive(),
   'close-session': () => void closeActiveSession(),
   find: () => void openTerminalSearch(),
@@ -64,8 +68,10 @@ const PANE_ARROWS: Record<string, MenuCommand> = {
   ArrowDown: 'focus-pane-down'
 }
 
-/** ⌘B, ⇧⌘B, ⇧⌘M and the split's keys, in the capture phase so they work while the terminal has focus. */
+/** ⌘B, ⇧⌘B, ⇧⌘M, ⌘T, the tab keys and the split's keys, in the capture phase so they work while the terminal has focus. */
 function keyCommand(e: KeyboardEvent): MenuCommand | null {
+  // ⌃Tab / ⌃⇧Tab (PRD v1.294): the browser-style tab keys, which the app menu has no accelerator for.
+  if (e.ctrlKey && !e.metaKey && !e.altKey && e.key === 'Tab') return e.shiftKey ? 'prev-tab' : 'next-tab'
   if (!e.metaKey || e.ctrlKey) return null
   if (e.altKey) {
     if (e.shiftKey) return null
@@ -75,6 +81,9 @@ function keyCommand(e: KeyboardEvent): MenuCommand | null {
   if (e.code === 'KeyB') return e.shiftKey ? 'toggle-right-panel' : 'toggle-sidebar'
   if (e.code === 'KeyM' && e.shiftKey) return 'merge-worktree'
   if (e.code === 'KeyD') return e.shiftKey ? 'split-down' : 'split-right'
+  if (e.code === 'KeyT' && !e.shiftKey) return 'new-tab'
+  if (e.shiftKey && e.code === 'BracketRight') return 'next-tab'
+  if (e.shiftKey && e.code === 'BracketLeft') return 'prev-tab'
   return null
 }
 

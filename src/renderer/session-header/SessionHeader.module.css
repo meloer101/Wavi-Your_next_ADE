@@ -5,7 +5,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-12);
-  padding: 0 var(--space-8) 0 var(--space-16);
+  /* The first tab's left edge is the card's (Figma 131A). */
+  padding: 0 var(--space-8) 0 0;
   -webkit-app-region: drag;
 }
 
@@ -33,51 +34,6 @@
   .header {
     transition: none;
   }
-}
-
-.title {
-  margin: 0;
-  font: var(--text-title-m);
-  letter-spacing: var(--tracking-title-m);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  /* In the drag region macOS takes the double-click (window zoom) and it never reaches the page, so the title is
-     not draggable; the space after it still is. Playwright's CDP clicks skip the region, so e2e cannot see this. */
-  -webkit-app-region: no-drag;
-  cursor: default;
-}
-
-/* Side by side, the pane the keyboard is in keeps the primary title; the others step back (Figma 21 PaneHeader). */
-.header[data-focused='false'] .title {
-  color: var(--text-secondary);
-}
-
-/* The session name drags its pane to another place (PRD F20). */
-.title[data-movable='true'] {
-  cursor: grab;
-}
-
-.titleInput {
-  min-width: 0;
-  width: 320px;
-  max-width: 50%;
-  height: 28px;
-  margin: 0 0 0 calc(-1 * var(--space-6));
-  padding: 0 var(--space-6);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--bg-inset);
-  box-shadow: var(--field-finish);
-  color: var(--text-primary);
-  font: var(--text-title-m);
-  letter-spacing: var(--tracking-title-m);
-  outline: none;
-  -webkit-app-region: no-drag;
-}
-
-.titleInput:focus-visible {
-  border-color: var(--focus-ring);
 }
 
 .branch {

@@ -22,7 +22,7 @@ export function MenuHost() {
   const { win } = useWindowScope()
   const placement = useMemo(() => (menu ? alignedTo(menu.placement, menu.doc) : null), [menu?.placement, menu?.doc]) // eslint-disable-line react-hooks/exhaustive-deps
   // Only the window the menu opens in draws it (F20 · 多窗口).
-  return menu && placement && menu.doc === win.document ? <MenuLayer key={menu.serial} entries={menu.entries} placement={placement} win={win} /> : null
+  return menu && placement && menu.doc === win.document ? <MenuLayer key={menu.serial} entries={menu.entries} placement={placement} win={win} firstActive={menu.firstActive === true} /> : null
 }
 
 /** A menu under a control marked `data-menu-align="end"` lines up with the control's right edge (the control carries
@@ -31,7 +31,7 @@ function alignedTo(placement: Placement, doc: Document): Placement {
   return placement.kind === 'below' && doc.querySelector('[data-menu-open][data-menu-align="end"]') ? { ...placement, align: 'end' } : placement
 }
 
-function MenuLayer({ entries, placement, win }: { entries: MenuEntry[]; placement: Placement; win: Window }) {
+function MenuLayer({ entries, placement, win, firstActive }: { entries: MenuEntry[]; placement: Placement; win: Window; firstActive: boolean }) {
   useEffect(() => {
     const document = win.document
     const window = win
@@ -54,7 +54,7 @@ function MenuLayer({ entries, placement, win }: { entries: MenuEntry[]; placemen
       window.removeEventListener('resize', dismiss)
     }
   }, [win])
-  return <MenuPanel entries={entries} placement={placement} label={pick(M).menu} takeFocus />
+  return <MenuPanel entries={entries} placement={placement} label={pick(M).menu} takeFocus firstActive={firstActive} />
 }
 
 interface PanelProps {

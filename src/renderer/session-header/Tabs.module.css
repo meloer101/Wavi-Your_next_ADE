@@ -1,0 +1,153 @@
+/* The worktree's tabs (PRD v1.294, Figma 131A / 131B): the strip takes what the header leaves, the tabs shrink together
+   down to 120 px and then scroll sideways, and the + stays at the strip's right end. */
+.strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex: 0 1 auto;
+  min-width: 0;
+  /* The header is the window's drag region; the tabs are controls. */
+  -webkit-app-region: no-drag;
+}
+
+.scroller {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  box-sizing: border-box;
+  height: 28px;
+  min-width: 120px;
+  max-width: 280px;
+  padding: 0 var(--space-8);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font: var(--text-body);
+  cursor: default;
+  user-select: none;
+}
+
+.tab:hover {
+  background: var(--bg-hover);
+}
+
+/* The tab the pane is on reads like the selected sidebar row: the selected tint and a hairline. */
+.tab[data-active='true'],
+.tab[data-active='true']:hover {
+  background: var(--bg-selected);
+  border-color: var(--border-default);
+  color: var(--text-primary);
+}
+
+/* Side by side, the pane the keyboard is in keeps the primary title; the others step back (Figma 21 PaneHeader). */
+:global([data-region='session-header'][data-focused='false']) .tab[data-active='true'] {
+  color: var(--text-secondary);
+}
+
+/* A tab another pane shows: only the outline (Figma 131B · B7). */
+.tab[data-elsewhere='true'] {
+  border-color: var(--border-default);
+}
+
+.tab[data-dragged='true'] {
+  opacity: 0.5;
+}
+
+.tab:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: -1px;
+}
+
+.glyph {
+  flex: none;
+  display: flex;
+}
+
+.title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The agent's mark closes the tab; under the pointer it becomes ×. */
+.mark {
+  flex: none;
+  display: flex;
+  align-items: center;
+  color: var(--text-primary);
+}
+
+.close {
+  display: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: default;
+}
+
+.close:hover {
+  color: var(--text-primary);
+}
+
+.tab:hover .agent,
+.tab:focus-within .agent {
+  display: none;
+}
+
+.tab:hover .close,
+.tab:focus-within .close {
+  display: flex;
+}
+
+.agent {
+  display: flex;
+}
+
+/* A tab being dragged along the strip lands where the line is (Figma 131B · B5). */
+.insert {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  width: 2px;
+  margin-left: calc(-1 * var(--space-2));
+  border-radius: var(--radius-xs);
+  background: var(--focus-ring);
+  pointer-events: none;
+}
+
+.titleInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 22px;
+  margin: 0;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-inset);
+  box-shadow: var(--field-finish);
+  color: var(--text-primary);
+  font: var(--text-body);
+  outline: none;
+}
+
+.titleInput:focus-visible {
+  border-color: var(--focus-ring);
+}

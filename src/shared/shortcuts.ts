@@ -5,6 +5,10 @@ import { DEFAULT_SETTINGS, LIMITS } from './settings'
 /** Commands the app menu sends to the focused window (`ui:menu-command`); the renderer runs them. */
 export const MENU_COMMANDS = [
   'new-session',
+  // The worktree's tabs (PRD v1.294): ⌘T a new one, ⇧⌘] / ⇧⌘[ the next / previous. ⌃Tab / ⌃⇧Tab do the same from the renderer's keys.
+  'new-tab',
+  'next-tab',
+  'prev-tab',
   'open-project',
   'close-session',
   'find',
@@ -43,6 +47,9 @@ export type FontSizeStep = 'bigger' | 'smaller' | 'reset'
 
 export const SHORTCUTS = {
   'new-session': 'CmdOrCtrl+N',
+  'new-tab': 'CmdOrCtrl+T',
+  'next-tab': 'Shift+CmdOrCtrl+]',
+  'prev-tab': 'Shift+CmdOrCtrl+[',
   'open-project': 'CmdOrCtrl+O',
   'close-session': 'CmdOrCtrl+W',
   find: 'CmdOrCtrl+F',

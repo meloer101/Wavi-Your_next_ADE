@@ -21,7 +21,6 @@ import { usePaneView, useSidebarCollapsed, useWindowKey, useWindowScope } from '
 import { PaneHosts, TerminalArea, type PanePlacement } from '../terminal/TerminalArea'
 import { IconButton } from '../ui/IconButton'
 import { StatusGlyph } from '../ui/StatusGlyph'
-import { pressSession } from './drag'
 import './font-zoom'
 import { dropLabel, pickerRows, stackHandles } from './model'
 import { setSplitGeometry, useSessionDrag, type SessionDrag } from './store'
@@ -131,8 +130,7 @@ function PaneHeader({ rect, focused, many }: { rect: PaneBox; focused: boolean; 
       focused,
       lead: rect.x === 0 && rect.y === 0,
       top: rect.y === 0,
-      onClose: many ? () => useWorkspace.getState().closePane(id) : undefined,
-      onTitlePointerDown: many ? (e: PointerEvent<HTMLElement>) => pressSession(e, id, 'pane') : undefined
+      onClose: many ? () => useWorkspace.getState().closePane(id) : undefined
     }),
     [focused, many, id, rect.x, rect.y]
   )

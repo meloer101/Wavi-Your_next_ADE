@@ -22,6 +22,8 @@ export interface OpenMenu {
   restoreTo: HTMLElement | null
   /** The document of the window it opens in. */
   doc: Document
+  /** The first item is highlighted as it opens, so ↵ chooses it (the new-tab menu, PRD v1.294). */
+  firstActive?: boolean
   resolve(id: string | null): void
 }
 
@@ -43,7 +45,7 @@ function placementOf(anchor: MenuAnchor): Placement {
 }
 
 /** Shows a menu; resolves to the chosen item id, or null when it is dismissed. */
-export function popupMenu(entries: MenuEntry[], anchor: MenuAnchor): Promise<string | null> {
+export function popupMenu(entries: MenuEntry[], anchor: MenuAnchor, options: { firstActive?: boolean } = {}): Promise<string | null> {
   const anchorElement = isElement(anchor) ? anchor : null
   if (anchorElement && dismissedBy?.element === anchorElement && performance.now() - dismissedBy.at < 500) {
     dismissedBy = null
@@ -58,7 +60,7 @@ export function popupMenu(entries: MenuEntry[], anchor: MenuAnchor): Promise<str
   owner?.setAttribute('data-menu-open', '')
   anchorElement?.setAttribute('aria-expanded', 'true')
   return new Promise((resolve) => {
-    useMenu.setState({ menu: { serial: ++serial, entries, placement: placementOf(anchor), restoreTo, doc, resolve } })
+    useMenu.setState({ menu: { serial: ++serial, entries, placement: placementOf(anchor), restoreTo, doc, ...(options.firstActive ? { firstActive: true } : {}), resolve } })
   })
 }
 

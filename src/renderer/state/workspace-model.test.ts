@@ -9,6 +9,7 @@ import {
   addSession,
   addSessionInWorktree,
   closeSession,
+  moveTab,
   retargetSession,
   EMPTY_WORKSPACE,
   forgetWorktrees,
@@ -220,6 +221,30 @@ describe('closeSession', () => {
   it('keeps the selection when closing another session', () => {
     const data = withSessions('claude', 'codex')
     expect(closeSession(data, 's-3').activeSessionId).toBe('s-4')
+  })
+})
+
+describe('moveTab (PRD v1.294)', () => {
+  // s-3, s-4, s-5, s-6: s-4 lives in another worktree.
+  const base = withSessions('claude', 'codex', 'shell', 'claude')
+  const data = { ...base, sessions: base.sessions.map((s, i) => (i === 1 ? { ...s, worktreeId: 'w-other' } : s)) }
+  const order = (d: WorkspaceData) => d.sessions.map((s) => s.id)
+
+  it('puts a tab before another tab of its worktree, leaving the other worktrees’ sessions where they are', () => {
+    expect(order(moveTab(data, 's-6', 's-3'))).toEqual(['s-6', 's-3', 's-4', 's-5'])
+    expect(order(moveTab(data, 's-5', 's-3'))).toEqual(['s-5', 's-3', 's-4', 's-6'])
+  })
+
+  it('moves a tab to the end of its worktree with no neighbour, and refuses a neighbour from elsewhere', () => {
+    expect(order(moveTab(data, 's-3', null))).toEqual(['s-4', 's-5', 's-6', 's-3'])
+    expect(moveTab(data, 's-3', 's-4')).toBe(data)
+    expect(moveTab(data, 's-3', 'gone')).toBe(data)
+  })
+
+  it('is a no-op when nothing moves', () => {
+    expect(moveTab(data, 's-3', 's-3')).toBe(data)
+    expect(moveTab(data, 's-6', null)).toBe(data)
+    expect(moveTab(data, 'gone', null)).toBe(data)
   })
 })
 

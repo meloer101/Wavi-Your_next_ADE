@@ -240,6 +240,27 @@ export function closeSession(data: WorkspaceData, sessionId: SessionId): Workspa
 }
 
 /**
+ * Moves a tab within its worktree (PRD v1.294): `id` goes before `beforeId`, a tab of the same worktree, or after the
+ * worktree's last tab when `beforeId` is null. Tab order is the order of `sessions`, so the other worktrees' sessions
+ * keep their places. The same data when nothing would move.
+ */
+export function moveTab(data: WorkspaceData, id: SessionId, beforeId: SessionId | null): WorkspaceData {
+  const moved = data.sessions.find((s) => s.id === id)
+  if (!moved || beforeId === id) return data
+  const rest = data.sessions.filter((s) => s.id !== id)
+  let at: number
+  if (beforeId === null) {
+    at = rest.reduce((last, s, i) => (s.worktreeId === moved.worktreeId ? i : last), -1) + 1
+    if (at === 0) at = rest.length
+  } else {
+    at = rest.findIndex((s) => s.id === beforeId && s.worktreeId === moved.worktreeId)
+    if (at === -1) return data
+  }
+  const sessions = [...rest.slice(0, at), moved, ...rest.slice(at)]
+  return sessions.every((s, i) => s === data.sessions[i]) ? data : { ...data, sessions }
+}
+
+/**
  * Marks worktree records archived (PRD F15). Their sessions stay — they are resumed on restore — but leave every list;
  * a selection inside them moves to the first session still listed, else nothing.
  */

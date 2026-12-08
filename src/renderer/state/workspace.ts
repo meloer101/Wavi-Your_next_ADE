@@ -42,6 +42,7 @@ import {
   addSession,
   addSessionInWorktree,
   closeSession,
+  moveTab,
   forgetWorktrees,
   archiveWorktrees,
   leaderOf,
@@ -188,6 +189,8 @@ interface WorkspaceState extends WorkspaceData {
   /** Figma 65: the picks an agent's GUI session runs with now; a new session of that agent starts with them. */
   rememberGuiPicks(agent: CliAgent, picks: GuiPicks): void
   closeSession(id: SessionId): void
+  /** Drags a tab to a new place among its worktree's tabs (PRD v1.294): before `beforeId`, or last when null. */
+  moveSessionTab(id: SessionId, beforeId: SessionId | null): void
   /** Drops linked worktree records whose folder was deleted, with their sessions (Worktree view). */
   forgetWorktrees(ids: WorktreeId[]): void
   /** Folds archived worktree records out of every list, keeping their sessions for the restore (PRD F15). */
@@ -529,6 +532,7 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => {
         const same = JSON.stringify(next) === JSON.stringify(before)
         return same ? {} : { guiPicks: { ...s.guiPicks, [agent]: next } }
       }),
+    moveSessionTab: (id, beforeId) => commit(moveTab(pick(get()), id, beforeId)),
     closeSession: (id) => {
       commit(closeSession(pick(get()), id))
       fillProjectWindow()
