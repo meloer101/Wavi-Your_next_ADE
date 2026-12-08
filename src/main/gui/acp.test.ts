@@ -52,6 +52,16 @@ describe('createAcpNormalizer', () => {
     s = fold(grok.update({ sessionUpdate: 'tool_call_update', toolCallId: 'g1', kind: 'execute', title: `Execute \`${run}\``, rawInput: { variant: 'Bash', command: run } }), s)
     s = fold(grok.update({ sessionUpdate: 'tool_call_update', toolCallId: 'g1', status: 'completed', content: [{ type: 'content', content: { type: 'text', text: answer } }], rawOutput: { type: 'Bash', output: [83] } }), s)
     expect(s.items[0]).toMatchObject({ name: 'Bash', input: run, output: answer, state: 'ok' })
+    // A command given as argv: a shell's script is the command, its quoting kept.
+    const argv = createAcpNormalizer('/repo', () => 1)
+    s = fold(argv.update({ sessionUpdate: 'tool_call', toolCallId: 'a1', title: 'Run', kind: 'execute', rawInput: { command: ['/bin/zsh', '-lc', run] } }))
+    expect(s.items[0]).toMatchObject({ input: run })
+    s = fold(argv.update({ sessionUpdate: 'tool_call', toolCallId: 'a2', title: 'Run', kind: 'execute', rawInput: { command: ['git', 'status'] } }), s)
+    expect(s.items[1]).toMatchObject({ input: 'git status' })
+    // Content cleared by a later update clears the output, as before.
+    s = fold(argv.update({ sessionUpdate: 'tool_call_update', toolCallId: 'a2', content: [{ type: 'content', content: { type: 'text', text: 'clean' } }] }), s)
+    s = fold(argv.update({ sessionUpdate: 'tool_call_update', toolCallId: 'a2', content: [] }), s)
+    expect(s.items[1]).not.toHaveProperty('output')
     // Not a shell call: no command line is read from its input.
     const read = createAcpNormalizer('/repo', () => 1)
     expect(fold(read.update({ sessionUpdate: 'tool_call', toolCallId: 'r1', title: 'Read a.ts', kind: 'read', rawInput: { command: 'x' } })).items[0]).not.toHaveProperty('input')

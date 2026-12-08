@@ -73,7 +73,12 @@ function outputOfContent(content: unknown): string | undefined {
 /** A shell call's command line, from the protocol's `rawInput` (Cursor and Grok titles wrap it in other words). */
 function commandOfRaw(raw: unknown): string | undefined {
   if (!isRec(raw)) return undefined
-  if (Array.isArray(raw.command)) return raw.command.filter((w): w is string => typeof w === 'string').join(' ') || undefined
+  if (Array.isArray(raw.command)) {
+    const words = raw.command.filter((w): w is string => typeof w === 'string')
+    // `['/bin/zsh', '-lc', 'wavi run …']`: the script is the command; joined, its quoting would be lost.
+    if (words.length === 3 && /(?:^|\/)(?:ba|z)?sh$/.test(words[0] ?? '') && /^-[a-z]*c$/.test(words[1] ?? '')) return words[2]
+    return words.join(' ') || undefined
+  }
   return str(raw.command)
 }
 
@@ -159,7 +164,7 @@ export function createAcpNormalizer(cwd: string, now: () => number = Date.now, k
     const name = kind ? (KIND_NAMES[kind] ?? 'Tool') : (before?.name ?? 'Tool')
     // A shell call keeps its command line and output: the chat reads `wavi run` and its answer from them (Figma 68′).
     const shell = name === 'Bash'
-    const output = ('content' in update ? outputOfContent(update.content) : before?.output) ?? (shell ? (outputOfRaw(update.rawOutput) ?? before?.output) : undefined)
+    const output = ('content' in update ? outputOfContent(update.content) : before?.output) ?? (shell ? outputOfRaw(update.rawOutput) : undefined)
     const command = shell ? (commandOfRaw(update.rawInput) ?? before?.input) : undefined
     const images = 'content' in update ? imagesOfContent(update.content, keep) : before?.images
     const item: ToolItem = {
