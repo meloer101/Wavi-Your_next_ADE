@@ -1,4 +1,4 @@
-// Worktree tabs (PRD v1.294, Figma 131): the sidebar has one row per worktree, its sessions are the tabs in the session
+// Worktree tabs (PRD v1.296, Figma 131): the sidebar has one row per worktree, its sessions are the tabs in the session
 // header. + and ⌘T open another session in the worktree, ⌃Tab / ⇧⌘[ ] switch, a tab drags to reorder, renames on a
 // double-click and closes with ⌘W; a tab that waits for the user shows in its worktree's row and ⌘J lands on it.
 // Screenshots (both themes) go to test-results/worktree-tabs/.

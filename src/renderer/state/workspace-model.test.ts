@@ -171,7 +171,7 @@ describe('archiveWorktrees / unarchiveWorktrees (F15)', () => {
     expect(archiveWorktrees(data, [mainId], archive)).toBe(data)
   })
 
-  it('saves the tab each worktree is on, only where that session still lives in it (PRD v1.294)', () => {
+  it('saves the tab each worktree is on, only where that session still lives in it (PRD v1.296)', () => {
     const data = withSessions('claude', 'codex')
     const wt = data.sessions[0]!.worktreeId
     const ui = { sidebarCollapsed: false, sidebarWidth: 264, rightPanelBySession: {}, lastRightPanel: 'files' as const, rightPanelWidth: 560, collapsedProjectIds: [], recentProjects: [] as string[], newSessionWorkdir: {} }
@@ -210,7 +210,7 @@ describe('closeSession', () => {
     expect(closeSession(withSessions('claude'), 's-3').activeSessionId).toBeNull()
   })
 
-  it('prefers the next tab of the same worktree, else its previous tab, before sessions of other worktrees (PRD v1.294)', () => {
+  it('prefers the next tab of the same worktree, else its previous tab, before sessions of other worktrees (PRD v1.296)', () => {
     const data = withSessions('claude', 'codex', 'shell', 'claude') // s-3, s-4, s-5, s-6
     const sessions = data.sessions.map((s, i) => (i === 1 ? { ...s, worktreeId: 'w-other' } : s))
     const mixed = { ...data, sessions } // s-3, s-5, s-6 share a worktree; s-4 is in another
@@ -225,7 +225,7 @@ describe('closeSession', () => {
   })
 })
 
-describe('moveTab (PRD v1.294)', () => {
+describe('moveTab (PRD v1.296)', () => {
   // s-3, s-4, s-5, s-6: s-4 lives in another worktree.
   const base = withSessions('claude', 'codex', 'shell', 'claude')
   const data = { ...base, sessions: base.sessions.map((s, i) => (i === 1 ? { ...s, worktreeId: 'w-other' } : s)) }
@@ -258,7 +258,7 @@ describe('moveTab (PRD v1.294)', () => {
   })
 })
 
-describe('toggleTabGroups (PRD v1.294)', () => {
+describe('toggleTabGroups (PRD v1.296)', () => {
   it('opens the row’s own session when none of its tabs is open, and closes every tab’s group when any is', () => {
     expect(toggleTabGroups(['x'], 't1', ['t1', 't2'])).toEqual(['x', 't1'])
     expect(toggleTabGroups(['x', 't2'], 't1', ['t1', 't2'])).toEqual(['x'])

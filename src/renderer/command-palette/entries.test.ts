@@ -53,7 +53,7 @@ describe('buildEntries', () => {
       buildEntries(input(over))
         .filter((e) => e.section === 'sessions')
         .map((e) => [e.id, e.shortcut])
-    // One row per worktree (PRD v1.294): running-old and needs share w1, and the row stands for the one that needs you.
+    // One row per worktree (PRD v1.296): running-old and needs share w1, and the row stands for the one that needs you.
     expect(shortcuts({})).toEqual([
       ['session:idle-main', 'CmdOrCtrl+1'],
       ['session:running-old', undefined],

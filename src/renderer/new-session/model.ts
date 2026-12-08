@@ -234,7 +234,7 @@ export function hereMenu(found: AgentAvailability | null, prefix: string, enable
 }
 
 /**
- * The menu behind a worktree's + (PRD v1.294, Figma 131B · B2): the same agents as 在此新建会话 in one flat list, the
+ * The menu behind a worktree's + (PRD v1.296, Figma 131B · B2): the same agents as 在此新建会话 in one flat list, the
  * current tab's agent first with ⌘T beside it (↵ starts it as the menu opens), then the other installed agents, the ones
  * not installed drawn grey, and 终端. Item ids are those of `hereMenu`, so `hereChoice` reads the choice.
  */

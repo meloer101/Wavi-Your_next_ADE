@@ -104,7 +104,7 @@ interface WorkspaceState extends WorkspaceData {
   collapsedStatusGroups: readonly SessionStatus[]
   /** Sessions whose collaboration group is open in the sidebar (PRD v1.243); absent = folded. */
   expandedGroups: readonly SessionId[]
-  /** The tab each worktree is on (PRD v1.294): set when one of its sessions starts to be shown; a missing or gone entry means its first tab. */
+  /** The tab each worktree is on (PRD v1.296): set when one of its sessions starts to be shown; a missing or gone entry means its first tab. */
   worktreeTabs: Readonly<Record<WorktreeId, SessionId>>
   mainView: MainView
   /** Folders opened as projects, most recent first (first-run screen). */
@@ -157,7 +157,7 @@ interface WorkspaceState extends WorkspaceData {
   toggleStatusGroupCollapsed(status: SessionStatus): void
   /** Opens or folds one session's collaboration group in the sidebar. */
   toggleGroupExpanded(id: SessionId): void
-  /** Folds or unfolds a worktree row's group (PRD v1.294): open while any of its `tabs` is open; `ownerId` is the row's session. */
+  /** Folds or unfolds a worktree row's group (PRD v1.296): open while any of its `tabs` is open; `ownerId` is the row's session. */
   toggleWorktreeGroups(ownerId: SessionId, tabs: readonly SessionId[]): void
   /** Opens these sessions' groups (⌘J lands on a folded member: every ancestor opens). */
   expandGroups(ids: readonly SessionId[]): void
@@ -192,7 +192,7 @@ interface WorkspaceState extends WorkspaceData {
   /** Figma 65: the picks an agent's GUI session runs with now; a new session of that agent starts with them. */
   rememberGuiPicks(agent: CliAgent, picks: GuiPicks): void
   closeSession(id: SessionId): void
-  /** Drags a tab to a new place among its worktree's tabs (PRD v1.294): before `beforeId`, or last when null. */
+  /** Drags a tab to a new place among its worktree's tabs (PRD v1.296): before `beforeId`, or last when null. */
   moveSessionTab(id: SessionId, beforeId: SessionId | null): void
   /** Drops linked worktree records whose folder was deleted, with their sessions (Worktree view). */
   forgetWorktrees(ids: WorktreeId[]): void
@@ -661,7 +661,7 @@ useWorkspace.subscribe((state, prev) => {
   if (above.some((a) => !state.expandedGroups.includes(a))) state.expandGroups(above)
 })
 
-// A session that starts to be shown anywhere is its worktree's current tab (PRD v1.294): the sidebar row stands for it.
+// A session that starts to be shown anywhere is its worktree's current tab (PRD v1.296): the sidebar row stands for it.
 useWorkspace.subscribe((state, prev) => {
   // Every PTY status tick lands here: only a change of what is shown can make a tab current.
   if (shownInputsSame(state, prev)) return

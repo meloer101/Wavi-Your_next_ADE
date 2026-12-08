@@ -191,7 +191,7 @@ export interface RankedEntry {
 export function buildSessionEntries(input: PaletteInput): PaletteEntry[] {
   const projectById = new Map(input.projects.map((p) => [p.id, p]))
   const worktreeById = new Map(input.worktrees.map((w) => [w.id, w]))
-  // ⌘K stays per session (PRD v1.294): a worktree's row lists all its tabs, in tab order.
+  // ⌘K stays per session (PRD v1.296): a worktree's row lists all its tabs, in tab order.
   const sessionById = new Map(input.sessions.map((s) => [s.id, s]))
   const ordered = buildSidebarGroups({ projects: input.projects, worktrees: input.worktrees, sessions: input.sessions }).flatMap((group) =>
     group.rows.flatMap((row) => row.tabs.flatMap((tab) => sessionById.get(tab.id) ?? []))

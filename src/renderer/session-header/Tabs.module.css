@@ -1,4 +1,4 @@
-/* The worktree's tabs (PRD v1.294, Figma 131A / 131B): the strip takes what the header leaves, the tabs shrink together
+/* The worktree's tabs (PRD v1.296, Figma 131A / 131B): the strip takes what the header leaves, the tabs shrink together
    down to 120 px and then scroll sideways, and the + stays at the strip's right end. */
 .strip {
   display: flex;

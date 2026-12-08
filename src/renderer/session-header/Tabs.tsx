@@ -30,7 +30,7 @@ const REORDER_BAND = 12
 const DRAG_THRESHOLD = 4
 
 /**
- * The tabs of one worktree in the session header (PRD v1.294, Figma 131B): a tab per session — status glyph, title, the
+ * The tabs of one worktree in the session header (PRD v1.296, Figma 131B): a tab per session — status glyph, title, the
  * agent's mark that becomes × under the pointer — and a + after the last. `sessionId` is the session this header
  * (pane) shows: its tab is the current one; a tab another pane shows is drawn with only its outline (B7).
  */

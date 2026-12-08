@@ -84,7 +84,7 @@ const M = defineMessages({
 })
 
 /** The WAVI plate in the titlebar's traffic-light gap, shown in full screen only: its letters' height (px). */
-const LOGO_HEIGHT = 20
+const LOGO_HEIGHT = 14
 const PLATE_SVG = plateSvg()
 
 /** The titlebar's 会话分组 button (Figma 53C): 项目 or 状态, kept in the workspace file. */
@@ -211,7 +211,7 @@ export function Sidebar() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- lang: the rows' text follows the interface language
     [projects, worktrees, sessions, collapsedProjectIds, subagents, groupBy, collapsedStatusGroups, expandedGroups, worktreeTabs, leaderSessions, lang]
   )
-  // A row stands for a worktree (PRD v1.294): the session ids the window shows, as the rows that show them.
+  // A row stands for a worktree (PRD v1.296): the session ids the window shows, as the rows that show them.
   const inPaneRows = useMemo(() => [...new Set(inPanes.map((id) => rowSessionOf(groups, id) ?? id))], [inPanes, groups])
   const shownRows = useMemo(() => new Set(shown.split('\n').map((id) => rowSessionOf(groups, id) ?? id)), [shown, groups])
   const activeRowId = useMemo(() => (activeSessionId === null ? null : (rowSessionOf(groups, activeSessionId) ?? activeSessionId)), [groups, activeSessionId])
@@ -248,7 +248,7 @@ export function Sidebar() {
     [setActiveSession]
   )
   const closePicked = useCallback(async (rowIds: readonly SessionId[], anchor?: MenuAnchor) => {
-    // A picked row is a worktree: closing it closes every tab of it (PRD v1.294).
+    // A picked row is a worktree: closing it closes every tab of it (PRD v1.296).
     const rows = new Set(rowIds)
     const ids = latest.current.groups.flatMap((g) => g.rows.filter((r) => rows.has(r.session.id)).flatMap((r) => r.tabs.map((t) => t.id)))
     const closed = await (anchor ? openPickedSessionsMenu(ids, anchor) : closeSessionsInteractive(ids))
@@ -262,7 +262,7 @@ export function Sidebar() {
     },
     [closePicked]
   )
-  // A worktree's group is open while any of its tabs is listed: folding closes it for all of them (PRD v1.294).
+  // A worktree's group is open while any of its tabs is listed: folding closes it for all of them (PRD v1.296).
   const onToggleFold = useCallback((ownerId: SessionId) => {
     const tabs = latest.current.groups.flatMap((g) => g.rows.filter((r) => r.session.id === ownerId).flatMap((r) => r.tabs.map((t) => t.id)))
     useWorkspace.getState().toggleWorktreeGroups(ownerId, tabs)

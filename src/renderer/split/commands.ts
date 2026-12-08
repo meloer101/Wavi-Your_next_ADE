@@ -47,7 +47,7 @@ export function splitFocusedPane(side: Extract<Side, 'right' | 'bottom'>): void 
 }
 
 /**
- * 在右侧分屏 on a tab (PRD v1.294): the tab opens in a new pane right of `pane`, the one whose strip it is. The tab of the
+ * 在右侧分屏 on a tab (PRD v1.296): the tab opens in a new pane right of `pane`, the one whose strip it is. The tab of the
  * pane's own session has nothing else to show, so it is ⌘D: a new pane that picks its session first.
  */
 export function splitTabRight(tab: SessionId, pane: SessionId): void {

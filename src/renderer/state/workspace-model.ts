@@ -217,7 +217,7 @@ export function setLeader(data: WorkspaceData, projectId: ProjectId, sessionId: 
 
 /**
  * Removes a session; if it was selected, selects its neighbour: the next tab of its worktree, else the previous one
- * (PRD v1.294), else the next session in the list, else the previous.
+ * (PRD v1.296), else the next session in the list, else the previous.
  */
 export function closeSession(data: WorkspaceData, sessionId: SessionId): WorkspaceData {
   const at = data.sessions.findIndex((s) => s.id === sessionId)
@@ -240,7 +240,7 @@ export function closeSession(data: WorkspaceData, sessionId: SessionId): Workspa
 }
 
 /**
- * The open groups after folding or unfolding a worktree row (PRD v1.294): the group is open while any of the row's tabs
+ * The open groups after folding or unfolding a worktree row (PRD v1.296): the group is open while any of the row's tabs
  * is in `open`, so folding closes it for all of them, and unfolding opens the row's own session (`ownerId`).
  */
 export function toggleTabGroups(open: readonly SessionId[], ownerId: SessionId, tabs: readonly SessionId[]): readonly SessionId[] {
@@ -248,7 +248,7 @@ export function toggleTabGroups(open: readonly SessionId[], ownerId: SessionId, 
 }
 
 /**
- * Moves a tab within its worktree (PRD v1.294): `id` goes before `beforeId`, a tab of the same worktree, or after the
+ * Moves a tab within its worktree (PRD v1.296): `id` goes before `beforeId`, a tab of the same worktree, or after the
  * worktree's last tab when `beforeId` is null. Tab order is the order of `sessions`; the worktree's tabs are written
  * back into the slots they already occupy, so no other worktree's session moves and the sidebar's rows keep their
  * order. The same data when nothing would move.
@@ -418,7 +418,7 @@ export interface WorkspaceUi {
   collapsedStatusGroups?: readonly SessionStatus[]
   /** Sessions whose collaboration group is open in the sidebar (PRD v1.243). */
   expandedGroups?: readonly SessionId[]
-  /** The tab each worktree is on (PRD v1.294). */
+  /** The tab each worktree is on (PRD v1.296). */
   worktreeTabs?: Readonly<Record<WorktreeId, SessionId>>
   recentProjects: readonly string[]
   /** 工作目录 last used in the new-session sheet, by project. */

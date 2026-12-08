@@ -233,15 +233,6 @@
   --field-finish: 0 0 #0000;
   /* The composer box's finish on 实色 dark (Figma 103): a lit top line and a soft shadow under it; nothing elsewhere. */
   --composer-finish: 0 0 #0000;
-  /* 镀银 (Figma 125B, the logo's chrome, the same in both themes): the send / stop button always; the logo's blue, red
-     and yellow as a rim round the composer while you type in it. */
-  --chrome: linear-gradient(135deg, #8fb6ff, #f4f6ff 38%, #ffd3e0 68%, #f2e2c2);
-  --chrome-fg: #0a0a0a;
-  --chrome-finish: inset 0 0 0 1px #ffffffb3, 0 0 8px #8fb6ff8c;
-  --iris-ring: linear-gradient(90deg, #2f47e899, #e2452c99, #f2c23099);
-  /* A gradient drawn as a rim only: pad the element by --rim-width and mask its content box out. */
-  --rim-width: 1px;
-  --rim-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
 }
 
 /* Light — applied via data-theme (see renderer/theme.ts), which follows the system by default */
@@ -411,5 +402,4 @@
   --composer-bg: #ffffff;
   --composer-border: #0000001a;
   --composer-finish: 0 2px 8px #0000000d;
-  --iris-ring: linear-gradient(90deg, #2f47e880, #e2452c80, #f2c23080);
 }

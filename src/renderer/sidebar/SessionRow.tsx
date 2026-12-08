@@ -41,12 +41,12 @@ export const SessionRow = memo(function SessionRow({ row, selected, shown = fals
   const ref = useRef<HTMLDivElement>(null)
   const status = glyphStatus(session)
 
-  // One mark per tab of the worktree (PRD v1.294).
+  // One mark per tab of the worktree (PRD v1.296).
   const mark = (
     <span className={styles.mark}>
       {row.tabs.map((tab) => (
         <span key={tab.id} className={styles.agent} title={branch ? `${agentName(tab.kind)} · ${branch}` : agentName(tab.kind)}>
-          <AgentIcon kind={tab.kind} />
+          <AgentIcon kind={tab.kind} size={14} />
         </span>
       ))}
     </span>

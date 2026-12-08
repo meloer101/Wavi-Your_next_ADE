@@ -167,7 +167,7 @@ test.describe('F4 脚本与端口', () => {
     await shoot('run-idle')
 
     await runButton().click()
-    // The run session is a second tab of the worktree (PRD v1.294), not a third row.
+    // The run session is a second tab of the worktree (PRD v1.296), not a third row.
     await expect(sidebar().locator('section[aria-label="demo"] [data-session-id]')).toHaveCount(2)
     await expect(page.locator('[data-region="main"] [data-session-tab]')).toHaveCount(2)
     await expect(page.locator('[data-region="main"] h1')).toHaveText('run')

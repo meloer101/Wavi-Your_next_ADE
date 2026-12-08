@@ -218,13 +218,13 @@ export async function quickNewSession(): Promise<void> {
 /**
  * Right-click on a sidebar row: 移到新窗口, 关闭会话 and, in a linked worktree, 归档 worktree… (PRD F15). On a row whose
  * members are folded (PRD v1.243), 关闭 N 个会话 also closes the sessions it dispatched, at any depth, after one
- * confirmation. Another session in the worktree is the tab strip's + (PRD v1.294), not an item here.
+ * confirmation. Another session in the worktree is the tab strip's + (PRD v1.296), not an item here.
  */
 export async function openSessionContextMenu(sessionId: SessionId, anchor: MenuAnchor): Promise<void> {
   const state = useWorkspace.getState()
   const session = state.sessions.find((s) => s.id === sessionId)
   const worktree = state.worktrees.find((w) => w.id === session?.worktreeId)
-  // A worktree's group is open while any of its tabs is listed (PRD v1.294).
+  // A worktree's group is open while any of its tabs is listed (PRD v1.296).
   const folded = state.sidebarGroupBy !== 'status' && !state.sessions.some((s) => s.worktreeId === session?.worktreeId && state.expandedGroups.includes(s.id))
   const group = folded ? [sessionId, ...dispatchDescendants(state.sessions, sessionId)] : []
   const m = pick(M)

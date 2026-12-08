@@ -1,4 +1,4 @@
-// Pure parts of the session header's tab strip (PRD v1.294): which tab a step lands on, where a dragged tab drops.
+// Pure parts of the session header's tab strip (PRD v1.296): which tab a step lands on, where a dragged tab drops.
 import type { Session, SessionId } from '@shared/types'
 
 /** The tabs of the worktree that `sessionId` lives in, in tab order (the order of `sessions`). */

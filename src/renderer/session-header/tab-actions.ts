@@ -1,4 +1,4 @@
-// What the session header's tabs do (PRD v1.294): + / ⌘T start another session in the worktree, ⌃Tab / ⇧⌘[ ] step through
+// What the session header's tabs do (PRD v1.296): + / ⌘T start another session in the worktree, ⌃Tab / ⇧⌘[ ] step through
 // the tabs, the right-click menu, 关闭其他会话. Each acts on a session and the worktree it lives in.
 import type { AgentKind, SessionId, SessionUi, Worktree } from '@shared/types'
 import { defineMessages, pick } from '@shared/i18n'

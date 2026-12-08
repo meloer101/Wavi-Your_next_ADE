@@ -188,7 +188,7 @@ export function SessionHeader({ sessionId, pane, part: asked = 'full' }: { sessi
       )}
       {active && showTitle && (
         <>
-          {/* The worktree's sessions are its tabs (PRD v1.294, Figma 131A); renaming is in the tab. */}
+          {/* The worktree's sessions are its tabs (PRD v1.296, Figma 131A); renaming is in the tab. */}
           <Tabs sessionId={active.session.id} renaming={renaming} onRename={setRenaming} />
           {active.session.kind === 'claude' && active.session.ui !== 'gui' && <UltracodeBadge sessionId={active.session.id} />}
           {active.worktree?.branch && (

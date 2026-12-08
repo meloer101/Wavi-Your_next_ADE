@@ -5,7 +5,7 @@ import { DEFAULT_SETTINGS, LIMITS } from './settings'
 /** Commands the app menu sends to the focused window (`ui:menu-command`); the renderer runs them. */
 export const MENU_COMMANDS = [
   'new-session',
-  // The worktree's tabs (PRD v1.294): ⌘T a new one, ⇧⌘] / ⇧⌘[ the next / previous. ⌃Tab / ⌃⇧Tab do the same from the renderer's keys.
+  // The worktree's tabs (PRD v1.296): ⌘T a new one, ⇧⌘] / ⇧⌘[ the next / previous. ⌃Tab / ⌃⇧Tab do the same from the renderer's keys.
   'new-tab',
   'next-tab',
   'prev-tab',

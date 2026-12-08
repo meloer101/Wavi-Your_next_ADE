@@ -227,7 +227,7 @@ test.describe('with the keyboard in the terminal', () => {
     await activate('s-cookie')
   })
 
-  test('⌘T opens one tab in the worktree, ⇧⌘] and ⇧⌘[ step through the tabs once each (PRD v1.294)', async () => {
+  test('⌘T opens one tab in the worktree, ⇧⌘] and ⇧⌘[ step through the tabs once each (PRD v1.296)', async () => {
     await activate('s-cookie')
     const tabs = () => page.locator('[data-region="main"] [data-session-tab]')
     await expect(tabs()).toHaveCount(1)

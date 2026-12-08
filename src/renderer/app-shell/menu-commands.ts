@@ -70,7 +70,7 @@ const PANE_ARROWS: Record<string, MenuCommand> = {
 
 /** ⌘B, ⇧⌘B, ⇧⌘M, ⌘T, the tab keys and the split's keys, in the capture phase so they work while the terminal has focus. */
 function keyCommand(e: KeyboardEvent): MenuCommand | null {
-  // ⌃Tab / ⌃⇧Tab (PRD v1.294): the browser-style tab keys, which the app menu has no accelerator for.
+  // ⌃Tab / ⌃⇧Tab (PRD v1.296): the browser-style tab keys, which the app menu has no accelerator for.
   if (e.ctrlKey && !e.metaKey && !e.altKey && e.key === 'Tab') return e.shiftKey ? 'prev-tab' : 'next-tab'
   if (!e.metaKey || e.ctrlKey) return null
   if (e.altKey) {

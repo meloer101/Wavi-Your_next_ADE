@@ -158,7 +158,7 @@ describe('在此新建会话 (Figma 58C)', () => {
   })
 })
 
-describe('the menu behind + (PRD v1.294, Figma 131B · B2)', () => {
+describe('the menu behind + (PRD v1.296, Figma 131B · B2)', () => {
   const found = { claude: true, codex: true, gemini: false }
   const rows = (current: Parameters<typeof newTabMenu>[1]) =>
     newTabMenu(found, current, 'tab:').map((e) => (e.type === 'item' ? `${e.muted ? '~' : ''}${e.id}${e.accelerator ? ` ${e.accelerator}` : ''}` : '—'))

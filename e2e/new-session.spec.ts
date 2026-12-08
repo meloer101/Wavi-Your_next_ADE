@@ -203,7 +203,7 @@ test.describe('F4 新建会话', () => {
     await pickAgent('终端')
     await createButton().click()
     await expect(sheet()).toHaveCount(0)
-    // One row per worktree (PRD v1.294): the new terminal is a second tab of the main checkout, not a third row.
+    // One row per worktree (PRD v1.296): the new terminal is a second tab of the main checkout, not a third row.
     await expect(sidebar().locator('section[aria-label="demo"] [data-session-id]')).toHaveCount(2)
     await expect(page.locator('[data-region="main"] [data-session-tab]')).toHaveCount(2)
     await openSheet()

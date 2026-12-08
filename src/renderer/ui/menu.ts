@@ -22,7 +22,7 @@ export interface OpenMenu {
   restoreTo: HTMLElement | null
   /** The document of the window it opens in. */
   doc: Document
-  /** The first item is highlighted as it opens, so ↵ chooses it (the new-tab menu, PRD v1.294). */
+  /** The first item is highlighted as it opens, so ↵ chooses it (the new-tab menu, PRD v1.296). */
   firstActive?: boolean
   resolve(id: string | null): void
 }

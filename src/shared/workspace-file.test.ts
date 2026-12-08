@@ -288,7 +288,7 @@ describe('sanitizeWorkspaceFile', () => {
     expect(sanitizeWorkspaceFile({ ...valid, expandedGroups: ['gone'] }, 0)).not.toHaveProperty('expandedGroups')
   })
 
-  it('keeps the tab each worktree is on, only for sessions of that worktree that exist (PRD v1.294)', () => {
+  it('keeps the tab each worktree is on, only for sessions of that worktree that exist (PRD v1.296)', () => {
     const file = sanitizeWorkspaceFile({ ...valid, worktreeTabs: { w1: 's1', gone: 's1', w2: 's2' } }, 0)!
     expect(file.worktreeTabs).toEqual({ w1: 's1' })
     expect(sanitizeWorkspaceFile({ ...valid, worktreeTabs: { w1: 'gone' } }, 0)).not.toHaveProperty('worktreeTabs')

@@ -57,7 +57,7 @@ test('projects stay listed and offer 新建会话; hovering a header reveals ＋
   await page.keyboard.press('Escape')
   await expect(sheet).toHaveCount(0)
 
-  // Right-clicking a row opens its menu at the pointer. Another session in the folder is the tab strip's + (PRD v1.294,
+  // Right-clicking a row opens its menu at the pointer. Another session in the folder is the tab strip's + (PRD v1.296,
   // worktree-tabs.spec.ts), so 在此新建会话 is not offered here any more.
   const menu = page.getByRole('menu')
   const cookie = sidebar.locator('[data-session-id="s-cookie"]')

@@ -128,7 +128,7 @@ export interface WorkspaceFile {
   collapsedStatusGroups?: SessionStatus[]
   /** Sessions whose collaboration group is open in the sidebar (PRD v1.243); absent = every group folded. Only ids of sessions that exist. */
   expandedGroups?: string[]
-  /** The tab each worktree is on, by worktree id (PRD v1.294); only sessions that exist and belong to that worktree. Absent when none. */
+  /** The tab each worktree is on, by worktree id (PRD v1.296); only sessions that exist and belong to that worktree. Absent when none. */
   worktreeTabs?: Record<string, string>
   /** Composer drafts by session id; only non-empty drafts of sessions that exist. */
   drafts: Record<string, string>

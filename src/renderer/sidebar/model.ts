@@ -67,7 +67,7 @@ export interface SessionRowModel {
   after?: SubagentRowModel[]
   /** The fold row drawn right after this row, before its members (PRD v1.243); absent when the session has no members. */
   fold?: FoldRowModel
-  /** Every tab of the worktree this row stands for, in tab order: one agent mark each (PRD v1.294); `session` is one of them. */
+  /** Every tab of the worktree this row stands for, in tab order: one agent mark each (PRD v1.296); `session` is one of them. */
   tabs: RowTab[]
 }
 
@@ -160,7 +160,7 @@ export interface SidebarInput {
   leaderSessions?: Readonly<Record<ProjectId, SessionId | undefined>>
   /** Sessions whose members are drawn under them (PRD v1.243); every other session's members are folded into one row. A worktree's group is open when any of its tabs is listed. */
   expandedGroups?: readonly SessionId[]
-  /** The tab each worktree is on (PRD v1.294); a missing or gone entry means the worktree's first tab. */
+  /** The tab each worktree is on (PRD v1.296); a missing or gone entry means the worktree's first tab. */
   worktreeTabs?: Readonly<Record<WorktreeId, SessionId | undefined>>
 }
 
@@ -457,14 +457,14 @@ function sessionsOf(project: Project, sessions: readonly Session[], worktreeById
   })
 }
 
-/** One worktree as the sidebar draws it (PRD v1.294): its tabs in tab order and the tab whose state the row shows. */
+/** One worktree as the sidebar draws it (PRD v1.296): its tabs in tab order and the tab whose state the row shows. */
 export interface WorktreeUnit {
   rep: Session
   tabs: Session[]
 }
 
 /**
- * The tab a worktree row stands for (PRD v1.294): the most urgent tab when a tab needs the user (等你处理, 出错,
+ * The tab a worktree row stands for (PRD v1.296): the most urgent tab when a tab needs the user (等你处理, 出错,
  * 已完成 · 未读), else the current tab (the one in `worktreeTabs`, else the first). A running tab never overrides the
  * viewed one, and a current tab that needs the user stays when the others rank the same.
  */
@@ -536,7 +536,7 @@ function unitContext(units: readonly WorktreeUnit[], itemsOf: SubagentsOf, expan
 
 /**
  * Groups sessions for the sidebar. By default strictly by place (PRD §3.3): a worktree always stays under its
- * project, whatever its status, and draws one row (PRD v1.294) whose tabs are its sessions. Projects keep store order and
+ * project, whatever its status, and draws one row (PRD v1.296) whose tabs are its sessions. Projects keep store order and
  * worktrees keep the order of their first tab. Every project is listed, even with no sessions, so it always offers
  * "新建会话". A collapsed project draws no rows; its header carries the most urgent attention status instead. With
  * `groupBy: 'status'` see buildStatusGroups.
@@ -576,7 +576,7 @@ export function buildSidebarGroups(input: SidebarInput): SidebarGroup[] {
 
 /**
  * The sidebar's 按状态 view (PRD §3.3, Figma 53C): one group per status, most urgent first (等你处理 → 出错 → 已完成 →
- * 运行中 → 空闲 → 已退出); a status no listed row has is not drawn. A worktree is one row (PRD v1.294) in the group of its
+ * 运行中 → 空闲 → 已退出); a status no listed row has is not drawn. A worktree is one row (PRD v1.296) in the group of its
  * representative session's status. Within a group, rows keep the 按项目 order (projects, then the worktrees' order), so a row
  * only moves when its status does. Rows are flat — a dispatched worktree goes to its own status's group — and their last
  * line reads `<project> › <branch>`. A row's own subagents, team and workflow runs fold under it.

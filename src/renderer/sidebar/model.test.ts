@@ -612,7 +612,7 @@ describe('collaboration groups fold their members (PRD v1.243)', () => {
   })
 })
 
-describe('one row per worktree (PRD v1.294)', () => {
+describe('one row per worktree (PRD v1.296)', () => {
   const tabs = [
     session('t1', 'wa1', 'idle', 10),
     session('other', 'wa2', 'running', 20),

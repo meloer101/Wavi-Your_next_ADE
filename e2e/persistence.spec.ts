@@ -75,7 +75,7 @@ test.describe('workspace persistence', () => {
       JSON.stringify({
         version: 2,
         projects: [{ id: 'p1', name: 'persist-proj', rootPath: project }],
-        // One sidebar row per worktree (PRD v1.294): the two sessions are in worktrees of their own.
+        // One sidebar row per worktree (PRD v1.296): the two sessions are in worktrees of their own.
         worktrees: [
           { id: 'w1', projectId: 'p1', branch: '', path: project, isMain: true },
           { id: 'w2', projectId: 'p1', branch: 'claude-side', path: claudeDir, isMain: false }
@@ -229,7 +229,7 @@ test.describe('collaboration groups', () => {
 
   test.beforeAll(() => {
     mkdirSync(profile, { recursive: true })
-    // One sidebar row per worktree (PRD v1.294): every session is in a worktree of its own.
+    // One sidebar row per worktree (PRD v1.296): every session is in a worktree of its own.
     const dirs = ['m1', 'm2', 'o1'].map((name) => {
       const dir = join(project, name)
       mkdirSync(dir)
