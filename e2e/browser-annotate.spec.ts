@@ -1,4 +1,4 @@
-// F17 浏览器 · 标注 (PRD v1.297, Figma 132A–132D′): ⇧⌘E freezes the page into a screenshot and hides the native view;
+// F17 浏览器 · 标注 (PRD v1.301, Figma 132A–132D′): ⇧⌘E freezes the page into a screenshot and hides the native view;
 // the element under the pointer is framed and labelled (main asks the debugger session), a click adds a numbered
 // annotation with a note, 框选 drags a region, 「发给 …」 puts the text into the session's input line without Enter and
 // writes the numbered screenshot under /private/tmp/wavi-shots/<session>/; Esc leaves; a reload clears what was not sent.

@@ -6,7 +6,7 @@ import styles from './AgentIcon.module.css'
 
 interface Props {
   kind: AgentKind
-  /** Square edge in px. 16 is the smallest (PRD v1.280); 20 and larger are fine. */
+  /** Square edge in px. 16 by default (PRD v1.280); the sidebar session row draws 14 (v1.294). */
   size?: number
 }
 

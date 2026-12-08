@@ -1,4 +1,4 @@
-// The pure and filesystem parts of the read-only `wavi-file:` scheme (PRD F17 v1.296): address → relative path, the
+// The pure and filesystem parts of the read-only `wavi-file:` scheme (PRD F17 v1.300): address → relative path, the
 // check that a file is still inside its worktree, and the Content-Type table. No Electron imports, so it is unit-tested;
 // host.ts wires it to `session.protocol.handle`.
 import { realpath as realpathCallback } from 'node:fs'

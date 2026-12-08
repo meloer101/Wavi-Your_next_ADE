@@ -87,7 +87,7 @@ describe('parseWaviArgv → parseWaviCommand', () => {
     expect(command('unschedule', 'abc-1')).toEqual({ ok: true, command: { name: 'unschedule', id: 'abc-1' } })
   })
 
-  it('reads every wavi browser subcommand (PRD F17 v1.295)', () => {
+  it('reads every wavi browser subcommand (PRD F17 v1.299)', () => {
     const op = (...argv: string[]) => command('browser', ...argv)
     const ok = (o: unknown) => ({ ok: true, command: { name: 'browser', op: o } })
     expect(op('open', '5173')).toEqual(ok({ do: 'open', address: '5173' }))

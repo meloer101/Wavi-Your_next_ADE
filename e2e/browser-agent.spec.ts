@@ -1,4 +1,4 @@
-// F17 / F21 `wavi browser …` end to end (PRD v1.295), through the real path: an agent's own shell runs `wavi` (Wavi's
+// F17 / F21 `wavi browser …` end to end (PRD v1.299), through the real path: an agent's own shell runs `wavi` (Wavi's
 // `<userData>/bin/wavi`) → its WAVI_DIR request file → main → the window → the page's CDP session → the answer file.
 // Fake agents only (a `cursor-agent` that runs the `wavi` arguments a test step gives it and logs what it printed).
 // The right panel stays closed throughout: the page is a hidden view, which is the case that has to work.

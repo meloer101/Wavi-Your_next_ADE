@@ -30,6 +30,8 @@ export const SHORTCUT_GROUPS = [
     rows: [
       { id: 'new-session', keys: [S['new-session']] },
       { id: 'close-session', keys: [S['close-session']] },
+      { id: 'new-tab', keys: [S['new-tab']] },
+      { id: 'switch-tab', keys: [S['next-tab'], S['prev-tab'], 'Ctrl+Tab', 'Ctrl+Shift+Tab'] },
       { id: 'command-palette', keys: [S['command-palette']] },
       { id: 'nth', keys: ['CmdOrCtrl+1', 'CmdOrCtrl+9'], range: true },
       { id: 'next-attention', keys: [S['next-attention']] },

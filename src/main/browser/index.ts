@@ -86,7 +86,7 @@ export function registerBrowserHandlers(): void {
     return host.state(key)
   })
 
-  // The address of a file of a worktree (PRD F17 v1.296); the id hash stays in main.
+  // The address of a file of a worktree (PRD F17 v1.300); the id hash stays in main.
   ipcMain.handle(BROWSER_IPC.fileUrl, async (event, worktreeRaw: unknown, pathRaw: unknown): Promise<string | null> => {
     if (!hostOf(event)) return null
     let worktree: string
@@ -103,7 +103,7 @@ export function registerBrowserHandlers(): void {
     return found.ok ? fileUrl(worktreeKey(worktree), pathRaw) : null
   })
 
-  // An agent's `wavi browser …` (PRD F17 v1.295), relayed by the window that owns its session; the page is the one of
+  // An agent's `wavi browser …` (PRD F17 v1.299), relayed by the window that owns its session; the page is the one of
   // that session's worktree, which the window declares like it does for every other call here.
   ipcMain.handle(BROWSER_IPC.agent, (event, sessionIdRaw: unknown, worktreeRaw: unknown, opRaw: unknown, deadlineRaw: unknown): Promise<WaviResult> | WaviResult => {
     const host = hostOf(event)
@@ -125,7 +125,7 @@ export function registerBrowserHandlers(): void {
     return runBrowserOp(host, { sessionId, worktree, deadline: deadlineRaw }, parsed.command.op)
   })
 
-  // 标注 (PRD F17 v1.297): the element under a point of the worktree's page, for the window that shows it.
+  // 标注 (PRD F17 v1.301): the element under a point of the worktree's page, for the window that shows it.
   ipcMain.handle(BROWSER_IPC.annotateAt, async (event, worktreeRaw: unknown, xRaw: unknown, yRaw: unknown) => {
     const host = hostOf(event)
     if (!host) return null

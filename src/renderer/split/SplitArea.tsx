@@ -21,9 +21,9 @@ import { usePaneView, useSidebarCollapsed, useWindowKey, useWindowScope } from '
 import { PaneHosts, TerminalArea, type PanePlacement } from '../terminal/TerminalArea'
 import { IconButton } from '../ui/IconButton'
 import { StatusGlyph } from '../ui/StatusGlyph'
-import { pressSession } from './drag'
 import './font-zoom'
 import { dropLabel, pickerRows, stackHandles } from './model'
+import { PANE_HEADER_HEIGHT } from './pane-header'
 import { setSplitGeometry, useSessionDrag, type SessionDrag } from './store'
 import styles from './SplitArea.module.css'
 
@@ -96,11 +96,11 @@ export function SplitArea() {
 
   const root: SplitNode | null = split ?? (activeId ? viewRoot({ split: null, activeSessionId: activeId }) : null)
   const { panes, handles } = useMemo(() => (root ? measureSplit(root, size.width, size.height) : NO_PANES), [root, size.width, size.height])
-  // The whole pane: its header sits over the card's top row (Figma 55).
+  // The pane's header is its top PANE_HEADER_HEIGHT, on the window; the card is the rest (Figma 131E).
   const placements = useMemo(
     () =>
       Object.fromEntries(
-        panes.filter((p) => p.id !== PICKER_PANE).map((p): [string, PanePlacement] => [p.id, { x: p.x, y: p.y, width: p.width, height: p.height }])
+        panes.filter((p) => p.id !== PICKER_PANE).map((p): [string, PanePlacement] => [p.id, { x: p.x, y: p.y + PANE_HEADER_HEIGHT, width: p.width, height: Math.max(0, p.height - PANE_HEADER_HEIGHT) }])
       ),
     [panes]
   )
@@ -131,8 +131,7 @@ function PaneHeader({ rect, focused, many }: { rect: PaneBox; focused: boolean; 
       focused,
       lead: rect.x === 0 && rect.y === 0,
       top: rect.y === 0,
-      onClose: many ? () => useWorkspace.getState().closePane(id) : undefined,
-      onTitlePointerDown: many ? (e: PointerEvent<HTMLElement>) => pressSession(e, id, 'pane') : undefined
+      onClose: many ? () => useWorkspace.getState().closePane(id) : undefined
     }),
     [focused, many, id, rect.x, rect.y]
   )
@@ -265,7 +264,6 @@ function PanePicker({ rect, top, lead }: { rect: PaneBox; top: boolean; lead: bo
     <section
       className={styles.picker}
       style={box(rect)}
-      data-glass-card=""
       data-pane-id={PICKER_PANE}
       aria-label={m.pickerTitle}
       onKeyDown={onKeyDown}
@@ -282,6 +280,7 @@ function PanePicker({ rect, top, lead }: { rect: PaneBox; top: boolean; lead: bo
           <X size={16} />
         </IconButton>
       </header>
+      <div className={styles.pickerCard} data-glass-card="">
       <div className={styles.pickerBody}>
         <input
           className={styles.filter}
@@ -322,6 +321,7 @@ function PanePicker({ rect, top, lead }: { rect: PaneBox; top: boolean; lead: bo
             ))}
           </div>
         )}
+      </div>
       </div>
     </section>
   )

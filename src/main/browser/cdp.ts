@@ -1,4 +1,4 @@
-// One Chrome DevTools Protocol session per page WebContents, for `wavi browser …` (PRD F17 v1.295). Attached on the
+// One Chrome DevTools Protocol session per page WebContents, for `wavi browser …` (PRD F17 v1.299). Attached on the
 // first command and again on the next one after a detach (DevTools opened, the page crashed); the page's own
 // `webContents.debugger`, so nothing listens on a port. While attached it keeps what an agent asks for afterwards: the
 // page's console entries and its recent requests, each in a bounded ring. No Electron runtime import (tests fake the

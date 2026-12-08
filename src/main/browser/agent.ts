@@ -1,4 +1,4 @@
-// `wavi browser …` (PRD F17 / F21 v1.295): the ten commands an agent runs on its worktree's built-in browser page,
+// `wavi browser …` (PRD F17 / F21 v1.299): the ten commands an agent runs on its worktree's built-in browser page,
 // translated into Chrome DevTools Protocol calls (cdp.ts) and printed as plain English text. Page text is never
 // trusted: every output that carries some starts with one line saying it is page content, and is cut at MAX_TEXT.
 // Only pages on this machine or the LAN (`pageScope === 'local'`). No Electron runtime import: the host (host.ts)

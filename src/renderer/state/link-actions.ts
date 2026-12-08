@@ -113,7 +113,7 @@ export interface FileLink {
 const fileTarget = (file: FileLink): FileTarget => ({ root: file.root, path: file.path, dir: false, sessionId: file.sessionId })
 
 /**
- * Opens an `.html` / `.htm` file of the worktree in its built-in browser page (`wavi-file:`, PRD F17 v1.296).
+ * Opens an `.html` / `.htm` file of the worktree in its built-in browser page (`wavi-file:`, PRD F17 v1.300).
  * Resolves false, having done nothing, when `path` is no such file or main refuses the address.
  */
 export async function openHtmlFile(root: string, path: string): Promise<boolean> {

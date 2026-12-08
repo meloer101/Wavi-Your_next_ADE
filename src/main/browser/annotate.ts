@@ -1,4 +1,4 @@
-// 标注 (PRD F17 v1.297), main's side: what is under a point of the page (through the v1.295 debugger session) and the
+// 标注 (PRD F17 v1.301), main's side: what is under a point of the page (through the v1.299 debugger session) and the
 // numbered screenshot written to /private/tmp/wavi-shots/<session>/. No Electron runtime import: the host lends the page
 // through `AgentHost`, so this runs under Vitest with a fake one. Everything the page says is untrusted text: cut and
 // stripped of control characters before it leaves here.

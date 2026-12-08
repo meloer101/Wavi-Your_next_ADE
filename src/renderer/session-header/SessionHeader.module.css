@@ -1,11 +1,12 @@
 .header {
   flex: none;
   container: session-header / inline-size;
-  height: var(--titlebar-height);
+  height: var(--pane-header-height);
   display: flex;
   align-items: center;
   gap: var(--space-12);
-  padding: 0 var(--space-8) 0 var(--space-16);
+  /* The first tab's left edge is the card's (Figma 131A). */
+  padding: 0 var(--space-8) 0 0;
   -webkit-app-region: drag;
 }
 
@@ -35,60 +36,6 @@
   }
 }
 
-.title {
-  margin: 0;
-  font: var(--text-title-m);
-  letter-spacing: var(--tracking-title-m);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  /* In the drag region macOS takes the double-click (window zoom) and it never reaches the page, so the title is
-     not draggable; the space after it still is. Playwright's CDP clicks skip the region, so e2e cannot see this. */
-  -webkit-app-region: no-drag;
-  cursor: default;
-}
-
-/* Side by side, the pane the keyboard is in keeps the primary title; the others step back (Figma 21 PaneHeader). */
-.header[data-focused='false'] .title {
-  color: var(--text-secondary);
-}
-
-/* The session name drags its pane to another place (PRD F20). */
-.title[data-movable='true'] {
-  cursor: grab;
-}
-
-.titleInput {
-  min-width: 0;
-  width: 320px;
-  max-width: 50%;
-  height: 28px;
-  margin: 0 0 0 calc(-1 * var(--space-6));
-  padding: 0 var(--space-6);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--bg-inset);
-  box-shadow: var(--field-finish);
-  color: var(--text-primary);
-  font: var(--text-title-m);
-  letter-spacing: var(--tracking-title-m);
-  outline: none;
-  -webkit-app-region: no-drag;
-}
-
-.titleInput:focus-visible {
-  border-color: var(--focus-ring);
-}
-
-.branch {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-6);
-  font: var(--text-mono-s);
-  color: var(--text-tertiary);
-  white-space: nowrap;
-}
-
 /* leader · 本小时叫醒 N 次 (PRD F21 v1.198, Figma 81E): in 由「…」派出's place and type, not a button. */
 .leaderMeta {
   flex-shrink: 0;
@@ -98,7 +45,7 @@
   white-space: nowrap;
 }
 
-/* 由「…」派出 (PRD F21): quiet like the branch; the name ellipsizes before anything else in the header. */
+/* 由「…」派出 (PRD F21): quiet; the name ellipsizes before anything else in the header. */
 .dispatchedBy {
   display: inline-flex;
   align-items: center;
@@ -188,9 +135,7 @@
   display: flex;
 }
 
-/* Figma 17B narrow header: as it narrows, the todo's current item goes first, then the usage vendor, then the branch. */
-/* A full header shares its width between the title and the tools: as it narrows the todo item goes, then the vendor,
-   then the branch. */
+/* A full header shares its width between the tabs and the tools: as it narrows the todo item goes, then the vendor. */
 @container session-header (max-width: 900px) {
   .header[data-part='full'] [data-part='todo-current'] {
     display: none;
@@ -199,12 +144,6 @@
 
 @container session-header (max-width: 800px) {
   .header[data-part='full'] [data-part='usage-vendor'] {
-    display: none;
-  }
-}
-
-@container session-header (max-width: 720px) {
-  .header[data-part='full'] .branch {
     display: none;
   }
 }
@@ -219,13 +158,6 @@
 @container session-header (max-width: 480px) {
   .header[data-part='full'] [data-testid='context-chip'],
   .header[data-part='full'] [data-testid='todo-chip'] {
-    display: none;
-  }
-}
-
-/* The title alone (the tools are above the right panel, Figma 28G): the branch goes only when really narrow. */
-@container session-header (max-width: 400px) {
-  .header[data-part='title'] .branch {
     display: none;
   }
 }

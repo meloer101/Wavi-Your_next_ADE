@@ -156,7 +156,7 @@ const FILE_HEADERS = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'n
 const refusal = (status: number, text: string, extra: Record<string, string> = {}): Response =>
   new Response(text, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', ...FILE_HEADERS, ...extra } })
 
-/** `wavi-file://<worktree id>/<path>` (PRD F17 v1.296): a file of this worktree, read-only. */
+/** `wavi-file://<worktree id>/<path>` (PRD F17 v1.300): a file of this worktree, read-only. */
 async function serveWorktreeFile(worktree: string, request: Request): Promise<Response> {
   if (request.method !== 'GET' && request.method !== 'HEAD') return refusal(405, 'Method not allowed')
   const address = parseFileAddress(request.url)
@@ -414,7 +414,7 @@ export class BrowserHost implements AgentHost {
     }
   }
 
-  // --- `wavi browser …` (PRD F17 v1.295; src/main/browser/agent.ts): the worktree's page, shown or not --------------
+  // --- `wavi browser …` (PRD F17 v1.299; src/main/browser/agent.ts): the worktree's page, shown or not --------------
 
   currentUrl(worktree: string): string {
     return this.pages.get(worktree)?.state.url ?? this.remembered.get(worktree)?.url ?? ''

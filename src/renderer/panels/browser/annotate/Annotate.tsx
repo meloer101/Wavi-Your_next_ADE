@@ -1,4 +1,4 @@
-// 标注 (PRD F17 v1.297, Figma 132A–132D′): the layer over the frozen screenshot of the page, and the bottom bar that
+// 标注 (PRD F17 v1.301, Figma 132A–132D′): the layer over the frozen screenshot of the page, and the bottom bar that
 // replaces the console row while it is on. 元素: hover frames the element under the pointer (main answers through the
 // debugger session), a click selects it. 框选: drag a dashed rectangle. Each annotation gets a number; a note box
 // (删除 · 加入 ↵) opens after the click and again from the number. The page's own native view is hidden meanwhile

@@ -100,15 +100,15 @@ const screen = (page: Page, id: string) =>
   }, id)
 
 /**
- * The session header is drawn on top of the terminal region (the region starts at the window's top edge).
- * Its bar is darker than the light terminal background, so a blank terminal still measures several percent
- * ink until that strip is left out.
+ * The terminal region starts at the window's top edge, but the cards start under the pane headers (PRD v1.297): the
+ * header row (--pane-header-height) is the window's own colour, darker than the light terminal background, so a blank
+ * terminal still measures several percent ink until that strip is left out.
  */
 function contentRect(
   box: { x: number; y: number; width: number; height: number },
-  titlebar: number
+  header: number
 ): { x: number; y: number; width: number; height: number } {
-  const y = Math.max(box.y, titlebar)
+  const y = Math.max(box.y, header)
   return { x: box.x, y, width: box.width, height: Math.max(0, box.y + box.height - y) }
 }
 
@@ -180,14 +180,14 @@ test('switching sessions and settling the right panel never paints a blank termi
       expect((await screen(page, id)).length, `${id} never filled the screen`).toBeGreaterThan(200)
     }
 
-    const titlebar = await page.evaluate(() => {
-      const n = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--titlebar-height'))
+    const header = await page.evaluate(() => {
+      const n = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pane-header-height'))
       return Number.isFinite(n) ? n : 0
     })
     const terminal = page.locator('[data-region="terminal"]')
     const before = await terminal.boundingBox()
     expect(before).not.toBeNull()
-    const beforeContent = contentRect({ x: 0, y: before!.y, width: before!.width, height: before!.height }, titlebar)
+    const beforeContent = contentRect({ x: 0, y: before!.y, width: before!.width, height: before!.height }, header)
     const pre = decodePng(await page.screenshot({ path: join(SHOTS, 'before.png'), clip: before! }))
     const preInk = inkRatio(pre, before!.width, { x: beforeContent.x, y: beforeContent.y - before!.y, width: beforeContent.width, height: beforeContent.height })
     expect(preInk, `terminal ink before the run was ${(preInk * 100).toFixed(2)}%`).toBeGreaterThan(0.05)
@@ -250,7 +250,7 @@ test('switching sessions and settling the right panel never paints a blank termi
         unmatched++
         continue
       }
-      const rect = contentRect(box, titlebar)
+      const rect = contentRect(box, header)
       if (rect.height <= 0 || rect.width <= 0) {
         unmatched++
         continue

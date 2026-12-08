@@ -1,4 +1,4 @@
-// F17 浏览器 · `.html` files of the worktree (PRD v1.296): a path printed in the terminal and a double-click in the 文件
+// F17 浏览器 · `.html` files of the worktree (PRD v1.300): a path printed in the terminal and a double-click in the 文件
 // view open the file as a `wavi-file:` page with its relative CSS / JS / image; the address cannot climb out of the
 // worktree, follow a symlink out of it, name another worktree, or be reached from a web page; 「预览」 still shows the source.
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'

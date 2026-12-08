@@ -50,7 +50,7 @@ import { followSystemProxy, scutilDeps } from './system-proxy'
 // installed app each get their own profile; the pre-rename "Terminal Reborn" profile moves to Wavi.
 selectProfile()
 
-// The built-in browser's `wavi-file:` pages (PRD F17 v1.296) need a standard, secure scheme so relative CSS / JS / images
+// The built-in browser's `wavi-file:` pages (PRD F17 v1.300) need a standard, secure scheme so relative CSS / JS / images
 // and ES modules load; it must be registered before the app is ready. Each worktree's partition serves it (browser/host.ts).
 protocol.registerSchemesAsPrivileged([
   { scheme: FILE_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: false, stream: true } }

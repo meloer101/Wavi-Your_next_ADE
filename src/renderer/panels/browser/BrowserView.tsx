@@ -61,7 +61,7 @@ const NO_PORTS: ListeningPort[] = []
 const NO_MARKS: Annotation[] = []
 
 /**
- * 标注 (v1.297): on or off for this view, the tool, and ⇧⌘E (here when the app has the keyboard; main sends it when the
+ * 标注 (v1.301): on or off for this view, the tool, and ⇧⌘E (here when the app has the keyboard; main sends it when the
  * page has). Esc leaves; so does the page loading or moving, which also ends the annotations (store).
  */
 function useAnnotate(worktree: string, can: boolean, url: string, loading: boolean) {

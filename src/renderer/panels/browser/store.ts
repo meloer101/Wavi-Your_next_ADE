@@ -10,7 +10,7 @@ interface BrowserStore {
   ports: Record<SessionId, ListeningPort[]>
   /** One line under the toolbar, per worktree. */
   notices: Record<string, string>
-  /** 标注 (v1.297): what the user marked on a worktree's page and has not sent; gone when the page loads or navigates. */
+  /** 标注 (v1.301): what the user marked on a worktree's page and has not sent; gone when the page loads or navigates. */
   annotations: Record<string, Annotation[]>
   /** The CSS size of the page the worktree's annotations were made on: a page of another size is not that page. */
   annotationPage: Record<string, PageSize>

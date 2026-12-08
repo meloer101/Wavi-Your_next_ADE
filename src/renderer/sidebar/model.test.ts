@@ -7,6 +7,7 @@ import {
   nextAttentionSessionId,
   pendingItems,
   pickSessions,
+  rowSessionOf,
   teamItems,
   sameRow,
   sameSubagent,
@@ -24,7 +25,10 @@ const worktrees: Worktree[] = [
   { id: 'wa1', projectId: 'pa', branch: 'x/one', path: '/wt/one', isMain: false, added: 3, removed: 1 },
   { id: 'wa2', projectId: 'pa', branch: 'x/two', path: '/wt/two', isMain: false, added: 0, removed: 0 },
   { id: 'wam', projectId: 'pa', branch: 'main', path: '/a', isMain: true },
-  { id: 'wb1', projectId: 'pb', branch: 'x/three', path: '/wt/three', isMain: false, added: 10, removed: 2 }
+  { id: 'wb1', projectId: 'pb', branch: 'x/three', path: '/wt/three', isMain: false, added: 10, removed: 2 },
+  { id: 'wa3', projectId: 'pa', branch: 'x/four', path: '/wt/four', isMain: false },
+  { id: 'wa4', projectId: 'pa', branch: 'x/five', path: '/wt/five', isMain: false },
+  { id: 'wb2', projectId: 'pb', branch: 'x/six', path: '/wt/six', isMain: false }
 ]
 
 /** Every group the tests below draw is open: members are folded unless their session is listed (PRD v1.243). */
@@ -187,8 +191,8 @@ describe('dispatched sessions (PRD F21)', () => {
         session('child-b', 'wa2', 'running', 0, { dispatchedBy: 'parent' }),
         session('parent', 'wam', 'idle'),
         session('other', 'wa1', 'idle'),
-        session('child-a', 'wa1', 'idle', 0, { dispatchedBy: 'parent' }),
-        session('orphan', 'wa1', 'idle', 0, { dispatchedBy: 'gone' })
+        session('child-a', 'wa3', 'idle', 0, { dispatchedBy: 'parent' }),
+        session('orphan', 'wa4', 'idle', 0, { dispatchedBy: 'gone' })
       ]
     })
     expect(groups[0]?.rows.map((r) => `${r.session.id}:${r.depth}`)).toEqual(['parent:0', 'child-b:1', 'child-a:1', 'other:0', 'orphan:0'])
@@ -263,7 +267,7 @@ describe('subagents under their session (PRD F21 v1.109, Figma 44B)', () => {
         session('parent', 'wam', 'running'),
         session('c1', 'wa1', 'running', 0, { dispatchedBy: 'parent', dispatchModel: 'gpt-6-sol' }),
         session('g1', 'wa2', 'running', 0, { dispatchedBy: 'c1', title: 'c1 · review', dispatchBase: 'snapshot' }),
-        session('c2', 'wa2', 'idle', 0, { dispatchedBy: 'parent' })
+        session('c2', 'wa3', 'idle', 0, { dispatchedBy: 'parent' })
       ],
       subagents: { c1: [sub('k')] }
     })
@@ -379,8 +383,8 @@ describe('按状态 view (PRD §3.3, Figma 53C)', () => {
     session('b-ask', 'wb1', 'needs_you', 10),
     session('a-done', 'wa2', 'done_unread', 50),
     session('a-ask', 'wam', 'needs_you', 80),
-    session('b-idle', 'wb1', 'idle'),
-    session('a-child', 'wa2', 'running', 0, { dispatchedBy: 'a-run' })
+    session('b-idle', 'wb2', 'idle'),
+    session('a-child', 'wa3', 'running', 0, { dispatchedBy: 'a-run' })
   ]
 
   it('groups by status, most urgent first, and leaves out statuses nobody has', () => {
@@ -405,7 +409,7 @@ describe('按状态 view (PRD §3.3, Figma 53C)', () => {
     const running = groups.find((g) => g.status === 'running')!
     expect(running.rows.map((r) => [r.session.id, r.depth, r.branch])).toEqual([
       ['a-run', 0, 'alpha › x/one'],
-      ['a-child', 0, 'alpha › x/two']
+      ['a-child', 0, 'alpha › x/four']
     ])
     const outsideGit = buildSidebarGroups({
       projects,
@@ -512,7 +516,7 @@ describe('collaboration groups fold their members (PRD v1.243)', () => {
     session('parent', 'wam', 'idle'),
     session('c1', 'wa1', 'needs_you', 0, { dispatchedBy: 'parent' }),
     session('g1', 'wa2', 'running', 0, { dispatchedBy: 'c1' }),
-    session('c2', 'wa2', 'idle', 0, { dispatchedBy: 'parent' })
+    session('c2', 'wa3', 'idle', 0, { dispatchedBy: 'parent' })
   ]
   const build = (expandedGroups: string[], extra: Partial<Parameters<typeof buildSidebarGroups>[0]> = {}) =>
     buildSidebarGroups({ projects, worktrees, sessions: family, subagents: { parent: [sub('p1')], c1: [sub('k')] }, expandedGroups, ...extra })
@@ -605,5 +609,109 @@ describe('collaboration groups fold their members (PRD v1.243)', () => {
   it('draws the same fold row and rows for the same input, so memoized rows hold', () => {
     expect(sameRow(build(['parent'])[0]!.rows[0]!, build(['parent'])[0]!.rows[0]!)).toBe(true)
     expect(sameRow(build(['parent'])[0]!.rows[0]!, build([])[0]!.rows[0]!)).toBe(false)
+  })
+})
+
+describe('one row per worktree (PRD v1.296)', () => {
+  const tabs = [
+    session('t1', 'wa1', 'idle', 10),
+    session('other', 'wa2', 'running', 20),
+    session('t2', 'wa1', 'idle', 30, { kind: 'codex' }),
+    session('t3', 'wa1', 'idle', 5)
+  ]
+  const build = (extra: Partial<Parameters<typeof buildSidebarGroups>[0]> = {}) => buildSidebarGroups({ projects, worktrees, sessions: tabs, ...extra })
+
+  it('draws a worktree once, with a mark per tab, at the place of its first tab', () => {
+    const rows = build()[0]!.rows
+    expect(rows.map((r) => r.session.id)).toEqual(['t1', 'other'])
+    expect(rows[0]!.tabs).toEqual([
+      { id: 't1', kind: 'claude' },
+      { id: 't2', kind: 'codex' },
+      { id: 't3', kind: 'claude' }
+    ])
+    expect(rows[0]!.branch).toBe('x/one')
+    expect(build()[0]!.sessionCount).toBe(4)
+  })
+
+  it('stands for the current tab, or the first when none is recorded or the record is gone', () => {
+    expect(build({ worktreeTabs: { wa1: 't2' } })[0]!.rows[0]!.session.id).toBe('t2')
+    expect(build({ worktreeTabs: { wa1: 'gone' } })[0]!.rows[0]!.session.id).toBe('t1')
+  })
+
+  it('a running or idle background tab never overrides the viewed tab', () => {
+    const running = tabs.map((s) => (s.id === 't3' ? { ...s, status: 'running' as const } : { ...s, status: 'idle' as const }))
+    expect(buildSidebarGroups({ projects, worktrees, sessions: running, worktreeTabs: { wa1: 't1' } })[0]!.rows[0]!.session.id).toBe('t1')
+  })
+
+  it('a background tab that needs the user overrides the viewed one: 等你处理, 出错 and 已完成 · 未读', () => {
+    for (const status of ['needs_you', 'error', 'done_unread'] as const) {
+      const waiting = tabs.map((s) => (s.id === 't3' ? { ...s, status } : { ...s, status: 'idle' as const }))
+      expect(buildSidebarGroups({ projects, worktrees, sessions: waiting, worktreeTabs: { wa1: 't1' } })[0]!.rows[0]!.session.id).toBe('t3')
+    }
+  })
+
+  it('stands for the most urgent tab when it ranks above the current one, never for an equal one', () => {
+    const asking = tabs.map((s) => (s.id === 't3' ? { ...s, status: 'needs_you' as const } : s))
+    expect(buildSidebarGroups({ projects, worktrees, sessions: asking, worktreeTabs: { wa1: 't1' } })[0]!.rows[0]!.session.id).toBe('t3')
+    // The current tab is the one that asks, or ranks the same as the other tabs: it stays.
+    expect(buildSidebarGroups({ projects, worktrees, sessions: asking, worktreeTabs: { wa1: 't3' } })[0]!.rows[0]!.session.id).toBe('t3')
+    expect(build({ worktreeTabs: { wa1: 't3' } })[0]!.rows[0]!.session.id).toBe('t3')
+  })
+
+  it('numbers ⌘1–9 by worktree row and puts a background tab’s ↑/↓ where its row is', () => {
+    const groups = build({ worktreeTabs: { wa1: 't2' } })
+    expect(visibleSessionIds(groups)).toEqual(['t2', 'other'])
+    expect(sessionForShortcut(groups, 1)).toBe('t2')
+    expect(sessionForShortcut(groups, 2)).toBe('other')
+    expect(rowSessionOf(groups, 't3')).toBe('t2')
+    expect(adjacentSessionId(groups, 't3', 1)).toBe('other')
+    expect(adjacentSessionId(groups, 't1', -1)).toBe('t2')
+  })
+
+  it('redraws a row when a tab is added or its agent changes', () => {
+    const [a] = build()[0]!.rows
+    const more = buildSidebarGroups({ projects, worktrees, sessions: [...tabs, session('t4', 'wa1', 'idle')] })[0]!.rows[0]!
+    expect(sameRow(a!, more)).toBe(false)
+    expect(sameRow(a!, build()[0]!.rows[0]!)).toBe(true)
+  })
+
+  it('draws a dispatched worktree under the row of the worktree whose tab started it, and folds it into that row’s members', () => {
+    const family = [
+      session('lead1', 'wam', 'idle'),
+      session('lead2', 'wam', 'idle'),
+      session('child', 'wa1', 'running', 0, { dispatchedBy: 'lead2' })
+    ]
+    const folded = buildSidebarGroups({ projects, worktrees, sessions: family })[0]!.rows
+    expect(folded.map((r) => r.session.id)).toEqual(['lead1'])
+    expect(folded[0]!.fold).toMatchObject({ ownerId: 'lead1', expanded: false, total: 1 })
+    // The group is open when any tab of the worktree is listed.
+    const open = buildSidebarGroups({ projects, worktrees, sessions: family, expandedGroups: ['lead2'] })[0]!.rows
+    expect(open.map((r) => `${r.session.id}:${r.depth}`)).toEqual(['lead1:0', 'child:1'])
+  })
+
+  it('merges the subagents of every tab into the row, each told asking by its own tab', () => {
+    const sessions = [session('t1', 'wa1', 'idle'), session('t2', 'wa1', 'needs_you', 0, { askingAgents: ['k'] })]
+    const rows = buildSidebarGroups({
+      projects,
+      worktrees,
+      sessions,
+      worktreeTabs: { wa1: 't2' },
+      expandedGroups: ['t2'],
+      subagents: { t1: [{ id: 'j', title: 'j' }], t2: [{ id: 'k', title: 'k' }] }
+    })[0]!.rows
+    expect(rows[0]!.fold).toMatchObject({ total: 2 })
+    expect(rows[0]!.after?.map((a) => [a.id, a.attention])).toEqual([
+      ['j', false],
+      ['k', true]
+    ])
+  })
+
+  it('gives the 按状态 view one row per worktree, in its representative’s group', () => {
+    const asking = [session('t1', 'wa1', 'idle'), session('t2', 'wa1', 'needs_you'), session('t3', 'wa2', 'running')]
+    const groups = buildSidebarGroups({ projects, worktrees, sessions: asking, groupBy: 'status', worktreeTabs: { wa1: 't1' } })
+    expect(groups.map((g) => g.status)).toEqual(['needs_you', 'running'])
+    expect(groups[0]!.rows.map((r) => [r.session.id, r.branch, r.tabs.length])).toEqual([['t2', 'alpha › x/one', 2]])
+    const calm = buildSidebarGroups({ projects, worktrees, sessions: [session('t1', 'wa1', 'idle'), session('t2', 'wa1', 'idle')], groupBy: 'status' })
+    expect(calm.flatMap((g) => g.rows).length).toBe(1)
   })
 })

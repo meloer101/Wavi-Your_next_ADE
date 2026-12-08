@@ -6,9 +6,9 @@
   align-items: center;
   /* 会话分组 · 隐藏侧栏 sit 4 apart (Figma 53C). */
   gap: var(--space-4);
-  /* The buttons sit --card-gap lower, centred on the cards' header row, which starts --card-gap below the window's top
-     (Figma 75A); the nav below stays where it was. */
-  padding: calc(2 * var(--card-gap)) var(--space-8) 0 var(--space-16);
+  /* The buttons (28 high) are centred on the session header row's centre line, 22 below the window's top
+     (--pane-header-height / 2): 8 above them, 28 + 8 = 36 in all, so the nav below stays where it was. */
+  padding: var(--space-8) var(--space-8) 0 var(--space-16);
   -webkit-app-region: drag;
 }
 

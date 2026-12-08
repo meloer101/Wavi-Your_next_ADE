@@ -1,4 +1,4 @@
-// 标注 (PRD F17 v1.297), the pure parts: the annotation list, region and label geometry, "latest point wins" for the
+// 标注 (PRD F17 v1.301), the pure parts: the annotation list, region and label geometry, "latest point wins" for the
 // hover query, and the text that goes into the session's input line. Page text is untrusted: cut and stripped of control
 // characters here too, since this is where it joins the user's own words.
 import { cleanPageText, MAX_AGENT_TEXT, type AnnotateElement } from '@shared/browser'

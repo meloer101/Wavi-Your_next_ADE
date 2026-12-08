@@ -28,7 +28,7 @@ const M = defineMessages({
   }
 })
 
-/** The read-only scheme that serves a worktree's files to its own pages (PRD F17 v1.296). */
+/** The read-only scheme that serves a worktree's files to its own pages (PRD F17 v1.300). */
 export const FILE_SCHEME = 'wavi-file'
 
 /** Only http(s) and the worktree's own `wavi-file:` pages are ever loaded in the built-in browser. */
@@ -333,7 +333,7 @@ const PAGE_CHORDS: Record<string, PageAction> = {
   'shift+KeyR': 'hard-reload',
   BracketLeft: 'back',
   BracketRight: 'forward',
-  // 标注 (v1.297): ⇧⌘E, also while the page has the keyboard.
+  // 标注 (v1.301): ⇧⌘E, also while the page has the keyboard.
   'shift+KeyE': 'annotate',
   // The app menu's ⌘F is the terminal's find; in the page it does nothing (no find-in-page yet).
   KeyF: 'nothing'
@@ -533,7 +533,7 @@ export interface PageContextMenu {
 export const PAGE_COMMANDS = ['back', 'reload', 'copy', 'paste', 'inspect'] as const
 export type PageCommand = (typeof PAGE_COMMANDS)[number]
 
-/** What the page says about the element under a point, for 标注 (v1.297). All text comes from the page: capped, no control characters. */
+/** What the page says about the element under a point, for 标注 (v1.301). All text comes from the page: capped, no control characters. */
 export interface AnnotateElement {
   /** A short CSS selector: `#id`, else up to four `tag.class:nth-of-type(n)` levels. */
   selector: string
@@ -599,13 +599,13 @@ export interface BrowserApi {
    * Main accepts the pid only when it is in that session's latest scan (`sessionListener`).
    */
   endListener(sessionId: SessionId, pid: number): Promise<boolean>
-  /** 标注 (v1.297): the element under a point (CSS px from the page's top-left) of the worktree's page; null when there is none or the page cannot be asked. */
+  /** 标注 (v1.301): the element under a point (CSS px from the page's top-left) of the worktree's page; null when there is none or the page cannot be asked. */
   annotateAt(worktree: string, x: number, y: number): Promise<AnnotateElement | null>
   /** Writes the numbered screenshot (PNG bytes) of the session's annotations to /private/tmp/wavi-shots/<session>/ and answers with the path. */
   annotateSave(sessionId: SessionId, png: Uint8Array): Promise<string>
   /** ⇧⌘E while the page has the keyboard: toggle 标注 for the worktree. */
   onToggleAnnotate(listener: (worktree: string) => void): () => void
-  /** An agent's `wavi browser …` (PRD F17 v1.295), run on the worktree's page; answers with what `wavi` prints. `deadline`: epoch ms after which `wavi` has stopped waiting. */
+  /** An agent's `wavi browser …` (PRD F17 v1.299), run on the worktree's page; answers with what `wavi` prints. `deadline`: epoch ms after which `wavi` has stopped waiting. */
   agent(sessionId: SessionId, worktree: string, op: WaviBrowserOp, deadline: number): Promise<WaviResult>
 }
 

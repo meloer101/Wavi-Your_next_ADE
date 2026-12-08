@@ -257,7 +257,7 @@ export type WaviCommand =
   | { name: 'task-update'; seq: number; title?: string; note?: string; done?: true; cancel?: true }
   | { name: 'task-ls'; all?: true }
   | { name: 'task-show'; seq: number }
-  /** PRD F17 / F21 v1.295: drive and inspect the built-in browser page of this session's worktree. */
+  /** PRD F17 / F21 v1.299: drive and inspect the built-in browser page of this session's worktree. */
   | { name: 'browser'; op: WaviBrowserOp }
 
 /** One `wavi browser <op>`; `address` is what the address bar takes (a port, host:port or a URL). */

@@ -124,7 +124,8 @@ function Sheet() {
       mainView: s.mainView,
       collapsedProjectIds: s.collapsedProjectIds,
       groupBy: s.sidebarGroupBy,
-      collapsedStatusGroups: s.collapsedStatusGroups
+      collapsedStatusGroups: s.collapsedStatusGroups,
+      worktreeTabs: s.worktreeTabs
     }))
   )
   const [query, setQuery] = useState('')

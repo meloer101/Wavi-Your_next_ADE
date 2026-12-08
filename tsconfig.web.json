@@ -22,5 +22,5 @@
   },
   "include": ["./src/renderer/**/*.ts", "src/renderer/**/*.tsx", "src/preload/*.d.ts", "src/shared/**/*.ts"],
   // Reads the stylesheets from disk in node: type-checked with the node config.
-  "exclude": ["src/shared/i18n-keys.test.ts", "src/renderer/styles/token-usage.test.ts", "src/renderer/styles/dead-styles.test.ts", "src/renderer/ui/glass-cards.test.ts", "src/renderer/ui/wavi-logo.test.ts"]
+  "exclude": ["src/shared/i18n-keys.test.ts", "src/renderer/styles/token-usage.test.ts", "src/renderer/styles/dead-styles.test.ts", "src/renderer/split/pane-header.test.ts", "src/renderer/ui/glass-cards.test.ts", "src/renderer/ui/wavi-logo.test.ts"]
 }

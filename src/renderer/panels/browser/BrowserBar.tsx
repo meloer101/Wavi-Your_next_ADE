@@ -1,4 +1,4 @@
-// BrowserBar (Figma 130:283): back · forward · reload · borderless address field · 标注 (v1.297, Figma 132A) · phone
+// BrowserBar (Figma 130:283): back · forward · reload · borderless address field · 标注 (v1.301, Figma 132A) · phone
 // viewport · open in the system browser.
 // The address shows the host in the primary color and the path in tertiary; focused, it is a plain text field.
 import { ArrowLeft, ArrowRight, CursorSelect, ExternalLink, Globe, RotateCw, Smartphone } from '../../ui/icons'

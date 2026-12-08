@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CLI_AGENTS } from '@shared/agents'
 import type { NewSessionInfo } from '@shared/new-session'
-import { binaryInstalled, branchProblemText, createFailureText, hereChoice, hereMenu, planCreate, prepareText, tilde, uiRow, type SheetForm } from './model'
+import { binaryInstalled, branchProblemText, createFailureText, hereChoice, hereMenu, newTabMenu, planCreate, prepareText, tilde, uiRow, type SheetForm } from './model'
 
 const info: NewSessionInfo = {
   repo: true,
@@ -155,5 +155,31 @@ describe('在此新建会话 (Figma 58C)', () => {
     expect(hereChoice('here:nope', 'here:')).toBeNull()
     expect(hereChoice('close', 'here:')).toBeNull()
     expect(hereChoice(null, 'here:')).toBeNull()
+  })
+})
+
+describe('the menu behind + (PRD v1.296, Figma 131B · B2)', () => {
+  const found = { claude: true, codex: true, gemini: false }
+  const rows = (current: Parameters<typeof newTabMenu>[1]) =>
+    newTabMenu(found, current, 'tab:').map((e) => (e.type === 'item' ? `${e.muted ? '~' : ''}${e.id}${e.accelerator ? ` ${e.accelerator}` : ''}` : '—'))
+
+  it('puts the current tab’s agent first with ⌘T, then the other installed ones, the missing ones grey, and 终端 last', () => {
+    const codex = rows('codex')
+    expect(codex.slice(0, 3)).toEqual(['tab:codex CmdOrCtrl+T', 'tab:claude', '—'])
+    expect(codex.at(-1)).toBe('tab:shell')
+    expect(codex.at(-2)).toBe('—')
+    expect(codex).toContain('~tab:install:gemini')
+    expect(rows('claude')[0]).toBe('tab:claude CmdOrCtrl+T')
+  })
+
+  it('starts with 终端 when the current tab is one, and does not repeat it, and keeps the list when the agent is not installed', () => {
+    const shell = rows('shell')
+    expect(shell[0]).toBe('tab:shell CmdOrCtrl+T')
+    expect(shell.filter((r) => r.includes('tab:shell'))).toHaveLength(1)
+    expect(rows('gemini')[0]).toBe('tab:claude')
+  })
+
+  it('is read back by hereChoice', () => {
+    expect(hereChoice('tab:codex', 'tab:')).toEqual({ kind: 'codex' })
   })
 })

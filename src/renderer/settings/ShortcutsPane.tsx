@@ -24,6 +24,8 @@ const M = defineMessages<Strings>({
     rows: {
       'new-session': '新建会话',
       'close-session': '关闭会话',
+      'new-tab': '在这个 worktree 新开标签',
+      'switch-tab': '下一个 / 上一个标签',
       'command-palette': '跳转到…',
       nth: '切换到第 1–9 个会话',
       'next-attention': '下一个等你处理的会话',
@@ -75,6 +77,8 @@ const M = defineMessages<Strings>({
     rows: {
       'new-session': 'New session',
       'close-session': 'Close session',
+      'new-tab': 'New tab in this worktree',
+      'switch-tab': 'Next / previous tab',
       'command-palette': 'Jump to…',
       nth: 'Go to session 1–9',
       'next-attention': 'Next session that needs you',

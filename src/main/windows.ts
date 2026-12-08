@@ -22,8 +22,9 @@ function baseOptions(): BrowserWindowConstructorOptions {
   return {
     show: false,
     titleBarStyle: 'hiddenInset',
-    // Centred on the 36px title strip (--titlebar-height), which starts 6px (--card-gap) below the window's top.
-    trafficLightPosition: { x: 16, y: 17 },
+    // Centred on the session header row's centre line (y = 22 of its 44, --pane-header-height): the 14px button cluster
+    // starts at 22 - 14 / 2 = 15. The sidebar's top buttons and the tabs share the same line.
+    trafficLightPosition: { x: 16, y: 15 },
     backgroundColor: windowBackground(),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -150,6 +151,9 @@ const MENU = defineMessages({
     quitEndingSessions: '退出并结束所有会话…',
     file: '文件',
     newSession: '新建会话',
+    newTab: '新建标签',
+    nextTab: '下一个标签',
+    prevTab: '上一个标签',
     openProject: '打开项目…',
     openProjectInWindow: '在新窗口中打开项目…',
     closeSession: '关闭会话',
@@ -203,6 +207,9 @@ const MENU = defineMessages({
     quitEndingSessions: 'Quit and End All Sessions…',
     file: 'File',
     newSession: 'New Session',
+    newTab: 'New Tab',
+    nextTab: 'Next Tab',
+    prevTab: 'Previous Tab',
     openProject: 'Open Project…',
     openProjectInWindow: 'Open Project in New Window…',
     closeSession: 'Close Session',
@@ -330,6 +337,10 @@ export function installAppMenu(): void {
         { label: m.jumpTo, accelerator: SHORTCUTS['command-palette'], ...command('command-palette') },
         { label: m.board, accelerator: SHORTCUTS['toggle-overview'], ...command('toggle-overview') },
         { label: m.nextAttention, accelerator: SHORTCUTS['next-attention'], ...command('next-attention') },
+        { type: 'separator' },
+        { label: m.newTab, accelerator: SHORTCUTS['new-tab'], ...command('new-tab') },
+        { label: m.nextTab, accelerator: SHORTCUTS['next-tab'], ...command('next-tab') },
+        { label: m.prevTab, accelerator: SHORTCUTS['prev-tab'], ...command('prev-tab') },
         { type: 'separator' },
         { label: m.rename, ...command('rename-session') },
         { label: m.gitNext, accelerator: SHORTCUTS['merge-worktree'], ...command('merge-worktree') }
