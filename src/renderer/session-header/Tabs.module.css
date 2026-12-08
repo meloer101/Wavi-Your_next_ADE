@@ -46,11 +46,11 @@
   background: var(--bg-hover);
 }
 
-/* The tab the pane is on reads like the selected sidebar row: the selected tint and a hairline. */
+/* The tab the pane is on reads like the selected sidebar row: the same raised glass chip (PRD v1.306). */
 .tab[data-active='true'],
 .tab[data-active='true']:hover {
-  background: var(--bg-selected);
-  border-color: var(--border-default);
+  background: var(--selected-raised-bg);
+  box-shadow: var(--selected-raised-finish);
   color: var(--text-primary);
 }
 
