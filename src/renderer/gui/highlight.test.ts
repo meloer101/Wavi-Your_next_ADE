@@ -17,9 +17,18 @@ describe('highlightLines', () => {
     expect(lines[1]![0]).toEqual({ text: 'b */', kind: 'comment' })
   })
 
+  it('keeps every name of a scope, so a function and a type differ', () => {
+    const tokens = highlightLines('class A extends B { f() { return this.g(C) } }', 'ts')![0]!
+    expect(tokens.find((t) => t.text === 'A')?.kind).toBe('title class')
+    expect(tokens.find((t) => t.text === 'B')?.kind).toBe('title class inherited')
+    expect(tokens.find((t) => t.text === 'g')?.kind).toBe('title function')
+    expect(tokens.find((t) => t.text === 'this')?.kind).toBe('variable language')
+  })
+
   it('gives up on an unknown language or a huge block', () => {
     expect(highlightLines('x', 'no-such-language')).toBeNull()
     expect(highlightLines('a'.repeat(MAX_HIGHLIGHT_CHARS + 1), 'ts')).toBeNull()
+    expect(highlightLines('a'.repeat(MAX_HIGHLIGHT_CHARS + 1), 'ts', MAX_HIGHLIGHT_CHARS + 1)).not.toBeNull()
   })
 })
 
