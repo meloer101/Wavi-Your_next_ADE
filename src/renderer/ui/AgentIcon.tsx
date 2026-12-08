@@ -11,7 +11,7 @@ interface Props {
 }
 
 /**
- * The mark of the agent that runs in a session (Figma 27D, one colour since 34K, again since PRD v1.291): the CLI's own
+ * The mark of the agent that runs in a session (Figma 27D, one colour since 34K, again since PRD v1.292): the CLI's own
  * logo, the terminal glyph for a plain shell, a letter for the few CLIs that have no logo to bundle. Decorative: the
  * name sits in the row's tooltip.
  */

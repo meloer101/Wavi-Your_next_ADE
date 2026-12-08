@@ -1034,8 +1034,14 @@ export function noticeText(outcome: 'started' | 'declined' | 'timeout', children
 
 // --- reading Wavi's own words back (a GUI dispatcher draws them, Figma 68′) ---------------------------------------
 
-/** A shell command that runs `wavi run` (also after `cd … &&`, `;`, in a pipeline); not `wavi report`, nor an argument. */
-export const isWaviRun = (command: string): boolean => /(?:^|[;&|(\n])\s*wavi\s+run\s/.test(`${command} `)
+/**
+ * A shell command that runs `wavi run` (also after `cd … &&`, `;`, in a pipeline, or inside the `/bin/zsh -lc '…'` Codex
+ * wraps every command in); not `wavi report`, nor an argument.
+ */
+export const isWaviRun = (command: string): boolean => {
+  const inner = /^\s*(?:\S*\/)?(?:ba|z)?sh\s+-[a-z]*c\s+(['"])([\s\S]*)\1\s*$/.exec(command)?.[2] ?? command
+  return /(?:^|[;&|(\n])\s*wavi\s+run\s/.test(`${inner} `)
+}
 
 /** The sessions a `wavi run` answer (handler.ts) opened or holds for 开始, in order: only lines wavi starts itself. */
 export function waviRunIds(output: string): SessionId[] {
