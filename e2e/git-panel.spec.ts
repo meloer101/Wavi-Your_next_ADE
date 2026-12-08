@@ -2,7 +2,7 @@
 // with its own session. Checks rows, lanes, GraphRef pills, switching sessions from a worktree pill, the 仅 worktree
 // filter. Screenshots in both themes go to test-results/git-panel/
 // (compare with Figma 13B / 13H / 13B2).
-import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { expect, test, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -83,13 +83,24 @@ test.describe('F17 right panel · Git', () => {
     await page.emulateMedia({ colorScheme: theme })
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme)
   }
-  const shoot = async (name: string) => {
+  // A theme switch under a resting pointer makes Chromium send pointerleave to the hovered row: with `hold`, the pointer
+  // moves by a pixel over that target after each switch (as a real one would) and the card is back before the shot.
+  const shoot = async (name: string, hold?: { target: Locator; card: Locator }) => {
+    const nudge = async () => {
+      if (!hold) return
+      const box = (await hold.target.boundingBox())!
+      await page.mouse.move(box.x + box.width / 2 + 1, box.y + box.height / 2)
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await expect(hold.card).toBeVisible()
+    }
     for (const theme of ['dark', 'light'] as const) {
       await setTheme(theme)
+      await nudge()
       await page.waitForTimeout(200)
       await page.screenshot({ path: join(SHOTS, `${name}-${theme}.png`) })
     }
     await setTheme('dark')
+    await nudge()
   }
 
   test.beforeAll(async () => {
@@ -213,7 +224,7 @@ test.describe('F17 right panel · Git', () => {
         return Math.round(box.x + box.width)
       })
       .toBe(Math.round(panelBox.x) - 8)
-    await shoot('134a-commit-hover')
+    await shoot('134a-commit-hover', { target: subjectOf('Make nav sticky'), card: commitCard })
     // Resting keeps it open; the card can be entered and its button copies the full sha.
     await page.waitForTimeout(1500)
     await expect(commitCard).toBeVisible()
@@ -231,7 +242,7 @@ test.describe('F17 right panel · Git', () => {
     await expect(branchCard).toContainText('基于 main')
     await expect(branchCard.getByTestId('branch-card-counts')).toHaveText('↑1 ↓5')
     await expect(branchCard).toContainText('没有 worktree')
-    await shoot('134b2-branch-hover')
+    await shoot('134b2-branch-hover', { target: pill('fix-lcp'), card: branchCard })
     // The pill wins over its row; leaving it for the row's subject swaps to the commit card.
     await subjectOf('Preload hero image').hover()
     await expect(commitCard.getByTestId('commit-card-subject')).toHaveText('Preload hero image', { timeout: 250 })

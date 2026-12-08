@@ -281,14 +281,7 @@ const CommitRow = memo(function CommitRow({ index, commit, row, head, pills, age
       data-head={head || undefined}
       style={{ top: index * ROW_HEIGHT }}
       onPointerOver={onPointerOver}
-      onPointerLeave={(e) => {
-        // Measured (e2e, theme switch under a resting pointer): Chromium sends pointerleave / pointerover pairs on the
-        // same row without a move, and sometimes a lone pointerleave after which nothing re-opens the card. A leave
-        // whose position is still inside the row is not the pointer leaving.
-        const box = e.currentTarget.getBoundingClientRect()
-        if (e.clientX >= box.left && e.clientX < box.right && e.clientY >= box.top && e.clientY < box.bottom) return
-        onCardLeave()
-      }}
+      onPointerLeave={onCardLeave}
       onContextMenu={onContextMenu}
     >
       <Lanes row={row} head={head} width={graphWidth} />
