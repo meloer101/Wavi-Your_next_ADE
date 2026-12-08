@@ -28,8 +28,12 @@ function swallowNextClick(win: Window): void {
 /** Whether a point (window coordinates) is outside the window. */
 const outsideOf = (win: Window, x: number, y: number): boolean => x < 0 || y < 0 || x >= win.innerWidth || y >= win.innerHeight
 
-/** Starts watching a press on a session row or pane title; it becomes a drag once the pointer moves. */
-export function pressSession(e: ReactPointerEvent<HTMLElement>, id: SessionId, from: SessionDrag['from']): void {
+/**
+ * Starts watching a press on a session row or tab; it becomes a drag once the pointer moves. `claimed` names the
+ * places (window coordinates) where something else owns the drag — a tab strip reordering its tabs — so there it
+ * shows no drop and releasing does nothing here.
+ */
+export function pressSession(e: ReactPointerEvent<HTMLElement>, id: SessionId, from: SessionDrag['from'], claimed?: (x: number, y: number) => boolean): void {
   if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
   const startX = e.clientX
   const startY = e.clientY
@@ -45,6 +49,10 @@ export function pressSession(e: ReactPointerEvent<HTMLElement>, id: SessionId, f
   const pane = from === 'pane' ? currentPanes().find((p) => p.id === id) : undefined
   let dragging = false
   const update = (x: number, y: number): void => {
+    if (claimed?.(x, y)) {
+      useSessionDrag.setState({ drag: null })
+      return
+    }
     const local = localPoint(x, y, key)
     useSessionDrag.setState({ drag: { id, from, window: key, x, y, local, drop: dropAt(local, id, key), outside: outsideOf(win, x, y) } })
   }

@@ -3,6 +3,7 @@
 // rather than the app's own environment (which Finder launches with a minimal PATH).
 import { spawn } from 'node:child_process'
 import { accessSync, constants, statSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { ipcMain } from 'electron'
 import { AGENT_SPECS, CLI_AGENTS, type CliAgent } from '@shared/agents'
@@ -30,16 +31,26 @@ function isExecutableFile(path: string): boolean {
   }
 }
 
+/** The executable at one of the row's `fallbackPaths` (an app bundle's launcher; `~/` is the home directory), or null. */
+export function fallbackBinary(id: CliAgent, isExecutable: (path: string) => boolean = isExecutableFile, home: string = homedir()): string | null {
+  for (const path of AGENT_SPECS[id].fallbackPaths ?? []) {
+    const absolute = path.startsWith('~/') ? join(home, path.slice(2)) : path
+    if (isExecutable(absolute)) return absolute
+  }
+  return null
+}
+
 /** Whether each name is an executable file in one of PATH's directories. */
 export function findOnPath(pathValue: string, isExecutable: (path: string) => boolean = isExecutableFile): AgentAvailability {
   const dirs = pathValue.split(':').filter((d) => d.startsWith('/'))
   const found = (name: string) => dirs.some((dir) => isExecutable(join(dir, name)))
+  // The programs beside the agent's own binary: a GUI's ACP adapter (amp-acp) and a separate terminal UI (dsh-tui).
   const adapters = CLI_AGENTS.flatMap((id) => {
     const driver = AGENT_GUI[id]
-    return driver?.protocol === 'acp' && 'adapter' in driver ? [driver.adapter.binary] : []
+    return [...(driver?.protocol === 'acp' && 'adapter' in driver ? [driver.adapter.binary] : []), ...(AGENT_SPECS[id].tui ? [AGENT_SPECS[id].tui.binary] : [])]
   })
   return {
-    ...(Object.fromEntries(CLI_AGENTS.map((id) => [id, found(AGENT_SPECS[id].binary)])) as AgentAvailability),
+    ...(Object.fromEntries(CLI_AGENTS.map((id) => [id, found(AGENT_SPECS[id].binary) || fallbackBinary(id, isExecutable) !== null])) as AgentAvailability),
     adapters: Object.fromEntries(adapters.map((binary) => [binary, found(binary)]))
   }
 }
@@ -95,6 +106,11 @@ export function executableOnPath(pathValue: string, name: string, isExecutable: 
   return null
 }
 
+/** The agent's own binary: on `pathValue`, else at one of its fallback paths; null when it is nowhere. */
+export function agentBinaryPath(id: CliAgent, pathValue: string, isExecutable: (path: string) => boolean = isExecutableFile): string | null {
+  return executableOnPath(pathValue, AGENT_SPECS[id].binary, isExecutable) ?? fallbackBinary(id, isExecutable)
+}
+
 let cached: { at: number; result: Promise<AgentAvailability> } | null = null
 
 export function detectAgents(shell: string = process.env.SHELL || '/bin/zsh'): Promise<AgentAvailability> {
@@ -143,7 +159,7 @@ export function agentVersion(id: CliAgent, shell: string = process.env.SHELL || 
   let version = versionOnce.get(id)
   if (!version) {
     version = userLoginPath(shell).then((loginPath) => {
-      const path = executableOnPath(loginPath ?? process.env.PATH ?? '', AGENT_SPECS[id].binary)
+      const path = agentBinaryPath(id, loginPath ?? process.env.PATH ?? '')
       return path ? runVersion(path) : undefined
     })
     versionOnce.set(id, version)

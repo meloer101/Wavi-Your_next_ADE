@@ -1,12 +1,12 @@
 // `wavi` (PRD F21 接口): Wavi's own binary run as Node (ELECTRON_RUN_AS_NODE) on out/main/wavi-cli.js, from the
 // `<userData>/bin/wavi` wrapper Wavi puts first on every agent's PATH. Stateless: it checks the command, writes it to
 // this session's WAVI_DIR as `req/<id>.json` and prints the answer main writes to `res/<id>.json`. Never hangs: with no
-// answer in 5 s it takes its request back and says Wavi is not answering. Output is for the agent, in English.
+// answer in 5 s (30 s for `wavi browser`) it takes its request back and says Wavi is not answering. Output is for the agent, in English.
 import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { DISPATCH_LIMITS, parseWaviArgv, parseWaviCommand, parseWaviResult, WAVI_HELP, WAVI_SKILL, waviFail, waviOutput, type WaviResult } from '@shared/dispatch'
+import { parseWaviArgv, parseWaviCommand, parseWaviResult, responseMsFor, WAVI_HELP, WAVI_SKILL, waviFail, waviOutput, type WaviResult } from '@shared/dispatch'
 
 const env = process.env
 const POLL_MS = 50
@@ -27,6 +27,12 @@ async function readStdin(): Promise<string> {
   return Buffer.concat(chunks).toString('utf8')
 }
 
+/** The text read from stdin goes where the typed words would: into the command, or into a browser command's op. */
+function withStdin(command: Record<string, unknown>, field: string, text: string): Record<string, unknown> {
+  const op = command.op
+  return command.name === 'browser' && typeof op === 'object' && op !== null ? { ...command, op: { ...op, [field]: text } } : { ...command, [field]: text }
+}
+
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
 async function main(): Promise<void> {
@@ -38,7 +44,7 @@ async function main(): Promise<void> {
     process.exit(2)
   }
   const json = args.json
-  const raw = args.kind === 'command-stdin' ? { ...args.command, [args.field]: await readStdin() } : args.command
+  const raw = args.kind === 'command-stdin' ? withStdin(args.command, args.field, await readStdin()) : args.command
   const parsed = parseWaviCommand(raw)
   if (!parsed.ok) print(waviFail('invalid_request', parsed.error), json)
 
@@ -55,7 +61,7 @@ async function main(): Promise<void> {
   await writeFile(`${request}.tmp`, JSON.stringify({ v: 1, token, command: parsed.command, ...(inbox ? { inbox } : {}) }), { mode: 0o600 })
   await rename(`${request}.tmp`, request)
 
-  const deadline = Date.now() + DISPATCH_LIMITS.responseMs
+  const deadline = Date.now() + responseMsFor(parsed.command)
   while (Date.now() < deadline) {
     await sleep(POLL_MS)
     let text: string

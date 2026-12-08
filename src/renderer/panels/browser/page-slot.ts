@@ -15,12 +15,19 @@ function covered(element: HTMLElement): boolean {
   return element.closest('[inert]') !== null || document.querySelector(COVER_SELECTOR) !== null
 }
 
+/** The page as it was when something covered it: the image, and the CSS size the page was laid out at (never stretch it to another). */
+export interface PageSnapshot {
+  src: string
+  width: number
+  height: number
+}
+
 /**
  * Keeps main's page for `worktree` over `ref` while `active`; returns a snapshot to show while it is covered.
  * `layoutKey` changes when the slot may move without resizing (e.g. mobile ↔ desktop).
  */
-export function usePageSlot(ref: RefObject<HTMLElement | null>, worktree: string, active: boolean, layoutKey: string): string | null {
-  const [snapshot, setSnapshot] = useState<string | null>(null)
+export function usePageSlot(ref: RefObject<HTMLElement | null>, worktree: string, active: boolean, layoutKey: string): PageSnapshot | null {
+  const [snapshot, setSnapshot] = useState<PageSnapshot | null>(null)
 
   useEffect(() => {
     const element = ref.current
@@ -32,6 +39,8 @@ export function usePageSlot(ref: RefObject<HTMLElement | null>, worktree: string
     let disposed = false
     let isCovered = false
     let last = ''
+    // The size the native page was last laid out at: what a snapshot of it is the picture of.
+    let shown: { width: number; height: number } | null = null
 
     const sync = () => {
       frame = 0
@@ -40,8 +49,9 @@ export function usePageSlot(ref: RefObject<HTMLElement | null>, worktree: string
         if (isCovered) return
         isCovered = true
         last = ''
+        const size = shown ?? { width: element.getBoundingClientRect().width, height: element.getBoundingClientRect().height }
         void window.tr.browser.cover().then((image) => {
-          if (!disposed && isCovered) setSnapshot(image)
+          if (!disposed && isCovered) setSnapshot(image ? { src: image, ...size } : null)
         })
         return
       }
@@ -56,6 +66,7 @@ export function usePageSlot(ref: RefObject<HTMLElement | null>, worktree: string
       const key = JSON.stringify(bounds)
       if (key === last) return
       last = key
+      shown = { width: rect.width, height: rect.height }
       window.tr.browser.show(worktree, bounds)
       setSnapshot(null)
     }

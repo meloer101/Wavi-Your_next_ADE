@@ -1,6 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { exitReason, guiArgv, guiCommand, guiEnv, isImagePath, withPaths } from './launch'
 
+describe('DeepSeek Harness GUI launch', () => {
+  it('runs `dsh --profile acp`, with its level as DSH_PERMISSION_MODE (no level: 询问 = workspace-write)', () => {
+    expect(guiArgv({ agent: 'dsh', realCwd: '/r', launch: {} })).toEqual(['dsh', '--profile', 'acp'])
+    expect(guiArgv({ agent: 'dsh', realCwd: '/r', launch: { permission: 'full-access' } })).toEqual(['dsh', '--profile', 'acp'])
+    expect(guiEnv('dsh')).toEqual({ DSH_PERMISSION_MODE: 'workspace-write' })
+    expect(guiEnv('dsh', 'ask')).toEqual({ DSH_PERMISSION_MODE: 'workspace-write' })
+    expect(guiEnv('dsh', 'full-access')).toEqual({ DSH_PERMISSION_MODE: 'danger-full-access' })
+    // A level dsh does not have sets nothing; another agent's env is untouched.
+    expect(guiEnv('dsh', 'accept-edits')).toEqual({})
+    expect(guiEnv('dsh', 'auto')).toEqual({})
+    expect(guiEnv('grok', 'full-access')).toEqual({})
+  })
+})
+
 describe('guiArgv', () => {
   it('Claude: the stream-json flags, resume, the hooks file, the system prompt and the model', () => {
     const argv = guiArgv({ agent: 'claude', realCwd: '/r', launch: { model: 'opus' }, resume: 'abc-1', claudeSettingsPath: '/h/settings.json', extraArgs: ['--append-system-prompt', 'x'] })

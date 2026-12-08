@@ -40,7 +40,7 @@ import type { Task } from '@shared/task-board'
 import type { Session, SessionId } from '@shared/types'
 import { createWorktreeFor, holdForWorktree, startEagerly } from '../new-session/creation'
 import { useSessionMeta } from '../session-meta/store'
-import { binaryInstalled } from '../new-session/model'
+import { binaryInstalled } from '@shared/gui-agents'
 import { interruptAgent } from '../session-io'
 import { useWorkspace } from '../state/workspace'
 import { randomId } from '../state/workspace-model'
@@ -184,6 +184,9 @@ function run(caller: Place, request: DispatchRequest): Promise<WaviResult> | Wav
     case 'task-ls':
     case 'task-show':
       return handleTaskCommand(caller, depthOf(caller.session), isLeaderSession(caller.session.id), command)
+    // The page of the caller's own worktree: the one the right panel shows, open or not (PRD F17 v1.299).
+    case 'browser':
+      return window.tr.browser.agent(caller.session.id, caller.worktree.path, command.op, request.deadline)
   }
 }
 

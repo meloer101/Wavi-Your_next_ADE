@@ -26,7 +26,8 @@ export const CLI_AGENTS = [
   'cline',
   'antigravity',
   'auggie',
-  'codebuddy'
+  'codebuddy',
+  'dsh'
 ] as const
 
 export type CliAgent = (typeof CLI_AGENTS)[number]
@@ -57,6 +58,16 @@ export interface AgentSpec {
   binary: string
   /** What 设置 · 智能体 offers to copy when it is not installed. */
   install: string
+  /**
+   * A separate program for the terminal UI when `binary` has none (DeepSeek Harness: `dsh` serves ACP only, the
+   * community `dsh-tui` is its TUI). CLI sessions run it; the GUI and the 设置 · 智能体 row use `binary`.
+   */
+  tui?: { binary: string; install: string }
+  /**
+   * Where `binary` lives when it is not on the login shell's PATH (an app bundle's launcher): absolute paths, `~/` for
+   * the home directory; the first executable one is used (agents-installed.ts `agentBinaryPath`).
+   */
+  fallbackPaths?: readonly string[]
   status: StatusSource
   prompt: PromptMode
   /** Argv after the binary that continues a conversation by id (`{id}` is replaced), or null. */
@@ -331,8 +342,31 @@ export const AGENT_SPECS: Readonly<Record<CliAgent, AgentSpec>> = {
     resumeById: ['--resume', '{id}'],
     continueLatest: ['--continue'],
     modelFlag: '--model'
+  }),
+  dsh: spec({
+    id: 'dsh',
+    instructionFile: ['.dsh/AGENTS.md'],
+    label: 'DeepSeek Harness',
+    binary: 'dsh',
+    install: 'npm install -g @deepseek-ai/dsh',
+    // The official dsh has no TUI (profiles web, headless, acp, sdk, desktop): CLI sessions run the community dsh-tui,
+    // whose title says idle (✦ 🐋) or working (braille spinner). Its `resume.txt` is global, not per folder: no continueLatest.
+    tui: { binary: 'dsh-tui', install: 'npm install -g @deepseek-harness-tui/dsh-tui' },
+    // The desktop app's launcher, for users who never ran its "install command" (PRD §6.17).
+    fallbackPaths: ['/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh', '~/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh'],
+    status: 'title',
+    prompt: { kind: 'argv', separator: true },
+    resumeById: ['--resume', '{id}'],
+    continueLatest: null,
+    modelFlag: null
   })
 }
+
+/** The program a CLI session of this agent runs: the terminal UI's own binary when the row has one, else `binary`. */
+export const cliBinary = (kind: CliAgent): string => AGENT_SPECS[kind].tui?.binary ?? AGENT_SPECS[kind].binary
+
+/** What to install when a CLI session's program is missing. */
+export const cliInstall = (kind: CliAgent): string => AGENT_SPECS[kind].tui?.install ?? AGENT_SPECS[kind].install
 
 const AGENT_SET: ReadonlySet<string> = new Set(CLI_AGENTS)
 

@@ -2,10 +2,15 @@ import { describe, expect, it } from 'vitest'
 import {
   addConsoleEntry,
   decidePopup,
+  fileUrl,
+  isFileUrl,
+  isHtmlFile,
   EMPTY_CONSOLE,
   formatErrorsForAgent,
+  isLoopbackHost,
   MAX_AGENT_TEXT,
   mergePorts,
+  cleanPageText,
   pageChord,
   pageScope,
   pageUserAgent,
@@ -79,6 +84,34 @@ describe('isAllowedUrl', () => {
     expect(isAllowedUrl('file:///tmp/x.html')).toBe(false)
     expect(isAllowedUrl('javascript:void 0')).toBe(false)
     expect(isAllowedUrl('not a url')).toBe(false)
+  })
+
+  it('also allows the worktree file scheme', () => {
+    expect(isAllowedUrl('wavi-file://0123456789abcdef/site/index.html')).toBe(true)
+    expect(isFileUrl('wavi-file://0123456789abcdef/a')).toBe(true)
+    expect(isFileUrl('https://example.com/')).toBe(false)
+    expect(isAllowedUrl('wavi-files://x/')).toBe(false)
+  })
+})
+
+describe('fileUrl / isHtmlFile', () => {
+  it('builds the address from the worktree id and the relative path, each segment encoded', () => {
+    expect(fileUrl('0123456789abcdef', 'site/index.html')).toBe('wavi-file://0123456789abcdef/site/index.html')
+    expect(fileUrl('0123456789abcdef', 'a b/ü#?.html')).toBe('wavi-file://0123456789abcdef/a%20b/%C3%BC%23%3F.html')
+  })
+
+  it('knows html files', () => {
+    expect(isHtmlFile('a/b.html')).toBe(true)
+    expect(isHtmlFile('B.HTM')).toBe(true)
+    expect(isHtmlFile('a.htmlx')).toBe(false)
+    expect(isHtmlFile('html')).toBe(false)
+  })
+})
+
+describe('isLoopbackHost', () => {
+  it('is true for this machine only', () => {
+    for (const host of ['localhost', 'LOCALHOST', 'app.localhost', '127.0.0.1', '127.1.2.3', '::1', '[::1]']) expect(isLoopbackHost(host)).toBe(true)
+    for (const host of ['192.168.1.5', '10.0.0.2', 'mac.local', 'site.test', 'example.com', 'localhost.example.com', '0.0.0.0', '']) expect(isLoopbackHost(host)).toBe(false)
   })
 })
 
@@ -268,7 +301,22 @@ describe('decidePopup', () => {
   })
 })
 
+describe('decidePopup · file scheme', () => {
+  const base = { lastInputAt: 9_500, lastExternalAt: 0, now: 10_000 }
+  it('keeps a file page inside its own view and never hands file addresses on', () => {
+    expect(decidePopup({ ...base, pageUrl: 'wavi-file://0123456789abcdef/a.html', url: 'wavi-file://0123456789abcdef/b.html' })).toBe('same-view')
+    expect(decidePopup({ ...base, pageUrl: 'https://example.com/', url: 'wavi-file://0123456789abcdef/b.html' })).toBe('blocked')
+    expect(decidePopup({ ...base, pageUrl: 'http://localhost:5173/', url: 'wavi-file://0123456789abcdef/b.html', disposition: 'foreground-tab' })).toBe('blocked')
+    expect(decidePopup({ ...base, pageUrl: 'http://localhost:5173/', url: 'wavi-file://0123456789abcdef/b.html', disposition: 'new-window' })).toBe('blocked')
+    expect(decidePopup({ ...base, pageUrl: 'wavi-file://0123456789abcdef/a.html', url: 'wavi-file://0123456789abcdef/b.html', disposition: 'new-window' })).toBe('same-view')
+  })
+})
+
 describe('pageScope', () => {
+  it('keeps file pages with the worktree', () => {
+    expect(pageScope('wavi-file://0123456789abcdef/site/index.html')).toBe('local')
+  })
+
   it('keeps this machine and the LAN per worktree', () => {
     for (const url of ['http://localhost:5173/', 'http://127.0.0.1:3000', 'http://app.localhost/', 'http://[::1]:8080/', 'http://192.168.1.20:5173/', 'http://10.0.0.5/', 'http://172.20.1.1/'])
       expect(pageScope(url)).toBe('local')
@@ -316,6 +364,8 @@ describe('pageChord', () => {
 
   it('maps the page chords', () => {
     expect(pageChord(key('KeyL'))).toEqual({ kind: 'page', action: 'focus-address' })
+    expect(pageChord(key('KeyE', { shift: true }))).toEqual({ kind: 'page', action: 'annotate' })
+    expect(pageChord(key('KeyE'))).toBeNull()
     expect(pageChord(key('KeyR', { shift: true }))).toEqual({ kind: 'page', action: 'hard-reload' })
     expect(pageChord(key('BracketLeft'))).toEqual({ kind: 'page', action: 'back' })
     expect(pageChord(key('KeyF'))).toEqual({ kind: 'page', action: 'nothing' })
@@ -326,5 +376,15 @@ describe('pageChord', () => {
     expect(pageChord(key('KeyK', { meta: false }))).toBeNull()
     expect(pageChord(key('KeyK', { control: true }))).toBeNull()
     expect(pageChord(key('KeyK', {}, 'keyUp'))).toBeNull()
+  })
+})
+
+describe('cleanPageText', () => {
+  it('strips control characters, collapses white space and cuts with an ellipsis', () => {
+    expect(cleanPageText('a\u0000b\u001b[31m\n\n c', 80)).toBe('a b [31m c')
+    expect(cleanPageText('x'.repeat(100), 10)).toBe(`${'x'.repeat(9)}…`)
+    expect(cleanPageText(42, 10)).toBe('')
+    // Bidi controls, zero-width and tag characters (Unicode Cf) are stripped too.
+    expect(cleanPageText('a\u202eb\u200bc\u{E0041}d', 80)).toBe('a b c d')
   })
 })

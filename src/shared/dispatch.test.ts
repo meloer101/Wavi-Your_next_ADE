@@ -30,6 +30,7 @@ import {
   parseNoticeText,
   parseReportText,
   parseWaviArgv,
+  responseMsFor,
   parseWaviCommand,
   parseWaviResult,
   planChild,
@@ -86,6 +87,45 @@ describe('parseWaviArgv → parseWaviCommand', () => {
     expect(command('unschedule', 'abc-1')).toEqual({ ok: true, command: { name: 'unschedule', id: 'abc-1' } })
   })
 
+  it('reads every wavi browser subcommand (PRD F17 v1.299)', () => {
+    const op = (...argv: string[]) => command('browser', ...argv)
+    const ok = (o: unknown) => ({ ok: true, command: { name: 'browser', op: o } })
+    expect(op('open', '5173')).toEqual(ok({ do: 'open', address: '5173' }))
+    expect(op('open', 'localhost:3000/login')).toEqual(ok({ do: 'open', address: 'localhost:3000/login' }))
+    expect(op('reload')).toEqual(ok({ do: 'reload' }))
+    expect(op('snapshot')).toEqual(ok({ do: 'snapshot' }))
+    expect(op('click', 'e12')).toEqual(ok({ do: 'click', ref: 'e12' }))
+    expect(op('type', 'e3', 'hello', 'there')).toEqual(ok({ do: 'type', ref: 'e3', text: 'hello there' }))
+    expect(op('press', 'Meta+a')).toEqual(ok({ do: 'press', key: 'Meta+a' }))
+    expect(op('press', 'Control++')).toEqual(ok({ do: 'press', key: 'Control++' }))
+    expect(op('screenshot')).toEqual(ok({ do: 'screenshot' }))
+    expect(op('console')).toEqual(ok({ do: 'console' }))
+    expect(op('network')).toEqual(ok({ do: 'network' }))
+    expect(op('eval', 'document.title', '+', '1')).toEqual(ok({ do: 'eval', js: 'document.title + 1' }))
+  })
+
+  it('refuses a malformed wavi browser command', () => {
+    const op = (...argv: string[]) => command('browser', ...argv)
+    expect(op()).toMatchObject({ kind: 'error' })
+    expect(op('fly')).toMatchObject({ kind: 'error' })
+    expect(op('open')).toMatchObject({ ok: false })
+    expect(op('click')).toMatchObject({ ok: false })
+    expect(op('click', '12')).toMatchObject({ ok: false })
+    expect(op('click', 'e1; rm')).toMatchObject({ ok: false })
+    expect(op('type', 'e1')).toMatchObject({ ok: false })
+    expect(op('press', 'Meta+Foo+Bar baz')).toMatchObject({ ok: false })
+    expect(op('eval')).toMatchObject({ ok: false })
+    expect(parseWaviCommand({ name: 'browser' })).toMatchObject({ ok: false })
+    expect(parseWaviCommand({ name: 'browser', op: { do: 'eval', js: 'x'.repeat(DISPATCH_LIMITS.message + 1) } })).toMatchObject({ ok: false })
+  })
+
+  it('reads stdin text of wavi browser type and eval, and waits 30 s only for browser commands', () => {
+    expect(parseWaviArgv(['browser', 'eval', '-'])).toEqual({ kind: 'command-stdin', command: { name: 'browser', op: { do: 'eval' } }, field: 'js', json: false })
+    expect(parseWaviArgv(['browser', 'type', 'e2', '-'])).toEqual({ kind: 'command-stdin', command: { name: 'browser', op: { do: 'type', ref: 'e2' } }, field: 'text', json: false })
+    expect(responseMsFor({ name: 'browser', op: { do: 'snapshot' } })).toBe(DISPATCH_LIMITS.browserResponseMs)
+    expect(responseMsFor({ name: 'ls' })).toBe(DISPATCH_LIMITS.responseMs)
+  })
+
   it('reads each command with its flags, in any order', () => {
     expect(command('run', 'grok', 'Review', 'src/auth', '--base', 'snapshot', '--model=grok-4.7', '--title', 'Auth review')).toEqual({
       ok: true,
@@ -140,6 +180,13 @@ describe('childUi (PRD F21 v1.163)', () => {
     // Inherited, not asked for: a terminal without a word.
     expect(childUi({ agent: 'crush', parentUi: 'gui', installed: all })).toEqual({ ui: 'cli' })
     expect(childUi({ agent: 'amp', parentUi: 'gui', installed: none })).toEqual({ ui: 'cli' })
+  })
+
+  it('opens DeepSeek Harness as a GUI while dsh-tui is missing, and says so when a terminal was asked for', () => {
+    const noTui = (binary: string): boolean => binary !== 'dsh-tui'
+    expect(childUi({ agent: 'dsh', parentUi: 'cli', installed: noTui })).toEqual({ ui: 'gui' })
+    expect(childUi({ agent: 'dsh', requested: 'cli', parentUi: 'cli', installed: noTui }).note).toContain('dsh-tui is not installed')
+    expect(childUi({ agent: 'dsh', requested: 'cli', parentUi: 'cli', installed: all })).toEqual({ ui: 'cli' })
   })
 
   it('follows --ui, and says why a GUI it asked for opens in a terminal', () => {

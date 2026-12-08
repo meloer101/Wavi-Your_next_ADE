@@ -150,7 +150,12 @@
   display: flex;
   margin-left: auto;
   padding-left: var(--space-4);
+  gap: var(--space-4);
   color: var(--text-primary);
+}
+
+.agent {
+  display: flex;
 }
 
 /* On a title line with nothing under it, the mark follows the time instead of sharing the free space with it. */

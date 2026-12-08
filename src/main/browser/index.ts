@@ -1,12 +1,18 @@
 // IPC for the right panel's 浏览器 view (PRD F17) and its port list (F14, minimal). Every payload is validated here.
 import { app, BrowserWindow, ipcMain, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from 'electron'
-import { join } from 'node:path'
-import { BROWSER_IPC, sessionListener } from '@shared/browser'
+import { isAbsolute, join } from 'node:path'
+import { BROWSER_IPC, fileUrl, sessionListener } from '@shared/browser'
+import { parseWaviCommand, waviFail, type WaviResult } from '@shared/dispatch'
 import { confirm } from '../confirm'
 import { sessionRoots } from '../pty'
+import { isProjectRoot, isWorkspaceDir } from '../workspace-store'
 import { parseSessionId } from '../pty/validate'
+import { runBrowserOp } from './agent'
+import { elementAt, parsePng, saveAnnotated } from './annotate'
 import { BrowserHost, isPageContents, warmBrowserSession } from './host'
 import { portsOf, scanPortsFresh, startPortScanning, unwatchPorts, watchPorts } from './ports'
+import { lookupFile } from './file-scheme'
+import { worktreeKey } from './partition'
 import { RememberedPages } from './remembered'
 import { parseBoolean, parseBounds, parsePageCommand, parsePoint, parseUrl, parseWorktree } from './validate'
 import { defineMessages, pick } from '@shared/i18n'
@@ -78,6 +84,69 @@ export function registerBrowserHandlers(): void {
     // The view just opened: get this worktree's session ready before the user opens a page.
     warmBrowserSession(key)
     return host.state(key)
+  })
+
+  // The address of a file of a worktree (PRD F17 v1.300); the id hash stays in main.
+  ipcMain.handle(BROWSER_IPC.fileUrl, async (event, worktreeRaw: unknown, pathRaw: unknown): Promise<string | null> => {
+    if (!hostOf(event)) return null
+    let worktree: string
+    try {
+      worktree = parseWorktree(worktreeRaw)
+    } catch {
+      return null
+    }
+    if (!isWorkspaceDir(worktree) && !isProjectRoot(worktree)) return null
+    if (typeof pathRaw !== 'string' || pathRaw === '' || pathRaw.length > 4096 || pathRaw.includes('\0') || isAbsolute(pathRaw)) return null
+    if (pathRaw.split('/').includes('..')) return null
+    // Only a file the handler would serve (inside the worktree, no dotfile): anything else falls back to the source preview.
+    const found = await lookupFile(worktree, pathRaw.split('/').filter(Boolean).join('/'))
+    return found.ok ? fileUrl(worktreeKey(worktree), pathRaw) : null
+  })
+
+  // An agent's `wavi browser …` (PRD F17 v1.299), relayed by the window that owns its session; the page is the one of
+  // that session's worktree, which the window declares like it does for every other call here.
+  ipcMain.handle(BROWSER_IPC.agent, (event, sessionIdRaw: unknown, worktreeRaw: unknown, opRaw: unknown, deadlineRaw: unknown): Promise<WaviResult> | WaviResult => {
+    const host = hostOf(event)
+    if (!host) return waviFail('failed', 'not an app window')
+    let sessionId: string
+    let worktree: string
+    try {
+      sessionId = parseSessionId(sessionIdRaw)
+      worktree = parseWorktree(worktreeRaw)
+    } catch (error) {
+      return waviFail('invalid_request', error instanceof Error ? error.message : 'invalid request')
+    }
+    if (typeof deadlineRaw !== 'number' || !Number.isFinite(deadlineRaw)) return waviFail('invalid_request', 'invalid deadline')
+    // Like every folder root from the renderer: a workspace folder (CLAUDE.md · Security).
+    if (!isWorkspaceDir(worktree) && !isProjectRoot(worktree)) return waviFail('not_allowed', 'That folder is not part of this workspace.')
+    const parsed = parseWaviCommand({ name: 'browser', op: opRaw })
+    if (!parsed.ok || parsed.command.name !== 'browser') return waviFail('invalid_request', parsed.ok ? 'not a browser command' : parsed.error)
+    if (!sessionRoots().some((root) => root.sessionId === sessionId && root.owner === host.owner)) return waviFail('not_allowed', 'This window does not run that session.')
+    return runBrowserOp(host, { sessionId, worktree, deadline: deadlineRaw }, parsed.command.op)
+  })
+
+  // 标注 (PRD F17 v1.301): the element under a point of the worktree's page, for the window that shows it.
+  ipcMain.handle(BROWSER_IPC.annotateAt, async (event, worktreeRaw: unknown, xRaw: unknown, yRaw: unknown) => {
+    const host = hostOf(event)
+    if (!host) return null
+    try {
+      const worktree = parseWorktree(worktreeRaw)
+      if (!isWorkspaceDir(worktree) && !isProjectRoot(worktree)) return null
+      const { x, y } = parsePoint({ x: xRaw, y: yRaw })
+      return await elementAt(host, worktree, x, y)
+    } catch (error) {
+      console.error('[browser] annotate-at:', error instanceof Error ? error.message : error)
+      return null
+    }
+  })
+
+  // The numbered screenshot of a session's annotations: a PNG of at most 20 MB, written where `wavi browser screenshot` writes.
+  ipcMain.handle(BROWSER_IPC.annotateSave, async (event, sessionIdRaw: unknown, pngRaw: unknown): Promise<string> => {
+    const host = hostOf(event)
+    if (!host) throw new Error('not an app window')
+    const sessionId = parseSessionId(sessionIdRaw)
+    if (!sessionRoots().some((root) => root.sessionId === sessionId && root.owner === host.owner)) throw new Error('This window does not run that session.')
+    return saveAnnotated(sessionId, parsePng(pngRaw))
   })
 
   // Ports are per window: only the window that drives a session sees its ports.

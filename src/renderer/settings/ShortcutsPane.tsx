@@ -24,6 +24,8 @@ const M = defineMessages<Strings>({
     rows: {
       'new-session': '新建会话',
       'close-session': '关闭会话',
+      'new-tab': '在这个 worktree 新开标签',
+      'switch-tab': '下一个 / 上一个标签',
       'command-palette': '跳转到…',
       nth: '切换到第 1–9 个会话',
       'next-attention': '下一个等你处理的会话',
@@ -53,6 +55,7 @@ const M = defineMessages<Strings>({
       address: '地址栏',
       reload: '刷新 / 强制刷新',
       history: '后退 / 前进',
+      annotate: '标注页面',
       'port-outside': '端口用系统浏览器打开',
       'file-preview': '预览',
       'file-open': '用默认编辑器打开',
@@ -74,6 +77,8 @@ const M = defineMessages<Strings>({
     rows: {
       'new-session': 'New session',
       'close-session': 'Close session',
+      'new-tab': 'New tab in this worktree',
+      'switch-tab': 'Next / previous tab',
       'command-palette': 'Jump to…',
       nth: 'Go to session 1–9',
       'next-attention': 'Next session that needs you',
@@ -103,6 +108,7 @@ const M = defineMessages<Strings>({
       address: 'Address bar',
       reload: 'Reload / hard reload',
       history: 'Back / forward',
+      annotate: 'Annotate the page',
       'port-outside': 'Open a port in the system browser',
       'file-preview': 'Preview',
       'file-open': 'Open in default editor',

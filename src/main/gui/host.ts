@@ -166,6 +166,8 @@ class GuiSession<O extends GuiOwner> {
   /** Status is not sent while a replay is folded in (resumeStatus sends where things stand afterwards). */
   private muted = false
   private statusSessionId: string | undefined
+  /** False once its agent continued the conversation without replaying it (`session/resume`): a restart keeps the items. */
+  replays = true
   private binary: string
   /** A Claude process whose hooks do not reach the app (PreparedLaunch.synthStatus). */
   private hookless = false
@@ -222,6 +224,9 @@ class GuiSession<O extends GuiOwner> {
       workflows: (runs) => {
         this.workflows = runs
         this.status([{ type: 'workflows', runs }])
+      },
+      noReplay: () => {
+        this.replays = false
       },
       backgroundChanged: () => this.updateIdle(),
       image: (path) => this.deps.image(path),
@@ -958,7 +963,7 @@ export class GuiHost<O extends GuiOwner> {
     if (!session || session.exited || !owner || !agentSessionId) return false
     const { state, launch } = session
     if (state.busy || state.prompts.length > 0 || state.queued.length > 0) return false
-    const kept = AGENT_GUI[launch.agent]?.protocol === 'pi-rpc' ? state.items.slice() : []
+    const kept = AGENT_GUI[launch.agent]?.protocol === 'pi-rpc' || !session.replays ? state.items.slice() : []
     const { result } = await this.resume(session, owner, { ...launch, permission: change.permission, plan: change.plan }, kept)
     if (!result.ok && !owner.isDestroyed()) {
       // The chat was cleared for the replay (or kept, Pi): say why nothing more comes.
@@ -1008,7 +1013,7 @@ export class GuiHost<O extends GuiOwner> {
     // Closed while waiting for the old process: nothing to start.
     if (this.sessions.get(session.id) !== session) return { ok: false, reason: pick(M).closed }
     // The conversation the chat holds goes on drawn; an ACP agent replays it over its protocol instead.
-    const kept = AGENT_GUI[session.launch.agent]?.protocol === 'acp' ? [] : session.state.items.slice()
+    const kept = AGENT_GUI[session.launch.agent]?.protocol === 'acp' && session.replays ? [] : session.state.items.slice()
     // The permission and 计划 the pickers show now, not the ones it was launched with.
     const { permission, plan } = picksOf(session.state.config)
     const launch: GuiLaunch = { ...session.launch, ...(permission ? { permission } : {}), ...(plan !== undefined ? { plan } : {}) }

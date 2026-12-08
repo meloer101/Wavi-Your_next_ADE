@@ -48,16 +48,17 @@ describe('buildEntries', () => {
     expect(all[4]).toBe('action:new-session')
   })
 
-  it('numbers the rows the sidebar shows with ⌘1–⌘9; folded projects keep their sessions but no number', () => {
+  it('numbers the rows the sidebar shows with ⌘1–⌘9, other tabs of a worktree get none; folded projects keep their sessions but no number', () => {
     const shortcuts = (over: Partial<PaletteInput>) =>
       buildEntries(input(over))
         .filter((e) => e.section === 'sessions')
         .map((e) => [e.id, e.shortcut])
+    // One row per worktree (PRD v1.296): running-old and needs share w1, and the row stands for the one that needs you.
     expect(shortcuts({})).toEqual([
       ['session:idle-main', 'CmdOrCtrl+1'],
-      ['session:running-old', 'CmdOrCtrl+2'],
-      ['session:needs', 'CmdOrCtrl+3'],
-      ['session:running-new', 'CmdOrCtrl+4']
+      ['session:running-old', undefined],
+      ['session:needs', 'CmdOrCtrl+2'],
+      ['session:running-new', 'CmdOrCtrl+3']
     ])
     expect(shortcuts({ collapsedProjectIds: ['p1'] })).toEqual([
       ['session:idle-main', undefined],

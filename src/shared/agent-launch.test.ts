@@ -257,6 +257,17 @@ describe('other agent CLIs (agents.ts rows)', () => {
     expect(agentArgv('goose', '/w', { resumeAgentSessionId: CONTINUE_LATEST })).toEqual(['goose', 'session'])
   })
 
+  it('DeepSeek Harness runs the community terminal UI dsh-tui: the first message after --, resume by id, no permission flag', () => {
+    expect(agentArgv('dsh', '/w', { initialPrompt: 'say hi' })).toEqual(['dsh-tui', '--', 'say hi'])
+    expect(agentArgv('dsh', '/w', { resumeAgentSessionId: 'abc-1', initialPrompt: 'x' })).toEqual(['dsh-tui', '--resume', 'abc-1'])
+    // Its bare --resume reads one global file, not the folder's: not used.
+    expect(agentArgv('dsh', '/w', { resumeAgentSessionId: CONTINUE_LATEST })).toEqual(['dsh-tui'])
+    expect(agentArgv('dsh', '/w', { permission: 'full-access' })).toEqual(['dsh-tui'])
+    const script = agentShellArgs('dsh', '/w', '/bin/zsh')[3] ?? ''
+    expect(script).toContain('command -v dsh-tui >/dev/null 2>&1')
+    expect(script).not.toContain('command -v dsh ')
+  })
+
   it('checks for the CLI by its binary, not its id', () => {
     const script = agentShellArgs('cursor', '/w', '/bin/zsh')[3] ?? ''
     expect(script).toContain('command -v cursor-agent >/dev/null 2>&1')

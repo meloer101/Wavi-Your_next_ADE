@@ -76,9 +76,8 @@
 
 /* The terminal (1199:57567): the rest of the card, its grid 6 down and 14 in. */
 .body {
-  /* xterm's padding on the shared host class (TerminalArea.module.css); no pane header runs over this grid. */
+  /* xterm's padding on the shared host class (TerminalArea.module.css). */
   --term-padding: var(--space-6) calc(var(--space-12) + var(--space-2));
-  --term-headroom: 0px;
   position: relative;
   flex: 1;
   min-height: 0;

@@ -2,11 +2,12 @@
 // confirmed and refused whenever work could be lost (see deleteBlocker; main checks again). `--force` is offered in a
 // second confirmation only for git's submodule refusal.
 import type { WorktreeDiscard, WorktreeRemoveResult } from '@shared/git-worktrees'
-import type { AgentKind, ProjectId, WorktreeId } from '@shared/types'
+import type { AgentKind, ProjectId, SessionUi, WorktreeId } from '@shared/types'
 import { defineMessages, pick } from '@shared/i18n'
 import { restoreArchivedWorktree } from '../../archive/actions'
 import { openArchiveSheet } from '../../archive/store'
 import { hereChoice, hereMenu } from '../../new-session/model'
+import { startUi } from '@shared/gui-agents'
 import { installedAgents } from '../../new-session/sheet-store'
 import { openSettings } from '../../settings/SettingsDialog'
 import { useWorkspace, showSessionKeepingPanel } from '../../state/workspace'
@@ -159,8 +160,8 @@ export function pickRow(root: string, ordered: readonly string[], never: readonl
   })
 }
 
-export function startSessionIn(projectId: ProjectId, row: WorktreeRow, kind: AgentKind): void {
-  useWorkspace.getState().addSessionInWorktree(projectId, { path: row.openPath, branch: row.info.branch ?? '' }, kind)
+export function startSessionIn(projectId: ProjectId, row: WorktreeRow, kind: AgentKind, ui?: SessionUi): void {
+  useWorkspace.getState().addSessionInWorktree(projectId, { path: row.openPath, branch: row.info.branch ?? '' }, kind, ui)
 }
 
 export function removeFailureText(result: Exclude<WorktreeRemoveResult, { ok: true }>): string {
@@ -453,6 +454,6 @@ export async function openRowMenu(
   else {
     const picked = hereChoice(choice, 'new:')
     if (picked && 'install' in picked) openSettings('agents', picked.install)
-    else if (picked) startSessionIn(projectId, row, picked.kind)
+    else if (picked) startSessionIn(projectId, row, picked.kind, startUi(picked.kind, await installedAgents()))
   }
 }

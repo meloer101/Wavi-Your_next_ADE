@@ -5,8 +5,10 @@
 // non-http schemes, and links in the terminal opening here first (⌘-click / the link menu: the system browser).
 // Screenshots of the app window (chrome only; the page is a native view) go to test-results/browser-panel/.
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
+import { createServer as createHttpsServer } from 'node:https'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -379,6 +381,32 @@ test.describe('F17 right panel · 浏览器', () => {
     const urls = await app.evaluate(({ webContents }) => webContents.getAllWebContents().map((w) => w.getURL()))
     expect(urls.some((u) => u.startsWith('file:///etc'))).toBe(false)
     await address().press('Escape')
+  })
+
+  test('https on this machine opens with a self-signed certificate; any other host still checks it', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tr-e2e-cert-'))
+    const key = join(dir, 'key.pem')
+    const cert = join(dir, 'cert.pem')
+    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', cert, '-days', '1', '-subj', '/CN=localhost'], { stdio: 'ignore' })
+    const secure = createHttpsServer({ key: readFileSync(key), cert: readFileSync(cert) }, (_req, res) => {
+      res.setHeader('content-type', 'text/html; charset=utf-8')
+      res.end('<title>self-signed</title>')
+    })
+    const securePort = await listen(secure)
+    try {
+      await address().click()
+      await address().fill(`https://localhost:${securePort}/`)
+      await address().press('Enter')
+      await expect.poll(() => inPage(`https://localhost:${securePort}`, 'document.title'), { timeout: 15_000 }).toBe('self-signed')
+      // site.example resolves to this machine too (--host-resolver-rules), but by name it is another host: refused.
+      await address().click()
+      await address().fill(`https://site.example:${securePort}/`)
+      await address().press('Enter')
+      await expect(panel().getByRole('status')).toContainText(`打不开 site.example:${securePort}`, { timeout: 15_000 })
+      expect(await inPage(`https://site.example:${securePort}`, 'document.title').catch(() => null)).not.toBe('self-signed')
+    } finally {
+      secure.close()
+    }
   })
 
   test('a link in the terminal opens in the built-in browser; ⌘-click and the link menu reach the system browser', async () => {

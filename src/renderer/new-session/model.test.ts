@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { CLI_AGENTS } from '@shared/agents'
 import type { NewSessionInfo } from '@shared/new-session'
-import { binaryInstalled, branchProblemText, createFailureText, hereChoice, hereMenu, planCreate, prepareText, tilde, uiRow, type SheetForm } from './model'
+import { branchProblemText, createFailureText, hereChoice, hereMenu, newTabMenu, planCreate, prepareText, tilde, uiRow, type SheetForm } from './model'
+import { binaryInstalled, startUi } from '@shared/gui-agents'
 
 const info: NewSessionInfo = {
   repo: true,
@@ -111,6 +112,21 @@ describe('uiRow (PRD F23, Figma 49″A / B)', () => {
     expect(uiRow('crush', 'cli', none)?.forced).toBe(false)
   })
 
+  it('turns CLI off while the terminal UI is missing (DeepSeek Harness without dsh-tui), with its install command', () => {
+    const tui = { binary: 'dsh-tui', install: 'npm install -g @deepseek-harness-tui/dsh-tui' }
+    expect(uiRow('dsh', 'cli', none)).toEqual({ value: 'gui', guiDisabled: false, cliDisabled: true, tui, forced: true })
+    expect(uiRow('dsh', 'gui', none)).toEqual({ value: 'gui', guiDisabled: false, cliDisabled: true, tui, forced: false })
+    expect(uiRow('dsh', 'cli', (b) => b === 'dsh-tui')).toEqual({ value: 'cli', guiDisabled: false, forced: false })
+  })
+
+  it('starts a session nobody picked 界面 for as a terminal, except a missing terminal UI', () => {
+    expect(startUi('dsh', { dsh: true, adapters: { 'dsh-tui': false } })).toBe('gui')
+    expect(startUi('dsh', { dsh: true, adapters: { 'dsh-tui': true } })).toBe('cli')
+    expect(startUi('claude', { claude: true })).toBe('cli')
+    expect(startUi('crush', null)).toBe('cli')
+    expect(startUi('shell', null)).toBe('cli')
+  })
+
   it('has no row for a plain terminal', () => {
     expect(uiRow('shell', 'gui', none)).toBeNull()
   })
@@ -155,5 +171,31 @@ describe('在此新建会话 (Figma 58C)', () => {
     expect(hereChoice('here:nope', 'here:')).toBeNull()
     expect(hereChoice('close', 'here:')).toBeNull()
     expect(hereChoice(null, 'here:')).toBeNull()
+  })
+})
+
+describe('the menu behind + (PRD v1.296, Figma 131B · B2)', () => {
+  const found = { claude: true, codex: true, gemini: false }
+  const rows = (current: Parameters<typeof newTabMenu>[1]) =>
+    newTabMenu(found, current, 'tab:').map((e) => (e.type === 'item' ? `${e.muted ? '~' : ''}${e.id}${e.accelerator ? ` ${e.accelerator}` : ''}` : '—'))
+
+  it('puts the current tab’s agent first with ⌘T, then the other installed ones, the missing ones grey, and 终端 last', () => {
+    const codex = rows('codex')
+    expect(codex.slice(0, 3)).toEqual(['tab:codex CmdOrCtrl+T', 'tab:claude', '—'])
+    expect(codex.at(-1)).toBe('tab:shell')
+    expect(codex.at(-2)).toBe('—')
+    expect(codex).toContain('~tab:install:gemini')
+    expect(rows('claude')[0]).toBe('tab:claude CmdOrCtrl+T')
+  })
+
+  it('starts with 终端 when the current tab is one, and does not repeat it, and keeps the list when the agent is not installed', () => {
+    const shell = rows('shell')
+    expect(shell[0]).toBe('tab:shell CmdOrCtrl+T')
+    expect(shell.filter((r) => r.includes('tab:shell'))).toHaveLength(1)
+    expect(rows('gemini')[0]).toBe('tab:claude')
+  })
+
+  it('is read back by hereChoice', () => {
+    expect(hereChoice('tab:codex', 'tab:')).toEqual({ kind: 'codex' })
   })
 })

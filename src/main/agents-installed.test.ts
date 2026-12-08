@@ -2,7 +2,7 @@ import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { findOnPath, pathFromEnvOutput, userLoginPath, versionFromOutput } from './agents-installed'
+import { agentBinaryPath, fallbackBinary, findOnPath, pathFromEnvOutput, userLoginPath, versionFromOutput } from './agents-installed'
 
 vi.mock('electron', () => ({ ipcMain: { handle: () => {} } }))
 
@@ -37,20 +37,40 @@ describe('findOnPath', () => {
     const found = findOnPath('/usr/bin:/Users/a/.volta/bin:bin', (p) => files.has(p))
     expect(found.claude).toBe(true)
     expect(found.codex).toBe(false)
-    const none = findOnPath('', () => true)
+    const none = findOnPath('', (p) => p.startsWith('/usr/'))
     expect(Object.values(none).some((v) => v === true)).toBe(false)
     expect(Object.values(none.adapters ?? {}).some(Boolean)).toBe(false)
   })
 
   it('also looks for the GUI sessions\' ACP adapters (PRD F23)', () => {
     const found = findOnPath('/opt/bin', (p) => p === '/opt/bin/amp-acp')
-    expect(found.adapters).toEqual({ 'amp-acp': true })
+    expect(found.adapters).toEqual({ 'amp-acp': true, 'dsh-tui': false })
   })
 
   it('looks each CLI up by its binary, not its id (Cursor Agent is cursor-agent, Qwen Code is qwen)', () => {
     const files = new Set(['/opt/bin/cursor-agent', '/opt/bin/qwen', '/opt/bin/kiro-cli'])
     const found = findOnPath('/opt/bin', (p) => files.has(p))
     expect(found).toMatchObject({ cursor: true, qwen: true, kiro: true, claude: false, opencode: false })
+  })
+})
+
+describe('DeepSeek Harness', () => {
+  const bundle = '/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh'
+
+  it('is found at the desktop app\'s launcher when dsh is not on PATH, then at ~/Applications', () => {
+    expect(findOnPath('/usr/bin', (p) => p === bundle).dsh).toBe(true)
+    expect(findOnPath('/usr/bin', () => false).dsh).toBe(false)
+    expect(fallbackBinary('dsh', (p) => p === bundle)).toBe(bundle)
+    const home = '/Users/a/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh'
+    expect(fallbackBinary('dsh', (p) => p === home, '/Users/a')).toBe(home)
+    expect(fallbackBinary('claude', () => true)).toBeNull()
+  })
+
+  it('prefers the one on PATH and reports dsh-tui by its own binary', () => {
+    expect(agentBinaryPath('dsh', '/opt/bin', () => true)).toBe('/opt/bin/dsh')
+    expect(agentBinaryPath('dsh', '/opt/bin', (p) => p === bundle)).toBe(bundle)
+    expect(agentBinaryPath('dsh', '/opt/bin', () => false)).toBeNull()
+    expect(findOnPath('/opt/bin', (p) => p === '/opt/bin/dsh-tui')).toMatchObject({ dsh: false, adapters: { 'dsh-tui': true } })
   })
 })
 
