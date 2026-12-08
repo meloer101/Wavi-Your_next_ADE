@@ -84,7 +84,7 @@ const M = defineMessages({
 })
 
 /** The WAVI plate in the titlebar's traffic-light gap, shown in full screen only: its letters' height (px). */
-const LOGO_HEIGHT = 20
+const LOGO_HEIGHT = 14
 const PLATE_SVG = plateSvg()
 
 /** The titlebar's 会话分组 button (Figma 53C): 项目 or 状态, kept in the workspace file. */

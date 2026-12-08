@@ -127,7 +127,7 @@ export function chromeSvgFile(letters: 'W' | 'WAVI', id: string, px: number, edg
 /**
  * The plate (Figma Logo page, "G 反白牌", 2219:651): WAVI knocked out of a rounded plate, one path filled with
  * `currentColor` (evenodd), so the letters show whatever is behind it. Padding and corner are in wordmark units:
- * 5 × 3 px and a 3 px corner at a 20 px letter height.
+ * 5 × 3 px and a 3 px corner at a 20 px letter height (the sidebar draws it at 14).
  */
 export const PLATE = { padX: 57.75, padY: 34.65, radius: 34.65 } as const
 
