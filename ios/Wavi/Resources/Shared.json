@@ -274,6 +274,14 @@
       "mark": true
     },
     {
+      "id": "dsh",
+      "name": {
+        "zh": "DeepSeek Harness",
+        "en": "DeepSeek Harness"
+      },
+      "mark": true
+    },
+    {
       "id": "shell",
       "name": {
         "zh": "终端",

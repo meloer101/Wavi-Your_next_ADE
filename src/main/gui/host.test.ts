@@ -10,7 +10,7 @@ import { LocalPipeLink, type PipeAttach, type PipeLink } from '../pty/pipes'
 import { GuiHost, type GuiOwner } from './host'
 
 const FIXTURES = join(__dirname, 'fixtures')
-const FAKES: Partial<Record<CliAgent, string>> = { claude: 'fake-claude.mjs', codex: 'fake-codex.mjs', grok: 'fake-acp.mjs', gemini: 'fake-acp.mjs', pi: 'fake-pi.mjs' }
+const FAKES: Partial<Record<CliAgent, string>> = { claude: 'fake-claude.mjs', codex: 'fake-codex.mjs', grok: 'fake-acp.mjs', dsh: 'fake-acp.mjs', gemini: 'fake-acp.mjs', pi: 'fake-pi.mjs' }
 /** Pi's launch arguments, as fake-pi.mjs reads them in these tests. */
 const fakeEnv = (launch: GuiLaunch): Record<string, string> =>
   launch.agent === 'pi' ? { FAKE_PI_MODEL: launch.model ?? '', FAKE_PI_THINKING: launch.effort ?? '', FAKE_PI_SESSION: launch.resumeAgentSessionId ?? '' } : {}
@@ -618,6 +618,56 @@ describe('GuiHost · ACP', () => {
     await ready(h, 'a2')
     expect(texts(stateOf(h, 'a2'))).toEqual(['user:earlier question', 'text:earlier answer'])
     expect(h.status[0]).toEqual({ type: 'session-start', agentSessionId: 'acp-old' })
+  }, 30_000)
+
+  it('DeepSeek Harness: resumes with session/resume (no loadSession), nothing replayed, and a level change restarts it with the chat kept', async () => {
+    const prepared: GuiLaunch[] = []
+    const h = harness(new LocalPipeLink(), null, 5, false, { prepared, fakeEnv: { FAKE_ACP_RESUME_ONLY: '1' } })
+    await h.host.open(launchOf('dsh', 'd1', { resumeAgentSessionId: 'dsh-old' }), h.owner)
+    await ready(h, 'd1')
+    expect(h.status[0]).toEqual({ type: 'session-start', agentSessionId: 'dsh-old' })
+    expect(texts(stateOf(h, 'd1'))).toEqual([])
+    const levels = () => stateOf(h, 'd1').config.flatMap((c) => (c.category === 'permission' ? [`${c.id}=${c.current}[${c.values.map((v) => v.label).join('/')}]`] : []))
+    expect(levels()).toEqual(['permission=ask[询问/完全访问]'])
+    await h.host.send('d1', { text: 'hello', attachments: [] })
+    await until(() => stateOf(h, 'd1').prompts.length === 1)
+    h.host.answer('d1', { kind: 'permission', id: stateOf(h, 'd1').prompts[0]!.id, optionId: 'yes' })
+    await until(() => !stateOf(h, 'd1').busy && texts(stateOf(h, 'd1')).length >= 2)
+    const drawn = texts(stateOf(h, 'd1'))
+    // Every level is a launch property (DSH_PERMISSION_MODE): 询问 → 完全访问 restarts, on the same conversation.
+    expect(await h.host.setConfig('d1', 'permission', 'full-access')).toBe(true)
+    expect(prepared.at(-1)).toMatchObject({ permission: 'full-access', resumeAgentSessionId: 'dsh-old' })
+    await until(() => levels()[0] === 'permission=full-access[询问/完全访问]')
+    // The agent replays nothing, so what the chat drew is still there.
+    expect(texts(stateOf(h, 'd1'))).toEqual(drawn)
+  }, 30_000)
+
+  it('DeepSeek Harness: a new conversation keeps its chat through a level change and through an idle release', async () => {
+    const link = new LocalPipeLink()
+    const prepared: GuiLaunch[] = []
+    const h = harness(link, null, 5, false, { prepared, idleReleaseMs: 500, fakeEnv: { FAKE_ACP_RESUME_ONLY: '1' } })
+    // No resumeAgentSessionId: session/new, yet the agent has only session/resume, so nothing is ever replayed.
+    await h.host.open(launchOf('dsh', 'd3'), h.owner)
+    await ready(h, 'd3')
+    await h.host.send('d3', { text: 'refuse this', attachments: [] })
+    await until(() => !stateOf(h, 'd3').busy && texts(stateOf(h, 'd3')).includes('user:refuse this'))
+    expect(await h.host.setConfig('d3', 'permission', 'full-access')).toBe(true)
+    await until(() => prepared.length === 2 && stateOf(h, 'd3').config.some((c) => c.category === 'permission' && c.current === 'full-access'))
+    expect(texts(stateOf(h, 'd3'))).toEqual(['user:refuse this'])
+    // Idle release, then a message wakes it: the chat is still drawn.
+    await until(() => !link.has('d3'), 5000)
+    await h.host.send('d3', { text: 'refuse again', attachments: [] })
+    await until(() => !stateOf(h, 'd3').busy && texts(stateOf(h, 'd3')).includes('user:refuse again'))
+    expect(texts(stateOf(h, 'd3'))).toEqual(['user:refuse this', 'user:refuse again'])
+    expect(prepared.at(-1)).toMatchObject({ resumeAgentSessionId: 'acp-session-1' })
+  }, 30_000)
+
+  it('DeepSeek Harness: a session/resume that fails starts a new conversation and says so in the chat', async () => {
+    const h = harness(new LocalPipeLink(), null, 5, false, { fakeEnv: { FAKE_ACP_RESUME_ONLY: '1', FAKE_ACP_RESUME_FAIL: '1' } })
+    await h.host.open(launchOf('dsh', 'd4', { resumeAgentSessionId: 'dsh-gone' }), h.owner)
+    await ready(h, 'd4')
+    expect(h.status[0]).toEqual({ type: 'session-start', agentSessionId: 'acp-session-1' })
+    expect(stateOf(h, 'd4').items.filter((i) => i.kind === 'system').map((i) => i.text)).toEqual(['没能接上之前的对话，已开始新对话'])
   }, 30_000)
 
   it('reattaches mid-turn and the turn ends through the earlier prompt request', async () => {

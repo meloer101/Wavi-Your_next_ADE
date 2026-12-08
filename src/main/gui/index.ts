@@ -8,12 +8,12 @@ import { realpathSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { HookAgent } from '@shared/agent-events'
-import { isCliAgent, type CliAgent } from '@shared/agents'
+import { AGENT_SPECS, isCliAgent, type CliAgent } from '@shared/agents'
 import { AGENT_GUI, NO_GUI_REASON } from '@shared/gui-agents'
 import { GUI_IPC, isGuiRewindScope, type GuiAnswer, type GuiCatalogResult, type GuiLaunch, type GuiLiveSession, type GuiBranch, type GuiOpenResult, type GuiPrompt, type GuiRewindInfo, type GuiSendResult } from '@shared/gui-chat'
 import { GUI_TASK_ID } from '@shared/workflow-run'
 import type { HookJournalEntry } from '../../pty-host/protocol'
-import { agentVersion } from '../agents-installed'
+import { agentBinaryPath, agentVersion, userLoginPath } from '../agents-installed'
 import { keepInlineImage } from '../files'
 import { dispatchLaunchFor, setGuiDelivery } from '../dispatch'
 import { adoptAgentSession, emitGuiAgentEvent, endAgentSession, hookScriptPath, hooksViaDaemon, prepareAgentLaunch, setGuiSession } from '../hooks'
@@ -99,12 +99,17 @@ async function prepare(launch: GuiLaunch, owner: WebContents, resume: string | u
   if (!argv) throw new Error(pick(M).cliOnly)
   const port = portFor(realCwd)
   const env = {
-    ...guiEnv(launch.agent),
+    ...guiEnv(launch.agent, launch.permission),
     ...hooks?.env,
     ...dispatch?.env,
     ...(port !== null ? { TR_PORT: String(port) } : {}),
     // Mandatory (PRD F23 / §6.17): the GUI's own label, not the `sdk-cli` one -p would otherwise report.
     ...(claude ? { CLAUDE_CODE_ENTRYPOINT: 'wavi' } : {})
+  }
+  // An agent that is only an app bundle's launcher (DeepSeek Harness.app) runs by its absolute path when PATH lacks it.
+  if (AGENT_SPECS[launch.agent].fallbackPaths && argv[0] === AGENT_SPECS[launch.agent].binary) {
+    const path = agentBinaryPath(launch.agent, (await userLoginPath()) ?? process.env.PATH ?? '')
+    if (path) argv[0] = path
   }
   const { command, args } = guiCommand(argv, dispatch?.pathPrefix)
   // Claude's hooks carry its status only when they reach this app: without a hook server there are none, and the pty

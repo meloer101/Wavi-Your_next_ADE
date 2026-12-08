@@ -34,7 +34,8 @@ import { useWorkspace } from '../state/workspace'
 import { leaderOf } from '../state/workspace-model'
 import { runCreatePlan } from './creation'
 import { handTask } from './hand-task'
-import { binaryInstalled, branchProblemText, folderFor, isElsewhere, listedAgents, planCreate, prepareText, selectedBase, tilde, uiRow, type UiRow } from './model'
+import { branchProblemText, folderFor, isElsewhere, listedAgents, planCreate, prepareText, selectedBase, tilde, uiRow, type UiRow } from './model'
+import { binaryInstalled } from '@shared/gui-agents'
 import { closeNewSessionSheet, useNewSessionSheet, type SheetTask } from './sheet-store'
 import { SheetMenu, type SheetMenuSection } from './SheetMenu'
 import styles from './NewSessionSheet.module.css'
@@ -77,6 +78,8 @@ const M = defineMessages({
     ui: '界面',
     adapter: 'GUI 适配器',
     adapterNeeded: (binary: string) => `GUI 要先装 ${binary}`,
+    tuiNeeded: (binary: string) => `CLI 要先装 ${binary}`,
+    tui: 'CLI 终端界面',
     copied: '已复制',
     copyInstall: '复制安装命令',
     task: '任务',
@@ -122,6 +125,8 @@ const M = defineMessages({
     ui: 'Interface',
     adapter: 'GUI adapter',
     adapterNeeded: (binary: string) => `GUI needs ${binary} first`,
+    tuiNeeded: (binary: string) => `CLI needs ${binary} first`,
+    tui: 'CLI terminal UI',
     copied: 'Copied',
     copyInstall: 'Copy install command',
     task: 'Task',
@@ -268,6 +273,8 @@ function Sheet() {
   const advancedOpen = advanced || branchProblem !== null
   const shownKind = leader ? (leaderKind ?? kind) : kind
   const ui: UiRow | null = leader ? LEADER_UI : uiRow(kind, uiChoice ?? initialUi(rememberedUis, projectId ?? ''), binaryInstalled(found))
+  // What must be installed first: the GUI's adapter (Amp) or the CLI's terminal UI (DeepSeek Harness).
+  const needed = ui?.adapter ? { group: m.adapter, text: m.adapterNeeded(ui.adapter.binary), install: ui.adapter.install } : ui?.tui ? { group: m.tui, text: m.tuiNeeded(ui.tui.binary), install: ui.tui.install } : null
 
   const chooseProject = (id: ProjectId): void => {
     setProjectId(id)
@@ -470,21 +477,21 @@ function Sheet() {
               <Segmented
                 label={m.ui}
                 value={ui.value}
-                options={UIS.map((o) => (o.value === 'gui' ? { ...o, disabled: ui.guiDisabled, title: ui.guiTitle } : o))}
+                options={UIS.map((o) => (o.value === 'gui' ? { ...o, disabled: ui.guiDisabled, title: ui.guiTitle } : { ...o, disabled: ui.cliDisabled === true, title: ui.tui ? m.tuiNeeded(ui.tui.binary) : undefined }))}
                 onChange={setUiChoice}
               />
             </Field>
           )}
 
-          {ui?.adapter && (
-            <div className={styles.adapter} role="group" aria-label={m.adapter}>
+          {needed && (
+            <div className={styles.adapter} role="group" aria-label={needed.group}>
               <span className={styles.labelSpacer} />
-              <span className={styles.adapterText}>{m.adapterNeeded(ui.adapter.binary)}</span>
+              <span className={styles.adapterText}>{needed.text}</span>
               <button
                 type="button"
                 className={styles.adapterCopy}
                 onClick={() => {
-                  const command = ui.adapter?.install ?? ''
+                  const command = needed.install
                   void navigator.clipboard
                     .writeText(command)
                     .then(() => setCopiedInstall(true))

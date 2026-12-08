@@ -5,7 +5,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type Keyboard
 import { Check, ChevronRight, GitBranch, Globe } from '../ui/icons'
 import { AGENT_SPECS, agentName, CLI_AGENTS, type CliAgent } from '@shared/agents'
 import { GUI_PERMISSION_LABELS, type GuiPermission } from '@shared/gui-chat'
-import { guiPermissionLevels } from '@shared/gui-agents'
+import { binaryInstalled, guiPermissionLevels } from '@shared/gui-agents'
 import { cliPermissionHasDefault, cliPermissionLevels, cliPlainPermission } from '@shared/agent-launch'
 import type { AgentAvailability } from '@shared/ipc'
 import { defaultBase, groupBranches, type NewSessionInfo } from '@shared/new-session'
@@ -24,7 +24,7 @@ import {
 import type { ProjectId, SessionId, SessionUi } from '@shared/types'
 import { defineMessages, pick } from '@shared/i18n'
 import { Field, SelectButton } from '../new-session/NewSessionSheet'
-import { binaryInstalled, listedAgents, uiRow } from '../new-session/model'
+import { listedAgents, uiRow } from '../new-session/model'
 import { SheetMenu, type SheetMenuSection } from '../new-session/SheetMenu'
 import { useWorkspace } from '../state/workspace'
 import { Segmented } from '../ui/Segmented'
@@ -53,6 +53,7 @@ const M = defineMessages({
     base: '基于',
     agent: '智能体',
     interface: '界面',
+    tuiNeeded: (binary: string) => `CLI 要先装 ${binary}`,
     model: '模型',
     permission: '权限',
     defaultChoice: '默认',
@@ -101,6 +102,7 @@ const M = defineMessages({
     base: 'Based on',
     agent: 'Agent',
     interface: 'Interface',
+    tuiNeeded: (binary: string) => `CLI needs ${binary} first`,
     model: 'Model',
     permission: 'Permissions',
     defaultChoice: 'Default',
@@ -496,7 +498,7 @@ function Sheet({ state }: { state: SheetState }) {
               </Field>
               {ui && (
                 <Field label={m.interface}>
-                  <Segmented label={m.interface} value={ui.value} options={UIS.map((o) => (o.value === 'gui' ? { ...o, disabled: ui.guiDisabled, title: ui.guiTitle } : o))} onChange={(v) => set('ui', v)} />
+                  <Segmented label={m.interface} value={ui.value} options={UIS.map((o) => (o.value === 'gui' ? { ...o, disabled: ui.guiDisabled, title: ui.guiTitle } : { ...o, disabled: ui.cliDisabled === true, title: ui.tui ? m.tuiNeeded(ui.tui.binary) : undefined }))} onChange={(v) => set('ui', v)} />
                 </Field>
               )}
               <Field label={m.model}>

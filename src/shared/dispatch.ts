@@ -897,8 +897,13 @@ export interface StartItem {
  */
 export function childUi(input: { agent: DispatchAgent; requested?: SessionUi; parentUi: SessionUi; installed: (binary: string) => boolean }): { ui: SessionUi; note?: string } {
   const wanted = input.requested ?? input.parentUi
-  if (wanted === 'cli') return { ui: 'cli' }
   const gui = guiAvailability(input.agent, input.installed)
+  // A terminal UI that is a separate program (DeepSeek Harness: dsh-tui) and is missing: the GUI, not a terminal that fails.
+  const tui = AGENT_SPECS[input.agent].tui
+  if (wanted === 'cli' && tui && gui.kind === 'available' && !input.installed(tui.binary)) {
+    return { ui: 'gui', ...(input.requested === 'cli' ? { note: `${agentLabel(input.agent)} opens as a GUI session: its terminal UI ${tui.binary} is not installed (${tui.install}).` } : {}) }
+  }
+  if (wanted === 'cli') return { ui: 'cli' }
   if (gui.kind === 'available') return { ui: 'gui' }
   if (input.requested !== 'gui') return { ui: 'cli' }
   const why = gui.kind === 'needs-adapter' ? `its chat mode needs ${gui.binary}, which is not installed (${gui.install})` : 'it has no chat mode'
