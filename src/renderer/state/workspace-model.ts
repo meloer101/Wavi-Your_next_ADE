@@ -215,7 +215,10 @@ export function setLeader(data: WorkspaceData, projectId: ProjectId, sessionId: 
   return { ...data, leaderSessions: { ...data.leaderSessions, [projectId]: sessionId } }
 }
 
-/** Removes a session; if it was selected, selects its neighbour (next, else previous). */
+/**
+ * Removes a session; if it was selected, selects its neighbour: the next tab of its worktree, else the previous one
+ * (PRD v1.296), else the next session in the list, else the previous.
+ */
 export function closeSession(data: WorkspaceData, sessionId: SessionId): WorkspaceData {
   const at = data.sessions.findIndex((s) => s.id === sessionId)
   if (at === -1) return data
@@ -227,10 +230,47 @@ export function closeSession(data: WorkspaceData, sessionId: SessionId): Workspa
       const { dispatchedBy: _by, dispatchTask: _task, dispatchBase: _base, dispatchModel: _model, ...rest } = s
       return rest
     })
-  const activeSessionId =
-    data.activeSessionId === sessionId ? (sessions[at]?.id ?? sessions[at - 1]?.id ?? null) : data.activeSessionId
+  const closed = data.sessions[at]!
+  const tabs = data.sessions.filter((s) => s.worktreeId === closed.worktreeId)
+  const tabAt = tabs.indexOf(closed)
+  const neighbour = tabs[tabAt + 1]?.id ?? tabs[tabAt - 1]?.id ?? sessions[at]?.id ?? sessions[at - 1]?.id ?? null
+  const activeSessionId = data.activeSessionId === sessionId ? neighbour : data.activeSessionId
   // A closed leader leaves its project without one (PRD F21 v1.198 · 存盘).
   return pruneLeaders({ ...data, sessions, activeSessionId })
+}
+
+/**
+ * The open groups after folding or unfolding a worktree row (PRD v1.296): the group is open while any of the row's tabs
+ * is in `open`, so folding closes it for all of them, and unfolding opens the row's own session (`ownerId`).
+ */
+export function toggleTabGroups(open: readonly SessionId[], ownerId: SessionId, tabs: readonly SessionId[]): readonly SessionId[] {
+  return tabs.some((id) => open.includes(id)) ? open.filter((id) => !tabs.includes(id)) : [...open, ownerId]
+}
+
+/**
+ * Moves a tab within its worktree (PRD v1.296): `id` goes before `beforeId`, a tab of the same worktree, or after the
+ * worktree's last tab when `beforeId` is null. Tab order is the order of `sessions`; the worktree's tabs are written
+ * back into the slots they already occupy, so no other worktree's session moves and the sidebar's rows keep their
+ * order. The same data when nothing would move.
+ */
+export function moveTab(data: WorkspaceData, id: SessionId, beforeId: SessionId | null): WorkspaceData {
+  const moved = data.sessions.find((s) => s.id === id)
+  if (!moved || beforeId === id) return data
+  const slots: number[] = []
+  data.sessions.forEach((s, i) => {
+    if (s.worktreeId === moved.worktreeId) slots.push(i)
+  })
+  const tabs = slots.map((i) => data.sessions[i]!)
+  const rest = tabs.filter((s) => s.id !== id)
+  const at = beforeId === null ? rest.length : rest.findIndex((s) => s.id === beforeId)
+  if (at === -1) return data
+  const ordered = [...rest.slice(0, at), moved, ...rest.slice(at)]
+  if (ordered.every((s, i) => s === tabs[i])) return data
+  const sessions = [...data.sessions]
+  slots.forEach((slot, i) => {
+    sessions[slot] = ordered[i]!
+  })
+  return { ...data, sessions }
 }
 
 /**
@@ -378,6 +418,8 @@ export interface WorkspaceUi {
   collapsedStatusGroups?: readonly SessionStatus[]
   /** Sessions whose collaboration group is open in the sidebar (PRD v1.243). */
   expandedGroups?: readonly SessionId[]
+  /** The tab each worktree is on (PRD v1.296). */
+  worktreeTabs?: Readonly<Record<WorktreeId, SessionId>>
   recentProjects: readonly string[]
   /** 工作目录 last used in the new-session sheet, by project. */
   newSessionWorkdir: Readonly<Record<ProjectId, Workdir>>
@@ -445,6 +487,9 @@ export function serializeWorkspace(
     ...(ui.collapsedStatusGroups && ui.collapsedStatusGroups.length > 0 ? { collapsedStatusGroups: [...ui.collapsedStatusGroups] } : {}),
     ...(ui.expandedGroups && ui.expandedGroups.some((id) => data.sessions.some((s) => s.id === id))
       ? { expandedGroups: ui.expandedGroups.filter((id) => data.sessions.some((s) => s.id === id)) }
+      : {}),
+    ...(ui.worktreeTabs && Object.entries(ui.worktreeTabs).some(([wt, id]) => data.sessions.some((s) => s.id === id && s.worktreeId === wt))
+      ? { worktreeTabs: Object.fromEntries(Object.entries(ui.worktreeTabs).filter(([wt, id]) => data.sessions.some((s) => s.id === id && s.worktreeId === wt))) }
       : {}),
     ...(ui.recentProjects.length > 0 ? { recentProjects: [...ui.recentProjects] } : {}),
     ...(Object.keys(ui.newSessionWorkdir).length > 0
@@ -531,6 +576,7 @@ export function persistedStateChanged(next: PersistedView, prev: PersistedView):
     next.sidebarGroupBy !== prev.sidebarGroupBy ||
     next.collapsedStatusGroups !== prev.collapsedStatusGroups ||
     next.expandedGroups !== prev.expandedGroups ||
+    next.worktreeTabs !== prev.worktreeTabs ||
     next.recentProjects !== prev.recentProjects ||
     next.newSessionWorkdir !== prev.newSessionWorkdir ||
     next.newSessionAgent !== prev.newSessionAgent ||

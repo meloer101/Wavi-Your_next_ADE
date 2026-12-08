@@ -32,6 +32,8 @@
     "src/shared/**/*.ts",
     "src/renderer/styles/token-usage.test.ts",
     "src/renderer/styles/dead-styles.test.ts",
+    "src/renderer/split/pane-header.test.ts",
+    "src/renderer/split/pane-header.ts",
     "src/renderer/ui/glass-cards.test.ts",
     "src/renderer/ui/wavi-logo.test.ts",
     "src/renderer/ui/wavi-logo.ts",

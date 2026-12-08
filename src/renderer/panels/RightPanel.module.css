@@ -1,6 +1,7 @@
-/* Right panel card (Figma 28G / 75C): at the same level as the terminal's, --card-gap in from the window's top, right and
-   bottom edges. The active session's tools are its top row, the view's own first row (PaneHeader, the browser's address bar)
-   the next. No dividers inside. */
+/* Right panel card (Figma 28G / 131E): at the same level as the terminal's, under the header row (--pane-header-height) and
+   --card-gap in from the window's right and bottom edges. The active session's tools are in the header row above it
+   (SessionHeader part="tools"), the view's own first row (PaneHeader, the browser's address bar) is the card's first.
+   No dividers inside. */
 .card {
   position: relative;
   isolation: isolate;

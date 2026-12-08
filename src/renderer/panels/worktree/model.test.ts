@@ -20,7 +20,8 @@ import {
   rowLabels,
   selectedRow,
   tildePath,
-  uncommittedList
+  uncommittedList,
+  worktreeCard
 } from './model'
 
 function info(patch: Partial<GitWorktreeInfo> & { path: string }): GitWorktreeInfo {
@@ -469,5 +470,92 @@ describe('listWithin', () => {
 
   it('shows only the suffix when not even one item fits', () => {
     expect(listWithin(['a'.repeat(40), 'b'], ';', 20, more)).toBe('…还有 2 个')
+  })
+})
+
+describe('worktreeCard', () => {
+  const HOME = '/Users/me'
+  const NOW = 10 * 60_000
+  const rowOf = (patch: Partial<GitWorktreeInfo> & { path: string }, sessions: Session[] = []) => {
+    const w: Worktree = { id: 'w', projectId: 'p', branch: 'x', path: patch.path, isMain: false }
+    const groups = buildRows({ worktrees: [info(patch)], realPaths: {} }, [w], sessions.map((s) => ({ ...s, worktreeId: 'w' })))
+    return [...groups.working, ...groups.cleanable, ...groups.idle][0]!
+  }
+
+  it('says the branch, its base and its own commits against it', () => {
+    const card = worktreeCard(rowOf({ path: '/wt/a', branch: 'jacob/a', ahead: 3, behind: 12 }), HOME, NOW)
+    expect(card.name).toBe('jacob/a')
+    expect(card.note).toBe('基于 main')
+    expect(card.counts).toEqual({ ahead: 3, behind: 12 })
+  })
+
+  it('writes no base, no counts and no note for a branch without a base', () => {
+    const card = worktreeCard(rowOf({ path: '/wt/a', branch: 'jacob/a', base: null, ahead: null, behind: null }), HOME, NOW)
+    expect(card.note).toBe('')
+    expect(card.counts).toBeNull()
+  })
+
+  it('names a detached HEAD by its short commit and counts the commits on no branch', () => {
+    const card = worktreeCard(rowOf({ path: '/wt/d', branch: null, head: 'b9f927cabcdef', unreachableCommits: 2 }), HOME, NOW)
+    expect(card.name).toBe('b9f927c')
+    expect(card.note).toBe('分离的 HEAD')
+    expect(card.warnings).toEqual(['2 个提交不在任何分支上'])
+  })
+
+  it('says nothing about unreachable commits when there are none or git could not tell', () => {
+    expect(worktreeCard(rowOf({ path: '/wt/d', branch: null, unreachableCommits: 0 }), HOME, NOW).warnings).toEqual([])
+    expect(worktreeCard(rowOf({ path: '/wt/d', branch: null, unreachableCommits: null }), HOME, NOW).warnings).toEqual([])
+  })
+
+  it('calls the main checkout 主目录', () => {
+    const card = worktreeCard(rowOf({ path: '/repo', branch: 'main', isMain: true, base: null, ahead: null, behind: null }), HOME, NOW)
+    expect(card.note).toBe('主目录')
+    expect(card.counts).toBeNull()
+  })
+
+  it('says merged into the base', () => {
+    expect(worktreeCard(rowOf({ path: '/wt/m', branch: 'jacob/m', merged: true }), HOME, NOW).note).toBe('已合并到 main')
+  })
+
+  it('marks a folder that is gone: crossed-out path, a warning', () => {
+    const card = worktreeCard(rowOf({ path: `${HOME}/.tr/old`, branch: 'jacob/old', prunable: 'gone' }), HOME, NOW)
+    expect(card.warnings).toEqual(['文件夹已不在'])
+    expect(card.path).toEqual({ text: '~/.tr/old', full: `${HOME}/.tr/old`, gone: true })
+  })
+
+  it('lists the first five uncommitted files and how many more', () => {
+    const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((f) => `${f}.ts`)
+    const card = worktreeCard(rowOf({ path: '/wt/a', branch: 'x', dirtyFiles: files, dirtyCount: 7, added: 42, removed: 18 }), HOME, NOW)
+    expect(card.uncommitted).toEqual({ unknown: false, title: '未提交 7 个文件', diff: '+42 −18', files: files.slice(0, 5), left: '还有 2 个' })
+  })
+
+  it('counts files beyond the 50 paths main sends', () => {
+    const files = Array.from({ length: 50 }, (_, i) => `f${i}.ts`)
+    const card = worktreeCard(rowOf({ path: '/wt/a', branch: 'x', dirtyFiles: files, dirtyCount: 60 }), HOME, NOW)
+    expect(card.uncommitted).toMatchObject({ left: '还有 55 个' })
+  })
+
+  it('has no uncommitted section when clean, and says so when git could not tell', () => {
+    expect(worktreeCard(rowOf({ path: '/wt/a', branch: 'x' }), HOME, NOW).uncommitted).toBeNull()
+    expect(worktreeCard(rowOf({ path: '/wt/a', branch: 'x', dirtyCount: null }), HOME, NOW).uncommitted).toEqual({ unknown: true, title: '无法读取未提交的改动' })
+  })
+
+  it('lists every session, most urgent first, with what it does now or its last reply and the time since', () => {
+    const card = worktreeCard(
+      rowOf({ path: '/wt/a', branch: 'x' }, [
+        session('idle', 'w', { status: 'idle', lastReply: '12 个测试通过', lastActivityAt: NOW - 8 * 60_000 }),
+        session('run', 'w', { status: 'running', currentAction: '编辑 a.ts', lastReply: 'old', lastActivityAt: NOW - 2 * 60_000 })
+      ]),
+      HOME,
+      NOW
+    )
+    expect(card.sessions.map((s) => [s.id, s.said, s.ago])).toEqual([
+      ['run', '编辑 a.ts', '2m'],
+      ['idle', '12 个测试通过', '8m']
+    ])
+  })
+
+  it('has no sessions for a worktree without one', () => {
+    expect(worktreeCard(rowOf({ path: '/wt/a', branch: 'x' }), HOME, NOW).sessions).toEqual([])
   })
 })

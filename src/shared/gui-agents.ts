@@ -76,7 +76,7 @@ export const AGENT_GUI: Readonly<Record<CliAgent, GuiDriver | null>> = {
   codebuddy: { protocol: 'acp', args: ['--acp'] },
   // `dsh --profile acp` (0.2.2-rc.5). `DSH_PERMISSION_MODE` workspace-write (its default) writes in the workspace and asks
   // through session/request_permission when a tool needs more; danger-full-access never asks. read-only is not offered:
-  // every write would fail once before it asks (PRD v1.295). No ACP modes, no plan mode.
+  // every write would fail once before it asks (PRD v1.303). No ACP modes, no plan mode.
   dsh: {
     protocol: 'acp',
     args: ['--profile', 'acp'],

@@ -4,6 +4,7 @@ import { AGENT_SPECS, agentName, CLI_AGENTS, isCliAgent, type CliAgent } from '@
 import { guiAvailability, type GuiAvailability } from '@shared/gui-agents'
 import type { AgentAvailability } from '@shared/ipc'
 import { defineMessages, pick } from '@shared/i18n'
+import { SHORTCUTS } from '@shared/shortcuts'
 import type { AgentKind, SessionUi } from '@shared/types'
 import type { MenuEntry } from '../ui/menu-model'
 import {
@@ -244,6 +245,30 @@ export function hereMenu(found: AgentAvailability | null, prefix: string, enable
     ],
     footer: [{ type: 'separator' }, start('shell')]
   }
+}
+
+/**
+ * The menu behind a worktree's + (PRD v1.296, Figma 131B · B2): the same agents as 在此新建会话 in one flat list, the
+ * current tab's agent first with ⌘T beside it (↵ starts it as the menu opens), then the other installed agents, the ones
+ * not installed drawn grey, and 终端. Item ids are those of `hereMenu`, so `hereChoice` reads the choice.
+ */
+export function newTabMenu(found: AgentAvailability | null, current: AgentKind, prefix: string): MenuEntry[] {
+  const installed = listedAgents(found)
+  const missing = CLI_AGENTS.filter((id) => !installed.includes(id))
+  const start = (kind: AgentKind): MenuEntry => ({
+    type: 'item',
+    id: `${prefix}${kind}`,
+    label: agentName(kind),
+    ...(kind === current ? { accelerator: SHORTCUTS['new-tab'] } : {})
+  })
+  const first = current === 'shell' || (installed as AgentKind[]).includes(current) ? [current] : []
+  const others = installed.filter((id) => id !== current)
+  return [
+    ...first.map(start),
+    ...others.map(start),
+    ...(missing.length > 0 ? [{ type: 'separator' } as const, ...missing.map((id): MenuEntry => ({ type: 'item', id: `${prefix}install:${id}`, label: agentName(id), muted: true }))] : []),
+    ...(current === 'shell' ? [] : [{ type: 'separator' } as const, start('shell')])
+  ]
 }
 
 /** What a 在此新建会话 choice asks for: a session of `kind`, or how to install `install`; null for another id. */

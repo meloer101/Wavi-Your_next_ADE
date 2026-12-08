@@ -288,6 +288,14 @@ describe('sanitizeWorkspaceFile', () => {
     expect(sanitizeWorkspaceFile({ ...valid, expandedGroups: ['gone'] }, 0)).not.toHaveProperty('expandedGroups')
   })
 
+  it('keeps the tab each worktree is on, only for sessions of that worktree that exist (PRD v1.296)', () => {
+    const file = sanitizeWorkspaceFile({ ...valid, worktreeTabs: { w1: 's1', gone: 's1', w2: 's2' } }, 0)!
+    expect(file.worktreeTabs).toEqual({ w1: 's1' })
+    expect(sanitizeWorkspaceFile({ ...valid, worktreeTabs: { w1: 'gone' } }, 0)).not.toHaveProperty('worktreeTabs')
+    expect(sanitizeWorkspaceFile({ ...valid, worktreeTabs: ['s1'] }, 0)).not.toHaveProperty('worktreeTabs')
+    expect(sanitizeWorkspaceFile(valid, 0)).not.toHaveProperty('worktreeTabs')
+  })
+
   it('keeps the sidebar grouping and its folded status groups, dropping anything else (PRD §3.3)', () => {
     const file = sanitizeWorkspaceFile({ ...valid, sidebarGroupBy: 'status', collapsedStatusGroups: ['exited', 'bogus', 'needs_you', 'exited'] }, 0)!
     expect(file.sidebarGroupBy).toBe('status')

@@ -128,20 +128,6 @@
   {
     "type": "dependency",
     "from": "src/renderer/terminal/TerminalArea.tsx",
-    "to": "src/renderer/app-shell/layout.ts",
-    "unresolvedTo": "../app-shell/layout",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "renderer-app-shell-on-top"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/renderer/terminal/TerminalArea.tsx",
     "to": "src/renderer/app-shell/windows-runtime.ts",
     "unresolvedTo": "../app-shell/windows-runtime",
     "dependencyTypes": [
@@ -296,20 +282,6 @@
   {
     "type": "dependency",
     "from": "src/renderer/state/session-actions.ts",
-    "to": "src/renderer/new-session/model.ts",
-    "unresolvedTo": "../new-session/model",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "renderer-state-under-features"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/renderer/state/session-actions.ts",
     "to": "src/renderer/new-session/sheet-store.ts",
     "unresolvedTo": "../new-session/sheet-store",
     "dependencyTypes": [
@@ -340,20 +312,6 @@
     "from": "src/renderer/state/session-actions.ts",
     "to": "src/renderer/panels/worktree/actions.ts",
     "unresolvedTo": "../panels/worktree/actions",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "renderer-state-under-features"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/renderer/state/session-actions.ts",
-    "to": "src/renderer/settings/SettingsDialog.tsx",
-    "unresolvedTo": "../settings/SettingsDialog",
     "dependencyTypes": [
       "local",
       "import"

@@ -10,7 +10,7 @@ describe('设置 · 快捷键', () => {
   // Each table is checked against the groups it belongs in, so a key that also appears elsewhere (↵, ⌘↵ in the
   // sheets and chat rows) cannot stand in for a row that was dropped.
   it('lists every app shortcut in the app groups and every file shortcut under 文件', () => {
-    const app = keysIn(['sessions', 'window', 'split'])
+    const app = keysIn(['sessions', 'window', 'split', 'browser'])
     for (const [id, accelerator] of Object.entries(SHORTCUTS)) expect(app, id).toContain(accelerator)
     const files = keysIn(['files'])
     for (const [id, accelerator] of Object.entries(FILE_SHORTCUTS)) expect(files, id).toContain(accelerator)

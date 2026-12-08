@@ -46,6 +46,22 @@ export function splitFocusedPane(side: Extract<Side, 'right' | 'bottom'>): void 
   if (state.openPicker(side)) focusPicker()
 }
 
+/**
+ * 在右侧分屏 on a tab (PRD v1.296): the tab opens in a new pane right of `pane`, the one whose strip it is. The tab of the
+ * pane's own session has nothing else to show, so it is ⌘D: a new pane that picks its session first.
+ */
+export function splitTabRight(tab: SessionId, pane: SessionId): void {
+  const state = useWorkspace.getState()
+  const root = currentRoot()
+  if (!root || !panesShown() || modalOpen() || !hasPane(root, pane)) return
+  if (tab === pane) {
+    splitFocusedPane('right')
+    return
+  }
+  if (hasPane(root, tab) || !canSplit(root, pane, 'right', geometryOf().area)) return
+  state.dropSession(tab, pane, 'right')
+}
+
 /** ⌥⌘W: closes the pane the keyboard is in; its session keeps running. */
 export function closeFocusedPane(): void {
   const state = useWorkspace.getState()

@@ -1,13 +1,21 @@
 // Links in terminal output (PRD F17): plain-text http(s) URLs, OSC 8 hyperlinks and file paths inside the session's
 // worktree. A plain click opens the built-in browser (a URL) or the 文件 view's preview (a path), ⌘-click the system
 // browser or the default editor; a right-click on a link opens the link menu.
-import { isAllowedUrl } from '@shared/browser'
+import { isAllowedUrl, isHtmlFile } from '@shared/browser'
 import { pathLabel } from './file-links'
 import { defineMessages, pick } from '@shared/i18n'
 
 const M = defineMessages({
-  zh: { url: '单击在内置浏览器打开 · ⌘ 单击用系统浏览器打开', file: '单击预览 · ⌘ 单击用默认编辑器打开' },
-  en: { url: 'Click to open in the built-in browser · ⌘-click for the system browser', file: 'Click to preview · ⌘-click to open in the default editor' }
+  zh: {
+    url: '单击在内置浏览器打开 · ⌘ 单击用系统浏览器打开',
+    file: '单击预览 · ⌘ 单击用默认编辑器打开',
+    htmlFile: '单击在内置浏览器打开 · ⌘ 单击用默认编辑器打开'
+  },
+  en: {
+    url: 'Click to open in the built-in browser · ⌘-click for the system browser',
+    file: 'Click to preview · ⌘-click to open in the default editor',
+    htmlFile: 'Click to open in the built-in browser · ⌘-click to open in the default editor'
+  }
 })
 
 /** What a link points at: a URL, or a file as a POSIX path relative to the session's worktree. */
@@ -69,5 +77,5 @@ export function linkTarget(link: Pick<TerminalLink, 'metaKey'>): LinkTarget {
 export function linkHint(ref: LinkRef): string {
   return ref.kind === 'url'
     ? `${ref.url}\n${pick(M).url}`
-    : `${pathLabel(ref.path, ref.line, ref.column)}\n${pick(M).file}`
+    : `${pathLabel(ref.path, ref.line, ref.column)}\n${isHtmlFile(ref.path) ? pick(M).htmlFile : pick(M).file}`
 }

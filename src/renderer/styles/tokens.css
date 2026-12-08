@@ -16,6 +16,10 @@
   --space-24: 24px;
   --space-32: 32px;
   --space-40: 40px;
+  /* 标注 (PRD v1.301): frames and numbers drawn over any page are black and white in both themes. */
+  --mark-black: #0a0a0a;
+  --mark-white: #ffffff;
+  --mark-fill: #0a0a0a0f;
   --radius-xs: 2px;
   /* 任务 board's notes and chips (Figma 115A4). */
   --radius-note: 8px;
@@ -37,8 +41,10 @@
 
   /* Chrome dimensions (Screens 01–08) */
   --sidebar-width: 264px;
-  /* Keep app-shell/layout.ts HEADER_HEIGHT and the traffic lights (main/windows.ts) in step. */
+  /* Keep split/pane-header.ts PANE_HEADER_HEIGHT in step. */
   --titlebar-height: 36px;
+  /* A pane's session header row (PRD v1.297, Figma 131E): on the window, above the cards, from the window's top edge. */
+  --pane-header-height: 44px;
   /* Sidebar text line (Figma 34P): 8 row inset + a 16px column for icons, chevrons and status glyphs + 8 gap. Nav labels,
      project names and every line of a session row start here. */
   --indent-tree: 32px;
@@ -233,15 +239,6 @@
   --field-finish: 0 0 #0000;
   /* The composer box's finish on 实色 dark (Figma 103): a lit top line and a soft shadow under it; nothing elsewhere. */
   --composer-finish: 0 0 #0000;
-  /* 镀银 (Figma 125B, the logo's chrome, the same in both themes): the send / stop button always; the logo's blue, red
-     and yellow as a rim round the composer while you type in it. */
-  --chrome: linear-gradient(135deg, #8fb6ff, #f4f6ff 38%, #ffd3e0 68%, #f2e2c2);
-  --chrome-fg: #0a0a0a;
-  --chrome-finish: inset 0 0 0 1px #ffffffb3, 0 0 8px #8fb6ff8c;
-  --iris-ring: linear-gradient(90deg, #2f47e899, #e2452c99, #f2c23099);
-  /* A gradient drawn as a rim only: pad the element by --rim-width and mask its content box out. */
-  --rim-width: 1px;
-  --rim-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
 }
 
 /* Light — applied via data-theme (see renderer/theme.ts), which follows the system by default */
@@ -411,5 +408,4 @@
   --composer-bg: #ffffff;
   --composer-border: #0000001a;
   --composer-finish: 0 2px 8px #0000000d;
-  --iris-ring: linear-gradient(90deg, #2f47e880, #e2452c80, #f2c23080);
 }

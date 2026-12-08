@@ -3,6 +3,7 @@
    top row. */
 .overview {
   flex: 1;
+  margin-top: var(--card-gap);
   min-height: 0;
   display: flex;
   flex-direction: column;
