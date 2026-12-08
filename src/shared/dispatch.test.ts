@@ -285,6 +285,12 @@ describe('reading Wavi’s own words back (the GUI draws them, Figma 68′)', ()
     expect(isWaviRun('echo wavi run codex')).toBe(false)
     expect(isWaviRun('git status; wavi run grok "Review"')).toBe(true)
   })
+  it('finds `wavi run` inside the shell Codex wraps a command in', () => {
+    expect(isWaviRun(`/bin/zsh -lc 'wavi run codex --title "Check tests" "Read vitest.config.ts"'`)).toBe(true)
+    expect(isWaviRun(`/bin/bash -c "cd app && wavi run claude 'Review'"`)).toBe(true)
+    expect(isWaviRun(`/bin/zsh -lc 'wavi report "done"'`)).toBe(false)
+    expect(isWaviRun(`/bin/zsh -lc 'echo wavi run codex'`)).toBe(false)
+  })
   it('names the sessions a `wavi run` answer opened or holds for 开始, in order', () => {
     const out = [
       "Session s-1a2b3c4d (codex · gpt-6-sol, a new branch off main) waits for the user's 开始 in Wavi.",

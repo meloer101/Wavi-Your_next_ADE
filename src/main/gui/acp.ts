@@ -70,6 +70,24 @@ function outputOfContent(content: unknown): string | undefined {
   return text ? tail(text, CHAT_LIMITS.output) : undefined
 }
 
+/** A shell call's command line, from the protocol's `rawInput` (Cursor and Grok titles wrap it in other words). */
+function commandOfRaw(raw: unknown): string | undefined {
+  if (!isRec(raw)) return undefined
+  if (Array.isArray(raw.command)) {
+    const words = raw.command.filter((w): w is string => typeof w === 'string')
+    // `['/bin/zsh', '-lc', 'wavi run …']`: the script is the command; joined, its quoting would be lost.
+    if (words.length === 3 && /(?:^|\/)(?:ba|z)?sh$/.test(words[0] ?? '') && /^-[a-z]*c$/.test(words[1] ?? '')) return words[2]
+    return words.join(' ') || undefined
+  }
+  return str(raw.command)
+}
+
+/** A shell call's output when its content carries none (Cursor: `rawOutput.stdout` only, measured 2026-12-07). */
+function outputOfRaw(raw: unknown): string | undefined {
+  const text = typeof raw === 'string' ? raw : isRec(raw) ? [str(raw.stdout), str(raw.stderr)].filter(Boolean).join('\n') : ''
+  return text.trim() ? tail(text, CHAT_LIMITS.output) : undefined
+}
+
 /** The pictures of a tool call's content (`{ type: 'content', content: { type: 'image', data, mimeType } }`), kept as files. */
 function imagesOfContent(content: unknown, keep: KeepImage | undefined): string[] | undefined {
   return keptImagesOfContent((Array.isArray(content) ? content : []).filter(isRec).map((c) => (c.type === 'content' ? c.content : undefined)), keep)
@@ -143,15 +161,20 @@ export function createAcpNormalizer(cwd: string, now: () => number = Date.now, k
     const status = str(update.status)
     const files = 'content' in update ? diffsOfContent(update.content, cwd) : (before?.files ?? (before?.diff ? [before.diff] : []))
     const diff = files[0]
-    const output = 'content' in update ? outputOfContent(update.content) : before?.output
+    const name = kind ? (KIND_NAMES[kind] ?? 'Tool') : (before?.name ?? 'Tool')
+    // A shell call keeps its command line and output: the chat reads `wavi run` and its answer from them (Figma 68′).
+    const shell = name === 'Bash'
+    const output = ('content' in update ? outputOfContent(update.content) : before?.output) ?? (shell ? outputOfRaw(update.rawOutput) : undefined)
+    const command = shell ? (commandOfRaw(update.rawInput) ?? before?.input) : undefined
     const images = 'content' in update ? imagesOfContent(update.content, keep) : before?.images
     const item: ToolItem = {
       kind: 'tool',
       id,
       at: before?.at ?? now(),
-      name: kind ? (KIND_NAMES[kind] ?? 'Tool') : (before?.name ?? 'Tool'),
+      name,
       arg: clip(((path ? rel(path, cwd) : undefined) ?? title ?? before?.arg ?? '').replace(/\s+/g, ' ').trim(), CHAT_LIMITS.arg),
       state: status ? (STATE[status] ?? 'running') : (before?.state ?? 'running'),
+      ...(command ? { input: clip(command, CHAT_LIMITS.input) } : {}),
       ...(output ? { output } : {}),
       ...(diff ? { diff } : {}),
       ...(files.length > 1 ? { files } : {}),
