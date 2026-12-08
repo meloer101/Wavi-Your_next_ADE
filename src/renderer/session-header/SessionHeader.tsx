@@ -191,12 +191,6 @@ export function SessionHeader({ sessionId, pane, part: asked = 'full' }: { sessi
           {/* The worktree's sessions are its tabs (PRD v1.296, Figma 131A); renaming is in the tab. */}
           <Tabs sessionId={active.session.id} renaming={renaming} onRename={setRenaming} />
           {active.session.kind === 'claude' && active.session.ui !== 'gui' && <UltracodeBadge sessionId={active.session.id} />}
-          {active.worktree?.branch && (
-            <span className={styles.branch}>
-              <GitBranch size={16} />
-              {active.worktree.branch}
-            </span>
-          )}
           {active.session.dispatchedBy && <DispatchedBy parentId={active.session.dispatchedBy} />}
           <LeaderMeta sessionId={active.session.id} />
           <LoopBadge sessionId={active.session.id} />
@@ -218,7 +212,7 @@ export function SessionHeader({ sessionId, pane, part: asked = 'full' }: { sessi
       {active && <span className={styles.spacer} />}
       {active && showTools && (
         <>
-          {/* Figma 17A: todo · context · usage, after the branch and before the pane icons (PRD F11 / F12). */}
+          {/* Figma 17A: todo · context · usage, after the tabs and before the pane icons (PRD F11 / F12). */}
           {/* A plain terminal shows the agent started in it by hand, while it runs. */}
           {/* A GUI session shows context and usage under its composer instead (Figma 52F). */}
           <SessionMetaChips

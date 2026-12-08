@@ -1,7 +1,7 @@
 /* A secondary window with nothing shown (F20 · 多窗口): one line and one next step, like the welcome page. */
 .empty {
   position: absolute;
-  inset: calc(-1 * var(--titlebar-height)) 0 0;
+  inset: 0;
   border-radius: var(--radius-window);
   box-shadow: var(--card-edge), var(--card-shadow);
   display: flex;

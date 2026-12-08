@@ -1,9 +1,9 @@
 /* Figma 14 · welcome page (PRD F18). Centred a little above the middle; rhythm 12 / 40 / 32. */
 .empty {
   position: absolute;
-  /* A card where the terminal would be (Figma 28 / 75): up to the main area's top, right and bottom edges, the bare
-     session header (AppShell) over its top. */
-  inset: calc(-1 * var(--titlebar-height)) 0 0;
+  /* A card where the terminal would be (Figma 131E): under the bare session header (AppShell), up to the main area's
+     right and bottom edges. */
+  inset: 0;
   border-radius: var(--radius-window);
   box-shadow: var(--card-edge), var(--card-shadow);
   display: flex;

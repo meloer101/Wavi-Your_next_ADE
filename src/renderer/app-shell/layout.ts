@@ -12,8 +12,8 @@ export const WINDOW_INSET = 6
 
 /** The glass left and right of the cards' surface: the sidebar column is the left side's while the sidebar is shown. */
 const surfaceGutters = (sidebarWidth: number): number => WINDOW_INSET * (sidebarWidth > 0 ? 1 : 2)
-/** A pane's header, its card's top row (= --titlebar-height). */
-export const HEADER_HEIGHT = 36
+/** A pane's header row, above its card (= --pane-header-height). */
+export const HEADER_HEIGHT = 44
 
 /** docked = a column beside main; overlay = floats over main's right edge, so main never drops below its minimum. */
 export type PanelMode = 'docked' | 'overlay'

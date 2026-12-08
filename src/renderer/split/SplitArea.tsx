@@ -19,6 +19,7 @@ import { subscribeClock } from '../sidebar/clock'
 import { shownEverywhere, useWorkspace } from '../state/workspace'
 import { usePaneView, useSidebarCollapsed, useWindowKey, useWindowScope } from '../state/window-scope'
 import { PaneHosts, TerminalArea, type PanePlacement } from '../terminal/TerminalArea'
+import { HEADER_HEIGHT } from '../app-shell/layout'
 import { IconButton } from '../ui/IconButton'
 import { StatusGlyph } from '../ui/StatusGlyph'
 import './font-zoom'
@@ -95,11 +96,11 @@ export function SplitArea() {
 
   const root: SplitNode | null = split ?? (activeId ? viewRoot({ split: null, activeSessionId: activeId }) : null)
   const { panes, handles } = useMemo(() => (root ? measureSplit(root, size.width, size.height) : NO_PANES), [root, size.width, size.height])
-  // The whole pane: its header sits over the card's top row (Figma 55).
+  // The pane's header is its top HEADER_HEIGHT, on the window; the card is the rest (Figma 131E).
   const placements = useMemo(
     () =>
       Object.fromEntries(
-        panes.filter((p) => p.id !== PICKER_PANE).map((p): [string, PanePlacement] => [p.id, { x: p.x, y: p.y, width: p.width, height: p.height }])
+        panes.filter((p) => p.id !== PICKER_PANE).map((p): [string, PanePlacement] => [p.id, { x: p.x, y: p.y + HEADER_HEIGHT, width: p.width, height: Math.max(0, p.height - HEADER_HEIGHT) }])
       ),
     [panes]
   )
@@ -263,7 +264,6 @@ function PanePicker({ rect, top, lead }: { rect: PaneBox; top: boolean; lead: bo
     <section
       className={styles.picker}
       style={box(rect)}
-      data-glass-card=""
       data-pane-id={PICKER_PANE}
       aria-label={m.pickerTitle}
       onKeyDown={onKeyDown}
@@ -280,6 +280,7 @@ function PanePicker({ rect, top, lead }: { rect: PaneBox; top: boolean; lead: bo
           <X size={16} />
         </IconButton>
       </header>
+      <div className={styles.pickerCard} data-glass-card="">
       <div className={styles.pickerBody}>
         <input
           className={styles.filter}
@@ -320,6 +321,7 @@ function PanePicker({ rect, top, lead }: { rect: PaneBox; top: boolean; lead: bo
             ))}
           </div>
         )}
+      </div>
       </div>
     </section>
   )

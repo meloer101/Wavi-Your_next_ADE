@@ -6,8 +6,9 @@
   background: transparent;
 }
 
-/* The cards sit --card-gap in from the window's top, right and bottom edges (PRD §5 窗口留边, Figma 75), the left one
-   too once the sidebar is hidden, so a card's corner never lands on the window's own. */
+/* The headers start at the window's top edge, the cards below them (--pane-header-height) and --card-gap in from its
+   right and bottom edges (PRD §5 窗口留边, Figma 131E), the left one too once the sidebar is hidden, so a card's corner
+   never lands on the window's own. */
 .shell {
   /* Read by ui/GlassBase (the base layer) and the cards beside the sidebar. */
   --tr-sidebar-bg: var(--glass-shell-color);
@@ -44,7 +45,7 @@
   min-width: 0;
   display: flex;
   /* The glass between the cards and the window's edges; the left edge is the sidebar column's. */
-  padding: var(--card-gap) var(--card-gap) var(--card-gap) 0;
+  padding: 0 var(--card-gap) var(--card-gap) 0;
   /* Hiding the sidebar adds the left glass as the sidebar's width springs away (same curve and time). */
   transition: padding-left var(--motion-duration-drawer) var(--motion-spring);
 }
@@ -53,29 +54,11 @@
   padding-left: var(--card-gap);
 }
 
-/* The glass above the cards is still the window's title strip: it drags it, and a double click zooms it, like the
-   headers and the sidebar's titlebar. */
-.surface::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: var(--card-gap);
-  -webkit-app-region: drag;
-}
-
 .main {
   flex: 1;
   min-width: var(--main-min-width);
   display: flex;
   flex-direction: column;
-}
-
-/* The bare session header (no session shown) is the top row of the card below it (EmptyMain, SecondaryShell). */
-.main > :global([data-region='session-header']) {
-  position: relative;
-  z-index: 1;
 }
 
 /* The sidebar's right edge: a 6px grab strip centred on it, above the surface's rounded corner. */
@@ -107,8 +90,9 @@
   display: flex;
 }
 
-/* The panel at its full width (its left edge leads while the drawer is narrower: it slides in from the right): a card
-   (panels/RightPanel) --card-gap from main; the surface's padding keeps it --card-gap from the window's edges. */
+/* The panel at its full width (its left edge leads while the drawer is narrower: it slides in from the right): the
+   session's tools on the window (the header row), a card below them (panels/RightPanel) --card-gap from main; the
+   surface's padding keeps it --card-gap from the window's edges. */
 .panelInner {
   position: relative;
   flex: none;
@@ -121,12 +105,14 @@
    darken the window's glass). */
 .panel[data-mode='overlay'] {
   position: absolute;
-  top: var(--card-gap);
+  top: 0;
   right: var(--card-gap);
   bottom: var(--card-gap);
   z-index: 10;
   max-width: calc(100% - var(--space-40));
-  border-radius: var(--radius-window);
+}
+
+.panel[data-mode='overlay'] :global([data-testid='right-panel']) {
   background: var(--float-bg);
   box-shadow: var(--shadow-glass-menu);
 }

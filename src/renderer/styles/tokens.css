@@ -37,8 +37,10 @@
 
   /* Chrome dimensions (Screens 01–08) */
   --sidebar-width: 264px;
-  /* Keep app-shell/layout.ts HEADER_HEIGHT and the traffic lights (main/windows.ts) in step. */
+  /* Keep app-shell/layout.ts HEADER_HEIGHT in step. */
   --titlebar-height: 36px;
+  /* A pane's session header row (PRD v1.297, Figma 131E): on the window, above the cards, from the window's top edge. */
+  --pane-header-height: 44px;
   /* Sidebar text line (Figma 34P): 8 row inset + a 16px column for icons, chevrons and status glyphs + 8 gap. Nav labels,
      project names and every line of a session row start here. */
   --indent-tree: 32px;

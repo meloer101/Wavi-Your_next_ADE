@@ -19,6 +19,7 @@ interface Hook {
 }
 
 const SHOTS = join(process.cwd(), 'test-results', 'worktree-tabs')
+const HEADER_OUT = join(process.cwd(), 'test-results', 'header-out')
 
 let app: ElectronApplication
 let page: Page
@@ -36,12 +37,12 @@ const dialogsAnswer = (answer: boolean) =>
     ;(globalThis as unknown as { __trDialogs: { answer: boolean } }).__trDialogs.answer = value
   }, answer)
 
-const shoot = async (name: string) => {
-  mkdirSync(SHOTS, { recursive: true })
+const shoot = async (name: string, dir = SHOTS) => {
+  mkdirSync(dir, { recursive: true })
   for (const theme of ['dark', 'light'] as const) {
     await page.evaluate((t) => ((globalThis as unknown as { document: { documentElement: { dataset: Record<string, string> } } }).document.documentElement.dataset.theme = t), theme)
     await page.waitForTimeout(150)
-    await page.screenshot({ path: join(SHOTS, `${name}-${theme}.png`) })
+    await page.screenshot({ path: join(dir, `${name}-${theme}.png`) })
   }
   await page.evaluate(() => ((globalThis as unknown as { document: { documentElement: { dataset: Record<string, string> } } }).document.documentElement.dataset.theme = 'dark'))
 }
@@ -72,6 +73,21 @@ test('a worktree with one session still draws its tab, and the + after it', asyn
   await expect(page.getByTestId('new-tab')).toBeVisible()
   // One row per worktree: the six fixture worktrees.
   await expect(rows()).toHaveCount(6)
+})
+
+test('the header row sits on the window at y 0, 44 high; the card starts under it and ends 6 from the right and bottom edges; no branch chip (PRD v1.297, Figma 131E)', async () => {
+  const header = page.locator('[data-region="split"] [data-pane-id]').first()
+  const h = (await header.boundingBox())!
+  const card = (await terminal().boundingBox())!
+  const firstTab = (await tabs().first().boundingBox())!
+  expect(h.y).toBe(0)
+  expect(h.height).toBe(44)
+  expect(Math.abs(card.y - 44)).toBeLessThanOrEqual(1)
+  expect(Math.abs(card.x + card.width - 1434)).toBeLessThanOrEqual(1)
+  expect(Math.abs(card.y + card.height - 894)).toBeLessThanOrEqual(1)
+  expect(Math.abs(firstTab.x - card.x)).toBeLessThanOrEqual(1)
+  await expect(page.locator('[data-region="session-header"]').first().getByText('session-cookie')).toHaveCount(0)
+  await shoot('single', HEADER_OUT)
 })
 
 test('+ lists every agent with the current tab’s first and highlighted, and ↵ opens it in the same worktree', async () => {
@@ -259,6 +275,21 @@ test('a split pane draws the tabs of its own worktree; a tab another pane shows 
   await expect(right.locator(`[data-session-tab="${a}"]`)).toHaveAttribute('data-elsewhere', 'true')
   await expect(left.locator(`[data-session-tab="${a}"]`)).toHaveAttribute('data-active', 'true')
   await shoot('split-two-tabs')
+  await shoot('split-side-by-side', HEADER_OUT)
+  // The right panel: the tools above its card in the header row, its card top = the main card's top.
+  const filesButton = page.locator('[data-region="session-header"]').getByRole('button', { name: '文件', exact: true })
+  await filesButton.click()
+  await expect(page.getByTestId('right-panel')).toBeVisible()
+  await page.waitForTimeout(500)
+  const panel = (await page.getByTestId('right-panel').boundingBox())!
+  expect(Math.abs(panel.y - 44)).toBeLessThanOrEqual(1)
+  await shoot('right-panel', HEADER_OUT)
+  await filesButton.first().click()
+  await expect(page.getByTestId('right-panel')).toHaveCount(0)
+  // Stacked: the lower pane's header sits on the window between the cards.
+  await page.evaluate(([x, y]) => (globalThis as unknown as { __trWorkspace: Hook }).__trWorkspace.getState().dropSession(x!, y!, 'bottom'), [b, a])
+  await page.waitForTimeout(300)
+  await shoot('split-stacked', HEADER_OUT)
 })
 
 test('⌘W closes the current tab and the neighbour takes over', async () => {

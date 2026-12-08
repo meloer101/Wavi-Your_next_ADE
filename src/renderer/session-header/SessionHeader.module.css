@@ -1,7 +1,7 @@
 .header {
   flex: none;
   container: session-header / inline-size;
-  height: var(--titlebar-height);
+  height: var(--pane-header-height);
   display: flex;
   align-items: center;
   gap: var(--space-12);
@@ -36,15 +36,6 @@
   }
 }
 
-.branch {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-6);
-  font: var(--text-mono-s);
-  color: var(--text-tertiary);
-  white-space: nowrap;
-}
-
 /* leader · 本小时叫醒 N 次 (PRD F21 v1.198, Figma 81E): in 由「…」派出's place and type, not a button. */
 .leaderMeta {
   flex-shrink: 0;
@@ -54,7 +45,7 @@
   white-space: nowrap;
 }
 
-/* 由「…」派出 (PRD F21): quiet like the branch; the name ellipsizes before anything else in the header. */
+/* 由「…」派出 (PRD F21): quiet; the name ellipsizes before anything else in the header. */
 .dispatchedBy {
   display: inline-flex;
   align-items: center;
@@ -144,9 +135,7 @@
   display: flex;
 }
 
-/* Figma 17B narrow header: as it narrows, the todo's current item goes first, then the usage vendor, then the branch. */
-/* A full header shares its width between the title and the tools: as it narrows the todo item goes, then the vendor,
-   then the branch. */
+/* A full header shares its width between the tabs and the tools: as it narrows the todo item goes, then the vendor. */
 @container session-header (max-width: 900px) {
   .header[data-part='full'] [data-part='todo-current'] {
     display: none;
@@ -155,12 +144,6 @@
 
 @container session-header (max-width: 800px) {
   .header[data-part='full'] [data-part='usage-vendor'] {
-    display: none;
-  }
-}
-
-@container session-header (max-width: 720px) {
-  .header[data-part='full'] .branch {
     display: none;
   }
 }
@@ -175,13 +158,6 @@
 @container session-header (max-width: 480px) {
   .header[data-part='full'] [data-testid='context-chip'],
   .header[data-part='full'] [data-testid='todo-chip'] {
-    display: none;
-  }
-}
-
-/* The title alone (the tools are above the right panel, Figma 28G): the branch goes only when really narrow. */
-@container session-header (max-width: 400px) {
-  .header[data-part='title'] .branch {
     display: none;
   }
 }
