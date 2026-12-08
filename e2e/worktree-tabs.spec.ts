@@ -342,3 +342,21 @@ test('a tab dragged along the strip only reorders; just under the strip it only 
   await expect(line).toHaveCount(0)
   expect(await tabsOf(wt)).toEqual(mine)
 })
+
+test('a window too narrow to dock the right panel floats it over main: its card top is 44 and its tools are in the 44 row', async () => {
+  await setWindowSize(app, page, 960, 700)
+  const live = (await state()).sessions[0]!.id
+  await page.evaluate((id) => (globalThis as unknown as { __trWorkspace: Hook }).__trWorkspace.getState().setActiveSession(id), live)
+  await page.waitForTimeout(300)
+  await page.locator('[data-region="session-header"]').getByRole('button', { name: '文件', exact: true }).first().click()
+  await expect(page.locator('[data-region="panel"][data-mode="overlay"]')).toBeVisible()
+  await page.waitForTimeout(600)
+  const card = (await page.getByTestId('right-panel').boundingBox())!
+  expect(Math.abs(card.y - 44)).toBeLessThanOrEqual(1)
+  const tools = (await page.locator('[data-region="panel"] [data-region="session-header"]').boundingBox())!
+  expect(tools.y).toBe(0)
+  expect(tools.height).toBe(44)
+  await shoot('overlay-panel', HEADER_OUT)
+  await page.locator('[data-region="session-header"]').getByRole('button', { name: '文件', exact: true }).first().click()
+  await setWindowSize(app, page, 1440, 900)
+})
