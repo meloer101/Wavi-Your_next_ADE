@@ -10,6 +10,7 @@ const page = (patch: Partial<BrowserPageState> = {}): BrowserPageState => ({
   canGoBack: false,
   canGoForward: false,
   mobile: false,
+  documents: 1,
   loadError: null,
   console: EMPTY_CONSOLE,
   ...patch

@@ -15,7 +15,6 @@ import { GuiCard, GuiPane } from '../gui/GuiPane'
 import { forgetGuiSessions, requestComposerFocus } from '../gui/store'
 import { windowOf } from '../app-shell/windows-runtime'
 import { onTerminalFitReleased, terminalFitHeld } from '../app-shell/drawer-motion'
-import { HEADER_HEIGHT } from '../app-shell/layout'
 import { PaneStrips } from '../lifecycle/PaneStrips'
 import { useIsKeyWindow, useWindowScope } from '../state/window-scope'
 import { useLang } from '../ui/i18n'
@@ -28,7 +27,7 @@ import { closeTerminalSearch } from './search-store'
 import { TerminalSearch } from './TerminalSearch'
 import styles from './TerminalArea.module.css'
 
-/** Where a shown terminal's pane goes: its card, header row included (Figma 55), and the session's strips under it (Figma 80). */
+/** Where a shown terminal's card goes, under its pane's header (Figma 131E), and the session's strips under it (Figma 80). */
 export type PanePlacement = Rect
 
 interface PaneProps {
@@ -50,14 +49,6 @@ interface PaneProps {
 
 const place = (rect: PanePlacement | undefined): CSSProperties | undefined =>
   rect && { left: rect.x, top: rect.y, width: rect.width, height: rect.height }
-
-/** The find bar floats over the terminal below the pane's header. */
-const belowHeader = (rect: Rect): CSSProperties => ({
-  left: rect.x,
-  top: rect.y + HEADER_HEIGHT,
-  width: rect.width,
-  height: Math.max(0, rect.height - HEADER_HEIGHT)
-})
 
 /**
  * The class of the element a terminal is attached to: xterm's padding (--term-padding), CJK glyph widths and the
@@ -193,28 +184,11 @@ const TerminalPane = memo(function TerminalPane({ sessionId, cwd, agent, active,
         onFocus={() => useWorkspace.getState().focusPane(sessionId)}
       >
         <div ref={hostRef} className={styles.host} />
-        <HeaderBlur />
       </div>
       {placed && <PaneStrips sessionId={sessionId} active={active} />}
     </div>
   )
 }, samePaneProps)
-
-/**
- * Under the pane's header, once the terminal runs under it (xterm-surface's headroom): the text there blurs more
- * the higher it is (Figma 55). Stacked layers, each blurring more over a shorter stretch from the top.
- */
-function HeaderBlur() {
-  return (
-    <div className={styles.headerBlur} aria-hidden>
-      <i />
-      <i />
-      <i />
-      <i />
-      <i />
-    </div>
-  )
-}
 
 /**
  * Every pane re-renders with TerminalArea, which reads the whole session list (any session's hook event changes it);
@@ -244,6 +218,8 @@ const hostWindow = (node: Node | null | undefined): Window & typeof globalThis =
 /** Whether moving the keyboard focus now (in `doc`, the terminal's window) would take it from something the user is typing in. */
 function canStealFocus(doc: Document): boolean {
   if (doc.querySelector('[role="dialog"][aria-modal="true"]')) return false
+  // An open menu has the keyboard (↑↓ ↵ Esc): a terminal that finishes opening under it must not take it.
+  if (doc.querySelector('[data-menu-panel]')) return false
   const active = doc.activeElement
   if (!active || active === doc.body) return true
   // By tag, not instanceof: a secondary window's elements come from that window's constructors.
@@ -327,7 +303,7 @@ function useResyncOnWake(shown: string, win: Window = window): void {
   }, [shown, win])
 }
 
-/** `placements`: where each shown session's terminal card goes (its pane, under the pane's header). */
+/** `placements`: where each shown session's terminal card goes (its pane's rect below the header). */
 export function TerminalArea({ placements }: { placements: Readonly<Record<SessionId, PanePlacement>> }) {
   const { sessions, worktrees, activeSessionId } = useWorkspace(
     useShallow((s) => ({ sessions: s.sessions, worktrees: s.worktrees, activeSessionId: s.activeSessionId }))
@@ -402,7 +378,7 @@ export function TerminalArea({ placements }: { placements: Readonly<Record<Sessi
         )
       )}
       {activeSessionId && placements[activeSessionId] && !activeGui && (
-        <div className={styles.searchSlot} style={belowHeader(placements[activeSessionId])}>
+        <div className={styles.searchSlot} style={place(placements[activeSessionId])}>
           <TerminalSearch key={activeSessionId} sessionId={activeSessionId} />
         </div>
       )}
@@ -446,7 +422,7 @@ export function PaneHosts({ placements }: { placements: Readonly<Record<SessionI
         )
       })}
       {isKey && activeSessionId && placements[activeSessionId] && !gui[activeSessionId] && (
-        <div className={styles.searchSlot} style={belowHeader(placements[activeSessionId])}>
+        <div className={styles.searchSlot} style={place(placements[activeSessionId])}>
           <TerminalSearch key={activeSessionId} sessionId={activeSessionId} />
         </div>
       )}
@@ -473,7 +449,6 @@ function PaneHost({ sessionId, rect, active }: { sessionId: SessionId; rect: Pan
         onFocus={() => useWorkspace.getState().focusPane(sessionId)}
       >
         <div ref={hostRef} className={styles.host} />
-        <HeaderBlur />
       </div>
       <PaneStrips sessionId={sessionId} active={active} />
     </div>

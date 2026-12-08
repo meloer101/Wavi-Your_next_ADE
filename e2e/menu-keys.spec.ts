@@ -9,7 +9,7 @@ import { launchApp } from './launch'
 
 interface TrWindow {
   tr: { settings: { get(): Promise<{ appearance: { fontSize: number } }> } }
-  __trWorkspace: { getState(): { activeSessionId: string | null; setActiveSession(id: string): void } }
+  __trWorkspace: { getState(): { activeSessionId: string | null; sessions: { id: string; worktreeId: string }[]; setActiveSession(id: string): void } }
   __trKeys: KeyboardEvent[]
 }
 interface DialogHook {
@@ -30,6 +30,9 @@ const SHORTCUTS: { key: string; accelerator: string; item: Owner }[] = [
   { key: 'Meta+KeyK', accelerator: 'CmdOrCtrl+K', item: ['会话', '跳转到…'] },
   { key: 'Meta+Shift+KeyA', accelerator: 'CmdOrCtrl+Shift+A', item: ['会话', '看板'] },
   { key: 'Meta+KeyJ', accelerator: 'CmdOrCtrl+J', item: ['会话', '下一个需要你的会话'] },
+  { key: 'Meta+KeyT', accelerator: 'CmdOrCtrl+T', item: ['会话', '新建标签'] },
+  { key: 'Meta+Shift+BracketRight', accelerator: 'Shift+CmdOrCtrl+]', item: ['会话', '下一个标签'] },
+  { key: 'Meta+Shift+BracketLeft', accelerator: 'Shift+CmdOrCtrl+[', item: ['会话', '上一个标签'] },
   { key: 'Meta+Shift+KeyM', accelerator: 'Shift+CmdOrCtrl+M', item: ['会话', 'Git 下一步'] },
   { key: 'Meta+KeyB', accelerator: 'CmdOrCtrl+B', item: ['显示', '显示 / 隐藏侧栏'] },
   { key: 'Meta+Shift+KeyB', accelerator: 'Shift+CmdOrCtrl+B', item: ['显示', '显示 / 隐藏右侧栏'] },
@@ -221,6 +224,26 @@ test.describe('with the keyboard in the terminal', () => {
     expect(await press('Meta+KeyJ')).toBe('page')
     await page.waitForTimeout(400)
     expect(await activeId()).toBe(expected)
+    await activate('s-cookie')
+  })
+
+  test('⌘T opens one tab in the worktree, ⇧⌘] and ⇧⌘[ step through the tabs once each (PRD v1.296)', async () => {
+    await activate('s-cookie')
+    const tabs = () => page.locator('[data-region="main"] [data-session-tab]')
+    await expect(tabs()).toHaveCount(1)
+    expect(await press('Meta+KeyT')).toBe('page')
+    await expect(tabs()).toHaveCount(2)
+    await page.waitForTimeout(400)
+    await expect(tabs()).toHaveCount(2)
+    const added = await activeId()
+    expect(added).not.toBe('s-cookie')
+    expect(await press('Meta+Shift+BracketLeft')).toBe('page')
+    await expect.poll(activeId).toBe('s-cookie')
+    expect(await press('Meta+Shift+BracketRight')).toBe('page')
+    await expect.poll(activeId).toBe(added)
+    // Back to one tab for the tests after this one.
+    await page.evaluate((id) => (globalThis as unknown as { __trWorkspace: { getState(): { closeSession(id: string): void } } }).__trWorkspace.getState().closeSession(id!), added)
+    await expect(tabs()).toHaveCount(1)
     await activate('s-cookie')
   })
 

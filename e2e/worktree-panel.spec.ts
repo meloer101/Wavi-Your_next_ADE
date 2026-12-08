@@ -191,7 +191,7 @@ test.describe('F17 right panel · Worktree', () => {
     await expect(page.locator('header h1')).toHaveText('Cookie 会话迁移')
   })
 
-  test('resting on a row opens its card beside the panel; another row swaps it at once; the card is clickable (PRD v1.296, Figma 133A)', async () => {
+  test('resting on a row opens its card beside the panel; another row swaps it at once; the card is clickable (PRD v1.302, Figma 133A)', async () => {
     const card = page.getByTestId('worktree-card')
     const row = (path: string) => item(path).locator('button[aria-expanded]')
     await page.mouse.move(5, 5)

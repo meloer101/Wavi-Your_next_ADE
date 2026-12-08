@@ -68,15 +68,21 @@ test.describe('workspace persistence', () => {
 
   test.beforeAll(() => {
     mkdirSync(profile, { recursive: true })
+    const claudeDir = join(project, 'claude-side')
+    mkdirSync(claudeDir)
     writeFileSync(
       workspaceFile,
       JSON.stringify({
         version: 2,
         projects: [{ id: 'p1', name: 'persist-proj', rootPath: project }],
-        worktrees: [{ id: 'w1', projectId: 'p1', branch: '', path: project, isMain: true }],
+        // One sidebar row per worktree (PRD v1.296): the two sessions are in worktrees of their own.
+        worktrees: [
+          { id: 'w1', projectId: 'p1', branch: '', path: project, isMain: true },
+          { id: 'w2', projectId: 'p1', branch: 'claude-side', path: claudeDir, isMain: false }
+        ],
         sessions: [
           { id: 's-shell', worktreeId: 'w1', kind: 'shell', title: 'Persisted shell', startedAt: STARTED_AT, lastActivityAt: STARTED_AT },
-          { id: 's-claude', worktreeId: 'w1', kind: 'claude', title: 'Persisted Claude', agentSessionId: CONVERSATION, startedAt: STARTED_AT, lastActivityAt: STARTED_AT }
+          { id: 's-claude', worktreeId: 'w2', kind: 'claude', title: 'Persisted Claude', agentSessionId: CONVERSATION, startedAt: STARTED_AT, lastActivityAt: STARTED_AT }
         ],
         activeSessionId: 's-shell',
         sidebarCollapsed: false,
@@ -223,18 +229,29 @@ test.describe('collaboration groups', () => {
 
   test.beforeAll(() => {
     mkdirSync(profile, { recursive: true })
-    const member = (id: string, title: string) => ({ id, worktreeId: 'w1', kind: 'claude', title, dispatchedBy: 'g-main', startedAt: STARTED_AT, lastActivityAt: STARTED_AT })
+    // One sidebar row per worktree (PRD v1.296): every session is in a worktree of its own.
+    const dirs = ['m1', 'm2', 'o1'].map((name) => {
+      const dir = join(project, name)
+      mkdirSync(dir)
+      return dir
+    })
+    const member = (id: string, title: string, worktreeId: string) => ({ id, worktreeId, kind: 'claude', title, dispatchedBy: 'g-main', startedAt: STARTED_AT, lastActivityAt: STARTED_AT })
     writeFileSync(
       workspaceFile,
       JSON.stringify({
         version: 2,
         projects: [{ id: 'p1', name: 'group-proj', rootPath: project }],
-        worktrees: [{ id: 'w1', projectId: 'p1', branch: '', path: project, isMain: true }],
+        worktrees: [
+          { id: 'w1', projectId: 'p1', branch: '', path: project, isMain: true },
+          { id: 'w-m1', projectId: 'p1', branch: 'm1', path: dirs[0], isMain: false },
+          { id: 'w-m2', projectId: 'p1', branch: 'm2', path: dirs[1], isMain: false },
+          { id: 'w-o1', projectId: 'p1', branch: 'o1', path: dirs[2], isMain: false }
+        ],
         sessions: [
           { id: 'g-main', worktreeId: 'w1', kind: 'shell', title: 'Main conversation', startedAt: STARTED_AT, lastActivityAt: STARTED_AT },
-          member('g-one', 'First member'),
-          member('g-two', 'Second member'),
-          { id: 'g-other', worktreeId: 'w1', kind: 'shell', title: 'Another session', startedAt: STARTED_AT, lastActivityAt: STARTED_AT }
+          member('g-one', 'First member', 'w-m1'),
+          member('g-two', 'Second member', 'w-m2'),
+          { id: 'g-other', worktreeId: 'w-o1', kind: 'shell', title: 'Another session', startedAt: STARTED_AT, lastActivityAt: STARTED_AT }
         ],
         activeSessionId: 'g-main',
         sidebarCollapsed: false,

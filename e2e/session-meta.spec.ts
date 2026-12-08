@@ -454,7 +454,7 @@ test.describe('session metrics: todo · context · usage', () => {
     await sidebarRow('s-cookie').click()
   })
 
-  test('with the right panel open the tools sit above it (the todo item and the vendor drop at 480), the branch stays', async () => {
+  test('with the right panel open the tools sit above it (the todo item and the vendor drop at 480), the header has no branch chip (PRD v1.297)', async () => {
     await header().getByRole('button', { name: 'Git', exact: true }).click()
     await expect(page.locator('[data-region="panel"]')).toBeVisible()
     // Figma 28G: the session's tools stay at the window's right side, in the row above the panel.
@@ -463,7 +463,7 @@ test.describe('session metrics: todo · context · usage', () => {
     await expect.poll(() => tools.evaluate((el) => el.getBoundingClientRect().width)).toBeLessThan(720)
     await expect(tools.locator('[data-part="todo-current"]')).toBeHidden()
     await expect(tools.locator('[data-part="usage-vendor"]')).toBeHidden()
-    await expect(header().getByText('jacob/session-cookie')).toBeVisible()
+    await expect(header().getByText('jacob/session-cookie')).toHaveCount(0)
     await expect(tools.getByTestId('todo-chip')).toHaveText('3/7', { useInnerText: true })
     await shoot('17B-narrow')
     await page.locator('[data-region="panel"]').getByRole('button', { name: '关闭右侧栏' }).click()

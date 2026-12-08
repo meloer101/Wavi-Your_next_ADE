@@ -1,7 +1,7 @@
-// BrowserBar (Figma 130:283): back · forward · reload · borderless address field · phone viewport · open in the
-// system browser.
+// BrowserBar (Figma 130:283): back · forward · reload · borderless address field · 标注 (v1.301, Figma 132A) · phone
+// viewport · open in the system browser.
 // The address shows the host in the primary color and the path in tertiary; focused, it is a plain text field.
-import { ArrowLeft, ArrowRight, ExternalLink, Globe, RotateCw, Smartphone } from '../../ui/icons'
+import { ArrowLeft, ArrowRight, CursorSelect, ExternalLink, Globe, RotateCw, Smartphone } from '../../ui/icons'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { parseAddress, splitUrl, type BrowserPageState } from '@shared/browser'
 import { defineMessages } from '@shared/i18n'
@@ -17,6 +17,8 @@ const M = defineMessages({
     reload: '刷新',
     address: '地址',
     addressPlaceholder: '输入地址或端口号，如 5173',
+    annotate: '标注 ⇧⌘E',
+    exitAnnotate: '退出标注 ⇧⌘E',
     exitMobile: '退出手机视口',
     mobile: '手机视口 375',
     openExternal: '用系统浏览器打开'
@@ -27,6 +29,8 @@ const M = defineMessages({
     reload: 'Reload',
     address: 'Address',
     addressPlaceholder: 'Enter an address or a port, e.g. 5173',
+    annotate: 'Annotate ⇧⌘E',
+    exitAnnotate: 'Exit annotate ⇧⌘E',
     exitMobile: 'Exit phone viewport',
     mobile: 'Phone viewport 375',
     openExternal: 'Open in system browser'
@@ -36,10 +40,18 @@ const M = defineMessages({
 export function BrowserBar({
   worktree,
   page,
+  annotating,
+  canAnnotate,
+  onToggleAnnotate,
   onError
 }: {
   worktree: string
   page: BrowserPageState | undefined
+  /** 标注 is on. */
+  annotating: boolean
+  /** A page is shown and has finished loading (a page still loading gives no screenshot), so there is something to mark. */
+  canAnnotate: boolean
+  onToggleAnnotate: () => void
   /** An address that cannot be opened: the reason, or null to clear it. */
   onError: (message: string | null) => void
 }) {
@@ -122,6 +134,9 @@ export function BrowserBar({
           )}
         </label>
         <span className={styles.gap} />
+        <IconButton label={annotating ? m.exitAnnotate : m.annotate} active={annotating} aria-pressed={annotating} disabled={!canAnnotate && !annotating} onClick={onToggleAnnotate}>
+          <CursorSelect size={16} />
+        </IconButton>
         <IconButton
           label={mobile ? m.exitMobile : m.mobile}
           active={mobile}

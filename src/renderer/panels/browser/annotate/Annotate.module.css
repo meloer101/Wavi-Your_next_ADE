@@ -1,0 +1,200 @@
+/* 标注 (PRD F17 v1.301, Figma 132A–132D′): drawn over the frozen screenshot of the page. Frames and numbers are black and
+   white only, so they read on any page; the double line (white outside, black inside) holds on dark and light pages. */
+
+.layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.layer[data-full='true'] {
+  cursor: not-allowed;
+}
+
+/* The page as it was captured: its own size, top-left of the layer; a slot that changed size clips it or leaves room. */
+.canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+}
+
+/* A frame is two boxes: the white 3 px one under the black 1.5 px one (Figma 标注框 · 外 / 标注框). */
+.frameOuter,
+.frame {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: var(--radius-sm);
+  pointer-events: none;
+}
+
+.frameOuter {
+  border: 3px solid var(--mark-white);
+}
+
+.frame {
+  border: 1.5px solid var(--mark-black);
+  background: var(--mark-fill);
+}
+
+.frame[data-kind='region'] {
+  border-style: dashed;
+}
+
+/* The element under the pointer: its frame and, above it, the label. */
+.label {
+  position: absolute;
+  padding: var(--space-2) var(--space-6);
+  border-radius: var(--radius-sm);
+  background: var(--mark-black);
+  color: var(--mark-white);
+  font: var(--fs-text-mono-s);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* The number: a black dot with a white ring and digit at the frame's top-left corner. */
+.dot {
+  position: absolute;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--mark-white);
+  border-radius: 50%;
+  background: var(--mark-black);
+  color: var(--mark-white);
+  font: 600 11px/14px var(--font-ui);
+  cursor: pointer;
+}
+
+.note {
+  position: absolute;
+  width: 248px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-8);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-note);
+  background: var(--bg-popover);
+  box-shadow: var(--shadow-overlay);
+  cursor: default;
+}
+
+.textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 32px;
+  max-height: 140px;
+  padding: var(--space-6) var(--space-8);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--bg-inset);
+  color: var(--text-primary);
+  font: 400 13px/20px var(--font-ui);
+  resize: none;
+  outline: none;
+}
+
+.textarea::placeholder {
+  color: var(--text-tertiary);
+}
+
+.noteFooter {
+  display: flex;
+  align-items: center;
+}
+
+.spacer {
+  flex: 1;
+}
+
+/* The bottom bar (Figma AnnotateBar): 40 high, tools left, 清除 and 发给 right. */
+.bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--space-40);
+  padding: 0 var(--space-8);
+}
+
+.tool,
+.ghost,
+.send,
+.add {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  height: 28px;
+  border: 0;
+  border-radius: var(--space-6);
+  background: transparent;
+  color: var(--text-secondary);
+  font: var(--text-caption);
+  white-space: nowrap;
+}
+
+.tool {
+  padding: 0 calc(var(--space-8) + var(--space-2)) 0 var(--space-8);
+}
+
+.tool[aria-pressed='true'] {
+  background: var(--bg-selected);
+  color: var(--text-primary);
+}
+
+.ghost {
+  padding: 0 calc(var(--space-8) + var(--space-2));
+}
+
+.tool:hover:not([aria-pressed='true']):not(:disabled),
+.ghost:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.ghost:disabled,
+.tool:disabled {
+  color: var(--text-tertiary);
+}
+
+/* The one solid button of this view. */
+.send {
+  padding: 0 var(--space-12);
+  background: var(--fill-primary);
+  color: var(--text-inverse);
+  font: var(--text-caption-strong);
+}
+
+.send:disabled {
+  opacity: 0.4;
+}
+
+.add {
+  padding: 0 calc(var(--space-8) + var(--space-2));
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.enter {
+  color: var(--text-tertiary);
+  font: var(--text-mono-s);
+}
+
+.tool:focus-visible,
+.ghost:focus-visible,
+.send:focus-visible,
+.add:focus-visible,
+.dot:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}

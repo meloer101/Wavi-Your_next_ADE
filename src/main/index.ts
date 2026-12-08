@@ -1,5 +1,6 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, ipcMain, session } from 'electron'
+import { app, BrowserWindow, ipcMain, protocol, session } from 'electron'
+import { FILE_SCHEME } from '@shared/browser'
 import { IPC } from '@shared/ipc'
 import { registerActivityHandlers } from './activity'
 import { registerAgentDetection } from './agents-installed'
@@ -48,6 +49,12 @@ import { followSystemProxy, scutilDeps } from './system-proxy'
 // Before anything reads userData (the single-instance lock included): dev runs, e2e runs (TR_USER_DATA_DIR) and the
 // installed app each get their own profile; the pre-rename "Terminal Reborn" profile moves to Wavi.
 selectProfile()
+
+// The built-in browser's `wavi-file:` pages (PRD F17 v1.300) need a standard, secure scheme so relative CSS / JS / images
+// and ES modules load; it must be registered before the app is ready. Each worktree's partition serves it (browser/host.ts).
+protocol.registerSchemesAsPrivileged([
+  { scheme: FILE_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: false, stream: true } }
+])
 
 // A stray bug must not take every agent down: log and keep running.
 process.on('uncaughtException', (error) => console.error('[main] uncaughtException', error))

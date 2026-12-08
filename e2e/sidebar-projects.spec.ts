@@ -4,7 +4,6 @@ import { expect, test, type Locator } from '@playwright/test'
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { CLI_AGENTS } from '../src/shared/agents'
 import { launchApp } from './launch'
 
 /**
@@ -58,57 +57,16 @@ test('projects stay listed and offer 新建会话; hovering a header reveals ＋
   await page.keyboard.press('Escape')
   await expect(sheet).toHaveCount(0)
 
-  // Right-clicking a session opens its menu at the pointer; hovering 在此新建会话 opens the submenu, which starts
-  // another session in the same folder without the sheet.
+  // Right-clicking a row opens its menu at the pointer. Another session in the folder is the tab strip's + (PRD v1.296,
+  // worktree-tabs.spec.ts), so 在此新建会话 is not offered here any more.
   const menu = page.getByRole('menu')
   const cookie = sidebar.locator('[data-session-id="s-cookie"]')
   await cookie.click({ button: 'right' })
-  await expect(menu.getByRole('menuitem')).toHaveText(['移到新窗口', '关闭会话⌘W', '在此新建会话', '归档 worktree…'])
-  const submenu = page.getByRole('menu', { name: '在此新建会话' })
-  await hoverUntilVisible(menu.getByRole('menuitem', { name: '在此新建会话' }), submenu)
-  // Every agent (Figma 58C): 已安装 first (Claude Code and Codex always), 没装 after them, 终端 under the list.
-  const rows = submenu.getByRole('menuitem')
-  await expect(rows).toHaveCount(CLI_AGENTS.length + 1)
-  await expect(rows.nth(0)).toHaveText('Claude Code')
-  await expect(rows.nth(1)).toHaveText('Codex')
-  await expect(rows.last()).toHaveText('终端')
-  // The agents scroll in a list of fixed height; 终端 stays where it is.
-  const terminalTop = (await rows.last().boundingBox())?.y
-  const scrolled = await submenu.evaluate((panel) => {
-    const list = panel.firstElementChild as HTMLElement
-    const scrolls = list.scrollHeight > list.clientHeight
-    list.scrollTop = list.scrollHeight
-    return scrolls
-  })
-  expect(scrolled).toBe(true)
-  expect((await rows.last().boundingBox())?.y).toBe(terminalTop)
-  await expect(rows.nth(CLI_AGENTS.length - 1)).toBeInViewport()
+  await expect(menu.getByRole('menuitem')).toHaveText(['移到新窗口', '关闭会话⌘W', '归档 worktree…'])
   await page.screenshot({ path: 'test-results/sidebar-session-context-menu.png' })
-  for (const theme of ['light', 'dark'] as const) {
-    await page.locator('html').evaluate((html, t) => html.setAttribute('data-theme', t), theme)
-    await page.screenshot({ path: `test-results/sidebar-session-context-menu-${theme}.png` })
-  }
   // A press outside dismisses it without choosing anything.
   await page.mouse.click(700, 400)
   await expect(page.getByRole('menu')).toHaveCount(0)
-
-  // An agent that is not installed is grey but chosen: it opens 设置 · 智能体, where its install command is.
-  await cookie.click({ button: 'right' })
-  await hoverUntilVisible(menu.getByRole('menuitem', { name: '在此新建会话' }), submenu)
-  const missing = submenu.locator('[data-muted="true"]')
-  if ((await missing.count()) > 0) {
-    // The last one: 设置 · 智能体 folds all but two of the missing ones, and unfolds for this one.
-    const name = (await missing.last().textContent()) ?? ''
-    await missing.last().scrollIntoViewIfNeeded()
-    await missing.last().click()
-    const settings = page.getByRole('dialog', { name: '设置' })
-    await expect(settings.getByRole('tab', { name: '智能体' })).toHaveAttribute('aria-selected', 'true')
-    await expect(settings.getByRole('group', { name, exact: true })).toBeInViewport()
-    await page.keyboard.press('Escape')
-    await expect(settings).toHaveCount(0)
-  } else {
-    await page.keyboard.press('Escape')
-  }
 
   // Sessions stay under their project, whatever their status (PRD §3.3): the error session is in terminal-reborn.
   await expect(sidebar.locator('section[aria-label="terminal-reborn"] [data-session-id="s-graph"]')).toBeVisible()

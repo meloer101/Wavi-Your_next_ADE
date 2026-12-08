@@ -1,4 +1,4 @@
-// The card beside a Worktree view row (PRD F17 v1.296, Figma 133A / 133C): the worktree's branch and base, every
+// The card beside a Worktree view row (PRD F17 v1.302, Figma 133A / 133C): the worktree's branch and base, every
 // session in it (click switches), what is uncommitted (click a path to preview it), the conflict lines, the PR and the
 // path with a copy button. Sections without content are not drawn. One card at a time; WorktreeView owns which.
 import { useState, type RefObject } from 'react'

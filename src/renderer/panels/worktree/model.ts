@@ -410,7 +410,7 @@ export interface WorktreeCard {
   path: { text: string; full: string; gone: boolean }
 }
 
-/** The words of a row's hover card (PRD F17 v1.296 ①②③⑥); the conflict lines and the PR come from their own stores. */
+/** The words of a row's hover card (PRD F17 v1.302 ①②③⑥); the conflict lines and the PR come from their own stores. */
 export function worktreeCard(row: WorktreeRow, home: string, now: number): WorktreeCard {
   const m = pick(M)
   const { info } = row

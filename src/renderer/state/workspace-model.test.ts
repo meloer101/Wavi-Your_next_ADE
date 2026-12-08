@@ -9,6 +9,8 @@ import {
   addSession,
   addSessionInWorktree,
   closeSession,
+  moveTab,
+  toggleTabGroups,
   retargetSession,
   EMPTY_WORKSPACE,
   forgetWorktrees,
@@ -169,6 +171,15 @@ describe('archiveWorktrees / unarchiveWorktrees (F15)', () => {
     expect(archiveWorktrees(data, [mainId], archive)).toBe(data)
   })
 
+  it('saves the tab each worktree is on, only where that session still lives in it (PRD v1.296)', () => {
+    const data = withSessions('claude', 'codex')
+    const wt = data.sessions[0]!.worktreeId
+    const ui = { sidebarCollapsed: false, sidebarWidth: 264, rightPanelBySession: {}, lastRightPanel: 'files' as const, rightPanelWidth: 560, collapsedProjectIds: [], recentProjects: [] as string[], newSessionWorkdir: {} }
+    expect(serializeWorkspace(data, { ...ui, worktreeTabs: { [wt]: 's-4', gone: 's-3', [`${wt}x`]: 's-9' } }, {}).worktreeTabs).toEqual({ [wt]: 's-4' })
+    expect(serializeWorkspace(data, { ...ui, worktreeTabs: { [wt]: 's-9' } }, {})).not.toHaveProperty('worktreeTabs')
+    expect(serializeWorkspace(data, ui, {})).not.toHaveProperty('worktreeTabs')
+  })
+
   it('survives the workspace file', () => {
     const { data, linkedId } = linkedWorkspace()
     const ui = { sidebarCollapsed: false, sidebarWidth: 264, rightPanelBySession: {}, lastRightPanel: 'files' as const, rightPanelWidth: 560, collapsedProjectIds: [], recentProjects: [] as string[], newSessionWorkdir: {} }
@@ -199,9 +210,59 @@ describe('closeSession', () => {
     expect(closeSession(withSessions('claude'), 's-3').activeSessionId).toBeNull()
   })
 
+  it('prefers the next tab of the same worktree, else its previous tab, before sessions of other worktrees (PRD v1.296)', () => {
+    const data = withSessions('claude', 'codex', 'shell', 'claude') // s-3, s-4, s-5, s-6
+    const sessions = data.sessions.map((s, i) => (i === 1 ? { ...s, worktreeId: 'w-other' } : s))
+    const mixed = { ...data, sessions } // s-3, s-5, s-6 share a worktree; s-4 is in another
+    expect(closeSession({ ...mixed, activeSessionId: 's-3' }, 's-3').activeSessionId).toBe('s-5')
+    expect(closeSession({ ...mixed, activeSessionId: 's-6' }, 's-6').activeSessionId).toBe('s-5')
+    expect(closeSession({ ...mixed, activeSessionId: 's-4' }, 's-4').activeSessionId).toBe('s-5')
+  })
+
   it('keeps the selection when closing another session', () => {
     const data = withSessions('claude', 'codex')
     expect(closeSession(data, 's-3').activeSessionId).toBe('s-4')
+  })
+})
+
+describe('moveTab (PRD v1.296)', () => {
+  // s-3, s-4, s-5, s-6: s-4 lives in another worktree.
+  const base = withSessions('claude', 'codex', 'shell', 'claude')
+  const data = { ...base, sessions: base.sessions.map((s, i) => (i === 1 ? { ...s, worktreeId: 'w-other' } : s)) }
+  const order = (d: WorkspaceData) => d.sessions.map((s) => s.id)
+
+  it('puts a tab before another tab of its worktree, leaving the other worktrees’ sessions where they are', () => {
+    expect(order(moveTab(data, 's-6', 's-3'))).toEqual(['s-6', 's-4', 's-3', 's-5'])
+    expect(order(moveTab(data, 's-5', 's-3'))).toEqual(['s-5', 's-4', 's-3', 's-6'])
+  })
+
+  it('moves a tab to the end of its worktree with no neighbour, and refuses a neighbour from elsewhere', () => {
+    expect(order(moveTab(data, 's-3', null))).toEqual(['s-5', 's-4', 's-6', 's-3'])
+    expect(moveTab(data, 's-3', 's-4')).toBe(data)
+    expect(moveTab(data, 's-3', 'gone')).toBe(data)
+  })
+
+  it('keeps the other worktrees where they are, so the sidebar rows keep their order', () => {
+    // [A1, B1, A2]: dragging A1 after A2 must not put B before A.
+    const slots = moveTab(data, 's-3', 's-6')
+    expect(order(slots)).toEqual(['s-5', 's-4', 's-3', 's-6'])
+    expect(slots.sessions.map((s) => s.worktreeId === 'w-other')).toEqual(data.sessions.map((s) => s.worktreeId === 'w-other'))
+    const abab = { ...data, sessions: [data.sessions[0]!, data.sessions[1]!, data.sessions[2]!] }
+    expect(order(moveTab(abab, 's-3', null))).toEqual(['s-5', 's-4', 's-3'])
+  })
+
+  it('is a no-op when nothing moves', () => {
+    expect(moveTab(data, 's-3', 's-3')).toBe(data)
+    expect(moveTab(data, 's-6', null)).toBe(data)
+    expect(moveTab(data, 'gone', null)).toBe(data)
+  })
+})
+
+describe('toggleTabGroups (PRD v1.296)', () => {
+  it('opens the row’s own session when none of its tabs is open, and closes every tab’s group when any is', () => {
+    expect(toggleTabGroups(['x'], 't1', ['t1', 't2'])).toEqual(['x', 't1'])
+    expect(toggleTabGroups(['x', 't2'], 't1', ['t1', 't2'])).toEqual(['x'])
+    expect(toggleTabGroups(['t1', 't2'], 't1', ['t1', 't2'])).toEqual([])
   })
 })
 

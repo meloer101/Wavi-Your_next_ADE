@@ -78,9 +78,16 @@ test.describe('F17 right panel · 终端', () => {
     }
     await setTheme('dark')
   }
+  // One sidebar row per worktree (PRD v1.296): s-b has its own row; s-a2 shares w1 with s-a, so it is a tab in the header.
   const showSession = async (id: string) => {
     await page.locator(`[data-region="sidebar"] [data-session-id="${id}"]`).click()
     await expect(page.locator(`[data-region="sidebar"] [data-session-id="${id}"]`)).toHaveAttribute('aria-current', /.+/)
+  }
+  const showTab = async (id: string) => {
+    // The header's tabs are the shown worktree's: go to w1 through its row first (the first one).
+    if ((await page.locator(`[data-session-tab="${id}"]`).count()) === 0) await sidebarRows().first().click()
+    await page.locator(`[data-session-tab="${id}"]`).click()
+    await expect(page.locator(`[data-session-tab="${id}"]`)).toHaveAttribute('aria-selected', 'true')
   }
 
   test.beforeAll(async () => {
@@ -116,7 +123,7 @@ test.describe('F17 right panel · 终端', () => {
     await page.reload()
     await setWindowSize(app, page, 1440, 900)
     await expect(page.locator('[data-region="terminal"] .xterm').first()).toBeVisible({ timeout: 20_000 })
-    await expect(sidebarRows()).toHaveCount(3)
+    await expect(sidebarRows()).toHaveCount(2)
   })
 
   test.afterAll(async () => {
@@ -132,7 +139,7 @@ test.describe('F17 right panel · 终端', () => {
     await run('panel-w1-1', `pwd > '${join(out, 'pwd-a.txt')}'`)
     await expect.poll(fileText('pwd-a.txt'), { timeout: 15_000 }).toBe(`${folderA}\n`)
     // Not a workspace session.
-    await expect(sidebarRows()).toHaveCount(3)
+    await expect(sidebarRows()).toHaveCount(2)
   })
 
   test('+ opens a second shell and the tab row; a tab shows the shell’s title', async () => {
@@ -146,7 +153,7 @@ test.describe('F17 right panel · 终端', () => {
     // OSC 0 sets the title; the sleep keeps a prompt hook from setting its own right after.
     await run('panel-w1-2', `echo $$ > '${join(out, 'pid-2.txt')}'; printf '\\033]0;pnpm dev\\007'; sleep 60`)
     await expect(tabs().nth(1)).toHaveText('pnpm dev', { timeout: 15_000 })
-    await expect(sidebarRows()).toHaveCount(3)
+    await expect(sidebarRows()).toHaveCount(2)
     await shoot('76a-two-tabs')
 
     await tabs().nth(0).click()
@@ -178,14 +185,14 @@ test.describe('F17 right panel · 终端', () => {
     await run('panel-w2-1', `pwd > '${join(out, 'pwd-b.txt')}'`)
     await expect.poll(fileText('pwd-b.txt'), { timeout: 15_000 }).toBe(`${folderB}\n`)
 
-    await showSession('s-a2')
+    await showTab('s-a2')
     await expect(panel()).toHaveCount(0)
     await openTerminalFromMenu()
     await expect(panel()).toContainText('session-cookie')
     await expect(host('panel-w1-1')).toBeVisible()
     await expect(host('panel-w2-1')).toHaveCount(0)
     await expect(panel().getByRole('tablist')).toHaveCount(0)
-    await expect(sidebarRows()).toHaveCount(3)
+    await expect(sidebarRows()).toHaveCount(2)
   })
 
   test('a window reload reattaches the running shells with their output', async () => {
@@ -200,7 +207,7 @@ test.describe('F17 right panel · 终端', () => {
     await expect(host('panel-w1-1').locator('.xterm')).toBeVisible({ timeout: 20_000 })
     await expect(panel().getByRole('tablist')).toHaveCount(0)
     await expect.poll(() => screen('panel-w1-1'), { timeout: 15_000 }).toContain('before-reload')
-    await expect(sidebarRows()).toHaveCount(3)
+    await expect(sidebarRows()).toHaveCount(2)
   })
 
   test("a file path printed in a panel shell opens in the 文件 view's preview of its worktree", async () => {
@@ -219,7 +226,7 @@ test.describe('F17 right panel · 终端', () => {
     await expect(panel().getByTestId('file-preview')).toBeVisible()
     await expect(panel().getByTitle('notes.md')).toHaveText('notes.md')
     // The session on screen stays the one that was active.
-    await expect(page.locator('[data-region="sidebar"] [data-session-id="s-a2"]')).toHaveAttribute('aria-current', 'true')
+    await expect(page.locator('[data-session-tab="s-a2"]')).toHaveAttribute('aria-selected', 'true')
   })
 
   // Last: asking the daemon for its list hands this window's terminals back to it (pty.live is a startup call).

@@ -1,4 +1,4 @@
-// The main checkout's branch reaches the sidebar's third line and the session header (PRD §3.3, Figma 34P): its
+// The main checkout's branch reaches the sidebar's third line (PRD §3.3, Figma 34P; the session header no longer shows it, v1.297): its
 // record starts without one, git is read on launch, and a `git switch` in the checkout shows up — also after the
 // Worktree view, which shares the repository watch, opens and closes.
 import { expect, test } from '@playwright/test'
@@ -38,10 +38,8 @@ test('the main checkout shows its branch and follows a switch', async () => {
   try {
     const page = await app.firstWindow()
     const row = page.locator('[data-region="sidebar"] [data-session-id="s1"]')
-    const header = page.locator('header').first()
 
     await expect(row).toContainText('main', { timeout: 15_000 })
-    await expect(header).toContainText('main')
     await page.screenshot({ path: 'test-results/branch-sync-main.png' })
 
     git('switch', '-q', '-c', 'jacob/feature')

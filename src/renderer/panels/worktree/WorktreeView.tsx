@@ -195,7 +195,7 @@ export function WorktreeView({ projectId, root, projectName, activeWorktreeId }:
 
   // While rows are picked none is expanded: the details and their buttons are for one row only.
   const selected = groups && selection.length === 0 ? selectedRow(allRows, state.picked, activeWorktreeId) : null
-  // One card for the whole view (PRD v1.296): none while rows are picked.
+  // One card for the whole view (PRD v1.302): none while rows are picked.
   const cards = useHoverCards<string>()
   const cardAnchor = useRef<HTMLElement | null>(null)
   const { enter: enterCard, close: closeCard } = cards

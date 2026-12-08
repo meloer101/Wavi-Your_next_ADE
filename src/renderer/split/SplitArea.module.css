@@ -2,11 +2,11 @@
    measureSplit: a header strip here, the terminal below it by TerminalArea. */
 .area {
   position: absolute;
-  /* The cards reach the window's top, right and bottom edges (Figma 55); each pane's header is its card's top row. */
+  /* The headers start at the window's top edge, the cards end --card-gap from its right and bottom edges (Figma 131E). */
   inset: 0;
 }
 
-/* A pane's header (Figma 55): over its terminal card's top row, which the terminal scrolls under (TerminalArea). */
+/* A pane's header (Figma 131E): the top --pane-header-height of its pane, on the window's own colour; its card is below. */
 .header {
   position: absolute;
   z-index: 2;
@@ -124,10 +124,17 @@
   user-select: none !important;
 }
 
-/* ⌘D / ⇧⌘D's new pane (Figma 21G / 55): a card, its bar on top like a pane's header, the list below. */
+/* ⌘D / ⇧⌘D's new pane (Figma 21G / 131E): its bar on the window like a pane's header, the list in a card below. */
 .picker {
   position: absolute;
   z-index: 2;
+  display: flex;
+  flex-direction: column;
+}
+
+.pickerCard {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -140,7 +147,7 @@
 /* The same strip as a session header (title, then the buttons on the right). */
 .pickerBar {
   flex: none;
-  height: var(--titlebar-height);
+  height: var(--pane-header-height);
   display: flex;
   align-items: center;
   gap: var(--space-12);
