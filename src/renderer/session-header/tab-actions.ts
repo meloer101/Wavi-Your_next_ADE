@@ -4,6 +4,7 @@ import type { AgentKind, SessionId, SessionUi, Worktree } from '@shared/types'
 import { defineMessages, pick } from '@shared/i18n'
 import { SHORTCUTS } from '@shared/shortcuts'
 import { hereChoice, newTabMenu } from '../new-session/model'
+import { startUi } from '@shared/gui-agents'
 import { installedAgents } from '../new-session/sheet-store'
 import { openSettings } from '../settings/SettingsDialog'
 import { moveSessionToNewWindow, splitTabRight } from '../split/commands'
@@ -46,12 +47,14 @@ export async function openNewTabMenu(sessionId: SessionId, anchor: MenuAnchor): 
   const at = sessionAndWorktree(sessionId)
   if (!at) return
   const { session, worktree } = at
-  const choice = await popupMenu(newTabMenu(await installedAgents(), session.kind, 'tab:'), anchor, { firstActive: true })
+  const found = await installedAgents()
+  const choice = await popupMenu(newTabMenu(found, session.kind, 'tab:'), anchor, { firstActive: true })
   const here = hereChoice(choice, 'tab:')
   if (!here) return
   if ('install' in here) openSettings('agents', here.install)
-  // The same agent keeps the tab's interface; another one starts as a terminal agent.
-  else startInWorktree(worktree, here.kind, here.kind === session.kind ? (session.ui ?? 'cli') : 'cli')
+  // The same agent keeps the tab's interface; another one starts as a terminal agent, or GUI when it has no terminal UI
+  // installed (DeepSeek Harness without dsh-tui).
+  else startInWorktree(worktree, here.kind, here.kind === session.kind ? (session.ui ?? 'cli') : startUi(here.kind, found))
 }
 
 /** ⌃Tab / ⇧⌘] and ⌃⇧Tab / ⇧⌘[ in the session the keyboard is in; a tab another pane shows is passed over. */

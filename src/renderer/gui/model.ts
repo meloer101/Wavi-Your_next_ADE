@@ -3,14 +3,14 @@
 // and the pickers under it. Pure.
 import { CLI_AGENTS, type CliAgent } from '@shared/agents'
 import { isWaviRun, looksLikeReport, parseNoticeText, parseReportText, waviRunIds, type ParsedReport } from '@shared/dispatch'
-import { AGENT_GUI, guiAvailability } from '@shared/gui-agents'
+import { AGENT_GUI, binaryInstalled, guiAvailability } from '@shared/gui-agents'
 import type { GuiCommand, GuiConfigOption, GuiPermission, GuiPermissionOption, GuiPrompt, GuiQuestion, GuiState } from '@shared/gui-chat'
 import { defineMessages, pick } from '@shared/i18n'
 import { composerPickers, isGuiPermission } from '@shared/gui-chat'
 import type { ChatItem, ChatTodo, FileDiff } from '@shared/transcript-chat'
 import type { SessionId, SessionStatus } from '@shared/types'
 import type { AgentAvailability, FileKind } from '@shared/ipc'
-import { binaryInstalled, listedAgents } from '../new-session/model'
+import { listedAgents } from '../new-session/model'
 import { CUT_ESCAPE, ESCAPES } from './ansi'
 
 type GroupKind = 'run' | 'read' | 'edit' | 'search' | 'fetch' | 'todo' | 'output' | 'stop' | 'write' | 'delete' | 'move' | 'web-search' | 'skill' | 'think' | 'mode' | 'tool'

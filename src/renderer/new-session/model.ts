@@ -169,11 +169,6 @@ export function createFailureText(result: Exclude<WorktreeCreateResult, { ok: tr
 
 // --- 界面 (PRD F23, Figma 49″A / 49″B) ----------------------------------------------------------------------------
 
-/** Whether a binary is on the login shell's PATH, from what main reported for the agent CLIs and the ACP adapters. */
-export function binaryInstalled(found: AgentAvailability | null): (binary: string) => boolean {
-  return (binary) => found?.adapters?.[binary] === true || CLI_AGENTS.some((id) => AGENT_SPECS[id].binary === binary && found?.[id] === true)
-}
-
 export interface UiRow {
   /** The 界面 the session gets: the choice, unless the agent cannot run as GUI. */
   value: SessionUi
@@ -183,7 +178,11 @@ export interface UiRow {
   guiTitle?: string
   /** The adapter to install first (Figma 49″B: 「GUI 要先装 amp-acp」 + 复制安装命令). */
   adapter?: { binary: string; install: string }
-  /** The value is CLI because GUI was not possible, not because it was chosen: it is not remembered. */
+  /** The CLI segment is off: the agent's terminal UI is a separate program that is not installed (DeepSeek Harness: dsh-tui). */
+  cliDisabled?: boolean
+  /** The terminal UI to install first (the same line as the adapter's, 「CLI 要先装 dsh-tui」 + 复制安装命令). */
+  tui?: { binary: string; install: string }
+  /** The value is the other segment because the chosen one was not possible, not because it was chosen: it is not remembered. */
   forced: boolean
 }
 
@@ -191,7 +190,11 @@ export interface UiRow {
 export function uiRow(kind: AgentKind, choice: SessionUi, installed: (binary: string) => boolean): UiRow | null {
   if (kind === 'shell') return null
   const availability: GuiAvailability = guiAvailability(kind, installed)
-  if (availability.kind === 'available') return { value: choice, guiDisabled: false, forced: false }
+  const tui = AGENT_SPECS[kind].tui
+  if (availability.kind === 'available') {
+    if (tui && !installed(tui.binary)) return { value: 'gui', guiDisabled: false, cliDisabled: true, tui, forced: choice === 'cli' }
+    return { value: choice, guiDisabled: false, forced: false }
+  }
   const forced = choice === 'gui'
   if (availability.kind === 'needs-adapter') {
     return { value: 'cli', guiDisabled: true, adapter: { binary: availability.binary, install: availability.install }, forced }
