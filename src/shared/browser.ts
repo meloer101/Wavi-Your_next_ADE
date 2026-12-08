@@ -538,8 +538,8 @@ export interface BrowserApi {
    * Main accepts the pid only when it is in that session's latest scan (`sessionListener`).
    */
   endListener(sessionId: SessionId, pid: number): Promise<boolean>
-  /** An agent's `wavi browser …` (PRD F17 v1.295), run on the worktree's page; answers with what `wavi` prints. */
-  agent(sessionId: SessionId, worktree: string, op: WaviBrowserOp): Promise<WaviResult>
+  /** An agent's `wavi browser …` (PRD F17 v1.295), run on the worktree's page; answers with what `wavi` prints. `deadline`: epoch ms after which `wavi` has stopped waiting. */
+  agent(sessionId: SessionId, worktree: string, op: WaviBrowserOp, deadline: number): Promise<WaviResult>
 }
 
 export const BROWSER_IPC = {
@@ -570,6 +570,6 @@ export const BROWSER_IPC = {
   ports: 'browser:ports',
   /** invoke(sessionId, pid) → boolean. pid must be in that session's latest scan. */
   endListener: 'browser:end-listener',
-  /** invoke(sessionId, worktree, WaviBrowserOp) → WaviResult */
+  /** invoke(sessionId, worktree, WaviBrowserOp, deadline) → WaviResult */
   agent: 'browser:agent'
 } as const

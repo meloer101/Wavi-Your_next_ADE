@@ -3,7 +3,7 @@
 // trusted: every output that carries some starts with one line saying it is page content, and is cut at MAX_TEXT.
 // Only pages on this machine or the LAN (`pageScope === 'local'`). No Electron runtime import: the host (host.ts)
 // gives the pages through `AgentHost`, so this file runs under Vitest with a fake one.
-import { lstat, mkdir, writeFile } from 'node:fs/promises'
+import { chmod, lstat, mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pageScope, parseAddress } from '@shared/browser'
 import { waviFail, waviOk, type WaviBrowserOp, type WaviResult } from '@shared/dispatch'
@@ -26,9 +26,12 @@ export interface AgentPage {
   title(): string
   isLoading(): boolean
   /** Resolves when the page stops loading (after `ms`, with a note); the error text of a main-frame load that failed. */
-  waitLoaded(ms: number): Promise<string | null>
-  /** Makes a hidden page render (off screen) for input and screenshots; it hides itself again after the last command. */
-  park(): Promise<void>
+  waitLoaded(ms: number, options?: { expectStart?: boolean }): Promise<string | null>
+  /**
+   * Makes a hidden page render (below the app's view) for input and screenshots; it hides again PARK_MS after the
+   * last release. `expectStart`: a load was just asked for, so wait for it to begin before calling the page idle.
+   */
+  park(): Promise<() => void>
   /** Starts the load `AgentHost.prepare` was asked for. */
   start(): void
 }
@@ -46,7 +49,13 @@ export interface AgentHost {
 export interface AgentContext {
   sessionId: string
   worktree: string
+  /** Epoch ms after which `wavi` has been told Wavi did not answer: nothing may start, and no wait goes past it. */
+  deadline: number
 }
+
+/** What is left before the deadline, less a margin to answer in. */
+const left = (ctx: AgentContext): number => Math.max(0, ctx.deadline - Date.now() - 300)
+const TOO_LATE = (): WaviResult => waviFail('wavi_unavailable', 'Wavi took too long; nothing was done. Try again in a moment.')
 
 const WEB_REFUSED = 'wavi browser works on pages on this machine or the local network only (localhost, 127.0.0.1, 192.168.x.x, *.local). Web sites are refused.'
 
@@ -266,16 +275,24 @@ async function onNode<T>(ref: string, action: () => Promise<T>): Promise<T> {
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** After an action: a link or a submit may have started a load; wait for it. */
-async function settle(page: AgentPage): Promise<void> {
-  await sleep(SETTLE_MS)
-  await page.park()
-  if (page.isLoading()) await page.waitLoaded(SETTLE_LOAD_MS)
+async function settle(page: AgentPage, ctx: AgentContext): Promise<void> {
+  await sleep(Math.min(SETTLE_MS, left(ctx)))
+  if (page.isLoading()) await page.waitLoaded(Math.min(SETTLE_LOAD_MS, left(ctx)))
 }
 
-async function click(page: AgentPage, ref: string): Promise<WaviResult> {
+async function click(page: AgentPage, ctx: AgentContext, ref: string): Promise<WaviResult> {
   const { cdp } = page
   const backendNodeId = nodeOf(cdp, ref)
-  await page.park()
+  const release = await page.park()
+  try {
+    return await clickParked(page, ctx, ref, backendNodeId)
+  } finally {
+    release()
+  }
+}
+
+async function clickParked(page: AgentPage, ctx: AgentContext, ref: string, backendNodeId: number): Promise<WaviResult> {
+  const { cdp } = page
   const { x, y } = await onNode(ref, async () => {
     await cdp.send('DOM.scrollIntoViewIfNeeded', { backendNodeId })
     const box = await cdp.send<{ model?: { content?: number[] } }>('DOM.getBoxModel', { backendNodeId })
@@ -291,27 +308,35 @@ async function click(page: AgentPage, ref: string): Promise<WaviResult> {
   await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
   await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 })
   await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 })
-  await settle(page)
+  await settle(page, ctx)
   return waviOk(`Clicked ${ref}.`)
 }
 
 async function typeInto(page: AgentPage, ref: string, value: string): Promise<WaviResult> {
   const { cdp } = page
   const backendNodeId = nodeOf(cdp, ref)
-  await page.park()
-  await onNode(ref, () => cdp.send('DOM.focus', { backendNodeId }))
-  await cdp.send('Input.insertText', { text: value })
+  const release = await page.park()
+  try {
+    await onNode(ref, () => cdp.send('DOM.focus', { backendNodeId }))
+    await cdp.send('Input.insertText', { text: value })
+  } finally {
+    release()
+  }
   return waviOk(`Typed ${[...value].length} characters into ${ref}.`)
 }
 
-async function press(page: AgentPage, input: string): Promise<WaviResult> {
+async function press(page: AgentPage, ctx: AgentContext, input: string): Promise<WaviResult> {
   const key = parseKeyPress(input)
   if (!key) return waviFail('invalid_request', `Unknown key ${JSON.stringify(input)}. Use Enter, Tab, Escape, Backspace, Delete, Space, ArrowUp/Down/Left/Right, Home, End, PageUp, PageDown or a single character, with optional Meta+, Control+, Alt+, Shift+.`)
-  await page.park()
-  const base = { modifiers: key.modifiers, key: key.key, code: key.code, windowsVirtualKeyCode: key.vk, nativeVirtualKeyCode: key.vk }
-  await page.cdp.send('Input.dispatchKeyEvent', { ...base, type: key.text ? 'keyDown' : 'rawKeyDown', ...(key.text ? { text: key.text, unmodifiedText: key.text } : {}), ...(key.commands ? { commands: key.commands } : {}) })
-  await page.cdp.send('Input.dispatchKeyEvent', { ...base, type: 'keyUp' })
-  await settle(page)
+  const release = await page.park()
+  try {
+    const base = { modifiers: key.modifiers, key: key.key, code: key.code, windowsVirtualKeyCode: key.vk, nativeVirtualKeyCode: key.vk }
+    await page.cdp.send('Input.dispatchKeyEvent', { ...base, type: key.text ? 'keyDown' : 'rawKeyDown', ...(key.text ? { text: key.text, unmodifiedText: key.text } : {}), ...(key.commands ? { commands: key.commands } : {}) })
+    await page.cdp.send('Input.dispatchKeyEvent', { ...base, type: 'keyUp' })
+    await settle(page, ctx)
+  } finally {
+    release()
+  }
   return waviOk(`Pressed ${input}.`)
 }
 
@@ -324,11 +349,18 @@ async function privateDir(path: string): Promise<void> {
   await mkdir(path, { recursive: true, mode: 0o700 })
   const info = await lstat(path)
   if (!info.isDirectory() || info.isSymbolicLink() || (process.getuid && info.uid !== process.getuid())) throw new AgentError(`${path} is not a folder of this user; screenshots are not written there.`, 'failed')
+  // Made earlier with a looser umask: it is ours, so close it to others.
+  if (info.mode & 0o077) await chmod(path, 0o700)
 }
 
 async function screenshot(page: AgentPage, sessionId: string): Promise<WaviResult> {
-  await page.park()
-  const { data } = await page.cdp.send<{ data?: string }>('Page.captureScreenshot', { format: 'png' })
+  const release = await page.park()
+  let data: string | undefined
+  try {
+    ;({ data } = await page.cdp.send<{ data?: string }>('Page.captureScreenshot', { format: 'png' }))
+  } finally {
+    release()
+  }
   const png = Buffer.from(data ?? '', 'base64')
   if (png.length === 0) throw new AgentError('The page gave an empty screenshot.', 'failed')
   const dir = join(SHOTS_ROOT, sessionId)
@@ -344,18 +376,19 @@ interface Evaluated {
   exceptionDetails?: { text?: string; exception?: { description?: string; value?: unknown } }
 }
 
-async function evaluate(page: AgentPage, js: string): Promise<WaviResult> {
+async function evaluate(page: AgentPage, ctx: AgentContext, js: string): Promise<WaviResult> {
   const run = page.cdp.send<Evaluated>('Runtime.evaluate', { expression: js, returnByValue: true, awaitPromise: true, timeout: EVAL_MS, userGesture: true, replMode: true, allowUnsafeEvalBlockedByCSP: true })
+  const limit = Math.min(EVAL_MS + 500, left(ctx))
   let timer: ReturnType<typeof setTimeout> | undefined
   const late = new Promise<'late'>((resolve) => {
-    timer = setTimeout(() => resolve('late'), EVAL_MS + 500)
+    timer = setTimeout(() => resolve('late'), limit)
   })
   const done = await Promise.race([run, late]).finally(() => clearTimeout(timer))
   if (done === 'late') {
     // An awaited promise that never settles: stop whatever still runs.
     await page.cdp.send('Runtime.terminateExecution').catch(() => {})
     run.catch(() => {})
-    return waviFail('failed', `The script did not finish in ${EVAL_MS / 1000} s and was stopped.`)
+    return waviFail('failed', `The script did not finish in ${Math.round(limit / 1000)} s and was stopped.`)
   }
   if (done.exceptionDetails) {
     const e = done.exceptionDetails
@@ -390,7 +423,7 @@ async function open(host: AgentHost, ctx: AgentContext, address: string): Promis
   attached.catch(() => {})
   page.start()
   await attached
-  return loadedNote(page, await page.waitLoaded(LOAD_MS))
+  return loadedNote(page, await page.waitLoaded(Math.min(LOAD_MS, left(ctx)), { expectStart: true }))
 }
 
 /** The worktree's page, once it passes the scope rule and has finished loading what it was loading. */
@@ -403,9 +436,11 @@ async function pageFor(host: AgentHost, ctx: AgentContext): Promise<AgentPage> {
   const now = page.url()
   if (now && pageScope(now) !== 'local') throw new AgentError(`The page is on ${new URL(now).host}, a web site. ${WEB_REFUSED}`, 'not_allowed')
   await page.cdp.ready()
-  if (page.isLoading()) await page.waitLoaded(LOAD_MS)
+  if (page.isLoading()) await page.waitLoaded(Math.min(LOAD_MS, left(ctx)))
   return page
 }
+
+const resetNote = (page: AgentPage): string => (page.cdp.takeReset() ? 'The debugger was detached since the last command (idle or DevTools); what it had recorded before is gone.\n' : '')
 
 async function execute(host: AgentHost, ctx: AgentContext, op: WaviBrowserOp): Promise<WaviResult> {
   if (op.do === 'open') return open(host, ctx, op.address)
@@ -413,23 +448,23 @@ async function execute(host: AgentHost, ctx: AgentContext, op: WaviBrowserOp): P
   switch (op.do) {
     case 'reload':
       host.reload(ctx.worktree)
-      return loadedNote(page, await page.waitLoaded(LOAD_MS))
+      return loadedNote(page, await page.waitLoaded(Math.min(LOAD_MS, left(ctx)), { expectStart: true }))
     case 'snapshot':
       return snapshot(page)
     case 'click':
-      return click(page, op.ref)
+      return click(page, ctx, op.ref)
     case 'type':
       return typeInto(page, op.ref, op.text)
     case 'press':
-      return press(page, op.key)
+      return press(page, ctx, op.key)
     case 'screenshot':
       return screenshot(page, ctx.sessionId)
     case 'console':
-      return waviOk(withNote(formatConsole(page.cdp.console)))
+      return waviOk(withNote(`${resetNote(page)}${formatConsole(page.cdp.console)}`))
     case 'network':
-      return waviOk(withNote(formatNetwork(page.cdp.requests)))
+      return waviOk(withNote(`${resetNote(page)}${formatNetwork(page.cdp.requests)}`))
     case 'eval':
-      return evaluate(page, op.js)
+      return evaluate(page, ctx, op.js)
   }
 }
 
@@ -438,8 +473,9 @@ const chains = new Map<string, Promise<unknown>>()
 
 /** Runs one `wavi browser` command; a refusal or a failure comes back as the result, never thrown. */
 export function runBrowserOp(host: AgentHost, ctx: AgentContext, op: WaviBrowserOp): Promise<WaviResult> {
+  // A command that waited its turn past the deadline was told Wavi did not answer: the agent may retry it, so it must not run.
   const run = (): Promise<WaviResult> =>
-    execute(host, ctx, op).catch((error: unknown): WaviResult => {
+    (Date.now() > ctx.deadline ? Promise.resolve(TOO_LATE()) : execute(host, ctx, op)).catch((error: unknown): WaviResult => {
       if (error instanceof AgentError) return waviFail(error.failure, error.message)
       return waviFail('failed', `The browser command failed: ${error instanceof Error ? error.message : String(error)}`)
     })

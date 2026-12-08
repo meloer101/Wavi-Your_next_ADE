@@ -282,6 +282,19 @@ test.describe('F17 · wavi browser', () => {
     expect(other.out).toContain('No page is open for this worktree')
   })
 
+  test('a folder that is not part of the workspace is refused by main', async () => {
+    const result = await page.evaluate(
+      (id) => (window as unknown as { tr: { browser: { agent(s: string, w: string, op: object, d: number): Promise<{ ok: boolean; failure?: string }> } } }).tr.browser.agent(id, '/private/tmp', { do: 'snapshot' }, Date.now() + 5_000),
+      'wavi-e2e-none'
+    )
+    expect(result).toMatchObject({ ok: false })
+    const real = await page.evaluate(
+      (dir) => (window as unknown as { tr: { browser: { agent(s: string, w: string, op: object, d: number): Promise<{ ok: boolean; failure?: string }> } } }).tr.browser.agent('s-a', dir, { do: 'snapshot' }, Date.now() - 1),
+      '/private/tmp'
+    )
+    expect(real).toMatchObject({ ok: false, failure: 'not_allowed' })
+  })
+
   test('with DevTools open on the page a command fails with the DevTools message, and works again after', async () => {
     expect(await devTools(true)).toBe(true)
     const blocked = await wavi(a, 'browser', 'snapshot')

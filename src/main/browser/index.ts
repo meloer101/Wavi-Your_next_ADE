@@ -5,6 +5,7 @@ import { BROWSER_IPC, sessionListener } from '@shared/browser'
 import { parseWaviCommand, waviFail, type WaviResult } from '@shared/dispatch'
 import { confirm } from '../confirm'
 import { sessionRoots } from '../pty'
+import { isProjectRoot, isWorkspaceDir } from '../workspace-store'
 import { parseSessionId } from '../pty/validate'
 import { runBrowserOp } from './agent'
 import { BrowserHost, isPageContents, warmBrowserSession } from './host'
@@ -84,7 +85,7 @@ export function registerBrowserHandlers(): void {
 
   // An agent's `wavi browser …` (PRD F17 v1.295), relayed by the window that owns its session; the page is the one of
   // that session's worktree, which the window declares like it does for every other call here.
-  ipcMain.handle(BROWSER_IPC.agent, (event, sessionIdRaw: unknown, worktreeRaw: unknown, opRaw: unknown): Promise<WaviResult> | WaviResult => {
+  ipcMain.handle(BROWSER_IPC.agent, (event, sessionIdRaw: unknown, worktreeRaw: unknown, opRaw: unknown, deadlineRaw: unknown): Promise<WaviResult> | WaviResult => {
     const host = hostOf(event)
     if (!host) return waviFail('failed', 'not an app window')
     let sessionId: string
@@ -95,10 +96,13 @@ export function registerBrowserHandlers(): void {
     } catch (error) {
       return waviFail('invalid_request', error instanceof Error ? error.message : 'invalid request')
     }
+    if (typeof deadlineRaw !== 'number' || !Number.isFinite(deadlineRaw)) return waviFail('invalid_request', 'invalid deadline')
+    // Like every folder root from the renderer: a workspace folder (CLAUDE.md · Security).
+    if (!isWorkspaceDir(worktree) && !isProjectRoot(worktree)) return waviFail('not_allowed', 'That folder is not part of this workspace.')
     const parsed = parseWaviCommand({ name: 'browser', op: opRaw })
     if (!parsed.ok || parsed.command.name !== 'browser') return waviFail('invalid_request', parsed.ok ? 'not a browser command' : parsed.error)
     if (!sessionRoots().some((root) => root.sessionId === sessionId && root.owner === host.owner)) return waviFail('not_allowed', 'This window does not run that session.')
-    return runBrowserOp(host, { sessionId, worktree }, parsed.command.op)
+    return runBrowserOp(host, { sessionId, worktree, deadline: deadlineRaw }, parsed.command.op)
   })
 
   // Ports are per window: only the window that drives a session sees its ports.

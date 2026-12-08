@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { AgentError, CdpSession, DEVTOOLS_OPEN, MAX_CONSOLE, MAX_REQUESTS, type DebuggerLike } from './cdp'
+import { describe, expect, it, vi } from 'vitest'
+import { AgentError, CdpSession, DEVTOOLS_OPEN, IDLE_DETACH_MS, MAX_CONSOLE, MAX_REQUESTS, type DebuggerLike } from './cdp'
 
 function fake() {
   const listeners: { message?: (e: unknown, m: string, p: Record<string, unknown>) => void; detach?: (e: unknown, r: string) => void } = {}
@@ -93,5 +93,28 @@ describe('CdpSession', () => {
     ])
     for (let i = 0; i < MAX_REQUESTS + 10; i++) t.emit('Network.requestWillBeSent', { requestId: `r${i}`, request: { method: 'GET', url: `http://localhost:1/${i}` } })
     expect(t.session.requests).toHaveLength(MAX_REQUESTS)
+  })
+
+  it('lets go of the debugger after 5 minutes without a command, drops what it recorded, and attaches again', async () => {
+    vi.useFakeTimers()
+    try {
+      const t = fake()
+      await t.session.send('Page.reload')
+      t.emit('Runtime.consoleAPICalled', { type: 'error', args: [{ type: 'string', value: 'old' }] })
+      t.session.refs = new Map([['e1', 1]])
+      await vi.advanceTimersByTimeAsync(IDLE_DETACH_MS - 1000)
+      expect(t.state.attached).toBe(true)
+      await vi.advanceTimersByTimeAsync(2000)
+      expect(t.state.attached).toBe(false)
+      expect(t.session.console).toHaveLength(0)
+      expect(t.session.refs.size).toBe(0)
+      expect(t.session.takeReset()).toBe(true)
+      expect(t.session.takeReset()).toBe(false)
+      await t.session.send('Page.reload')
+      expect(t.state.attached).toBe(true)
+      expect(t.calls.filter((c) => c === 'Page.enable')).toHaveLength(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

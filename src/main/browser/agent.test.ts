@@ -126,7 +126,7 @@ function fakeHost(initialUrl: string, answers: Record<string, unknown> = {}) {
   const cdp = new CdpSession(dbg, () => false)
   let url = initialUrl
   const started: string[] = []
-  const page: AgentPage = { cdp, url: () => url, title: () => 'Title', isLoading: () => false, waitLoaded: () => Promise.resolve(null), park: () => Promise.resolve(), start: () => void 0 }
+  const page: AgentPage = { cdp, url: () => url, title: () => 'Title', isLoading: () => false, waitLoaded: () => Promise.resolve(null), park: () => Promise.resolve(() => {}), start: () => void 0 }
   const host: AgentHost = {
     currentUrl: () => url,
     page: () => (url ? page : null),
@@ -140,7 +140,7 @@ function fakeHost(initialUrl: string, answers: Record<string, unknown> = {}) {
   return { host, calls, cdp, started }
 }
 
-const ctx = { sessionId: 's-1', worktree: '/tmp/wt' }
+const ctx = { sessionId: 's-1', worktree: '/tmp/wt', deadline: Date.now() + 600_000 }
 
 describe('runBrowserOp scope rules', () => {
   it('refuses open of a web site and of anything that is not an address', async () => {
@@ -246,5 +246,28 @@ describe('runBrowserOp commands', () => {
     t.host.page = () => ({ ...page, cdp: { ready: () => Promise.reject(new AgentError('Close DevTools on this page and try again.')) } as unknown as CdpSession })
     const result = await runBrowserOp(t.host, ctx, { do: 'snapshot' })
     expect(result).toEqual({ ok: false, failure: 'failed', text: 'Close DevTools on this page and try again.' })
+  })
+})
+
+describe('runBrowserOp deadline', () => {
+  it('does nothing for a command whose deadline passed while it waited behind a slow one', async () => {
+    const t = fakeHost('http://localhost:1/', { 'Runtime.evaluate': { result: { type: 'number', value: 1 } } })
+    const page = t.host.page(ctx.worktree)!
+    let open: () => void = () => {}
+    const slow = new Promise<null>((resolve) => (open = () => resolve(null)))
+    t.host.page = () => ({ ...page, isLoading: () => true, waitLoaded: () => slow })
+    const first = runBrowserOp(t.host, { ...ctx, deadline: Date.now() + 60_000 }, { do: 'snapshot' })
+    const second = runBrowserOp(t.host, { ...ctx, deadline: Date.now() + 50 }, { do: 'eval', js: 'side effect' })
+    await new Promise((resolve) => setTimeout(resolve, 120))
+    open()
+    await first
+    expect(await second).toMatchObject({ ok: false, failure: 'wavi_unavailable' })
+    expect(t.calls.some((c) => c.method === 'Runtime.evaluate')).toBe(false)
+  })
+
+  it('does not even look at a page for a deadline already past', async () => {
+    const t = fakeHost('http://localhost:1/')
+    expect(await runBrowserOp(t.host, { ...ctx, deadline: Date.now() - 1 }, { do: 'snapshot' })).toMatchObject({ failure: 'wavi_unavailable' })
+    expect(t.calls).toEqual([])
   })
 })

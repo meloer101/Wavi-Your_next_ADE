@@ -31,6 +31,8 @@ export class AgentError extends Error {
 export const MAX_CONSOLE = 200
 export const MAX_REQUESTS = 200
 const CALL_TIMEOUT_MS = 15_000
+/** A page nobody commanded for this long lets go of the debugger; the next command attaches again. */
+export const IDLE_DETACH_MS = 5 * 60_000
 const MAX_ENTRY_CHARS = 1_000
 
 export interface ConsoleLine {
@@ -83,6 +85,9 @@ export class CdpSession {
   /** `e12` → backend DOM node id of the last snapshot; dropped on the next snapshot, a navigation or a detach. */
   refs = new Map<string, number>()
   private attached: Promise<void> | null = null
+  private idleTimer: ReturnType<typeof setTimeout> | null = null
+  /** The buffers were emptied by a detach since the last time an agent read them. */
+  private resetSinceRead = false
   private readonly byId = new Map<string, RequestLine>()
 
   constructor(
@@ -90,14 +95,37 @@ export class CdpSession {
     private readonly devToolsOpen: () => boolean
   ) {
     dbg.on('message', (_event, method, params) => this.onEvent(method, params))
-    dbg.on('detach', () => {
-      this.attached = null
-      this.refs = new Map()
-    })
+    dbg.on('detach', () => this.reset())
+  }
+
+  /** After a detach nothing is recorded any more: what was recorded is dropped, as are the refs. */
+  private reset(): void {
+    if (this.idleTimer) clearTimeout(this.idleTimer)
+    this.idleTimer = null
+    this.attached = null
+    this.refs = new Map()
+    if (this.console.length > 0 || this.requests.length > 0) this.resetSinceRead = true
+    this.console.length = 0
+    this.requests.length = 0
+    this.byId.clear()
+  }
+
+  /** True once after a detach emptied the console and request lists; they record again from the next attach. */
+  takeReset(): boolean {
+    const was = this.resetSinceRead
+    this.resetSinceRead = false
+    return was
+  }
+
+  private touch(): void {
+    if (this.idleTimer) clearTimeout(this.idleTimer)
+    this.idleTimer = setTimeout(() => this.detach(), IDLE_DETACH_MS)
+    this.idleTimer.unref?.()
   }
 
   /** Attached and the domains on; throws the DevTools message when DevTools has the page. */
   async ready(): Promise<void> {
+    this.touch()
     if (this.devToolsOpen()) throw new AgentError(DEVTOOLS_OPEN)
     if (this.attached && this.dbg.isAttached()) return this.attached
     this.attached = this.attach()
@@ -138,6 +166,7 @@ export class CdpSession {
     } catch {
       // Gone with the page.
     }
+    this.reset()
   }
 
   private onEvent(method: string, params: Record<string, unknown>): void {
