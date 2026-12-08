@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- [x] 2026-12-08：启动画面的合色修卡顿和放不完（PRD v1.296）：`public/boot.js` 把字标拆成每字母每层一个 HTML 盒子、动画停在第一帧等 `start()`，`main/windows.ts` 显示窗口后调用；恢复到会话时、启动中途点开会话时都放完再淡出；欢迎页接管后底色透明。已验证：Chromium trace 里合色期间启动画面的动画全部在 compositor 上（改前飞入 12 个 `compositeFailed`）、`e2e/smoke.spec.ts`、typecheck、lint、`wavi-logo.test.ts`。未做：欢迎页接过 W 后的滑动（`mark-entrance.ts` 动画 `<svg>` 根元素的 scale / translate）仍在主线程。
 - [x] 2026-12-08：输入框和发送按钮去掉彩色（PRD v1.295，撤回 v1.269 的输入框三色边和镀银发送键）：`gui/Chat.module.css` 的 `.composer` / `.round` 回到 v1.269 之前，`tokens.css` 删掉 `--chrome*`、`--iris-ring`、`--rim-*`；官网未改。
 - [x] 2026-12-08：全屏时侧栏左上角的 WAVI 换成反白牌（PRD v1.293）：`ui/wavi-logo.ts` 的 `plateSvg`，`sidebar/Sidebar.tsx` 直接画。已验证：typecheck、lint、`wavi-logo.test.ts` 和 `src/renderer/sidebar` 的 vitest。
 - [x] 2026-12-08：智能体标志换回黑白单色（PRD v1.292，撤回 v1.273）：`ui/AgentIcon.tsx` / `.module.css` 回到 v1.273 之前（保留默认 16），手机 `Glyphs.swift` 的 `AgentMark` 去掉 `Chrome`；官网未改。已验证：typecheck、lint、lint:dead、`src/renderer/ui` 和 `styles` 的 vitest、xcodebuild、设置 · 智能体深浅色截图。

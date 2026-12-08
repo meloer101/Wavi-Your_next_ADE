@@ -46,7 +46,11 @@ function load(win: BrowserWindow): void {
   const hidden = !firstWindowLoaded && launchedInBackground()
   firstWindowLoaded = true
   win.once('ready-to-show', () => {
-    if (!hidden) win.show()
+    if (hidden) return
+    win.show()
+    // The boot screen's combine (public/boot.js) plays from its first frame now that the window is on screen, not while
+    // it was still hidden. Hidden at launch, it starts when React takes over instead.
+    void win.webContents.executeJavaScript('window.__waviBoot?.start?.()').catch(() => {})
   })
   // Links open in the default browser; app windows never navigate away.
   // …except the page's own secondary windows (F20 · 多窗口), which it draws itself.
