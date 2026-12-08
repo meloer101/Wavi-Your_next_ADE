@@ -27,6 +27,8 @@ export interface AgentPage {
   isLoading(): boolean
   /** Resolves when the page stops loading (after `ms`, with a note); the error text of a main-frame load that failed. */
   waitLoaded(ms: number): Promise<string | null>
+  /** Makes a hidden page render (off screen) for input and screenshots; it hides itself again after the last command. */
+  park(): Promise<void>
   /** Starts the load `AgentHost.prepare` was asked for. */
   start(): void
 }
@@ -266,12 +268,14 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 /** After an action: a link or a submit may have started a load; wait for it. */
 async function settle(page: AgentPage): Promise<void> {
   await sleep(SETTLE_MS)
+  await page.park()
   if (page.isLoading()) await page.waitLoaded(SETTLE_LOAD_MS)
 }
 
 async function click(page: AgentPage, ref: string): Promise<WaviResult> {
   const { cdp } = page
   const backendNodeId = nodeOf(cdp, ref)
+  await page.park()
   const { x, y } = await onNode(ref, async () => {
     await cdp.send('DOM.scrollIntoViewIfNeeded', { backendNodeId })
     const box = await cdp.send<{ model?: { content?: number[] } }>('DOM.getBoxModel', { backendNodeId })
@@ -294,6 +298,7 @@ async function click(page: AgentPage, ref: string): Promise<WaviResult> {
 async function typeInto(page: AgentPage, ref: string, value: string): Promise<WaviResult> {
   const { cdp } = page
   const backendNodeId = nodeOf(cdp, ref)
+  await page.park()
   await onNode(ref, () => cdp.send('DOM.focus', { backendNodeId }))
   await cdp.send('Input.insertText', { text: value })
   return waviOk(`Typed ${[...value].length} characters into ${ref}.`)
@@ -302,6 +307,7 @@ async function typeInto(page: AgentPage, ref: string, value: string): Promise<Wa
 async function press(page: AgentPage, input: string): Promise<WaviResult> {
   const key = parseKeyPress(input)
   if (!key) return waviFail('invalid_request', `Unknown key ${JSON.stringify(input)}. Use Enter, Tab, Escape, Backspace, Delete, Space, ArrowUp/Down/Left/Right, Home, End, PageUp, PageDown or a single character, with optional Meta+, Control+, Alt+, Shift+.`)
+  await page.park()
   const base = { modifiers: key.modifiers, key: key.key, code: key.code, windowsVirtualKeyCode: key.vk, nativeVirtualKeyCode: key.vk }
   await page.cdp.send('Input.dispatchKeyEvent', { ...base, type: key.text ? 'keyDown' : 'rawKeyDown', ...(key.text ? { text: key.text, unmodifiedText: key.text } : {}), ...(key.commands ? { commands: key.commands } : {}) })
   await page.cdp.send('Input.dispatchKeyEvent', { ...base, type: 'keyUp' })
@@ -321,6 +327,7 @@ async function privateDir(path: string): Promise<void> {
 }
 
 async function screenshot(page: AgentPage, sessionId: string): Promise<WaviResult> {
+  await page.park()
   const { data } = await page.cdp.send<{ data?: string }>('Page.captureScreenshot', { format: 'png' })
   const png = Buffer.from(data ?? '', 'base64')
   if (png.length === 0) throw new AgentError('The page gave an empty screenshot.', 'failed')
@@ -338,7 +345,7 @@ interface Evaluated {
 }
 
 async function evaluate(page: AgentPage, js: string): Promise<WaviResult> {
-  const run = page.cdp.send<Evaluated>('Runtime.evaluate', { expression: js, returnByValue: true, awaitPromise: true, timeout: EVAL_MS, userGesture: true, allowUnsafeEvalBlockedByCSP: true })
+  const run = page.cdp.send<Evaluated>('Runtime.evaluate', { expression: js, returnByValue: true, awaitPromise: true, timeout: EVAL_MS, userGesture: true, replMode: true, allowUnsafeEvalBlockedByCSP: true })
   let timer: ReturnType<typeof setTimeout> | undefined
   const late = new Promise<'late'>((resolve) => {
     timer = setTimeout(() => resolve('late'), EVAL_MS + 500)

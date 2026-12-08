@@ -71,6 +71,9 @@ const MAX_PAGES = 4
 const STATE_THROTTLE_MS = 80
 export const MOBILE_WIDTH = 375
 /** The size of a page an agent opens while the right panel never showed one: a desktop viewport. */
+/** How long a parked page stays visible after the last agent command, so a run of commands does not flip it. */
+const PARK_MS = 2_000
+const PARK_SETTLE_MS = 150
 const AGENT_BOUNDS: BrowserBounds = { x: 0, y: 0, width: 1280, height: 800 }
 /** Matches the page well's corner (--radius-md) and the mobile frame's (--radius-sm). */
 const RADIUS = { desktop: 5, mobile: 3 }
@@ -86,6 +89,11 @@ interface Page {
   popups: Set<BrowserWindow>
   state: BrowserPageState
   lastShown: number
+  /** Size it was last laid out at; a parked page keeps it. */
+  shownSize: { width: number; height: number } | null
+  /** Parked for an agent command: visible to Chromium, outside the window (see `park`). */
+  parked: boolean
+  parkTimer: ReturnType<typeof setTimeout> | null
   /** Last key or mouse press in the page (pop-ups need a recent one). */
   lastInputAt: number
   stateTimer: ReturnType<typeof setTimeout> | null
@@ -370,6 +378,45 @@ export class BrowserHost implements AgentHost {
     if (size.width < 1 || size.height < 1) page.view.setBounds(this.bounds)
   }
 
+  /**
+   * A hidden page renders no frames, so Chromium drops its clicks and gives no screenshot (a view with bounds outside
+   * the window counts as hidden too, measured). For an agent command it is made visible below the app's own opaque
+   * view, so nothing shows, and hidden again PARK_MS
+   * after the last command. Showing or hiding by the user wins (layout / conceal clear the parking).
+   */
+  private async park(page: Page): Promise<void> {
+    if (this.visible === page || this.window.isDestroyed() || page.view.webContents.isDestroyed()) return
+    if (page.parkTimer) clearTimeout(page.parkTimer)
+    const fresh = !page.parked
+    if (fresh) {
+      const size = page.shownSize ?? { width: AGENT_BOUNDS.width, height: AGENT_BOUNDS.height }
+      // Below the app's own view (index 0), which is opaque: Chromium counts it visible, the user cannot see it.
+      this.window.contentView.addChildView(page.view, 0)
+      page.view.setBounds({ x: 0, y: 0, ...size })
+      page.view.setVisible(true)
+      page.parked = true
+    }
+    page.parkTimer = setTimeout(() => this.unpark(page), PARK_MS)
+    // The first frame of a page that was hidden.
+    if (fresh) await new Promise((resolve) => setTimeout(resolve, PARK_SETTLE_MS))
+  }
+
+  private unpark(page: Page): void {
+    page.parkTimer = null
+    if (!page.parked) return
+    this.clearPark(page)
+    if (this.visible !== page && !page.view.webContents.isDestroyed()) page.view.setVisible(false)
+  }
+
+  /** The user (or a close) takes over: no pending unpark, and the page is not parked any more. */
+  private clearPark(page: Page): void {
+    if (page.parkTimer) clearTimeout(page.parkTimer)
+    page.parkTimer = null
+    // Back on top of the app's view, where every page is shown.
+    if (page.parked && !this.window.isDestroyed()) this.window.contentView.addChildView(page.view)
+    page.parked = false
+  }
+
   private agentPage(page: Page, url?: string): AgentPage {
     const contents = page.view.webContents
     return {
@@ -380,7 +427,8 @@ export class BrowserHost implements AgentHost {
       start: () => {
         if (url) this.load(page, url)
       },
-      waitLoaded: (ms) => waitLoaded(contents, ms)
+      waitLoaded: (ms) => waitLoaded(contents, ms),
+      park: () => this.park(page)
     }
   }
 
@@ -449,6 +497,9 @@ export class BrowserHost implements AgentHost {
       view,
       popups: new Set(),
       lastShown: 0,
+      shownSize: null,
+      parked: false,
+      parkTimer: null,
       lastInputAt: 0,
       stateTimer: null,
       state: { ...this.state(worktree), url: '', mobile }
@@ -591,6 +642,9 @@ export class BrowserHost implements AgentHost {
   }
 
   private layout(page: Page): void {
+    // Showing wins over parking: the page is the user's now.
+    this.clearPark(page)
+    if (this.bounds.width > 0 && this.bounds.height > 0) page.shownSize = { width: this.bounds.width, height: this.bounds.height }
     page.view.setBounds(this.bounds)
     page.view.setBorderRadius(page.state.mobile ? RADIUS.mobile : RADIUS.desktop)
     this.applyEmulation(page)
@@ -616,6 +670,7 @@ export class BrowserHost implements AgentHost {
 
   /** Hides a page; if it had the keyboard, the app window gets it back (otherwise typing goes to a hidden page). */
   private conceal(page: Page): void {
+    this.clearPark(page)
     this.releaseFocus(page)
     page.view.setVisible(false)
   }
@@ -711,6 +766,7 @@ export class BrowserHost implements AgentHost {
     for (const popup of page.popups) if (!popup.isDestroyed()) popup.close()
     page.popups.clear()
     if (page.stateTimer) clearTimeout(page.stateTimer)
+    this.clearPark(page)
     this.releaseFocus(page)
     const contents = page.view.webContents
     if (!contents.isDestroyed() && contents.isDevToolsOpened()) contents.closeDevTools()

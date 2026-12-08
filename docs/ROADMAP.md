@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- [x] 2026-12-08：agent 能操作内置浏览器 `wavi browser …`（PRD v1.295，浏览器升级第 1 项）：`main/browser/cdp.ts`（每页一个 debugger 会话）、`agent.ts`（十条命令）、`host.ts` 的 `park`（右侧栏关着时，页面临时 visible 并放到应用界面后面，最后一条命令 2 秒后再 hidden）。已验证：typecheck、lint、lint:deps、lint:dead、`src/shared/dispatch.test.ts` 和 `src/main/browser`、`src/main/dispatch` 的 vitest、e2e `browser-agent.spec.ts` 12 条（右侧栏关闭下 open / snapshot / click / type / press / screenshot / console / network / eval，外部网站被拒，另一个 worktree 看不到，DevTools 提示）。未验证：`browser-panel.spec.ts` 在 `a hidden page gives the keyboard back` 失败（改动前同样失败，macOS 键盘焦点），其后 11 条没跑。
 - [x] 2026-12-08：内置浏览器打开本机的自签名 https 开发服务器（PRD v1.294，浏览器升级第 5 项）：`main/browser/host.ts` 的 `setCertificateVerifyProc`，`shared/browser.ts` 的 `isLoopbackHost`。已验证：typecheck、lint、`src/shared/browser.test.ts`、e2e `browser-panel.spec.ts`「https on this machine…」（localhost 打开，同一服务换名 site.example 仍被拒）。浏览器升级第 1–4 项（agent 操作页面、选中元素发给 agent、截图标注、`.html` 预览）在设计中。
 - [x] 2026-12-08：全屏时侧栏左上角的 WAVI 换成反白牌（PRD v1.293）：`ui/wavi-logo.ts` 的 `plateSvg`，`sidebar/Sidebar.tsx` 直接画。已验证：typecheck、lint、`wavi-logo.test.ts` 和 `src/renderer/sidebar` 的 vitest。
 - [x] 2026-12-08：智能体标志换回黑白单色（PRD v1.292，撤回 v1.273）：`ui/AgentIcon.tsx` / `.module.css` 回到 v1.273 之前（保留默认 16），手机 `Glyphs.swift` 的 `AgentMark` 去掉 `Chrome`；官网未改。已验证：typecheck、lint、lint:dead、`src/renderer/ui` 和 `styles` 的 vitest、xcodebuild、设置 · 智能体深浅色截图。

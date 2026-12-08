@@ -126,7 +126,7 @@ function fakeHost(initialUrl: string, answers: Record<string, unknown> = {}) {
   const cdp = new CdpSession(dbg, () => false)
   let url = initialUrl
   const started: string[] = []
-  const page: AgentPage = { cdp, url: () => url, title: () => 'Title', isLoading: () => false, waitLoaded: () => Promise.resolve(null), start: () => void 0 }
+  const page: AgentPage = { cdp, url: () => url, title: () => 'Title', isLoading: () => false, waitLoaded: () => Promise.resolve(null), park: () => Promise.resolve(), start: () => void 0 }
   const host: AgentHost = {
     currentUrl: () => url,
     page: () => (url ? page : null),

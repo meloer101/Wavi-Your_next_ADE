@@ -98,6 +98,12 @@ test.describe('F17 · wavi browser', () => {
       },
       [origin(), open] as const
     )
+  /** The page views over the window: visible flag and bounds, and the window's content width. */
+  const views = () =>
+    app.evaluate(({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows()[0]!
+      return { width: win.getContentSize()[0]!, views: win.contentView.children.map((v) => ({ visible: v.getVisible(), bounds: v.getBounds() })) }
+    })
   const refOf = (out: string, line: RegExp): string => {
     const text = out.split('\n').find((l) => line.test(l)) ?? ''
     return /\[(e\d+)\]/.exec(text)?.[1] ?? ''
@@ -187,7 +193,11 @@ test.describe('F17 · wavi browser', () => {
     const field = refOf(snap.out, /textbox "Name"/)
     expect((await wavi(a, 'browser', 'click', button)).out).toContain(`Clicked ${button}.`)
     await expect.poll(() => inPage('document.title'), WITHIN).toBe('clicked')
-    expect((await wavi(a, 'browser', 'type', field, 'Jacob', 'E2E')).out).toContain('Typed 10 characters')
+    // Parked for the click: visible to Chromium, but below the app's own view (index 0).
+    const parked = await views()
+    expect(parked.views.filter((v) => v.visible && v.bounds.width > 100).length).toBe(1)
+    expect(parked.views.findIndex((v) => v.visible && v.bounds.width > 100)).toBe(0)
+    expect((await wavi(a, 'browser', 'type', field, 'Jacob', 'E2E')).out).toContain('Typed 9 characters')
     expect(await inPage("document.getElementById('name').value")).toBe('Jacob E2E')
     await wavi(a, 'browser', 'press', 'Meta+a')
     await wavi(a, 'browser', 'press', 'Backspace')
@@ -235,6 +245,25 @@ test.describe('F17 · wavi browser', () => {
     expect(thrown.out).toContain('ReferenceError')
   })
 
+  test('with the panel closed the page view is hidden again after the commands, and the panel stays closed', async () => {
+    await wavi(a, 'browser', 'press', 'Tab')
+    await expect.poll(async () => (await views()).views.filter((v) => v.visible && v.bounds.width > 100).length, { timeout: 8_000 }).toBe(0)
+    await expect(page.locator('[data-region="panel"]')).toHaveCount(0)
+  })
+
+  test('the app view that a parked page sits behind is opaque everywhere, so the page cannot show through', async () => {
+    // Screen capture is not available to the test run, so: every pixel of the app's own view has full alpha.
+    const result = await app.evaluate(async ({ BrowserWindow }) => {
+      const image = await BrowserWindow.getAllWindows()[0]!.webContents.capturePage()
+      const bitmap = image.toBitmap()
+      let see = 0
+      for (let i = 3; i < bitmap.length; i += 4) if (bitmap[i] !== 255) see++
+      return { size: image.getSize(), see }
+    })
+    expect(result.size.width).toBeGreaterThan(1000)
+    expect(result.see).toBe(0)
+  })
+
   test('open of a web site is refused, and the page stays where it was', async () => {
     const refused = await wavi(a, 'browser', 'open', 'https://example.com')
     expect(refused.code).toBe(1)
@@ -244,6 +273,9 @@ test.describe('F17 · wavi browser', () => {
   })
 
   test('a session in another worktree does not see this page', async () => {
+    // The second session starts when it is first shown.
+    await page.locator('[data-region="sidebar"] [data-session-id="s-b"]').click()
+    await expect.poll(() => read(b, '.fake-pid'), WITHIN).not.toBe('')
     const other = await wavi(b, 'browser', 'snapshot')
     expect(other.code).toBe(1)
     expect(other.out).toContain('[not_found]')
