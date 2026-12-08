@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- [x] 2026-12-08：输入框和发送按钮去掉彩色（PRD v1.295，撤回 v1.269 的输入框三色边和镀银发送键）：`gui/Chat.module.css` 的 `.composer` / `.round` 回到 v1.269 之前，`tokens.css` 删掉 `--chrome*`、`--iris-ring`、`--rim-*`；官网未改。
 - [x] 2026-12-08：全屏时侧栏左上角的 WAVI 换成反白牌（PRD v1.293）：`ui/wavi-logo.ts` 的 `plateSvg`，`sidebar/Sidebar.tsx` 直接画。已验证：typecheck、lint、`wavi-logo.test.ts` 和 `src/renderer/sidebar` 的 vitest。
 - [x] 2026-12-08：智能体标志换回黑白单色（PRD v1.292，撤回 v1.273）：`ui/AgentIcon.tsx` / `.module.css` 回到 v1.273 之前（保留默认 16），手机 `Glyphs.swift` 的 `AgentMark` 去掉 `Chrome`；官网未改。已验证：typecheck、lint、lint:dead、`src/renderer/ui` 和 `styles` 的 vitest、xcodebuild、设置 · 智能体深浅色截图。
 - [x] 2026-12-08：GUI 对话的派发树（Figma 68′）对 Codex 和 ACP agent 也画（PRD v1.291）：认出 Codex 包在 `zsh -lc` 里的 `wavi run`，ACP 的 shell 调用记下 `rawInput.command` 和 `rawOutput` 的输出。已验证：typecheck、相关 vitest；未在 app 里实测。
