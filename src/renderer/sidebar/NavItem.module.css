@@ -41,7 +41,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: var(--text-body);
+  font: var(--text-body-strong);
 }
 
 .kbd {
