@@ -102,6 +102,8 @@ interface WorkspaceState extends WorkspaceData {
   collapsedStatusGroups: readonly SessionStatus[]
   /** Sessions whose collaboration group is open in the sidebar (PRD v1.243); absent = folded. */
   expandedGroups: readonly SessionId[]
+  /** The tab each worktree is on (PRD v1.294): set when one of its sessions starts to be shown; a missing or gone entry means its first tab. */
+  worktreeTabs: Readonly<Record<WorktreeId, SessionId>>
   mainView: MainView
   /** Folders opened as projects, most recent first (first-run screen). */
   recentProjects: readonly string[]
@@ -364,6 +366,7 @@ export const useWorkspace = create<WorkspaceState>()((set, get) => {
     sidebarGroupBy: saved?.sidebarGroupBy ?? 'project',
     collapsedStatusGroups: saved?.collapsedStatusGroups ?? [],
     expandedGroups: saved?.expandedGroups ?? [],
+    worktreeTabs: saved?.worktreeTabs ?? {},
     mainView: 'session',
     recentProjects: saved?.recentProjects ?? [],
     newSessionWorkdir: saved?.newSessionWorkdir ?? {},
@@ -615,6 +618,7 @@ setSnapshotProvider(() => {
       sidebarGroupBy: state.sidebarGroupBy,
       collapsedStatusGroups: state.collapsedStatusGroups,
       expandedGroups: state.expandedGroups,
+      worktreeTabs: state.worktreeTabs,
       recentProjects: state.recentProjects,
       newSessionWorkdir: state.newSessionWorkdir,
       newSessionAgent: state.newSessionAgent,
@@ -647,6 +651,18 @@ useWorkspace.subscribe((state, prev) => {
   if (id === null || id === prev.activeSessionId || state.sidebarGroupBy === 'status') return
   const above = dispatchAncestors(state.sessions, id)
   if (above.some((a) => !state.expandedGroups.includes(a))) state.expandGroups(above)
+})
+
+// A session that starts to be shown anywhere is its worktree's current tab (PRD v1.294): the sidebar row stands for it.
+useWorkspace.subscribe((state, prev) => {
+  const before = new Set(shownEverywhere(prev))
+  let tabs = state.worktreeTabs
+  for (const id of shownEverywhere(state)) {
+    if (before.has(id)) continue
+    const worktreeId = state.sessions.find((s) => s.id === id)?.worktreeId
+    if (worktreeId !== undefined && tabs[worktreeId] !== id) tabs = { ...tabs, [worktreeId]: id }
+  }
+  if (tabs !== state.worktreeTabs) useWorkspace.setState({ worktreeTabs: tabs })
 })
 
 /** The sessions every window shows (F20 · 多窗口): they all have a terminal on screen. */

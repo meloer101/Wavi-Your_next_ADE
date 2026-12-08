@@ -33,7 +33,7 @@ import { useSessionMeta } from '../session-meta/store'
 import { useDispatch } from '../dispatch/store'
 import type { SubagentInfo } from '@shared/agent-events'
 import type { SessionId } from '@shared/types'
-import { adjacentSessionId, buildSidebarGroups, pendingItems, pickSessions, sideItemsOf, topLevelChunks, visibleSessionIds, type SideItem } from './model'
+import { adjacentSessionId, buildSidebarGroups, pendingItems, pickSessions, rowSessionOf, sideItemsOf, topLevelChunks, visibleSessionIds, type SideItem } from './model'
 import { dispatchAncestors } from '@shared/session-group'
 import type { WorkflowRun } from '@shared/workflow-run'
 import type { TeamState } from '@shared/agent-team'
@@ -120,12 +120,12 @@ export function Sidebar() {
     groupBy,
     collapsedStatusGroups,
     expandedGroups,
+    worktreeTabs,
     leaderSessions,
     setActiveSession,
     toggleSidebar,
     toggleProjectCollapsed,
     toggleStatusGroupCollapsed,
-    toggleGroupExpanded,
     mainOverview
   } =
     useWorkspace(
@@ -137,7 +137,7 @@ export function Sidebar() {
         groupBy: s.sidebarGroupBy,
         collapsedStatusGroups: s.collapsedStatusGroups,
         expandedGroups: s.expandedGroups,
-        toggleGroupExpanded: s.toggleGroupExpanded,
+        worktreeTabs: s.worktreeTabs,
         leaderSessions: s.leaderSessions,
         toggleStatusGroupCollapsed: s.toggleStatusGroupCollapsed,
         setActiveSession: s.setActiveSession,
@@ -207,10 +207,14 @@ export function Sidebar() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- lang: the lines' text follows the interface language
   }, [subagentLists, runLists, sessions, folded, confirms, teams, lang])
   const groups = useMemo(
-    () => buildSidebarGroups({ projects, worktrees, sessions, collapsedProjectIds, subagents, groupBy, collapsedStatusGroups, expandedGroups, ...(leaderSessions ? { leaderSessions } : {}) }),
+    () => buildSidebarGroups({ projects, worktrees, sessions, collapsedProjectIds, subagents, groupBy, collapsedStatusGroups, expandedGroups, worktreeTabs, ...(leaderSessions ? { leaderSessions } : {}) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- lang: the rows' text follows the interface language
-    [projects, worktrees, sessions, collapsedProjectIds, subagents, groupBy, collapsedStatusGroups, expandedGroups, leaderSessions, lang]
+    [projects, worktrees, sessions, collapsedProjectIds, subagents, groupBy, collapsedStatusGroups, expandedGroups, worktreeTabs, leaderSessions, lang]
   )
+  // A row stands for a worktree (PRD v1.294): the session ids the window shows, as the rows that show them.
+  const inPaneRows = useMemo(() => [...new Set(inPanes.map((id) => rowSessionOf(groups, id) ?? id))], [inPanes, groups])
+  const shownRows = useMemo(() => new Set(shown.split('\n').map((id) => rowSessionOf(groups, id) ?? id)), [shown, groups])
+  const activeRowId = useMemo(() => (activeSessionId === null ? null : (rowSessionOf(groups, activeSessionId) ?? activeSessionId)), [groups, activeSessionId])
   // Sessions above the selected one: a group holding the selection is tinted (Figma 111I). In 按状态 children are flat rows.
   const selectionAbove = useMemo(
     () => (groupBy === 'status' || activeSessionId === null ? [] : dispatchAncestors(sessions, activeSessionId)),
@@ -228,12 +232,12 @@ export function Sidebar() {
   // (adjusted while rendering, React's pattern for state that follows other state).
   if (picked.length !== picks.ids.length) setPicks((p) => ({ ...p, ids: picked }))
   // Read by the row handlers, which stay the same functions so the memoized rows do not redraw on every store change.
-  const latest = useRef({ ids, activeSessionId, picked })
+  const latest = useRef({ ids, activeRowId, picked, groups })
   useLayoutEffect(() => {
-    latest.current = { ids, activeSessionId, picked }
+    latest.current = { ids, activeRowId, picked, groups }
   })
   const onPick = useCallback((id: SessionId, how: 'range' | 'toggle') => {
-    const { ids: ordered, activeSessionId: active, picked: now } = latest.current
+    const { ids: ordered, activeRowId: active, picked: now } = latest.current
     setPicks((p) => ({ ids: pickSessions({ ordered, picked: now, anchor: p.anchor, active, id, how }), anchor: id }))
   }, [])
   const onRowSelect = useCallback(
@@ -243,7 +247,10 @@ export function Sidebar() {
     },
     [setActiveSession]
   )
-  const closePicked = useCallback(async (ids: readonly SessionId[], anchor?: MenuAnchor) => {
+  const closePicked = useCallback(async (rowIds: readonly SessionId[], anchor?: MenuAnchor) => {
+    // A picked row is a worktree: closing it closes every tab of it (PRD v1.294).
+    const rows = new Set(rowIds)
+    const ids = latest.current.groups.flatMap((g) => g.rows.filter((r) => rows.has(r.session.id)).flatMap((r) => r.tabs.map((t) => t.id)))
     const closed = await (anchor ? openPickedSessionsMenu(ids, anchor) : closeSessionsInteractive(ids))
     if (closed) setPicks({ ids: [], anchor: null })
   }, [])
@@ -255,9 +262,16 @@ export function Sidebar() {
     },
     [closePicked]
   )
+  // A worktree's group is open while any of its tabs is listed: folding closes it for all of them (PRD v1.294).
+  const onToggleFold = useCallback((ownerId: SessionId) => {
+    const { expandedGroups: open } = useWorkspace.getState()
+    const tabs = latest.current.groups.flatMap((g) => g.rows.filter((r) => r.session.id === ownerId).flatMap((r) => r.tabs.map((t) => t.id)))
+    const isOpen = tabs.some((id) => open.includes(id))
+    useWorkspace.setState({ expandedGroups: isOpen ? open.filter((id) => !tabs.includes(id)) : [...open, ownerId] })
+  }, [])
   const waiting = useMemo(() => sessions.filter((s) => needsAttention(s.status)).sort(compareByUrgency), [sessions])
   // Roving tabindex: the selected row if it is listed, else the first one.
-  const tabStopId = activeSessionId !== null && ids.includes(activeSessionId) ? activeSessionId : (ids[0] ?? null)
+  const tabStopId = activeRowId !== null && ids.includes(activeRowId) ? activeRowId : (ids[0] ?? null)
 
   const onListKeyDown = useCallback(
     (e: KeyboardEvent<HTMLDivElement>) => {
@@ -328,7 +342,7 @@ export function Sidebar() {
         <NavItem icon={<Clock {...ICON} />} label={m.schedules} shortcut={formatAccelerator(SHORTCUTS['open-schedules'])} onClick={() => openSchedules()} />
       </nav>
       <div className={styles.sessions} ref={listRef} onKeyDown={onListKeyDown}>
-        <SelectionDrops ids={inPanes} />
+        <SelectionDrops ids={inPaneRows} />
         {groups.map((group) => (
           <section key={group.id} className={styles.group} aria-label={group.title}>
             {group.kind === 'status' ? (
@@ -358,8 +372,8 @@ export function Sidebar() {
                 <Fragment key={row.session.id}>
                   <SessionRow
                     row={row}
-                    selected={!overview && row.session.id === activeSessionId}
-                    shown={!overview && !inPanes.includes(row.session.id) && shown.split('\n').includes(row.session.id)}
+                    selected={!overview && row.session.id === activeRowId}
+                    shown={!overview && !inPaneRows.includes(row.session.id) && shownRows.has(row.session.id)}
                     picked={pickedSet.has(row.session.id)}
                     onPick={onPick}
                     onPress={onRowPress}
@@ -367,7 +381,7 @@ export function Sidebar() {
                     onSelect={onRowSelect}
                     onContextMenu={onRowContextMenu}
                   />
-                  {row.fold && <FoldRow row={row.fold} onToggle={toggleGroupExpanded} />}
+                  {row.fold && <FoldRow row={row.fold} onToggle={onToggleFold} />}
                   {row.after?.map((sub) => <SubagentRow key={sub.id} row={sub} onSelect={setActiveSession} onToggle={toggleRun} />)}
                 </Fragment>
               ))
@@ -377,7 +391,7 @@ export function Sidebar() {
                   key={main.session.id}
                   className={styles.groupBox}
                   data-group-of={main.session.id}
-                  data-member-selected={!overview && selectionAbove.includes(main.session.id)}
+                  data-member-selected={!overview && main.tabs.some((t) => selectionAbove.includes(t.id))}
                 >
                   {body}
                 </div>

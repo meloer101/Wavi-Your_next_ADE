@@ -169,6 +169,15 @@ describe('archiveWorktrees / unarchiveWorktrees (F15)', () => {
     expect(archiveWorktrees(data, [mainId], archive)).toBe(data)
   })
 
+  it('saves the tab each worktree is on, only where that session still lives in it (PRD v1.294)', () => {
+    const data = withSessions('claude', 'codex')
+    const wt = data.sessions[0]!.worktreeId
+    const ui = { sidebarCollapsed: false, sidebarWidth: 264, rightPanelBySession: {}, lastRightPanel: 'files' as const, rightPanelWidth: 560, collapsedProjectIds: [], recentProjects: [] as string[], newSessionWorkdir: {} }
+    expect(serializeWorkspace(data, { ...ui, worktreeTabs: { [wt]: 's-4', gone: 's-3', [`${wt}x`]: 's-9' } }, {}).worktreeTabs).toEqual({ [wt]: 's-4' })
+    expect(serializeWorkspace(data, { ...ui, worktreeTabs: { [wt]: 's-9' } }, {})).not.toHaveProperty('worktreeTabs')
+    expect(serializeWorkspace(data, ui, {})).not.toHaveProperty('worktreeTabs')
+  })
+
   it('survives the workspace file', () => {
     const { data, linkedId } = linkedWorkspace()
     const ui = { sidebarCollapsed: false, sidebarWidth: 264, rightPanelBySession: {}, lastRightPanel: 'files' as const, rightPanelWidth: 560, collapsedProjectIds: [], recentProjects: [] as string[], newSessionWorkdir: {} }
@@ -197,6 +206,15 @@ describe('closeSession', () => {
     expect(closeSession({ ...data, activeSessionId: 's-4' }, 's-4').activeSessionId).toBe('s-5')
     expect(closeSession({ ...data, activeSessionId: 's-5' }, 's-5').activeSessionId).toBe('s-4')
     expect(closeSession(withSessions('claude'), 's-3').activeSessionId).toBeNull()
+  })
+
+  it('prefers the next tab of the same worktree, else its previous tab, before sessions of other worktrees (PRD v1.294)', () => {
+    const data = withSessions('claude', 'codex', 'shell', 'claude') // s-3, s-4, s-5, s-6
+    const sessions = data.sessions.map((s, i) => (i === 1 ? { ...s, worktreeId: 'w-other' } : s))
+    const mixed = { ...data, sessions } // s-3, s-5, s-6 share a worktree; s-4 is in another
+    expect(closeSession({ ...mixed, activeSessionId: 's-3' }, 's-3').activeSessionId).toBe('s-5')
+    expect(closeSession({ ...mixed, activeSessionId: 's-6' }, 's-6').activeSessionId).toBe('s-5')
+    expect(closeSession({ ...mixed, activeSessionId: 's-4' }, 's-4').activeSessionId).toBe('s-5')
   })
 
   it('keeps the selection when closing another session', () => {

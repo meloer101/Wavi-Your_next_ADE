@@ -1,6 +1,6 @@
 // Pure sidebar view-model: grouping, ordering and keyboard targets. No React, no store access.
 import type { SubagentInfo } from '@shared/agent-events'
-import type { Project, ProjectId, Session, SessionId, SessionStatus, Worktree } from '@shared/types'
+import type { AgentKind, Project, ProjectId, Session, SessionId, SessionStatus, Worktree, WorktreeId } from '@shared/types'
 import { compareByUrgency, needsAttention, STATUS_LABEL, STATUS_ORDER } from '@shared/session-status'
 import { rangeBetween, togglePicked } from '@shared/batch-actions'
 import type { SidebarGroupBy } from '@shared/workspace-file'
@@ -67,6 +67,14 @@ export interface SessionRowModel {
   after?: SubagentRowModel[]
   /** The fold row drawn right after this row, before its members (PRD v1.243); absent when the session has no members. */
   fold?: FoldRowModel
+  /** Every tab of the worktree this row stands for, in tab order: one agent mark each (PRD v1.294); `session` is one of them. */
+  tabs: RowTab[]
+}
+
+/** A tab of a worktree row: what the row needs of it, the agent mark and the session ids that land on the row. */
+export interface RowTab {
+  id: SessionId
+  kind: AgentKind
 }
 
 /**
@@ -150,8 +158,10 @@ export interface SidebarInput {
   collapsedStatusGroups?: readonly SessionStatus[]
   /** Each project's leader session (PRD F21 v1.198): its branch line reads `leader · <branch>` (Figma 81A). */
   leaderSessions?: Readonly<Record<ProjectId, SessionId | undefined>>
-  /** Sessions whose members are drawn under them (PRD v1.243); every other session's members are folded into one row. */
+  /** Sessions whose members are drawn under them (PRD v1.243); every other session's members are folded into one row. A worktree's group is open when any of its tabs is listed. */
   expandedGroups?: readonly SessionId[]
+  /** The tab each worktree is on (PRD v1.294); a missing or gone entry means the worktree's first tab. */
+  worktreeTabs?: Readonly<Record<WorktreeId, SessionId | undefined>>
 }
 
 /** What a finished turn left: "已完成 · <reply>" while unread, the reply once seen. */
@@ -167,7 +177,7 @@ export function nestedTitle(title: string, parentTitle: string | undefined): str
   return prefix && title.startsWith(prefix) && title.length > prefix.length ? title.slice(prefix.length) : title
 }
 
-function toRow(session: Session, worktree: Worktree | undefined, { depth, parentTitle, after, fold }: NestedRow, leader = false): SessionRowModel {
+function toRow(session: Session, worktree: Worktree | undefined, { depth, parentTitle, after, fold }: NestedRow, tabs: readonly Session[], leader = false): SessionRowModel {
   // The project header already says which folder this is; the branch has its own line (Figma 34P).
   const branch = session.dispatchBase === 'snapshot' ? pick(M).snapshot : session.scheduledBy ? pick(M).scheduled(worktree?.branch ?? '') : (worktree?.branch ?? '')
   return {
@@ -179,6 +189,7 @@ function toRow(session: Session, worktree: Worktree | undefined, { depth, parent
     branch: leader ? (branch ? `leader · ${branch}` : 'leader') : branch,
     depth,
     model: session.dispatchModel ?? '',
+    tabs: tabs.map(({ id, kind }) => ({ id, kind })),
     ...(after ? { after } : {}),
     ...(fold ? { fold } : {})
   }
@@ -207,6 +218,8 @@ export function sameRow(a: SessionRowModel, b: SessionRowModel): boolean {
     a.attention === b.attention &&
     a.branch === b.branch &&
     a.depth === b.depth &&
+    a.tabs.length === b.tabs.length &&
+    a.tabs.every((t, i) => t.id === b.tabs[i]!.id && t.kind === b.tabs[i]!.kind) &&
     sameFold(a.fold, b.fold)
   )
 }
@@ -220,6 +233,8 @@ export interface NestedRow {
 }
 
 type SubagentsOf = (id: SessionId) => readonly SideItem[]
+/** The session a listed session reports to; a worktree row reports to the row of the worktree whose tab started it. */
+type DispatcherOf = (session: Session) => SessionId | undefined
 const NO_SUBAGENTS: SubagentsOf = () => []
 const NO_EXPANDED: ReadonlySet<SessionId> = new Set()
 
@@ -353,9 +368,16 @@ export function sideItemsOf(input: {
 }
 
 /** The collaboration group of every session that has members (PRD v1.243), as the sidebar counts it. */
-export function groupsOf(sessions: readonly Session[], items: Readonly<Record<SessionId, readonly SideItem[]>>): Record<SessionId, SessionGroup> {
+export function groupsOf(
+  sessions: readonly Session[],
+  items: Readonly<Record<SessionId, readonly SideItem[]>>,
+  dispatcherOf: DispatcherOf = (s) => s.dispatchedBy
+): Record<SessionId, SessionGroup> {
   return buildGroups(
-    sessions.map((s) => ({ id: s.id, status: glyphStatus(s), ...(s.dispatchedBy ? { dispatchedBy: s.dispatchedBy } : {}) })),
+    sessions.map((s) => {
+      const by = dispatcherOf(s)
+      return { id: s.id, status: glyphStatus(s), ...(by ? { dispatchedBy: by } : {}) }
+    }),
     Object.fromEntries(sessions.map((s) => [s.id, memberItems(s, items[s.id] ?? [])]))
   )
 }
@@ -368,14 +390,22 @@ export function groupsOf(sessions: readonly Session[], items: Readonly<Record<Se
  * Members are folded into the session's fold row (PRD v1.243) unless its id is in `expanded`; a member's own members
  * are folded the same way, one level in. Confirms waiting for 开始 are drawn either way.
  */
-export function withChildrenNested(sessions: readonly Session[], allOf: SubagentsOf = NO_SUBAGENTS, expanded: ReadonlySet<SessionId> = NO_EXPANDED): NestedRow[] {
+export function withChildrenNested(
+  sessions: readonly Session[],
+  allOf: SubagentsOf = NO_SUBAGENTS,
+  expanded: ReadonlySet<SessionId> = NO_EXPANDED,
+  dispatcherOf: DispatcherOf = (s) => s.dispatchedBy
+): NestedRow[] {
   // A team's rows (Figma 82′F) go after the lead's other members.
   const subagentsOf = (items: readonly SideItem[]): SideItem[] => items.filter((item) => !isPeer(item))
   const peersOf = (items: readonly SideItem[]): SideItem[] => items.filter(isPeer)
   const listed = new Set(sessions.map((s) => s.id))
-  const nested = (s: Session): boolean => s.dispatchedBy !== undefined && listed.has(s.dispatchedBy)
-  const childrenOf = (id: SessionId): Session[] => sessions.filter((child) => child.dispatchedBy === id && nested(child))
-  const groups = groupsOf(sessions, Object.fromEntries(sessions.map((s) => [s.id, allOf(s.id)])))
+  const nested = (s: Session): boolean => {
+    const by = dispatcherOf(s)
+    return by !== undefined && listed.has(by)
+  }
+  const childrenOf = (id: SessionId): Session[] => sessions.filter((child) => dispatcherOf(child) === id && nested(child))
+  const groups = groupsOf(sessions, Object.fromEntries(sessions.map((s) => [s.id, allOf(s.id)])), dispatcherOf)
   const foldOf = (id: SessionId, depth: 1 | 2, open: boolean): FoldRowModel | undefined => {
     const g = groups[id]
     return g ? { ownerId: id, expanded: open, total: g.total, counts: g.counts, depth } : undefined
@@ -427,31 +457,112 @@ function sessionsOf(project: Project, sessions: readonly Session[], worktreeById
   })
 }
 
+/** One worktree as the sidebar draws it (PRD v1.294): its tabs in tab order and the tab whose state the row shows. */
+export interface WorktreeUnit {
+  rep: Session
+  tabs: Session[]
+}
+
 /**
- * Groups sessions for the sidebar. By default strictly by place (PRD §3.3): a session always stays under its
- * project, whatever its status. Projects keep store order and sessions keep store order within a project. Every
- * project is listed, even with no sessions, so it always offers "新建会话". A collapsed project draws no rows; its
- * header carries the most urgent attention status instead. With `groupBy: 'status'` see buildStatusGroups.
+ * The tab a worktree row stands for: the most urgent tab when its status ranks above the current tab's, else the current
+ * tab (the one in `worktreeTabs`, else the first). Same status never switches, so the row does not jump between idle tabs.
+ */
+export function representative(tabs: readonly Session[], current: SessionId | undefined): Session {
+  const on = tabs.find((t) => t.id === current) ?? tabs[0]!
+  const urgent = [...tabs].sort(compareByUrgency)[0]!
+  return urgent.status !== on.status && compareByUrgency(urgent, on) < 0 ? urgent : on
+}
+
+/** Sessions grouped by worktree, worktrees in order of their first tab. */
+export function worktreeUnits(sessions: readonly Session[], worktreeTabs: Readonly<Record<WorktreeId, SessionId | undefined>> = {}): WorktreeUnit[] {
+  const by = new Map<WorktreeId, Session[]>()
+  for (const s of sessions) {
+    const list = by.get(s.worktreeId)
+    if (list) list.push(s)
+    else by.set(s.worktreeId, [s])
+  }
+  return [...by.entries()].map(([id, tabs]) => ({ rep: representative(tabs, worktreeTabs[id]), tabs }))
+}
+
+/**
+ * What the units' rows need besides their representative: the row a dispatched session belongs under (the row of the
+ * worktree whose tab started it; a cycle is cut), each row's lines merged over all its tabs, and its group open flag.
+ */
+function unitContext(units: readonly WorktreeUnit[], itemsOf: SubagentsOf, expandedGroups: readonly SessionId[]) {
+  const repOf = new Map<SessionId, SessionId>()
+  for (const u of units) for (const t of u.tabs) repOf.set(t.id, u.rep.id)
+  const parent = new Map<SessionId, SessionId>()
+  for (const u of units) {
+    for (const t of u.tabs) {
+      const up = t.dispatchedBy !== undefined ? repOf.get(t.dispatchedBy) : undefined
+      if (up !== undefined && up !== u.rep.id) {
+        parent.set(u.rep.id, up)
+        break
+      }
+    }
+  }
+  for (const start of [...parent.keys()]) {
+    const seen = new Set<SessionId>([start])
+    for (let at = parent.get(start); at !== undefined; at = parent.get(at)) {
+      if (at === start) {
+        parent.delete(start)
+        break
+      }
+      if (seen.has(at)) break
+      seen.add(at)
+    }
+  }
+  const unitOf = new Map(units.map((u) => [u.rep.id, u]))
+  const items = (id: SessionId): readonly SideItem[] => {
+    const unit = unitOf.get(id)
+    if (!unit || unit.tabs.length === 1) return itemsOf(id)
+    const seen = new Set<string>()
+    return unit.tabs.flatMap((tab) =>
+      itemsOf(tab.id).flatMap((item) => {
+        if (seen.has(item.id)) return []
+        seen.add(item.id)
+        // A plain subagent's ask is told by its own tab's `askingAgents`: bake it in before the tabs are merged.
+        return [item.kind || item.attention !== undefined ? item : { ...item, attention: tab.askingAgents?.includes(item.id) ?? false }]
+      })
+    )
+  }
+  const open = new Set(expandedGroups)
+  const expanded = new Set(units.filter((u) => u.tabs.some((t) => open.has(t.id))).map((u) => u.rep.id))
+  return { items, expanded, dispatcherOf: (s: Session): SessionId | undefined => parent.get(s.id), unitOf }
+}
+
+/**
+ * Groups sessions for the sidebar. By default strictly by place (PRD §3.3): a worktree always stays under its
+ * project, whatever its status, and draws one row (PRD v1.294) whose tabs are its sessions. Projects keep store order and
+ * worktrees keep the order of their first tab. Every project is listed, even with no sessions, so it always offers
+ * "新建会话". A collapsed project draws no rows; its header carries the most urgent attention status instead. With
+ * `groupBy: 'status'` see buildStatusGroups.
  */
 export function buildSidebarGroups(input: SidebarInput): SidebarGroup[] {
   if (input.groupBy === 'status') return buildStatusGroups(input)
-  const { projects, worktrees, sessions, collapsedProjectIds = [], subagents, leaderSessions = {}, expandedGroups = [] } = input
+  const { projects, worktrees, sessions, collapsedProjectIds = [], subagents, leaderSessions = {}, expandedGroups = [], worktreeTabs = {} } = input
   const worktreeById = new Map(worktrees.map((w) => [w.id, w]))
   const subagentsOf: SubagentsOf = subagents ? (id) => subagents[id] ?? [] : NO_SUBAGENTS
   const collapsed = new Set(collapsedProjectIds)
-  const expanded = new Set(expandedGroups)
   return projects.map((project) => {
     const own = sessionsOf(project, sessions, worktreeById)
     const urgent = own.filter((s) => needsAttention(s.status)).sort(compareByUrgency)[0]
     const isCollapsed = collapsed.has(project.id)
+    const units = worktreeUnits(own, worktreeTabs)
+    const ctx = unitContext(units, subagentsOf, expandedGroups)
     return {
       id: project.id,
       kind: 'project',
       title: project.name,
       rows: isCollapsed
         ? []
-        : withChildrenNested(own, subagentsOf, expanded).map((nested) =>
-            toRow(nested.session, worktreeById.get(nested.session.worktreeId), nested, leaderSessions[project.id] === nested.session.id)
+        : withChildrenNested(
+            units.map((u) => u.rep),
+            ctx.items,
+            ctx.expanded,
+            ctx.dispatcherOf
+          ).map((nested) =>
+            toRow(nested.session, worktreeById.get(nested.session.worktreeId), nested, ctx.unitOf.get(nested.session.id)?.tabs ?? [nested.session], leaderSessions[project.id] === nested.session.id)
           ),
       sessionCount: own.length,
       collapsed: isCollapsed,
@@ -462,22 +573,27 @@ export function buildSidebarGroups(input: SidebarInput): SidebarGroup[] {
 
 /**
  * The sidebar's 按状态 view (PRD §3.3, Figma 53C): one group per status, most urgent first (等你处理 → 出错 → 已完成 →
- * 运行中 → 空闲 → 已退出); a status no listed session has is not drawn. Within a group, sessions keep the 按项目 order
- * (projects, then store order), so a row only moves when its status does. Rows are flat — a dispatched session goes to
- * its own status's group — and their last line reads `<project> › <branch>`. A session's own subagents, team and workflow runs fold under it.
+ * 运行中 → 空闲 → 已退出); a status no listed row has is not drawn. A worktree is one row (PRD v1.294) in the group of its
+ * representative session's status. Within a group, rows keep the 按项目 order (projects, then the worktrees' order), so a row
+ * only moves when its status does. Rows are flat — a dispatched worktree goes to its own status's group — and their last
+ * line reads `<project> › <branch>`. A row's own subagents, team and workflow runs fold under it.
  */
-export function buildStatusGroups({ projects, worktrees, sessions, collapsedStatusGroups = [], subagents, leaderSessions = {}, expandedGroups = [] }: SidebarInput): SidebarGroup[] {
+export function buildStatusGroups({ projects, worktrees, sessions, collapsedStatusGroups = [], subagents, leaderSessions = {}, expandedGroups = [], worktreeTabs = {} }: SidebarInput): SidebarGroup[] {
   const worktreeById = new Map(worktrees.map((w) => [w.id, w]))
-  const listed = projects.flatMap((project) => sessionsOf(project, sessions, worktreeById).map((session) => ({ session, project })))
+  const subagentsOf: SubagentsOf = subagents ? (id) => subagents[id] ?? [] : NO_SUBAGENTS
+  const listed = projects.flatMap((project) => {
+    const units = worktreeUnits(sessionsOf(project, sessions, worktreeById), worktreeTabs)
+    const ctx = unitContext(units, subagentsOf, expandedGroups)
+    return units.map((unit) => ({ unit, project, ctx }))
+  })
   const collapsed = new Set(collapsedStatusGroups)
-  const expanded = new Set(expandedGroups)
-  // Child sessions are rows of their own here, so only a session's own subagents, team and runs fold under it.
+  // Dispatched worktrees are rows of their own here, so only a row's own subagents, team and runs fold under it.
   const groupOf = buildGroups(
-    listed.map(({ session }) => ({ id: session.id, status: glyphStatus(session) })),
-    Object.fromEntries(listed.map(({ session }) => [session.id, memberItems(session, subagents?.[session.id] ?? [])]))
+    listed.map(({ unit }) => ({ id: unit.rep.id, status: glyphStatus(unit.rep) })),
+    Object.fromEntries(listed.map(({ unit, ctx }) => [unit.rep.id, memberItems(unit.rep, ctx.items(unit.rep.id))]))
   )
   return STATUS_ORDER.flatMap((status): SidebarGroup[] => {
-    const own = listed.filter(({ session }) => session.status === status)
+    const own = listed.filter(({ unit }) => unit.rep.status === status)
     if (own.length === 0) return []
     const isCollapsed = collapsed.has(status)
     return [
@@ -488,12 +604,12 @@ export function buildStatusGroups({ projects, worktrees, sessions, collapsedStat
         title: STATUS_LABEL[status],
         rows: isCollapsed
           ? []
-          : own.map(({ session, project }) => {
+          : own.map(({ unit, project, ctx }) => {
+              const session = unit.rep
               const worktree = worktreeById.get(session.worktreeId)
-              const all = subagents?.[session.id] ?? []
               const g = groupOf[session.id]
-              const open = !g || expanded.has(session.id)
-              const subs = shownItems(all, open)
+              const open = !g || ctx.expanded.has(session.id)
+              const subs = shownItems(ctx.items(session.id), open)
               const fold: FoldRowModel | undefined = g && { ownerId: session.id, expanded: open, total: g.total, counts: g.counts, depth: 1 }
               const row = toRow(
                 session,
@@ -504,6 +620,7 @@ export function buildStatusGroups({ projects, worktrees, sessions, collapsedStat
                   ...(subs.length > 0 ? { after: subagentRows(session, subs, 1) } : {}),
                   ...(fold ? { fold } : {})
                 },
+                unit.tabs,
                 leaderSessions[project.id] === session.id
               )
               return { ...row, branch: row.branch ? `${project.name} › ${row.branch}` : project.name }
@@ -558,6 +675,12 @@ export function pickSessions(input: {
   return ordered.filter((x) => set.has(x))
 }
 
+/** The session of the drawn row that `id` is a tab of (its representative), or null when no row is drawn for it. */
+export function rowSessionOf(groups: SidebarGroup[], id: SessionId): SessionId | null {
+  for (const g of groups) for (const r of g.rows) if (r.tabs.some((t) => t.id === id)) return r.session.id
+  return null
+}
+
 /** ⌘1–⌘9: the nth visible session (1-based), or null when there are fewer. */
 export function sessionForShortcut(groups: SidebarGroup[], n: number): SessionId | null {
   if (!Number.isInteger(n) || n < 1 || n > 9) return null
@@ -588,7 +711,9 @@ export function adjacentSessionId(
 ): SessionId | null {
   const ids = visibleSessionIds(groups)
   if (ids.length === 0) return null
-  const from = currentId !== null && !ids.includes(currentId) ? (above.find((id) => ids.includes(id)) ?? currentId) : currentId
+  // A tab that is not its row's representative stands where its row is.
+  const here = currentId === null ? null : (rowSessionOf(groups, currentId) ?? currentId)
+  const from = here !== null && !ids.includes(here) ? (above.map((id) => rowSessionOf(groups, id) ?? id).find((id) => ids.includes(id)) ?? here) : here
   const at = from === null ? -1 : ids.indexOf(from)
   if (at === -1) return (direction === 1 ? ids[0] : ids[ids.length - 1]) ?? null
   return ids[Math.min(ids.length - 1, Math.max(0, at + direction))] ?? null
