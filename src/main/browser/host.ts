@@ -35,6 +35,8 @@ import {
 } from '@shared/browser'
 import { IPC } from '@shared/ipc'
 import { isMenuCommand } from '@shared/shortcuts'
+import type { AgentHost, AgentPage } from './agent'
+import { cdpOf } from './cdp'
 import { partitionFor, WEB_PARTITION } from './partition'
 import type { RememberedPages } from './remembered'
 import { defineMessages, pick } from '@shared/i18n'
@@ -68,6 +70,11 @@ const M = defineMessages({
 const MAX_PAGES = 4
 const STATE_THROTTLE_MS = 80
 export const MOBILE_WIDTH = 375
+/** How long a parked page stays visible after the last agent command, so a run of commands does not flip it. */
+const PARK_MS = 2_000
+const PARK_SETTLE_MS = 150
+/** The size of a page an agent opens while the right panel never showed one: a desktop viewport. */
+const AGENT_BOUNDS: BrowserBounds = { x: 0, y: 0, width: 1280, height: 800 }
 /** Matches the page well's corner (--radius-md) and the mobile frame's (--radius-sm). */
 const RADIUS = { desktop: 5, mobile: 3 }
 /** Permissions a page may have; everything else (camera, notifications, geolocation, …) is denied. */
@@ -82,6 +89,13 @@ interface Page {
   popups: Set<BrowserWindow>
   state: BrowserPageState
   lastShown: number
+  /** Size it was last laid out at; a parked page keeps it. */
+  shownSize: { width: number; height: number } | null
+  /** Parked for an agent command: visible to Chromium, below the app's own view (see `park`). */
+  parked: boolean
+  /** Agent commands running on it; it unparks PARK_MS after the last one. */
+  parkHolds: number
+  parkTimer: ReturnType<typeof setTimeout> | null
   /** Last key or mouse press in the page (pop-ups need a recent one). */
   lastInputAt: number
   stateTimer: ReturnType<typeof setTimeout> | null
@@ -148,8 +162,54 @@ function loadErrorText(code: number, description: string, url: string): string {
   }
 }
 
+/** Resolves when `contents` has stopped loading: the error text of a failed main-frame load, a note after `ms`. */
+function waitLoaded(contents: WebContents, ms: number, expectStart = false): Promise<string | null> {
+  return new Promise((resolve) => {
+    let error: string | null = null
+    let settled = false
+    let started = false
+    const timers: ReturnType<typeof setTimeout>[] = []
+    const finish = (): void => {
+      if (settled) return
+      settled = true
+      for (const timer of timers) clearTimeout(timer)
+      if (!contents.isDestroyed()) {
+        contents.off('did-fail-load', onFail)
+        contents.off('did-stop-loading', onStop)
+        contents.off('did-start-loading', onStart)
+      }
+      resolve(error)
+    }
+    const onStart = (): void => {
+      started = true
+    }
+    const onFail = (_event: unknown, code: number, description: string, url: string, isMainFrame: boolean): void => {
+      // -3 = aborted (another navigation took over).
+      if (isMainFrame && code !== -3) error = `Could not load ${url}: ${description}`
+    }
+    // A load replaced by the next one stops once in between: look again before calling it done.
+    const onStop = (): void => {
+      if (expectStart && !started) return
+      timers.push(setTimeout(() => (contents.isDestroyed() || !contents.isLoading() ? finish() : undefined), 50))
+    }
+    if (contents.isDestroyed()) return finish()
+    contents.on('did-fail-load', onFail)
+    contents.on('did-stop-loading', onStop)
+    contents.on('did-start-loading', onStart)
+    timers.push(
+      setTimeout(() => {
+        error ??= `The page was still loading after ${ms / 1000} s.`
+        finish()
+      }, ms)
+    )
+    // Nothing started loading (the address was already loaded): do not wait for an event that will not come. A load
+    // just asked for (reload, open) gets longer to begin, and once it did the stop event ends the wait.
+    timers.push(setTimeout(() => (contents.isDestroyed() || (!started && !contents.isLoading()) ? finish() : undefined), expectStart ? 2_000 : 400))
+  })
+}
+
 /** The pages of one app window. */
-export class BrowserHost {
+export class BrowserHost implements AgentHost {
   private readonly pages = new Map<string, Page>()
   private visible: Page | null = null
   private bounds: BrowserBounds = { x: 0, y: 0, width: 0, height: 0 }
@@ -300,6 +360,96 @@ export class BrowserHost {
     }
   }
 
+  // --- `wavi browser …` (PRD F17 v1.295; src/main/browser/agent.ts): the worktree's page, shown or not --------------
+
+  currentUrl(worktree: string): string {
+    return this.pages.get(worktree)?.state.url ?? this.remembered.get(worktree)?.url ?? ''
+  }
+
+  page(worktree: string): AgentPage | null {
+    const page = this.pages.get(worktree) ?? this.reopen(worktree)
+    if (!page) return null
+    this.giveSize(page)
+    return this.agentPage(page)
+  }
+
+  prepare(worktree: string, url: string): AgentPage {
+    const scope = pageScope(url)
+    const existing = this.pages.get(worktree)
+    const page = !existing ? this.create(worktree, this.remembered.get(worktree)?.mobile ?? false, scope) : existing.scope === scope ? existing : this.rescope(existing, scope)
+    this.giveSize(page)
+    return this.agentPage(page, url)
+  }
+
+  /** A page never shown has no size, so nothing would lay out or be captured: it gets a desktop viewport (hidden still). */
+  private giveSize(page: Page): void {
+    if (this.bounds.width < 1 || this.bounds.height < 1) this.bounds = AGENT_BOUNDS
+    const size = page.view.getBounds()
+    if (size.width < 1 || size.height < 1) page.view.setBounds(this.bounds)
+  }
+
+  /**
+   * A hidden page renders no frames, so Chromium drops its clicks and gives no screenshot (a view with bounds outside
+   * the window counts as hidden too, measured). For an agent command it is made visible below the app's own opaque
+   * view, so nothing shows, and hidden again PARK_MS
+   * after the last command. Showing or hiding by the user wins (layout / conceal clear the parking).
+   */
+  private async park(page: Page): Promise<() => void> {
+    page.parkHolds++
+    if (page.parkTimer) clearTimeout(page.parkTimer)
+    page.parkTimer = null
+    let released = false
+    const release = (): void => {
+      if (released) return
+      released = true
+      page.parkHolds--
+      if (page.parkHolds === 0 && page.parked) page.parkTimer = setTimeout(() => this.unpark(page), PARK_MS)
+    }
+    // The user may show and hide the page during the wait for the first frame: look again, and park again if so.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (this.visible === page || this.window.isDestroyed() || page.view.webContents.isDestroyed() || page.parked) break
+      const size = page.shownSize ?? { width: AGENT_BOUNDS.width, height: AGENT_BOUNDS.height }
+      // Below the app's own view (index 0), which is opaque: Chromium counts it visible, the user cannot see it.
+      this.window.contentView.addChildView(page.view, 0)
+      page.view.setBounds({ x: 0, y: 0, ...size })
+      page.view.setVisible(true)
+      page.parked = true
+      await new Promise((resolve) => setTimeout(resolve, PARK_SETTLE_MS))
+    }
+    return release
+  }
+
+  private unpark(page: Page): void {
+    page.parkTimer = null
+    if (!page.parked || page.parkHolds > 0) return
+    this.clearPark(page)
+    if (this.visible !== page && !page.view.webContents.isDestroyed()) page.view.setVisible(false)
+  }
+
+  /** The user (or a close) takes over: no pending unpark, and the page is not parked any more. */
+  private clearPark(page: Page): void {
+    if (page.parkTimer) clearTimeout(page.parkTimer)
+    page.parkTimer = null
+    // Back on top of the app's view, where every page is shown.
+    if (page.parked && !this.window.isDestroyed()) this.window.contentView.addChildView(page.view)
+    page.parked = false
+  }
+
+  private agentPage(page: Page, url?: string): AgentPage {
+    const contents = page.view.webContents
+    return {
+      cdp: cdpOf(contents),
+      url: () => (contents.isDestroyed() ? '' : contents.getURL()),
+      title: () => (contents.isDestroyed() ? '' : contents.getTitle()),
+      isLoading: () => !contents.isDestroyed() && contents.isLoading(),
+      start: () => {
+        if (url) this.load(page, url)
+      },
+      waitLoaded: (ms, options) => waitLoaded(contents, ms, options?.expectStart),
+      park: () => this.park(page)
+    }
+  }
+
   destroy(): void {
     for (const page of this.pages.values()) this.close(page)
     this.pages.clear()
@@ -365,6 +515,10 @@ export class BrowserHost {
       view,
       popups: new Set(),
       lastShown: 0,
+      shownSize: null,
+      parked: false,
+      parkHolds: 0,
+      parkTimer: null,
       lastInputAt: 0,
       stateTimer: null,
       state: { ...this.state(worktree), url: '', mobile }
@@ -507,6 +661,9 @@ export class BrowserHost {
   }
 
   private layout(page: Page): void {
+    // Showing wins over parking: the page is the user's now.
+    this.clearPark(page)
+    if (this.bounds.width > 0 && this.bounds.height > 0) page.shownSize = { width: this.bounds.width, height: this.bounds.height }
     page.view.setBounds(this.bounds)
     page.view.setBorderRadius(page.state.mobile ? RADIUS.mobile : RADIUS.desktop)
     this.applyEmulation(page)
@@ -532,6 +689,7 @@ export class BrowserHost {
 
   /** Hides a page; if it had the keyboard, the app window gets it back (otherwise typing goes to a hidden page). */
   private conceal(page: Page): void {
+    this.clearPark(page)
     this.releaseFocus(page)
     page.view.setVisible(false)
   }
@@ -627,6 +785,7 @@ export class BrowserHost {
     for (const popup of page.popups) if (!popup.isDestroyed()) popup.close()
     page.popups.clear()
     if (page.stateTimer) clearTimeout(page.stateTimer)
+    this.clearPark(page)
     this.releaseFocus(page)
     const contents = page.view.webContents
     if (!contents.isDestroyed() && contents.isDevToolsOpened()) contents.closeDevTools()

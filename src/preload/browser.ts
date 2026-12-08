@@ -29,5 +29,6 @@ export const browserApi: BrowserApi = {
   watchPorts: (sessionId) => ipcRenderer.send(BROWSER_IPC.watchPorts, sessionId),
   unwatchPorts: (sessionId) => ipcRenderer.send(BROWSER_IPC.unwatchPorts, sessionId),
   onPorts: (listener) => listen(BROWSER_IPC.ports, listener),
-  endListener: (sessionId, pid) => ipcRenderer.invoke(BROWSER_IPC.endListener, sessionId, pid)
+  endListener: (sessionId, pid) => ipcRenderer.invoke(BROWSER_IPC.endListener, sessionId, pid),
+  agent: (sessionId, worktree, op, deadline) => ipcRenderer.invoke(BROWSER_IPC.agent, sessionId, worktree, op, deadline)
 }
