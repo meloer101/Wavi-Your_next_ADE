@@ -4,7 +4,7 @@
 // cross-session inbox, which `wavi` and the SessionStart hook report, on disk too (inbox-store.ts): the session may
 // outlive this app run. No Electron here (index.ts wires it).
 import { randomBytes } from 'node:crypto'
-import { DISPATCH_LIMITS, parseWaviResult, waviFail, type DispatchRequest, type WaviResult } from '@shared/dispatch'
+import { parseWaviResult, responseMsFor, waviFail, type DispatchRequest, type WaviResult } from '@shared/dispatch'
 import type { InboxStore } from './inbox-store'
 import type { Inbox, WaviCall } from './requests'
 
@@ -15,8 +15,8 @@ import type { Inbox, WaviCall } from './requests'
 export const DISPATCH_EVENTS = ['WaviInbox', 'WaviMessages'] as const
 export const isDispatchEvent = (event: string): boolean => (DISPATCH_EVENTS as readonly string[]).includes(event)
 
-/** Under `wavi`'s own 5 s, so its answer is ours, not its timeout. */
-export const ANSWER_MS = DISPATCH_LIMITS.responseMs - 700
+/** Under `wavi`'s own wait (`responseMsFor`), so its answer is ours, not its timeout. */
+const ANSWER_SLACK_MS = 700
 const DEADLINE_MARGIN_MS = 300
 
 export interface BrokerOptions<O> {
@@ -92,7 +92,7 @@ export class DispatchBroker<O> {
     const owner = this.options.ownerOf(sessionId)
     if (owner === null) return Promise.resolve(waviFail('wavi_unavailable', 'No Wavi window has this session open right now. Try again later, or ask the user.'))
     const callId = randomBytes(12).toString('hex')
-    const answerMs = this.options.answerMs ?? ANSWER_MS
+    const answerMs = this.options.answerMs ?? responseMsFor(command) - ANSWER_SLACK_MS
     // A little before our own timeout, so the window stops before we tell `wavi` it did not answer.
     const deadline = Date.now() + answerMs - DEADLINE_MARGIN_MS
     return new Promise<WaviResult>((resolve) => {

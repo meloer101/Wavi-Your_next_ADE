@@ -30,6 +30,7 @@ import {
   parseNoticeText,
   parseReportText,
   parseWaviArgv,
+  responseMsFor,
   parseWaviCommand,
   parseWaviResult,
   planChild,
@@ -84,6 +85,45 @@ describe('parseWaviArgv → parseWaviCommand', () => {
     expect(command('schedule', 'x', '--new', 'nope', '--at', '14:30')).toMatchObject({ ok: false })
     expect(command('schedules')).toEqual({ ok: true, command: { name: 'schedules' } })
     expect(command('unschedule', 'abc-1')).toEqual({ ok: true, command: { name: 'unschedule', id: 'abc-1' } })
+  })
+
+  it('reads every wavi browser subcommand (PRD F17 v1.295)', () => {
+    const op = (...argv: string[]) => command('browser', ...argv)
+    const ok = (o: unknown) => ({ ok: true, command: { name: 'browser', op: o } })
+    expect(op('open', '5173')).toEqual(ok({ do: 'open', address: '5173' }))
+    expect(op('open', 'localhost:3000/login')).toEqual(ok({ do: 'open', address: 'localhost:3000/login' }))
+    expect(op('reload')).toEqual(ok({ do: 'reload' }))
+    expect(op('snapshot')).toEqual(ok({ do: 'snapshot' }))
+    expect(op('click', 'e12')).toEqual(ok({ do: 'click', ref: 'e12' }))
+    expect(op('type', 'e3', 'hello', 'there')).toEqual(ok({ do: 'type', ref: 'e3', text: 'hello there' }))
+    expect(op('press', 'Meta+a')).toEqual(ok({ do: 'press', key: 'Meta+a' }))
+    expect(op('press', 'Control++')).toEqual(ok({ do: 'press', key: 'Control++' }))
+    expect(op('screenshot')).toEqual(ok({ do: 'screenshot' }))
+    expect(op('console')).toEqual(ok({ do: 'console' }))
+    expect(op('network')).toEqual(ok({ do: 'network' }))
+    expect(op('eval', 'document.title', '+', '1')).toEqual(ok({ do: 'eval', js: 'document.title + 1' }))
+  })
+
+  it('refuses a malformed wavi browser command', () => {
+    const op = (...argv: string[]) => command('browser', ...argv)
+    expect(op()).toMatchObject({ kind: 'error' })
+    expect(op('fly')).toMatchObject({ kind: 'error' })
+    expect(op('open')).toMatchObject({ ok: false })
+    expect(op('click')).toMatchObject({ ok: false })
+    expect(op('click', '12')).toMatchObject({ ok: false })
+    expect(op('click', 'e1; rm')).toMatchObject({ ok: false })
+    expect(op('type', 'e1')).toMatchObject({ ok: false })
+    expect(op('press', 'Meta+Foo+Bar baz')).toMatchObject({ ok: false })
+    expect(op('eval')).toMatchObject({ ok: false })
+    expect(parseWaviCommand({ name: 'browser' })).toMatchObject({ ok: false })
+    expect(parseWaviCommand({ name: 'browser', op: { do: 'eval', js: 'x'.repeat(DISPATCH_LIMITS.message + 1) } })).toMatchObject({ ok: false })
+  })
+
+  it('reads stdin text of wavi browser type and eval, and waits 30 s only for browser commands', () => {
+    expect(parseWaviArgv(['browser', 'eval', '-'])).toEqual({ kind: 'command-stdin', command: { name: 'browser', op: { do: 'eval' } }, field: 'js', json: false })
+    expect(parseWaviArgv(['browser', 'type', 'e2', '-'])).toEqual({ kind: 'command-stdin', command: { name: 'browser', op: { do: 'type', ref: 'e2' } }, field: 'text', json: false })
+    expect(responseMsFor({ name: 'browser', op: { do: 'snapshot' } })).toBe(DISPATCH_LIMITS.browserResponseMs)
+    expect(responseMsFor({ name: 'ls' })).toBe(DISPATCH_LIMITS.responseMs)
   })
 
   it('reads each command with its flags, in any order', () => {

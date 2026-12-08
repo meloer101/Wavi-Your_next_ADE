@@ -35,6 +35,8 @@ import {
 } from '@shared/browser'
 import { IPC } from '@shared/ipc'
 import { isMenuCommand } from '@shared/shortcuts'
+import type { AgentHost, AgentPage } from './agent'
+import { cdpOf } from './cdp'
 import { partitionFor, WEB_PARTITION } from './partition'
 import type { RememberedPages } from './remembered'
 import { defineMessages, pick } from '@shared/i18n'
@@ -68,6 +70,8 @@ const M = defineMessages({
 const MAX_PAGES = 4
 const STATE_THROTTLE_MS = 80
 export const MOBILE_WIDTH = 375
+/** The size of a page an agent opens while the right panel never showed one: a desktop viewport. */
+const AGENT_BOUNDS: BrowserBounds = { x: 0, y: 0, width: 1280, height: 800 }
 /** Matches the page well's corner (--radius-md) and the mobile frame's (--radius-sm). */
 const RADIUS = { desktop: 5, mobile: 3 }
 /** Permissions a page may have; everything else (camera, notifications, geolocation, …) is denied. */
@@ -148,8 +152,46 @@ function loadErrorText(code: number, description: string, url: string): string {
   }
 }
 
+/** Resolves when `contents` has stopped loading: the error text of a failed main-frame load, a note after `ms`. */
+function waitLoaded(contents: WebContents, ms: number): Promise<string | null> {
+  return new Promise((resolve) => {
+    let error: string | null = null
+    let settled = false
+    const timers: ReturnType<typeof setTimeout>[] = []
+    const finish = (): void => {
+      if (settled) return
+      settled = true
+      for (const timer of timers) clearTimeout(timer)
+      if (!contents.isDestroyed()) {
+        contents.off('did-fail-load', onFail)
+        contents.off('did-stop-loading', onStop)
+      }
+      resolve(error)
+    }
+    const onFail = (_event: unknown, code: number, description: string, url: string, isMainFrame: boolean): void => {
+      // -3 = aborted (another navigation took over).
+      if (isMainFrame && code !== -3) error = `Could not load ${url}: ${description}`
+    }
+    // A load replaced by the next one stops once in between: look again before calling it done.
+    const onStop = (): void => {
+      timers.push(setTimeout(() => (contents.isDestroyed() || !contents.isLoading() ? finish() : undefined), 50))
+    }
+    if (contents.isDestroyed()) return finish()
+    contents.on('did-fail-load', onFail)
+    contents.on('did-stop-loading', onStop)
+    timers.push(
+      setTimeout(() => {
+        error ??= `The page was still loading after ${ms / 1000} s.`
+        finish()
+      }, ms)
+    )
+    // Nothing started loading (the address was already loaded): do not wait for an event that will not come.
+    timers.push(setTimeout(() => (contents.isDestroyed() || !contents.isLoading() ? finish() : undefined), 400))
+  })
+}
+
 /** The pages of one app window. */
-export class BrowserHost {
+export class BrowserHost implements AgentHost {
   private readonly pages = new Map<string, Page>()
   private visible: Page | null = null
   private bounds: BrowserBounds = { x: 0, y: 0, width: 0, height: 0 }
@@ -297,6 +339,48 @@ export class BrowserHost {
         if (!contents.isDevToolsOpened()) contents.openDevTools({ mode: 'detach' })
         contents.inspectElement(Math.round(at.x), Math.round(at.y))
         return
+    }
+  }
+
+  // --- `wavi browser …` (PRD F17 v1.295; src/main/browser/agent.ts): the worktree's page, shown or not --------------
+
+  currentUrl(worktree: string): string {
+    return this.pages.get(worktree)?.state.url ?? this.remembered.get(worktree)?.url ?? ''
+  }
+
+  page(worktree: string): AgentPage | null {
+    const page = this.pages.get(worktree) ?? this.reopen(worktree)
+    if (!page) return null
+    this.giveSize(page)
+    return this.agentPage(page)
+  }
+
+  prepare(worktree: string, url: string): AgentPage {
+    const scope = pageScope(url)
+    const existing = this.pages.get(worktree)
+    const page = !existing ? this.create(worktree, this.remembered.get(worktree)?.mobile ?? false, scope) : existing.scope === scope ? existing : this.rescope(existing, scope)
+    this.giveSize(page)
+    return this.agentPage(page, url)
+  }
+
+  /** A page never shown has no size, so nothing would lay out or be captured: it gets a desktop viewport (hidden still). */
+  private giveSize(page: Page): void {
+    if (this.bounds.width < 1 || this.bounds.height < 1) this.bounds = AGENT_BOUNDS
+    const size = page.view.getBounds()
+    if (size.width < 1 || size.height < 1) page.view.setBounds(this.bounds)
+  }
+
+  private agentPage(page: Page, url?: string): AgentPage {
+    const contents = page.view.webContents
+    return {
+      cdp: cdpOf(contents),
+      url: () => (contents.isDestroyed() ? '' : contents.getURL()),
+      title: () => (contents.isDestroyed() ? '' : contents.getTitle()),
+      isLoading: () => !contents.isDestroyed() && contents.isLoading(),
+      start: () => {
+        if (url) this.load(page, url)
+      },
+      waitLoaded: (ms) => waitLoaded(contents, ms)
     }
   }
 

@@ -2,9 +2,11 @@
 import { app, BrowserWindow, ipcMain, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents } from 'electron'
 import { join } from 'node:path'
 import { BROWSER_IPC, sessionListener } from '@shared/browser'
+import { parseWaviCommand, waviFail, type WaviResult } from '@shared/dispatch'
 import { confirm } from '../confirm'
 import { sessionRoots } from '../pty'
 import { parseSessionId } from '../pty/validate'
+import { runBrowserOp } from './agent'
 import { BrowserHost, isPageContents, warmBrowserSession } from './host'
 import { portsOf, scanPortsFresh, startPortScanning, unwatchPorts, watchPorts } from './ports'
 import { RememberedPages } from './remembered'
@@ -78,6 +80,25 @@ export function registerBrowserHandlers(): void {
     // The view just opened: get this worktree's session ready before the user opens a page.
     warmBrowserSession(key)
     return host.state(key)
+  })
+
+  // An agent's `wavi browser …` (PRD F17 v1.295), relayed by the window that owns its session; the page is the one of
+  // that session's worktree, which the window declares like it does for every other call here.
+  ipcMain.handle(BROWSER_IPC.agent, (event, sessionIdRaw: unknown, worktreeRaw: unknown, opRaw: unknown): Promise<WaviResult> | WaviResult => {
+    const host = hostOf(event)
+    if (!host) return waviFail('failed', 'not an app window')
+    let sessionId: string
+    let worktree: string
+    try {
+      sessionId = parseSessionId(sessionIdRaw)
+      worktree = parseWorktree(worktreeRaw)
+    } catch (error) {
+      return waviFail('invalid_request', error instanceof Error ? error.message : 'invalid request')
+    }
+    const parsed = parseWaviCommand({ name: 'browser', op: opRaw })
+    if (!parsed.ok || parsed.command.name !== 'browser') return waviFail('invalid_request', parsed.ok ? 'not a browser command' : parsed.error)
+    if (!sessionRoots().some((root) => root.sessionId === sessionId && root.owner === host.owner)) return waviFail('not_allowed', 'This window does not run that session.')
+    return runBrowserOp(host, { sessionId, worktree }, parsed.command.op)
   })
 
   // Ports are per window: only the window that drives a session sees its ports.

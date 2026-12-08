@@ -3,6 +3,7 @@
 import { AGENT_SPECS } from './agents'
 import { defineMessages, pick } from './i18n'
 import { WAVI_TEXT_MARK } from './pull-requests'
+import type { WaviBrowserOp, WaviResult } from './dispatch'
 import type { SessionId } from './types'
 
 const M = defineMessages({
@@ -537,6 +538,8 @@ export interface BrowserApi {
    * Main accepts the pid only when it is in that session's latest scan (`sessionListener`).
    */
   endListener(sessionId: SessionId, pid: number): Promise<boolean>
+  /** An agent's `wavi browser …` (PRD F17 v1.295), run on the worktree's page; answers with what `wavi` prints. */
+  agent(sessionId: SessionId, worktree: string, op: WaviBrowserOp): Promise<WaviResult>
 }
 
 export const BROWSER_IPC = {
@@ -566,5 +569,7 @@ export const BROWSER_IPC = {
   /** main → renderer, payload SessionPorts */
   ports: 'browser:ports',
   /** invoke(sessionId, pid) → boolean. pid must be in that session's latest scan. */
-  endListener: 'browser:end-listener'
+  endListener: 'browser:end-listener',
+  /** invoke(sessionId, worktree, WaviBrowserOp) → WaviResult */
+  agent: 'browser:agent'
 } as const
