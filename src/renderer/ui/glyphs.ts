@@ -206,8 +206,8 @@ export const GLYPHS = {
 export type GlyphName = keyof typeof GLYPHS
 
 export const GLYPH_VIEW_BOX = '0 0 24 24'
-/** Hugeicons draws at 1.5; Wavi's icons are 1.75. */
-export const GLYPH_STROKE_WIDTH = 1.75
+/** Hugeicons draws at 1.5; Wavi's icons are 2 (PRD v1.290). */
+export const GLYPH_STROKE_WIDTH = 2
 
 export type GlyphElement = { tag: 'path' | 'circle' | 'rect' | 'ellipse' | 'line' | 'polygon' | 'polyline'; attrs: Record<string, string> }
 

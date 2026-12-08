@@ -205,7 +205,7 @@ function spellPath(d: string): string {
 
 const marks = () => imagesets(Object.fromEntries(Object.entries(AGENT_ICON_SVG).filter((e): e is [string, string] => e[1] !== undefined).map(([id, svg]) => [id, forCoreSvg(svg)])))
 
-/** The desktop's glyphs at 24 pt (stroke width 1.75), path data spelled for CoreSVG. */
+/** The desktop's glyphs at 24 pt (the desktop's stroke width), path data spelled for CoreSVG. */
 const iconSvg = (glyph: GlyphName) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="${GLYPH_VIEW_BOX}" fill="none" stroke="currentColor" stroke-width="${GLYPH_STROKE_WIDTH}" stroke-linecap="round" stroke-linejoin="round">${glyphElements(glyph)
     .map(({ tag, attrs }) => `<${tag} ${Object.entries(attrs).map(([k, v]) => `${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="${v}"`).join(' ')}/>`)
