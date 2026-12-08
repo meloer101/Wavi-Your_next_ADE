@@ -373,7 +373,6 @@ test.describe('F17 right panel · per session', () => {
   let app: ElectronApplication
   let page: Page
 
-  const panel = () => page.locator('[data-region="panel"]')
   const sidebarRow = (id: string) => page.locator(`[data-region="sidebar"] [data-session-id="${id}"]`)
 
   test.beforeAll(async () => {
