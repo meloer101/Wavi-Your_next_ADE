@@ -7,6 +7,8 @@
 //   npx electron-vite build && node scripts/daemon-soak.ts [--rounds 12] [--snapshots] [--phases attached,detached,...]
 //   node scripts/daemon-soak.ts --exits [--daemon out/old/main/pty-daemon.js]   (heap + footprint per session exit path)
 //   node scripts/daemon-soak.ts --idle 10 [--daemon ...]   (sessions end, then the daemon idles; no GC is forced)
+//   node scripts/daemon-soak.ts --load 20 [--bin mac/WaviPackage/.build/release/WaviDaemon]   (footprint with N full
+//     sessions; `--bin` runs the native daemon, PRD §6.21, in place of the script, without an inspector)
 //
 // Runs on Node >= 23.6 (type stripping); it imports nothing from src/ so it needs no bundler.
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
@@ -40,6 +42,10 @@ const DAEMON = resolve(root, option('--daemon', 'out/main/pty-daemon.js'))
 const ALL_PHASES = ['attached', 'detached', 'stalled', 'hooks', 'live', 'links'] as const
 type Phase = (typeof ALL_PHASES)[number]
 const PHASES = option('--phases', ALL_PHASES.join(',')).split(',') as Phase[]
+/** `--load <n>`: n sessions each fill the mirror's history (5000 lines) and stay open; prints the daemon's footprint. */
+const LOAD = Number(option('--load', '0'))
+/** `--bin <path>` with `--load`: a native daemon executable (what `WAVI_DAEMON_BIN` names), resolved from the repo root. */
+const BIN = option('--bin', '')
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 type Message = Record<string, unknown> & { type: string }
@@ -78,6 +84,8 @@ class Client {
   private waiters: { match: (m: Message) => boolean; resolve: (m: Message) => void }[] = []
   /** Answer relayed hooks and ack data, like the app. */
   reading = true
+  /** Sees every message (after the ack). */
+  onMessage: (m: Message) => void = () => undefined
 
   private constructor(socket: Socket) {
     this.socket = socket
@@ -140,6 +148,7 @@ class Client {
       const message = JSON.parse(line) as Message
       if (this.reading && message.type === 'data') this.send({ type: 'ack', id: message.id, count: (message.data as string).length })
       if (this.reading && message.type === 'hook') this.send({ type: 'hook-reply', rid: message.rid, status: 200, body: '' })
+      this.onMessage(message)
       for (const waiter of [...this.waiters]) {
         if (waiter.match(message)) {
           this.waiters.splice(this.waiters.indexOf(waiter), 1)
@@ -274,6 +283,7 @@ async function main(): Promise<void> {
   const token = randomBytes(24).toString('hex')
   writeFileSync(join(dir, 'token'), token, { mode: 0o600 })
   const socketPath = join(dir, 'ptyd-v1.sock')
+  if (LOAD > 0) return fullSessions({ dir, socketPath, token, profile }, LOAD)
   const daemon: ChildProcess = spawn(electron, ['--inspect=0', DAEMON, '--dir', dir, '--socket', socketPath], {
     env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', TR_PTYD_IDLE_MS: '3600000', TR_PTYD_SNAPSHOT_QUIET_MS: '200' },
     stdio: ['ignore', 'pipe', 'pipe']
@@ -749,6 +759,77 @@ async function idleAfterExit(d: Daemon, minutes: number): Promise<void> {
     .filter((line) => / (MB|GB) /.test(line))
   console.log(regions.join('\n'))
   await client.close()
+}
+
+/** Prints `lines` coloured lines with CJK and an emoji, then stays open. */
+function filler(lines: number): { command: string; args: string[] } {
+  const script = [
+    'binmode STDOUT, ":utf8"; $| = 1;',
+    `for $i (1..${lines}) { print "\\e[3" . ($i % 8) . "mline $i 中文输出 終端 \\e[1m" . ("x" x 80) . "\\e[0m 🌊\\r\\n"; }`,
+    'sleep 3600;'
+  ].join(' ')
+  return { command: '/usr/bin/perl', args: ['-CS', '-e', script] }
+}
+
+/**
+ * `--load`: `count` sessions fill the mirror's history and stay open, as agents left running overnight. Prints the
+ * daemon's own footprint (its sessions' processes are not counted) at rest, with the sessions attached, after the app
+ * went away, and after it came back and attached each one (one snapshot each).
+ */
+async function fullSessions(p: { dir: string; socketPath: string; token: string; profile: string }, count: number): Promise<void> {
+  const [command, args] = BIN ? [resolve(root, BIN), []] : [electron, [DAEMON]]
+  const daemon: ChildProcess = spawn(command, [...args, '--dir', p.dir, '--socket', p.socketPath], {
+    env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', TR_PTYD_IDLE_MS: '3600000' },
+    stdio: ['ignore', 'pipe', 'pipe']
+  })
+  process.on('exit', () => {
+    daemon.kill('SIGKILL')
+    rmSync(p.profile, { recursive: true, force: true })
+  })
+  process.on('SIGINT', () => process.exit(130))
+  let log = ''
+  daemon.stdout?.on('data', (d: Buffer) => (log += d.toString()))
+  for (let i = 0; i < 200 && !log.includes('listening on'); i++) await sleep(50)
+  if (!log.includes('listening on')) throw new Error(`the daemon did not come up: ${log}`)
+  const pid = daemon.pid ?? 0
+  const sample = async (label: string) => {
+    await sleep(2000)
+    const mb = footprintMb(pid)
+    console.log(`${label.padEnd(34)} ${mb === null ? '-' : mb.toFixed(1)} MB`)
+  }
+  console.log(`${BIN ? 'native' : 'node'} daemon ${pid}, ${count} sessions × 5000 lines at ${SIZE.cols}×${SIZE.rows}`)
+  await sample('rest')
+
+  let { client } = await Client.open(p.socketPath, p.token)
+  const last = new Map<string, number>()
+  client.onMessage = (m) => {
+    if (m.type === 'data') last.set(m.id as string, Date.now())
+  }
+  const ids = Array.from({ length: count }, (_, i) => `load-${i}`)
+  for (const id of ids) {
+    const spawned = client.wait((m) => m.id === id && (m.type === 'spawned' || m.type === 'spawn-error'))
+    client.send({ type: 'spawn', id, cwd: p.profile, ...filler(5000), ...SIZE })
+    const m = await spawned
+    if (m.type !== 'spawned') throw new Error(`spawn failed: ${JSON.stringify(m)}`)
+  }
+  // Done printing: every session quiet for a second.
+  const started = Date.now()
+  while (ids.some((id) => Date.now() - (last.get(id) ?? started) < 1000)) await sleep(200)
+  await sample(`attached, filled in ${((Date.now() - started) / 1000).toFixed(1)} s`)
+  await client.close()
+  await sample('detached (mirrors only)')
+  ;({ client } = await Client.open(p.socketPath, p.token))
+  let chars = 0
+  for (const id of ids) {
+    const attached = client.wait((m) => m.id === id && m.type === 'attached')
+    client.send({ type: 'attach', id })
+    chars += ((await attached).screen as { data: string }).data.length
+  }
+  await sample(`re-attached (${(chars / ids.length / 1024).toFixed(0)} K chars a snapshot)`)
+  console.log(execFileSync(join(root, 'scripts/footprint.sh'), ['-x', '^/usr/bin/perl', String(pid)], { encoding: 'utf8' }).trimEnd())
+  client.send({ type: 'shutdown', killSessions: true })
+  for (let i = 0; i < 60 && footprintMb(pid) !== null; i++) await sleep(100)
+  process.exit(0)
 }
 
 main().catch((error: unknown) => {

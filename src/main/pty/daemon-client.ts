@@ -237,20 +237,26 @@ function rotateLog(path: string): void {
 }
 
 /**
- * Run by the launcher (`<binary> -e`): starts `argv[1..]` in a session of its own and exits at once. Its argv[0] is
- * `process.execPath`, which `argv0Of` reads to judge a daemon too old to report its spawn-helper.
+ * Run by the launcher (`<binary> -e`): starts `argv[1]` with `argv[2..]` in a session of its own and exits at once.
+ * For the Node daemon `argv[1]` is `process.execPath`, which `argv0Of` reads to judge a daemon too old to report its
+ * spawn-helper.
  */
 const ORPHAN_LAUNCHER =
-  "require('node:child_process').spawn(process.execPath, process.argv.slice(1), { detached: true, stdio: 'inherit' }).unref()"
+  "const [program, ...args] = process.argv.slice(1); require('node:child_process').spawn(program, args, { detached: true, stdio: 'inherit' }).unref()"
 
 /**
- * Runs `execPath args…` (Node mode comes from `env`) in its own session and process group, as an orphan: a launcher
- * starts it and exits, so its parent is launchd from the start. Tools that stop a process tree by walking parent pids
- * (Claude Code's background tasks, Claude quitting, IDE run configurations) SIGTERM every descendant of the app, a
- * `detached` child and the agents in its terminals included (PRD §6.8); an orphan is no one's descendant.
+ * Runs `execPath args…` (Node mode comes from `env`), or `options.program args…` when given, in its own session and
+ * process group, as an orphan: a launcher (`execPath` in Node mode) starts it and exits, so its parent is launchd from
+ * the start. Tools that stop a process tree by walking parent pids (Claude Code's background tasks, Claude quitting,
+ * IDE run configurations) SIGTERM every descendant of the app, a `detached` child and the agents in its terminals
+ * included (PRD §6.8); an orphan is no one's descendant.
  */
-export function spawnOrphan(execPath: string, args: string[], options: { cwd: string; env: NodeJS.ProcessEnv; out: number }): void {
-  const launcher = spawn(execPath, ['-e', ORPHAN_LAUNCHER, ...args], {
+export function spawnOrphan(
+  execPath: string,
+  args: string[],
+  options: { cwd: string; env: NodeJS.ProcessEnv; out: number; program?: string }
+): void {
+  const launcher = spawn(execPath, ['-e', ORPHAN_LAUNCHER, options.program ?? execPath, ...args], {
     detached: true,
     stdio: ['ignore', options.out, options.out],
     cwd: options.cwd,
@@ -260,17 +266,24 @@ export function spawnOrphan(execPath: string, args: string[], options: { cwd: st
   launcher.unref()
 }
 
-/** Starts the daemon detached and orphaned (`spawnOrphan`), so nothing that happens to the app reaches it. */
+/**
+ * Starts the daemon detached and orphaned (`spawnOrphan`), so nothing that happens to the app reaches it.
+ * `WAVI_DAEMON_BIN` names the native daemon (`mac/WaviPackage`, PRD §6.21), started with the same arguments in place
+ * of the Node script.
+ */
 function launch(location: DaemonLocation, script: string): void {
   const logPath = join(location.dir, LOG_FILE)
   rotateLog(logPath)
   const out = openSync(logPath, 'a', 0o600)
+  const native = process.env.WAVI_DAEMON_BIN || undefined
   try {
-    spawnOrphan(process.execPath, [script, '--dir', location.dir, '--socket', location.socketPath], {
+    spawnOrphan(process.execPath, [...(native ? [] : [script]), '--dir', location.dir, '--socket', location.socketPath], {
       // A deleted worktree must never be the daemon's cwd.
       cwd: location.dir,
+      // Node mode is for the launcher; the daemon drops it from its terminals' environment.
       env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
-      out
+      out,
+      program: native
     })
   } finally {
     closeSync(out)
