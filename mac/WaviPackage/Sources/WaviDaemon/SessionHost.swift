@@ -1,5 +1,6 @@
 // Owns the PTY sessions, ported from src/pty-host/session-host.ts (the daemon's half: every session has a mirror).
-// Pipe sessions (GUI, PRD F23) are not hosted here yet: the welcome leaves out `pipes`, so the app runs them itself.
+// Pipe sessions (GUI, PRD F23) go to its PipeSessions; `list`, `liveCount`, `isAttached`, `detachAll` and `killAll`
+// cover both kinds.
 import Foundation
 import WaviKit
 
@@ -33,14 +34,27 @@ final class SessionHost {
   /// Insertion order, so `list` reports sessions as the TS Map does.
   private var order: [String] = []
   private let emit: (HostEvent) -> Void
-  private let log: (String) -> Void
+  /// The set of live sessions changed (spawn, exit); the daemon decides when to go idle from it.
+  private let onSessionsChanged: () -> Void
+  /// A session no client is attached to printed something (its screen changed unseen).
+  private let onDetachedOutput: (String) -> Void
+  private var pipes: PipeSessions!
 
-  init(emit: @escaping (HostEvent) -> Void, log: @escaping (String) -> Void) {
+  init(
+    emit: @escaping (HostEvent) -> Void, onSessionsChanged: @escaping () -> Void,
+    onDetachedOutput: @escaping (String) -> Void
+  ) {
     self.emit = emit
-    self.log = log
+    self.onSessionsChanged = onSessionsChanged
+    self.onDetachedOutput = onDetachedOutput
+    pipes = PipeSessions(emit: emit, onSessionsChanged: onSessionsChanged)
   }
 
   func handle(_ request: HostRequest) {
+    if pipes.handles(request) {
+      pipes.handle(request)
+      return
+    }
     switch request {
     case .spawn(let spawn):
       self.spawn(spawn)
@@ -74,31 +88,42 @@ final class SessionHost {
       emit(.sessions(list()))
     case .killAll:
       killAll()
-    case .pipeSpawn(let spawn):
-      // A daemon without pipe sessions; the app only sends these to one that announces `pipes`.
-      emit(.spawnError(id: spawn.id, message: "this terminal host does not run pipe sessions"))
-    case .pipeWrite, .pipeAttach:
-      log("ignoring \(request.type) \(request.id ?? ""): no pipe sessions here")
+    case .pipeSpawn, .pipeWrite, .pipeAttach:
+      // Always the pipe sessions' (`handles`).
+      break
     }
   }
 
-  /// Sessions the host holds (live, or exited while detached).
+  /// Sessions the host holds (live, or exited while detached); pipe sessions are marked `pipe`.
   func list() -> [HostSessionInfo] {
-    order.compactMap { id in
+    let ptys = order.compactMap { id in
       sessions[id].map { HostSessionInfo(id: id, pid: Int($0.proc.pid), agent: $0.agent, exit: $0.exit) }
     }
+    return ptys + pipes.list()
   }
 
-  /// Running processes.
-  var liveCount: Int { sessions.values.filter { $0.exit == nil }.count }
+  /// The host holds this session (PTY or pipe, live or exited while detached).
+  func has(_ id: String) -> Bool { sessions[id] != nil || pipes.has(id) }
+
+  /// A client is streaming this live session (PTY or pipe).
+  func isAttached(_ id: String) -> Bool { live(id)?.attached == true || pipes.isAttached(id) }
+
+  /// The session's screen as its mirror has it (scrollback + screen, no modes); nil without one.
+  func screen(_ id: String) -> HostScreen? { sessions[id].flatMap(capture)?.screen }
+
+  /// Running processes (PTYs and pipe sessions).
+  var liveCount: Int { pipes.liveCount + sessions.values.filter { $0.exit == nil }.count }
 
   /// The client went away: every session keeps running, unseen until a client attaches again.
   func detachAll() {
     for session in sessions.values where session.exit == nil { detach(session) }
+    pipes.detachAll()
   }
 
   func killAll() {
     for id in order { if let session = sessions[id] { destroy(id, session) } }
+    pipes.killAll()
+    onSessionsChanged()
   }
 
   private func live(_ id: String) -> PtySession? {
@@ -156,13 +181,15 @@ final class SessionHost {
     proc.onData = { [weak self, unowned session] data, count in
       session.seq += count
       session.mirror?.write(data, utf16Count: count)
-      guard session.attached else { return }
+      guard session.attached else {
+        self?.onDetachedOutput(id)
+        return
+      }
       session.batcher.append(data, utf16Count: count)
       if session.flow.onOutput(count) && !session.paused {
         session.paused = true
         session.proc.pause()
       }
-      _ = self
     }
     proc.onExit = { [weak self] exitCode, signal in
       guard let self else { return }
@@ -181,8 +208,10 @@ final class SessionHost {
         session.mirror?.dispose()
         session.mirror = nil
       }
+      onSessionsChanged()
     }
     emit(.spawned(id: id, pid: Int(proc.pid)))
+    onSessionsChanged()
   }
 
   /// The session's screen and its stream position: from its mirror, or the last screen kept after it exited.

@@ -11,11 +11,17 @@
 // text attribute, soft wraps, the active buffer, the cursor, and the input modes. `seq`, size, `modes` and `title` are
 // compared as they are. The primary buffer's cursor is compared only while it is the active one: under an alternate
 // screen it is the position ESC[?1049h saved, which the renderer only reaches after the program leaves that screen.
+//
+// The rest of the daemon (N1 unit 2) runs the same scenario on both, each with its own environment, and compares what a
+// client sees with pids, rids and times reduced to their types: the hook socket (refusals, a relay and its reply, the
+// journal replayed in `attached`), a pipe session (lines, a write, attach after detach, the exit with stderr), the idle
+// exit under TR_PTYD_IDLE_MS, a pending `wake`, and the disk snapshot under TR_PTYD_SNAPSHOT_QUIET_MS.
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { request } from 'node:http'
 import { connect, type Socket } from 'node:net'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { Unicode11Addon } from '@xterm/addon-unicode11'
 import { Terminal, type IBuffer, type IBufferCell } from '@xterm/headless'
 import { build } from 'vite'
@@ -72,6 +78,8 @@ class Client {
   private waiters: { match: (m: Message) => boolean; resolve: (m: Message) => void; reject: (e: Error) => void }[] = []
   /** Every `data` event's text, per session. */
   readonly output = new Map<string, string>()
+  /** Every message, in order. */
+  readonly log: Message[] = []
 
   private constructor(private readonly socket: Socket) {
     socket.setEncoding('utf8')
@@ -128,6 +136,7 @@ class Client {
       newline = this.buffer.indexOf('\n')
       if (!line) continue
       const message = JSON.parse(line) as Message
+      this.log.push(message)
       if (message.type === 'data') {
         const id = message.id as string
         this.output.set(id, (this.output.get(id) ?? '') + (message.data as string))
@@ -148,9 +157,14 @@ interface Running {
   client: Client
   welcome: Message
   profile: string
+  dir: string
+  socketPath: string
+  token: string
+  /** Resolves when the process has exited. */
+  exited: Promise<void>
 }
 
-async function startDaemon(command: string, args: string[]): Promise<Running> {
+async function startDaemon(command: string, args: string[], env: Record<string, string> = { TR_PTYD_IDLE_MS: '3600000' }): Promise<Running> {
   const profile = mkdtempSync(join(tmpdir(), 'wavi-swift-daemon-'))
   const dir = join(profile, 'daemon')
   mkdirSync(dir, { mode: 0o700 })
@@ -158,12 +172,13 @@ async function startDaemon(command: string, args: string[]): Promise<Running> {
   writeFileSync(join(dir, 'token'), token, { mode: 0o600 })
   const socketPath = join(dir, 'ptyd-v1.sock')
   const child = spawn(command, [...args, '--dir', dir, '--socket', socketPath], {
-    env: { ...process.env, TR_PTYD_IDLE_MS: '3600000' },
+    env: { ...process.env, TR_PTYD_IDLE_MS: '3600000', ...env },
     stdio: ['ignore', 'ignore', 'inherit']
   })
+  const exited = new Promise<void>((ok) => child.once('exit', () => ok()))
   for (let i = 0; i < 200 && !existsSync(socketPath); i++) await new Promise((r) => setTimeout(r, 50))
   const { client, welcome } = await Client.open(socketPath, token)
-  return { process: child, client, welcome, profile }
+  return { process: child, client, welcome, profile, dir, socketPath, token, exited }
 }
 
 function stop(daemon: Running | null): void {
@@ -171,6 +186,9 @@ function stop(daemon: Running | null): void {
   daemon.client.send({ type: 'shutdown', killSessions: true })
   daemon.client.close()
   setTimeout(() => daemon.process.kill('SIGKILL'), 1000).unref()
+  // A temp profile's hook socket can be too long for its folder and go under /tmp instead (hookDirFor).
+  const hookSocket = (daemon.welcome.hooks as { socketPath?: string } | null)?.socketPath
+  if (hookSocket?.startsWith('/tmp/tr-')) rmSync(dirname(hookSocket), { recursive: true, force: true })
   rmSync(daemon.profile, { recursive: true, force: true })
 }
 
@@ -326,15 +344,230 @@ async function runScript(daemon: Running, dir: string): Promise<{ first: Message
   return { first, second, output: client.output.get(id) ?? '' }
 }
 
+
+// ── The rest of the daemon (N1 unit 2) ─────────────────────────────────────────────────────────────────────────────
+
+const sleep = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
+
+interface HookEndpoint {
+  socketPath: string
+  token: string
+  permissionRelayMs?: number
+}
+
+/** One POST as tr-hook.sh makes it (curl: Content-Length, X-TR-Token); the status and body of the answer. */
+function post(
+  hooks: HookEndpoint,
+  event: string,
+  session: string,
+  options: { body?: string; token?: string; agent?: string } = {}
+): Promise<{ status: number; body: string }> {
+  const body = options.body ?? '{}'
+  return new Promise((ok, fail) => {
+    const req = request(
+      {
+        socketPath: hooks.socketPath,
+        path: `/hook/${event}?session=${session}&agent=${options.agent ?? 'claude'}`,
+        method: 'POST',
+        agent: false,
+        headers: { 'X-TR-Token': options.token ?? hooks.token, 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }
+      },
+      (res) => {
+        let text = ''
+        res.setEncoding('utf8')
+        res.on('data', (chunk: string) => (text += chunk))
+        res.on('end', () => ok({ status: res.statusCode ?? 0, body: text }))
+      }
+    )
+    req.on('error', fail)
+    req.end(body)
+  })
+}
+
+/** Starts the same daemon kind again with `env`: the Swift binary, or Node with the TS bundle. */
+type Launch = (env: Record<string, string>) => Promise<Running>
+
+/** A message with what differs between two runs (pids, rids, times) reduced to its type. */
+function shape(message: Message | undefined): unknown {
+  if (!message) return message
+  const out: Record<string, unknown> = { ...message }
+  for (const key of ['pid', 'rid', 'at']) if (key in out) out[key] = typeof out[key]
+  if (Array.isArray(out.hooks)) out.hooks = (out.hooks as Message[]).map(shape)
+  if (Array.isArray(out.sessions)) out.sessions = (out.sessions as Message[]).map(shape)
+  return out
+}
+
+async function hookScenario(daemon: Running): Promise<unknown> {
+  const { client } = daemon
+  const hooks = daemon.welcome.hooks as HookEndpoint
+  const spawned = client.wait((m) => m.type === 'spawned' && m.id === 'h')
+  client.send({ type: 'spawn', id: 'h', cwd: '/tmp', command: '/bin/sh', args: ['-c', 'exec sleep 60'], cols: 40, rows: 8 })
+  await spawned
+  const refused = await Promise.all([
+    post(hooks, 'Stop', 'h', { token: 'wrong' }),
+    post(hooks, 'Stop1', 'h'),
+    post(hooks, 'Stop', 'h', { agent: 'opencode' }),
+    post(hooks, 'Stop', 'nobody')
+  ])
+  // Attached: relayed with its tool output clipped; the app's answer is the hook's response.
+  let relayedNext = client.wait((m) => m.type === 'hook')
+  const body = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'ls' }, tool_response: 'x'.repeat(50_000), n: 1 })
+  const permission = post(hooks, 'PermissionRequest', 'h', { body })
+  const relayed = await relayedNext
+  client.send({ type: 'hook-reply', rid: relayed.rid, status: 200, body: '{"behavior":"allow"}' })
+  const allowed = await permission
+  relayedNext = client.wait((m) => m.type === 'hook')
+  const unknown = post(hooks, 'Stop', 'h')
+  client.send({ type: 'hook-reply', rid: (await relayedNext).rid, status: 404, body: '' })
+  const notFound = await unknown
+  // Detached: answered at once, journaled, handed over with the next `attached`.
+  client.send({ type: 'detach', id: 'h' })
+  const detached = []
+  for (const [event, text] of [
+    ['Stop', '{"a":1}'],
+    ['StatusLine', '{"s":1}'],
+    ['WaviDispatch', '{}'],
+    ['StatusLine', '{"s":2}'],
+    ['WaviInbox', '{}'],
+    ['Notification', 'not json']
+  ] as const) {
+    detached.push(await post(hooks, event, 'h', { body: text }))
+  }
+  let attached = client.wait((m) => m.type === 'attached' && m.id === 'h')
+  client.send({ type: 'attach', id: 'h' })
+  const journal = ((await attached).hooks as Message[]).map(shape)
+  attached = client.wait((m) => m.type === 'attached' && m.id === 'h')
+  client.send({ type: 'attach', id: 'h' })
+  const again = (await attached).hooks
+  return { refused, relayed: shape(relayed), allowed, notFound, detached, journal, again }
+}
+
+async function pipeScenario(daemon: Running): Promise<unknown> {
+  const { client } = daemon
+  const events: unknown[] = []
+  const spawnPipe = (id: string, script: string): void =>
+    client.send({
+      type: 'pipe-spawn',
+      id,
+      cwd: '/tmp',
+      agent: 'claude',
+      command: '/bin/sh',
+      args: ['-c', script],
+      baseEnv: { PATH: '/usr/bin:/bin', HOME: daemon.profile, SHELL: '/bin/sh' }
+    })
+  // Streamed from spawn to exit.
+  let exit = client.wait((m) => m.type === 'pipe-exit' && m.id === 'p')
+  spawnPipe('p', `echo one; echo; printf 'two\\r\\n'; read x; echo "got $x"; echo oops >&2; exit 4`)
+  await client.wait((m) => m.type === 'pipe-line' && m.line === 'two')
+  client.send({ type: 'pipe-write', id: 'p', line: 'hello' })
+  events.push(shape(await exit))
+  events.push(...client.log.filter((m) => m.id === 'p' && (m.type === 'pipe-spawned' || m.type === 'pipe-line')).map(shape))
+  // Ended while detached: kept with its lines, its answered requests and its exit, shown once.
+  exit = client.wait((m) => m.type === 'pipe-line' && m.id === 'q')
+  spawnPipe('q', `read a; echo first; read b; echo "second $b"; exit 0`)
+  client.send({ type: 'pipe-write', id: 'q', line: '{"type":"control_response","response":{"subtype":"success","request_id":"r1"}}' })
+  await exit
+  client.send({ type: 'detach', id: 'q' })
+  client.send({ type: 'pipe-write', id: 'q', line: 'x' })
+  let listed: Message | undefined
+  for (let i = 0; i < 100; i++) {
+    const next = client.wait((m) => m.type === 'sessions')
+    client.send({ type: 'list' })
+    listed = await next
+    if ((listed.sessions as Message[]).some((s) => s.id === 'q' && s.exit)) break
+    await sleep(50)
+  }
+  events.push(shape(listed))
+  let reply = client.wait((m) => (m.type === 'pipe-attached' || m.type === 'attach-miss') && m.id === 'q')
+  client.send({ type: 'pipe-attach', id: 'q' })
+  events.push(shape(await reply))
+  reply = client.wait((m) => (m.type === 'pipe-attached' || m.type === 'attach-miss') && m.id === 'q')
+  client.send({ type: 'pipe-attach', id: 'q' })
+  events.push(shape(await reply))
+  return events
+}
+
+/** Whether the daemon is still running after `ms`. */
+async function aliveAfter(daemon: Running, ms: number): Promise<boolean> {
+  return Promise.race([daemon.exited.then(() => false), sleep(ms).then(() => true)])
+}
+
+async function idleScenario(launch: Launch): Promise<unknown> {
+  const daemon = await launch({ TR_PTYD_IDLE_MS: '300' })
+  const spawned = daemon.client.wait((m) => m.type === 'spawned')
+  daemon.client.send({ type: 'spawn', id: 's', cwd: '/tmp', command: '/bin/sh', args: ['-c', 'read x; exit 0'], cols: 40, rows: 8 })
+  await spawned
+  daemon.client.close()
+  const withProcess = await aliveAfter(daemon, 900)
+  const { client } = await Client.open(daemon.socketPath, daemon.token)
+  // Attached again, so its exit is reported.
+  const attached = client.wait((m) => m.type === 'attached')
+  client.send({ type: 'attach', id: 's' })
+  await attached
+  const exited = client.wait((m) => m.type === 'exit')
+  client.send({ type: 'write', id: 's', data: '\r' })
+  await exited
+  const withApp = await aliveAfter(daemon, 900)
+  client.close()
+  const idle = !(await aliveAfter(daemon, 5000))
+  stop(daemon)
+  return { withProcess, withApp, idle }
+}
+
+async function wakeScenario(launch: Launch): Promise<unknown> {
+  const daemon = await launch({ TR_PTYD_IDLE_MS: '300' })
+  const app = join(daemon.profile, 'Fake.app')
+  mkdirSync(app)
+  // Due in an hour, never reached here: nothing is opened, but the daemon stays for it.
+  daemon.client.send({ type: 'wake', at: Date.now() + 3_600_000, app })
+  daemon.client.close()
+  const pending = await aliveAfter(daemon, 1000)
+  const { client } = await Client.open(daemon.socketPath, daemon.token)
+  // An app that is not there is no wake.
+  client.send({ type: 'wake', at: Date.now() + 3_600_000, app: join(daemon.profile, 'Missing.app') })
+  await sleep(100)
+  client.close()
+  const missing = !(await aliveAfter(daemon, 5000))
+  stop(daemon)
+  return { pending, missing }
+}
+
+async function snapshotScenario(launch: Launch): Promise<unknown> {
+  const daemon = await launch({ TR_PTYD_SNAPSHOT_QUIET_MS: '200' })
+  const { client } = daemon
+  const spawned = client.wait((m) => m.type === 'spawned')
+  client.send({
+    type: 'spawn',
+    id: 'snap',
+    cwd: '/tmp',
+    command: '/bin/sh',
+    args: ['-c', 'read x; printf "typed %s\\n" "$x"; exec sleep 60'],
+    cols: 40,
+    rows: 8
+  })
+  await spawned
+  client.send({ type: 'detach', id: 'snap' })
+  client.send({ type: 'write', id: 'snap', data: 'late\r' })
+  const file = join(daemon.profile, 'terminal-snapshots', 'snap.json')
+  for (let i = 0; i < 100 && !existsSync(file); i++) await sleep(50)
+  const text = readFileSync(file, 'utf8')
+  const json = JSON.parse(text) as Screen
+  stop(daemon)
+  return { keys: Object.keys(json), cols: json.cols, rows: json.rows, state: await snapshotState({ ...json, modes: '' }) }
+}
+
 describe.skipIf(!enabled)('Swift pty daemon against the TS daemon', () => {
   let swift: Running | null = null
   let ts: Running | null = null
   let scripts = ''
   let swiftBin = ''
+  let tsBundle = ''
+  const launchSwift: Launch = (env) => startDaemon(swiftBin, [], env)
+  const launchTs: Launch = (env) => startDaemon(process.execPath, [tsBundle], env)
 
   beforeAll(async () => {
     swiftBin = swiftDaemon()
-    const tsBundle = await tsDaemon()
+    tsBundle = await tsDaemon()
     scripts = mkdtempSync(join(tmpdir(), 'wavi-swift-daemon-script-'))
     writeFileSync(join(scripts, 'part1'), primaryScript())
     writeFileSync(join(scripts, 'part2'), alternateScript())
@@ -354,9 +587,18 @@ describe.skipIf(!enabled)('Swift pty daemon against the TS daemon', () => {
     expect(welcome.pid).toBe(swift?.process.pid)
     expect(typeof welcome.buildId).toBe('string')
     expect(welcome.sessions).toEqual([])
-    // No hook socket and no pipe sessions yet (N1 unit 2): the app falls back as for a daemon without them.
-    expect(welcome.hooks).toBeNull()
-    expect(welcome.pipes).toBeUndefined()
+    // The hook socket and pipe sessions as the TS daemon reports them; the paths differ only by profile.
+    const hooks = welcome.hooks as { socketPath: string; token: string; permissionRelayMs: number }
+    const tsHooks = ts?.welcome.hooks as typeof hooks
+    expect({ ...hooks, socketPath: hooks.socketPath.endsWith('/hook.sock'), token: /^[0-9a-f]{48}$/.test(hooks.token) }).toEqual({
+      ...tsHooks,
+      socketPath: tsHooks.socketPath.endsWith('/hook.sock'),
+      token: /^[0-9a-f]{48}$/.test(tsHooks.token)
+    })
+    expect(readFileSync(join(swift?.dir ?? '', 'hook-token'), 'utf8')).toBe(hooks.token)
+    expect(welcome.pipes).toBe(true)
+    expect(ts?.welcome.pipes).toBe(true)
+    // Nothing of its own to exec for a terminal (node-pty's spawn-helper): nothing that can go missing.
     expect(welcome.spawnHelper).toBeNull()
   })
 
@@ -405,16 +647,44 @@ describe.skipIf(!enabled)('Swift pty daemon against the TS daemon', () => {
       const connection = await openDaemon({ userData, script: join(userData, 'missing.js'), handlers, log: () => undefined })
       const [ppid, program] = execFileSync('ps', ['-o', 'ppid=,comm=', '-p', String(connection.pid)], { encoding: 'utf8' }).trim().split(/\s+/)
       expect({ ppid, program }).toEqual({ ppid: '1', program: swiftBin })
-      expect({ hooks: connection.hooks, pipes: connection.pipes, spawnHelper: connection.spawnHelper }).toEqual({
-        hooks: null,
-        pipes: false,
+      expect({ hooks: connection.hooks?.socketPath, pipes: connection.pipes, spawnHelper: connection.spawnHelper }).toEqual({
+        hooks: expect.stringMatching(/\/hook\.sock$/),
+        pipes: true,
         spawnHelper: null
       })
       await connection.shutdown(true)
+      if (connection.hooks?.socketPath.startsWith('/tmp/tr-')) rmSync(dirname(connection.hooks.socketPath), { recursive: true, force: true })
     } finally {
       if (saved === undefined) delete process.env.WAVI_DAEMON_BIN
       else process.env.WAVI_DAEMON_BIN = saved
       rmSync(userData, { recursive: true, force: true })
     }
   }, 15_000)
+  it('relays hooks to an attached app and replays the journal of a detached session', async () => {
+    const [fromSwift, fromTs] = await Promise.all([hookScenario(swift as Running), hookScenario(ts as Running)])
+    expect(fromSwift).toEqual(fromTs)
+  }, 30_000)
+
+  it('runs a pipe session: lines with seq, a write, attach after detach, the exit with stderr', async () => {
+    const [fromSwift, fromTs] = await Promise.all([pipeScenario(swift as Running), pipeScenario(ts as Running)])
+    expect(fromSwift).toEqual(fromTs)
+  }, 30_000)
+
+  it('exits when idle for TR_PTYD_IDLE_MS, not while a process runs or an app is connected', async () => {
+    const [fromSwift, fromTs] = await Promise.all([idleScenario(launchSwift), idleScenario(launchTs)])
+    expect(fromSwift).toEqual({ withProcess: true, withApp: true, idle: true })
+    expect(fromSwift).toEqual(fromTs)
+  }, 30_000)
+
+  it('stays up for a pending wake and drops one whose app is missing', async () => {
+    const [fromSwift, fromTs] = await Promise.all([wakeScenario(launchSwift), wakeScenario(launchTs)])
+    expect(fromSwift).toEqual({ pending: true, missing: true })
+    expect(fromSwift).toEqual(fromTs)
+  }, 30_000)
+
+  it('writes a detached screen to disk after TR_PTYD_SNAPSHOT_QUIET_MS in the app’s file format', async () => {
+    const [fromSwift, fromTs] = await Promise.all([snapshotScenario(launchSwift), snapshotScenario(launchTs)])
+    expect(fromSwift).toEqual(fromTs)
+    expect((fromSwift as { keys: string[] }).keys).toEqual(['cols', 'rows', 'data'])
+  }, 30_000)
 })

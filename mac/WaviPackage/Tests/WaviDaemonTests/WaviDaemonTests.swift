@@ -1,5 +1,5 @@
-// The daemon executable over its real socket (spawn → output → snapshot, attach after detach, kill and exit), and its
-// headless mirror directly. The TS daemon is the behaviour standard (src/pty-host/session-host.ts, src/pty-daemon);
+// The daemon executable over its real socket (spawn → output → snapshot, attach after detach, kill and exit, the hook
+// socket and its journal, pipe sessions, the idle exit, wake, disk snapshots, SIGTERM), and its parts directly. The TS daemon is the behaviour standard (src/pty-host/session-host.ts, src/pty-daemon);
 // src/main/pty/swift-daemon.test.ts compares the two snapshot for snapshot.
 import Darwin
 import Foundation
@@ -10,7 +10,7 @@ import WaviKit
 
 // MARK: - A client on the daemon's socket
 
-private final class Client {
+final class Client {
   private let fd: Int32
   private var buffer = Data()
 
@@ -37,6 +37,11 @@ private final class Client {
   }
 
   func request(_ request: HostRequest) throws { try send(.request(request)) }
+
+  /// Bytes as they are, for frames no ClientMessage encodes.
+  func sendRaw(_ data: Data) throws {
+    _ = data.withUnsafeBytes { write(fd, $0.baseAddress, $0.count) }
+  }
 
   /// The next message `match` accepts (earlier ones are dropped); nil after `timeout` seconds.
   func next(timeout: Double = 10, _ match: (DaemonMessage) -> Bool) throws -> DaemonMessage? {
@@ -66,26 +71,32 @@ private final class Client {
   }
 }
 
-private final class RunningDaemon {
+final class RunningDaemon {
   let process = Process()
   let dir: String
   let socketPath: String
   let token = String(repeating: "cd", count: 32)
 
-  init() throws {
+  /// `setup` runs with `dir` before the daemon starts.
+  init(environment: [String: String] = [:], setup: (String) throws -> Void = { _ in }) throws {
     let root = FileManager.default.temporaryDirectory.appending(path: "wavi-daemon-test-\(UUID().uuidString.prefix(8))")
     dir = root.appending(path: "daemon").path
     try FileManager.default.createDirectory(
       atPath: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
     try token.write(toFile: dir + "/token", atomically: true, encoding: .utf8)
     socketPath = dir + "/ptyd-v1.sock"
+    try setup(dir)
     let products = Bundle(for: Marker.self).bundleURL.deletingLastPathComponent()
     process.executableURL = products.appending(path: "WaviDaemon")
     process.arguments = ["--dir", dir, "--socket", socketPath]
     process.standardOutput = FileHandle.nullDevice
+    process.environment = ProcessInfo.processInfo.environment.merging(environment) { _, new in new }
     try process.run()
     for _ in 0..<200 where !FileManager.default.fileExists(atPath: socketPath) { usleep(25_000) }
   }
+
+  /// The daemon's userData: the parent of `--dir`, where `terminal-snapshots` goes.
+  var profile: String { (dir as NSString).deletingLastPathComponent }
 
   func connect() throws -> Client {
     let client = try Client(path: socketPath)
@@ -96,26 +107,28 @@ private final class RunningDaemon {
   deinit {
     if process.isRunning { process.terminate() }
     kill(process.processIdentifier, SIGKILL)
-    try? FileManager.default.removeItem(atPath: (dir as NSString).deletingLastPathComponent)
+    // A temp dir's hook socket may be too long for its own folder and go under /tmp instead.
+    try? FileManager.default.removeItem(atPath: hookDir(for: dir, uid: getuid()))
+    try? FileManager.default.removeItem(atPath: profile)
   }
 }
 
-private final class Marker {}
+final class Marker {}
 
-private func spawn(_ id: String, _ script: String, cols: Int = 40, rows: Int = 8) -> HostRequest {
+func spawn(_ id: String, _ script: String, cols: Int = 40, rows: Int = 8) -> HostRequest {
   .spawn(
     HostSpawnRequest(
       id: id, cwd: "/tmp", command: "/bin/sh", args: ["-c", script], baseEnv: ["PATH": "/usr/bin:/bin"], cols: cols,
       rows: rows))
 }
 
-private func welcome(_ client: Client) throws -> DaemonWelcome? {
+func welcome(_ client: Client) throws -> DaemonWelcome? {
   if case .welcome(let welcome) = try client.next({ if case .welcome = $0 { true } else { false } }) { return welcome }
   return nil
 }
 
 /// The `attached` reply to an attach, nil for `attach-miss`.
-private func attached(_ client: Client, _ id: String) throws -> HostAttached? {
+func attached(_ client: Client, _ id: String) throws -> HostAttached? {
   try client.request(.attach(id: id))
   let reply = try client.event {
     switch $0 {
@@ -142,7 +155,7 @@ private func attached(_ client: Client, _ id: String) throws -> HostAttached? {
   let client = try daemon.connect()
   let hello = try #require(try welcome(client))
   #expect(hello.protocol == 1 && hello.pid == Int(daemon.process.processIdentifier) && hello.sessions.isEmpty)
-  #expect(hello.hooks == nil && hello.pipes == nil)
+  #expect(hello.hooks?.permissionRelayMs == 125_000 && hello.pipes == true)
 
   try client.request(spawn("a", #"printf '\033]0;title 标题\007hello \033[31m红\033[0m\n'; exec sleep 30"#))
   let spawned = try #require(try client.event { if case .spawned = $0 { true } else { false } })
