@@ -4,13 +4,17 @@ import SwiftUI
 
 @main
 struct WaviMacApp: App {
-  private let launch = LaunchPreview.fromDefaults()
+  private let launch: LaunchPreview
   @State private var terminals = Terminals()
   @State private var chats: ChatStore
+  @State private var overlays: Overlays
 
   init() {
+    let launch = LaunchPreview.fromDefaults()
+    self.launch = launch
     let chats = ChatStore()
     _chats = State(initialValue: chats)
+    _overlays = State(initialValue: Overlays(launch: launch))
     if let appearance = launch.appearance {
       NSApplication.shared.appearance = NSAppearance(named: appearance)
     }
@@ -26,9 +30,11 @@ struct WaviMacApp: App {
       MainWindow(state: .preview, launch: launch)
         .environment(terminals)
         .environment(chats)
+        .environment(overlays)
         .task { await terminals.connect() }
     }
     .defaultSize(width: 1440, height: 900)
     .windowToolbarStyle(.unified)
+    .commands { OverlayCommands(overlays: overlays) }
   }
 }

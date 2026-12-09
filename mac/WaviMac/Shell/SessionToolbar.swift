@@ -118,6 +118,7 @@ private struct PanelToggle: View {
 struct SessionTabBar: View {
   let tabs: [SessionTabState]
   @Binding var selection: String
+  @Environment(Overlays.self) private var overlays
 
   var body: some View {
     HStack(spacing: 0) {
@@ -144,6 +145,7 @@ struct SessionTabBar: View {
         .buttonStyle(.plain)
       }
       Button {
+        overlays.newSession = true
       } label: {
         Image(systemName: "plus")
           .font(.system(size: 13, weight: .medium))

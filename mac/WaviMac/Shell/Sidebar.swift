@@ -15,6 +15,7 @@ struct Sidebar: View {
   @Binding var columns: NavigationSplitViewVisibility
   @State private var collapsed: Set<String> = []
   @FocusState private var focused: Bool
+  @Environment(Overlays.self) private var overlays
 
   /// The rows ↑ / ↓ step through: 总览, then every session of the expanded projects.
   private var order: [SidebarSelection] {
@@ -71,6 +72,7 @@ struct Sidebar: View {
     .onAppear { focused = true }
     .safeAreaInset(edge: .bottom) {
       Button {
+        overlays.settings = true
       } label: {
         Label("设置", systemImage: "gearshape")
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -87,7 +89,7 @@ struct Sidebar: View {
       ToolbarItem(placement: .primaryAction) {
         HStack(spacing: 4) {
           SidebarToggle(columns: $columns)
-          WindowButton(title: "新建会话", symbol: "square.and.pencil") {}
+          WindowButton(title: "新建会话", symbol: "square.and.pencil") { overlays.newSession = true }
         }
       }
       .sharedBackgroundVisibility(.hidden)

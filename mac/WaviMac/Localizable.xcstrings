@@ -474,6 +474,23 @@
         }
       }
     },
+    "命令面板" : {
+      "comment" : "View menu item: opens the ⌘K palette.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command Palette"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "命令面板"
+          }
+        }
+      }
+    },
     "回复" : {
       "comment" : "composer placeholder",
       "localizations" : {
@@ -1484,6 +1501,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "设置"
+          }
+        }
+      }
+    },
+    "设置…" : {
+      "comment" : "App menu item: opens settings (⌘,).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置…"
           }
         }
       }

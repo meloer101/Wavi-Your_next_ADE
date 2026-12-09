@@ -13,6 +13,7 @@ struct MainWindow: View {
   @State private var panelWidth: CGFloat = 320
   @State private var columns = NavigationSplitViewVisibility.all
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(Overlays.self) private var overlays
 
   init(state: ShellState, launch: LaunchPreview) {
     self.state = state
@@ -52,6 +53,13 @@ struct MainWindow: View {
     }
     .toolbar(removing: .title)
     .frame(minWidth: 960, minHeight: 600)
+    .overlay(alignment: .top) {
+      if overlays.palette {
+        CommandPalette(state: state, selection: $selection, selectedTab: $selectedTab, inspector: $inspector)
+      }
+    }
+    .sheet(isPresented: Bindable(overlays).newSession) { NewSessionSheet(state: state) }
+    .sheet(isPresented: Bindable(overlays).settings) { SettingsSheet() }
   }
 
   /// The project of the session shown.
@@ -104,13 +112,15 @@ struct MainWindow: View {
 
 /// Preview state from launch arguments, so screenshots need no clicks (Debug builds only): `-WaviScreen overview`
 /// opens the overview, `-WaviSession tabs` shows that session, `-WaviInspector git` (any InspectorView raw value) opens the right panel on that view,
-/// `-WaviAppearance light|dark` overrides the system appearance. Release builds read none of them (mac/check.sh).
+/// `-WaviAppearance light|dark` overrides the system appearance, `-WaviOverlay palette|newSession|settings` opens one. Release builds read none of them (mac/check.sh).
 struct LaunchPreview {
   var screen = ShellScreen.session
   /// `-WaviSession <row id>`: the session shown first.
   var session: String?
   var inspector: InspectorView?
   var appearance: NSAppearance.Name?
+  /// `-WaviOverlay palette|newSession|settings`: that overlay open at launch.
+  var overlay: OverlayName?
 
   static func fromDefaults() -> LaunchPreview {
     #if DEBUG
@@ -125,7 +135,8 @@ struct LaunchPreview {
           case "dark": .darkAqua
           default: nil
           }
-        })
+        },
+        overlay: defaults.string(forKey: "WaviOverlay").flatMap(OverlayName.init(rawValue:)))
     #else
       // The session screen, no panel, the system appearance: what a user sees.
       return LaunchPreview()
