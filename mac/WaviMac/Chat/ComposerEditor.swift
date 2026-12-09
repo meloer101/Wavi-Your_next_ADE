@@ -27,7 +27,7 @@ struct ComposerEditor: NSViewRepresentable {
     view.allowsUndo = true
     view.drawsBackground = false
     view.font = ComposerTextView.font
-    view.textColor = .labelColor
+    view.textColor = ComposerTextView.textColor
     view.textContainerInset = .zero
     view.textContainer?.lineFragmentPadding = 0
     view.textContainer?.widthTracksTextView = true
@@ -80,6 +80,8 @@ struct ComposerEditor: NSViewRepresentable {
 /// What the editor's keys and drops ask the composer to do.
 struct ComposerActions {
   var send: () -> Void = {}
+  /// A turn is running, so Esc stops it.
+  var busy: () -> Bool = { false }
   var stop: () -> Void = {}
   /// Your last message, to edit again; nil when there is none.
   var recall: () -> String? = { nil }
@@ -95,8 +97,20 @@ final class ComposerTextView: NSTextView {
     style.maximumLineHeight = 19
     return style
   }()
+  /// The label colour as outside the glass: the glass gives the field a vibrant appearance, where `labelColor` is a
+  /// lighter grey made for blending (measured 72 on white against the SwiftUI labels' 0), and a text view does not blend.
+  static let textColor = NSColor(name: nil) { appearance in
+    let dark = appearance.bestMatch(from: [.darkAqua, .vibrantDark, .aqua, .vibrantLight]).map {
+      $0 == .darkAqua || $0 == .vibrantDark
+    }
+    var color = NSColor.labelColor
+    NSAppearance(named: dark == true ? .darkAqua : .aqua)?.performAsCurrentDrawingAppearance {
+      color = NSColor.labelColor.usingColorSpace(.sRGB) ?? .labelColor
+    }
+    return color
+  }
   static let attributes: [NSAttributedString.Key: Any] = [
-    .font: font, .paragraphStyle: paragraph, .foregroundColor: NSColor.labelColor,
+    .font: font, .paragraphStyle: paragraph, .foregroundColor: textColor,
   ]
   /// The field grows with its text up to this many lines, then scrolls.
   static let maxLines: CGFloat = 10
@@ -106,14 +120,47 @@ final class ComposerTextView: NSTextView {
     didSet { if placeholder != oldValue { needsDisplay = true } }
   }
 
-  /// The modifiers of the key being handled, for the commands that do not carry them.
-  private var keyModifiers: NSEvent.ModifierFlags = []
+  /// The composer's own keys (model.ts `composerKey`), for a key no input method is composing with: ⏎ and ⌘⏎ send,
+  /// ⇧⏎ / ⌥⏎ / ⌘⇧⏎ make a new line, ⌃⏎ does nothing, Esc stops a running turn and does nothing otherwise.
+  enum Key: Equatable {
+    case send
+    case newline
+    case stop
+    /// Taken, with no effect.
+    case none
+  }
+
+  /// What a key does; nil for a key the text view handles as always.
+  static func key(code: UInt16, modifiers: NSEvent.ModifierFlags, busy: Bool) -> Key? {
+    switch code {
+    case 36, 76:  // Return, keypad Enter
+      if modifiers.contains(.command) && !modifiers.contains(.shift) { return .send }
+      if !modifiers.isDisjoint(with: [.shift, .option]) { return .newline }
+      if modifiers.contains(.control) { return Key.none }
+      return .send
+    case 53:  // Esc
+      return busy ? .stop : Key.none
+    default:
+      return nil
+    }
+  }
 
   override func keyDown(with event: NSEvent) {
-    keyModifiers = event.modifierFlags
-    defer { keyModifiers = [] }
-    super.keyDown(with: event)
+    // While an input method composes, every key is its own: ⏎ confirms the text, Esc cancels it.
+    guard !hasMarkedText(),
+      let key = Self.key(code: event.keyCode, modifiers: event.modifierFlags, busy: actions.busy())
+    else { return super.keyDown(with: event) }
+    switch key {
+    case .send: actions.send()
+    case .newline: insertNewlineIgnoringFieldEditor(nil)
+    case .stop: actions.stop()
+    case .none: break
+    }
   }
+
+  /// Each composer keeps its own undo history: the window's would carry one session's edits into another's text.
+  private let ownUndoManager = UndoManager()
+  override var undoManager: UndoManager? { ownUndoManager }
 
   override func draw(_ dirtyRect: NSRect) {
     super.draw(dirtyRect)
@@ -144,19 +191,12 @@ final class ComposerTextView: NSTextView {
 
   override func doCommand(by selector: Selector) {
     // A key that reaches here while text is still marked was not taken by an input method: it ends the composition
-    // and does nothing else, so composing never sends, recalls or stops.
+    // and does nothing else, so composing never sends or recalls.
     if hasMarkedText() {
       if selector == #selector(insertNewline(_:)) { unmarkText() } else { super.doCommand(by: selector) }
       return
     }
     switch selector {
-    case #selector(insertNewline(_:)):
-      // ⇧⏎ and ⌥⏎ come as the same command; the key's modifiers tell them apart.
-      if !keyModifiers.isDisjoint(with: [.shift, .option]) {
-        insertNewlineIgnoringFieldEditor(nil)
-      } else {
-        actions.send()
-      }
     case #selector(moveUp(_:)) where selectedRange() == NSRange(location: 0, length: 0):
       if let last = actions.recall() {
         string = last
@@ -165,8 +205,6 @@ final class ComposerTextView: NSTextView {
       } else {
         super.doCommand(by: selector)
       }
-    case #selector(cancelOperation(_:)):
-      actions.stop()
     default:
       super.doCommand(by: selector)
     }
@@ -183,6 +221,15 @@ final class ComposerTextView: NSTextView {
     }
   }
 
+  // Files are taken whole as attachments; a plain-text view would otherwise refuse them or insert their paths.
+  override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
+    Self.hasFiles(sender.draggingPasteboard) ? .copy : super.draggingEntered(sender)
+  }
+
+  override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
+    Self.hasFiles(sender.draggingPasteboard) ? .copy : super.draggingUpdated(sender)
+  }
+
   override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
     let attachments = Self.attachments(from: sender.draggingPasteboard)
     guard !attachments.isEmpty else { return super.performDragOperation(sender) }
@@ -190,20 +237,25 @@ final class ComposerTextView: NSTextView {
     return true
   }
 
-  /// Files on the pasteboard, or a picture saved to a temporary file; empty when it carries only text.
+  static func hasFiles(_ pasteboard: NSPasteboard) -> Bool {
+    pasteboard.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])
+  }
+
+  /// What a paste or drop carries that is not text (src/renderer/terminal/file-input.ts `pastedFiles`): files by their
+  /// paths; else, when it has no text, a picture saved to a file of Wavi's own. Text wins over a picture, since many
+  /// apps copy both together. Empty for ordinary text.
   static func attachments(from pasteboard: NSPasteboard) -> [AttachmentState] {
     let urls =
       pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
-    if !urls.isEmpty {
-      return urls.map { AttachmentState(path: $0.path) }
+    if !urls.isEmpty { return urls.map { AttachmentState(path: $0.path) } }
+    if let text = pasteboard.string(forType: .string), !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      return []
     }
     guard pasteboard.availableType(from: [.png, .tiff]) != nil, let image = NSImage(pasteboard: pasteboard),
       let tiff = image.tiffRepresentation,
-      let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])
+      let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]),
+      let path = PastedImages.save(png, extension: "png")
     else { return [] }
-    let url = FileManager.default.temporaryDirectory.appendingPathComponent(
-      "wavi-paste-\(UUID().uuidString.prefix(8)).png")
-    guard (try? png.write(to: url)) != nil else { return [] }
-    return [AttachmentState(path: url.path)]
+    return [AttachmentState(path: path, pasted: true)]
   }
 }

@@ -1,10 +1,14 @@
 // 138A's conversation (Screens 2, section 138), until the GUI drivers feed the chat. Session content, not interface
 // text, so it stays as written.
-extension ChatSessionState {
-  static let preview: [String: ChatSessionState] = [
-    "cookie": ChatSessionState(
+extension ChatSession {
+  static func preview() -> [String: ChatSession] {
+    ["cookie": cookie()]
+  }
+
+  private static func cookie() -> ChatSession {
+    ChatSession(
       items: [
-        .text(id: "t1", text: "我先看一下现在的登录和会话是怎么存 token 的。"),
+        .text(id: "t1", text: AgentText("我先看一下现在的登录和会话是怎么存 token 的。")),
         .tool(id: "r1", name: "Read", arg: "server/auth/session.ts", state: .ok),
         .tool(id: "g1", name: "Grep", arg: "localStorage", state: .ok),
         .tool(id: "r2", name: "Read", arg: "server/auth/login.ts", state: .ok),
@@ -17,7 +21,7 @@ extension ChatSessionState {
         .user(
           id: "u1", text: "刷新接口也改成读 cookie，改完跑一遍 auth 的测试",
           files: ["~/Downloads/auth-spec.pdf", "~/Downloads/safari-cookie.har"]),
-        .text(id: "t2", text: "刷新接口在 server/auth/refresh.ts，先改它："),
+        .text(id: "t2", text: AgentText("刷新接口在 server/auth/refresh.ts，先改它：")),
         .tool(id: "r7", name: "Read", arg: "server/auth/session.ts", state: .ok),
         .tool(
           id: "e1", name: "Edit", arg: "server/auth/refresh.ts", state: .ok,
@@ -42,11 +46,13 @@ extension ChatSessionState {
           ]),
       ],
       busy: true, picks: claudePicks, models: claudeModels, efforts: claudeEfforts, contextUsed: 0.3)
-  ]
+  }
 
   /// A session the preview has no conversation for: empty, idle, with the agent's usual picks.
-  static let empty = ChatSessionState(
-    items: [], busy: false, picks: claudePicks, models: claudeModels, efforts: claudeEfforts, contextUsed: 0)
+  static func empty() -> ChatSession {
+    ChatSession(
+      items: [], busy: false, picks: claudePicks, models: claudeModels, efforts: claudeEfforts, contextUsed: 0)
+  }
 
   private static let claudePicks = PicksState(model: "opus", effort: "high", mode: .auto)
   private static let claudeModels = [

@@ -5,9 +5,21 @@
 import SwiftUI
 
 struct TranscriptView: View {
-  let session: ChatSessionState
+  let session: ChatSession
+  #if DEBUG
+    /// How often a transcript was drawn, for `-WaviKeyCheck` (typing must not redraw it).
+    static var drawn = 0
+
+    private static func noteDrawn() -> Int {
+      drawn += 1
+      return drawn
+    }
+  #endif
 
   var body: some View {
+    #if DEBUG
+      let _ = Self.noteDrawn()
+    #endif
     VStack(alignment: .leading, spacing: 14) {
       ForEach(TranscriptBlock.blocks(of: session.items, busy: session.busy)) { block in
         switch block {
@@ -70,7 +82,7 @@ private struct ItemView: View {
     case .user(_, let text, let files):
       UserMessageView(text: text, files: files)
     case .text(_, let text):
-      AgentTextView(markdown: text)
+      AgentTextView(text: text)
     case .system(_, let text):
       Text(verbatim: text).font(ChatFont.body).foregroundStyle(.secondary)
     case .tool, .thinking:
@@ -79,17 +91,12 @@ private struct ItemView: View {
   }
 }
 
-/// The agent's words: Markdown's inline styles (emphasis, `code`, links) at the transcript's reading size.
+/// The agent's words, parsed when the item was made (`AgentText`), at the transcript's reading size.
 struct AgentTextView: View {
-  let markdown: String
-
-  private var attributed: AttributedString {
-    let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-    return (try? AttributedString(markdown: markdown, options: options)) ?? AttributedString(markdown)
-  }
+  let text: AgentText
 
   var body: some View {
-    Text(attributed)
+    Text(text.attributed)
       .font(ChatFont.body)
       .lineSpacing(ChatFont.bodySpacing)
       .textSelection(.enabled)

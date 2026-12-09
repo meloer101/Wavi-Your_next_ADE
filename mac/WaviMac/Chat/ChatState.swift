@@ -2,6 +2,7 @@
 // after src/shared/transcript-chat.ts (`ChatItem`) and src/shared/gui-chat.ts (`GuiState`), so the GUI drivers of a
 // later unit map onto them one to one; until then PreviewData fills them and sending only appends your message.
 import Foundation
+import Observation
 
 /// A tool call's state (`ToolState`).
 enum ToolCallState {
@@ -35,7 +36,7 @@ enum ChatItemState: Identifiable {
   /// Your message; `files` are the files sent with it, shown as chips over the bubble.
   case user(id: String, text: String, files: [String])
   /// The agent's words (Markdown).
-  case text(id: String, text: String)
+  case text(id: String, text: AgentText)
   case thinking(id: String, text: String, seconds: Int?)
   /// A tool call: `name` is the agent's tool name, `arg` the one thing worth showing after the verb.
   case tool(
@@ -51,11 +52,25 @@ enum ChatItemState: Identifiable {
   }
 }
 
+/// The agent's words, parsed once when the item is made: Markdown's inline styles (emphasis, `code`, links).
+struct AgentText {
+  let markdown: String
+  let attributed: AttributedString
+
+  init(_ markdown: String) {
+    self.markdown = markdown
+    let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+    attributed = (try? AttributedString(markdown: markdown, options: options)) ?? AttributedString(markdown)
+  }
+}
+
 /// A file or picture waiting in the composer, sent with the next message.
 struct AttachmentState: Identifiable, Hashable {
   let id = UUID()
-  /// The file's path; a pasted picture is saved to a temporary file first.
+  /// The file's path; a pasted picture is saved to a file of Wavi's own first (`PastedImages`).
   let path: String
+  /// A picture pasted as data: its file is Wavi's, removed when you take it out before sending.
+  var pasted = false
   /// A picture, drawn as a thumbnail; told by the file's extension, as src/shared/transcript-chat.ts `IMAGE_FILE`.
   var image: Bool { Self.imageExtensions.contains((path as NSString).pathExtension.lowercased()) }
 
@@ -119,17 +134,65 @@ struct PickOption: Identifiable, Hashable {
   var id: String { value }
 }
 
-/// One GUI session's chat.
-struct ChatSessionState {
+/// One GUI session's chat. Observed property by property, so typing (the draft) redraws the composer only, not the
+/// transcript.
+@MainActor
+@Observable
+final class ChatSession {
   var items: [ChatItemState]
   /// A turn is running: the composer shows stop instead of send.
   var busy: Bool
   var picks: PicksState
   /// The models the agent offers (its `model` config option).
-  var models: [PickOption]
+  let models: [PickOption]
   /// The reasoning efforts it offers (its `thought_level` option), by value.
-  var efforts: [String]
+  let efforts: [String]
   /// Share of the context window used, 0…1.
   var contextUsed: Double
+  /// What the composer holds: kept while you switch sessions (src/renderer/composer/drafts.ts; in memory until the
+  /// workspace file is wired).
   var draft = DraftState()
+
+  init(
+    items: [ChatItemState], busy: Bool, picks: PicksState, models: [PickOption], efforts: [String], contextUsed: Double
+  ) {
+    self.items = items
+    self.busy = busy
+    self.picks = picks
+    self.models = models
+    self.efforts = efforts
+    self.contextUsed = contextUsed
+  }
+
+  /// Sends the draft: your message joins the transcript and the composer empties; nothing when there is nothing to
+  /// send. While a turn runs the message joins at once too: the reference queues it behind the turn (ChatPane
+  /// `willQueue`), which comes with the GUI drivers.
+  func send() {
+    guard !draft.isEmpty else { return }
+    let text = draft.text.trimmingCharacters(in: .whitespacesAndNewlines)
+    items.append(.user(id: UUID().uuidString, text: text, files: draft.attachments.map(\.path)))
+    draft = DraftState()
+  }
+
+  /// Stops the running turn; nothing when none runs.
+  func stop() { busy = false }
+
+  /// Your last message's text, to edit again.
+  var lastMessage: String? {
+    for case .user(_, let text, _) in items.reversed() where !text.isEmpty { return text }
+    return nil
+  }
+
+  /// Adds files to the draft, each path once.
+  func attach(_ attachments: [AttachmentState]) {
+    for attachment in attachments where !draft.attachments.contains(where: { $0.path == attachment.path }) {
+      draft.attachments.append(attachment)
+    }
+  }
+
+  /// Takes a file out of the draft; a pasted picture's file goes with it, since nothing else names it.
+  func detach(_ attachment: AttachmentState) {
+    draft.attachments.removeAll { $0.id == attachment.id }
+    if attachment.pasted { PastedImages.remove(attachment.path) }
+  }
 }

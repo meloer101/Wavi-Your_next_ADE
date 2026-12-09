@@ -12,7 +12,9 @@ struct SessionDetail: View {
 
   var body: some View {
     ScrollView {
+      // One view per session (`id`): view state such as an open step summary stays with its session.
       TranscriptView(session: chats.session(sessionID))
+        .id(sessionID)
         .frame(maxWidth: columnWidth)
         .padding(.top, 24)
         .padding(.bottom, 120)
@@ -20,7 +22,9 @@ struct SessionDetail: View {
     }
     .defaultScrollAnchor(.bottom, for: .sizeChanges)
     .safeAreaInset(edge: .bottom) {
+      // One editor per session (`id`): its undo history and an input method's composition never cross to another.
       ComposerView(sessionID: sessionID, agent: agent)
+        .id(sessionID)
         .frame(maxWidth: columnWidth)
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity)

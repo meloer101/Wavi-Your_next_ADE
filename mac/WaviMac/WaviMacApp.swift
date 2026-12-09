@@ -14,6 +14,7 @@ struct WaviMacApp: App {
     if let appearance = launch.appearance {
       NSApplication.shared.appearance = NSAppearance(named: appearance)
     }
+    Task.detached(priority: .background) { PastedImages.sweep() }
     #if DEBUG
       WindowSnapshot.scheduleIfRequested()
       KeyCheck.scheduleIfRequested(chats, session: launch.session ?? "cookie")

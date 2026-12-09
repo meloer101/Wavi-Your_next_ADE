@@ -8,8 +8,9 @@ struct ComposerView: View {
   let sessionID: String
   let agent: AgentMarkKind
   @Environment(ChatStore.self) private var chats
+  @Environment(\.colorScheme) private var colorScheme
 
-  private var session: ChatSessionState { chats.session(sessionID) }
+  private var session: ChatSession { chats.session(sessionID) }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
@@ -17,7 +18,7 @@ struct ComposerView: View {
         ScrollView(.horizontal) {
           HStack(spacing: 6) {
             ForEach(session.draft.attachments) { attachment in
-              AttachmentChip(attachment: attachment) { chats.detach(sessionID, attachment) }
+              AttachmentChip(attachment: attachment) { session.detach(attachment) }
             }
           }
           .padding(.horizontal, 7)
@@ -33,23 +34,25 @@ struct ComposerView: View {
         }
         .buttonStyle(.plain)
         .help(Text("添加附件"))
-        ComposerPicker(title: "模型", selection: pick(\.model), options: session.models.map { ($0.value, $0.label) }) {
+        ComposerPicker(
+          title: "模型", selection: pick(\.picks.model), options: session.models.map { ($0.value, $0.label) }
+        ) {
           AgentMark(agent: agent)
           Text(verbatim: session.models.first { $0.value == session.picks.model }?.label ?? session.picks.model)
         }
         ComposerPicker(
-          title: "推理强度", selection: pick(\.effort),
+          title: "推理强度", selection: pick(\.picks.effort),
           options: session.efforts.map { ($0, String(localized: Effort.title($0))) }
         ) {
           Image(systemName: "gauge.with.needle")
           Text(Effort.title(session.picks.effort))
         }
-        ModePicker(selection: pick(\.mode))
+        ModePicker(selection: pick(\.picks.mode))
         Spacer(minLength: 0)
         ContextRing(used: session.contextUsed)
           .padding(.trailing, 8)
         SendButton(busy: session.busy, empty: session.draft.isEmpty) {
-          if session.busy { chats.stop(sessionID) } else { chats.send(sessionID) }
+          if session.busy { session.stop() } else { session.send() }
         }
       }
       .font(ChatFont.body)
@@ -57,33 +60,38 @@ struct ComposerView: View {
     .padding(.horizontal, 10)
     .padding(.top, 14)
     .padding(.bottom, 10)
+    // Figma's dark glass (kit layer 「Fill + Shadow」: black 67 % at 67 %) is darker than the system's regular glass;
+    // the system glass with black at 50 % over it measures as Figma's (field 19 vs 38 without it, 1440 × 900).
+    .background(Color.black.opacity(colorScheme == .dark ? 0.5 : 0), in: .rect(cornerRadius: 20))
     .glassEffect(.regular, in: .rect(cornerRadius: 20))
   }
 
   private var text: Binding<String> {
-    Binding {
-      chats.session(sessionID).draft.text
-    } set: { value in
-      chats.update(sessionID) { $0.draft.text = value }
+    let session = session
+    return Binding {
+      session.draft.text
+    } set: {
+      session.draft.text = $0
     }
   }
 
-  private func pick<Value>(_ key: WritableKeyPath<PicksState, Value>) -> Binding<Value> {
-    Binding {
-      chats.session(sessionID).picks[keyPath: key]
-    } set: { value in
-      chats.update(sessionID) { $0.picks[keyPath: key] = value }
+  private func pick<Value>(_ key: ReferenceWritableKeyPath<ChatSession, Value>) -> Binding<Value> {
+    let session = session
+    return Binding {
+      session[keyPath: key]
+    } set: {
+      session[keyPath: key] = $0
     }
   }
 
   private var actions: ComposerActions {
-    let id = sessionID
-    let chats = chats
+    let session = session
     return ComposerActions(
-      send: { chats.send(id) },
-      stop: { chats.stop(id) },
-      recall: { chats.session(id).draft.text.isEmpty ? chats.lastMessage(id) : nil },
-      attach: { chats.attach(id, $0) })
+      send: { session.send() },
+      busy: { session.busy },
+      stop: { session.stop() },
+      recall: { session.draft.text.isEmpty ? session.lastMessage : nil },
+      attach: { session.attach($0) })
   }
 
   /// 添加附件: the system's open panel, any files.
@@ -91,11 +99,10 @@ struct ComposerView: View {
     let panel = NSOpenPanel()
     panel.allowsMultipleSelection = true
     panel.canChooseDirectories = false
-    let id = sessionID
-    let chats = chats
+    let session = session
     panel.begin { response in
       guard response == .OK else { return }
-      chats.attach(id, panel.urls.map { AttachmentState(path: $0.path) })
+      session.attach(panel.urls.map { AttachmentState(path: $0.path) })
     }
   }
 }
@@ -218,6 +225,14 @@ private struct SendButton: View {
   let busy: Bool
   let empty: Bool
   let action: () -> Void
+  @Environment(\.colorScheme) private var colorScheme
+
+  /// Figma's tinted glass (#0091FF through the kit's blend layers) draws a deeper blue on dark than the accent does;
+  /// the tints are set so the system's prominent glass measures as Figma (dark (15, 66, 178), light (0, 144, 254)).
+  private var tint: Color {
+    colorScheme == .dark
+      ? Color(red: 20 / 255, green: 80 / 255, blue: 190 / 255) : Color(red: 0, green: 160 / 255, blue: 1)
+  }
 
   var body: some View {
     Button(action: action) {
@@ -227,6 +242,7 @@ private struct SendButton: View {
     }
     .buttonStyle(.glassProminent)
     .buttonBorderShape(.circle)
+    .tint(tint)
     .disabled(!busy && empty)
     .help(busy ? Text("停止 ⎋") : Text("发送 ↵"))
     .accessibilityLabel(busy ? Text("停止") : Text("发送"))
