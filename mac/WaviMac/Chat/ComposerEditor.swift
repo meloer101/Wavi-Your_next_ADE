@@ -1,0 +1,209 @@
+// The composer's text field (src/renderer/gui/ComposerEditor.tsx): an NSTextView, so input methods, dictation and the
+// system's text services work as in any Mac text field. Keys: ⏎ sends, ⇧⏎ (and ⌥⏎) is a new line, a key an input method
+// is composing with never sends, ↑ at the very start recalls your last message, Esc stops the running turn. Pasted or
+// dropped files and pictures become attachments instead of text.
+import AppKit
+import SwiftUI
+
+struct ComposerEditor: NSViewRepresentable {
+  @Binding var text: String
+  /// Shown while the field is empty (「回复」).
+  let placeholder: String
+  /// What the editor asks of the composer.
+  let actions: ComposerActions
+
+  func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+  func makeNSView(context: Context) -> NSScrollView {
+    let scroll = NSScrollView()
+    scroll.drawsBackground = false
+    scroll.hasVerticalScroller = true
+    scroll.autohidesScrollers = true
+    scroll.borderType = .noBorder
+    let view = ComposerTextView()
+    view.delegate = context.coordinator
+    view.isRichText = false
+    view.importsGraphics = false
+    view.allowsUndo = true
+    view.drawsBackground = false
+    view.font = ComposerTextView.font
+    view.textColor = .labelColor
+    view.textContainerInset = .zero
+    view.textContainer?.lineFragmentPadding = 0
+    view.textContainer?.widthTracksTextView = true
+    view.isVerticallyResizable = true
+    view.isHorizontallyResizable = false
+    view.autoresizingMask = [.width]
+    view.defaultParagraphStyle = ComposerTextView.paragraph
+    view.typingAttributes = ComposerTextView.attributes
+    view.isAutomaticQuoteSubstitutionEnabled = false
+    view.isAutomaticDashSubstitutionEnabled = false
+    view.registerForDraggedTypes([.fileURL])
+    view.string = text
+    view.actions = actions
+    view.placeholder = placeholder
+    scroll.documentView = view
+    return scroll
+  }
+
+  func updateNSView(_ scroll: NSScrollView, context: Context) {
+    guard let view = scroll.documentView as? ComposerTextView else { return }
+    context.coordinator.parent = self
+    view.actions = actions
+    view.placeholder = placeholder
+    // Only text changed from outside (a session switch, a recall, a send) is written back; while an input method
+    // composes, the view's own string is ahead of the binding and must stay.
+    if view.string != text, !view.hasMarkedText() {
+      view.string = text
+      view.setSelectedRange(NSRange(location: (text as NSString).length, length: 0))
+    }
+  }
+
+  func sizeThatFits(_ proposal: ProposedViewSize, nsView scroll: NSScrollView, context: Context) -> CGSize? {
+    guard let view = scroll.documentView as? ComposerTextView, let width = proposal.width else { return nil }
+    return CGSize(width: width, height: view.fittingHeight(width: width))
+  }
+
+  @MainActor
+  final class Coordinator: NSObject, NSTextViewDelegate {
+    var parent: ComposerEditor
+
+    init(_ parent: ComposerEditor) { self.parent = parent }
+
+    func textDidChange(_ notification: Notification) {
+      guard let view = notification.object as? NSTextView else { return }
+      parent.text = view.string
+    }
+  }
+}
+
+/// What the editor's keys and drops ask the composer to do.
+struct ComposerActions {
+  var send: () -> Void = {}
+  var stop: () -> Void = {}
+  /// Your last message, to edit again; nil when there is none.
+  var recall: () -> String? = { nil }
+  var attach: ([AttachmentState]) -> Void = { _ in }
+}
+
+final class ComposerTextView: NSTextView {
+  static let font = NSFont.systemFont(ofSize: 13)
+  /// 19 pt lines, as the transcript (Figma `Wavi/Transcript/Regular`).
+  static let paragraph: NSParagraphStyle = {
+    let style = NSMutableParagraphStyle()
+    style.minimumLineHeight = 19
+    style.maximumLineHeight = 19
+    return style
+  }()
+  static let attributes: [NSAttributedString.Key: Any] = [
+    .font: font, .paragraphStyle: paragraph, .foregroundColor: NSColor.labelColor,
+  ]
+  /// The field grows with its text up to this many lines, then scrolls.
+  static let maxLines: CGFloat = 10
+
+  var actions = ComposerActions()
+  var placeholder = "" {
+    didSet { if placeholder != oldValue { needsDisplay = true } }
+  }
+
+  /// The modifiers of the key being handled, for the commands that do not carry them.
+  private var keyModifiers: NSEvent.ModifierFlags = []
+
+  override func keyDown(with event: NSEvent) {
+    keyModifiers = event.modifierFlags
+    defer { keyModifiers = [] }
+    super.keyDown(with: event)
+  }
+
+  override func draw(_ dirtyRect: NSRect) {
+    super.draw(dirtyRect)
+    guard string.isEmpty, !hasMarkedText() else { return }
+    var attributes = Self.attributes
+    attributes[.foregroundColor] = NSColor.tertiaryLabelColor
+    (placeholder as NSString).draw(
+      at: NSPoint(x: textContainerOrigin.x, y: textContainerOrigin.y), withAttributes: attributes)
+  }
+
+  override func didChangeText() {
+    super.didChangeText()
+    needsDisplay = true
+  }
+
+  /// The height the text takes at `width`: one line at least, `maxLines` at most. Measured on the text, not the view's
+  /// own container, which tracks the view's width (SwiftUI also asks about widths it never gives, 0 among them).
+  func fittingHeight(width: CGFloat) -> CGFloat {
+    guard width > 0, let text = textStorage, text.length > 0 else { return 19 }
+    var height = text.boundingRect(
+      with: NSSize(width: width, height: .greatestFiniteMagnitude),
+      options: [.usesLineFragmentOrigin, .usesFontLeading]
+    ).height
+    // A trailing new line starts a line the measurement leaves out.
+    if string.hasSuffix("\n") { height += 19 }
+    return min(max(ceil(height), 19), 19 * Self.maxLines)
+  }
+
+  override func doCommand(by selector: Selector) {
+    // A key that reaches here while text is still marked was not taken by an input method: it ends the composition
+    // and does nothing else, so composing never sends, recalls or stops.
+    if hasMarkedText() {
+      if selector == #selector(insertNewline(_:)) { unmarkText() } else { super.doCommand(by: selector) }
+      return
+    }
+    switch selector {
+    case #selector(insertNewline(_:)):
+      // ⇧⏎ and ⌥⏎ come as the same command; the key's modifiers tell them apart.
+      if !keyModifiers.isDisjoint(with: [.shift, .option]) {
+        insertNewlineIgnoringFieldEditor(nil)
+      } else {
+        actions.send()
+      }
+    case #selector(moveUp(_:)) where selectedRange() == NSRange(location: 0, length: 0):
+      if let last = actions.recall() {
+        string = last
+        setSelectedRange(NSRange(location: (last as NSString).length, length: 0))
+        didChangeText()
+      } else {
+        super.doCommand(by: selector)
+      }
+    case #selector(cancelOperation(_:)):
+      actions.stop()
+    default:
+      super.doCommand(by: selector)
+    }
+  }
+
+  // MARK: - Files and pictures
+
+  override func paste(_ sender: Any?) {
+    let attachments = Self.attachments(from: .general)
+    if attachments.isEmpty {
+      pasteAsPlainText(sender)
+    } else {
+      actions.attach(attachments)
+    }
+  }
+
+  override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+    let attachments = Self.attachments(from: sender.draggingPasteboard)
+    guard !attachments.isEmpty else { return super.performDragOperation(sender) }
+    actions.attach(attachments)
+    return true
+  }
+
+  /// Files on the pasteboard, or a picture saved to a temporary file; empty when it carries only text.
+  static func attachments(from pasteboard: NSPasteboard) -> [AttachmentState] {
+    let urls =
+      pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+    if !urls.isEmpty {
+      return urls.map { AttachmentState(path: $0.path) }
+    }
+    guard pasteboard.availableType(from: [.png, .tiff]) != nil, let image = NSImage(pasteboard: pasteboard),
+      let tiff = image.tiffRepresentation,
+      let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])
+    else { return [] }
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent(
+      "wavi-paste-\(UUID().uuidString.prefix(8)).png")
+    guard (try? png.write(to: url)) != nil else { return [] }
+    return [AttachmentState(path: url.path)]
+  }
+}

@@ -1,0 +1,135 @@
+// View state of a GUI session (PRD F23, Figma 138A): the transcript items and the composer's draft. Plain values shaped
+// after src/shared/transcript-chat.ts (`ChatItem`) and src/shared/gui-chat.ts (`GuiState`), so the GUI drivers of a
+// later unit map onto them one to one; until then PreviewData fills them and sending only appends your message.
+import Foundation
+
+/// A tool call's state (`ToolState`).
+enum ToolCallState {
+  case running
+  case ok
+  case error
+}
+
+/// One task of an agent's task list (`ChatTodo`).
+struct TodoState: Hashable {
+  enum Status {
+    case pending
+    case inProgress
+    case completed
+  }
+
+  let text: String
+  let status: Status
+}
+
+/// One file's change (`FileDiff`): its lines as git prints them (` ` / `+` / `-` first), and the counts of the change.
+struct FileDiffState: Hashable {
+  let path: String
+  let lines: [String]
+  let added: Int
+  let removed: Int
+}
+
+/// One transcript item (`ChatItem`, the kinds the GUI session draws).
+enum ChatItemState: Identifiable {
+  /// Your message; `files` are the files sent with it, shown as chips over the bubble.
+  case user(id: String, text: String, files: [String])
+  /// The agent's words (Markdown).
+  case text(id: String, text: String)
+  case thinking(id: String, text: String, seconds: Int?)
+  /// A tool call: `name` is the agent's tool name, `arg` the one thing worth showing after the verb.
+  case tool(
+    id: String, name: String, arg: String, state: ToolCallState, diff: FileDiffState? = nil, todos: [TodoState]? = nil)
+  case system(id: String, text: String)
+
+  var id: String {
+    switch self {
+    case .user(let id, _, _), .text(let id, _), .thinking(let id, _, _), .tool(let id, _, _, _, _, _),
+      .system(let id, _):
+      id
+    }
+  }
+}
+
+/// A file or picture waiting in the composer, sent with the next message.
+struct AttachmentState: Identifiable, Hashable {
+  let id = UUID()
+  /// The file's path; a pasted picture is saved to a temporary file first.
+  let path: String
+  /// A picture, drawn as a thumbnail; told by the file's extension, as src/shared/transcript-chat.ts `IMAGE_FILE`.
+  var image: Bool { Self.imageExtensions.contains((path as NSString).pathExtension.lowercased()) }
+
+  var name: String { (path as NSString).lastPathComponent }
+
+  private static let imageExtensions: Set<String> = ["png", "jpg", "jpeg", "gif", "webp"]
+}
+
+/// What the composer holds for one session: kept while you switch sessions (src/renderer/composer/drafts.ts).
+struct DraftState {
+  var text = ""
+  var attachments: [AttachmentState] = []
+
+  var isEmpty: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && attachments.isEmpty }
+}
+
+/// The composer's pickers (`GuiPicks`): model, reasoning effort and mode (a permission level or plan).
+struct PicksState {
+  var model: String
+  var effort: String
+  var mode: ModeChoice
+}
+
+/// The 模式 picker's choices (`GUI_PERMISSIONS` and plan).
+enum ModeChoice: String, CaseIterable, Identifiable {
+  case ask
+  case acceptEdits = "accept-edits"
+  case auto
+  case fullAccess = "full-access"
+  case plan
+
+  var id: Self { self }
+
+  var title: LocalizedStringResource {
+    switch self {
+    case .ask: "询问"
+    case .acceptEdits: "接受编辑"
+    case .auto: "自动"
+    case .fullAccess: "完全访问"
+    case .plan: "计划"
+    }
+  }
+
+  /// Figma 65: each mode's mark, on the button and in its list.
+  var symbol: String {
+    switch self {
+    case .ask: "shield"
+    case .acceptEdits: "pencil"
+    case .auto: "checkmark.shield"
+    case .fullAccess: "exclamationmark.shield"
+    case .plan: "checklist"
+    }
+  }
+}
+
+/// One option of a picker, as the agent lists it (`GuiConfigOption.values`); its label is the agent's.
+struct PickOption: Identifiable, Hashable {
+  let value: String
+  let label: String
+
+  var id: String { value }
+}
+
+/// One GUI session's chat.
+struct ChatSessionState {
+  var items: [ChatItemState]
+  /// A turn is running: the composer shows stop instead of send.
+  var busy: Bool
+  var picks: PicksState
+  /// The models the agent offers (its `model` config option).
+  var models: [PickOption]
+  /// The reasoning efforts it offers (its `thought_level` option), by value.
+  var efforts: [String]
+  /// Share of the context window used, 0…1.
+  var contextUsed: Double
+  var draft = DraftState()
+}

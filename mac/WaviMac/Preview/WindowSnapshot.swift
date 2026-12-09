@@ -3,7 +3,8 @@
 // clicks: an app may always capture its own windows. `-WaviKeys down,down,up` first sends those keys to the window
 // from inside the app (no system-wide input), to check keyboard navigation; `panel` is ⇧⌘B. `-WaviType 'ls\n'` then
 // types that text into the focused view the same way (through its text input, so no input method gets in between), and
-// `-WaviMark 'zhong'` leaves that text marked, as an input method does while it composes.
+// `-WaviMark 'zhong'` leaves that text marked, as an input method does while it composes. `-WaviAttach <file>` focuses the
+// session's composer and gives it that file, as a paste of it would.
 #if DEBUG
   import AppKit
 
@@ -26,6 +27,9 @@
         DispatchQueue.main.asyncAfter(deadline: .now() + 2 + 0.2 * Double(index)) { press(key) }
       }
       let marked = defaults.string(forKey: "WaviMark") ?? ""
+      if let file = defaults.string(forKey: "WaviAttach") {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2 + 0.2 * Double(keys.count)) { attach(file) }
+      }
       let typedAt = 2 + 0.2 * Double(keys.count)
       if !typed.isEmpty {
         DispatchQueue.main.asyncAfter(deadline: .now() + typedAt) { type(typed) }
@@ -70,6 +74,21 @@
     private static func type(_ text: String) {
       guard let client = mainWindow?.firstResponder as? NSTextInputClient else { return }
       client.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
+    }
+
+    /// A file into the focused composer, as a paste or drop of it would.
+    @MainActor
+    private static func attach(_ path: String) {
+      guard let window = mainWindow, let editor = composer(in: window.contentView) else { return }
+      window.makeFirstResponder(editor)
+      editor.actions.attach([AttachmentState(path: path)])
+    }
+
+    @MainActor
+    private static func composer(in view: NSView?) -> ComposerTextView? {
+      guard let view else { return nil }
+      if let editor = view as? ComposerTextView { return editor }
+      return view.subviews.lazy.compactMap { composer(in: $0) }.first
     }
 
     /// Text the focused view's input method is still composing.

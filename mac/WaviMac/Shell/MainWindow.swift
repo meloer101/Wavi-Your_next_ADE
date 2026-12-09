@@ -63,7 +63,8 @@ struct MainWindow: View {
       if let row = state.row(selectedTab), row.cli {
         TerminalPane(session: row.id, folder: state.group(of: row.id)?.folder)
       } else {
-        SessionDetail(inspectorOpen: inspector != nil)
+        SessionDetail(
+          sessionID: selectedTab, agent: state.row(selectedTab)?.agent ?? .claude, inspectorOpen: inspector != nil)
       }
       if inspector != nil {
         InspectorPanel(view: $inspector, width: $panelWidth, project: project)
