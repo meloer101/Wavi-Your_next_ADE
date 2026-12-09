@@ -90,7 +90,6 @@ struct ComposerView: View {
       send: { session.send() },
       busy: { session.busy },
       stop: { session.stop() },
-      recall: { session.draft.text.isEmpty ? session.lastMessage : nil },
       attach: { session.attach($0) })
   }
 
@@ -236,8 +235,10 @@ private struct SendButton: View {
 
   var body: some View {
     Button(action: action) {
+      // White in both schemes, as Figma 138A; left to the prominent glass it took a light tint of the button's blue.
       Image(systemName: busy ? "stop.fill" : "arrow.up")
         .font(.system(size: 12, weight: .bold))
+        .foregroundStyle(.white)
         .frame(width: 16, height: 16)
     }
     .buttonStyle(.glassProminent)

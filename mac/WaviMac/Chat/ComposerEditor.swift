@@ -1,7 +1,7 @@
 // The composer's text field (src/renderer/gui/ComposerEditor.tsx): an NSTextView, so input methods, dictation and the
-// system's text services work as in any Mac text field. Keys: ⏎ sends, ⇧⏎ (and ⌥⏎) is a new line, a key an input method
-// is composing with never sends, ↑ at the very start recalls your last message, Esc stops the running turn. Pasted or
-// dropped files and pictures become attachments instead of text.
+// system's text services work as in any Mac text field. Keys as model.ts `composerKey` (see `Key`); a key an input
+// method is composing with is always the input method's. Pasted or dropped files and pictures become attachments
+// instead of text.
 import AppKit
 import SwiftUI
 
@@ -51,7 +51,7 @@ struct ComposerEditor: NSViewRepresentable {
     context.coordinator.parent = self
     view.actions = actions
     view.placeholder = placeholder
-    // Only text changed from outside (a session switch, a recall, a send) is written back; while an input method
+    // Only text changed from outside (a send) is written back; while an input method
     // composes, the view's own string is ahead of the binding and must stay.
     if view.string != text, !view.hasMarkedText() {
       view.string = text
@@ -83,8 +83,6 @@ struct ComposerActions {
   /// A turn is running, so Esc stops it.
   var busy: () -> Bool = { false }
   var stop: () -> Void = {}
-  /// Your last message, to edit again; nil when there is none.
-  var recall: () -> String? = { nil }
   var attach: ([AttachmentState]) -> Void = { _ in }
 }
 
@@ -191,21 +189,10 @@ final class ComposerTextView: NSTextView {
 
   override func doCommand(by selector: Selector) {
     // A key that reaches here while text is still marked was not taken by an input method: it ends the composition
-    // and does nothing else, so composing never sends or recalls.
-    if hasMarkedText() {
-      if selector == #selector(insertNewline(_:)) { unmarkText() } else { super.doCommand(by: selector) }
-      return
-    }
-    switch selector {
-    case #selector(moveUp(_:)) where selectedRange() == NSRange(location: 0, length: 0):
-      if let last = actions.recall() {
-        string = last
-        setSelectedRange(NSRange(location: (last as NSString).length, length: 0))
-        didChangeText()
-      } else {
-        super.doCommand(by: selector)
-      }
-    default:
+    // and does nothing else, so composing never sends.
+    if hasMarkedText(), selector == #selector(insertNewline(_:)) {
+      unmarkText()
+    } else {
       super.doCommand(by: selector)
     }
   }

@@ -177,12 +177,6 @@ final class ChatSession {
   /// Stops the running turn; nothing when none runs.
   func stop() { busy = false }
 
-  /// Your last message's text, to edit again.
-  var lastMessage: String? {
-    for case .user(_, let text, _) in items.reversed() where !text.isEmpty { return text }
-    return nil
-  }
-
   /// Adds files to the draft, each path once.
   func attach(_ attachments: [AttachmentState]) {
     for attachment in attachments where !draft.attachments.contains(where: { $0.path == attachment.path }) {

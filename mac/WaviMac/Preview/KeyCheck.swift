@@ -2,7 +2,7 @@
 // sent to the window, no system-wide input, the window need not be in front; pastes and drops through private
 // pasteboards, so your clipboard is never touched) and writes what each step did, then quits: typing does not redraw
 // the transcript, and lays out at the field's width; ⇧⏎ / ⌘⇧⏎ make a new line, ⏎ and ⌘⏎ send, ⌃⏎ does nothing, ⏎ while an input method composes does
-// not send; ↑ at the start of an empty field recalls your last message; Esc stops a running turn and does nothing
+// not send; Esc stops a running turn and does nothing
 // otherwise; a paste of text and a picture together is text, a picture alone becomes a pasted file that goes when taken
 // out; a file dragged in is accepted and attached; switching sessions gives each its own editor, draft and undo.
 #if DEBUG
@@ -137,23 +137,6 @@
         marked && count() == before && !editor.hasMarkedText() && editor.string == "zhong",
         "marked before \(marked), items \(before) → \(count()), marked after \(editor.hasMarkedText()), "
           + "field \(quoted(editor.string))")
-
-      editor.selectAll(nil)
-      editor.deleteBackward(nil)
-      await settle()
-      press(window, code: 126, up, [.numericPad, .function])
-      await settle()
-      check(
-        "↑ at the start of an empty field recalls the last message", editor.string == "甲\n乙",
-        "field \(quoted(editor.string))")
-
-      editor.setSelectedRange(NSRange(location: (editor.string as NSString).length, length: 0))
-      let recalled = editor.string
-      press(window, code: 126, up, [.numericPad, .function])
-      await settle()
-      check(
-        "↑ elsewhere moves the caret, no recall", editor.string == recalled && editor.selectedRange().location > 0,
-        "caret \(editor.selectedRange().location), field unchanged \(editor.string == recalled)")
 
       let busy = session.busy
       press(window, code: 53, "\u{1b}")
