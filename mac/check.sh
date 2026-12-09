@@ -31,6 +31,28 @@ if [ -n "$violations" ]; then
   exit 1
 fi
 
+echo "== launch keys only in Debug"
+# The -Wavi… launch arguments (preview screens, snapshots) are for Debug builds: a Release app reads none of them.
+# Flags every `forKey: "Wavi…"` in the app that is not inside an `#if DEBUG` block (nesting and #else followed).
+launch_keys="$(
+  find WaviMac -name '*.swift' -print0 | xargs -0 awk '
+    FNR == 1 { depth = 0 }
+    /^[[:space:]]*#if[[:space:]]/ { depth++; debug[depth] = ($0 ~ /^[[:space:]]*#if[[:space:]]+DEBUG[[:space:]]*$/); next }
+    /^[[:space:]]*#elseif[[:space:]]/ { debug[depth] = 0; next }
+    /^[[:space:]]*#else/ { debug[depth] = !debug[depth]; next }
+    /^[[:space:]]*#endif/ { depth--; next }
+    /forKey:[[:space:]]*"Wavi/ {
+      inside = 0
+      for (i = 1; i <= depth; i++) if (debug[i]) inside = 1
+      if (!inside) print FILENAME ":" FNR ": " $0
+    }'
+)"
+if [ -n "$launch_keys" ]; then
+  echo "$launch_keys"
+  echo "launch keys: read -Wavi… launch arguments only inside #if DEBUG"
+  exit 1
+fi
+
 echo "== xcodebuild build-for-testing + xctest (WaviPackage)"
 # Built by xcodebuild, run by `xcrun xctest`: `xcodebuild test` first claims this Mac as a test device through the
 # instruments server, and that step can hang for good at 0 % CPU (2026-12-09, `-[DVTLocalComputer

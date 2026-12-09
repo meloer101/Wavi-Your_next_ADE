@@ -86,24 +86,30 @@ struct MainWindow: View {
   }
 }
 
-/// Preview state from launch arguments, so screenshots need no clicks: `-WaviScreen overview` opens the overview,
-/// `-WaviInspector git` (any InspectorView raw value) opens the right panel on that view, `-WaviAppearance light|dark`
-/// overrides the system appearance.
+/// Preview state from launch arguments, so screenshots need no clicks (Debug builds only): `-WaviScreen overview`
+/// opens the overview, `-WaviInspector git` (any InspectorView raw value) opens the right panel on that view,
+/// `-WaviAppearance light|dark` overrides the system appearance. Release builds read none of them (mac/check.sh).
 struct LaunchPreview {
   var screen = ShellScreen.session
   var inspector: InspectorView?
   var appearance: NSAppearance.Name?
 
-  static func fromDefaults(_ defaults: UserDefaults = .standard) -> LaunchPreview {
-    LaunchPreview(
-      screen: defaults.string(forKey: "WaviScreen").flatMap(ShellScreen.init(rawValue:)) ?? .session,
-      inspector: defaults.string(forKey: "WaviInspector").flatMap(InspectorView.init(rawValue:)),
-      appearance: defaults.string(forKey: "WaviAppearance").flatMap {
-        switch $0 {
-        case "light": .aqua
-        case "dark": .darkAqua
-        default: nil
-        }
-      })
+  static func fromDefaults() -> LaunchPreview {
+    #if DEBUG
+      let defaults = UserDefaults.standard
+      return LaunchPreview(
+        screen: defaults.string(forKey: "WaviScreen").flatMap(ShellScreen.init(rawValue:)) ?? .session,
+        inspector: defaults.string(forKey: "WaviInspector").flatMap(InspectorView.init(rawValue:)),
+        appearance: defaults.string(forKey: "WaviAppearance").flatMap {
+          switch $0 {
+          case "light": .aqua
+          case "dark": .darkAqua
+          default: nil
+          }
+        })
+    #else
+      // The session screen, no panel, the system appearance: what a user sees.
+      return LaunchPreview()
+    #endif
   }
 }

@@ -101,10 +101,12 @@ struct Sidebar: View {
 
   private func step(_ offset: Int) {
     let rows = order
-    guard let current = selection, let index = rows.firstIndex(of: current) else {
+    guard let current = selection else {
       selection = rows.first
       return
     }
+    // A session in a collapsed project is not in the order: the arrows leave it selected.
+    guard let index = rows.firstIndex(of: current) else { return }
     selection = rows[min(max(index + offset, 0), rows.count - 1)]
   }
 }
