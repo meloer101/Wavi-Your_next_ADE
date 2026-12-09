@@ -241,8 +241,9 @@ enum JSNumberParse {
 }
 
 /// `Date.parse` for the ECMAScript date-time string format with a time zone (`2026-12-09T17:00:00.000Z`,
-/// `…+08:00`) and date-only forms (UTC). Nil for anything else, also a date-time without a zone (JavaScript reads that
-/// as local time) and the free-form strings V8 also accepts.
+/// `…+08:00`), date-only forms (UTC), and what V8 also reads of that shape (`t` / `z` in lower case, an offset without
+/// its colon, any number of fraction digits, a day past the month's end rolling over). Nil for anything else, also a
+/// date-time without a zone (JavaScript reads that as local time) and the free-form strings V8 also accepts.
 enum JSDate {
   static func parse(_ text: String) -> Double? {
     let u = Array(text.utf16)
@@ -253,7 +254,8 @@ enum JSDate {
       return u[i..<i + count].reduce(0) { $0 * 10 + Int($1 - 0x30) }
     }
     func take(_ unit: UInt16) -> Bool {
-      guard i < u.count, u[i] == unit else { return false }
+      // `T` and `Z` also in lower case.
+      guard i < u.count, u[i] == unit || (unit >= 0x41 && unit <= 0x5A && u[i] == unit + 0x20) else { return false }
       i += 1
       return true
     }
@@ -300,7 +302,9 @@ enum JSDate {
       } else if i < u.count, u[i] == 0x2B || u[i] == 0x2D {
         let sign = u[i] == 0x2D ? -1 : 1
         i += 1
-        guard let oh = number(2), oh < 24, take(0x3A), let om = number(2), om < 60 else { return nil }
+        guard let oh = number(2), oh < 24 else { return nil }
+        _ = take(0x3A)
+        guard let om = number(2), om < 60 else { return nil }
         offset = sign * (oh * 60 + om)
       } else {
         return nil

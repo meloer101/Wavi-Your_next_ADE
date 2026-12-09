@@ -9,6 +9,8 @@ import Testing
   static let cases = VectorCase.list("hook-normalize", "normalize") { v, _ in
     "\(v["agent"]?.string ?? "") \(v["name"]?.string ?? "")"
   }
+  /// Cuts inside a surrogate pair: the vectors hold U+FFFD where the TS keeps the lone surrogate.
+  static let loneSurrogates = VectorCase.list("hook-normalize", "loneSurrogates") { v, _ in v["name"]?.string ?? "" }
   static let settings = VectorCase.list("hook-normalize", "settings") { v, i in
     "\(v["agent"]?.string ?? "") \(v["event"]?.string ?? "") \(i)"
   }
@@ -30,6 +32,16 @@ import Testing
       #expect(out.json == v[key]!, "\(key)")
     }
     #expect(HookNormalize.agentSettings(agent, event, payload)?.json ?? .null == v["settings"]!)
+  }
+
+  @Test(arguments: loneSurrogates) func loneSurrogateCuts(_ c: VectorCase) {
+    let v = c.value
+    let agent = HookAgent(rawValue: v["agent"]!.string!)!
+    for (lang, key) in [(Lang.zh, "zh"), (.en, "en")] {
+      let out = HookNormalize.normalizeHook(
+        agent, v["event"]!.string!, v["payload"]!, at: Self.at, rule: Self.rule, lang: lang)
+      #expect(out.json == v[key]!, "\(key)")
+    }
   }
 
   @Test(arguments: settings) func agentSettings(_ c: VectorCase) {

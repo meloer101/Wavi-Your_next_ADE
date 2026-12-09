@@ -1260,6 +1260,22 @@
       }
     }
   ],
+  "loneSurrogates": [
+    {
+      "name": "head cut",
+      "text": "aaaaaaaaa😀bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "head": 10,
+      "tail": 10,
+      "out": "aaaaaaaaa�…[71 chars]…bbbbbbbbbb"
+    },
+    {
+      "name": "tail cut",
+      "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀bbbbbbbbb",
+      "head": 10,
+      "tail": 10,
+      "out": "aaaaaaaaaa…[71 chars]…�bbbbbbbbb"
+    }
+  ],
   "isTodoTool": [
     {
       "tool": "TaskCreate",

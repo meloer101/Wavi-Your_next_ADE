@@ -2,27 +2,17 @@
 // app's Swift port to replay (PRD §6.21). Recomputed by this test, so the file cannot drift;
 // `WAVI_WRITE_VECTORS=1 npx vitest run src/shared/hook-payload.vectors.test.ts` writes it after a deliberate change.
 // Replayed by mac/WaviPackage/Tests/WaviKitTests/HookPayloadTests.swift. Strings: runs of 1000 or more of one UTF-16
-// unit are stored as `⟦<count>×<unit>⟧` and expanded by the replay.
+// unit are stored as `⟦<count>×<unit>⟧` and expanded by the replay; `loneSurrogates` holds outputs as Swift holds them.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { clipText, trimHookPayload } from './hook-payload'
+import { hasLoneSurrogate, packRuns, swiftStrings } from './swift-vectors'
 import { isTodoTool } from './todo-progress'
 
 const FILE = join(__dirname, '../../mac/WaviPackage/Tests/WaviKitTests/Vectors/hook-payload.json')
 
 const x = (n: number, unit = 'x') => unit.repeat(n)
-const RUN = /([^])\1{999,}/g
-function packRuns(value: unknown): unknown {
-  if (typeof value === 'string') {
-    expect(value).not.toContain('⟦')
-    return value.replace(RUN, (run: string, unit: string) => `⟦${run.length}×${unit}⟧`)
-  }
-  if (Array.isArray(value)) return value.map(packRuns)
-  if (typeof value === 'object' && value !== null) return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, packRuns(v)]))
-  return value
-}
-
 const CLIPS: Array<[string, number, number]> = [
   ['', 2, 2],
   [x(36), 2, 2],
@@ -59,12 +49,24 @@ const PAYLOADS: Array<[string, unknown]> = [
   ['a clipped string is not clipped again', { tool_name: 'X', tool_input: { s: clipText(x(30_000, 'y'), 20_000, 2_000) } }]
 ]
 
+// clipText's head and tail cuts with an emoji at the boundary: the TS keeps a lone surrogate, Swift has U+FFFD there
+// (pinned with swiftStrings).
+const LONE_SURROGATE_CLIPS: Array<[string, string, number, number]> = [
+  ['head cut', `${x(9, 'a')}😀${x(60, 'b')}`, 10, 10],
+  ['tail cut', `${x(60, 'a')}😀${x(9, 'b')}`, 10, 10]
+]
+
 const TOOLS = ['TaskCreate', 'TaskUpdate', 'TodoWrite', 'TaskList', 'todowrite', '']
 
 function compute() {
   return {
     clip: CLIPS.map(([text, head, tail]) => ({ text, head, tail, out: clipText(text, head, tail) })),
     trim: PAYLOADS.map(([name, payload]) => ({ name, payload, out: trimHookPayload(payload) })),
+    loneSurrogates: LONE_SURROGATE_CLIPS.map(([name, text, head, tail]) => {
+      const out = clipText(text, head, tail)
+      expect(hasLoneSurrogate(out), name).toBe(true)
+      return { name, text, head, tail, out: swiftStrings(out) }
+    }),
     isTodoTool: TOOLS.map((tool) => ({ tool, out: isTodoTool(tool) }))
   }
 }

@@ -1,5 +1,6 @@
-// Normalized agent signals (PRD §3, F2, F3). Port of src/shared/agent-events.ts and the types it takes from
-// todo-progress.ts and permission-scope.ts; Tests/WaviKitTests/Vectors/agent-events.json holds cronLabel's outputs.
+// Normalized agent signals (PRD §3, F2, F3). Port of src/shared/agent-events.ts (the prompt-bar types such as
+// PendingPrompt come with the prompt bar) and todo-progress.ts's TodoItem; Tests/WaviKitTests/Vectors/agent-events.json
+// holds cronLabel's outputs.
 // HookNormalize turns raw hook payloads into these; the UI never sees raw hook JSON.
 
 /// The CLIs whose hooks Wavi injects per launch (PRD §6.6, §6.7). OpenCode has no hooks: it reports through the
@@ -93,12 +94,6 @@ public struct TodoItem: Hashable, Sendable {
   }
 }
 
-public enum PermissionDecision: String, Hashable, Sendable {
-  case allowOnce = "allow-once"
-  case allowAlways = "allow-always"
-  case deny
-}
-
 public struct QuestionOption: Hashable, Sendable {
   public var label: String
   public var description: String?
@@ -122,39 +117,6 @@ public struct AgentQuestion: Hashable, Sendable {
     self.multiSelect = multiSelect
     self.options = options
   }
-}
-
-/// permission-scope.ts: a rule "总是允许" would add.
-public struct PermissionRule: Hashable, Sendable {
-  public var tool: String
-  public var content: String?
-}
-
-/// permission-scope.ts: what "总是允许" would allow, and where the rule is kept.
-public struct AllowAlwaysScope: Hashable, Sendable {
-  public enum Scope: String, Hashable, Sendable { case session, project }
-  public var scope: Scope
-  public var rules: [PermissionRule]
-  public var directories: [String]
-}
-
-/// Something the agent is blocked on that the UI can answer (prompt bar, sidebar).
-public enum PendingPrompt: Hashable, Sendable {
-  case permission(
-    id: String, sessionId: String, tool: String, input: [String: JSONValue], summary: String, canAllowAlways: Bool,
-    allowAlways: AllowAlwaysScope?, createdAt: Double)
-  case question(id: String, sessionId: String, questions: [AgentQuestion], createdAt: Double)
-}
-
-public struct PromptResolution: Hashable, Sendable {
-  /// gui = answered in our UI; terminal = answered in the TUI; timeout = fell back to the TUI prompt.
-  public enum By: String, Hashable, Sendable {
-    case gui, terminal, timeout
-    case sessionEnded = "session-ended"
-  }
-  public var id: String
-  public var sessionId: String
-  public var by: By
 }
 
 public enum AgentEvents {

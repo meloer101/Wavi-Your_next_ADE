@@ -1649,6 +1649,1492 @@
       }
     },
     {
+      "name": "limits: reset \"2026-12-09T17:00:00+08:00\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T17:00:00+08:00"
+          }
+        }
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796806800000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T17:00:00+08:00\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T17:00:00+08:00"
+          }
+        }
+      },
+      "rule": {
+        "enabled": false
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796806800000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T17:00:00+08:00\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T17:00:00+08:00"
+          }
+        }
+      },
+      "rule": {
+        "enabled": true,
+        "percentOverride": 50
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796806800000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T17:00:00-05:30\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T17:00:00-05:30"
+          }
+        }
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796855400000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T17:00:00-05:30\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T17:00:00-05:30"
+          }
+        }
+      },
+      "rule": {
+        "enabled": false
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796855400000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T17:00:00-05:30\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T17:00:00-05:30"
+          }
+        }
+      },
+      "rule": {
+        "enabled": true,
+        "percentOverride": 50
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796855400000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T17:00:00+0800\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T17:00:00+0800"
+          }
+        }
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796806800000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T17:00:00+0800\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T17:00:00+0800"
+          }
+        }
+      },
+      "rule": {
+        "enabled": false
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796806800000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T17:00:00+0800\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T17:00:00+0800"
+          }
+        }
+      },
+      "rule": {
+        "enabled": true,
+        "percentOverride": 50
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796806800000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09"
+          }
+        }
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796774400000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09"
+          }
+        }
+      },
+      "rule": {
+        "enabled": false
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796774400000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09"
+          }
+        }
+      },
+      "rule": {
+        "enabled": true,
+        "percentOverride": 50
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796774400000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12"
+          }
+        }
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796083200000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12"
+          }
+        }
+      },
+      "rule": {
+        "enabled": false
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796083200000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12"
+          }
+        }
+      },
+      "rule": {
+        "enabled": true,
+        "percentOverride": 50
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796083200000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026"
+          }
+        }
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1767225600000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026"
+          }
+        }
+      },
+      "rule": {
+        "enabled": false
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1767225600000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026"
+          }
+        }
+      },
+      "rule": {
+        "enabled": true,
+        "percentOverride": 50
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1767225600000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T17:00Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T17:00Z"
+          }
+        }
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796835600000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T17:00Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T17:00Z"
+          }
+        }
+      },
+      "rule": {
+        "enabled": false
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796835600000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T17:00Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T17:00Z"
+          }
+        }
+      },
+      "rule": {
+        "enabled": true,
+        "percentOverride": 50
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796835600000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T24:00:00Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T24:00:00Z"
+          }
+        }
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796860800000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T24:00:00Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T24:00:00Z"
+          }
+        }
+      },
+      "rule": {
+        "enabled": false
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796860800000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T24:00:00Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T24:00:00Z"
+          }
+        }
+      },
+      "rule": {
+        "enabled": true,
+        "percentOverride": 50
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796860800000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T24:00:01Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T24:00:01Z"
+          }
+        }
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T24:00:01Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T24:00:01Z"
+          }
+        }
+      },
+      "rule": {
+        "enabled": false
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T24:00:01Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T24:00:01Z"
+          }
+        }
+      },
+      "rule": {
+        "enabled": true,
+        "percentOverride": 50
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T17:00:00.123456Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T17:00:00.123456Z"
+          }
+        }
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796835600123
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T17:00:00.123456Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T17:00:00.123456Z"
+          }
+        }
+      },
+      "rule": {
+        "enabled": false
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796835600123
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T17:00:00.123456Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T17:00:00.123456Z"
+          }
+        }
+      },
+      "rule": {
+        "enabled": true,
+        "percentOverride": 50
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796835600123
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T17:00:00.1Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T17:00:00.1Z"
+          }
+        }
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796835600100
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T17:00:00.1Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T17:00:00.1Z"
+          }
+        }
+      },
+      "rule": {
+        "enabled": false
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796835600100
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T17:00:00.1Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T17:00:00.1Z"
+          }
+        }
+      },
+      "rule": {
+        "enabled": true,
+        "percentOverride": 50
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796835600100
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T17:00:00.Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T17:00:00.Z"
+          }
+        }
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T17:00:00.Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T17:00:00.Z"
+          }
+        }
+      },
+      "rule": {
+        "enabled": false
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T17:00:00.Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T17:00:00.Z"
+          }
+        }
+      },
+      "rule": {
+        "enabled": true,
+        "percentOverride": 50
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-11-31T00:00:00Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-11-31T00:00:00Z"
+          }
+        }
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796083200000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-11-31T00:00:00Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-11-31T00:00:00Z"
+          }
+        }
+      },
+      "rule": {
+        "enabled": false
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796083200000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-11-31T00:00:00Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-11-31T00:00:00Z"
+          }
+        }
+      },
+      "rule": {
+        "enabled": true,
+        "percentOverride": 50
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796083200000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-02-30T00:00:00Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-02-30T00:00:00Z"
+          }
+        }
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1772409600000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-02-30T00:00:00Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-02-30T00:00:00Z"
+          }
+        }
+      },
+      "rule": {
+        "enabled": false
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1772409600000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-02-30T00:00:00Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-02-30T00:00:00Z"
+          }
+        }
+      },
+      "rule": {
+        "enabled": true,
+        "percentOverride": 50
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1772409600000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-32\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-32"
+          }
+        }
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-32\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-32"
+          }
+        }
+      },
+      "rule": {
+        "enabled": false
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-32\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-32"
+          }
+        }
+      },
+      "rule": {
+        "enabled": true,
+        "percentOverride": 50
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09t17:00:00z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09t17:00:00z"
+          }
+        }
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796835600000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09t17:00:00z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09t17:00:00z"
+          }
+        }
+      },
+      "rule": {
+        "enabled": false
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796835600000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09t17:00:00z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09t17:00:00z"
+          }
+        }
+      },
+      "rule": {
+        "enabled": true,
+        "percentOverride": 50
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796835600000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"+002026-12-09T17:00:00Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "+002026-12-09T17:00:00Z"
+          }
+        }
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796835600000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"+002026-12-09T17:00:00Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "+002026-12-09T17:00:00Z"
+          }
+        }
+      },
+      "rule": {
+        "enabled": false
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796835600000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"+002026-12-09T17:00:00Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "+002026-12-09T17:00:00Z"
+          }
+        }
+      },
+      "rule": {
+        "enabled": true,
+        "percentOverride": 50
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1,
+              "resetsAt": 1796835600000
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"-000000-01-01T00:00:00Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "-000000-01-01T00:00:00Z"
+          }
+        }
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"-000000-01-01T00:00:00Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "-000000-01-01T00:00:00Z"
+          }
+        }
+      },
+      "rule": {
+        "enabled": false
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"-000000-01-01T00:00:00Z\"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "-000000-01-01T00:00:00Z"
+          }
+        }
+      },
+      "rule": {
+        "enabled": true,
+        "percentOverride": 50
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T17:00:00.000Z \"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T17:00:00.000Z "
+          }
+        }
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T17:00:00.000Z \"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T17:00:00.000Z "
+          }
+        }
+      },
+      "rule": {
+        "enabled": false
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
+      "name": "limits: reset \"2026-12-09T17:00:00.000Z \"",
+      "payload": {
+        "rate_limits": {
+          "five_hour": {
+            "used_percentage": 1,
+            "resets_at": "2026-12-09T17:00:00.000Z "
+          }
+        }
+      },
+      "rule": {
+        "enabled": true,
+        "percentOverride": 50
+      },
+      "out": {
+        "usage": {
+          "vendor": "claude",
+          "windows": [
+            {
+              "minutes": 300,
+              "percent": 1
+            }
+          ],
+          "at": 1765000000000
+        }
+      }
+    },
+    {
       "name": "limits: percent not a number",
       "payload": {
         "rate_limits": {

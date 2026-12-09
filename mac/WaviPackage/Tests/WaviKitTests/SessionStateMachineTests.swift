@@ -83,4 +83,17 @@ import Testing
     #expect(run.isLive == c.value["live"]!.bool!)
     #expect(Workflows.workflowLine(run) == c.value["out"]!.string!)
   }
+
+  /// Cuts inside a surrogate pair (PRD §6.21 known difference): the vectors hold the Swift result, U+FFFD where the TS
+  /// keeps the lone surrogate, so a call key over such an input differs from the TS one (`ts`).
+  @Test func loneSurrogateCuts() throws {
+    let v = Vectors.load("session-state-machine", as: JSONValue.self)["loneSurrogates"]!.expandingRuns
+    let reply = v["replyLine"]!
+    #expect(SessionStateMachine.replyLine(reply["text"]!.string!) == reply["out"]!.string!)
+    let key = v["toolCallKey"]!
+    let input = try #require(HookPayload.trimHookPayload(key["payload"]!)["tool_input"]?.object)
+    let out = ToolCall.toolCallKey(key["tool"]!.string!, input)
+    #expect(out == key["out"]!.string!)
+    #expect(out != key["ts"]!.string!)
+  }
 }

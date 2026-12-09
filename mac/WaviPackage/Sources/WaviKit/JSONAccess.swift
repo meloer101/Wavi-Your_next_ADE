@@ -39,6 +39,15 @@ extension JSONValue {
 
 extension Optional where Wrapped == JSONValue {
   var nonEmptyString: String? { self?.nonEmptyString }
+
+  /// JavaScript's `a ?? b`: a missing value and a present `null` both fall through to `other` (Swift's `??` would keep
+  /// a present `.null`).
+  func nullishOr(_ other: JSONValue?) -> JSONValue? {
+    switch self {
+    case nil, .null?: other
+    default: self
+    }
+  }
 }
 
 extension String {

@@ -1,4 +1,4 @@
-// Raw agent hook payload -> normalized AgentEvent / PendingPrompt parts (PRD §3, F3, §6.6, §6.7). Port of
+// Raw agent hook payload -> normalized AgentEvent and prompt parts (PRD §3, F3, §6.6, §6.7). Port of
 // src/main/hooks/normalize.ts, cli-normalize.ts and notification.ts; Tests/WaviKitTests/Vectors/hook-normalize.json
 // holds their outputs. Pure: where the TS reads the environment (Claude's auto-compaction rule), the clock (`at`) or
 // the interface language, the caller passes them.
@@ -410,7 +410,7 @@ public enum HookNormalize {
     case .object(let response)?:
       output = [response["output"], response["stdout"], response["stderr"]].compactMap(\.nonEmptyString)
         .joined(separator: "\n")
-      let code = response["exit_code"] ?? response["exitCode"]
+      let code = response["exit_code"].nullishOr(response["exitCode"])
       if let n = code?.number, JSCheck.isInteger(n) { exitCode = n }
     default:
       break
@@ -505,7 +505,7 @@ public enum HookNormalize {
       if payload["notification_type"] == .string("ToolPermission") {
         let details = payload["details"]?.object ?? [:]
         let name = details["tool_name"].nonEmptyString ?? details["name"].nonEmptyString ?? "unknown"
-        let call = mapGeminiTool(name, details["tool_input"] ?? details["args"])
+        let call = mapGeminiTool(name, details["tool_input"].nullishOr(details["args"]))
         return NormalizedHook([.permissionRequest(tool: call.tool, input: call.input, agentId: nil)])
       }
       return NormalizedHook([

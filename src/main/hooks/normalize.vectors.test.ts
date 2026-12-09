@@ -16,6 +16,7 @@ import type { Lang } from '@shared/i18n'
 import { claudeFixtures, claudeTeamRun } from './fixtures'
 import { codexFixtures } from './codex-fixtures'
 import { classifyNotification } from './notification'
+import { hasLoneSurrogate, packRuns, swiftStrings } from '@shared/swift-vectors'
 
 const FILE = join(__dirname, '../../../mac/WaviPackage/Tests/WaviKitTests/Vectors/hook-normalize.json')
 const AT = 1_765_000_000_000
@@ -124,6 +125,9 @@ const CODEX: Case[] = [
   ['codex apply_patch updating one', 'codex', 'PermissionRequest', { tool_name: 'apply_patch', tool_input: { command: '*** Begin Patch\n*** Add File: a.ts\n*** Update File: src/b.ts\n*** End Patch' } }],
   ['codex apply_patch without files', 'codex', 'PreToolUse', { tool_name: 'apply_patch', tool_input: { command: 'nothing' } }],
   ['codex PostToolUse with exitCode', 'codex', 'PostToolUse', { tool_name: 'Bash', tool_input: { command: 'make' }, tool_response: { stdout: 'a', stderr: 'b', exitCode: 3 } }],
+  // `exit_code ?? exitCode`: a null exit_code falls through, as JavaScript's `??` does.
+  ['codex PostToolUse with exit_code null and exitCode', 'codex', 'PostToolUse', { tool_name: 'Bash', tool_input: { command: 'make' }, tool_response: { output: 'x', exit_code: null, exitCode: 3 } }],
+  ['codex PostToolUse with exit_code 2 and exitCode', 'codex', 'PostToolUse', { tool_name: 'Bash', tool_input: { command: 'make' }, tool_response: { output: 'x', exit_code: 2, exitCode: 3 } }],
   ['codex request_user_input', 'codex', 'PreToolUse', { tool_name: 'request_user_input', tool_input: { questions: [{ question: 'Which?', options: [{ label: 'One' }] }] } }],
   ['codex SessionEnd is not a Codex hook', 'codex', 'SessionEnd', { reason: 'other' }],
   ['codex Notification is not a Codex hook', 'codex', 'Notification', { message: 'x' }],
@@ -144,6 +148,8 @@ const GEMINI: Case[] = [
   ['gemini AfterTool ok', 'gemini', 'AfterTool', { tool_name: 'replace', tool_input: { path: '/w/a.ts' }, tool_response: { error: null } }],
   ['gemini Notification permission', 'gemini', 'Notification', { notification_type: 'ToolPermission', message: 'm', details: { tool_name: 'run_shell_command', tool_input: { command: 'rm -rf build' } } }],
   ['gemini Notification permission with args', 'gemini', 'Notification', { notification_type: 'ToolPermission', details: { name: 'write_file', args: { file_path: '/w/c.ts' } } }],
+  // `tool_input ?? args`: a null tool_input falls through, as JavaScript's `??` does.
+  ['gemini Notification permission with tool_input null and args', 'gemini', 'Notification', { notification_type: 'ToolPermission', details: { tool_name: 'run_shell_command', tool_input: null, args: { command: 'ls' } } }],
   ['gemini Notification other', 'gemini', 'Notification', { message: 'waiting for your input' }],
   ['gemini AfterAgent', 'gemini', 'AfterAgent', { prompt_response: '好了' }],
   ['gemini SessionEnd', 'gemini', 'SessionEnd', { reason: 'exit' }],
@@ -174,6 +180,16 @@ const ADAPTERS: Case[] = [
 ]
 
 const CASES: Case[] = [...CLAUDE, ...CODEX, ...GEMINI, ...QWEN, ...ADAPTERS]
+
+// Each cut of a string that can land inside a surrogate pair, with an emoji at the boundary. The TS keeps the lone
+// surrogate; a Swift String cannot hold one and has U+FFFD there. The vector pins that Swift result (swiftStrings).
+const LONE_SURROGATE_CASES: Case[] = [
+  ['summary cut at 160', 'claude', 'PermissionRequest', { tool_name: 'Bash', tool_input: { command: `${big(158)}😀y` } }],
+  ['Bash output tail of 16000', 'claude', 'PostToolUse', { tool_name: 'Bash', tool_input: { command: 'npm test' }, tool_response: { stdout: `${big(999, 'a')}😀${big(15_999, 'b')}` } }],
+  ['reply tail of 48000', 'claude', 'Stop', { last_assistant_message: `${big(1999, 'a')}😀${big(47_999, 'b')}` }],
+  ['cron schedule cut at 100', 'claude', 'Stop', { session_crons: [{ schedule: `${big(99)}😀`, prompt: 'p' }] }],
+  ['cron prompt cut at 500', 'claude', 'Stop', { session_crons: [{ schedule: '*/5 * * * *', prompt: `${big(499, 'p')}😀` }] }]
+]
 
 // agentSettings: [agent, event, payload]
 const SETTINGS: Array<[HookAgent, string, unknown]> = [
@@ -237,19 +253,6 @@ const NOTIFICATIONS: Array<[string | undefined, string]> = [
   ['', 'approve this']
 ]
 
-// Runs of 1000 or more of one UTF-16 unit, in any string of the file, are stored as `⟦<count>×<unit>⟧` so the
-// length-limit cases stay small on disk; the Swift replay expands them before use.
-const RUN = /([^])\1{999,}/g
-function packRuns(value: unknown): unknown {
-  if (typeof value === 'string') {
-    expect(value).not.toContain('⟦')
-    return value.replace(RUN, (run: string, unit: string) => `⟦${run.length}×${unit}⟧`)
-  }
-  if (Array.isArray(value)) return value.map(packRuns)
-  if (typeof value === 'object' && value !== null) return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, packRuns(v)]))
-  return value
-}
-
 function compute() {
   const run = <T>(lang: Lang, fn: () => T): T => {
     setLang(lang)
@@ -260,7 +263,7 @@ function compute() {
     }
   }
   return {
-    note: 'Generated by src/main/hooks/normalize.vectors.test.ts. normalize = normalizeHook(agent, event, payload, at) in zh and en (only permission summaries differ); undefined fields are left out. The Claude auto-compaction rule is the default (enabled, no overrides). In every string, ⟦<count>×<unit>⟧ stands for <count> copies of one UTF-16 unit.',
+    note: 'Generated by src/main/hooks/normalize.vectors.test.ts. normalize = normalizeHook(agent, event, payload, at) in zh and en (only permission summaries differ); undefined fields are left out. The Claude auto-compaction rule is the default (enabled, no overrides). In every string, ⟦<count>×<unit>⟧ stands for <count> copies of one UTF-16 unit. loneSurrogates: cuts that land inside a surrogate pair, where the TS output keeps a lone surrogate; recorded as Swift holds it, with U+FFFD in its place.',
     at: AT,
     normalize: CASES.map(([name, agent, event, payload]) => ({
       name,
@@ -273,6 +276,12 @@ function compute() {
     })),
     settings: SETTINGS.map(([agent, event, payload]) => ({ agent, event, payload, out: N.agentSettings(agent, event, payload) })),
     summaries: SUMMARIES.map(([tool, input]) => ({ tool, input, zh: run('zh', () => N.summarizeToolUse(tool, input)), en: run('en', () => N.summarizeToolUse(tool, input)) })),
+    loneSurrogates: LONE_SURROGATE_CASES.map(([name, agent, event, payload]) => {
+      const zh = run('zh', () => N.normalizeHook(agent, event, payload, AT))
+      const en = run('en', () => N.normalizeHook(agent, event, payload, AT))
+      expect(hasLoneSurrogate(zh), name).toBe(true)
+      return { name, agent, event, payload, zh: swiftStrings(zh), en: swiftStrings(en) }
+    }),
     notifications: NOTIFICATIONS.map(([type, message]) => ({ ...(type !== undefined ? { type } : {}), message, out: classifyNotification(type, message) }))
   }
 }
