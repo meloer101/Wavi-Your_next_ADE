@@ -46,12 +46,23 @@ public struct GitWorktreeEntry: Hashable, Sendable {
   public var head: String?
   /// Short branch name; nil when detached.
   public var branch: String?
+
+  public init(path: String, head: String?, branch: String?) {
+    self.path = path
+    self.head = head
+    self.branch = branch
+  }
 }
 
 /// The default branch and its tip; the graph keeps it in column 0.
 public struct GitTrunk: Hashable, Sendable {
   public var name: String
   public var hash: String
+
+  public init(name: String, hash: String) {
+    self.name = name
+    self.hash = hash
+  }
 }
 
 public enum GitChangeStatus: String, Hashable, Sendable {
@@ -95,11 +106,21 @@ public struct GitFileChange: Hashable, Sendable {
 public struct GitAheadBehind: Hashable, Sendable {
   public var ahead: Int
   public var behind: Int
+
+  public init(ahead: Int, behind: Int) {
+    self.ahead = ahead
+    self.behind = behind
+  }
 }
 
 public struct GitCoAuthor: Hashable, Sendable {
   public var name: String
   public var email: String
+
+  public init(name: String, email: String) {
+    self.name = name
+    self.email = email
+  }
 }
 
 public struct GitCommitFile: Hashable, Sendable {
@@ -108,6 +129,13 @@ public struct GitCommitFile: Hashable, Sendable {
   public var added: Int
   public var removed: Int
   public var binary: Bool
+
+  public init(path: String, added: Int, removed: Int, binary: Bool) {
+    self.path = path
+    self.added = added
+    self.removed = removed
+    self.binary = binary
+  }
 }
 
 public struct GitCommitDetail: Hashable, Sendable {
@@ -134,6 +162,13 @@ public struct GitUpstream: Hashable, Sendable {
   public var ahead: Int
   public var behind: Int
   public var gone: Bool
+
+  public init(name: String, ahead: Int, behind: Int, gone: Bool) {
+    self.name = name
+    self.ahead = ahead
+    self.behind = behind
+    self.gone = gone
+  }
 }
 
 public enum GitLog {

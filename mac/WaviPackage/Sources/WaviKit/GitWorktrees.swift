@@ -53,11 +53,21 @@ public enum WorktreeRemoveRefusal: String, Hashable, Sendable {
 public struct UnreachableLog: Hashable, Sendable {
   public var commits: Int
   public var headIsSnapshot: Bool
+
+  public init(commits: Int, headIsSnapshot: Bool) {
+    self.commits = commits
+    self.headIsSnapshot = headIsSnapshot
+  }
 }
 
 public struct GitLineCounts: Hashable, Sendable {
   public var added: Int
   public var removed: Int
+
+  public init(added: Int, removed: Int) {
+    self.added = added
+    self.removed = removed
+  }
 }
 
 public enum GitWorktreesError: Error, Equatable {

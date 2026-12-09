@@ -15,6 +15,11 @@ public enum MergeMethod: String, CaseIterable, Hashable, Sendable {
 public struct MergeConflict: Hashable, Sendable {
   public var path: String
   public var type: String
+
+  public init(path: String, type: String) {
+    self.path = path
+    self.type = type
+  }
 }
 
 public enum GitOperation: String, Hashable, Sendable {
@@ -39,6 +44,21 @@ public struct MergeRequest: Hashable, Sendable {
   public var message: String?
   /// Squash only (PRD F26): an issue this merge finishes — `Closes #n` ends the message when no line closes it yet.
   public var closes: Int?
+
+  public init(
+    root: String, worktree: String, method: MergeMethod, head: String, baseHead: String, push: Bool,
+    title: String? = nil, message: String? = nil, closes: Int? = nil
+  ) {
+    self.root = root
+    self.worktree = worktree
+    self.method = method
+    self.head = head
+    self.baseHead = baseHead
+    self.push = push
+    self.title = title
+    self.message = message
+    self.closes = closes
+  }
 }
 
 /// One commit a squash lists: its subject and its whole message.

@@ -1,6 +1,61 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "%@ 和 %@ 各有对方没有的提交，没法快进" : {
+      "comment" : "git base (main): a fast-forward of the base was refused",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ and %2$@ each have commits the other lacks; can't fast-forward"
+          }
+        }
+      }
+    },
+    "%@ 在快进时又变了：再试一次" : {
+      "comment" : "git base (main): a fast-forward of the base was refused",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ changed during the fast-forward: try again"
+          }
+        }
+      }
+    },
+    "%@ 有进行中的 %@，没有快进到 %@" : {
+      "comment" : "git base (main): a fast-forward of the base was refused",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ has a %2$@ in progress; not fast-forwarded to %3$@"
+          }
+        }
+      }
+    },
+    "%@ 的工作区有未提交的改动，没有快进到 %@" : {
+      "comment" : "git base (main): a fast-forward of the base was refused",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@'s working tree has uncommitted changes; not fast-forwarded to %2$@"
+          }
+        }
+      }
+    },
+    "%@ 跟踪的是 %@，不是同名分支，没有推送" : {
+      "comment" : "git-merge (main): the base was not pushed after a local merge (PRD F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ tracks %2$@, not a branch of the same name; not pushed"
+          }
+        }
+      }
+    },
     "%@（共 %lld 项）" : {
       "comment" : "session-state-machine: a session's status line (PRD §3.1)",
       "localizations" : {
@@ -25,6 +80,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "确认计划"
+          }
+        }
+      }
+    },
+    "不是 git 仓库" : {
+      "comment" : "git-graph (main): 拉取 in a folder that is no git repository (PRD F17)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not a git repository"
           }
         }
       }
@@ -183,6 +249,17 @@
         }
       }
     },
+    "正在合并、推送或提交 %@：等它完成再试" : {
+      "comment" : "git base (main): another of Wavi's operations holds the base",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merging, pushing or committing %@: try again when it finishes"
+          }
+        }
+      }
+    },
     "每 %@ 分钟" : {
       "comment" : "agent-events: a session timer's schedule (PRD F24)",
       "localizations" : {
@@ -234,6 +311,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "every hour"
+          }
+        }
+      }
+    },
+    "没能快进 %@：%@" : {
+      "comment" : "git base (main): a fast-forward of the base failed",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't fast-forward %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "没能检查 %@ 的工作区：%@" : {
+      "comment" : "git base (main): a fast-forward of the base failed",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't check %1$@'s working tree: %2$@"
           }
         }
       }
