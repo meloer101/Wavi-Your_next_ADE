@@ -1,6 +1,100 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "%@（共 %lld 项）" : {
+      "comment" : "session-state-machine: a session's status line (PRD §3.1)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$lld in all)"
+          }
+        }
+      }
+    },
+    "normalize.confirmPlan" : {
+      "comment" : "hook normalize: the summary of a plan approval (current-action's 确认计划 has another English text)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm the plan"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认计划"
+          }
+        }
+      }
+    },
+    "使用 %@" : {
+      "comment" : "hook normalize: one-line summary of a tool call in the permission prompt (PRD F3)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Using %@"
+          }
+        }
+      }
+    },
+    "写入 %@" : {
+      "comment" : "hook normalize: one-line summary of a tool call in the permission prompt (PRD F3)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writing %@"
+          }
+        }
+      }
+    },
+    "写入文件" : {
+      "comment" : "hook normalize: one-line summary of a tool call in the permission prompt (PRD F3)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writing a file"
+          }
+        }
+      }
+    },
+    "出错了" : {
+      "comment" : "session-state-machine: a session's status line (PRD §3.1)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something went wrong"
+          }
+        }
+      }
+    },
+    "启动子任务" : {
+      "comment" : "hook normalize: one-line summary of a tool call in the permission prompt (PRD F3)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starting a subtask"
+          }
+        }
+      }
+    },
+    "子任务 %@" : {
+      "comment" : "hook normalize: one-line summary of a tool call in the permission prompt (PRD F3)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask %@"
+          }
+        }
+      }
+    },
     "子任务：%@" : {
       "comment" : "current-action: what an agent is doing (PRD §3.2)",
       "localizations" : {
@@ -19,6 +113,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fetching %@"
+          }
+        }
+      }
+    },
+    "抓取网页" : {
+      "comment" : "hook normalize: one-line summary of a tool call in the permission prompt (PRD F3)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetching a web page"
           }
         }
       }
@@ -45,6 +150,17 @@
         }
       }
     },
+    "搜索 %@" : {
+      "comment" : "hook normalize: one-line summary of a tool call in the permission prompt (PRD F3)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching %@"
+          }
+        }
+      }
+    },
     "搜索 '%@'" : {
       "comment" : "current-action: what an agent is doing (PRD §3.2)",
       "localizations" : {
@@ -52,6 +168,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Searching '%@'"
+          }
+        }
+      }
+    },
+    "搜索文件" : {
+      "comment" : "hook normalize: one-line summary of a tool call in the permission prompt (PRD F3)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching files"
+          }
+        }
+      }
+    },
+    "每 %@ 分钟" : {
+      "comment" : "agent-events: a session timer's schedule (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "every %@ min"
+          }
+        }
+      }
+    },
+    "每 %@ 小时" : {
+      "comment" : "agent-events: a session timer's schedule (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "every %@ h"
+          }
+        }
+      }
+    },
+    "每分钟" : {
+      "comment" : "agent-events: a session timer's schedule (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "every minute"
+          }
+        }
+      }
+    },
+    "每天 %@" : {
+      "comment" : "agent-events: a session timer's schedule (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "daily at %@"
+          }
+        }
+      }
+    },
+    "每小时" : {
+      "comment" : "agent-events: a session timer's schedule (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "every hour"
           }
         }
       }
@@ -67,6 +249,83 @@
         }
       }
     },
+    "等你回答" : {
+      "comment" : "session-state-machine: a session's status line (PRD §3.1)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs an answer"
+          }
+        }
+      }
+    },
+    "等你回答：终端里的提示" : {
+      "comment" : "startup-screen: what a blocked session waits for (PRD §3.1)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer: the prompt in the terminal"
+          }
+        }
+      }
+    },
+    "等你登录" : {
+      "comment" : "session-state-machine: a session's status line (PRD §3.1)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs sign-in"
+          }
+        }
+      }
+    },
+    "等你确认" : {
+      "comment" : "session-state-machine: a session's status line (PRD §3.1)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs confirmation"
+          }
+        }
+      }
+    },
+    "等你确认：%@" : {
+      "comment" : "session-state-machine: a session's status line (PRD §3.1)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm: %@"
+          }
+        }
+      }
+    },
+    "等你确认：信任此文件夹" : {
+      "comment" : "startup-screen: what a blocked session waits for (PRD §3.1)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm: trust this folder"
+          }
+        }
+      }
+    },
+    "等你确认：更新提示" : {
+      "comment" : "startup-screen: what a blocked session waits for (PRD §3.1)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm: update notice"
+          }
+        }
+      }
+    },
     "编辑 %@" : {
       "comment" : "current-action: what an agent is doing (PRD §3.2)",
       "localizations" : {
@@ -74,6 +333,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Editing %@"
+          }
+        }
+      }
+    },
+    "编辑 notebook" : {
+      "comment" : "hook normalize: one-line summary of a tool call in the permission prompt (PRD F3)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editing a notebook"
+          }
+        }
+      }
+    },
+    "编辑文件" : {
+      "comment" : "hook normalize: one-line summary of a tool call in the permission prompt (PRD F3)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editing a file"
+          }
+        }
+      }
+    },
+    "联网搜索" : {
+      "comment" : "hook normalize: one-line summary of a tool call in the permission prompt (PRD F3)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching the web"
           }
         }
       }
@@ -89,6 +381,28 @@
         }
       }
     },
+    "读取文件" : {
+      "comment" : "hook normalize: one-line summary of a tool call in the permission prompt (PRD F3)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading a file"
+          }
+        }
+      }
+    },
+    "调用 %@ · %@" : {
+      "comment" : "hook normalize: one-line summary of a tool call in the permission prompt (PRD F3)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calling %1$@ · %2$@"
+          }
+        }
+      }
+    },
     "运行 %@" : {
       "comment" : "current-action: what an agent is doing (PRD §3.2)",
       "localizations" : {
@@ -96,6 +410,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Running %@"
+          }
+        }
+      }
+    },
+    "运行命令" : {
+      "comment" : "hook normalize: one-line summary of a tool call in the permission prompt (PRD F3)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Running a command"
+          }
+        }
+      }
+    },
+    "进程异常退出，退出码 %lld" : {
+      "comment" : "session-state-machine: a session's status line (PRD §3.1)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Process exited abnormally, exit code %lld"
           }
         }
       }
