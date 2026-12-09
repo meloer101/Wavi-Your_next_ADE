@@ -76,11 +76,14 @@ struct SessionToolbar: ToolbarContent {
         Label("更多", systemImage: "ellipsis")
       }
       .menuIndicator(.hidden)
+      .tint(inspector == .terminal || inspector == .simulator ? .accentColor : .primary)
+      .foregroundStyle(.tint)
     }
   }
 }
 
-/// Opens the right panel on one view; pressing it again closes the panel.
+/// Opens the right panel on one view; pressing it again closes the panel. The open view's glyph is accent blue
+/// (Figma 138H–M); … is tinted the same way for 终端 and 模拟器.
 private struct PanelToggle: View {
   let view: InspectorView
   @Binding var inspector: InspectorView?
@@ -93,6 +96,7 @@ private struct PanelToggle: View {
         Text(view.title)
       } icon: {
         Image(systemName: view.symbol)
+          .foregroundStyle(inspector == view ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
       }
     }
   }

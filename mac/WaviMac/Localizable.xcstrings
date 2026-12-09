@@ -154,23 +154,6 @@
         }
       }
     },
-    "在 Finder 中打开" : {
-      "comment" : "Files pane header",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open in Finder"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 Finder 中打开"
-          }
-        }
-      }
-    },
     "已完成" : {
       "comment" : "overview column, status (PRD §3.2)",
       "localizations" : {
@@ -269,23 +252,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新建会话"
-          }
-        }
-      }
-    },
-    "新建终端" : {
-      "comment" : "Terminal pane header",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New Terminal"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新建终端"
           }
         }
       }

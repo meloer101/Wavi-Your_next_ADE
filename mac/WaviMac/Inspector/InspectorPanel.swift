@@ -1,4 +1,4 @@
-// The right panel (Figma 138H, frame only): a floating Liquid Glass panel, 320 wide and resizable from its leading edge.
+// The right panel (Figma 138H–M, frame and pane header): a floating Liquid Glass panel, 320 wide and resizable from its leading edge.
 // Its first row is the pane header of the Electron app (src/renderer/panels/PaneHeader.tsx): the view's title, the
 // project, the view's own actions and × . The toolbar's panel buttons and … menu are the only switcher between views.
 // The views themselves (Git graph, files, browser, Worktree, terminal, simulator) are later units.
@@ -7,7 +7,7 @@ import SwiftUI
 struct InspectorPanel: View {
   @Binding var view: InspectorView?
   @Binding var width: CGFloat
-  /// The selected session's project; the browser shows none.
+  /// The selected session's project; the browser and the simulator show none (Figma 138K, 138M).
   let project: String?
 
   /// The panel's width limits; 320 is where it opens.
@@ -18,9 +18,9 @@ struct InspectorPanel: View {
 
   var body: some View {
     GlassEffectContainer {
-      VStack(alignment: .leading, spacing: 0) {
+      VStack(alignment: .leading, spacing: 12) {
         if let view {
-          PaneHeader(view: view, project: view == .browser ? nil : project) { self.view = nil }
+          PaneHeader(view: view, project: [.browser, .simulator].contains(view) ? nil : project) { self.view = nil }
           if view == .git {
             Picker(selection: $gitScope) {
               ForEach(GitScope.allCases) { Text($0.title).tag($0) }
@@ -29,12 +29,12 @@ struct InspectorPanel: View {
             }
             .pickerStyle(.menu)
             .labelsHidden()
-            .fixedSize()
-            .padding(.horizontal, 12)
+            .frame(width: 120)
           }
         }
         Spacer(minLength: 0)
       }
+      .padding(12)
       .frame(width: width)
       .frame(maxHeight: .infinity)
       .glassEffect(.regular, in: .rect(cornerRadius: 16))
@@ -75,53 +75,38 @@ enum GitScope: CaseIterable, Identifiable {
   }
 }
 
-/// The panel's first row, 40 high: title in headline weight, the project in tertiary text, the view's actions, ×.
+/// The panel's first row (Figma 138H–M Pane Header), 24 high: the title in headline weight, the project in tertiary
+/// text, Git's actions, ×. The other views carry only × (Figma); their actions arrive with the views.
 private struct PaneHeader: View {
   let view: InspectorView
   let project: String?
   let close: () -> Void
 
   var body: some View {
-    HStack(spacing: 8) {
+    HStack(spacing: 10) {
       Text(view.title)
         .font(.headline)
         .lineLimit(1)
-      Text(verbatim: project ?? "")
-        .foregroundStyle(.tertiary)
-        .lineLimit(1)
-        .frame(maxWidth: .infinity, alignment: .leading)
-      HStack(spacing: 2) {
-        actions
-        PaneAction(title: "关闭右侧栏", symbol: "xmark", action: close)
-          .keyboardShortcut("b", modifiers: [.command, .shift])
+      if let project {
+        Text(verbatim: project)
+          .font(.subheadline)
+          .foregroundStyle(.tertiary)
+          .lineLimit(1)
       }
+      Spacer(minLength: 0)
+      if view == .git {
+        PaneAction(title: "拉取", symbol: "arrow.down.circle") {}
+        PaneAction(title: "刷新", symbol: "arrow.clockwise") {}
+        PaneAction(title: "更多", symbol: "ellipsis") {}
+      }
+      PaneAction(title: "关闭右侧栏", symbol: "xmark", action: close)
+        .keyboardShortcut("b", modifiers: [.command, .shift])
     }
-    .padding(.leading, 14)
-    .padding(.trailing, 6)
-    .frame(height: 40)
-  }
-
-  /// Each view's own buttons, as in its Electron pane header; the actions arrive with the views.
-  @ViewBuilder private var actions: some View {
-    switch view {
-    case .git:
-      PaneAction(title: "拉取", symbol: "arrow.down.circle") {}
-      PaneAction(title: "刷新", symbol: "arrow.clockwise") {}
-      PaneAction(title: "更多", symbol: "ellipsis") {}
-    case .worktree:
-      PaneAction(title: "新建会话", symbol: "plus") {}
-    case .files:
-      PaneAction(title: "在 Finder 中打开", symbol: "folder") {}
-      PaneAction(title: "更多", symbol: "ellipsis") {}
-    case .terminal:
-      PaneAction(title: "新建终端", symbol: "plus") {}
-    case .browser, .simulator:
-      EmptyView()
-    }
+    .frame(height: 24)
   }
 }
 
-/// One icon button in the pane header, 28 square, named by its tooltip and for VoiceOver.
+/// One icon in the pane header, in secondary colour, named by its tooltip and for VoiceOver.
 private struct PaneAction: View {
   let title: LocalizedStringKey
   let symbol: String
@@ -130,10 +115,11 @@ private struct PaneAction: View {
   var body: some View {
     Button(action: action) {
       Image(systemName: symbol)
-        .frame(width: 28, height: 28)
+        .foregroundStyle(.secondary)
+        .frame(minWidth: 16, minHeight: 24)
         .contentShape(.rect)
     }
-    .buttonStyle(.borderless)
+    .buttonStyle(.plain)
     .help(Text(title))
     .accessibilityLabel(Text(title))
   }
