@@ -1,0 +1,73 @@
+// Debug builds only: `-WaviSnapshot <path.png>` brings the main window forward, writes it, as the window server
+// composites it, to a PNG and quits. Screenshots for the Figma comparison without Screen Recording permission or
+// clicks: an app may always capture its own windows. `-WaviKeys down,down,up` first sends those keys to the window
+// from inside the app (no system-wide input), to check keyboard navigation; `panel` is ⇧⌘B.
+#if DEBUG
+  import AppKit
+
+  enum WindowSnapshot {
+    private typealias CreateImage = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
+
+    /// Schedules the snapshot when the launch arguments ask for one.
+    @MainActor
+    static func scheduleIfRequested(_ defaults: UserDefaults = .standard) {
+      guard let path = defaults.string(forKey: "WaviSnapshot") else { return }
+      let keys = defaults.string(forKey: "WaviKeys")?.split(separator: ",").map(String.init) ?? []
+      DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+        guard let window = mainWindow else { return }
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+      }
+      // Spaced like typing, so each key sees the selection the one before it left.
+      for (index, key) in keys.enumerated() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2 + 0.2 * Double(index)) { press(key) }
+      }
+      DispatchQueue.main.asyncAfter(deadline: .now() + 3 + 0.2 * Double(keys.count)) {
+        // 2: the window is not key (another app kept the focus), so it would be drawn inactive; the caller retries.
+        guard mainWindow?.isKeyWindow == true else { exit(2) }
+        let code: Int32 = write(to: URL(fileURLWithPath: path)) ? 0 : 1
+        exit(code)
+      }
+    }
+
+    @MainActor
+    private static var mainWindow: NSWindow? { NSApp.windows.first { $0.isVisible && $0.canBecomeMain } }
+
+    /// One key, down and up, delivered through the app's own event queue to the key window.
+    @MainActor
+    private static func press(_ key: String) {
+      let up = String(Character(UnicodeScalar(NSUpArrowFunctionKey)!))
+      let down = String(Character(UnicodeScalar(NSDownArrowFunctionKey)!))
+      let keys: [String: (code: UInt16, characters: String, modifiers: NSEvent.ModifierFlags)] = [
+        "up": (126, up, [.numericPad, .function]), "down": (125, down, [.numericPad, .function]),
+        "panel": (11, "b", [.command, .shift]),
+      ]
+      guard let key = keys[key], let window = mainWindow else { return }
+      for type in [NSEvent.EventType.keyDown, .keyUp] {
+        if let event = NSEvent.keyEvent(
+          with: type, location: .zero, modifierFlags: key.modifiers, timestamp: 0,
+          windowNumber: window.windowNumber, context: nil, characters: key.characters,
+          charactersIgnoringModifiers: key.characters, isARepeat: false, keyCode: key.code)
+        {
+          NSApp.sendEvent(event)
+        }
+      }
+    }
+
+    @MainActor
+    private static func write(to url: URL) -> Bool {
+      // CGWindowListCreateImage is unavailable in the macOS 26 SDK but still exported; ScreenCaptureKit would need
+      // the permission this exists to avoid.
+      guard let window = mainWindow,
+        let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage")
+      else { return false }
+      let create = unsafeBitCast(symbol, to: CreateImage.self)
+      // .optionIncludingWindow, .boundsIgnoreFraming | .bestResolution
+      guard let image = create(.null, 1 << 3, UInt32(window.windowNumber), 1 << 0 | 1 << 3)?.takeRetainedValue()
+      else { return false }
+      let rep = NSBitmapImageRep(cgImage: image)
+      guard let data = rep.representation(using: .png, properties: [:]) else { return false }
+      return (try? data.write(to: url)) != nil
+    }
+  }
+#endif

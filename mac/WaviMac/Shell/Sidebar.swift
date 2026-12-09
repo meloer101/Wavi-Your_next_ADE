@@ -1,0 +1,218 @@
+// The sidebar (Figma 138A Sidebar): 总览, one section per project with its session rows, 设置 at the bottom.
+// A source list in NavigationSplitView's sidebar column, so the system draws the floating glass. The selection is the
+// Session Row component's grey pill, not the list's accent highlight, and each section's chevron always shows.
+import SwiftUI
+
+/// What the sidebar selects: the overview or one session row.
+enum SidebarSelection: Hashable {
+  case overview
+  case session(String)
+}
+
+struct Sidebar: View {
+  let groups: [ProjectGroupState]
+  @Binding var selection: SidebarSelection?
+  @Binding var columns: NavigationSplitViewVisibility
+  @State private var collapsed: Set<String> = []
+  @FocusState private var focused: Bool
+
+  /// The rows ↑ / ↓ step through: 总览, then every session of the expanded projects.
+  private var order: [SidebarSelection] {
+    [.overview] + groups.flatMap { collapsed.contains($0.id) ? [] : $0.rows.map { .session($0.id) } }
+  }
+
+  var body: some View {
+    ScrollViewReader { scroll in
+      list
+        .onChange(of: selection) { _, row in
+          if let row { scroll.scrollTo(row) }
+        }
+    }
+  }
+
+  private var list: some View {
+    List {
+      SidebarItem(selected: selection == .overview) {
+        select(.overview)
+      } label: {
+        Label("总览", systemImage: "square.grid.2x2")
+          .font(.system(size: 13, weight: .medium))
+          .padding(.vertical, 8)
+      }
+      ForEach(groups) { group in
+        Section {
+          if !collapsed.contains(group.id) {
+            ForEach(group.rows) { row in
+              SidebarItem(selected: selection == .session(row.id)) {
+                select(.session(row.id))
+              } label: {
+                SessionRow(row: row)
+              }
+              .id(SidebarSelection.session(row.id))
+            }
+          }
+        } header: {
+          SectionHeader(title: group.name, expanded: !collapsed.contains(group.id)) {
+            if collapsed.contains(group.id) { collapsed.remove(group.id) } else { collapsed.insert(group.id) }
+          }
+        }
+      }
+    }
+    .listStyle(.sidebar)
+    // The rows are buttons so the selection can be the grey pill; the list keeps the keyboard focus and moves it.
+    .focusable()
+    .focused($focused)
+    .defaultFocus($focused, true)
+    // onKeyPress, not onMoveCommand: the list's table view takes the move commands before SwiftUI sees them.
+    .onKeyPress(keys: [.upArrow, .downArrow]) { press in
+      step(press.key == .upArrow ? -1 : 1)
+      return .handled
+    }
+    .onAppear { focused = true }
+    .safeAreaInset(edge: .bottom) {
+      Button {
+      } label: {
+        Label("设置", systemImage: "gearshape")
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+      .padding(.horizontal, 18)
+      .padding(.bottom, 14)
+    }
+    .toolbar(removing: .sidebarToggle)
+    .toolbar {
+      // Two separate capsules 4 pt apart at the sidebar's trailing edge (138A Window/Button), not one shared glass.
+      ToolbarSpacer(.flexible)
+      ToolbarItem(placement: .primaryAction) {
+        HStack(spacing: 4) {
+          SidebarToggle(columns: $columns)
+          WindowButton(title: "新建会话", symbol: "square.and.pencil") {}
+        }
+      }
+      .sharedBackgroundVisibility(.hidden)
+    }
+  }
+
+  private func select(_ row: SidebarSelection) {
+    selection = row
+    focused = true
+  }
+
+  private func step(_ offset: Int) {
+    let rows = order
+    guard let current = selection else {
+      selection = rows.first
+      return
+    }
+    // A session in a collapsed project is not in the order: the arrows leave it selected.
+    guard let index = rows.firstIndex(of: current) else { return }
+    selection = rows[min(max(index + offset, 0), rows.count - 1)]
+  }
+}
+
+/// The sidebar's small toolbar button (Figma Window/Button, Medium): a 36 × 24 Liquid Glass capsule around a symbol.
+struct WindowButton: View {
+  let title: LocalizedStringKey
+  let symbol: String
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      Image(systemName: symbol)
+        .font(.system(size: 13))
+        .frame(width: 36, height: 24)
+        .contentShape(.capsule)
+    }
+    .buttonStyle(.plain)
+    .glassEffect(.regular.interactive(), in: .capsule)
+    .help(Text(title))
+    .accessibilityLabel(Text(title))
+  }
+}
+
+/// Hides or shows the sidebar column; it replaces the system toggle so it can sit before 新建会话 (Figma 138A).
+struct SidebarToggle: View {
+  @Binding var columns: NavigationSplitViewVisibility
+
+  var body: some View {
+    let hidden = columns == .detailOnly
+    WindowButton(title: hidden ? "显示侧栏" : "隐藏侧栏", symbol: "sidebar.left") {
+      withAnimation { columns = hidden ? .all : .detailOnly }
+    }
+    .keyboardShortcut("s", modifiers: [.command, .control])
+  }
+}
+
+/// A sidebar row as a button on the Session Row component's selection pill: inset 10 from the list's sides, radius 8,
+/// the label colour at 11 %.
+private struct SidebarItem<Label: View>: View {
+  let selected: Bool
+  let action: () -> Void
+  @ViewBuilder let label: Label
+
+  var body: some View {
+    Button(action: action) {
+      label
+        .padding(.leading, 8)
+        .padding(.trailing, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.primary.opacity(selected ? 0.11 : 0), in: .rect(cornerRadius: 8))
+        .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .listRowInsets(EdgeInsets(top: 1, leading: 0, bottom: 1, trailing: 0))
+    .accessibilityAddTraits(selected ? .isSelected : [])
+  }
+}
+
+/// A project's name with its chevron, which collapses or expands the project's rows.
+private struct SectionHeader: View {
+  let title: String
+  let expanded: Bool
+  let toggle: () -> Void
+
+  var body: some View {
+    Button(action: toggle) {
+      HStack {
+        Text(verbatim: title)
+        Spacer(minLength: 0)
+        Image(systemName: "chevron.down")
+          .rotationEffect(.degrees(expanded ? 0 : -90))
+      }
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+  }
+}
+
+/// One session: status, title, agent mark; below, the current action and the time since it changed.
+struct SessionRow: View {
+  let row: SessionRowState
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 2) {
+      HStack(spacing: 6) {
+        StatusGlyph(status: row.status)
+        Text(verbatim: row.title)
+          .font(.system(size: 13, weight: .medium))
+          .lineLimit(1)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        AgentMark(agent: row.agent, size: 14)
+      }
+      HStack(spacing: 6) {
+        Text(verbatim: row.action)
+          .foregroundStyle(
+            row.status == .waiting ? AnyShapeStyle(SessionStatus.waiting.tint) : AnyShapeStyle(.secondary)
+          )
+          .lineLimit(1)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        Text(verbatim: row.time)
+          .foregroundStyle(.tertiary)
+      }
+      .font(.system(size: 11))
+      .padding(.leading, 22)
+    }
+    .padding(.vertical, 7)
+  }
+}

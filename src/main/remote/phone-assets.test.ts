@@ -1,7 +1,8 @@
 // What the iPhone app (ios/, PRD F22) takes from the desktop instead of keeping its own copy: status words, agent names
 // and marks, the icons it uses (the desktop's Hugeicons set, src/renderer/ui/icons.tsx), the words of generated branch names and the
-// link's limits, and the words and icons of a chat's tool rows (the desktop's gui/model.ts). This test writes them into ios/ from the
-// shared modules and fails when the files there differ, so the Swift app cannot drift;
+// link's limits, and the words and icons of a chat's tool rows (the desktop's gui/model.ts). The native Mac app (mac/, PRD §6.21)
+// takes the agent marks the same way. This test writes them into ios/ and mac/ from the shared modules and fails when the
+// files there differ, so the Swift apps cannot drift;
 // `WAVI_WRITE_PHONE_ASSETS=1 npx vitest run src/main/remote/phone-assets.test.ts` writes them after a change here.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -19,6 +20,7 @@ const IOS = join(__dirname, '../../../ios/Wavi')
 const SHARED = join(IOS, 'Resources/Shared.json')
 const MARKS = join(IOS, 'Assets.xcassets/Agents')
 const ICONS = join(IOS, 'Assets.xcassets/Icons')
+const MAC_MARKS = join(__dirname, '../../../mac/WaviMac/Assets.xcassets/Agents')
 /** The icons the app draws, by asset name (`Image("Icons/git-branch")`): the desktop's glyphs (ui/glyphs.ts) by name. */
 const ICON_NAMES: Record<string, GlyphName> = {
   'arrow-left': 'ArrowLeft',
@@ -241,4 +243,6 @@ describe('the iPhone app’s copy of src/shared', () => {
   it('ios/Wavi/Assets.xcassets/Agents', () => sync(MARKS, marks()))
 
   it('ios/Wavi/Assets.xcassets/Icons', () => sync(ICONS, icons()))
+
+  it('mac/WaviMac/Assets.xcassets/Agents', () => sync(MAC_MARKS, marks()))
 })
