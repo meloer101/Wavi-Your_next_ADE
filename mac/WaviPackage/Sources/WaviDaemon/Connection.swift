@@ -1,5 +1,5 @@
-// A Unix stream socket served on the main queue: frames in through a LineReader, bytes out through a queue that waits
-// for the peer when it reads slowly (Node's socket buffers the same way).
+// A Unix stream socket served on the main queue: frames in through a LineReader (or raw bytes, for the hook socket's
+// HTTP), bytes out through a queue that waits for the peer when it reads slowly (Node's socket buffers the same way).
 import Darwin
 import Foundation
 import WaviKit
@@ -18,6 +18,8 @@ final class Connection {
 
   /// One frame (a line, not parsed).
   var onFrame: ((Data) -> Void)?
+  /// Set instead of `onFrame`: every read as it came, valid only during the call.
+  var onBytes: ((UnsafeRawBufferPointer) -> Void)?
   /// The frame was too large; the connection is closed after this.
   var onError: ((String) -> Void)?
   var onClose: (() -> Void)?
@@ -64,6 +66,7 @@ final class Connection {
     let onClose = self.onClose
     self.onClose = nil
     onFrame = nil
+    onBytes = nil
     onClose?()
   }
 
@@ -81,7 +84,9 @@ final class Connection {
 
   private func readAvailable() {
     let n = buffer.read(from: fd)
-    if n > 0 {
+    if n > 0, let onBytes {
+      onBytes(UnsafeRawBufferPointer(buffer.prefix(n)))
+    } else if n > 0 {
       let frames: [Data]
       do {
         frames = try reader.push(UnsafeRawBufferPointer(buffer.prefix(n)))
