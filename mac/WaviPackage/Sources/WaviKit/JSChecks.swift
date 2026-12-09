@@ -118,9 +118,6 @@ extension String {
     return units.lastIndex(of: unit)
   }
 
-  /// `trim()`.
-  var jsTrimmed: String { JSText.trim(self) }
-
   /// `trimEnd()` (also `replace(/\s+$/, '')`).
   var jsTrimmedEnd: String {
     let units = Array(utf16)
