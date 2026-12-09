@@ -7,7 +7,7 @@ import SwiftUI
 struct InspectorPanel: View {
   @Binding var view: InspectorView?
   @Binding var width: CGFloat
-  /// The selected session's project; the browser and the simulator show none (Figma 138K, 138M).
+  /// The selected session's project; the browser and the simulator show none (Figma 138J, 138M).
   let project: String?
 
   /// The panel's width limits; 320 is where it opens.
