@@ -5,7 +5,7 @@ import { connect, createServer, type Server } from 'node:net'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { frame, PROTOCOL_VERSION } from '../../pty-daemon/wire'
-import { DaemonConnection, daemonLocation, openDaemon, spawnOrphan } from './daemon-client'
+import { DaemonConnection, daemonLocation, openDaemon, spawnOrphan, swiftDaemonProgram } from './daemon-client'
 
 function parentAndGroup(pid: number): { ppid: number; pgid: number } | null {
   try {
@@ -122,7 +122,8 @@ describe('DaemonConnection.handshake', () => {
 
 /**
  * A stand-in daemon: answers `hello` with a welcome carrying its pid (and `spawnHelper` when FAKE_SPAWN_HELPER is set,
- * as daemons that report it do) and, like the real one, hangs up and exits on `shutdown`.
+ * as daemons that report it do; `null` as the Swift daemon reports it) and, like the real one, hangs up and exits on
+ * `shutdown`.
  */
 const FAKE_DAEMON = `
 const net = require('node:net')
@@ -136,7 +137,7 @@ const server = net.createServer((socket) => {
       const message = JSON.parse(buffer.slice(0, i))
       buffer = buffer.slice(i + 1)
       const welcome = { type: 'welcome', protocol: ${PROTOCOL_VERSION}, pid: process.pid, buildId: 'fake', sessions: [], hooks: null }
-      if (helper) welcome.spawnHelper = helper
+      if (helper) welcome.spawnHelper = helper === 'null' ? null : helper
       if (message.type === 'hello') socket.write(JSON.stringify(welcome) + '\\n')
       if (message.type === 'shutdown') {
         socket.end()
@@ -157,6 +158,37 @@ function alive(pid: number): boolean {
     return false
   }
 }
+
+describe('swiftDaemonProgram', () => {
+  let root = ''
+  afterEach(() => {
+    if (root) rmSync(root, { recursive: true, force: true })
+    root = ''
+  })
+
+  it('is the Node daemon unless the switch is on, and the built Swift one next to the script when it is', () => {
+    root = mkdtempSync(join(tmpdir(), 'tr-sd-'))
+    // A checkout: out/main/pty-daemon.js and out/daemon/WaviDaemon.
+    const script = join(root, 'out', 'main', 'pty-daemon.js')
+    const built = join(root, 'out', 'daemon', 'WaviDaemon')
+    const logged: string[] = []
+    const log = (message: string) => logged.push(message)
+    expect(swiftDaemonProgram(script, log, {}, 25)).toBeUndefined()
+    expect(swiftDaemonProgram(script, log, { WAVI_SWIFT_DAEMON: '0' }, 25)).toBeUndefined()
+    expect(logged).toEqual([])
+    // On, but not built: the Node daemon, said why.
+    expect(swiftDaemonProgram(script, log, { WAVI_SWIFT_DAEMON: '1' }, 25)).toBeUndefined()
+    expect(logged.pop()).toContain('no Swift pty daemon at')
+    mkdirSync(dirname(built), { recursive: true })
+    writeFileSync(built, '')
+    expect(swiftDaemonProgram(script, log, { WAVI_SWIFT_DAEMON: '1' }, 25)).toBe(built)
+    // Before macOS 26 it cannot run.
+    expect(swiftDaemonProgram(script, log, { WAVI_SWIFT_DAEMON: '1' }, 24)).toBeUndefined()
+    expect(logged.pop()).toContain('needs macOS 26')
+    // The development seam wins.
+    expect(swiftDaemonProgram(script, log, { WAVI_DAEMON_BIN: '/x/WaviDaemon' }, 25)).toBe('/x/WaviDaemon')
+  })
+})
 
 describe('openDaemon', () => {
   let userData = ''
@@ -247,6 +279,70 @@ describe('openDaemon', () => {
     expect(alive(stale)).toBe(false)
     connection.close()
   }, 15_000)
+
+  /** Runs `body` with `env` merged into process.env (undefined deletes), restoring it afterwards. */
+  async function withEnv<T>(env: Record<string, string | undefined>, body: () => Promise<T>): Promise<T> {
+    const saved = { ...process.env }
+    for (const [key, value] of Object.entries(env)) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+    }
+    try {
+      return await body()
+    } finally {
+      for (const key of Object.keys(env)) delete process.env[key]
+      Object.assign(process.env, saved)
+    }
+  }
+  const nodeRun = { WAVI_DAEMON_BIN: undefined, WAVI_SWIFT_DAEMON: undefined }
+
+  /** A Swift daemon stand-in: runs as `…/WaviDaemon` and reports no spawn-helper. */
+  function startSwift(script: string): Promise<number> {
+    return startDaemon(programAt(join(userData, 'daemon-bin', 'WaviDaemon')), script, { ...process.env, FAKE_SPAWN_HELPER: 'null' })
+  }
+
+  /** An executable that runs the stand-in daemon, for `WAVI_DAEMON_BIN`. */
+  function swiftLauncher(script: string): string {
+    const path = join(userData, 'launcher', 'WaviDaemon')
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, `#!/bin/sh\nexec "${process.execPath}" "${script}" "$@"\n`, { mode: 0o755 })
+    return path
+  }
+
+  it('retires a Swift daemon when this run starts the Node one: its sessions are never adopted across kinds', async () => {
+    const script = setUp()
+    const swift = await startSwift(script)
+    const logged: string[] = []
+    const connection = await withEnv(nodeRun, () => openDaemon({ userData, script, handlers, log: (m) => logged.push(m) }))
+    pids.push(connection.pid)
+    expect(connection.pid).not.toBe(swift)
+    expect(alive(swift)).toBe(false)
+    expect(logged.some((m) => m.includes('it is the swift daemon, this run starts the node one'))).toBe(true)
+    connection.close()
+  }, 15_000)
+
+  it('retires a Node daemon when this run starts the Swift one, and starts the Swift one in its place', async () => {
+    const script = setUp()
+    const helper = programAt(join(userData, 'node-pty', 'spawn-helper'))
+    const node = await startDaemon(programAt(join(userData, 'Wavi')), script, { ...process.env, FAKE_SPAWN_HELPER: helper })
+    const launcher = swiftLauncher(script)
+    const logged: string[] = []
+    const connection = await withEnv({ WAVI_DAEMON_BIN: launcher }, () => openDaemon({ userData, script, handlers, log: (m) => logged.push(m) }))
+    pids.push(connection.pid)
+    expect(connection.pid).not.toBe(node)
+    expect(alive(node)).toBe(false)
+    expect(logged.some((m) => m.includes('it is the node daemon, this run starts the swift one'))).toBe(true)
+    connection.close()
+  }, 15_000)
+
+  it('adopts a Swift daemon when this run starts the Swift one', async () => {
+    const script = setUp()
+    const swift = await startSwift(script)
+    const connection = await withEnv({ WAVI_DAEMON_BIN: swiftLauncher(script) }, () => openDaemon({ userData, script, handlers, log: () => undefined }))
+    pids.push(connection.pid)
+    expect(connection.pid).toBe(swift)
+    connection.close()
+  })
 
   it('adopts a daemon run from a path with non-ASCII characters when the app has no UTF-8 locale', async () => {
     const script = setUp()
