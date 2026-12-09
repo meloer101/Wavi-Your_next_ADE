@@ -1,25 +1,40 @@
-// The right panel (Figma 138H, frame only): a floating Liquid Glass panel, 320 wide and resizable from its leading edge,
-// with a segmented control over its six views. The views themselves (Git graph, files, browser, Worktree, terminal,
-// simulator) are later units.
-import AppKit
+// The right panel (Figma 138H, frame only): a floating Liquid Glass panel, 320 wide and resizable from its leading edge.
+// Its first row is the pane header of the Electron app (src/renderer/panels/PaneHeader.tsx): the view's title, the
+// project, the view's own actions and × . The toolbar's panel buttons and … menu are the only switcher between views.
+// The views themselves (Git graph, files, browser, Worktree, terminal, simulator) are later units.
 import SwiftUI
 
 struct InspectorPanel: View {
   @Binding var view: InspectorView?
   @Binding var width: CGFloat
+  /// The selected session's project; the browser shows none.
+  let project: String?
 
   /// The panel's width limits; 320 is where it opens.
   static let widths: ClosedRange<CGFloat> = 280...560
 
   @State private var dragStart: CGFloat?
+  @State private var gitScope = GitScope.all
 
   var body: some View {
     GlassEffectContainer {
-      VStack(spacing: 12) {
-        InspectorViewPicker(selection: $view)
+      VStack(alignment: .leading, spacing: 0) {
+        if let view {
+          PaneHeader(view: view, project: view == .browser ? nil : project) { self.view = nil }
+          if view == .git {
+            Picker(selection: $gitScope) {
+              ForEach(GitScope.allCases) { Text($0.title).tag($0) }
+            } label: {
+              EmptyView()
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .fixedSize()
+            .padding(.horizontal, 12)
+          }
+        }
         Spacer(minLength: 0)
       }
-      .padding(12)
       .frame(width: width)
       .frame(maxHeight: .infinity)
       .glassEffect(.regular, in: .rect(cornerRadius: 16))
@@ -45,42 +60,81 @@ struct InspectorPanel: View {
   }
 }
 
-/// The six views as one segmented control across the panel's width. SwiftUI's segmented Picker keeps its intrinsic
-/// width on macOS, so this is AppKit's control with equal segments.
-private struct InspectorViewPicker: NSViewRepresentable {
-  @Binding var selection: InspectorView?
+/// Which branches the Git graph draws (the Electron app's GitLogScope).
+enum GitScope: CaseIterable, Identifiable {
+  case all
+  case worktrees
 
-  func makeNSView(context: Context) -> NSSegmentedControl {
-    let views = InspectorView.allCases
-    let control = NSSegmentedControl(
-      images: views.map {
-        NSImage(systemSymbolName: $0.symbol, accessibilityDescription: String(localized: $0.title)) ?? NSImage()
-      },
-      trackingMode: .selectOne,
-      target: context.coordinator,
-      action: #selector(Coordinator.changed(_:)))
-    control.segmentDistribution = .fillEqually
-    for (index, view) in views.enumerated() {
-      control.setToolTip(String(localized: view.title), forSegment: index)
+  var id: Self { self }
+
+  var title: LocalizedStringKey {
+    switch self {
+    case .all: "全部分支"
+    case .worktrees: "仅 worktree"
     }
-    control.setContentHuggingPriority(.defaultLow, for: .horizontal)
-    return control
+  }
+}
+
+/// The panel's first row, 40 high: title in headline weight, the project in tertiary text, the view's actions, ×.
+private struct PaneHeader: View {
+  let view: InspectorView
+  let project: String?
+  let close: () -> Void
+
+  var body: some View {
+    HStack(spacing: 8) {
+      Text(view.title)
+        .font(.headline)
+        .lineLimit(1)
+      Text(verbatim: project ?? "")
+        .foregroundStyle(.tertiary)
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+      HStack(spacing: 2) {
+        actions
+        PaneAction(title: "关闭右侧栏", symbol: "xmark", action: close)
+          .keyboardShortcut("b", modifiers: [.command, .shift])
+      }
+    }
+    .padding(.leading, 14)
+    .padding(.trailing, 6)
+    .frame(height: 40)
   }
 
-  func updateNSView(_ control: NSSegmentedControl, context: Context) {
-    context.coordinator.selection = $selection
-    control.selectedSegment = selection.flatMap { InspectorView.allCases.firstIndex(of: $0) } ?? -1
-  }
-
-  func makeCoordinator() -> Coordinator { Coordinator(selection: $selection) }
-
-  @MainActor final class Coordinator: NSObject {
-    var selection: Binding<InspectorView?>
-
-    init(selection: Binding<InspectorView?>) { self.selection = selection }
-
-    @objc func changed(_ control: NSSegmentedControl) {
-      selection.wrappedValue = InspectorView.allCases[control.selectedSegment]
+  /// Each view's own buttons, as in its Electron pane header; the actions arrive with the views.
+  @ViewBuilder private var actions: some View {
+    switch view {
+    case .git:
+      PaneAction(title: "拉取", symbol: "arrow.down.circle") {}
+      PaneAction(title: "刷新", symbol: "arrow.clockwise") {}
+      PaneAction(title: "更多", symbol: "ellipsis") {}
+    case .worktree:
+      PaneAction(title: "新建会话", symbol: "plus") {}
+    case .files:
+      PaneAction(title: "在 Finder 中打开", symbol: "folder") {}
+      PaneAction(title: "更多", symbol: "ellipsis") {}
+    case .terminal:
+      PaneAction(title: "新建终端", symbol: "plus") {}
+    case .browser, .simulator:
+      EmptyView()
     }
+  }
+}
+
+/// One icon button in the pane header, 28 square, named by its tooltip and for VoiceOver.
+private struct PaneAction: View {
+  let title: LocalizedStringKey
+  let symbol: String
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      Image(systemName: symbol)
+        .frame(width: 28, height: 28)
+        .contentShape(.rect)
+    }
+    .buttonStyle(.borderless)
+    .help(Text(title))
+    .accessibilityLabel(Text(title))
   }
 }

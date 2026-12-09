@@ -46,12 +46,17 @@ struct MainWindow: View {
     .frame(minWidth: 960, minHeight: 600)
   }
 
+  /// The project of the session selected in the sidebar.
+  private var project: String? {
+    state.groups.first { group in group.rows.contains { selection == .session($0.id) } }?.name
+  }
+
   /// The session screen with the right panel floating 8 pt inside the window's trailing and bottom edges (138H).
   private var session: some View {
     HStack(spacing: 0) {
       SessionDetail(inspectorOpen: inspector != nil)
       if inspector != nil {
-        InspectorPanel(view: $inspector, width: $panelWidth)
+        InspectorPanel(view: $inspector, width: $panelWidth, project: project)
           .padding(.top, 4)
           .padding([.trailing, .bottom], 8)
           .transition(reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity))
