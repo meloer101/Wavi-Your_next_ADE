@@ -38,6 +38,8 @@ struct MainWindow: View {
         }
       }
       .background(Color(nsColor: .sessionColumn).ignoresSafeArea())
+      // The column's colour runs up under the toolbar, as in 138A / 138B, instead of the toolbar's own band.
+      .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
       .toolbar {
         // With the sidebar hidden its toolbar items go with it, so the toggle comes back on the detail's side.
         if columns == .detailOnly {
