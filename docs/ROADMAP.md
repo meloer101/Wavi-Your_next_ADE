@@ -228,8 +228,9 @@
 每个单元：单元卡（PRD / Figma / 被移植的 TS 文件 / 验收命令 / 内存预算）→ Claude Code（Opus 5.5 high）在自己的 worktree 实现 → 指挥会话读 diff、亲自跑验收 → Sonnet 审阅 → 合进 main、在这里勾掉。每个阶段结束：全量检查、架构健康检查、内存实测对比。
 
 ### L0 · 守护进程泄漏（TS 守护进程，先修）
-- [ ] soak 脚本复现（`scripts/daemon-soak.ts`：新建 / 输出 / 退出 / attach / detach / hook 投递 / app 不读 socket，每轮 GC 后的 heapUsed + heap snapshot 对比），找到留住对象的根因
-- [ ] 修复 + 10 s 内的 vitest 回归（N 轮后 heap 有上界），进 `npm run check`
+- [x] soak 脚本复现（`scripts/daemon-soak.ts`：新建 / 输出 / 退出 / attach / detach / hook 投递 / app 不读 socket，每轮 GC 后的 heapUsed + heap snapshot 对比），找到留住对象的根因
+- [x] 修复 + 10 s 内的 vitest 回归（N 轮后 heap 有上界），进 `npm run check`
+- 结论（2026-12-09）：headless 镜像为每个 OSC 8 超链接留一个 xterm marker，原地重绘的链接永不释放（PRD §6.8 实测 · 内存泄漏）；镜像改为吞掉 OSC 8，回归测试 `src/pty-host/headless-mirror.test.ts`
 
 ### N0 · 地基
 - [ ] `mac/` 工程骨架：`WaviKit` / `WaviCore` / `WaviDaemon` / `WaviMac` 四个 target，依赖方向由 SwiftPM 检查；`npm run check:mac`（xcodebuild test、swift-format、periphery）并入 `npm run check`

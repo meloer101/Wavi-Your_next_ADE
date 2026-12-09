@@ -88,6 +88,10 @@ export class HeadlessMirror {
     this.term.loadAddon(new Unicode11Addon() as unknown as ITerminalAddon)
     // Same cell widths as the renderer (CJK, emoji), or reattached rows would be cut differently.
     this.term.unicode.activeVersion = '11'
+    // OSC 8 hyperlinks are taken in and dropped: xterm keeps each link with a buffer marker until its row leaves the
+    // scrollback, so a program redrawing a link in place (a status bar) cost ~1.6 KB of heap per redraw, for as long
+    // as the session ran (ROADMAP L0). The serializer never writes links, so a reattach loses nothing; the text stays.
+    this.term.parser.registerOscHandler(8, () => true)
     this.term.onTitleChange((title) => {
       this.title = title
     })
