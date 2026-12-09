@@ -1,0 +1,69 @@
+// The sessions shown in Figma 138A / 138G (Screens 2, section 138), until WaviCore's models feed the shell.
+// Titles, actions and times are session data, not interface text, so they stay as written.
+
+extension ShellState {
+  static let preview = ShellState(
+    groups: [
+      ProjectGroupState(
+        id: "acme-web",
+        name: "acme-web",
+        rows: [
+          SessionRowState(
+            id: "cookie", title: "Cookie 会话迁移", agent: .claude, status: .running,
+            action: "运行 pnpm vitest run server/auth", time: "4 分钟"),
+          SessionRowState(
+            id: "login-tests", title: "登录接口测试", agent: .codex, status: .done,
+            action: "已完成 · 12 个文件", time: "18 分钟"),
+          SessionRowState(
+            id: "storage", title: "移除 localStorage 读写", agent: .claude, status: .waiting,
+            action: "等你确认：运行 pnpm lint", time: "2 分钟"),
+          SessionRowState(
+            id: "middleware", title: "梳理 auth 中间件的调用链", agent: .gemini, status: .running,
+            action: "读取 src/middleware/auth.ts", time: "40 秒"),
+        ]),
+      ProjectGroupState(
+        id: "terminal-reborn",
+        name: "terminal-reborn",
+        rows: [
+          SessionRowState(
+            id: "tabs", title: "Worktree 多会话标签页", agent: .codex, status: .running,
+            action: "编辑 src/renderer/tabs.ts", time: "1 分钟"),
+          SessionRowState(
+            id: "sidebar", title: "侧栏状态聚合", agent: .shell, status: .idle,
+            action: "空闲 · main", time: "3 小时"),
+        ]),
+    ],
+    tabs: [
+      SessionTabState(id: "cookie", title: "Cookie 会话迁移", status: .running),
+      SessionTabState(id: "review", title: "审一遍 refresh 的改动", status: .done),
+      SessionTabState(id: "auth-tests", title: "补 auth 的测试", status: .waiting),
+    ],
+    board: [
+      BoardTileState(
+        id: "storage", title: "移除 localStorage 读写", agent: .claude, status: .waiting,
+        action: "等你确认：运行 pnpm lint", meta: "acme-web · jacoy/storage · 2 分钟"),
+      BoardTileState(
+        id: "auth-tests", title: "补 auth 的测试", agent: .claude, status: .waiting,
+        action: "等你回答：mock 用 msw 还是 nock", meta: "acme-web · jacoy/auth-tests · 6 分钟"),
+      BoardTileState(
+        id: "cookie", title: "Cookie 会话迁移", agent: .claude, status: .running,
+        action: "运行 pnpm vitest run server/auth", meta: "acme-web · jacoy/cookie · 4 分钟"),
+      BoardTileState(
+        id: "middleware", title: "梳理 auth 中间件的调用链", agent: .gemini, status: .running,
+        action: "读取 src/middleware/auth.ts", meta: "acme-web · main · 40 秒"),
+      BoardTileState(
+        id: "tabs", title: "Worktree 多会话标签页", agent: .codex, status: .running,
+        action: "编辑 src/renderer/tabs.ts", meta: "terminal-reborn · jacoy/tabs · 1 分钟"),
+      BoardTileState(
+        id: "login-tests", title: "登录接口测试", agent: .codex, status: .done,
+        action: "改了 12 个文件 +184 −40", meta: "acme-web · jacoy/login-tests · 18 分钟"),
+      BoardTileState(
+        id: "review", title: "审一遍 refresh 的改动", agent: .claude, status: .done,
+        action: "3 条建议", meta: "acme-web · jacoy/cookie · 25 分钟"),
+      BoardTileState(
+        id: "sidebar", title: "侧栏状态聚合", agent: .shell, status: .idle,
+        action: "空闲", meta: "terminal-reborn · main · 3 小时"),
+    ],
+    usage: UsageState(percent: 57, resetsIn: "5 小时")
+  )
+}

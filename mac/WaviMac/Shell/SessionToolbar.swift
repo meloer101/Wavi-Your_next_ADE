@@ -1,0 +1,121 @@
+// The session screen's toolbar (Figma 138A): the worktree's session tabs on the leading side; on the trailing side
+// the usage meter, the git split button, the four panel buttons and … for 终端 / 模拟器. Toolbar items, so the
+// system draws the glass and its shadows.
+import SwiftUI
+
+struct SessionToolbar: ToolbarContent {
+  let tabs: [SessionTabState]
+  @Binding var selectedTab: String
+  let usage: UsageState
+  @Binding var inspector: InspectorView?
+
+  var body: some ToolbarContent {
+    ToolbarItem(placement: .navigation) {
+      SessionTabBar(tabs: tabs, selection: $selectedTab)
+    }
+    ToolbarSpacer(.flexible)
+    ToolbarItem(placement: .primaryAction) {
+      Button {
+      } label: {
+        Label {
+          HStack(spacing: 5) {
+            Text(verbatim: "\(usage.percent)%")
+            Text(verbatim: usage.resetsIn).foregroundStyle(.secondary)
+          }
+        } icon: {
+          Image(systemName: "gauge.with.needle")
+        }
+      }
+      .labelStyle(.titleAndIcon)
+    }
+    ToolbarSpacer(.fixed, placement: .primaryAction)
+    ToolbarItem(placement: .primaryAction) {
+      // The git split button: the next git step, ⌄ lists every step (PRD v1.257 / v1.261; the menu comes with N4).
+      Menu {
+        Button("提交") {}
+      } label: {
+        Label("提交", systemImage: "checkmark")
+      } primaryAction: {
+      }
+      .labelStyle(.titleAndIcon)
+    }
+    ToolbarSpacer(.fixed, placement: .primaryAction)
+    ToolbarItemGroup(placement: .primaryAction) {
+      ForEach([InspectorView.browser, .git, .worktree, .files]) { view in
+        PanelToggle(view: view, inspector: $inspector)
+      }
+    }
+    ToolbarSpacer(.fixed, placement: .primaryAction)
+    ToolbarItem(placement: .primaryAction) {
+      Menu {
+        ForEach([InspectorView.terminal, .simulator]) { view in
+          Button {
+            inspector = view
+          } label: {
+            Label(view.title, systemImage: view.symbol)
+          }
+        }
+      } label: {
+        Label("更多", systemImage: "ellipsis")
+      }
+      .menuIndicator(.hidden)
+    }
+  }
+}
+
+/// Opens the right panel on one view; pressing it again closes the panel.
+private struct PanelToggle: View {
+  let view: InspectorView
+  @Binding var inspector: InspectorView?
+
+  var body: some View {
+    Button {
+      inspector = inspector == view ? nil : view
+    } label: {
+      Label(view.title, systemImage: view.symbol)
+    }
+  }
+}
+
+/// The worktree's sessions as tabs in one glass capsule, the selected one on the segmented control's fill, then +.
+struct SessionTabBar: View {
+  let tabs: [SessionTabState]
+  @Binding var selection: String
+
+  var body: some View {
+    HStack(spacing: 0) {
+      ForEach(tabs) { tab in
+        Button {
+          selection = tab.id
+        } label: {
+          HStack(spacing: 6) {
+            StatusGlyph(status: tab.status)
+            Text(verbatim: tab.title)
+              .font(.system(size: 13, weight: .medium))
+              .lineLimit(1)
+          }
+          .padding(.leading, 10)
+          .padding(.trailing, 12)
+          .frame(height: 32)
+          .background {
+            if tab.id == selection {
+              Capsule().fill(.fill.secondary)
+            }
+          }
+          .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+      }
+      Button {
+      } label: {
+        Image(systemName: "plus")
+          .font(.system(size: 13, weight: .medium))
+          .frame(width: 32, height: 32)
+          .contentShape(.circle)
+      }
+      .buttonStyle(.plain)
+      .help(Text("新建会话"))
+    }
+    .padding(.horizontal, 2)
+  }
+}

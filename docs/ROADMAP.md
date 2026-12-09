@@ -250,6 +250,7 @@
 
 ### N3 · 日用版
 - [ ] 窗口和 Liquid Glass 外壳 · 侧栏 · 新建会话 · 终端 · 输入框 · 会话头 · 状态 / 通知 / Dock 角标 · 提问栏 · ⌘K · 基础设置
+- [x] 单元 1 · 主窗口外壳（Figma 138A / 138G，深浅两套，2026-12-09）：`mac/WaviMac/` 的 NavigationSplitView（系统浮动玻璃侧栏、红绿灯在侧栏里）；侧栏按项目分组的会话行（状态图标形状 + 颜色、标题、agent 标志、当前动作、时间），总览、设置、新建会话；工具栏是会话标签条、额度按钮、git 分体按钮「提交 ⌄」、四个面板按钮、… 里的终端 / 模拟器；对话列 680 宽居中（右侧栏开时 600），对话和输入框是照 138A 排的静态占位；右侧栏是系统 inspector（320 宽）+ 六个视图的分段控件；总览按状态分四列，工具栏是 进度 / GitHub / 任务 分段控件和过滤框。数据是 `mac/WaviMac/Preview/` 的视图状态结构和 138A 的会话，WaviCore 的模型下个单元接入；界面文案在 app 自己的 `Localizable.xcstrings`（中文为 key，中英两份）。启动参数 `-WaviScreen overview`、`-WaviInspector git`、`-WaviAppearance light|dark` 直接打开对应状态，Debug 版 `-WaviSnapshot <png>` 把窗口写成图片后退出（截图不需要屏幕录制权限、不点鼠标）。没做：右侧栏是浮动玻璃面板（系统 inspector 是整列）、打开右侧栏时侧栏被挤窄并裁掉左边约 17 pt、git 分体按钮两块之间系统画了分割线（PRD v1.257 写不画）
 
 ### N4 · 功能追平
 - [ ] PRD F1–F27 逐项（追平清单在 N3 结束时按 PRD §4 和 80 个 e2e 列出）
