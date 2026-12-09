@@ -142,8 +142,8 @@ private final class HookConnection {
   /// The request went to the handler: later bytes from the client are ignored.
   private var dispatched = false
   private var done = false
-  private var headersTimer: DispatchWorkItem?
-  private var requestTimer: DispatchWorkItem?
+  private var headersTimer: DispatchSourceTimer?
+  private var requestTimer: DispatchSourceTimer?
 
   init(fd: Int32, server: HookServer) {
     connection = Connection(fd: fd)

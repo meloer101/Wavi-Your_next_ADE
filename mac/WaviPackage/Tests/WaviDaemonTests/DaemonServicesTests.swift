@@ -609,3 +609,34 @@ private func detachedSessionPrinted(_ client: Client, _ id: String) throws {
   kill(daemon.process.processIdentifier, SIGTERM)
   #expect(waitForExit(daemon))
 }
+
+// MARK: - Timers, build id
+
+private final class Held {}
+
+@MainActor @Test func timersReleaseWhatTheyHoldOnceCancelledOrFired() async throws {
+  // Cancelled: what the closure holds goes at once, not at the deadline (a hook request's 300 s timeout).
+  weak var cancelledHeld: Held?
+  do {
+    let held = Held()
+    cancelledHeld = held
+    after(300_000) { _ = held }.cancel()
+  }
+  try await Task.sleep(for: .milliseconds(50))
+  #expect(cancelledHeld == nil)
+
+  // Fired, with the timer itself discarded: it still fires, then lets go.
+  weak var firedHeld: Held?
+  var fired = false
+  do {
+    let held = Held()
+    firedHeld = held
+    after(20) {
+      _ = held
+      fired = true
+    }
+  }
+  try await Task.sleep(for: .milliseconds(300))
+  #expect(fired)
+  #expect(firedHeld == nil)
+}

@@ -37,7 +37,7 @@ final class Daemon {
   private var wake: WakeTimer!
   private var idle: IdleTimer!
   private var nextRid = 1
-  private var relays: [Int: (respond: (RelayReply) -> Void, timer: DispatchWorkItem)] = [:]
+  private var relays: [Int: (respond: (RelayReply) -> Void, timer: DispatchSourceTimer)] = [:]
   private var server: Int32 = -1
   private var serverSource: DispatchSourceRead?
   /// The listening socket's identity, so shutdown removes only our own file.
