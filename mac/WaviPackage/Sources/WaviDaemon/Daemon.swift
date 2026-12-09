@@ -82,7 +82,7 @@ final class Daemon {
       },
       isAttached: { [unowned self] id in host.isAttached(id) },
       save: { id, snapshot in try saveSnapshotFile(dir: snapshotDir, id: id, snapshot: snapshot) })
-    hooks = DaemonHooks(
+    hooks = try DaemonHooks(
       socketDir: hookDir(for: dir, uid: getuid()),
       tokenPath: (dir as NSString).appendingPathComponent(hookTokenFile),
       // PTY and pipe sessions alike: a Claude GUI session's hooks are relayed or journaled like a TUI one's.
@@ -376,7 +376,8 @@ final class Daemon {
     idle.stop()
     wake.stop()
     // Screens changed since the app left go to disk first (logout's SIGTERM: the cold path after the reboot shows
-    // them). The writes are synchronous, so they are done well within the TS daemon's 1 s.
+    // them). `flush` writes on this thread and waits for quiet-timer writes already queued, so they are done well within
+    // the TS daemon's 1 s.
     snapshots.flush()
     snapshots.cancelAll()
     if killSessions { host.killAll() }

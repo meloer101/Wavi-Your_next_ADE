@@ -10,6 +10,13 @@ import WaviKit
 let hookMaxBodyBytes = 32 * 1024 * 1024
 /// Node's default limit on a request's head (`--max-http-header-size`).
 private let maxHeadBytes = 16 * 1024
+/// Node's `server.headersTimeout` default: the whole head must arrive within this.
+let hookHeadersTimeoutMs = 60_000
+/// Node's `server.requestTimeout` default: the whole request (head and body) must arrive within this.
+let hookRequestTimeoutMs = 300_000
+/// Open connections beyond this are closed as they come (Node sets no limit; a peer that opens connections and sends
+/// nothing must not take every descriptor the PTYs need).
+let hookMaxConnections = 128
 /// The agents launched with Wavi's hooks (`HOOK_AGENTS` in src/shared/agents.ts).
 let hookAgents: Set<String> = ["claude", "codex", "gemini", "qwen", "pi"]
 let hookSocketName = "hook.sock"
@@ -39,18 +46,38 @@ final class HookServer {
   private var source: DispatchSourceRead?
   private var identity: (dev: dev_t, ino: ino_t)?
   private var connections: [ObjectIdentifier: HookConnection] = [:]
+  fileprivate let headersTimeoutMs: Int
+  fileprivate let requestTimeoutMs: Int
+  private let maxConnections: Int
 
-  /// Creates `socketDir` (0700) and listens on `hook.sock` in it, replacing a socket file a crashed run left.
-  init(socketDir: String, token: String, handler: @escaping Handler) throws {
+  /// Creates `socketDir` (0700) and listens on `hook.sock` in it, replacing a socket file a crashed run left. Throws
+  /// when the directory is not ours: a symlink, another user's (a /tmp fallback someone else made first), or one whose
+  /// mode cannot be set, as the TS server's `chmodSync` throws.
+  init(
+    socketDir: String, token: String, headersTimeoutMs: Int = hookHeadersTimeoutMs,
+    requestTimeoutMs: Int = hookRequestTimeoutMs, maxConnections: Int = hookMaxConnections,
+    handler: @escaping Handler
+  ) throws {
     try FileManager.default.createDirectory(
       atPath: socketDir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-    chmod(socketDir, 0o700)
+    var info = stat()
+    guard lstat(socketDir, &info) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+    guard (info.st_mode & S_IFMT) == S_IFDIR, info.st_uid == getuid() else { throw POSIXError(.EPERM) }
+    guard chmod(socketDir, 0o700) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EPERM) }
     socketPath = (socketDir as NSString).appendingPathComponent(hookSocketName)
     self.token = Data(token.utf8)
     self.handler = handler
+    self.headersTimeoutMs = headersTimeoutMs
+    self.requestTimeoutMs = requestTimeoutMs
+    self.maxConnections = maxConnections
     unlink(socketPath)
     fd = try listenUnix(socketPath)
-    chmod(socketPath, 0o600)
+    guard chmod(socketPath, 0o600) == 0 else {
+      let code = errno
+      Darwin.close(fd)
+      unlink(socketPath)
+      throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EPERM)
+    }
     identity = fileIdentity(socketPath)
     let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: .main)
     let fd = fd
@@ -73,10 +100,17 @@ final class HookServer {
     while true {
       let client = accept(fd, nil, nil)
       if client < 0 { return }
+      guard connections.count < maxConnections else {
+        Darwin.close(client)
+        continue
+      }
       let connection = HookConnection(fd: client, server: self)
       let key = ObjectIdentifier(connection)
       connections[key] = connection
-      connection.connection.onClose = { [weak self] in self?.connections[key] = nil }
+      connection.connection.onClose = { [weak self, weak connection] in
+        connection?.cancelTimers()
+        self?.connections[key] = nil
+      }
       connection.connection.start()
     }
   }
@@ -105,16 +139,30 @@ private final class HookConnection {
   private var request: HookRequest?
   private var bodyLeft: Int?
   private var chunked: ChunkedBody?
+  /// The request went to the handler: later bytes from the client are ignored.
+  private var dispatched = false
   private var done = false
+  private var headersTimer: DispatchWorkItem?
+  private var requestTimer: DispatchWorkItem?
 
   init(fd: Int32, server: HookServer) {
     connection = Connection(fd: fd)
     self.server = server
     connection.onBytes = { [unowned self] bytes in receive(bytes) }
+    // Node answers a request too slow to arrive with 408 and closes the connection.
+    headersTimer = after(server.headersTimeoutMs) { [weak self] in self?.respond(408) }
+    requestTimer = after(server.requestTimeoutMs) { [weak self] in self?.respond(408) }
+  }
+
+  fileprivate func cancelTimers() {
+    headersTimer?.cancel()
+    headersTimer = nil
+    requestTimer?.cancel()
+    requestTimer = nil
   }
 
   private func receive(_ bytes: UnsafeRawBufferPointer) {
-    guard !done else { return }
+    guard !done, !dispatched else { return }
     if request == nil {
       head.append(contentsOf: bytes)
       guard let end = head.firstRange(of: Data("\r\n\r\n".utf8)) else {
@@ -122,7 +170,10 @@ private final class HookConnection {
         return
       }
       let rest = head[end.upperBound...]
-      guard let text = String(data: head[..<end.lowerBound], encoding: .utf8), readHead(text) else { return }
+      guard let text = String(data: head[..<end.lowerBound], encoding: .utf8) else { return respond(400) }
+      guard readHead(text) else { return }
+      headersTimer?.cancel()
+      headersTimer = nil
       head = Data()
       take(rest)
     } else {
@@ -139,12 +190,26 @@ private final class HookConnection {
       return false
     }
     var headers: [String: String] = [:]
+    var lengths: [String] = []
     for line in lines.dropFirst() {
       guard let colon = line.firstIndex(of: ":") else { continue }
       let name = line[..<colon].lowercased()
       let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+      if name == "content-length" { lengths.append(value) }
       // Node joins repeated headers it does not know with ", ".
       headers[name] = headers[name].map { "\($0), \(value)" } ?? value
+    }
+    // As Node's parser: a length that is no decimal number, two that differ, or one next to chunked is a bad request.
+    let isChunked = headers["transfer-encoding"]?.lowercased().contains("chunked") == true
+    var length = 0
+    if let first = lengths.first {
+      guard first.wholeMatch(of: /[0-9]+/) != nil, let value = Int(first), lengths.allSatisfy({ $0 == first }),
+        !isChunked
+      else {
+        respond(400)
+        return false
+      }
+      length = value
     }
     // Node answers `Expect: 100-continue` before the handler sees the request (curl asks for bodies over 1 MB).
     if headers["expect"]?.lowercased() == "100-continue" {
@@ -167,38 +232,41 @@ private final class HookConnection {
       return false
     }
     request = HookRequest(event: event, sessionId: sessionId, agent: agent, payload: nil)
-    if headers["transfer-encoding"]?.lowercased().contains("chunked") == true {
+    if isChunked {
       chunked = ChunkedBody()
     } else {
-      bodyLeft = Int(headers["content-length"] ?? "0") ?? 0
-      if bodyLeft! > hookMaxBodyBytes {
+      guard length <= hookMaxBodyBytes else {
         respond(413)
         return false
       }
+      bodyLeft = length
     }
     return true
   }
 
   private func take(_ bytes: Data) {
     if var chunked {
-      switch chunked.push(bytes, into: &body) {
-      case .more:
-        self.chunked = chunked
-        if body.count > hookMaxBodyBytes { respond(413) }
+      switch chunked.push(bytes, into: &body, limit: hookMaxBodyBytes) {
+      case .more: self.chunked = chunked
       case .done: finish()
       case .invalid: respond(400)
+      case .tooLarge: respond(413)
       }
       return
     }
     guard let left = bodyLeft else { return }
-    let part = bytes.prefix(left)
-    body.append(part)
-    bodyLeft = left - part.count
+    if left > 0 {
+      let part = bytes.prefix(left)
+      body.append(part)
+      bodyLeft = left - part.count
+    }
     if bodyLeft == 0 { finish() }
   }
 
   private func finish() {
     guard var request, !done else { return }
+    dispatched = true
+    cancelTimers()
     request.payload = OrderedJSON.parse(String(decoding: body, as: UTF8.self))
     body = Data()
     bodyLeft = nil
@@ -215,9 +283,10 @@ private final class HookConnection {
   private func respond(_ status: Int, _ body: String = "") {
     guard !done else { return }
     done = true
+    cancelTimers()
     let reasons = [
-      200: "OK", 400: "Bad Request", 403: "Forbidden", 404: "Not Found", 413: "Payload Too Large",
-      431: "Request Header Fields Too Large",
+      200: "OK", 400: "Bad Request", 403: "Forbidden", 404: "Not Found", 408: "Request Timeout",
+      413: "Payload Too Large", 431: "Request Header Fields Too Large",
     ]
     let bytes = Data(body.utf8)
     var text = "HTTP/1.1 \(status) \(reasons[status] ?? "")\r\n"
@@ -246,30 +315,42 @@ private func queryItems(_ target: String) -> [String: String] {
 
 /// A `Transfer-Encoding: chunked` body as it arrives (Node's `http.request` without a Content-Length sends one).
 private struct ChunkedBody {
-  enum Progress { case more, done, invalid }
+  enum Progress { case more, done, invalid, tooLarge }
   private var pending = Data()
   /// Bytes left of the chunk being read, then its CRLF; nil while a size line is expected.
   private var left: Int?
 
-  mutating func push(_ bytes: Data, into body: inout Data) -> Progress {
+  /// Moves complete chunks into `body`. Neither the body nor what waits in `pending` may grow past `limit`, so a chunk
+  /// size larger than what is left of it is refused before its bytes are buffered (TS caps the running size the same).
+  mutating func push(_ bytes: Data, into body: inout Data, limit: Int) -> Progress {
     pending.append(bytes)
     while true {
+      let room = limit - body.count
       if let size = left {
-        guard pending.count >= size + 2 else { return .more }
+        // The chunk and its CRLF; `size` is at most `room`, so this cannot overflow.
+        guard pending.count >= size + 2 else { return pending.count > room + 2 ? .tooLarge : .more }
+        guard pending[pending.startIndex + size] == 0x0D, pending[pending.startIndex + size + 1] == 0x0A else {
+          return .invalid
+        }
         body.append(pending.prefix(size))
         pending = Data(pending.dropFirst(size + 2))
         left = nil
         continue
       }
-      guard let end = pending.firstRange(of: Data("\r\n".utf8)) else { return .more }
+      guard let end = pending.firstRange(of: Data("\r\n".utf8)) else {
+        // A size line is a few hex digits; one this long is no chunked body.
+        return pending.count > 1024 ? .invalid : .more
+      }
       let line = String(decoding: pending[..<end.lowerBound], as: UTF8.self)
-      guard let size = Int(line.prefix { $0 != ";" }.trimmingCharacters(in: .whitespaces), radix: 16), size >= 0 else {
+      let digits = line.prefix { $0 != ";" }.trimmingCharacters(in: .whitespaces)
+      guard digits.wholeMatch(of: /[0-9A-Fa-f]{1,16}/) != nil, let size = UInt64(digits, radix: 16) else {
         return .invalid
       }
+      guard size <= UInt64(room) else { return .tooLarge }
       pending = Data(pending[end.upperBound...])
       // The last chunk: trailers are not read.
       if size == 0 { return .done }
-      left = size
+      left = Int(size)
     }
   }
 }

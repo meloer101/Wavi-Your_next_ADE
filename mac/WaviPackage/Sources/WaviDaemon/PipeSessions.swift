@@ -60,7 +60,6 @@ private func signalNumber(_ signal: Int32) -> Int {
 @MainActor
 final class PipeSession {
   let id: String
-  let agent: String?
   let process: PipeProcess
   /// Kept lines from `head` on (older ones dropped without moving the rest).
   private var lines: [String] = []
@@ -73,9 +72,8 @@ final class PipeSession {
   /// Requests a response was written for, oldest first.
   private(set) var answered: [String] = []
 
-  init(id: String, agent: String?, process: PipeProcess) {
+  init(id: String, process: PipeProcess) {
     self.id = id
-    self.agent = agent
     self.process = process
   }
 
@@ -141,7 +139,7 @@ final class PipeHost {
     } catch {
       return .failed("could not start \(request.command)")
     }
-    let session = PipeSession(id: request.id, agent: request.agent, process: process)
+    let session = PipeSession(id: request.id, process: process)
     sessions[request.id] = session
     order.append(request.id)
 

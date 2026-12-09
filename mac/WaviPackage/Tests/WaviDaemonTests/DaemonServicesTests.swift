@@ -36,9 +36,45 @@ private struct HTTPReply: Equatable {
   var body: String
 }
 
+/// Reads what the server sends on `fd` until it closes it or `timeout` seconds pass; `closed` tells which. A
+/// `100 Continue` before the final response is skipped. Blocking: call it off the main actor when the server is in this
+/// process.
+private func readReply(_ fd: Int32, timeout: Double) -> (reply: HTTPReply?, closed: Bool) {
+  var data = Data()
+  var closed = false
+  let deadline = Date().addingTimeInterval(timeout)
+  while deadline.timeIntervalSinceNow > 0 {
+    var poller = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
+    guard poll(&poller, 1, Int32(deadline.timeIntervalSinceNow * 1000)) > 0 else { break }
+    var chunk = [UInt8](repeating: 0, count: 65536)
+    let n = read(fd, &chunk, chunk.count)
+    if n <= 0 {
+      closed = true
+      break
+    }
+    data.append(contentsOf: chunk[0..<n])
+  }
+  var text = String(decoding: data, as: UTF8.self)
+  if text.hasPrefix("HTTP/1.1 100 Continue\r\n\r\n") { text.removeFirst("HTTP/1.1 100 Continue\r\n\r\n".count) }
+  guard let end = text.range(of: "\r\n\r\n") else { return (nil, closed) }
+  let status = text.split(separator: " ").dropFirst().first.flatMap { Int($0) } ?? 0
+  return (HTTPReply(status: status, body: String(text[end.upperBound...])), closed)
+}
+
+/// `bytes` sent to the hook socket at once.
+private func sendHook(_ socketPath: String, _ bytes: String) throws -> Int32 {
+  let fd = try connectUnix(socketPath)
+  let all = Array(bytes.utf8)
+  _ = all.withUnsafeBytes { write(fd, $0.baseAddress, $0.count) }
+  return fd
+}
+
 /// One POST to the hook socket as tr-hook.sh sends it with curl, sent at once; `response()` reads the answer.
 private final class HookPost {
   private let fd: Int32
+
+  /// The request exactly as `raw` spells it.
+  init(_ hooks: HookEndpointInfo, raw: String) throws { fd = try sendHook(hooks.socketPath, raw) }
 
   init(
     _ hooks: HookEndpointInfo, token: String? = nil, event: String, session: String, agent: String = "claude",
@@ -69,24 +105,8 @@ private final class HookPost {
 
   deinit { close(fd) }
 
-  /// The final response (a `100 Continue` before it is skipped); nil if none came within `timeout` seconds.
-  func response(timeout: Double = 10) -> HTTPReply? {
-    var data = Data()
-    let deadline = Date().addingTimeInterval(timeout)
-    while deadline.timeIntervalSinceNow > 0 {
-      var poller = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
-      guard poll(&poller, 1, Int32(deadline.timeIntervalSinceNow * 1000)) > 0 else { break }
-      var chunk = [UInt8](repeating: 0, count: 65536)
-      let n = read(fd, &chunk, chunk.count)
-      if n <= 0 { break }
-      data.append(contentsOf: chunk[0..<n])
-    }
-    var text = String(decoding: data, as: UTF8.self)
-    if text.hasPrefix("HTTP/1.1 100 Continue\r\n\r\n") { text.removeFirst("HTTP/1.1 100 Continue\r\n\r\n".count) }
-    guard let end = text.range(of: "\r\n\r\n") else { return nil }
-    let status = text.split(separator: " ").dropFirst().first.flatMap { Int($0) } ?? 0
-    return HTTPReply(status: status, body: String(text[end.upperBound...]))
-  }
+  /// The final response; nil if none came within `timeout` seconds.
+  func response(timeout: Double = 10) -> HTTPReply? { readReply(fd, timeout: timeout).reply }
 }
 
 private func waitForExit(_ daemon: RunningDaemon, seconds: Double = 5) -> Bool {
@@ -190,6 +210,95 @@ private func isSpawned(_ event: HostEvent) -> Bool { if case .spawned = event { 
   }
   #expect(back)
   #expect(try HookPost(hooks, event: "Stop", session: "nobody").response()?.status == 404)
+}
+
+/// A POST head for `/hook/Stop` of `session` with `headers`, up to the blank line.
+private func hookHead(_ hooks: HookEndpointInfo, session: String = "nobody", _ headers: [String]) -> String {
+  (["POST /hook/Stop?session=\(session)&agent=claude HTTP/1.1", "Host: tr", "X-TR-Token: \(hooks.token)"] + headers)
+    .map { $0 + "\r\n" }.joined() + "\r\n"
+}
+
+@Test func hostileHookRequestsGetAnErrorAndTheDaemonLives() throws {
+  let daemon = try RunningDaemon()
+  let client = try daemon.connect()
+  let hooks = try #require(try welcome(client)?.hooks)
+  func status(_ raw: String) throws -> Int? { try HookPost(hooks, raw: raw).response()?.status }
+
+  // Content-Length: a non-negative decimal, the same in every copy, never with chunked.
+  #expect(try status(hookHead(hooks, ["Content-Length: -1"]) + "{}") == 400)
+  #expect(try status(hookHead(hooks, ["Content-Length: abc"]) + "{}") == 400)
+  #expect(try status(hookHead(hooks, ["Content-Length: +2"]) + "{}") == 400)
+  #expect(try status(hookHead(hooks, ["Content-Length: 99999999999999999999999"]) + "{}") == 400)
+  #expect(try status(hookHead(hooks, ["Content-Length: 2", "Content-Length: 3"]) + "{}") == 400)
+  #expect(try status(hookHead(hooks, ["Content-Length: 2", "Transfer-Encoding: chunked"]) + "{}") == 400)
+  // Chunk sizes: one that would overflow, one over the limit, one that is not hex.
+  let chunked = hookHead(hooks, ["Transfer-Encoding: chunked"])
+  #expect(try status(chunked + "7fffffffffffffff\r\n{}") == 413)
+  #expect(try status(chunked + "ffffffffffffffff\r\n{}") == 413)
+  #expect(try status(chunked + "\(String(40 << 20, radix: 16))\r\n{}") == 413)
+  #expect(try status(chunked + "1\r\n{\r\n2000000\r\n") == 413)
+  #expect(try status(chunked + "zz\r\n{}") == 400)
+  #expect(try status(chunked + "-1\r\n{}") == 400)
+  // Bytes after the request are not read as anything.
+  #expect(try status(hookHead(hooks, ["Content-Length: 2"]) + "{}GET / HTTP/1.1\r\n\r\n") == 404)
+
+  #expect(daemon.process.isRunning)
+  #expect(try HookPost(hooks, event: "Stop", session: "nobody").response()?.status == 404)
+  try client.request(spawn("alive", "exec sleep 30"))
+  #expect(try client.event(isSpawned) != nil)
+}
+
+@Test func hookDirThatIsNotOursTurnsHooksOff() throws {
+  let elsewhere = FileManager.default.temporaryDirectory.appending(path: "wavi-hooks-\(UUID().uuidString.prefix(8))")
+    .path
+  try FileManager.default.createDirectory(atPath: elsewhere, withIntermediateDirectories: true)
+  defer { try? FileManager.default.removeItem(atPath: elsewhere) }
+  // A symlink where the hook dir goes: the daemon must not bind its socket through it.
+  let daemon = try RunningDaemon { dir in
+    try FileManager.default.createSymbolicLink(atPath: hookDir(for: dir, uid: getuid()), withDestinationPath: elsewhere)
+  }
+  let client = try daemon.connect()
+  let hello = try #require(try welcome(client))
+  #expect(hello.hooks == nil)
+  #expect(try FileManager.default.contentsOfDirectory(atPath: elsewhere).isEmpty)
+  try client.request(spawn("alive", "exec sleep 30"))
+  #expect(try client.event(isSpawned) != nil)
+}
+
+@MainActor @Test func stalledHookConnectionsTimeOutAndAreCapped() async throws {
+  let dir = FileManager.default.temporaryDirectory.appending(path: "wh-\(UUID().uuidString.prefix(8))").path
+  defer { try? FileManager.default.removeItem(atPath: dir) }
+  let server = try HookServer(
+    socketDir: dir, token: "t", headersTimeoutMs: 300, requestTimeoutMs: 600, maxConnections: 2
+  ) { _, respond in respond(.unknownSession) }
+  defer { server.close() }
+  let path = server.socketPath
+  func reply(_ fd: Int32, _ seconds: Double) async -> (reply: HTTPReply?, closed: Bool) {
+    await Task.detached { readReply(fd, timeout: seconds) }.value
+  }
+
+  // Nothing sent, and a head with a short body: both held until their timer, then 408 and closed.
+  let silent = try connectUnix(path)
+  defer { close(silent) }
+  let short = try sendHook(
+    path, "POST /hook/Stop?session=s&agent=claude HTTP/1.1\r\nX-TR-Token: t\r\nContent-Length: 10\r\n\r\n{}")
+  defer { close(short) }
+  try await Task.sleep(for: .milliseconds(100))
+  // Over the cap: closed at once, with no answer.
+  let third = try connectUnix(path)
+  defer { close(third) }
+  let refused = await reply(third, 2)
+  #expect(refused.reply == nil && refused.closed)
+
+  let first = await reply(silent, 3)
+  #expect(first.reply?.status == 408 && first.closed)
+  let second = await reply(short, 3)
+  #expect(second.reply?.status == 408 && second.closed)
+
+  // The slots are free again.
+  let next = try sendHook(path, "POST /hook/Stop?session=s&agent=claude HTTP/1.1\r\nX-TR-Token: t\r\n\r\n")
+  defer { close(next) }
+  #expect(await reply(next, 3).reply?.status == 404)
 }
 
 @MainActor @Test func journalIsBoundedAndKeepsTheInbox() {
@@ -429,6 +538,15 @@ private func isSpawned(_ event: HostEvent) -> Bool { if case .spawned = event { 
   timer.set(WakeRequest(at: 1_300, app: app))
   try await Task.sleep(for: .milliseconds(200))
   #expect(opened == [app] && !timer.pending)
+
+  // `open` is reaped once it exits: no zombie is left (kill(pid, 0) succeeds on a zombie).
+  let pid = try spawnReaped("/usr/bin/true", [])
+  var gone = false
+  for _ in 0..<100 where !gone {
+    try await Task.sleep(for: .milliseconds(20))
+    gone = kill(pid, 0) == -1 && errno == ESRCH
+  }
+  #expect(gone)
 
   #expect(parseWake(at: 5, app: "/A.app", now: 0) == WakeRequest(at: 5, app: "/A.app"))
   #expect(parseWake(at: 5, app: "A.app", now: 0) == nil)

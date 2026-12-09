@@ -133,12 +133,41 @@ final class WakeTimer {
 }
 
 /// Opens the app hidden and unfocused, telling it why (`--wavi-scheduled`).
+@MainActor
 func openScheduled(_ app: String) throws {
-  let open = Process()
-  open.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-  open.arguments = ["-g", "-j", "-a", app, "--args", "--wavi-scheduled"]
-  open.standardInput = FileHandle.nullDevice
-  open.standardOutput = FileHandle.nullDevice
-  open.standardError = FileHandle.nullDevice
-  try open.run()
+  _ = try spawnReaped("/usr/bin/open", ["-g", "-j", "-a", app, "--args", "--wavi-scheduled"])
+}
+
+/// Starts `path` with `args`, stdio on /dev/null, and reaps it when it exits (no zombie is left for the daemon's life).
+@MainActor
+func spawnReaped(_ path: String, _ args: [String]) throws -> pid_t {
+  var actions: posix_spawn_file_actions_t?
+  posix_spawn_file_actions_init(&actions)
+  defer { posix_spawn_file_actions_destroy(&actions) }
+  for fd: Int32 in 0...2 {
+    posix_spawn_file_actions_addopen(&actions, fd, "/dev/null", fd == 0 ? O_RDONLY : O_WRONLY, 0)
+  }
+  var attributes: posix_spawnattr_t?
+  posix_spawnattr_init(&attributes)
+  defer { posix_spawnattr_destroy(&attributes) }
+  posix_spawnattr_setflags(&attributes, Int16(POSIX_SPAWN_CLOEXEC_DEFAULT | POSIX_SPAWN_SETSIGDEF))
+  var all = sigset_t()
+  sigfillset(&all)
+  posix_spawnattr_setsigdefault(&attributes, &all)
+  let argv = ([path] + args).map { strdup($0) } + [nil]
+  defer { for pointer in argv { free(pointer) } }
+  var pid: pid_t = 0
+  let result = posix_spawn(&pid, path, &actions, &attributes, argv, environ)
+  guard result == 0 else { throw POSIXError(POSIXErrorCode(rawValue: result) ?? .EIO) }
+  let exit = DispatchSource.makeProcessSource(identifier: pid, eventMask: .exit, queue: .main)
+  exit.setEventHandler {
+    var status: Int32 = 0
+    while waitpid(pid, &status, 0) == -1 && errno == EINTR {}
+    exit.cancel()
+  }
+  exit.resume()
+  // Exited before the source was armed: it reports nothing, so look once.
+  var status: Int32 = 0
+  if waitpid(pid, &status, WNOHANG) == pid { exit.cancel() }
+  return pid
 }

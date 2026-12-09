@@ -65,18 +65,34 @@ struct RelayReply {
   var body: String
 }
 
-/// The token in `path` when it is one we wrote (48 hex digits); otherwise a new one, written atomically (0600).
-func readOrCreateHookToken(_ path: String) -> String {
+/// The token in `path` when it is one we wrote (48 hex digits); otherwise a new one, written atomically (0600). Throws
+/// when it cannot be written, as the TS daemon's `writeFileSync` / `renameSync` throw.
+func readOrCreateHookToken(_ path: String) throws -> String {
   if let text = try? String(contentsOfFile: path, encoding: .utf8) {
     let token = text.trimmingCharacters(in: .whitespacesAndNewlines)
     if token.wholeMatch(of: /[0-9a-f]{48}/) != nil { return token }
   }
-  var bytes = [UInt8](repeating: 0, count: 24)
-  arc4random_buf(&bytes, bytes.count)
-  let token = bytes.map { String(format: "%02x", $0) }.joined()
+  var random = [UInt8](repeating: 0, count: 24)
+  arc4random_buf(&random, random.count)
+  let token = random.map { String(format: "%02x", $0) }.joined()
   let tmp = "\(path).\(getpid()).tmp"
-  FileManager.default.createFile(atPath: tmp, contents: Data(token.utf8), attributes: [.posixPermissions: 0o600])
-  rename(tmp, path)
+  func failure() -> POSIXError { POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+  // A new file only: never write through a name someone else put there.
+  let fd = open(tmp, O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC, 0o600)
+  guard fd >= 0 else { throw failure() }
+  let bytes = Array(token.utf8)
+  let written = bytes.withUnsafeBytes { write(fd, $0.baseAddress, $0.count) }
+  let closed = close(fd)
+  guard written == bytes.count, closed == 0 else {
+    let error = failure()
+    unlink(tmp)
+    throw error
+  }
+  guard rename(tmp, path) == 0 else {
+    let error = failure()
+    unlink(tmp)
+    throw error
+  }
   return token
 }
 
@@ -104,9 +120,9 @@ final class DaemonHooks {
   init(
     socketDir: String, tokenPath: String, known: @escaping (String) -> Bool,
     relay: @escaping (HookRequest, @escaping (RelayReply) -> Void) -> Bool
-  ) {
+  ) throws {
     self.socketDir = socketDir
-    token = readOrCreateHookToken(tokenPath)
+    token = try readOrCreateHookToken(tokenPath)
     self.known = known
     self.relay = relay
   }

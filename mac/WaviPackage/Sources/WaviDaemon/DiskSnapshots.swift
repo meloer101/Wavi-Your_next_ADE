@@ -67,13 +67,16 @@ final class DiskSnapshots {
   private let capture: (String) -> DiskSnapshot?
   /// A client streams the session: its renderer is the writer.
   private let isAttached: (String) -> Bool
-  private let save: (String, DiskSnapshot) throws -> Void
+  private let save: @Sendable (String, DiskSnapshot) throws -> Void
   /// Detached sessions whose screen changed since it was last written, with their quiet timer.
   private var dirty: [String: QuietTimer] = [:]
+  /// Files are written here, off the main queue: a 2 MB write must not stall every session's output
+  /// (src/main/terminal-snapshot-file.ts). One queue, so writes of one session land in order.
+  private let writes = DispatchQueue(label: "app.wavi.daemon.snapshots")
 
   init(
     quietMs: Int, capture: @escaping (String) -> DiskSnapshot?, isAttached: @escaping (String) -> Bool,
-    save: @escaping (String, DiskSnapshot) throws -> Void
+    save: @escaping @Sendable (String, DiskSnapshot) throws -> Void
   ) {
     self.quietMs = quietMs
     self.capture = capture
@@ -83,7 +86,7 @@ final class DiskSnapshots {
 
   /// Output (or an exit) of a detached session: write its screen once it has been quiet for `quietMs`.
   func touch(_ id: String) {
-    let timer = dirty[id] ?? QuietTimer(quietMs: quietMs) { [weak self] in self?.write(id) }
+    let timer = dirty[id] ?? QuietTimer(quietMs: quietMs) { [weak self] in self?.write(id, wait: false) }
     dirty[id] = timer
     timer.touch()
   }
@@ -97,19 +100,26 @@ final class DiskSnapshots {
     for id in Array(dirty.keys) { cancel(id) }
   }
 
-  /// Writes every pending screen now (the daemon is about to exit: logout, retirement, shutdown).
+  /// Writes every pending screen now and returns once they, and writes queued before them, are on disk (the daemon is
+  /// about to exit: logout, retirement, shutdown).
   func flush() {
-    for id in Array(dirty.keys) { write(id) }
+    for id in Array(dirty.keys) { write(id, wait: true) }
+    writes.sync {}
   }
 
-  private func write(_ id: String) {
+  /// The screen is captured here (the mirror lives on the main queue), the file written on `writes`.
+  private func write(_ id: String, wait: Bool) {
     cancel(id)
     guard !isAttached(id), let snapshot = capture(id), !snapshot.data.isEmpty else { return }
-    do {
-      try save(id, snapshot)
-    } catch {
-      log("snapshot save failed \(id) \(error)")
+    let save = self.save
+    let work: @Sendable () -> Void = {
+      do {
+        try save(id, snapshot)
+      } catch {
+        log("snapshot save failed \(id) \(error)")
+      }
     }
+    if wait { writes.sync(execute: work) } else { writes.async(execute: work) }
   }
 }
 

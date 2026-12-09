@@ -77,13 +77,15 @@ final class RunningDaemon {
   let socketPath: String
   let token = String(repeating: "cd", count: 32)
 
-  init(environment: [String: String] = [:]) throws {
+  /// `setup` runs with `dir` before the daemon starts.
+  init(environment: [String: String] = [:], setup: (String) throws -> Void = { _ in }) throws {
     let root = FileManager.default.temporaryDirectory.appending(path: "wavi-daemon-test-\(UUID().uuidString.prefix(8))")
     dir = root.appending(path: "daemon").path
     try FileManager.default.createDirectory(
       atPath: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
     try token.write(toFile: dir + "/token", atomically: true, encoding: .utf8)
     socketPath = dir + "/ptyd-v1.sock"
+    try setup(dir)
     let products = Bundle(for: Marker.self).bundleURL.deletingLastPathComponent()
     process.executableURL = products.appending(path: "WaviDaemon")
     process.arguments = ["--dir", dir, "--socket", socketPath]
