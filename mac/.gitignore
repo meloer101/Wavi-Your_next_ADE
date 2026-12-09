@@ -4,3 +4,5 @@ WaviMac/Info.plist
 DerivedData/
 WaviPackage/.build/
 WaviPackage/.swiftpm/
+# libghostty-vt, downloaded by fetch-vendor.sh
+Vendor/

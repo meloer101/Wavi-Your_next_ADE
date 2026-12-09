@@ -7,6 +7,13 @@
 // `swift test` copies WaviKit's String Catalog without compiling it, so the English vectors would see the Chinese keys.
 import PackageDescription
 
+/// libghostty-vt, the daemon's headless terminal (PRD §6.21): the official prebuilt static library, downloaded into
+/// mac/Vendor by mac/fetch-vendor.sh (run by mac/check.sh).
+let ghosttyVt = Context.packageDirectory + "/../Vendor/GhosttyVt"
+/// Its headers include each other as <ghostty/vt/…>: every target that imports CGhosttyVt, directly or through
+/// WaviDaemon, needs the folder on its search path.
+let ghosttyVtHeaders: [SwiftSetting] = [.unsafeFlags(["-Xcc", "-I" + ghosttyVt + "/include"])]
+
 let package = Package(
   name: "WaviPackage",
   // The language the strings are written in: the keys of Localizable.xcstrings are the Chinese text.
@@ -20,10 +27,16 @@ let package = Package(
   targets: [
     .target(name: "WaviKit", resources: [.process("Resources")]),
     .target(name: "WaviCore", dependencies: ["WaviKit"]),
-    .executableTarget(name: "WaviDaemon", dependencies: ["WaviKit"]),
+    .systemLibrary(name: "CGhosttyVt", path: "Sources/CGhosttyVt"),
+    .executableTarget(
+      name: "WaviDaemon",
+      dependencies: ["WaviKit", "CGhosttyVt"],
+      swiftSettings: ghosttyVtHeaders,
+      linkerSettings: [.unsafeFlags(["-L" + ghosttyVt + "/lib"])]
+    ),
     .testTarget(name: "WaviKitTests", dependencies: ["WaviKit"], resources: [.copy("Vectors")]),
     .testTarget(name: "WaviCoreTests", dependencies: ["WaviCore"]),
-    .testTarget(name: "WaviDaemonTests", dependencies: ["WaviDaemon"]),
+    .testTarget(name: "WaviDaemonTests", dependencies: ["WaviDaemon"], swiftSettings: ghosttyVtHeaders),
   ],
   swiftLanguageModes: [.v6]
 )

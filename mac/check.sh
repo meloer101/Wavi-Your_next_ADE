@@ -31,6 +31,9 @@ if [ -n "$violations" ]; then
   exit 1
 fi
 
+echo "== libghostty-vt (WaviDaemon)"
+./fetch-vendor.sh
+
 echo "== xcodebuild test (WaviPackage)"
 # The full log goes to a file; the terminal gets the test results (and the log's path on failure).
 log=DerivedData/test.log
