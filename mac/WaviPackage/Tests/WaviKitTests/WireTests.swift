@@ -49,6 +49,7 @@ func clientMessagesRoundTrip(json: String) throws {
 @Test(arguments: [
   #"{"type":"welcome","protocol":1,"pid":42,"buildId":"0123456789ab","sessions":[{"id":"s1","pid":43,"agent":"claude"},{"id":"s2","pid":44,"exit":{"exitCode":0,"signal":1}},{"id":"g1","pid":45,"pipe":true}],"hooks":{"socketPath":"/tmp/h.sock","token":"t","permissionRelayMs":125000},"pipes":true,"spawnHelper":"/x/spawn-helper"}"#,
   #"{"type":"welcome","protocol":1,"pid":42,"buildId":"b","sessions":[],"hooks":null,"spawnHelper":null}"#,
+  #"{"type":"welcome","protocol":1,"pid":42,"buildId":"b","sessions":[],"hooks":null,"pipes":true,"spawnHelper":null,"kind":"swift"}"#,
   #"{"type":"welcome","protocol":1,"pid":42,"buildId":"b","sessions":[],"hooks":null}"#,
   #"{"type":"refused","reason":"bad hello"}"#,
   #"{"type":"hook","rid":3,"sessionId":"s1","event":"Stop","agent":"claude","payload":{"a":[1,"x",true,null]}}"#,

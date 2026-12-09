@@ -14,7 +14,8 @@
   },
   "scripts": {
     "dev": "electron-vite dev",
-    "build": "electron-vite build",
+    "build": "electron-vite build && npm run build:daemon",
+    "build:daemon": "bash mac/build-daemon.sh",
     "build:watch": "electron-vite build --watch",
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
@@ -29,9 +30,9 @@
     "check:mac": "bash mac/check.sh",
     "postinstall": "patch-package --error-on-fail && electron-builder install-app-deps && (chmod +x node_modules/node-pty/prebuilds/darwin-*/spawn-helper 2>/dev/null || true)",
     "icon": "scripts/make-icon.sh",
-    "app:install": "electron-vite build && node scripts/install-app.mjs",
-    "dist": "electron-vite build && node scripts/dist.mjs",
-    "dist:dir": "electron-vite build && node scripts/dist.mjs --dir",
+    "app:install": "npm run build && node scripts/install-app.mjs",
+    "dist": "npm run build && node scripts/dist.mjs",
+    "dist:dir": "npm run build && node scripts/dist.mjs --dir",
     "test:packaged": "playwright test -c playwright.packaged.config.ts",
     "readme:shots": "scripts/readme-shots/run.sh"
   },

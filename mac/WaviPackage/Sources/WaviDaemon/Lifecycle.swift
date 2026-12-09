@@ -1,12 +1,20 @@
 // When the daemon exits on its own and when it opens the app: ported from src/pty-daemon/idle.ts and wake.ts.
 import Foundation
 
-/// A one-shot timer on the main queue (`setTimeout`); cancel it with `cancel()`.
+/// A one-shot timer on the main queue (`setTimeout`); cancel it with `cancel()`. A timer source, not an `asyncAfter`
+/// work item: a cancelled work item stays queued, with everything its closure holds, until its deadline (a hook
+/// request's 300 s timeout held ~1 KB per request that long), while a cancelled source releases its handler at once.
+/// The handler holds the source until it fires or is cancelled, so a discarded result still fires.
 @discardableResult
-func after(_ ms: Int, _ work: @escaping @MainActor () -> Void) -> DispatchWorkItem {
-  let item = DispatchWorkItem { MainActor.assumeIsolated { work() } }
-  DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(ms), execute: item)
-  return item
+func after(_ ms: Int, _ work: @escaping @MainActor () -> Void) -> DispatchSourceTimer {
+  let timer = DispatchSource.makeTimerSource(queue: .main)
+  timer.schedule(deadline: .now() + .milliseconds(ms))
+  timer.setEventHandler {
+    timer.cancel()
+    MainActor.assumeIsolated { work() }
+  }
+  timer.resume()
+  return timer
 }
 
 /// When the daemon has nothing left to do (no app connected, no process running) it exits after a grace period;
@@ -16,7 +24,7 @@ final class IdleTimer {
   private let graceMs: Int
   private let isIdle: () -> Bool
   private let onIdle: () -> Void
-  private var timer: DispatchWorkItem?
+  private var timer: DispatchSourceTimer?
   private var stopped = false
 
   init(graceMs: Int, isIdle: @escaping () -> Bool, onIdle: @escaping () -> Void) {
@@ -80,7 +88,7 @@ final class WakeTimer {
   /// The pending wake changed (the idle exit re-evaluates).
   private let changed: () -> Void
   private var wake: WakeRequest?
-  private var timer: DispatchWorkItem?
+  private var timer: DispatchSourceTimer?
 
   init(
     now: @escaping () -> Double, appConnected: @escaping () -> Bool, open: @escaping (String) throws -> Void,

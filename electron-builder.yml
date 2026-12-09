@@ -5,6 +5,8 @@ directories:
   output: release/${version}
 files:
   - out/**
+  # The Swift daemon is an executable: it goes to Resources (extraResources below), never into app.asar.
+  - '!out/daemon/**'
   - package.json
   # node-pty ships prebuilds for every platform; keep only what macOS needs.
   - '!node_modules/node-pty/prebuilds/win32-*/**'
@@ -18,6 +20,11 @@ extraResources:
   # Agent hook relay (src/main/hooks): found at process.resourcesPath/hooks when packaged.
   - from: resources/hooks
     to: hooks
+  # The Swift pty daemon (PRD §6.21; mac/build-daemon.sh, universal): found at process.resourcesPath/daemon/WaviDaemon,
+  # started in place of the Node one when the switch in src/main/pty/daemon-client.ts is on. A Mach-O, so it is signed
+  # with the bundle (hardened runtime, Developer ID) and checked by scripts/verify-mac-release.sh.
+  - from: out/daemon
+    to: daemon
 # node-pty is N-API: its per-arch prebuilds are ABI-stable, so skip @electron/rebuild. Rebuilding would
 # put a host-arch build/Release/pty.node (which node-pty prefers over prebuilds/) into the other arch's bundle.
 npmRebuild: false

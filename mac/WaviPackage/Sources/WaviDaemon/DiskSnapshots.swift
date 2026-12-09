@@ -18,7 +18,7 @@ final class QuietTimer {
   private let quietNs: UInt64
   private let fire: () -> Void
   private var last: UInt64 = 0
-  private var timer: DispatchWorkItem?
+  private var timer: DispatchSourceTimer?
 
   init(quietMs: Int, fire: @escaping () -> Void) {
     quietNs = UInt64(quietMs) * 1_000_000
@@ -37,9 +37,7 @@ final class QuietTimer {
   }
 
   private func arm(_ ns: UInt64) {
-    let item = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.check() } }
-    DispatchQueue.main.asyncAfter(deadline: .now() + .nanoseconds(Int(ns)), execute: item)
-    timer = item
+    timer = after(Int((ns + 999_999) / 1_000_000)) { [weak self] in self?.check() }
   }
 
   private func check() {

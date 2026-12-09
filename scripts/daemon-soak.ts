@@ -5,6 +5,8 @@
 // constructors whose retained count / self size grew the most between them.
 //
 //   npx electron-vite build && node scripts/daemon-soak.ts [--rounds 12] [--snapshots] [--phases attached,detached,...]
+//     [--bin out/daemon/WaviDaemon]   (every round also prints the daemon's phys_footprint; with `--bin` the native
+//     daemon runs the same rounds without an inspector, so footprint only)
 //   node scripts/daemon-soak.ts --exits [--daemon out/old/main/pty-daemon.js]   (heap + footprint per session exit path)
 //   node scripts/daemon-soak.ts --idle 10 [--daemon ...]   (sessions end, then the daemon idles; no GC is forced)
 //   node scripts/daemon-soak.ts --load 20 [--bin mac/WaviPackage/.build/release/WaviDaemon]   (footprint with N full
@@ -44,7 +46,7 @@ type Phase = (typeof ALL_PHASES)[number]
 const PHASES = option('--phases', ALL_PHASES.join(',')).split(',') as Phase[]
 /** `--load <n>`: n sessions each print 5000 lines (more than the mirror keeps) and stay open; prints the daemon's footprint. */
 const LOAD = Number(option('--load', '0'))
-/** `--bin <path>` with `--load`: a native daemon executable (what `WAVI_DAEMON_BIN` names), resolved from the repo root. */
+/** `--bin <path>` for the rounds and `--load`: a native daemon executable (what `WAVI_DAEMON_BIN` names), resolved from the repo root. */
 const BIN = option('--bin', '')
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -284,7 +286,9 @@ async function main(): Promise<void> {
   writeFileSync(join(dir, 'token'), token, { mode: 0o600 })
   const socketPath = join(dir, 'ptyd-v1.sock')
   if (LOAD > 0) return fullSessions({ dir, socketPath, token, profile }, LOAD)
-  const daemon: ChildProcess = spawn(electron, ['--inspect=0', DAEMON, '--dir', dir, '--socket', socketPath], {
+  if (BIN && (SNAPSHOTS || EXITS || IDLE_MINUTES > 0)) throw new Error('--snapshots, --exits and --idle read the V8 heap: not with --bin')
+  const [command, args] = BIN ? [resolve(root, BIN), []] : [electron, ['--inspect=0', DAEMON]]
+  const daemon: ChildProcess = spawn(command, [...args, '--dir', dir, '--socket', socketPath], {
     env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', TR_PTYD_IDLE_MS: '3600000', TR_PTYD_SNAPSHOT_QUIET_MS: '200' },
     stdio: ['ignore', 'pipe', 'pipe']
   })
@@ -296,17 +300,22 @@ async function main(): Promise<void> {
   process.on('SIGINT', () => process.exit(130))
   let log = ''
   daemon.stdout?.on('data', (d: Buffer) => (log += d.toString()))
-  const inspectorUrl = await new Promise<string>((ok, fail) => {
-    let err = ''
-    daemon.stderr?.on('data', (d: Buffer) => {
-      err += d.toString()
-      const match = /ws:\/\/\S+/.exec(err)
-      if (match) ok(match[0])
-    })
-    daemon.once('exit', (code) => fail(new Error(`daemon exited (${code}): ${err}${log}`)))
-  })
-  const inspector = await Inspector.open(inspectorUrl)
+  const inspector = BIN
+    ? null
+    : await Inspector.open(
+        await new Promise<string>((ok, fail) => {
+          let err = ''
+          daemon.stderr?.on('data', (d: Buffer) => {
+            err += d.toString()
+            const match = /ws:\/\/\S+/.exec(err)
+            if (match) ok(match[0])
+          })
+          daemon.once('exit', (code) => fail(new Error(`daemon exited (${code}): ${err}${log}`)))
+        })
+      )
   for (let i = 0; i < 100 && !log.includes('listening on'); i++) await sleep(50)
+  if (!log.includes('listening on')) throw new Error(`the daemon did not come up: ${log}`)
+  if (!inspector) return rounds(null)
   if (IDLE_MINUTES > 0) {
     await idleAfterExit({ pid: daemon.pid ?? 0, inspector, socketPath, token, profile }, IDLE_MINUTES)
     inspector.close()
@@ -317,117 +326,129 @@ async function main(): Promise<void> {
     inspector.close()
     process.exit(0)
   }
+  return rounds(inspector)
 
-  let { client, welcome } = await Client.open(socketPath, token)
-  const hookInfo = welcome.hooks as { socketPath: string; token: string }
-  let n = 0
-  const nextId = () => `soak-${n++}`
+  // The L0 rounds: every phase once a round, then the daemon's memory (the V8 heap when there is an inspector, and
+  // its phys_footprint).
+  async function rounds(inspector: Inspector | null): Promise<void> {
+    let { client, welcome } = await Client.open(socketPath, token)
+    const hookInfo = welcome.hooks as { socketPath: string; token: string }
+    let n = 0
+    const nextId = () => `soak-${n++}`
 
-  const spawnSession = async (c: Client, lines: number, tail: number, id = nextId()) => {
-    const spawned = c.wait((m) => (m.type === 'spawned' || m.type === 'spawn-error') && m.id === id)
-    c.send({ type: 'spawn', id, cwd: profile, ...printer(lines, tail), ...SIZE })
-    const m = await spawned
-    if (m.type !== 'spawned') throw new Error(`spawn failed: ${JSON.stringify(m)}`)
-    return id
-  }
-
-  // A long-lived session (the user's one `claude`) that prints a little every round.
-  const liveId = await spawnSession(client, 10, 1e6)
-  const statusId = nextId()
-  {
-    const spawned = client.wait((m) => m.type === 'spawned' && m.id === statusId)
-    client.send({ type: 'spawn', id: statusId, cwd: profile, ...statusBar(5000), ...SIZE })
-    await spawned
-  }
-  let statusRound = 0
-
-  const phases: Record<Phase, () => Promise<void>> = {
-    // Sessions print a lot and exit while the app streams them.
-    attached: async () => {
-      const ids = await Promise.all([0, 1, 2, 3].map(() => spawnSession(client, 3000, 0)))
-      await Promise.all(ids.map((id) => client.wait((m) => m.type === 'exit' && m.id === id, 60_000)))
-    },
-    // The app quits; sessions print, get hooks and exit unseen; the app comes back and attaches (the last screen, once).
-    detached: async () => {
-      const ids = await Promise.all([0, 1, 2, 3].map(() => spawnSession(client, 3000, 0.3)))
-      await client.close()
-      for (const id of ids) for (let i = 0; i < 20; i++) await postHook(hookInfo.socketPath, hookInfo.token, id, 'PostToolUse', { tool_response: 'y'.repeat(4000), i })
-      await sleep(1500)
-      ;({ client, welcome } = await Client.open(socketPath, token))
-      const listed = welcome.sessions as { id: string; exit?: unknown }[]
-      for (const session of listed) {
-        if (!session.exit) {
-          client.send({ type: 'attach', id: session.id })
-          continue
-        }
-        const attached = client.wait((m) => m.type === 'attached' && m.id === session.id)
-        client.send({ type: 'attach', id: session.id })
-        await attached
-      }
-    },
-    // The app hangs: connected, reading nothing, while a session floods; then it is replaced by a new one.
-    stalled: async () => {
-      const id = await spawnSession(client, 20000, 0)
-      client.stall()
-      await sleep(3000)
-      const stalled = client
-      ;({ client, welcome } = await Client.open(socketPath, token))
-      await stalled.close()
-      const attached = client.wait((m) => m.type === 'attached' && m.id === id, 60_000)
-      client.send({ type: 'attach', id })
-      await attached
-      client.send({ type: 'attach', id: liveId })
-      client.send({ type: 'attach', id: statusId })
-    },
-    // Hooks relayed to the attached app and answered.
-    hooks: async () => {
-      const id = await spawnSession(client, 10, 2)
-      await Promise.all(
-        Array.from({ length: 50 }, (_, i) => postHook(hookInfo.socketPath, hookInfo.token, id, i % 2 ? 'PreToolUse' : 'StatusLine', { tool_input: 'z'.repeat(8000), i }))
-      )
-      client.send({ type: 'kill', id })
-      await client.wait((m) => m.type === 'exit' && m.id === id)
-    },
-    // A long-lived agent redrawing a status bar that holds a hyperlink (5000 redraws a round).
-    links: async () => {
-      const round = ++statusRound
-      const drawn = client.wait((m) => m.type === 'data' && m.id === statusId && (m.data as string).includes(`drawn ${round}`), 60_000)
-      client.send({ type: 'write', id: statusId, data: '\r' })
-      await drawn
-    },
-    live: async () => {
-      client.send({ type: 'write', id: liveId, data: 'x' })
-      client.send({ type: 'resize', id: liveId, cols: 120 + (n % 40), rows: 40 })
-      await sleep(200)
+    const spawnSession = async (c: Client, lines: number, tail: number, id = nextId()) => {
+      const spawned = c.wait((m) => (m.type === 'spawned' || m.type === 'spawn-error') && m.id === id)
+      c.send({ type: 'spawn', id, cwd: profile, ...printer(lines, tail), ...SIZE })
+      const m = await spawned
+      if (m.type !== 'spawned') throw new Error(`spawn failed: ${JSON.stringify(m)}`)
+      return id
     }
-  }
 
-  const fmt = (b: number) => `${(b / 1024 / 1024).toFixed(1)} MB`
-  const before = await inspector.heap()
-  console.log(`start: heapUsed ${fmt(before.heapUsed)} external ${fmt(before.external)} rss ${fmt(before.rss)}`)
-  let first: Map<string, { count: number; size: number }> | null = null
-  for (let round = 1; round <= ROUNDS; round++) {
-    const started = Date.now()
-    for (const phase of PHASES) await phases[phase]()
-    await sleep(500)
-    const heap = await inspector.heap()
-    const sessions = await (async () => {
-      const listed = client.wait((m) => m.type === 'sessions')
-      client.send({ type: 'list' })
-      return ((await listed).sessions as unknown[]).length
-    })()
-    console.log(
-      `round ${String(round).padStart(2)}: heapUsed ${fmt(heap.heapUsed)} external ${fmt(heap.external)} rss ${fmt(heap.rss)} sessions ${sessions} (${Date.now() - started} ms)`
-    )
-    if (SNAPSHOTS && round === 1) first = aggregate(await inspector.snapshot())
+    // A long-lived session (the user's one `claude`) that prints a little every round.
+    const liveId = await spawnSession(client, 10, 1e6)
+    const statusId = nextId()
+    {
+      const spawned = client.wait((m) => m.type === 'spawned' && m.id === statusId)
+      client.send({ type: 'spawn', id: statusId, cwd: profile, ...statusBar(5000), ...SIZE })
+      await spawned
+    }
+    let statusRound = 0
+
+    const phases: Record<Phase, () => Promise<void>> = {
+      // Sessions print a lot and exit while the app streams them.
+      attached: async () => {
+        const ids = await Promise.all([0, 1, 2, 3].map(() => spawnSession(client, 3000, 0)))
+        await Promise.all(ids.map((id) => client.wait((m) => m.type === 'exit' && m.id === id, 60_000)))
+      },
+      // The app quits; sessions print, get hooks and exit unseen; the app comes back and attaches (the last screen, once).
+      detached: async () => {
+        const ids = await Promise.all([0, 1, 2, 3].map(() => spawnSession(client, 3000, 0.3)))
+        await client.close()
+        for (const id of ids) for (let i = 0; i < 20; i++) await postHook(hookInfo.socketPath, hookInfo.token, id, 'PostToolUse', { tool_response: 'y'.repeat(4000), i })
+        await sleep(1500)
+        ;({ client, welcome } = await Client.open(socketPath, token))
+        const listed = welcome.sessions as { id: string; exit?: unknown }[]
+        for (const session of listed) {
+          if (!session.exit) {
+            client.send({ type: 'attach', id: session.id })
+            continue
+          }
+          const attached = client.wait((m) => m.type === 'attached' && m.id === session.id)
+          client.send({ type: 'attach', id: session.id })
+          await attached
+        }
+      },
+      // The app hangs: connected, reading nothing, while a session floods; then it is replaced by a new one.
+      stalled: async () => {
+        const id = await spawnSession(client, 20000, 0)
+        client.stall()
+        await sleep(3000)
+        const stalled = client
+        ;({ client, welcome } = await Client.open(socketPath, token))
+        await stalled.close()
+        const attached = client.wait((m) => m.type === 'attached' && m.id === id, 60_000)
+        client.send({ type: 'attach', id })
+        await attached
+        client.send({ type: 'attach', id: liveId })
+        client.send({ type: 'attach', id: statusId })
+      },
+      // Hooks relayed to the attached app and answered.
+      hooks: async () => {
+        const id = await spawnSession(client, 10, 2)
+        await Promise.all(
+          Array.from({ length: 50 }, (_, i) => postHook(hookInfo.socketPath, hookInfo.token, id, i % 2 ? 'PreToolUse' : 'StatusLine', { tool_input: 'z'.repeat(8000), i }))
+        )
+        client.send({ type: 'kill', id })
+        await client.wait((m) => m.type === 'exit' && m.id === id)
+      },
+      // A long-lived agent redrawing a status bar that holds a hyperlink (5000 redraws a round).
+      links: async () => {
+        const round = ++statusRound
+        const drawn = client.wait((m) => m.type === 'data' && m.id === statusId && (m.data as string).includes(`drawn ${round}`), 60_000)
+        client.send({ type: 'write', id: statusId, data: '\r' })
+        await drawn
+      },
+      live: async () => {
+        client.send({ type: 'write', id: liveId, data: 'x' })
+        client.send({ type: 'resize', id: liveId, cols: 120 + (n % 40), rows: 40 })
+        await sleep(200)
+      }
+    }
+
+    const fmt = (b: number) => `${(b / 1024 / 1024).toFixed(1)} MB`
+    const pid = daemon.pid ?? 0
+    const footprint = () => `footprint ${footprintMb(pid)?.toFixed(1) ?? '-'} MB`
+    const memory = async () => {
+      if (!inspector) return footprint()
+      const heap = await inspector.heap()
+      return `heapUsed ${fmt(heap.heapUsed)} external ${fmt(heap.external)} rss ${fmt(heap.rss)} ${footprint()}`
+    }
+    console.log(`${BIN ? 'native' : 'node'} daemon ${pid}, ${ROUNDS} rounds of ${PHASES.join(', ')}`)
+    console.log(`start: ${await memory()}`)
+    let first: Map<string, { count: number; size: number }> | null = null
+    for (let round = 1; round <= ROUNDS; round++) {
+      const started = Date.now()
+      for (const phase of PHASES) await phases[phase]()
+      await sleep(500)
+      const used = await memory()
+      const sessions = await (async () => {
+        const listed = client.wait((m) => m.type === 'sessions')
+        client.send({ type: 'list' })
+        return ((await listed).sessions as unknown[]).length
+      })()
+      console.log(
+        `round ${String(round).padStart(2)}: ${used} sessions ${sessions} (${Date.now() - started} ms)`
+      )
+      if (SNAPSHOTS && inspector && round === 1) first = aggregate(await inspector.snapshot())
+    }
+    if (SNAPSHOTS && inspector && first) {
+      await inspector.heap()
+      console.log(`\nheap snapshot growth, round 1 → round ${ROUNDS} (self size, count, type:constructor):\n${diff(first, aggregate(await inspector.snapshot()))}`)
+    }
+    inspector?.close()
+    await client.close()
+    process.exit(0)
   }
-  if (SNAPSHOTS && first) {
-    await inspector.heap()
-    console.log(`\nheap snapshot growth, round 1 → round ${ROUNDS} (self size, count, type:constructor):\n${diff(first, aggregate(await inspector.snapshot()))}`)
-  }
-  inspector.close()
-  await client.close()
-  process.exit(0)
 }
 
 interface Daemon {

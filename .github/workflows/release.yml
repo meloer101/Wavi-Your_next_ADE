@@ -24,12 +24,17 @@ concurrency:
 
 jobs:
   release:
-    # arm64, so the packaged-app test below launches the arm64 build natively. macos-14 is retired on 2026-11-02.
-    runs-on: macos-15
+    # arm64, so the packaged-app test below launches the arm64 build natively. macOS 26 with Xcode 26, because
+    # `npm run dist` builds the Swift pty daemon the app bundles (mac/build-daemon.sh: the macOS 26 package, Swift 6.2),
+    # as ci.yml's `mac` job does.
+    runs-on: macos-26
     # Notarization usually takes minutes per upload (2 apps + 2 dmgs) but Apple's queue is sometimes slow.
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: '26'
 
       - uses: actions/setup-node@v4
         with:
@@ -59,8 +64,8 @@ jobs:
           exit "$missing"
 
       - run: npm ci
-      # This runner (macOS 15) cannot run the native app's macOS 26 code, and this workflow ships only the Electron app
-      # until the switch (PRD §6.21, N5); ci.yml's `mac` job checks the native app on macos-26.
+      # This workflow ships only the Electron app until the switch (PRD §6.21, N5); the native app's checks run in
+      # ci.yml's `mac` job, so they are not repeated here.
       - run: npm run check
         env:
           WAVI_SKIP_CHECK_MAC: '1'

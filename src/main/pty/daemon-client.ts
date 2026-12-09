@@ -1,11 +1,13 @@
 // Finds, adopts or launches the pty daemon (src/pty-daemon, PRD §6.8) and speaks its socket
 // protocol. Adopt-if-alive: a daemon answering on this profile's socket is reused with all its sessions, unless it
-// can start no terminal because the app it came from is gone (`retireIfOrphaned`); otherwise only a socket that provably has nobody behind it
+// can start no terminal because the app it came from is gone, or it is the other kind (Node / Swift) than this run
+// starts (`retireUnfit`); otherwise only a socket that provably has nobody behind it
 // (ENOENT / ECONNREFUSED) leads to launching a new one.
 import { execFile, spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { chmodSync, closeSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { connect, type Socket } from 'node:net'
+import { release } from 'node:os'
 import { dirname, join } from 'node:path'
 import type { HostEvent, HostRequest, HostSessionInfo } from '../../pty-host/protocol'
 import {
@@ -28,6 +30,16 @@ const LAUNCH_POLL_MS = 25
 /** How long a retired daemon gets to exit after `shutdown` before it is SIGKILLed. */
 const RETIRE_EXIT_MS = 3000
 const LOG_ROTATE_BYTES = 5 * 1024 * 1024
+/**
+ * The Swift daemon (PRD §6.21, mac/build-daemon.sh) in place of the Node one. Off until the author approves the switch
+ * (ROADMAP N1); `WAVI_SWIFT_DAEMON=1` turns it on for a run, `=0` off. Flipping it makes the next app start retire a
+ * running daemon of the other kind: its sessions end and come back through the cold path (`retireUnfit`).
+ */
+const SWIFT_DAEMON_BY_DEFAULT = false
+/** The Swift daemon's file name: in Resources/daemon when packaged, in out/daemon in a checkout. */
+const SWIFT_DAEMON_NAME = 'WaviDaemon'
+/** It is built for macOS 26 (Darwin 25) and later; older systems keep the Node daemon. */
+const SWIFT_DAEMON_MIN_DARWIN = 25
 
 export interface DaemonLocation {
   /** `<userData>/daemon` (0700): token, pid record, log. */
@@ -111,6 +123,8 @@ export class DaemonConnection {
     readonly pipes: boolean,
     /** Where the daemon's node-pty execs spawn-helper; undefined for a daemon built before it reported that. */
     readonly spawnHelper: string | null | undefined,
+    /** Which daemon this is: the welcome's `kind`, absent from the Node daemon. */
+    readonly kind: 'node' | 'swift',
     handlers: DaemonConnectionHandlers,
     reader: LineReader,
     buffered: DaemonMessage[]
@@ -164,7 +178,7 @@ export class DaemonConnection {
           // Hand over on the next turn so frames that arrived in the same chunk are kept in order.
           queueMicrotask(() => {
             const w = welcome as Extract<DaemonMessage, { type: 'welcome' }>
-            resolve(new DaemonConnection(socket, w.sessions, w.pid, w.buildId, w.hooks ?? null, w.pipes === true, w.spawnHelper, handlers, reader, early))
+            resolve(new DaemonConnection(socket, w.sessions, w.pid, w.buildId, w.hooks ?? null, w.pipes === true, w.spawnHelper, w.kind === 'swift' ? 'swift' : 'node', handlers, reader, early))
           })
         },
         (error) => fail(error)
@@ -267,15 +281,40 @@ export function spawnOrphan(
 }
 
 /**
- * Starts the daemon detached and orphaned (`spawnOrphan`), so nothing that happens to the app reaches it.
- * `WAVI_DAEMON_BIN` names the native daemon (`mac/WaviPackage`, PRD §6.21), started with the same arguments in place
- * of the Node script.
+ * The Swift daemon this run starts, or undefined for the Node one (`script`): `WAVI_DAEMON_BIN` when set (development),
+ * else, with the switch on, the built one next to the app (Resources/daemon packaged, out/daemon in a checkout). With
+ * the switch on but no such file, or a macOS before 26, the Node daemon is used and `log` says why.
  */
-function launch(location: DaemonLocation, script: string): void {
+export function swiftDaemonProgram(
+  script: string,
+  log: (message: string) => void,
+  env: NodeJS.ProcessEnv = process.env,
+  darwinMajor = Number(release().split('.')[0])
+): string | undefined {
+  if (env.WAVI_DAEMON_BIN) return env.WAVI_DAEMON_BIN
+  const on = env.WAVI_SWIFT_DAEMON === '1' || (SWIFT_DAEMON_BY_DEFAULT && env.WAVI_SWIFT_DAEMON !== '0')
+  if (!on) return undefined
+  if (darwinMajor < SWIFT_DAEMON_MIN_DARWIN) {
+    log(`the Swift pty daemon needs macOS 26; using the Node one`)
+    return undefined
+  }
+  const candidates = [
+    ...(process.resourcesPath ? [join(process.resourcesPath, 'daemon', SWIFT_DAEMON_NAME)] : []),
+    join(dirname(script), '..', 'daemon', SWIFT_DAEMON_NAME)
+  ]
+  const found = candidates.find((path) => existsSync(path))
+  if (!found) log(`no Swift pty daemon at ${candidates.join(' or ')}; using the Node one`)
+  return found
+}
+
+/**
+ * Starts the daemon detached and orphaned (`spawnOrphan`), so nothing that happens to the app reaches it. `native`
+ * (`swiftDaemonProgram`) is started with the same arguments in place of the Node script.
+ */
+function launch(location: DaemonLocation, script: string, native: string | undefined): void {
   const logPath = join(location.dir, LOG_FILE)
   rotateLog(logPath)
   const out = openSync(logPath, 'a', 0o600)
-  const native = process.env.WAVI_DAEMON_BIN || undefined
   try {
     spawnOrphan(process.execPath, [...(native ? [] : [script]), '--dir', location.dir, '--socket', location.socketPath], {
       // A deleted worktree must never be the daemon's cwd.
@@ -301,11 +340,12 @@ export async function openDaemon(options: OpenDaemonOptions): Promise<DaemonConn
   if (dirname(location.socketPath) !== location.dir) ensurePrivateDir(dirname(location.socketPath))
   const token = readOrCreateToken(location.dir)
   const handshake = (socket: Socket) => DaemonConnection.handshake(socket, token, options.handlers)
+  const native = swiftDaemonProgram(options.script, log)
 
   const first = await tryConnect(location.socketPath)
   if (first.ok) {
     const connection = await handshake(first.socket)
-    if (!(await retireIfOrphaned(connection, log))) {
+    if (!(await retireUnfit(connection, native ? 'swift' : 'node', log))) {
       log(`adopted pty daemon ${connection.pid} (${connection.sessions.length} sessions)`)
       return connection
     }
@@ -314,7 +354,7 @@ export async function openDaemon(options: OpenDaemonOptions): Promise<DaemonConn
   // Nobody is behind the socket: a leftover of a daemon that crashed. The daemon removes it itself too.
   rmSync(location.socketPath, { force: true })
   const started = Date.now()
-  launch(location, options.script)
+  launch(location, options.script, native)
   for (;;) {
     await sleep(LAUNCH_POLL_MS)
     const attempt = await tryConnect(location.socketPath)
@@ -369,16 +409,22 @@ async function waitForExit(pid: number, timeoutMs: number): Promise<boolean> {
 }
 
 /**
- * A daemon whose app was moved or deleted after it started (dragged to the Trash, replaced by a build at another path,
- * a linked install whose worktree was removed) keeps its running sessions but can start no new one: node-pty execs
- * spawn-helper from the old path and every spawn fails with `posix_spawnp failed`. Such a daemon is retired like one
- * of another protocol (its sessions come back through the cold path) and true is returned once it has exited; the
- * caller then launches a new one. Only a path read and found missing counts: otherwise the daemon is adopted.
+ * Retires a daemon this run must not adopt, and returns true once it has exited; the caller then launches a new one.
+ * Its sessions end and come back through the cold path (saved screen + `--resume`), as for a daemon of another
+ * protocol. Two cases:
+ * - The other kind than this run starts (`wanted`: the switch, `swiftDaemonProgram`; the welcome's `kind`): a Swift
+ *   daemon never adopts a Node daemon's sessions, or the reverse.
+ * - A daemon whose app was moved or deleted after it started (dragged to the Trash, replaced by a build at another
+ *   path, a linked install whose worktree was removed) keeps its running sessions but can start no new one: node-pty
+ *   execs spawn-helper from the old path and every spawn fails with `posix_spawnp failed`. Only a path read and found
+ *   missing counts.
+ * Otherwise the daemon is adopted.
  */
-async function retireIfOrphaned(connection: DaemonConnection, log: (message: string) => void): Promise<boolean> {
+async function retireUnfit(connection: DaemonConnection, wanted: 'node' | 'swift', log: (message: string) => void): Promise<boolean> {
   const missing = await missingSpawnFile(connection)
-  if (missing === null) return false
-  log(`retiring pty daemon ${connection.pid}: ${missing} is gone, it cannot start terminals`)
+  if (connection.kind !== wanted) log(`retiring pty daemon ${connection.pid}: it is the ${connection.kind} daemon, this run starts the ${wanted} one`)
+  else if (missing !== null) log(`retiring pty daemon ${connection.pid}: ${missing} is gone, it cannot start terminals`)
+  else return false
   await connection.shutdown(true)
   // Its listening socket must be closed before a new daemon binds the same path, or closing it would unlink the new one.
   if (!(await waitForExit(connection.pid, RETIRE_EXIT_MS))) {

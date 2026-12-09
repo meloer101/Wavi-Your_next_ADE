@@ -600,6 +600,7 @@ describe.skipIf(!enabled)('Swift pty daemon against the TS daemon', () => {
     expect(ts?.welcome.pipes).toBe(true)
     // Nothing of its own to exec for a terminal (node-pty's spawn-helper): nothing that can go missing.
     expect(welcome.spawnHelper).toBeNull()
+    expect(welcome.kind).toBe('swift')
   })
 
   it('gives the same output stream and reconnect snapshots for the same byte script', async () => {
@@ -647,12 +648,17 @@ describe.skipIf(!enabled)('Swift pty daemon against the TS daemon', () => {
       const connection = await openDaemon({ userData, script: join(userData, 'missing.js'), handlers, log: () => undefined })
       const [ppid, program] = execFileSync('ps', ['-o', 'ppid=,comm=', '-p', String(connection.pid)], { encoding: 'utf8' }).trim().split(/\s+/)
       expect({ ppid, program }).toEqual({ ppid: '1', program: swiftBin })
-      expect({ hooks: connection.hooks?.socketPath, pipes: connection.pipes, spawnHelper: connection.spawnHelper }).toEqual({
+      expect({ hooks: connection.hooks?.socketPath, pipes: connection.pipes, spawnHelper: connection.spawnHelper, kind: connection.kind }).toEqual({
         hooks: expect.stringMatching(/\/hook\.sock$/),
         pipes: true,
-        spawnHelper: null
+        spawnHelper: null,
+        kind: 'swift'
       })
-      await connection.shutdown(true)
+      // The next app start adopts it: it is the kind this run wants.
+      connection.close()
+      const again = await openDaemon({ userData, script: join(userData, 'missing.js'), handlers, log: () => undefined })
+      expect(again.pid).toBe(connection.pid)
+      await again.shutdown(true)
       if (connection.hooks?.socketPath.startsWith('/tmp/tr-')) rmSync(dirname(connection.hooks.socketPath), { recursive: true, force: true })
     } finally {
       if (saved === undefined) delete process.env.WAVI_DAEMON_BIN
