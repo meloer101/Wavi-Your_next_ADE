@@ -22,7 +22,7 @@ let package = Package(
     .target(name: "WaviCore", dependencies: ["WaviKit"]),
     .executableTarget(name: "WaviDaemon", dependencies: ["WaviKit"]),
     .testTarget(name: "WaviKitTests", dependencies: ["WaviKit"], resources: [.copy("Vectors")]),
-    .testTarget(name: "WaviCoreTests", dependencies: ["WaviCore"]),
+    .testTarget(name: "WaviCoreTests", dependencies: ["WaviCore"], resources: [.copy("Samples")]),
     .testTarget(name: "WaviDaemonTests", dependencies: ["WaviDaemon"]),
   ],
   swiftLanguageModes: [.v6]

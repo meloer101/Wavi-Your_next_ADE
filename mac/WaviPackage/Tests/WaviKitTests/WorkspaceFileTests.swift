@@ -8,6 +8,7 @@ private struct WorkspaceFileVectors: Decodable, Sendable {
     let name: String
     let text: String
     let compact: String?
+    /// Null when the text is not JSON, absent for the nesting cases (they keep only the compact form).
     let pretty: String?
     var testDescription: String { name }
   }
@@ -40,7 +41,6 @@ private struct WorkspaceFileVectors: Decodable, Sendable {
     let out: Output
   }
   struct Sample: Decodable, Sendable {
-    let path: String
     let unchanged: Bool
     let out: String?
   }
@@ -70,21 +70,66 @@ private func ordered(_ value: JSONValue) -> OrderedJSON {
   }
 }
 
+/// Known difference: OrderedJSON.parse refuses JSON nested deeper than 128 levels, which JSON.parse reads. No file Wavi
+/// writes comes near it.
+private let pastTheNestingLimit: Set<String> = ["nesting past the Swift limit (129 levels)"]
+
 @Test(arguments: vectors.json)
 private func json(_ vector: WorkspaceFileVectors.Json) {
   let value = OrderedJSON.parse(vector.text)
+  if pastTheNestingLimit.contains(vector.name) {
+    #expect(vector.compact != nil)
+    #expect(value == nil)
+    return
+  }
   #expect(value?.stringify() == vector.compact)
-  #expect(value?.stringify(indent: 2) == vector.pretty)
+  if let pretty = vector.pretty { #expect(value?.stringify(indent: 2) == pretty) }
+}
+
+/// Undoes the vector writer's packing: `⟦<count>×<unit>⟧` is <count> copies of one UTF-16 unit.
+private func expandRuns(_ text: String) -> String {
+  var units: [UInt16] = []
+  let all = Array(text.utf16)
+  var at = 0
+  let open = Array("⟦".utf16)
+  let times = Array("×".utf16)
+  let close = Array("⟧".utf16)
+  while at < all.count {
+    guard all[at...].starts(with: open) else {
+      units.append(all[at])
+      at += 1
+      continue
+    }
+    at += open.count
+    var count = 0
+    while let digit = Character(UnicodeScalar(all[at])!).wholeNumberValue {
+      count = count * 10 + digit
+      at += 1
+    }
+    precondition(all[at...].starts(with: times))
+    at += times.count
+    units.append(contentsOf: repeatElement(all[at], count: count))
+    at += 1
+    precondition(all[at...].starts(with: close))
+    at += close.count
+  }
+  return String(decoding: units, as: UTF16.self)
 }
 
 @Test(arguments: vectors.sanitize)
 private func sanitize(_ vector: WorkspaceFileVectors.Sanitize) {
-  let file = WorkspaceFile.sanitize(OrderedJSON.parse(vector.input) ?? .null, now: vectors.now)
-  #expect(file?.fileText == vector.out)
+  let input = expandRuns(vector.input)
+  let expected = vector.out.map(expandRuns)
+  let file = WorkspaceFile.sanitize(OrderedJSON.parse(input) ?? .null, now: vectors.now)
+  #expect(file?.fileText == expected)
   // What was written reads back as itself.
-  if let out = vector.out {
+  if let out = expected {
     #expect(WorkspaceFile.sanitize(OrderedJSON.parse(out), now: 0)?.fileText == out)
   }
+}
+
+@Test func runsExpand() {
+  #expect(expandRuns("a⟦3×b⟧c⟦12×\"⟧") == "abbbc" + String(repeating: "\"", count: 12))
 }
 
 @Test(arguments: vectors.migrate)
@@ -114,14 +159,12 @@ private func restoredRightPanels(_ vector: WorkspaceFileVectors.RightPanels) {
   for v in vectors.agentSessionId { #expect(WorkspaceFile.isSafeAgentSessionId(v.input) == v.out, "\(v.input)") }
 }
 
-/// The author's own workspace.json, anonymized (samples/workspace.json): read and written back byte for byte.
+/// The author's own workspace.json, anonymized (WaviCoreTests/Samples/workspace.json). TS leaves it unchanged, so its
+/// output is the file's text: read and written back byte for byte. The file itself round-trips in StorageTests.
 @Test func realSample() throws {
-  let url = try #require(
-    Bundle.module.url(forResource: "workspace", withExtension: "json", subdirectory: "Vectors/samples"))
-  let text = try String(contentsOf: url, encoding: .utf8)
-  let file = try #require(WorkspaceFile.sanitize(OrderedJSON.parse(text), now: vectors.now))
-  #expect(file.fileText == vectors.sample.out)
   #expect(vectors.sample.unchanged)
+  let text = try #require(vectors.sample.out)
+  let file = try #require(WorkspaceFile.sanitize(OrderedJSON.parse(text), now: vectors.now))
   #expect(file.fileText == text)
   #expect(file.sessions.count > 0 && file.worktrees.count > 0 && file.dispatch != nil && !file.guiPicks.isEmpty)
 }

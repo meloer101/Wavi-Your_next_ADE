@@ -11,21 +11,29 @@ public actor WorkspaceFileStore {
   private let debounce: Duration
   private let now: @Sendable () -> Double
   private let log: @Sendable (String, (any Error)?) -> Void
+  /// Told the first failure of a run of failed writes, as SettingsStore does.
+  private let onError: @Sendable (any Error) -> Void
+  private var failing = false
   private var pending: WorkspaceFile?
   /// The last workspace loaded or accepted for saving.
   private var latest: WorkspaceFile?
   private var timer: Task<Void, Never>?
+  /// Which timer is current: a timer that already passed its cancellation check acts only if it is still this one.
+  /// (Internal for tests.)
+  private(set) var timerGeneration = 0
 
   public init(
     path: String, debounce: Duration = saveDebounce, now: @escaping @Sendable () -> Double = WallClock.milliseconds,
     log: @escaping @Sendable (String, (any Error)?) -> Void = { message, error in
       print("[workspace] \(message)", error.map { "\($0)" } ?? "")
-    }
+    },
+    onError: @escaping @Sendable (any Error) -> Void = { _ in }
   ) {
     self.path = path
     self.debounce = debounce
     self.now = now
     self.log = log
+    self.onError = onError
   }
 
   /// The stored workspace, or nil when there is none (first run) or it cannot be used. A save still waiting for the
@@ -54,17 +62,22 @@ public actor WorkspaceFileStore {
     pending = file
     guard timer == nil else { return }
     let debounce = self.debounce
+    timerGeneration += 1
+    let generation = timerGeneration
     timer = Task { [weak self] in
       try? await Task.sleep(for: debounce)
       guard !Task.isCancelled else { return }
-      await self?.timerFired()
+      await self?.timerFired(generation)
     }
   }
 
   /// A workspace built in Swift goes through the same sanitizer as one from anywhere else.
   public func save(_ file: WorkspaceFile) { save(file.json) }
 
-  private func timerFired() {
+  /// Internal for tests: they fire a stale timer directly, since the timer task runs on this actor and the race
+  /// cannot be timed from outside.
+  func timerFired(_ generation: Int) {
+    guard generation == timerGeneration else { return }
     timer = nil
     flush()
   }
@@ -92,14 +105,19 @@ public actor WorkspaceFileStore {
     do {
       try AtomicFile.makeParent(of: path)
       try AtomicFile.write(file.fileText, to: path)
+      failing = false
     } catch {
       log("could not write workspace.json", error)
+      if !failing { onError(error) }
+      failing = true
     }
   }
 
   private func backup() {
     let to = "\(path).bad-\(OrderedJSON.number(now()).stringify())"
     do {
+      // copyFileSync replaces an existing target; copyItem would throw instead.
+      if FileManager.default.fileExists(atPath: to) { try FileManager.default.removeItem(atPath: to) }
       try FileManager.default.copyItem(atPath: path, toPath: to)
     } catch {
       log("could not back up an unreadable workspace.json", error)

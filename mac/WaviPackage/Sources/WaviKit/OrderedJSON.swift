@@ -119,8 +119,10 @@ private struct Parser {
   let bytes: [UInt8]
   var at = 0
   var depth = 0
-  /// Deeper nesting is refused rather than run out of stack (JavaScript's own limit is far higher).
-  static let maxDepth = 512
+  /// Deeper nesting is refused rather than run out of stack: parsing and writing recurse per level, and a 512 KB thread
+  /// stack (Swift concurrency's) overflowed near 450 levels in a debug build. Wavi's files nest about 10 levels. Known
+  /// difference: JSON.parse reads deeper nesting (vector "nesting past the Swift limit (129 levels)").
+  static let maxDepth = 128
 
   init(bytes: [UInt8]) { self.bytes = bytes }
 

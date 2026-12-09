@@ -67,6 +67,8 @@ public actor SettingsStore {
 
   private func write(_ settings: AppSettings) {
     do {
+      // Electron created the profile directory before settings were saved; nothing does that for the native app.
+      try AtomicFile.makeParent(of: path)
       try AtomicFile.write(settings.fileText, to: path)
       failing = false
     } catch {

@@ -87,7 +87,7 @@ const SANITIZE: Array<[string, string]> = [
   ['writer models invalid', J({ pr: { writerClaudeModel: 'bad model', writerCodexModel: 'm'.repeat(65) } })],
   ['writer models not strings', J({ pr: { writerClaudeModel: null, writerCodexModel: 5 } })],
   ['writer model with brackets is refused here', J({ pr: { writerClaudeModel: 'opus[1m]' } })],
-  ['a real profile', readFileSync(join(DIR, 'samples/settings.json'), 'utf8')]
+  ['a real profile', readFileSync(join(DIR, '../../WaviCoreTests/Samples/settings.json'), 'utf8')]
 ]
 
 // [name, current, patch]: the patch is untrusted (IPC); each section merges one level, the appearance's chat two.

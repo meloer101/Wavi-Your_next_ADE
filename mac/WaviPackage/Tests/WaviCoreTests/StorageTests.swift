@@ -1,17 +1,15 @@
 // workspace.json and settings.json on disk, as the TS main process keeps them (workspace-file-store.test.ts,
-// settings-file.test.ts): real files in a temporary folder, never the user's profile. The samples are the author's own
-// files, anonymized, shared with WaviKitTests (Tests/WaviKitTests/Vectors/samples/).
+// settings-file.test.ts): real files in a temporary folder, never the user's profile. The samples (Samples/) are the
+// author's own files, anonymized; src/shared/*.vectors.test.ts read them too.
 import Foundation
 import Testing
 import WaviKit
 
 @testable import WaviCore
 
-private let samples = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-  .appendingPathComponent("WaviKitTests/Vectors/samples")
-
 private func sample(_ name: String) throws -> String {
-  try String(contentsOf: samples.appendingPathComponent(name), encoding: .utf8)
+  let url = try #require(Bundle.module.url(forResource: name, withExtension: nil, subdirectory: "Samples"))
+  return String(decoding: try Data(contentsOf: url), as: UTF8.self)
 }
 
 /// A fresh folder for one test, removed when it ends.
@@ -120,15 +118,61 @@ private func workspaceBacksUpAnUnusableFile(_ text: String) async throws {
   #expect(try dir.read("workspace.json.bad-1765000000000") == text)
 }
 
-@Test func workspaceWriteFailureIsLoggedNotThrown() async throws {
+@Test func workspaceBackupReplacesAnEarlierOne() async throws {
+  let dir = try TempDir()
+  try dir.write("workspace.json", "{ not json")
+  try dir.write("workspace.json.bad-1765000000000", "older")
+  let logged = Logged()
+  let store = WorkspaceFileStore(path: dir.file("workspace.json"), now: fixedNow, log: logged.add)
+  #expect(await store.load() == nil)
+  #expect(try dir.read("workspace.json.bad-1765000000000") == "{ not json")
+  #expect(logged.messages.isEmpty)
+}
+
+@Test func workspaceFlushWritesThePendingSave() async throws {
+  let dir = try TempDir()
+  // The quit path: a save still inside its debounce is written by flush().
+  let store = WorkspaceFileStore(path: dir.file("workspace.json"), debounce: .seconds(60), now: fixedNow, log: quiet)
+  let raw = try #require(OrderedJSON.parse(small))
+  await store.save(raw)
+  #expect(try dir.list().isEmpty)
+  await store.flush()
+  #expect(try dir.read("workspace.json") == WorkspaceFile.sanitize(raw, now: 0)?.fileText)
+}
+
+@Test func workspaceStaleTimerLeavesTheNextSaveWaiting() async throws {
+  let dir = try TempDir()
+  let store = WorkspaceFileStore(path: dir.file("workspace.json"), debounce: .seconds(60), now: fixedNow, log: quiet)
+  var file = try #require(OrderedJSON.parse(small)).object!
+  file["drafts"] = .object(JSONObject([("s1", .string("first"))]))
+  await store.save(.object(file))
+  let stale = await store.timerGeneration
+  await store.flush()
+  file["drafts"] = .object(JSONObject([("s1", .string("second"))]))
+  await store.save(.object(file))
+  // The first save's timer, past its cancellation check, reaches the store after flush() and the next save().
+  await store.timerFired(stale)
+  let draft = { try OrderedJSON.parse(dir.read("workspace.json"))?["drafts"]?["s1"] }
+  #expect(try draft() == .string("first"))
+  await store.timerFired(await store.timerGeneration)
+  #expect(try draft() == .string("second"))
+}
+
+@Test func workspaceReportsARunOfFailuresOnce() async throws {
   let dir = try TempDir()
   // A file where the folder should be: the write cannot happen.
   try dir.write("blocked", "")
   let logged = Logged()
-  let store = WorkspaceFileStore(path: dir.file("blocked/workspace.json"), now: fixedNow, log: logged.add)
-  await store.save(try #require(OrderedJSON.parse(small)))
+  let errors = Logged()
+  let store = WorkspaceFileStore(
+    path: dir.file("blocked/workspace.json"), now: fixedNow, log: logged.add, onError: { errors.add("\($0)", nil) })
+  let raw = try #require(OrderedJSON.parse(small))
+  await store.save(raw)
   await store.flush()
-  #expect(logged.messages == ["could not write workspace.json"])
+  await store.save(raw)
+  await store.flush()
+  #expect(logged.messages == ["could not write workspace.json", "could not write workspace.json"])
+  #expect(errors.messages.count == 1)
 }
 
 private final class Logged: @unchecked Sendable {
@@ -170,6 +214,14 @@ private func settingsBacksUpAnInvalidFile(_ text: String) async throws {
   #expect(await store.settings() == AppSettings.defaults)
   #expect(try dir.list() == ["settings.json.bad-1765000000000"])
   #expect(try dir.read("settings.json.bad-1765000000000") == text)
+}
+
+@Test func settingsSaveCreatesTheProfileDirectory() async throws {
+  let dir = try TempDir()
+  // A fresh machine: nothing has made the profile folder yet.
+  let store = SettingsStore(path: dir.file("Wavi/settings.json"), now: fixedNow, log: quiet)
+  await store.update(OrderedJSON.parse(#"{"power":{"keepAwake":false}}"#)!)
+  #expect(OrderedJSON.parse(try dir.read("Wavi/settings.json"))?["power"]?["keepAwake"] == .bool(false))
 }
 
 @Test func settingsNoOpPatchWritesNothing() async throws {
