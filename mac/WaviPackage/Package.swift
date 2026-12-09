@@ -35,7 +35,7 @@ let package = Package(
       linkerSettings: [.unsafeFlags(["-L" + ghosttyVt + "/lib"])]
     ),
     .testTarget(name: "WaviKitTests", dependencies: ["WaviKit"], resources: [.copy("Vectors")]),
-    .testTarget(name: "WaviCoreTests", dependencies: ["WaviCore"]),
+    .testTarget(name: "WaviCoreTests", dependencies: ["WaviCore"], resources: [.copy("Samples")]),
     .testTarget(name: "WaviDaemonTests", dependencies: ["WaviDaemon"], swiftSettings: ghosttyVtHeaders),
   ],
   swiftLanguageModes: [.v6]

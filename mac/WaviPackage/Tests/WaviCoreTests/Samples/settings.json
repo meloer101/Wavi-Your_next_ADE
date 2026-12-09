@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "appearance": {
+    "language": "system",
+    "theme": "light",
+    "latinFont": "JetBrainsMono Nerd Font Mono",
+    "cjkFont": "PingFang SC",
+    "fontSize": 14,
+    "lineHeight": 1,
+    "ligatures": true,
+    "screenReader": false,
+    "chat": {
+      "width": "narrow",
+      "fontWeight": 500,
+      "fontSize": 15
+    }
+  },
+  "ports": {
+    "base": 41000
+  },
+  "archive": {
+    "afterMerge": false
+  },
+  "alerts": {
+    "usage": true
+  },
+  "pr": {
+    "evidence": true,
+    "writer": "auto",
+    "writerClaudeModel": "haiku",
+    "writerCodexModel": "",
+    "writeOnOpen": false
+  },
+  "dispatch": {
+    "tools": true,
+    "autoApprove": true,
+    "leader": false
+  },
+  "remote": {
+    "enabled": true,
+    "port": 7429,
+    "push": true
+  },
+  "schedules": {
+    "paused": false,
+    "whileClosed": true,
+    "openAtLogin": false,
+    "agents": true
+  },
+  "power": {
+    "keepAwake": true
+  }
+}
