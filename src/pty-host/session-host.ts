@@ -31,6 +31,8 @@ interface PtySession {
   mirror: HeadlessMirror | null
   /** The process exited while detached: kept to show its last screen to the next client. */
   exit?: { exitCode: number; signal?: number }
+  /** That last screen, once taken from the mirror (which is then gone). */
+  last?: { seq: number; screen: HostScreen }
 }
 
 export interface SessionHostOptions {
@@ -196,8 +198,9 @@ export class SessionHost {
 
   /** The session's screen as its mirror has it (scrollback + screen, no modes); null without one. */
   async screen(id: string): Promise<HostScreen | null> {
-    const mirror = this.sessions.get(id)?.mirror
-    return mirror ? (await mirror.capture()).screen : null
+    const session = this.sessions.get(id)
+    const captured = session ? this.capture(session) : null
+    return captured ? (await captured).screen : null
   }
 
   /** Running processes (PTYs and pipe sessions). */
@@ -299,6 +302,7 @@ export class SessionHost {
           this.emitOrHold(session, { type: 'exit', id: request.id, ...exit })
         } else {
           session.exit = exit
+          this.keepLastScreen(request.id, session)
         }
         this.options.onSessionsChanged?.()
       })
@@ -307,9 +311,32 @@ export class SessionHost {
     this.options.onSessionsChanged?.()
   }
 
+  /** The session's screen and its stream position: from its mirror, or the last screen kept after it exited. */
+  private capture(session: PtySession): Promise<{ seq: number; screen: HostScreen }> | null {
+    if (session.mirror) return session.mirror.capture()
+    return session.last ? Promise.resolve(session.last) : null
+  }
+
+  /**
+   * A process that exited while detached waits for its next client with its last screen only: the emulator goes, so
+   * sessions nobody attaches again (the app quit, a window reloaded) do not each keep a terminal (ROADMAP L0).
+   */
+  private keepLastScreen(id: string, session: PtySession): void {
+    const mirror = session.mirror
+    if (!mirror) return
+    void mirror.capture().then((last) => {
+      // Attached, killed or replaced meanwhile: whoever took it disposes the mirror.
+      if (this.sessions.get(id) !== session) return
+      session.last = last
+      session.mirror = null
+      mirror.dispose()
+    })
+  }
+
   private attach(id: string): void {
     const session = this.sessions.get(id)
-    if (!session?.mirror) {
+    const captured = session ? this.capture(session) : null
+    if (!session || !captured) {
       this.options.emit({ type: 'attach-miss', id })
       return
     }
@@ -317,8 +344,8 @@ export class SessionHost {
     if (session.exit) {
       // The last screen of a process that ended while nobody watched; shown once, then the session is gone.
       this.sessions.delete(id)
-      void mirror.capture().then(({ seq, screen }) => {
-        mirror.dispose()
+      void captured.then(({ seq, screen }) => {
+        mirror?.dispose()
         this.options.emit({ type: 'attached', id, pid: session.proc.pid, seq, screen, exit: session.exit })
       })
       return
@@ -328,7 +355,7 @@ export class SessionHost {
     session.attached = true
     this.resetFlow(session)
     session.attaching++
-    void mirror.capture().then(({ seq, screen }) => {
+    void captured.then(({ seq, screen }) => {
       this.options.emit({ type: 'attached', id, pid: session.proc.pid, seq, screen })
       session.attaching--
       if (session.attaching > 0) return

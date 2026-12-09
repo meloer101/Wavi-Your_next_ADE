@@ -5,7 +5,7 @@ import { HIDDEN_HIGH_WATERMARK } from './flow-control'
 import { existsSync } from 'node:fs'
 import { SessionHost, spawnHelperPath } from './session-host'
 
-function harness(mirror = true, onDetachedOutput?: (id: string) => void) {
+function harness(mirror = true, onDetachedOutput?: (id: string) => void, onSessionsChanged?: () => void) {
   const events: HostEvent[] = []
   const waiters: Array<() => void> = []
   const host = new SessionHost({
@@ -15,6 +15,7 @@ function harness(mirror = true, onDetachedOutput?: (id: string) => void) {
       for (const wake of waiters.splice(0)) wake()
     },
     ...(onDetachedOutput ? { onDetachedOutput } : {}),
+    ...(onSessionsChanged ? { onSessionsChanged } : {}),
     log: () => undefined
   })
   const waitFor = async <T extends HostEvent>(match: (event: HostEvent) => event is T, timeoutMs = 5000): Promise<T> => {
@@ -110,6 +111,50 @@ describe('SessionHost', () => {
     expect(attached.exit).toEqual({ exitCode: 3 })
     expect(attached.screen.data).toContain('bye')
     expect(host.list()).toEqual([])
+  })
+
+  it('keeps only the last screen of a process that ended while detached, not its terminal (ROADMAP L0)', async () => {
+    const { host, waitFor } = harness()
+    cleanup = host
+    host.handle({ type: 'spawn', id: 's1', cwd: '/', command: '/bin/sh', args: ['-c', 'read x; printf "bye\\n"; exit 3'], cols: 40, rows: 6 })
+    await waitFor(is('spawned'))
+    host.handle({ type: 'detach', id: 's1' })
+    host.handle({ type: 'write', id: 's1', data: 'go\r' })
+    await expect.poll(() => host.liveCount, { timeout: 5000 }).toBe(0)
+    // Nobody may ever attach it again (the app quit, a window reloaded): the headless terminal must not stay.
+    const held = (host as unknown as { sessions: Map<string, { mirror: unknown }> }).sessions
+    await expect.poll(() => held.get('s1')?.mirror, { timeout: 5000 }).toBeNull()
+
+    expect((await host.screen('s1'))?.data).toContain('bye')
+    host.handle({ type: 'attach', id: 's1' })
+    const attached = await waitFor(is('attached'))
+    expect(attached.exit).toEqual({ exitCode: 3 })
+    expect(attached.screen.data).toContain('bye')
+    expect(attached.seq).toBeGreaterThan(0)
+    expect(host.list()).toEqual([])
+  })
+
+  it('shows that last screen once when a client attaches before it is taken from the terminal', async () => {
+    let attachOnExit = (): void => undefined
+    const { host, events, waitFor } = harness(true, undefined, () => attachOnExit())
+    cleanup = host
+    host.handle({ type: 'spawn', id: 's1', cwd: '/', command: '/bin/sh', args: ['-c', 'read x; printf "bye\\n"; exit 3'], cols: 40, rows: 6 })
+    await waitFor(is('spawned'))
+    host.handle({ type: 'detach', id: 's1' })
+    // Called right after the exit, while the last screen is still being captured from the mirror.
+    attachOnExit = () => {
+      if (host.liveCount > 0) return
+      attachOnExit = () => undefined
+      host.handle({ type: 'attach', id: 's1' })
+    }
+    host.handle({ type: 'write', id: 's1', data: 'go\r' })
+    const attached = await waitFor(is('attached'))
+    expect(attached.exit).toEqual({ exitCode: 3 })
+    expect(attached.screen.data).toContain('bye')
+    expect(host.list()).toEqual([])
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(events.filter((e) => e.type === 'attached')).toHaveLength(1)
+    expect(await host.screen('s1')).toBeNull()
   })
 
   it('reports output nobody sees, and serves the screen for the disk snapshot', async () => {

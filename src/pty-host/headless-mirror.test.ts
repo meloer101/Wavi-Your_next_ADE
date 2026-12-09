@@ -59,6 +59,18 @@ describe('HeadlessMirror', () => {
     expect(mirror.position).toBe(10)
   })
 
+  it('keeps nothing per hyperlink when a program redraws one in place (ROADMAP L0)', async () => {
+    // xterm keeps an OSC 8 link with a buffer marker until its row leaves the scrollback; a status bar redrawn on the
+    // same row kept every redraw's link, and the daemon grew by gigabytes over days.
+    const mirror = new HeadlessMirror(80, 10)
+    for (let i = 0; i < 2000; i++) mirror.write(`\x1b[10;1H\x1b[2K\x1b]8;;file:///src/f${i}.ts\x07src/f${i}.ts\x1b]8;;\x07 状态`)
+    const { screen } = await mirror.capture()
+    const term = (mirror as unknown as { term: Terminal }).term
+    expect(term.markers.length).toBe(0)
+    // The link's text stays on the screen; the serializer never wrote the link itself.
+    expect(lines(await replay(screen)).at(-1)).toBe('src/f1999.ts 状态')
+  })
+
   it('follows resizes', async () => {
     const mirror = new HeadlessMirror(20, 4)
     mirror.resize(30, 8)
