@@ -45,3 +45,8 @@ enum JSText {
     String(decoding: units, as: UTF16.self)
   }
 }
+
+extension String {
+  /// `String.prototype.trim()`: JavaScript's whitespace and line terminators off both ends.
+  public var jsTrimmed: String { JSText.trim(self) }
+}

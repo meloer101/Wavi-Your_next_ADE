@@ -403,6 +403,28 @@
         }
       }
     },
+    "超过 %lld 秒没有结束，已停止" : {
+      "comment" : "git run: appended to a command's error output when it ran too long and was stopped",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Still running after %lld s; stopped"
+          }
+        }
+      }
+    },
+    "输出超过 %lld MiB，已停止" : {
+      "comment" : "git run: appended to a command's error output when it printed too much and was stopped",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Output over %lld MiB; stopped"
+          }
+        }
+      }
+    },
     "运行 %@" : {
       "comment" : "current-action: what an agent is doing (PRD §3.2)",
       "localizations" : {
