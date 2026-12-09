@@ -2,6 +2,8 @@
 
 macOS terminal for running many CLI coding agents (Claude Code, Codex) in parallel. Electron + xterm.js + node-pty + React 19 + zustand, built with electron-vite.
 
+**Native rewrite (PRD §6.21, ROADMAP 「进行中：原生重写」):** the whole desktop app is being rewritten in Swift under `mac/`. The Electron app is frozen since 2026-12-09: bug fixes only, no new features. Until the switch (N5) the TypeScript implementation is the behaviour reference for the Swift port.
+
 - Product spec: `docs/PRD.md` — what the product should become (read the section your task points to before coding). Measured CLI / daemon behaviour is in PRD §6.6–§6.9.
 - Progress: `docs/ROADMAP.md` — what is done, in progress and not started.
 - Design source of truth: Figma `x6HGsLiMTk7fWDoKI5YkKh` — screen node IDs are in PRD §5. Use the Figma MCP (`get_design_context` / `get_screenshot`) on the exact node you are implementing.
@@ -70,36 +72,36 @@ Three models work on this repo. Your role comes from how you were started, not f
 | Role | Model | Started as | Owns | Does not |
 |---|---|---|---|---|
 | Commander | Fable | the session the user talks to | requirements, acceptance criteria, the plan, briefs, every decision, Figma work, checking each result, the report to the user | write the code of a change larger than small; pass on a report it has not checked |
-| Executor | Pi | `wavi run pi` (own worktree and branch) | the implementation its brief describes, the checks the brief names, commits on its branch, `wavi report` | decide product or scope questions, touch files outside the brief, merge or push |
+| Executor | Claude Code on Opus 5.5, effort high | `wavi run claude --model claude-opus-5-5` (own worktree and branch; high effort comes from `modelSettings` in the user's Claude settings) | the implementation its brief describes, the checks the brief names, commits on its branch, `wavi report` | decide product or scope questions, touch files outside the brief, merge or push |
 | Reviewer / searcher | Sonnet | the Agent tool with `model: "sonnet"` (`Explore` or `general-purpose` to search, `architecture-reviewer` to review) | code search, web research with sources, an independent review of a diff | edit files, answer with a redesign in place of findings |
 
 Who does which work:
 
-- A small change (1–2 files, no change to an interface, a data model or a dependency direction): the commander makes it itself, since a brief costs more than the change. Anything larger goes to Pi, after the user has confirmed the plan.
+- A small change (1–2 files, no change to an interface, a data model or a dependency direction): the commander makes it itself, since a brief costs more than the change. Anything larger goes to the executor, after the user has confirmed the plan.
 - A search with a known target (one file, one symbol, one page): the commander. A broad one (many files, several sources, the web): Sonnet.
 - Review: Sonnet, once before a branch merges into main. It adds a second read; it does not replace the commander reading the diff and running the checks.
 
 The loop:
 
 1. Commander: acceptance criteria as commands or observable behaviour, then the plan. Sonnet gathers context first when the search is broad.
-2. Commander: commit what Pi needs (`--base head` copies no uncommitted change), `wavi run pi` with the brief, end the turn.
-3. Pi: implement, run the brief's checks, commit, `wavi report`.
+2. Commander: commit what the executor needs (`--base head` copies no uncommitted change), `wavi run claude --model claude-opus-5-5` with the brief, end the turn.
+3. Executor: implement, run the brief's checks, commit, `wavi report`.
 4. Commander: `wavi read <id>`, read the diff, run the acceptance checks itself in that worktree.
 5. Sonnet: review the diff.
-6. Commander: open the lines each finding cites, drop the ones that do not hold, send the rest to Pi in one `wavi send <id>`; back to 4.
+6. Commander: open the lines each finding cites, drop the ones that do not hold, send the rest to the executor in one `wavi send <id>`; back to 4.
 7. Commander: the merge checks in Commands, then the report to the user. The merge itself is the user's, in Wavi.
 
-Hand-offs. Pi and Sonnet see nothing of the commander's conversation, so each one stands alone:
+Hand-offs. The executor and Sonnet see nothing of the commander's conversation, so each one stands alone:
 
-- Brief to Pi: the goal in one sentence with its PRD section or Figma node; the approach already decided (what to reuse, where new code goes), so Pi does not decide it again; files in scope and files off limits; the exact check commands and their expected results; done means committed on its branch, the `docs/ROADMAP.md` line included, and a `wavi report` with what changed, each check's output and open questions; when the approach does not work or needs a file outside the scope, Pi reports the question and ends the turn instead of working around it.
+- Brief to the executor: the goal in one sentence with its PRD section or Figma node; the approach already decided (what to reuse, where new code goes), so the executor does not decide it again; files in scope and files off limits; the exact check commands and their expected results; done means committed on its branch, the `docs/ROADMAP.md` line included, and a `wavi report` with what changed, each check's output and open questions; when the approach does not work or needs a file outside the scope, the executor reports the question and ends the turn instead of working around it.
 - Search request to Sonnet: the question; what is already known or ruled out; where to look; the answer comes back conclusion first, each claim with `path:line` or a URL, anything not found or inferred marked as such, within a stated length.
 - Review request to Sonnet: the commit range, the acceptance criteria, the docs that bind the change. Not the plan's reasoning and not the commander's opinion of the diff. Findings come back most severe first, each with `path:line` and the input that gives the wrong result.
 
 Rules:
 
 - A report is a claim. The record is the diff and the checks the commander ran itself.
-- One Pi session per independent deliverable; a correction goes through `wavi send`, never a second session. Parallel sessions only for parts that share no files and do not depend on each other.
+- One executor session per independent deliverable; a correction goes through `wavi send`, never a second session. Parallel sessions only for parts that share no files and do not depend on each other.
 - After two correction rounds that fail the same check, the commander stops sending: it rewrites the plan or writes the change itself, and tells the user which and why.
 - When a decision rests on one fact from a search, the commander reads that source itself.
-- Pi and Sonnet put their questions in their report. Only the commander asks the user.
+- The executor and Sonnet put their questions in their report. Only the commander asks the user.
 - When a tool can only put the result somewhere other than where the user asked (a card that can only go under your own card, a branch, a file, a location), tell the user and let them choose before running it; do not run it and mention the difference afterwards.

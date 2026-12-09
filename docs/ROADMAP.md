@@ -1,6 +1,6 @@
 # Wavi 路线图与进度
 
-> 最后更新：2026-12-08
+> 最后更新：2026-12-09
 > 本文只记**做到哪了**：已完成什么、正在做什么、还没做什么。产品最终长什么样写在 [PRD](PRD.md)。
 > 维护规则：完成、新增、取消一项时直接改这里（勾选、移动或划掉），更新顶部日期；不要另建任务单、验收记录或计划文档。验收结论写进对应里程碑下面，几行即可。
 
@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- 2026-12-09：定下桌面端整体改写为原生 Swift、Electron 版冻结（只修 bug），见下方「进行中：原生重写」和 PRD §6.21 v1.313。其余「进行中」条目在 Electron 版上暂停，原生版追平后在原生版继续。
 - 2026-12-08：发布 v0.26.0（worktree 标签页和卡片上方的会话头、agent 操作内置浏览器和「标注」、DeepSeek Harness、Git 图谱和 Worktree 悬停卡、Hugeicons 线条图标、黑白 agent 标志，PRD v1.289–v1.312）。
 - [x] 2026-12-08：任务看板打开一张有会话的卡时出进度页的会话浮层（PRD v1.312）：`tasks/TaskBoard.tsx` 的 `openCard`；没有会话的卡和 ⌘E 仍是详情。
 - [x] 2026-12-08：Git 图谱提交卡的正文整段显示、6 行高、在卡内滚动（PRD v1.311）：`panels/git/GitHoverCard.module.css` 的 `.body`，`e2e/git-panel.spec.ts` 的长正文断言。
@@ -221,6 +222,37 @@
 - 2026-10-21：定下 **PR 闭环做到 L3**（PRD F16 v1.63），排在第三批之前，见下面“进行中：多 agent”的“PR 闭环”。
 - 2026-10-20：定下多 agent 的方向——一个人消化多个 agent 的产出（PRD §1.2 v1.48），排期见下面“进行中：多 agent”；第一批三项已全部合进 main（2026-10-21：额度恢复和 F16 在 v0.4.0 里，状态准确性、规模基线和守护进程 SIGTERM 修复在 main 上，等下一个版本）。
 - 2026-10-20：P0 里能交给 agent 的几项已合进 main（中文输入和链接、WebGL 中文乱码、手动确认项自动化、README 和 issue 表单、官网）。剩下的都要作者动手：Apple Developer 账号、推送 main 并开启 Pages、仓库改名、Discussions 和用户群，以及两份人工清单（清单在作者的「Wavi 待办清单与优先级」文档里）。
+
+## 进行中：原生重写（2026-12-09 定，PRD §6.21 v1.313）
+
+每个单元：单元卡（PRD / Figma / 被移植的 TS 文件 / 验收命令 / 内存预算）→ Claude Code（Opus 5.5 high）在自己的 worktree 实现 → 指挥会话读 diff、亲自跑验收 → Sonnet 审阅 → 合进 main、在这里勾掉。每个阶段结束：全量检查、架构健康检查、内存实测对比。
+
+### L0 · 守护进程泄漏（TS 守护进程，先修）
+- [ ] soak 脚本复现（`scripts/daemon-soak.ts`：新建 / 输出 / 退出 / attach / detach / hook 投递 / app 不读 socket，每轮 GC 后的 heapUsed + heap snapshot 对比），找到留住对象的根因
+- [ ] 修复 + 10 s 内的 vitest 回归（N 轮后 heap 有上界），进 `npm run check`
+
+### N0 · 地基
+- [ ] `mac/` 工程骨架：`WaviKit` / `WaviCore` / `WaviDaemon` / `WaviMac` 四个 target，依赖方向由 SwiftPM 检查；`npm run check:mac`（xcodebuild test、swift-format、periphery）并入 `npm run check`
+- [ ] 对照管线：TS 测试写出纯逻辑的输入 → 输出 JSON，Swift 测试逐条比对（第一个模块：`session-state-machine`）
+- [ ] `scripts/footprint.sh`：按场景（20 个会话）统计 app 进程树 + 守护进程的 phys_footprint；Electron 版基线写进 PRD §6.21
+- [ ] 终端引擎实测：GhosttyKit 对 SwiftTerm（UI 和守护进程的 headless 两个角色），结论写进 PRD §6.21
+- [ ] Figma：Liquid Glass 设计一轮（窗口、侧栏、会话头、输入框、右侧面板），作者确认
+
+### N1 · Swift 守护进程（wire 不变，先在 Electron 版里替换 Node 守护进程）
+- [ ] PTY 会话池、headless 终端状态和重连快照、hook socket、空闲退出、磁盘快照
+- [ ] 现有守护进程 e2e 和 L0 soak 对 Swift 守护进程通过；切换前先问作者
+
+### N2 · WaviCore（和 N1 并行）
+- [ ] 存储（工作区 / 设置，真实文件往返）· agent 启动参数（§6.6–§6.9、§6.15）· hooks 和状态机 · git / gh / worktree · 派活和 `wavi` CLI · GUI 驱动（stream-json / Codex app-server / ACP）· remote（复用 iOS 的 crypto）· 定时任务 · issue · 用量
+
+### N3 · 日用版
+- [ ] 窗口和 Liquid Glass 外壳 · 侧栏 · 新建会话 · 终端 · 输入框 · 会话头 · 状态 / 通知 / Dock 角标 · 提问栏 · ⌘K · 基础设置
+
+### N4 · 功能追平
+- [ ] PRD F1–F27 逐项（追平清单在 N3 结束时按 PRD §4 和 80 个 e2e 列出）
+
+### N5 · 切换
+- [ ] 发版流程（archive、公证、Sparkle）· 追平清单全部通过 · 默认版本换成原生（先问作者）· 删掉 TS 桌面端代码（`site/` 保留）
 
 ## 暂停：外部验证（原定 2026-10-19 → 2026-11-16，延后到 M5 / M6 之后，PRD §1.5 v1.55）
 

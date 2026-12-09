@@ -1,6 +1,6 @@
 # Wavi PRD
 
-> 版本 v1.309 · 2026-12-08 · 本文写**产品最终会长什么样**：目标、功能、设计和技术架构。做到哪了见 [ROADMAP](ROADMAP.md)。
+> 版本 v1.313 · 2026-12-09 · 本文写**产品最终会长什么样**：目标、功能、设计和技术架构。做到哪了见 [ROADMAP](ROADMAP.md)。
 > 维护规则：产品决定一变就改这里，并在“变更记录”里加一行。不再另建产品简报、调研、spike 或任务单；实测得到的技术结论压缩后写进 §6。
 > 设计稿：[Figma](https://www.figma.com/design/x6HGsLiMTk7fWDoKI5YkKh/coding-terminal)
 
@@ -8,6 +8,7 @@
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
+| v1.313 | 2026-12-09 | **桌面端整体改写为原生 Swift，Electron 版冻结**（§6.21，§6.1–§6.4 描述的是 Electron 版，直到 N5 切换；作者 2026-12-09：「我现在想重构项目的前端，转为原生swift以解决electron套壳吃内存的痛点，同时也刚好实现我想要的原生液态玻璃等macos风格」，在 A（Swift 界面 + Node 边车）/ B（全部 Swift）/ C（留在 Electron）里选 B，「泄漏的问题也要修」，Electron 版「冻结」）：① 界面、Electron main、`src/shared` 的逻辑、PTY 守护进程全部改写为 Swift（SwiftUI / AppKit，macOS 26，Liquid Glass），`site/` 不变，iOS 端并入共用包；② Electron 版从今天起只修 bug，新功能只做在原生版；③ 守护进程的内存泄漏（1335 MB / 1 个会话）在现有 TS 守护进程里先修；④ 按 N0–N5 推进，每个单元以 TS 实现为行为标准验收。调研：cmux（Swift + GhosttyKit）、Ghostty、Warp / Zed（Rust GPU UI）原生；Orca、T3 Code、Paseo、Superset、Codex / Claude 桌面版是 Electron；Conductor 2026-11-16 从 Tauri 迁到 Electron。 |
 | v1.312 | 2026-12-08 | **任务看板：打开一张有会话的卡就是进度页那个会话浮层**（F9「任务」，修改 v1.249 的「点开一张卡是 114B 的浮层」；作者 2026-12-08：「在 board 的 task 模式中点开一个卡片也可以像 progress 模式中那样直接出来一个窗口」，附进度页浮层的截图）：双击、↵、右键「打开」一张绑着会话的卡，打开进度页同一个会话浮层（交互终端、「进入会话」「并排」、可拖动调整），关掉回到任务画布；没有会话的卡（待派发、worktree 已归档）照旧打开详情；详情仍从右键「编辑 ⌘E」打开。单击仍是选中（画布要靠单击选中和拖动）。 |
 | v1.311 | 2026-12-08 | **Git 图谱提交卡的正文整段可滚动**（修改 v1.310 的提交卡；作者 2026-12-08：「很显然是想把 commit 的内容都展示完的……但是你没有做上滑翻阅的机制导致既看不全又还有白点」）：正文不再在第 6 行截断加省略号，而是整段放进一个 6 行高的区域，更长时指针移进卡里上下滚动；区域的上下边正好落在行边上，静止时第 7 行不露头。滚到头时不带动后面的页面。 |
 | v1.310 | 2026-12-08 | **Git 图谱：悬停提交出提交卡，悬停分支胶囊出分支卡或 worktree 卡**（F17 / F6，Figma Screens 2 第 134 节 `2248:10520`：134A `2248:10522` · 134A′ 浅色 `2248:10737` · 134B `2249:10582` · 134B₂ `2249:10850`；作者 2026-12-08 指着图谱里的原生提示「4f35ddaa · Jacoy」要「hover 在不同的节点上的时候会显示具体的信息」，看过 134 后「按你推荐的来」：选 134A 提交卡（不选 134C 只在提交点上的一行提示）、胶囊有自己的卡、留「合写」行）。调研（2026-12-08，源码）：GitLens 提交卡和分支卡分开（提交卡：作者、时间、PR、说明全文、改动文件；分支卡：上游和 ↑↓、worktree 的 agent 状态），Zed 的提交卡能移进去、sha 能复制（zed#57032，作者自己说卡停留太久），Git Graph 只在提交点上出一行不能移进去的提示，Paseo / Orca / T3 Code / Superset 没有提交悬停卡。采纳：两种卡分开、卡能移进去、sha 带复制、改动文件和行数。不采纳：卡底部的命令栏（GitLens）。规则见 F17「Git · 图谱」的「悬停卡」。 |
@@ -1309,6 +1310,17 @@ F16 合入链路 v2 用。下面是代码按什么判断；测试的输入是写
 - **stream-json**（GUI）：`system/task_started`（`task_type: local_workflow`、`workflow_name`、`tool_use_id`）、`task_progress`（`usage.total_tokens`，有节流地带 `workflow_progress` 行，SDK 声明里没有这个字段）、`task_updated`、`task_notification`（`status`）。行：`workflow_phase {index, title}`、`workflow_agent {index, label, phaseIndex, phaseTitle, agentId, model, state: start|progress|done|error, queuedAt, startedAt, durationMs, tokens, error, endedWithRun}`；排队 = `start` 没有 `startedAt`。`stop_task {task_id}` 停止；SDK 没有暂停 / 跳过 / 重跑。**在 `claude -p` 下是否真的写到 stdout 没实测**（读代码：stream-json + verbose 时写）。
 - **磁盘**（终端会话）：`<projects>/<slug>/<session>/subagents/workflows/<runId>/journal.jsonl`（`launched`，每个 agent `started {key, agentId, label, phase}`，再 `result` / `failed`；排队的没有行）、`agent-<id>.jsonl`、`agent-<id>.meta.json`（`agentType: workflow-subagent`、`workflowPhase`，结束后也没有 `finished`）、`agent-<id>.prefix.json`（agent 结束时写）；运行结束时写 `<session>/workflows/<runId>.json`（`status: completed|failed|killed|paused`、`phases`、`workflowProgress`（同上面的行）、`totalTokens`、`durationMs`）。workflow 里的 agent 的 hook 带 `agent_type: workflow-subagent`。
 - **没实测、要花额度的**：Wavi 启动的会话里 PreToolUse 是否带 `agent_id`、`background_tasks` 的实际值、`task_*` 在 `-p` 下的节奏、各权限模式下 Workflow 是否被自动放行。
+
+### 6.21 原生重写（v1.313，2026-12-09 定）
+
+- **为什么**：内存和原生外观。基线（2026-12-09，`footprint -p`）：Electron 四个进程约 655 MB（GPU 271、main 146、renderer 144 + 84、network 10）；守护进程 1335 MB（峰值 1.6 GB，1 个会话，运行 6 天 16 小时，几乎全在 VM tag 255，按 Chromium 的 page tag 是 V8 堆），泄漏在 TS 守护进程里先修（ROADMAP L0）。目标：20 个会话时 app + 守护进程 ≤ 300 MB，N0 实测后定稿。同类：cmux 原生 Swift + GhosttyKit（https://github.com/manaflow-ai/cmux ），但 177 个终端 2 GB（cmux#7596）、67 个会话 IOSurface 8.4 GB（cmux#1435）：隐藏终端的 GPU 表面要控制。
+- **结构**（`mac/`，xcodegen，同 `ios/`）：`WaviKit`（SwiftPM，纯逻辑：wire、crypto、状态机、agent 启动参数、文案；Mac 和 iOS 共用，iOS 的 `Model/`、`Net/` 迁入）← `WaviCore`（存储、hooks、git / gh、worktree、派活和 `wavi` CLI、GUI 驱动、定时任务、issue、remote）← `WaviMac`（SwiftUI / AppKit 界面、`TerminalSurface` protocol）；`WaviDaemon`（可执行文件，只依赖 `WaviKit`）。依赖方向写在 SwiftPM target 里，由编译器检查。
+- **不变**：用户数据目录和文件格式；守护进程的 wire 协议和 hook socket（`tr-hook.sh` 不改）；hooks 按次注入、不写全局配置；支持的 agent 一个不少。
+- **行为标准**：N5 之前 TS 实现就是行为标准，Swift 与它不同即为 bug，除非 PRD 另有决定。纯逻辑用 TS 测试写出的对照数据（同 `WAVI_WRITE_VECTORS`）在 Swift 测试里逐条比对；数据文件用真实样本读写往返；现有 80 个 e2e 逐个对应到 Swift 测试或标明不适用。
+- **终端引擎**：GhosttyKit（cmux 的做法，Metal，API 无稳定承诺、固定 fork SHA、要 Zig）或 SwiftTerm（纯 Swift，MIT），N0 按 20 个会话的内存、§6.3 的中文用例、Claude Code TUI、帧时间实测后定，放在 `TerminalSurface` 后面。守护进程的 headless 终端状态同样实测（libghostty-vt 1.0 有稳定 C ABI，MIT）。
+- **浏览器面板**：WKWebView。`wavi browser` 现在靠 CDP；snapshot / console 改为注入脚本实现，network 可能只能部分实现（风险）。
+- **阶段**：N0 地基（工程、`check:mac`、对照管线、内存脚本、引擎实测、Figma Liquid Glass 一轮）→ N1 Swift 守护进程（先在 Electron 版里替换 Node 守护进程，wire 不变）‖ N2 `WaviCore` → N3 日用版（窗口、侧栏、新建会话、终端、输入框、会话头、状态 / 通知、提问栏、⌘K、基础设置）→ N4 F1–F27 逐项追平 → N5 切换（archive、公证、Sparkle 更新，默认版本换成原生，删掉 TS 桌面端代码）。
+- **Electron 版**：从 2026-12-09 起冻结，只修 bug；新功能只做在原生版。最低系统 macOS 26，更早的系统停在 Electron 的最后一版。
 
 ## 7. 开源与工程规范
 
