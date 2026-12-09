@@ -6,13 +6,18 @@ import SwiftUI
 struct WaviMacApp: App {
   private let launch = LaunchPreview.fromDefaults()
   @State private var terminals = Terminals()
+  @State private var chats: ChatStore
 
   init() {
+    let chats = ChatStore()
+    _chats = State(initialValue: chats)
     if let appearance = launch.appearance {
       NSApplication.shared.appearance = NSAppearance(named: appearance)
     }
+    Task.detached(priority: .background) { PastedImages.sweep() }
     #if DEBUG
       WindowSnapshot.scheduleIfRequested()
+      KeyCheck.scheduleIfRequested(chats, session: launch.session ?? "cookie")
     #endif
   }
 
@@ -20,6 +25,7 @@ struct WaviMacApp: App {
     Window("Wavi", id: "main") {
       MainWindow(state: .preview, launch: launch)
         .environment(terminals)
+        .environment(chats)
         .task { await terminals.connect() }
     }
     .defaultSize(width: 1440, height: 900)
