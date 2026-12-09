@@ -1,6 +1,6 @@
 #!/bin/bash
 # `npm run check:mac`: the native app's checks (PRD §6.21), run by `npm run check` after the TS ones.
-# The package's tests run through xcodebuild, not `swift test`: SwiftPM's own build copies WaviKit's String Catalog
+# The package's tests are built by xcodebuild, not `swift build`: SwiftPM's own build copies WaviKit's String Catalog
 # without compiling it (Package.swift). Dead-code checking (periphery) is not set up yet.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -34,19 +34,31 @@ fi
 echo "== libghostty-vt (WaviDaemon)"
 ./fetch-vendor.sh
 
-echo "== xcodebuild test (WaviPackage)"
-# The full log goes to a file; the terminal gets the test results (and the log's path on failure).
+echo "== xcodebuild build-for-testing + xctest (WaviPackage)"
+# Built by xcodebuild, run by `xcrun xctest`: `xcodebuild test` first claims this Mac as a test device through the
+# instruments server, and that step can hang for good at 0 % CPU (2026-12-09, `-[DVTLocalComputer
+# primaryInstrumentsServer]` blocked in mach_msg_send). xctest runs the Swift Testing and XCTest cases without it.
+# The full logs go to files; the terminal gets the test results (and the log's path on failure).
 log=DerivedData/test.log
 mkdir -p DerivedData
-if (cd WaviPackage && xcodebuild test -scheme WaviPackage-Package -destination "$destination" \
+if ! (cd WaviPackage && xcodebuild build-for-testing -scheme WaviPackage-Package -destination "$destination" \
   -derivedDataPath ../DerivedData) >"$log" 2>&1; then
-  # Only a summary: when Xcode's output changes and nothing matches, the last lines stand in.
-  grep -E '^\S*(✔ Test [a-zA-Z]+\(|✔ Test run)' "$log" || tail -5 "$log"
-else
-  grep -E 'error:|✘' "$log" || tail -30 "$log"
-  echo "xcodebuild test failed; full log: mac/$log"
+  grep -E 'error:' "$log" || tail -30 "$log"
+  echo "xcodebuild build-for-testing failed; full log: mac/$log"
   exit 1
 fi
+for bundle in DerivedData/Build/Products/Debug/*Tests.xctest; do
+  bundle_log="DerivedData/$(basename "$bundle" .xctest).log"
+  # The test bundles are built with coverage on; its profile would land in the working folder.
+  if LLVM_PROFILE_FILE=/dev/null xcrun xctest "$bundle" >"$bundle_log" 2>&1; then
+    # Only a summary: when the output changes and nothing matches, the last lines stand in.
+    grep -E '^\S*(✔ Test [a-zA-Z]+\(|✔ Test run)' "$bundle_log" || tail -5 "$bundle_log"
+  else
+    grep -E 'error:|✘' "$bundle_log" || tail -30 "$bundle_log"
+    echo "xctest $(basename "$bundle") failed; full log: mac/$bundle_log"
+    exit 1
+  fi
+done
 
 echo "== swift format lint"
 swift format lint --strict --recursive WaviMac WaviPackage/Package.swift WaviPackage/Sources WaviPackage/Tests
