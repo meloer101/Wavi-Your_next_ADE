@@ -52,7 +52,11 @@ struct SessionToolbar: ToolbarContent {
           Button {
             inspector = view
           } label: {
-            Label(view.title, systemImage: view.symbol)
+            Label {
+              Text(view.title)
+            } icon: {
+              Image(systemName: view.symbol)
+            }
           }
         }
       } label: {
@@ -72,7 +76,11 @@ private struct PanelToggle: View {
     Button {
       inspector = inspector == view ? nil : view
     } label: {
-      Label(view.title, systemImage: view.symbol)
+      Label {
+        Text(view.title)
+      } icon: {
+        Image(systemName: view.symbol)
+      }
     }
   }
 }
@@ -89,7 +97,7 @@ struct SessionTabBar: View {
           selection = tab.id
         } label: {
           HStack(spacing: 6) {
-            StatusGlyph(status: tab.status)
+            StatusGlyph(status: tab.status, turns: tab.id == selection)
             Text(verbatim: tab.title)
               .font(.system(size: 13, weight: .medium))
               .lineLimit(1)

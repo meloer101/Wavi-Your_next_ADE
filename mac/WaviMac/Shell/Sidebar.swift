@@ -20,7 +20,7 @@ struct Sidebar: View {
       ForEach(groups) { group in
         Section(group.name, isExpanded: expanded(group.id)) {
           ForEach(group.rows) { row in
-            SessionRow(row: row)
+            SessionRow(row: row, selected: selection == .session(row.id))
               .tag(SidebarSelection.session(row.id))
           }
         }
@@ -58,11 +58,12 @@ struct Sidebar: View {
 /// One session: status, title, agent mark; below, the current action and the time since it changed.
 struct SessionRow: View {
   let row: SessionRowState
+  let selected: Bool
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
       HStack(spacing: 6) {
-        StatusGlyph(status: row.status)
+        StatusGlyph(status: row.status, turns: selected)
         Text(verbatim: row.title)
           .font(.system(size: 13, weight: .medium))
           .lineLimit(1)

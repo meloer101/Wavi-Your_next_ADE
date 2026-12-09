@@ -22,6 +22,9 @@ struct SessionDetail: View {
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity)
     }
+    // Without an explicit zero minimum the split view sizes this column past the window when the inspector opens and
+    // clips the sidebar and the inspector by about 17 pt each (measured; a List-backed detail does not do it).
+    .frame(minWidth: 0, maxWidth: .infinity)
   }
 }
 

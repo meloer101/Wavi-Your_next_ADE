@@ -112,7 +112,7 @@ enum InspectorView: String, CaseIterable, Identifiable {
     }
   }
 
-  var title: LocalizedStringKey {
+  var title: LocalizedStringResource {
     switch self {
     case .browser: "浏览器"
     case .git: "Git"
