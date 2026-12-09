@@ -89,7 +89,7 @@ The loop:
 2. Commander: commit what the executor needs (`--base head` copies no uncommitted change), `wavi run claude --model claude-opus-5-5` with the brief, end the turn.
 3. Executor: implement, run the brief's checks, commit, `wavi report`.
 4. Commander: `wavi read <id>`, read the diff, run the acceptance checks itself in that worktree.
-5. Sonnet: review the diff.
+5. Sonnet: review the diff, by risk: every unit that touches the daemon, storage, a data path or security; UI units once at the end of their phase. The review before a branch merges into main stays.
 6. Commander: open the lines each finding cites, drop the ones that do not hold, send the rest to the executor in one `wavi send <id>`; back to 4.
 7. Commander: the merge checks in Commands, then the report to the user. The merge itself is the user's, in Wavi.
 
@@ -102,6 +102,7 @@ Hand-offs. The executor and Sonnet see nothing of the commander's conversation, 
 Rules:
 
 - A report is a claim. The record is the diff and the checks the commander ran itself.
+- Parallel executors are paced one by one: when one reports, check it, merge it and dispatch its next unit at once; never hold a finished executor until the others finish a round.
 - One executor session per independent deliverable; a correction goes through `wavi send`, never a second session. Parallel sessions only for parts that share no files and do not depend on each other.
 - After two correction rounds that fail the same check, the commander stops sending: it rewrites the plan or writes the change itself, and tells the user which and why.
 - When a decision rests on one fact from a search, the commander reads that source itself.
