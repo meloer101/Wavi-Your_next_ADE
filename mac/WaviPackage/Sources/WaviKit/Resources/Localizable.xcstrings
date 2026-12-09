@@ -1,0 +1,105 @@
+{
+  "sourceLanguage" : "zh-Hans",
+  "strings" : {
+    "子任务：%@" : {
+      "comment" : "current-action: what an agent is doing (PRD §3.2)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtask: %@"
+          }
+        }
+      }
+    },
+    "抓取 %@" : {
+      "comment" : "current-action: what an agent is doing (PRD §3.2)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetching %@"
+          }
+        }
+      }
+    },
+    "提问" : {
+      "comment" : "current-action: what an agent is doing (PRD §3.2)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asking"
+          }
+        }
+      }
+    },
+    "提问：%@" : {
+      "comment" : "current-action: what an agent is doing (PRD §3.2)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asking: %@"
+          }
+        }
+      }
+    },
+    "搜索 '%@'" : {
+      "comment" : "current-action: what an agent is doing (PRD §3.2)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching '%@'"
+          }
+        }
+      }
+    },
+    "确认计划" : {
+      "comment" : "current-action: what an agent is doing (PRD §3.2)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm plan"
+          }
+        }
+      }
+    },
+    "编辑 %@" : {
+      "comment" : "current-action: what an agent is doing (PRD §3.2)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editing %@"
+          }
+        }
+      }
+    },
+    "读取 %@" : {
+      "comment" : "current-action: what an agent is doing (PRD §3.2)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading %@"
+          }
+        }
+      }
+    },
+    "运行 %@" : {
+      "comment" : "current-action: what an agent is doing (PRD §3.2)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Running %@"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

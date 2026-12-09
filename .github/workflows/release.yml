@@ -59,7 +59,11 @@ jobs:
           exit "$missing"
 
       - run: npm ci
+      # This runner (macOS 15) cannot run the native app's macOS 26 code, and this workflow ships only the Electron app
+      # until the switch (PRD §6.21, N5); ci.yml's `mac` job checks the native app on macos-26.
       - run: npm run check
+        env:
+          WAVI_SKIP_CHECK_MAC: '1'
 
       # notarytool reads the key from a file; it lives in the runner's temp dir and is deleted at the end.
       - name: Write the notarization key

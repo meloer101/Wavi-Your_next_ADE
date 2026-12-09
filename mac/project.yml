@@ -1,0 +1,48 @@
+# The native Mac app (PRD §6.21, v1.313): SwiftUI / AppKit, macOS 26. `xcodegen` in this folder writes
+# WaviMac.xcodeproj (git-ignored). The logic is the local package WaviPackage; the app depends on WaviCore only.
+name: WaviMac
+options:
+  bundleIdPrefix: app.wavi
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+  # Chinese is the language the app is written in: String Catalog keys are the Chinese strings, English beside them.
+  developmentLanguage: zh-Hans
+settings:
+  base:
+    DEVELOPMENT_TEAM: U9XR52C9HW
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    # The compiler lists the code's localizable strings, so Xcode keeps the String Catalogs in step with the code.
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+packages:
+  WaviPackage:
+    path: WaviPackage
+targets:
+  WaviMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: WaviMac
+    dependencies:
+      - package: WaviPackage
+        product: WaviCore
+    info:
+      path: WaviMac/Info.plist
+      properties:
+        CFBundleDisplayName: Wavi
+        CFBundleLocalizations: [zh-Hans, en]
+        CFBundleDevelopmentRegion: en
+    settings:
+      base:
+        # Development id until the switch (N5) decides the final one; the Electron app is app.wavi.
+        PRODUCT_BUNDLE_IDENTIFIER: app.wavi.mac.dev
+schemes:
+  WaviMac:
+    build:
+      targets:
+        WaviMac: all
