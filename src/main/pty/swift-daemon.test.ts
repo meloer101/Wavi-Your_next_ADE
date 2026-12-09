@@ -390,7 +390,8 @@ describe.skipIf(!enabled)('Swift pty daemon against the TS daemon', () => {
       }
       expect({ ...tsState, normal: null, alternate: null }).toEqual({ ...swiftState, normal: null, alternate: null })
     }
-    // xterm's SerializeAddon writes bold-after-dim as `ESC[35;1;22m`, whose 22 clears the bold it just set.
+    // xterm's SerializeAddon writes a bold cell after a dim one as `ESC[35;1;22m`: the 22 meant to end the dim clears the
+    // bold it just set (PRD §6.8).
     expect(tsDeviations).toEqual(['second alternate 14: > typed input 输入'])
   })
 

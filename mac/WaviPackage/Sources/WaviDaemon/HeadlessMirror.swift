@@ -6,8 +6,9 @@
 // (https://github.com/stablyai/orca @ 37beafdd, MIT, Copyright (c) 2026 Lovecast Inc.). See THIRD_PARTY_NOTICES.md.
 import WaviKit
 
-/// Rows of scrollback a reattach replays at most (the cold-path snapshot uses the same steps).
-let mirrorScrollback = 5000
+/// Rows of scrollback kept; also the most a reattach replays (the cold-path snapshot uses the same steps).
+/// `MIRROR_SCROLLBACK` of headless-mirror.ts.
+let mirrorScrollback = 2000
 private let screenScrollbackSteps = [mirrorScrollback, 500, 0]
 /// The largest snapshot sent, in UTF-16 units (the TS limit counts JS string length).
 let screenMaxChars = 2 * 1024 * 1024

@@ -242,7 +242,7 @@ private func attached(_ client: Client, _ id: String) throws -> HostAttached? {
 
 // MARK: - The mirror
 
-@Test func mirrorKeepsFiveThousandRowsOfHistory() {
+@Test func mirrorKeepsTwoThousandRowsOfHistory() {
   let mirror = HeadlessMirror(cols: 160, rows: 48)
   var text = ""
   for i in 1...7000 {
@@ -252,9 +252,10 @@ private func attached(_ client: Client, _ id: String) throws -> HostAttached? {
   let (seq, screen) = mirror.capture()
   #expect(seq == text.utf16.count)
   let lines = screen.data.components(separatedBy: "\r\n")
-  // 7001 rows (the last one empty, under the cursor): 48 on the screen, the newest 5000 of the other 6953 kept.
-  #expect(lines.first?.contains("line \(7001 - 48 - 5000 + 1) ") == true)
-  #expect(lines.count == 5000 + 48)
+  // 7001 rows (the last one empty, under the cursor): 48 on the screen, the newest 2000 of the other 6953 kept, though
+  // libghostty prunes whole pages (the margin in GhosttyVtTerminal.swift).
+  #expect(lines.first?.contains("line \(7001 - 48 - mirrorScrollback + 1) ") == true)
+  #expect(lines.count == mirrorScrollback + 48)
 }
 
 @Test func mirrorRestoresTheAlternateScreenAndModes() {

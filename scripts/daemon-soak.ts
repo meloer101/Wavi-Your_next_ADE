@@ -42,7 +42,7 @@ const DAEMON = resolve(root, option('--daemon', 'out/main/pty-daemon.js'))
 const ALL_PHASES = ['attached', 'detached', 'stalled', 'hooks', 'live', 'links'] as const
 type Phase = (typeof ALL_PHASES)[number]
 const PHASES = option('--phases', ALL_PHASES.join(',')).split(',') as Phase[]
-/** `--load <n>`: n sessions each fill the mirror's history (5000 lines) and stay open; prints the daemon's footprint. */
+/** `--load <n>`: n sessions each print 5000 lines (more than the mirror keeps) and stay open; prints the daemon's footprint. */
 const LOAD = Number(option('--load', '0'))
 /** `--bin <path>` with `--load`: a native daemon executable (what `WAVI_DAEMON_BIN` names), resolved from the repo root. */
 const BIN = option('--bin', '')
@@ -772,7 +772,7 @@ function filler(lines: number): { command: string; args: string[] } {
 }
 
 /**
- * `--load`: `count` sessions fill the mirror's history and stay open, as agents left running overnight. Prints the
+ * `--load`: `count` sessions print more than the mirror's history and stay open, as agents left running overnight. Prints the
  * daemon's own footprint (its sessions' processes are not counted) at rest, with the sessions attached, after the app
  * went away, and after it came back and attached each one (one snapshot each).
  */
