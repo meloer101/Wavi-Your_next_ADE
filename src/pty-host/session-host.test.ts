@@ -112,6 +112,27 @@ describe('SessionHost', () => {
     expect(host.list()).toEqual([])
   })
 
+  it('keeps only the last screen of a process that ended while detached, not its terminal (ROADMAP L0)', async () => {
+    const { host, waitFor } = harness()
+    cleanup = host
+    host.handle({ type: 'spawn', id: 's1', cwd: '/', command: '/bin/sh', args: ['-c', 'read x; printf "bye\\n"; exit 3'], cols: 40, rows: 6 })
+    await waitFor(is('spawned'))
+    host.handle({ type: 'detach', id: 's1' })
+    host.handle({ type: 'write', id: 's1', data: 'go\r' })
+    await expect.poll(() => host.liveCount, { timeout: 5000 }).toBe(0)
+    // Nobody may ever attach it again (the app quit, a window reloaded): the headless terminal must not stay.
+    const held = (host as unknown as { sessions: Map<string, { mirror: unknown }> }).sessions
+    await expect.poll(() => held.get('s1')?.mirror, { timeout: 5000 }).toBeNull()
+
+    expect((await host.screen('s1'))?.data).toContain('bye')
+    host.handle({ type: 'attach', id: 's1' })
+    const attached = await waitFor(is('attached'))
+    expect(attached.exit).toEqual({ exitCode: 3 })
+    expect(attached.screen.data).toContain('bye')
+    expect(attached.seq).toBeGreaterThan(0)
+    expect(host.list()).toEqual([])
+  })
+
   it('reports output nobody sees, and serves the screen for the disk snapshot', async () => {
     const unseen: string[] = []
     const { host, events, waitFor } = harness(true, (id) => unseen.push(id))

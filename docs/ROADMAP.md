@@ -230,7 +230,7 @@
 ### L0 · 守护进程泄漏（TS 守护进程，先修）
 - [x] soak 脚本复现（`scripts/daemon-soak.ts`：新建 / 输出 / 退出 / attach / detach / hook 投递 / app 不读 socket，每轮 GC 后的 heapUsed + heap snapshot 对比），找到留住对象的根因
 - [x] 修复 + 10 s 内的 vitest 回归（N 轮后 heap 有上界），进 `npm run check`
-- 结论（2026-12-09）：headless 镜像为每个 OSC 8 超链接留一个 xterm marker，原地重绘的链接永不释放（PRD §6.8 实测 · 内存泄漏）；镜像改为吞掉 OSC 8，回归测试 `src/pty-host/headless-mirror.test.ts`
+- 结论（2026-12-09）：headless 镜像为每个 OSC 8 超链接留一个 xterm marker，原地重绘的链接永不释放（PRD §6.8 实测 · 内存泄漏）；镜像改为吞掉 OSC 8，回归测试 `src/pty-host/headless-mirror.test.ts`。没客户端时退出、之后没人 attach 的会话原来连 headless 终端一起留着，现在只留最后一屏（`session-host.test.ts`）
 
 ### N0 · 地基
 - [ ] `mac/` 工程骨架：`WaviKit` / `WaviCore` / `WaviDaemon` / `WaviMac` 四个 target，依赖方向由 SwiftPM 检查；`npm run check:mac`（xcodebuild test、swift-format、periphery）并入 `npm run check`
