@@ -247,6 +247,7 @@
 
 ### N2 · WaviCore（和 N1 并行）
 - [ ] 存储（工作区 / 设置，真实文件往返）· agent 启动参数（§6.6–§6.9、§6.15）· hooks 和状态机 · git / gh / worktree · 派活和 `wavi` CLI · GUI 驱动（stream-json / Codex app-server / ACP）· remote（复用 iOS 的 crypto）· 定时任务 · issue · 用量
+- [x] 第 1 单元：存储和 agent 启动参数。WaviKit 移植 `workspace-file`（含 split / window / 派活存档 / 旧版迁移）、`settings`（默认值、清洗、补丁合并）、`agent-launch`（全部 20 个 agent 的 argv、权限档、shell 启动脚本和标记），JSON 读写按 JS 语义逐字节一致（`OrderedJSON`）；WaviCore 在 Electron 的同一个配置目录读写 `workspace.json` / `settings.json`（tmp + rename、300 ms 合并写、坏文件备份成 `.bad-<时间>`）和选配置目录（`Profile`）。对照数据 `workspace-file` / `settings` / `agent-launch` 三份 vectors，真实文件往返用去掉个人信息的样本（`Vectors/samples/`）
 
 ### N3 · 日用版
 - [ ] 窗口和 Liquid Glass 外壳 · 侧栏 · 新建会话 · 终端 · 输入框 · 会话头 · 状态 / 通知 / Dock 角标 · 提问栏 · ⌘K · 基础设置
