@@ -20,7 +20,10 @@ struct MainWindow: View {
 
   var body: some View {
     NavigationSplitView(columnVisibility: $columns) {
+      // The width has to sit on the column's own view: set inside Sidebar it was ignored and a fresh window opened
+      // with a 148 pt sidebar.
       Sidebar(groups: state.groups, selection: $selection, columns: $columns)
+        .navigationSplitViewColumnWidth(min: 220, ideal: 264, max: 360)
     } detail: {
       Group {
         if selection == .overview {

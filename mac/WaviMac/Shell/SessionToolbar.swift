@@ -106,7 +106,7 @@ struct SessionTabBar: View {
           selection = tab.id
         } label: {
           HStack(spacing: 6) {
-            StatusGlyph(status: tab.status, turns: tab.id == selection)
+            StatusGlyph(status: tab.status)
             Text(verbatim: tab.title)
               .font(.system(size: 13, weight: .medium))
               .lineLimit(1)

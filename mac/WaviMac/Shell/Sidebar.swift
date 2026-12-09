@@ -31,7 +31,7 @@ struct Sidebar: View {
               SidebarItem(selected: selection == .session(row.id)) {
                 selection = .session(row.id)
               } label: {
-                SessionRow(row: row, selected: selection == .session(row.id))
+                SessionRow(row: row)
               }
             }
           }
@@ -54,7 +54,6 @@ struct Sidebar: View {
       .padding(.horizontal, 18)
       .padding(.bottom, 14)
     }
-    .navigationSplitViewColumnWidth(min: 220, ideal: 264, max: 360)
     .toolbar(removing: .sidebarToggle)
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
@@ -126,12 +125,11 @@ private struct SectionHeader: View {
 /// One session: status, title, agent mark; below, the current action and the time since it changed.
 struct SessionRow: View {
   let row: SessionRowState
-  let selected: Bool
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
       HStack(spacing: 6) {
-        StatusGlyph(status: row.status, turns: selected)
+        StatusGlyph(status: row.status)
         Text(verbatim: row.title)
           .font(.system(size: 13, weight: .medium))
           .lineLimit(1)
