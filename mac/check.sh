@@ -14,8 +14,22 @@ fi
 
 destination="platform=macOS,arch=$(uname -m)"
 
-echo "== swift build"
-swift build --package-path WaviPackage
+echo "== layer imports"
+# What the target dependencies cannot stop: system UI frameworks in the pure layers, and WaviCore reached through an
+# import the package graph would refuse anyway (kept for a clear message).
+layer_imports() { # <folder> <module|module…>
+  grep -rnE "^[[:space:]]*(@[A-Za-z_]+[[:space:]]+)*import[[:space:]]+((typealias|struct|class|enum|protocol|let|var|func)[[:space:]]+)?($2)([.[:space:]]|$)" \
+    --include='*.swift' "$1" || true
+}
+violations="$(
+  layer_imports WaviPackage/Sources/WaviKit 'AppKit|SwiftUI|UIKit|WaviCore'
+  layer_imports WaviPackage/Sources/WaviDaemon 'AppKit|SwiftUI|WaviCore'
+)"
+if [ -n "$violations" ]; then
+  echo "$violations"
+  echo "layer imports: WaviKit imports no AppKit / SwiftUI / UIKit / WaviCore, WaviDaemon no AppKit / SwiftUI / WaviCore"
+  exit 1
+fi
 
 echo "== xcodebuild test (WaviPackage)"
 # The full log goes to a file; the terminal gets the test results (and the log's path on failure).
@@ -23,7 +37,8 @@ log=DerivedData/test.log
 mkdir -p DerivedData
 if (cd WaviPackage && xcodebuild test -scheme WaviPackage-Package -destination "$destination" \
   -derivedDataPath ../DerivedData) >"$log" 2>&1; then
-  grep -E '^\S*(✔ Test [a-zA-Z]+\(|✔ Test run)' "$log"
+  # Only a summary: when Xcode's output changes and nothing matches, the last lines stand in.
+  grep -E '^\S*(✔ Test [a-zA-Z]+\(|✔ Test run)' "$log" || tail -5 "$log"
 else
   grep -E 'error:|✘' "$log" || tail -30 "$log"
   echo "xcodebuild test failed; full log: mac/$log"

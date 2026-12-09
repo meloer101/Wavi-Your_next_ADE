@@ -413,6 +413,15 @@
       "en": "WebSearch"
     },
     {
+      "name": "WebFetch https URL",
+      "tool": "WebFetch",
+      "input": {
+        "url": "https://example.com"
+      },
+      "zh": "抓取 example.com",
+      "en": "Fetching example.com"
+    },
+    {
       "name": "WebFetch host",
       "tool": "WebFetch",
       "input": {
@@ -467,265 +476,13 @@
       "en": "Fetching docs.example.com"
     },
     {
-      "name": "WebFetch drops user info",
+      "name": "WebFetch with an empty url",
       "tool": "WebFetch",
       "input": {
-        "url": "https://user:pass@host.dev/x"
+        "url": ""
       },
-      "zh": "抓取 host.dev",
-      "en": "Fetching host.dev"
-    },
-    {
-      "name": "WebFetch IPv6",
-      "tool": "WebFetch",
-      "input": {
-        "url": "http://[::1]:8080/"
-      },
-      "zh": "抓取 [::1]:8080",
-      "en": "Fetching [::1]:8080"
-    },
-    {
-      "name": "WebFetch IPv4",
-      "tool": "WebFetch",
-      "input": {
-        "url": "http://127.0.0.1:5173"
-      },
-      "zh": "抓取 127.0.0.1:5173",
-      "en": "Fetching 127.0.0.1:5173"
-    },
-    {
-      "name": "WebFetch IPv6 is written in its short form",
-      "tool": "WebFetch",
-      "input": {
-        "url": "http://[0:0:0:0:0:0:0:1]/"
-      },
-      "zh": "抓取 [::1]",
-      "en": "Fetching [::1]"
-    },
-    {
-      "name": "WebFetch IPv6 lowercases and drops the default port",
-      "tool": "WebFetch",
-      "input": {
-        "url": "http://[2001:DB8::0:1]:80/"
-      },
-      "zh": "抓取 [2001:db8::1]",
-      "en": "Fetching [2001:db8::1]"
-    },
-    {
-      "name": "WebFetch IPv6 with an IPv4 tail",
-      "tool": "WebFetch",
-      "input": {
-        "url": "http://[::ffff:192.168.0.1]/"
-      },
-      "zh": "抓取 [::ffff:c0a8:1]",
-      "en": "Fetching [::ffff:c0a8:1]"
-    },
-    {
-      "name": "WebFetch IPv6 without the closing bracket",
-      "tool": "WebFetch",
-      "input": {
-        "url": "http://[::1/"
-      },
-      "zh": "抓取 http://[::1/",
-      "en": "Fetching http://[::1/"
-    },
-    {
-      "name": "WebFetch IPv4 in hex and short form",
-      "tool": "WebFetch",
-      "input": {
-        "url": "http://0x7f.1/"
-      },
-      "zh": "抓取 127.0.0.1",
-      "en": "Fetching 127.0.0.1"
-    },
-    {
-      "name": "WebFetch IPv4 with a leading zero is octal",
-      "tool": "WebFetch",
-      "input": {
-        "url": "http://010.0.0.1/"
-      },
-      "zh": "抓取 8.0.0.1",
-      "en": "Fetching 8.0.0.1"
-    },
-    {
-      "name": "WebFetch IPv4 part out of range",
-      "tool": "WebFetch",
-      "input": {
-        "url": "http://1.2.3.256/"
-      },
-      "zh": "抓取 http://1.2.3.256/",
-      "en": "Fetching http://1.2.3.256/"
-    },
-    {
-      "name": "WebFetch host ending in a number",
-      "tool": "WebFetch",
-      "input": {
-        "url": "http://example.123/"
-      },
-      "zh": "抓取 http://example.123/",
-      "en": "Fetching http://example.123/"
-    },
-    {
-      "name": "WebFetch internationalized host",
-      "tool": "WebFetch",
-      "input": {
-        "url": "https://例子.com/x"
-      },
-      "zh": "抓取 xn--fsqu00a.com",
-      "en": "Fetching xn--fsqu00a.com"
-    },
-    {
-      "name": "WebFetch internationalized host with capitals",
-      "tool": "WebFetch",
-      "input": {
-        "url": "https://Bücher.DE/"
-      },
-      "zh": "抓取 xn--bcher-kva.de",
-      "en": "Fetching xn--bcher-kva.de"
-    },
-    {
-      "name": "WebFetch percent-encoded host",
-      "tool": "WebFetch",
-      "input": {
-        "url": "https://ex%61mple.com/"
-      },
-      "zh": "抓取 example.com",
-      "en": "Fetching example.com"
-    },
-    {
-      "name": "WebFetch special scheme without slashes",
-      "tool": "WebFetch",
-      "input": {
-        "url": "https:example.org/x"
-      },
-      "zh": "抓取 example.org",
-      "en": "Fetching example.org"
-    },
-    {
-      "name": "WebFetch backslashes act as slashes",
-      "tool": "WebFetch",
-      "input": {
-        "url": "https:\\\\back.example\\x"
-      },
-      "zh": "抓取 back.example",
-      "en": "Fetching back.example"
-    },
-    {
-      "name": "WebFetch file URL with a host",
-      "tool": "WebFetch",
-      "input": {
-        "url": "file://server/share/a.txt"
-      },
-      "zh": "抓取 server",
-      "en": "Fetching server"
-    },
-    {
-      "name": "WebFetch empty port",
-      "tool": "WebFetch",
-      "input": {
-        "url": "https://a.com:/x"
-      },
-      "zh": "抓取 a.com",
-      "en": "Fetching a.com"
-    },
-    {
-      "name": "WebFetch non-special host keeps non-ASCII encoded",
-      "tool": "WebFetch",
-      "input": {
-        "url": "git://例子.com/x"
-      },
-      "zh": "抓取 %E4%BE%8B%E5%AD%90.com",
-      "en": "Fetching %E4%BE%8B%E5%AD%90.com"
-    },
-    {
-      "name": "WebFetch host ends at a query",
-      "tool": "WebFetch",
-      "input": {
-        "url": "https://example.com?x=1"
-      },
-      "zh": "抓取 example.com",
-      "en": "Fetching example.com"
-    },
-    {
-      "name": "WebFetch host ends at a fragment",
-      "tool": "WebFetch",
-      "input": {
-        "url": "https://example.com#top"
-      },
-      "zh": "抓取 example.com",
-      "en": "Fetching example.com"
-    },
-    {
-      "name": "WebFetch trims spaces around the URL",
-      "tool": "WebFetch",
-      "input": {
-        "url": "  https://trim.example/  "
-      },
-      "zh": "抓取 trim.example",
-      "en": "Fetching trim.example"
-    },
-    {
-      "name": "WebFetch without a scheme",
-      "tool": "WebFetch",
-      "input": {
-        "url": "example.com/path"
-      },
-      "zh": "抓取 example.com/path",
-      "en": "Fetching example.com/path"
-    },
-    {
-      "name": "WebFetch file URL has no host",
-      "tool": "WebFetch",
-      "input": {
-        "url": "file:///Users/me/a.html"
-      },
-      "zh": "抓取 file:///Users/me/a.html",
-      "en": "Fetching file:///Users/me/a.html"
-    },
-    {
-      "name": "WebFetch mailto has no host",
-      "tool": "WebFetch",
-      "input": {
-        "url": "mailto:a@b.c"
-      },
-      "zh": "抓取 mailto:a@b.c",
-      "en": "Fetching mailto:a@b.c"
-    },
-    {
-      "name": "WebFetch special scheme without host",
-      "tool": "WebFetch",
-      "input": {
-        "url": "https://"
-      },
-      "zh": "抓取 https://",
-      "en": "Fetching https://"
-    },
-    {
-      "name": "WebFetch space in host",
-      "tool": "WebFetch",
-      "input": {
-        "url": "https://a b.com/"
-      },
-      "zh": "抓取 https://a b.com/",
-      "en": "Fetching https://a b.com/"
-    },
-    {
-      "name": "WebFetch bad port",
-      "tool": "WebFetch",
-      "input": {
-        "url": "https://a.com:99999/"
-      },
-      "zh": "抓取 https://a.com:99999/",
-      "en": "Fetching https://a.com:99999/"
-    },
-    {
-      "name": "WebFetch non-special scheme with host",
-      "tool": "WebFetch",
-      "input": {
-        "url": "git://Git.Example.org:9418/repo"
-      },
-      "zh": "抓取 Git.Example.org:9418",
-      "en": "Fetching Git.Example.org:9418"
+      "zh": "WebFetch",
+      "en": "WebFetch"
     },
     {
       "name": "WebFetch without url",

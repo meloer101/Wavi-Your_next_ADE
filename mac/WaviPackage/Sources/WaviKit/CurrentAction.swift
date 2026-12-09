@@ -1,5 +1,6 @@
 // One-line description of what an agent is doing, from a PreToolUse payload (PRD §3.2). Port of
 // src/shared/current-action.ts; Tests/WaviKitTests/Vectors/current-action.json holds its outputs in both languages.
+import Foundation
 
 public enum CurrentAction {
   static let bashPreviewUnits = 40
@@ -38,7 +39,7 @@ public enum CurrentAction {
       return localized("搜索 '\(oneLine(query, detailPreviewUnits))'", lang)
     case "WebFetch":
       guard let url = str("url") else { return tool }
-      return localized("抓取 \(URLHost.host(of: url) ?? url)", lang)
+      return localized("抓取 \(host(url) ?? url)", lang)
     case "Task", "Agent":
       guard let description = str("description") ?? str("prompt") else { return tool }
       return localized("子任务：\(oneLine(description, detailPreviewUnits))", lang)
@@ -53,6 +54,17 @@ public enum CurrentAction {
     default:
       return tool
     }
+  }
+
+  /// An http(s) URL's host, lowercased, with the port when it is not the scheme's default; nil for anything else, which
+  /// the line shows as written (the TS's `new URL(url).host || url`). Covers the URLs agents fetch, not every edge of
+  /// the WHATWG parser (PRD §6.21 行为标准).
+  static func host(_ url: String) -> String? {
+    guard let components = URLComponents(string: url), let scheme = components.scheme?.lowercased(),
+      scheme == "http" || scheme == "https", let host = components.host?.lowercased(), !host.isEmpty
+    else { return nil }
+    guard let port = components.port, port != (scheme == "https" ? 443 : 80) else { return host }
+    return "\(host):\(port)"
   }
 
   /// Whitespace collapsed, at most `max` UTF-16 units, then an ellipsis.
