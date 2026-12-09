@@ -4,14 +4,14 @@
 import SwiftUI
 
 struct SessionToolbar: ToolbarContent {
-  let tabs: [SessionTabState]
+  let worktree: WorktreeState
   @Binding var selectedTab: String
   let usage: UsageState
   @Binding var inspector: InspectorView?
 
   var body: some ToolbarContent {
     ToolbarItem(placement: .navigation) {
-      SessionTabBar(tabs: tabs, selection: $selectedTab)
+      SessionTabBar(tabs: worktree.tabs, selection: $selectedTab)
     }
     ToolbarSpacer(.flexible)
     ToolbarItem(placement: .primaryAction) {
@@ -35,12 +35,24 @@ struct SessionToolbar: ToolbarContent {
       HStack(spacing: 5) {
         Button {
         } label: {
-          Label("提交", systemImage: "checkmark")
+          Label {
+            HStack(spacing: 5) {
+              Text(worktree.gitStep.title)
+              if let ahead = worktree.gitStep.ahead {
+                Text(verbatim: "↑\(ahead)").foregroundStyle(.secondary)
+              }
+            }
+          } icon: {
+            Image(systemName: worktree.gitStep.symbol)
+          }
         }
         .buttonStyle(.plain)
         .labelStyle(.titleAndIcon)
         Menu {
-          Button("提交") {}
+          Button {
+          } label: {
+            Text(worktree.gitStep.title)
+          }
         } label: {
           Image(systemName: "chevron.down")
         }

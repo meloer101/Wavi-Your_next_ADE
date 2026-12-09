@@ -54,12 +54,29 @@ struct SessionRowState: Identifiable {
   /// The current action, or the last result when the session has stopped.
   let action: String
   let time: String
+  /// A CLI session: a terminal in the session column (Figma 138B) instead of the transcript.
+  var cli = false
 }
 
 struct ProjectGroupState: Identifiable {
   let id: String
   let name: String
+  /// Where the project's terminals start; nil or a missing folder means the home folder (the daemon's resolveCwd).
+  var folder: String?
   let rows: [SessionRowState]
+}
+
+/// The git split button's next step (PRD v1.257 / v1.261): its label, symbol and, for 推送, the commits ahead.
+struct GitStepState {
+  let title: LocalizedStringResource
+  let symbol: String
+  var ahead: Int?
+}
+
+/// One worktree's sessions as the toolbar shows them: the tabs and the next git step.
+struct WorktreeState {
+  let tabs: [SessionTabState]
+  let gitStep: GitStepState
 }
 
 struct SessionTabState: Identifiable {
@@ -126,7 +143,20 @@ enum InspectorView: String, CaseIterable, Identifiable {
 
 struct ShellState {
   var groups: [ProjectGroupState]
-  var tabs: [SessionTabState]
+  var worktrees: [WorktreeState]
   var board: [BoardTileState]
   var usage: UsageState
+
+  /// The worktree a session (sidebar row or tab) belongs to; the first one when none lists it.
+  func worktree(of session: String?) -> WorktreeState {
+    worktrees.first { $0.tabs.contains { $0.id == session } } ?? worktrees[0]
+  }
+
+  func row(_ id: String?) -> SessionRowState? {
+    groups.lazy.flatMap(\.rows).first { $0.id == id }
+  }
+
+  func group(of id: String?) -> ProjectGroupState? {
+    groups.first { $0.rows.contains { $0.id == id } }
+  }
 }

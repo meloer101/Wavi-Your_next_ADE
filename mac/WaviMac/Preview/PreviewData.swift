@@ -1,5 +1,7 @@
-// The sessions shown in Figma 138A / 138G (Screens 2, section 138), until WaviCore's models feed the shell.
-// Titles, actions and times are session data, not interface text, so they stay as written.
+// The sessions shown in Figma 138A / 138B / 138G (Screens 2, section 138), until WaviCore's models feed the shell.
+// Titles, actions and times are session data, not interface text, so they stay as written. The two terminal-reborn
+// sessions are CLI sessions (138B): they run the user's login shell in this checkout.
+import Foundation
 
 extension ShellState {
   static let preview = ShellState(
@@ -24,19 +26,30 @@ extension ShellState {
       ProjectGroupState(
         id: "terminal-reborn",
         name: "terminal-reborn",
+        folder: checkout,
         rows: [
           SessionRowState(
             id: "tabs", title: "Worktree 多会话标签页", agent: .codex, status: .running,
-            action: "编辑 src/renderer/tabs.ts", time: "1 分钟"),
+            action: "编辑 src/renderer/tabs.ts", time: "1 分钟", cli: true),
           SessionRowState(
             id: "sidebar", title: "侧栏状态聚合", agent: .shell, status: .idle,
-            action: "空闲 · main", time: "3 小时"),
+            action: "空闲 · main", time: "3 小时", cli: true),
         ]),
     ],
-    tabs: [
-      SessionTabState(id: "cookie", title: "Cookie 会话迁移", status: .running),
-      SessionTabState(id: "review", title: "审一遍 refresh 的改动", status: .done),
-      SessionTabState(id: "auth-tests", title: "补 auth 的测试", status: .waiting),
+    worktrees: [
+      WorktreeState(
+        tabs: [
+          SessionTabState(id: "cookie", title: "Cookie 会话迁移", status: .running),
+          SessionTabState(id: "review", title: "审一遍 refresh 的改动", status: .done),
+          SessionTabState(id: "auth-tests", title: "补 auth 的测试", status: .waiting),
+        ],
+        gitStep: GitStepState(title: "提交", symbol: "checkmark")),
+      WorktreeState(
+        tabs: [
+          SessionTabState(id: "tabs", title: "Worktree 多会话标签页", status: .running),
+          SessionTabState(id: "sidebar", title: "侧栏状态聚合", status: .idle),
+        ],
+        gitStep: GitStepState(title: "推送", symbol: "arrow.up", ahead: 2)),
     ],
     board: [
       BoardTileState(
@@ -67,3 +80,7 @@ extension ShellState {
     usage: UsageState(percent: 57, resetsIn: "5 小时")
   )
 }
+
+/// This checkout (mac/WaviMac/Preview/ → the repository root), where the preview's terminal-reborn terminals start.
+private let checkout = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+  .deletingLastPathComponent().deletingLastPathComponent().path

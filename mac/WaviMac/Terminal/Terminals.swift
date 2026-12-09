@@ -1,0 +1,91 @@
+// The app's terminals (ROADMAP N3 unit 2): one connection to the pty daemon this app embeds (Contents/MacOS/WaviDaemon),
+// started detached in the app's own profile (`~/Library/Application Support/<bundle id>/daemon`), never the installed
+// Wavi's or `npm run dev`'s. Sessions outlive the app; a relaunch attaches to them and shows the daemon's screen.
+import Foundation
+import Observation
+import SwiftUI
+import WaviCore
+import WaviKit
+
+@MainActor
+@Observable
+final class Terminals {
+  enum Phase {
+    case connecting
+    case ready(DaemonTerminals)
+    case failed(String)
+  }
+
+  private(set) var phase = Phase.connecting
+  /// The sessions the daemon held when the app connected: these attach, the others spawn.
+  private var held: Set<String> = []
+
+  static var location: DaemonLocation {
+    let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    let bundle = Bundle.main.bundleIdentifier ?? "app.wavi.mac.dev"
+    return DaemonLocation(profile: appSupport.appendingPathComponent(bundle).path)
+  }
+
+  func connect() async {
+    guard case .connecting = phase else { return }
+    guard let executable = Bundle.main.url(forAuxiliaryExecutable: "WaviDaemon")?.path else {
+      phase = .failed("WaviDaemon is missing from the app bundle")
+      return
+    }
+    do {
+      let connection = try await DaemonLauncher.open(Self.location, executable: executable)
+      let terminals = DaemonTerminals(connection: connection)
+      held = Set(terminals.held.map(\.id))
+      connection.onLost = { [weak self] in self?.phase = .failed("the pty daemon went away") }
+      phase = .ready(terminals)
+    } catch {
+      phase = .failed("\(error)")
+    }
+  }
+
+  /// Whether `id` comes back by attaching (the daemon still holds it).
+  func isHeld(_ id: String) -> Bool { held.contains(id) }
+
+  /// What a preview CLI row runs: the user's login shell in its project folder (agents through AgentLaunch come
+  /// later). The size is replaced by the view's before it is sent.
+  static func spawnRequest(session: String, folder: String?) -> HostSpawnRequest {
+    HostSpawnRequest(
+      id: session, cwd: folder ?? "~", agent: "shell", baseEnv: ProcessInfo.processInfo.environment, cols: 80, rows: 24)
+  }
+}
+
+/// A CLI session in the session column (Figma 138B Terminal Surface): 14 / 12 pt inside the content area.
+struct TerminalPane: View {
+  let session: String
+  let folder: String?
+  @Environment(Terminals.self) private var terminals
+
+  var body: some View {
+    Group {
+      switch terminals.phase {
+      case .ready(let daemon):
+        TerminalSurface(
+          terminal: daemon.terminal(session),
+          request: Terminals.spawnRequest(session: session, folder: folder),
+          held: terminals.isHeld(session)
+        )
+        .id(session)
+      case .connecting:
+        Color.clear
+      case .failed(let message):
+        VStack(spacing: 6) {
+          Text("终端连不上")
+            .font(.headline)
+          Text(verbatim: message)
+            .foregroundStyle(.secondary)
+            .textSelection(.enabled)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+      }
+    }
+    // The surface sits 20 pt from the column's sides, 8 below the toolbar and 16 above the window's bottom; its text
+    // 14 / 12 pt inside it.
+    .padding(EdgeInsets(top: 8 + 12, leading: 20 + 14, bottom: 16 + 12, trailing: 20 + 14))
+    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+  }
+}

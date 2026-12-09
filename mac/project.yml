@@ -1,5 +1,6 @@
 # The native Mac app (PRD §6.21, v1.313): SwiftUI / AppKit, macOS 26. `xcodegen` in this folder writes
-# WaviMac.xcodeproj (git-ignored). The logic is the local package WaviPackage; the app depends on WaviCore only.
+# WaviMac.xcodeproj (git-ignored). The logic is the local package WaviPackage; the app depends on WaviCore (and
+# embeds the WaviDaemon executable), the terminal view on SwiftTerm.
 name: WaviMac
 options:
   bundleIdPrefix: app.wavi
@@ -22,6 +23,11 @@ settings:
 packages:
   WaviPackage:
     path: WaviPackage
+  # The terminal view (MIT, THIRD_PARTY_NOTICES.md). 1.11.2 is the last release whose library needs neither the Metal
+  # toolchain (1.12–1.18 compile a shader) nor a build plugin (1.19 on, which command-line builds must approve).
+  SwiftTerm:
+    url: https://github.com/migueldeicaza/SwiftTerm
+    exactVersion: 1.11.2
 targets:
   WaviMac:
     type: application
@@ -31,6 +37,25 @@ targets:
     dependencies:
       - package: WaviPackage
         product: WaviCore
+      - package: SwiftTerm
+        product: SwiftTerm
+      # The pty daemon, built first and copied into Contents/MacOS by the script below (not linked).
+      - package: WaviPackage
+        product: WaviDaemon
+        link: false
+    postBuildScripts:
+      - name: Embed WaviDaemon
+        basedOnDependencyAnalysis: true
+        inputFiles:
+          - $(BUILT_PRODUCTS_DIR)/WaviDaemon
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(EXECUTABLE_FOLDER_PATH)/WaviDaemon
+        script: |
+          set -e
+          cp -f "$SCRIPT_INPUT_FILE_0" "$SCRIPT_OUTPUT_FILE_0"
+          if [ "$CODE_SIGNING_ALLOWED" = YES ] && [ -n "$EXPANDED_CODE_SIGN_IDENTITY" ]; then
+            codesign --force --options runtime --sign "$EXPANDED_CODE_SIGN_IDENTITY" "$SCRIPT_OUTPUT_FILE_0"
+          fi
     info:
       path: WaviMac/Info.plist
       properties:
