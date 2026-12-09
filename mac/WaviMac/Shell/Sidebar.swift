@@ -14,11 +14,26 @@ struct Sidebar: View {
   @Binding var selection: SidebarSelection?
   @Binding var columns: NavigationSplitViewVisibility
   @State private var collapsed: Set<String> = []
+  @FocusState private var focused: Bool
+
+  /// The rows ↑ / ↓ step through: 总览, then every session of the expanded projects.
+  private var order: [SidebarSelection] {
+    [.overview] + groups.flatMap { collapsed.contains($0.id) ? [] : $0.rows.map { .session($0.id) } }
+  }
 
   var body: some View {
+    ScrollViewReader { scroll in
+      list
+        .onChange(of: selection) { _, row in
+          if let row { scroll.scrollTo(row) }
+        }
+    }
+  }
+
+  private var list: some View {
     List {
       SidebarItem(selected: selection == .overview) {
-        selection = .overview
+        select(.overview)
       } label: {
         Label("总览", systemImage: "square.grid.2x2")
           .font(.system(size: 13, weight: .medium))
@@ -29,10 +44,11 @@ struct Sidebar: View {
           if !collapsed.contains(group.id) {
             ForEach(group.rows) { row in
               SidebarItem(selected: selection == .session(row.id)) {
-                selection = .session(row.id)
+                select(.session(row.id))
               } label: {
                 SessionRow(row: row)
               }
+              .id(SidebarSelection.session(row.id))
             }
           }
         } header: {
@@ -43,6 +59,16 @@ struct Sidebar: View {
       }
     }
     .listStyle(.sidebar)
+    // The rows are buttons so the selection can be the grey pill; the list keeps the keyboard focus and moves it.
+    .focusable()
+    .focused($focused)
+    .defaultFocus($focused, true)
+    // onKeyPress, not onMoveCommand: the list's table view takes the move commands before SwiftUI sees them.
+    .onKeyPress(keys: [.upArrow, .downArrow]) { press in
+      step(press.key == .upArrow ? -1 : 1)
+      return .handled
+    }
+    .onAppear { focused = true }
     .safeAreaInset(edge: .bottom) {
       Button {
       } label: {
@@ -56,14 +82,50 @@ struct Sidebar: View {
     }
     .toolbar(removing: .sidebarToggle)
     .toolbar {
+      // Two separate capsules 4 pt apart at the sidebar's trailing edge (138A Window/Button), not one shared glass.
+      ToolbarSpacer(.flexible)
       ToolbarItem(placement: .primaryAction) {
-        SidebarToggle(columns: $columns)
+        HStack(spacing: 4) {
+          SidebarToggle(columns: $columns)
+          WindowButton(title: "新建会话", symbol: "square.and.pencil") {}
+        }
       }
-      ToolbarSpacer(.fixed, placement: .primaryAction)
-      ToolbarItem(placement: .primaryAction) {
-        Button("新建会话", systemImage: "square.and.pencil") {}
-      }
+      .sharedBackgroundVisibility(.hidden)
     }
+  }
+
+  private func select(_ row: SidebarSelection) {
+    selection = row
+    focused = true
+  }
+
+  private func step(_ offset: Int) {
+    let rows = order
+    guard let current = selection, let index = rows.firstIndex(of: current) else {
+      selection = rows.first
+      return
+    }
+    selection = rows[min(max(index + offset, 0), rows.count - 1)]
+  }
+}
+
+/// The sidebar's small toolbar button (Figma Window/Button, Medium): a 36 × 24 Liquid Glass capsule around a symbol.
+struct WindowButton: View {
+  let title: LocalizedStringKey
+  let symbol: String
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      Image(systemName: symbol)
+        .font(.system(size: 13))
+        .frame(width: 36, height: 24)
+        .contentShape(.capsule)
+    }
+    .buttonStyle(.plain)
+    .glassEffect(.regular.interactive(), in: .capsule)
+    .help(Text(title))
+    .accessibilityLabel(Text(title))
   }
 }
 
@@ -73,7 +135,7 @@ struct SidebarToggle: View {
 
   var body: some View {
     let hidden = columns == .detailOnly
-    Button(hidden ? "显示侧栏" : "隐藏侧栏", systemImage: "sidebar.left") {
+    WindowButton(title: hidden ? "显示侧栏" : "隐藏侧栏", symbol: "sidebar.left") {
       withAnimation { columns = hidden ? .all : .detailOnly }
     }
     .keyboardShortcut("s", modifiers: [.command, .control])

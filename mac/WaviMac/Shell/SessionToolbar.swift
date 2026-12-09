@@ -37,15 +37,19 @@ struct SessionToolbar: ToolbarContent {
         } label: {
           Label("提交", systemImage: "checkmark")
         }
+        .buttonStyle(.plain)
         .labelStyle(.titleAndIcon)
         Menu {
           Button("提交") {}
         } label: {
           Image(systemName: "chevron.down")
         }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .accessibilityLabel(Text("更多 git 操作"))
       }
+      .padding(.horizontal, 12)
       .fixedSize()
     }
     ToolbarSpacer(.fixed, placement: .primaryAction)

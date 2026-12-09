@@ -38,6 +38,7 @@ struct MainWindow: View {
           ToolbarItem(placement: .navigation) {
             SidebarToggle(columns: $columns)
           }
+          .sharedBackgroundVisibility(.hidden)
         }
       }
     }
