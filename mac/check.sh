@@ -31,6 +31,9 @@ if [ -n "$violations" ]; then
   exit 1
 fi
 
+echo "== libghostty-vt (WaviDaemon)"
+./fetch-vendor.sh
+
 echo "== xcodebuild build-for-testing + xctest (WaviPackage)"
 # Built by xcodebuild, run by `xcrun xctest`: `xcodebuild test` first claims this Mac as a test device through the
 # instruments server, and that step can hang for good at 0 % CPU (2026-12-09, `-[DVTLocalComputer
