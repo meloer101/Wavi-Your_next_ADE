@@ -2,6 +2,7 @@
 // idle,disk-snapshots,wake,sigterm}.ts, src/pty-host/{pipe-host,pipe-sessions}.ts): the hook socket and its journal,
 // pipe sessions, the idle exit, wake, disk snapshots and SIGTERM, over the daemon's real sockets in temp dirs; and the
 // pure parts directly.
+import CryptoKit
 import Darwin
 import Foundation
 import Testing
@@ -639,4 +640,15 @@ private final class Held {}
   try await Task.sleep(for: .milliseconds(300))
   #expect(fired)
   #expect(firedHeld == nil)
+}
+
+@MainActor @Test func buildIdIsTheFilesHashReadInChunks() throws {
+  let path = FileManager.default.temporaryDirectory.appending(path: "wavi-build-\(UUID().uuidString.prefix(8))").path
+  defer { try? FileManager.default.removeItem(atPath: path) }
+  // Larger than one chunk, not a multiple of it.
+  let data = Data((0..<700_001).map { UInt8(truncatingIfNeeded: $0 &* 31) })
+  try data.write(to: URL(fileURLWithPath: path))
+  let whole = Insecure.SHA1.hash(data: data).map { String(format: "%02x", $0) }.joined().prefix(12)
+  #expect(Daemon.computeBuildId(path) == String(whole))
+  #expect(Daemon.computeBuildId(path + ".missing") == "unknown")
 }

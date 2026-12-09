@@ -98,12 +98,23 @@ final class Daemon {
       onIdle: { [unowned self] in shutdown("idle", killSessions: false) })
   }
 
-  /// The executable's hash, as the TS daemon hashes its script.
-  private static func computeBuildId() -> String {
-    guard let path = Bundle.main.executablePath, let data = FileManager.default.contents(atPath: path) else {
+  /// The executable's hash, as the TS daemon hashes its script. Read in chunks: the universal binary is ~10 MB, which a
+  /// whole read would keep in the footprint until the first turn of the run loop.
+  static func computeBuildId(_ path: String? = Bundle.main.executablePath) -> String {
+    guard let path, let file = FileHandle(forReadingAtPath: path) else { return "unknown" }
+    defer { try? file.close() }
+    var hash = Insecure.SHA1()
+    do {
+      // `read` gives nil or empty data at the end.
+      while try autoreleasepool(invoking: {
+        guard let chunk = try file.read(upToCount: 256 * 1024), !chunk.isEmpty else { return false }
+        hash.update(data: chunk)
+        return true
+      }) {}
+    } catch {
       return "unknown"
     }
-    return Insecure.SHA1.hash(data: data).map { String(format: "%02x", $0) }.joined().prefix(12).description
+    return hash.finalize().map { String(format: "%02x", $0) }.joined().prefix(12).description
   }
 
   // MARK: - Start
