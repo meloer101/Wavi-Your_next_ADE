@@ -238,7 +238,7 @@
 - [x] `scripts/footprint.sh`：按场景（20 个会话）统计 app 进程树 + 守护进程的 phys_footprint；Electron 版基线写进 PRD §6.21
 - [x] 终端引擎实测：GhosttyKit 对 SwiftTerm（UI 和守护进程的 headless 两个角色），结论写进 PRD §6.21：界面 SwiftTerm（CoreGraphics），守护进程 libghostty-vt 1.0
 - [x] Figma 设计体系（作者 2026-12-09：先整理设计体系和组件体系，再重构所有界面）：系统层直接引用 Apple 官方 macOS 26 UI kit（组件、Appearance 颜色变量、Sizes、字体样式、材质，作为库使用、不改）；Wavi 层只补 kit 没有的：状态色（别名到 kit 的 Accents）、等宽字样、SF Symbols 7（Figma 里用 SF Pro 的符号字符）、会话行 / 输入框 / 工具行 / diff / 提问栏等组合组件，每个组件写明对应的 SwiftUI / AppKit 视图；作者确认。已画在 Figma 页「macos设计体系」：0 说明、1 基础、2 系统组件、3 Wavi 组件（25 个）、4 深浅对照；作者 2026-12-09 确认组件。第 136 节、137 节（矢量图标库、137A）是手画控件的版本，作废
-- [ ] Figma：用这套体系重画全部界面，深浅两套：先 N3 日用版（主窗口 GUI / CLI 会话、侧栏、总览、新建会话、提问栏、⌘K、右侧面板、基础设置），再 N4 各功能；作者确认。N3 已画在 Screens 2 第 138 节（Section `2314:13489`，14 屏 × 深浅：138A GUI 会话 · B CLI 会话 · C / D 提问栏的权限和提问 · E ⌘K · F 新建会话 · G 总览 · H–M 右侧栏的变更、文件、浏览器、Worktree、终端、模拟器 · N 设置 · 外观），等作者确认；N4 未开始
+- [ ] Figma：用这套体系重画全部界面，深浅两套：先 N3 日用版（主窗口 GUI / CLI 会话、侧栏、总览、新建会话、提问栏、⌘K、右侧面板、基础设置），再 N4 各功能；作者确认。N3 已画在 Screens 2 第 138 节（Section `2314:13489`，14 屏 × 深浅：138A GUI 会话 · B CLI 会话 · C / D 提问栏的权限和提问 · E ⌘K · F 新建会话 · G 总览 · H–M 右侧栏的 Git 图谱、文件、浏览器、Worktree、终端、模拟器（git 操作在工具栏的分体按钮，PRD v1.257 / v1.261） · N 设置 · 外观），等作者确认；N4 未开始
 
 ### N1 · Swift 守护进程（wire 不变，先在 Electron 版里替换 Node 守护进程）
 - [ ] PTY 会话池、headless 终端状态和重连快照、hook socket、空闲退出、磁盘快照
