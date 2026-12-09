@@ -6,7 +6,8 @@ import Foundation
 
 /// node-pty waits this long after the process exits for the PTY to report its end (DESTROY_SOCKET_TIMEOUT_MS).
 private let closeWaitMs = 200
-private let readChunk = 64 * 1024
+/// How soon to look again when the process source reported an exit that waitpid does not show yet.
+private let reapRetryMs = 10
 
 @MainActor
 final class PtyProcess {
@@ -16,6 +17,7 @@ final class PtyProcess {
   private let writeSource: DispatchSourceWrite
   private let exitSource: DispatchSourceProcess
   private var decoder = UTF8Stream()
+  private let buffer = ReadBuffer()
   /// Bytes for the child that the PTY did not take yet.
   private var outgoing: [Data] = []
   private var writing = false
@@ -86,11 +88,11 @@ final class PtyProcess {
     writeSource.setCancelHandler { sources.cancelled() }
     writeSource.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.flush() } }
     // The sources hold this object until the process is reaped and the PTY closed (`finish`).
-    exitSource.setEventHandler { MainActor.assumeIsolated { self.reap() } }
+    exitSource.setEventHandler { MainActor.assumeIsolated { self.reap(exitSeen: true) } }
     readSource.resume()
     exitSource.resume()
     // A child that exited before the source was armed reports nothing: look once.
-    reap()
+    reap(exitSeen: false)
   }
 
   /// UTF-8 of `text` to the child; what the PTY cannot take now waits in order.
@@ -128,17 +130,16 @@ final class PtyProcess {
   // MARK: - I/O
 
   private func readAvailable() {
-    var buffer = [UInt8](repeating: 0, count: readChunk)
-    let n = buffer.withUnsafeMutableBytes { read(master, $0.baseAddress, readChunk) }
+    let n = buffer.read(from: master)
     if n > 0 {
-      emit(buffer[0..<n])
+      emit(buffer.prefix(n))
     } else if n == 0 || (errno != EAGAIN && errno != EINTR) {
       // EIO: every process holding the PTY's other end is gone.
       ptyClosed()
     }
   }
 
-  private func emit(_ bytes: ArraySlice<UInt8>) {
+  private func emit(_ bytes: UnsafeBufferPointer<UInt8>) {
     let text = decoder.decode(bytes)
     let count = text.utf16.count
     if count > 0 { onData?(text, count) }
@@ -150,6 +151,8 @@ final class PtyProcess {
       if n < 0 {
         if errno == EINTR { continue }
         if errno == EAGAIN { break }
+        // EIO: the child closed its end; the exit follows.
+        log("pty \(pid): input dropped (\(String(cString: strerror(errno))))")
         outgoing.removeAll()
         break
       }
@@ -164,14 +167,31 @@ final class PtyProcess {
 
   // MARK: - Exit
 
-  private func reap() {
+  /// `exitSeen`: the process source reported the exit, so waitpid must get it, even if not on the first call.
+  private func reap(exitSeen: Bool) {
     guard status == nil else { return }
     var raw: Int32 = 0
-    guard waitpid(pid, &raw, WNOHANG) == pid else { return }
-    // node-pty: the exit code when it exited, the signal when one ended it (each 0 otherwise).
-    let code = (raw & 0x7f) == 0 ? Int((raw >> 8) & 0xff) : 0
-    let signal = (raw & 0x7f) != 0 && (raw & 0x7f) != 0x7f ? Int(raw & 0x7f) : 0
-    status = (code, signal)
+    let result = waitpid(pid, &raw, WNOHANG)
+    switch waitOutcome(result, errno: result == -1 ? errno : 0, pid: pid, exitSeen: exitSeen) {
+    case .exited:
+      // node-pty: the exit code when it exited, the signal when one ended it (each 0 otherwise).
+      let code = (raw & 0x7f) == 0 ? Int((raw >> 8) & 0xff) : 0
+      let signal = (raw & 0x7f) != 0 && (raw & 0x7f) != 0x7f ? Int(raw & 0x7f) : 0
+      status = (code, signal)
+    case .gone:
+      log("pty \(pid): exit status lost (already reaped)")
+      status = (0, 0)
+    case .again:
+      reap(exitSeen: exitSeen)
+      return
+    case .later:
+      DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(reapRetryMs)) { [self] in
+        MainActor.assumeIsolated { reap(exitSeen: true) }
+      }
+      return
+    case .running:
+      return
+    }
     exited = true
     exitSource.cancel()
     // Output can still be on its way: report the exit once the PTY has closed, or after node-pty's grace period.
@@ -189,10 +209,9 @@ final class PtyProcess {
       // Whatever is still readable goes out first.
       if !readSuspended {
         while true {
-          var buffer = [UInt8](repeating: 0, count: readChunk)
-          let n = buffer.withUnsafeMutableBytes { read(master, $0.baseAddress, readChunk) }
+          let n = buffer.read(from: master)
           if n <= 0 { break }
-          emit(buffer[0..<n])
+          emit(buffer.prefix(n))
         }
       }
       let tail = decoder.finish()
@@ -214,6 +233,30 @@ final class PtyProcess {
     onData = nil
     onExit?(status.exitCode, status.signal)
   }
+}
+
+enum WaitOutcome: Equatable {
+  /// waitpid returned the status.
+  case exited
+  /// Interrupted: call again now.
+  case again
+  /// The exit was reported but waitpid does not show it yet: look again shortly.
+  case later
+  /// Still running (a look before any exit was reported).
+  case running
+  /// No such child any more: its status cannot be had.
+  case gone
+}
+
+/// What a `waitpid(pid, …, WNOHANG)` result means for a child whose exit the process source did (`exitSeen`) or did not
+/// report yet.
+func waitOutcome(_ result: pid_t, errno code: Int32, pid: pid_t, exitSeen: Bool) -> WaitOutcome {
+  if result == pid { return .exited }
+  if result == -1 {
+    if code == EINTR { return .again }
+    if code == ECHILD { return .gone }
+  }
+  return exitSeen ? .later : .running
 }
 
 /// node-pty's termios for a UTF-8 terminal (src/unix/pty.cc).
@@ -266,12 +309,18 @@ func resolveExecutable(_ command: String, path: String?) -> String {
 struct UTF8Stream {
   private var carry: [UInt8] = []
 
-  mutating func decode(_ chunk: ArraySlice<UInt8>) -> String {
-    var bytes = carry
-    bytes.append(contentsOf: chunk)
-    let cut = completeLength(bytes)
-    carry = Array(bytes[cut...])
-    return String(decoding: bytes[..<cut], as: UTF8.self)
+  mutating func decode(_ chunk: UnsafeBufferPointer<UInt8>) -> String {
+    guard carry.isEmpty else {
+      var bytes = carry
+      bytes.append(contentsOf: chunk)
+      let cut = completeLength(bytes)
+      carry = Array(bytes[cut...])
+      return String(decoding: bytes[..<cut], as: UTF8.self)
+    }
+    // Most reads: no sequence left over, decoded straight from the read buffer.
+    let cut = completeLength(chunk)
+    if cut < chunk.count { carry = Array(chunk[cut...]) }
+    return String(decoding: UnsafeBufferPointer(rebasing: chunk[..<cut]), as: UTF8.self)
   }
 
   /// Whatever is left (an unfinished sequence) as replacement characters.
@@ -281,7 +330,7 @@ struct UTF8Stream {
   }
 
   /// The length of `bytes` without a trailing sequence that more bytes could still complete.
-  private func completeLength(_ bytes: [UInt8]) -> Int {
+  private func completeLength<Bytes: RandomAccessCollection<UInt8>>(_ bytes: Bytes) -> Int where Bytes.Index == Int {
     let n = bytes.count
     var i = n - 1
     var seen = 0

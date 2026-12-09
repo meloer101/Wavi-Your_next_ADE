@@ -10,6 +10,7 @@ final class Connection {
   private let readSource: DispatchSourceRead
   private let writeSource: DispatchSourceWrite
   private var reader = LineReader()
+  private let buffer = ReadBuffer()
   private var outgoing: [Data] = []
   private var writing = false
   private var ending = false
@@ -66,20 +67,24 @@ final class Connection {
     onClose?()
   }
 
-  /// Writes what is queued without waiting for the main queue (the daemon is about to exit).
-  func flushBlocking() {
+  /// Writes what is queued without waiting for the main queue (the daemon is about to exit). A peer that reads nothing
+  /// (an app the system suspended) would block it for good: each write gives up after `timeout`, and what is left is
+  /// dropped.
+  func flushBlocking(timeout: timeval = timeval(tv_sec: 1, tv_usec: 0)) {
     guard !closed else { return }
+    var timeout = timeout
+    _ = setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
     _ = fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) & ~O_NONBLOCK)
     flush()
+    outgoing.removeAll()
   }
 
   private func readAvailable() {
-    var buffer = [UInt8](repeating: 0, count: 64 * 1024)
-    let n = buffer.withUnsafeMutableBytes { read(fd, $0.baseAddress, $0.count) }
+    let n = buffer.read(from: fd)
     if n > 0 {
       let frames: [Data]
       do {
-        frames = try reader.push(Data(buffer[0..<n]))
+        frames = try reader.push(UnsafeRawBufferPointer(buffer.prefix(n)))
       } catch {
         onError?("frame too large")
         destroy()
@@ -116,6 +121,19 @@ final class Connection {
       if wantsWrite { writeSource.resume() } else { writeSource.suspend() }
     }
   }
+}
+
+/// One read buffer for the life of a descriptor: reads run on the main queue one at a time, and what is read is decoded
+/// or copied out before the next read.
+final class ReadBuffer {
+  private let bytes = UnsafeMutableBufferPointer<UInt8>.allocate(capacity: 64 * 1024)
+  deinit { bytes.deallocate() }
+
+  /// read(2) into the buffer: the byte count, 0 at end of file, -1 with errno set.
+  func read(from fd: Int32) -> Int { Darwin.read(fd, bytes.baseAddress, bytes.count) }
+
+  /// The first `count` bytes of the last read.
+  func prefix(_ count: Int) -> UnsafeBufferPointer<UInt8> { UnsafeBufferPointer(rebasing: bytes[0..<count]) }
 }
 
 /// Runs `done` once two dispatch sources are cancelled (their cancel handlers run on the main queue).

@@ -20,6 +20,7 @@ final class Daemon {
   private let socketPath: String
   private let token: Data
   private let buildId: String
+  private let decoder = JSONDecoder()
   /// `TR_DAEMON_ATTACH_DELAY_MS` (inherited from the app): e2e makes `attached` replies late, like a daemon too busy.
   private let attachDelayMs: Int
   private var host: SessionHost!
@@ -178,13 +179,18 @@ final class Daemon {
   }
 
   private func receive(_ client: Client, _ frame: Data) {
-    guard (try? JSONSerialization.jsonObject(with: frame)) is [String: Any] else {
-      // Not a JSON object: as the TS LineReader, which drops a connection on a malformed frame.
-      log("dropping a connection: malformed frame")
-      client.connection.destroy()
-      return
+    let message: ClientMessage?
+    do {
+      message = try decoder.decode(ClientMessage.self, from: frame)
+    } catch {
+      guard !isMalformedFrame(error) else {
+        // Not a JSON object: as the TS LineReader, which drops a connection on a malformed frame.
+        log("dropping a connection: malformed frame")
+        client.connection.destroy()
+        return
+      }
+      message = nil
     }
-    let message = try? JSONDecoder().decode(ClientMessage.self, from: frame)
     if !client.greeted {
       guard case .hello(let given, let version) = message, tokenMatches(given) else {
         client.connection.end(try? Wire.frame(DaemonMessage.refused(reason: "bad hello")))
@@ -314,6 +320,17 @@ final class Daemon {
       client.connection.destroy()
     }
     exit(0)
+  }
+}
+
+/// Whether decoding failed because the frame is no JSON object at all, rather than an object that is no message this
+/// daemon knows (unknown type, missing or wrong fields: their errors name a key).
+func isMalformedFrame(_ error: Error) -> Bool {
+  switch error {
+  case DecodingError.dataCorrupted(let context): context.codingPath.isEmpty
+  case DecodingError.typeMismatch(_, let context): context.codingPath.isEmpty
+  case DecodingError.valueNotFound(_, let context): context.codingPath.isEmpty
+  default: false
   }
 }
 

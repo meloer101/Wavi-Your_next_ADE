@@ -8,11 +8,8 @@ public enum Wire {
   public static let protocolVersion = 1
   public static let tokenFile = "token"
   public static let recordFile = "daemon.json"
-  public static let logFile = "daemon.log"
   /// A frame larger than this ends the connection (a screen snapshot is capped far below it).
   public static let maxFrameBytes = 64 * 1024 * 1024
-
-  public static func socketName(protocol version: Int = protocolVersion) -> String { "ptyd-v\(version).sock" }
 
   /// One message as a frame: compact JSON and a newline (`frame` in wire.ts).
   public static func frame<Message: Encodable>(_ message: Message) throws -> Data {
@@ -215,25 +212,37 @@ public struct LineReader: Sendable {
 
   /// The complete lines in `chunk` (with whatever came before it), oldest first.
   public mutating func push(_ chunk: Data) throws(Failure) -> [Data] {
+    try chunk.withUnsafeBytes { split($0) }.get()
+  }
+
+  /// The same for bytes read into a buffer the caller reuses: each line is copied out of it.
+  public mutating func push(_ chunk: UnsafeRawBufferPointer) throws(Failure) -> [Data] {
+    try split(chunk).get()
+  }
+
+  private mutating func split(_ chunk: UnsafeRawBufferPointer) -> Result<[Data], Failure> {
+    guard let base = chunk.baseAddress else { return .success([]) }
     var lines: [Data] = []
-    var start = chunk.startIndex
-    while let newline = chunk[start...].firstIndex(of: 0x0A) {
-      var line = chunk[start..<newline]
+    var start = 0
+    while start < chunk.count, let hit = memchr(base + start, 0x0A, chunk.count - start) {
+      let newline = base.distance(to: UnsafeRawPointer(hit))
+      let line = UnsafeRawBufferPointer(rebasing: chunk[start..<newline])
       if !pending.isEmpty {
-        pending.append(line)
-        line = pending[...]
+        pending.append(contentsOf: line)
+        lines.append(pending)
         pending = Data()
+      } else if !line.isEmpty {
+        lines.append(Data(line))
       }
-      if !line.isEmpty { lines.append(Data(line)) }
-      start = chunk.index(after: newline)
+      start = newline + 1
     }
-    if start < chunk.endIndex {
-      pending.append(chunk[start...])
+    if start < chunk.count {
+      pending.append(contentsOf: UnsafeRawBufferPointer(rebasing: chunk[start...]))
       if pending.count > maxFrameBytes {
         pending = Data()
-        throw .frameTooLarge
+        return .failure(.frameTooLarge)
       }
     }
-    return lines
+    return .success(lines)
   }
 }

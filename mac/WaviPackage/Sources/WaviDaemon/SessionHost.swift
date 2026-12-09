@@ -34,8 +34,6 @@ final class SessionHost {
   private var order: [String] = []
   private let emit: (HostEvent) -> Void
   private let log: (String) -> Void
-  /// The set of live sessions changed (spawn, exit).
-  var onSessionsChanged: (() -> Void)?
 
   init(emit: @escaping (HostEvent) -> Void, log: @escaping (String) -> Void) {
     self.emit = emit
@@ -101,7 +99,6 @@ final class SessionHost {
 
   func killAll() {
     for id in order { if let session = sessions[id] { destroy(id, session) } }
-    onSessionsChanged?()
   }
 
   private func live(_ id: String) -> PtySession? {
@@ -110,6 +107,12 @@ final class SessionHost {
   }
 
   private func spawn(_ request: HostSpawnRequest) {
+    // A PTY's size is two UInt16s, and a terminal needs at least one cell.
+    let sizes = 1...Int(UInt16.max)
+    guard sizes.contains(request.cols), sizes.contains(request.rows) else {
+      emit(.spawnError(id: request.id, message: "invalid terminal size \(request.cols)x\(request.rows)"))
+      return
+    }
     if let previous = sessions[request.id] { destroy(request.id, previous) }
 
     let base = request.baseEnv ?? ProcessInfo.processInfo.environment
@@ -131,16 +134,20 @@ final class SessionHost {
       args = shell.args
     }
 
+    guard let mirror = HeadlessMirror(cols: request.cols, rows: request.rows) else {
+      emit(.spawnError(id: request.id, message: "could not make the session's screen"))
+      return
+    }
     let proc: PtyProcess
     do {
       proc = try PtyProcess(command: command, args: args, cwd: cwd, env: env, cols: request.cols, rows: request.rows)
     } catch {
+      mirror.dispose()
       emit(.spawnError(id: request.id, message: "forkpty(3) failed: \(error.localizedDescription)"))
       return
     }
     let id = request.id
-    let session = PtySession(
-      proc: proc, agent: request.agent, mirror: HeadlessMirror(cols: request.cols, rows: request.rows))
+    let session = PtySession(proc: proc, agent: request.agent, mirror: mirror)
     session.batcher = OutputBatcher { [weak self, unowned session] data in self?.emitData(id, session, data) }
     sessions[id] = session
     order.removeAll { $0 == id }
@@ -174,10 +181,8 @@ final class SessionHost {
         session.mirror?.dispose()
         session.mirror = nil
       }
-      onSessionsChanged?()
     }
     emit(.spawned(id: id, pid: Int(proc.pid)))
-    onSessionsChanged?()
   }
 
   /// The session's screen and its stream position: from its mirror, or the last screen kept after it exited.

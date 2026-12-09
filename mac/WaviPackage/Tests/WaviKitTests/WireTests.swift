@@ -96,6 +96,22 @@ func daemonMessagesRoundTrip(json: String) throws {
     try reader.push(Data(rest[1...])) == [Data(#"{"b":"中文"}"#.utf8), Data(#"{"c":3}"#.utf8)])
 }
 
+@Test func lineReaderCopiesLinesOutOfAReusedBuffer() throws {
+  var reader = LineReader()
+  let buffer = UnsafeMutableRawBufferPointer.allocate(byteCount: 16, alignment: 1)
+  defer { buffer.deallocate() }
+  func push(_ text: String) throws -> [Data] {
+    let bytes = Array(text.utf8)
+    buffer.copyBytes(from: bytes)
+    return try reader.push(UnsafeRawBufferPointer(rebasing: buffer[0..<bytes.count]))
+  }
+  let first = try push("one\ntw")
+  let second = try push("o\nthree\n")
+  // Both reads went through the same bytes; the lines are their own.
+  #expect(first.map { String(decoding: $0, as: UTF8.self) } == ["one"])
+  #expect(second.map { String(decoding: $0, as: UTF8.self) } == ["two", "three"])
+}
+
 @Test func lineReaderRefusesAnOversizedFrame() {
   var reader = LineReader(maxFrameBytes: 8)
   #expect(throws: LineReader.Failure.frameTooLarge) { try reader.push(Data("0123456789".utf8)) }

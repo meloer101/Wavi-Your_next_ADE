@@ -77,8 +77,11 @@ final class HeadlessMirror {
   /// UTF-16 units written so far: the stream position.
   private(set) var position = 0
 
-  init(cols: Int, rows: Int, makeTerminal: (Int, Int) -> HeadlessTerminal = { GhosttyVtTerminal(cols: $0, rows: $1) }) {
-    terminal = makeTerminal(cols, rows)
+  /// Nil when the engine could not make a terminal.
+  init?(cols: Int, rows: Int, makeTerminal: (Int, Int) -> HeadlessTerminal? = { GhosttyVtTerminal(cols: $0, rows: $1) })
+  {
+    guard let terminal = makeTerminal(cols, rows) else { return nil }
+    self.terminal = terminal
   }
 
   /// `text` is the decoded PTY output; `utf16Count` its length in UTF-16 units.

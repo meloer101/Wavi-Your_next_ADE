@@ -240,10 +240,68 @@ private func attached(_ client: Client, _ id: String) throws -> HostAttached? {
   #expect(!FileManager.default.fileExists(atPath: daemon.socketPath))
 }
 
+@Test func refusesATerminalSizeItCannotMake() throws {
+  let daemon = try RunningDaemon()
+  let client = try daemon.connect()
+  _ = try welcome(client)
+  for (id, cols, rows) in [("zero", 0, 8), ("negative", 40, -1), ("too wide", 70_000, 8)] {
+    try client.request(spawn(id, "exit 0", cols: cols, rows: rows))
+    let reply = try client.event { if case .spawnError(let failed, _) = $0 { failed == id } else { false } }
+    #expect(reply != nil, "\(id)")
+  }
+  // The daemon is still there and starts a session of a real size.
+  try client.request(spawn("ok", "exit 0"))
+  #expect(try client.event { if case .spawned = $0 { true } else { false } } != nil)
+}
+
+@Test func shutdownDoesNotWaitForAClientThatStoppedReading() throws {
+  let daemon = try RunningDaemon()
+  let client = try daemon.connect()
+  _ = try welcome(client)
+  // Output the client never reads: the socket's buffer fills and the rest waits in the daemon.
+  try client.request(spawn("flood", "while :; do echo 'output nobody reads'; done", cols: 160, rows: 48))
+  usleep(1_000_000)
+  try client.send(.shutdown(killSessions: true))
+  let started = Date()
+  while daemon.process.isRunning, Date().timeIntervalSince(started) < 10 { usleep(50_000) }
+  #expect(!daemon.process.isRunning)
+  #expect(Date().timeIntervalSince(started) < 5)
+}
+
+@Test func waitpidResults() {
+  let pid: pid_t = 42
+  #expect(waitOutcome(pid, errno: 0, pid: pid, exitSeen: true) == .exited)
+  #expect(waitOutcome(-1, errno: EINTR, pid: pid, exitSeen: true) == .again)
+  #expect(waitOutcome(-1, errno: ECHILD, pid: pid, exitSeen: true) == .gone)
+  // The process source fired before waitpid shows the exit: look again, never give up on it.
+  #expect(waitOutcome(0, errno: 0, pid: pid, exitSeen: true) == .later)
+  // The first look, before any exit was reported: a running child.
+  #expect(waitOutcome(0, errno: 0, pid: pid, exitSeen: false) == .running)
+}
+
+@Test func onlyFramesThatAreNoJSONObjectAreMalformed() {
+  func error(_ text: String) -> Error? {
+    do {
+      _ = try JSONDecoder().decode(ClientMessage.self, from: Data(text.utf8))
+      return nil
+    } catch { return error }
+  }
+  for text in ["not json", "[1]", "\"hello\"", "null", "{\"type\":"] {
+    #expect(error(text).map(isMalformedFrame) == true, "\(text)")
+  }
+  for text in ["{\"type\":\"nope\"}", "{\"type\":\"hello\"}", "{\"type\":\"spawn\",\"id\":\"a\"}", "{}"] {
+    #expect(error(text).map(isMalformedFrame) == false, "\(text)")
+  }
+}
+
 // MARK: - The mirror
 
-@Test func mirrorKeepsTwoThousandRowsOfHistory() {
-  let mirror = HeadlessMirror(cols: 160, rows: 48)
+@Test func aMirrorWithoutATerminalIsNoMirror() {
+  #expect(HeadlessMirror(cols: 80, rows: 24, makeTerminal: { _, _ in nil }) == nil)
+}
+
+@Test func mirrorKeepsTwoThousandRowsOfHistory() throws {
+  let mirror = try #require(HeadlessMirror(cols: 160, rows: 48))
   var text = ""
   for i in 1...7000 {
     text += "\u{1b}[3\(i % 8)mline \(i) 中文 \u{1b}[1m\(String(repeating: "x", count: i % 90))\u{1b}[0m\r\n"
@@ -258,8 +316,8 @@ private func attached(_ client: Client, _ id: String) throws -> HostAttached? {
   #expect(lines.count == mirrorScrollback + 48)
 }
 
-@Test func mirrorRestoresTheAlternateScreenAndModes() {
-  let mirror = HeadlessMirror(cols: 40, rows: 6)
+@Test func mirrorRestoresTheAlternateScreenAndModes() throws {
+  let mirror = try #require(HeadlessMirror(cols: 40, rows: 6))
   let text =
     "history line\r\n\u{1b}[?1049h\u{1b}[2J\u{1b}[Htop bar\u{1b}[4;1Hprompt> "
     + "\u{1b}[?2004h\u{1b}[?1h\u{1b}=\u{1b}[?1004h\u{1b}[?1002h\u{1b}[?1006h\u{1b}[?25l\u{1b}]0;✳ Claude\u{7}"
@@ -288,8 +346,9 @@ private func attached(_ client: Client, _ id: String) throws -> HostAttached? {
 @Test func utf8SplitAcrossReadsIsDecodedWhole() {
   var stream = UTF8Stream()
   let bytes = Array("中🙂".utf8)
-  #expect(stream.decode(bytes[0..<2]) == "")
-  #expect(stream.decode(bytes[2..<5]) == "中")
-  #expect(stream.decode(bytes[5...]) == "🙂")
+  func decode(_ range: Range<Int>) -> String { bytes[range].withUnsafeBufferPointer { stream.decode($0) } }
+  #expect(decode(0..<2) == "")
+  #expect(decode(2..<5) == "中")
+  #expect(decode(5..<bytes.count) == "🙂")
   #expect(stream.finish() == "")
 }

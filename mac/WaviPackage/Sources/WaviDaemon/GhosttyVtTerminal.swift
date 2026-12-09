@@ -9,10 +9,14 @@ private let scrollbackMargin = 1000
 final class GhosttyVtTerminal: HeadlessTerminal {
   private let handle: GhosttyTerminal
 
-  init(cols: Int, rows: Int, scrollback: Int = mirrorScrollback) {
+  /// Nil when libghostty-vt refuses the size or cannot allocate.
+  init?(cols: Int, rows: Int, scrollback: Int = mirrorScrollback) {
     var created: GhosttyTerminal?
     let result = ghostty_terminal_new(nil, &created, UInt16(clamping: cols), UInt16(clamping: rows))
-    guard result == GHOSTTY_SUCCESS, let created else { fatalError("ghostty_terminal_new failed (\(result))") }
+    guard result == GHOSTTY_SUCCESS, let created else {
+      log("ghostty_terminal_new(\(cols), \(rows)) failed: \(result)")
+      return nil
+    }
     handle = created
     // The byte limit (10 KB by default) would end history long before the line limit.
     var bytes = Int.max
