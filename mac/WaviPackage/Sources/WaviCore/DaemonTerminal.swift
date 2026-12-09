@@ -1,7 +1,9 @@
 // The app's side of one terminal in the pty daemon (src/main/pty/index.ts and src/renderer/terminal/session-terminal.ts
 // in one place): attach to a session the daemon still holds, or spawn it; on attach, the daemon's screen first and then
-// the live stream from exactly its `seq`; output acknowledged in batches once the view has taken it (flow control);
-// writes, resizes, visibility and kill. `DaemonTerminals` routes one connection's events to its terminals.
+// the live stream from exactly its `seq`; output acknowledged in batches once the view has taken it (flow control:
+// only what the daemon counted, so not the attach screen); writes, resizes, visibility and kill. Acks and visibility
+// from before the process runs wait for it. `DaemonTerminals` routes one connection's events to its terminals and
+// forgets a terminal once its process is gone.
 import Foundation
 import WaviKit
 
@@ -36,7 +38,12 @@ public final class DaemonTerminals {
     case .pipeAttached(let attached): id = attached.id
     case .sessions: return
     }
-    terminals[id]?.receive(event)
+    guard let terminal = terminals[id] else { return }
+    terminal.receive(event)
+    switch terminal.state {
+    case .exited, .failed: terminals[id] = nil
+    default: break
+    }
   }
 }
 
@@ -63,6 +70,10 @@ public final class DaemonTerminal {
   private var held: [(data: String, seq: Int)] = []
   private var queuedInput: [String] = []
   private var ackPending = 0
+  /// Units of the attach screen the view has yet to parse: the daemon never counted them, so they are not acknowledged.
+  private var screenUnits = 0
+  /// The last visibility a pane reported, sent again whenever the process (re)starts running.
+  private var visible: Bool?
   private var ackTask: Task<Void, Never>?
 
   /// The renderer's batch (session-terminal.ts): an ack per 32 Ki units or after 50 ms.
@@ -78,6 +89,9 @@ public final class DaemonTerminal {
   public func start(_ request: HostSpawnRequest, held: Bool) {
     guard state == .idle else { return }
     spawnRequest = request
+    // The daemon starts counting afresh on every attach or spawn.
+    ackPending = 0
+    screenUnits = 0
     if held {
       covered = nil
       set(.attaching)
@@ -106,6 +120,7 @@ public final class DaemonTerminal {
 
   /// Whether a pane shows the session: a hidden one gets far less unacknowledged output before the daemon pauses it.
   public func setVisible(_ visible: Bool) {
+    self.visible = visible
     guard case .running = state else { return }
     connection.post(.visible(id: id, visible: visible))
   }
@@ -123,8 +138,10 @@ public final class DaemonTerminal {
 
   /// The view parsed `units` UTF-16 units of output.
   public func parsed(_ units: Int) {
-    guard units > 0 else { return }
-    ackPending += units
+    let screen = min(screenUnits, units)
+    screenUnits -= screen
+    guard units > screen else { return }
+    ackPending += units - screen
     if ackPending >= Self.ackBatchUnits {
       flushAck()
     } else if ackTask == nil {
@@ -153,7 +170,9 @@ public final class DaemonTerminal {
       flushAck()
       set(.exited(exit))
     case .attached(let attached):
-      emit(Self.reattachPayload(attached.screen))
+      let screen = Self.reattachPayload(attached.screen)
+      screenUnits += screen.utf16.count
+      emit(screen)
       covered = attached.seq
       for (data, seq) in held { emit(Self.uncovered(data, seq: seq, covered: attached.seq)) }
       held.removeAll()
@@ -193,18 +212,20 @@ public final class DaemonTerminal {
     case .running:
       for data in queuedInput { connection.post(.write(id: id, data: data)) }
       queuedInput.removeAll()
+      if let visible { connection.post(.visible(id: id, visible: visible)) }
+      flushAck()
     case .exited, .failed: queuedInput.removeAll()
     default: break
     }
   }
 
+  /// Sends the pending ack; before the process runs it waits (`set(.running)` flushes it).
   private func flushAck() {
     ackTask?.cancel()
     ackTask = nil
-    guard ackPending > 0 else { return }
-    let count = ackPending
+    guard ackPending > 0, case .running = state else { return }
+    connection.post(.ack(id: id, count: ackPending))
     ackPending = 0
-    if case .running = state { connection.post(.ack(id: id, count: count)) }
   }
 
   // MARK: - Pure helpers (src/renderer/terminal/reattach-payload.ts)

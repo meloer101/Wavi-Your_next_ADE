@@ -37,6 +37,7 @@ struct MainWindow: View {
           session
         }
       }
+      .background(Color(nsColor: .sessionColumn).ignoresSafeArea())
       .toolbar {
         // With the sidebar hidden its toolbar items go with it, so the toggle comes back on the detail's side.
         if columns == .detailOnly {
@@ -126,5 +127,14 @@ struct LaunchPreview {
       // The session screen, no panel, the system appearance: what a user sees.
       return LaunchPreview()
     #endif
+  }
+}
+
+extension NSColor {
+  /// The background of the column right of the sidebar (Figma 138A / 138B / 138G): white, and in dark a 43 grey,
+  /// lighter than the system's window background (Figma wins where the system differs, PRD v1.314).
+  static let sessionColumn = NSColor(name: "sessionColumn") { appearance in
+    appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+      ? NSColor(srgbRed: 43 / 255, green: 43 / 255, blue: 43 / 255, alpha: 1) : .white
   }
 }

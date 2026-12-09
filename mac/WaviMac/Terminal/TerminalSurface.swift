@@ -1,8 +1,9 @@
 // The terminal engine behind a CLI session: SwiftTerm's TerminalView (MIT, THIRD_PARTY_NOTICES.md) in SwiftUI. The
 // only file that knows the engine, so swapping it stays one file. Like src/renderer/terminal/xterm-surface.ts: SF Mono
 // 13 with PingFang SC after it (CJK takes two cells), 10 000 lines of scrollback, colours from the system palette in
-// light and dark; output is acknowledged once fed (flow control), and a session's view lives as long as the app, so its
-// scrollback survives switching sessions.
+// light and dark over the session column's background; output is acknowledged once fed (flow control). A session's view
+// lives while its process does, so its scrollback survives switching sessions; an ended one goes once it is off screen.
+// SwiftTerm 1.11.2 does not draw an input method's marked text; this view does (1.14+ would draw it itself).
 import AppKit
 import SwiftTerm
 import SwiftUI
@@ -27,17 +28,30 @@ struct TerminalSurface: NSViewRepresentable {
   func updateNSView(_ container: NSView, context: Context) {}
 
   static func dismantleNSView(_ container: NSView, coordinator: ()) {
-    for case let engine as EngineView in container.subviews { engine.removeFromSuperview() }
+    for case let engine as EngineView in container.subviews {
+      engine.removeFromSuperview()
+      EngineView.forgetIfEnded(engine)
+    }
   }
 }
 
 /// Holds the engine at its top edge, as tall as the rows that fit: SwiftTerm lays rows out from the bottom, so the
-/// part of a row left over would otherwise show above the first line.
+/// part of a row left over would otherwise show above the first line. The engine reaches past the trailing edge by
+/// its scroller, which the container clips: SwiftTerm 1.11.2 always shows a legacy scroller and has no setting for it,
+/// and 138B has none (the wheel and the trackpad still scroll).
 private final class Container: NSView {
+  override init(frame: NSRect) {
+    super.init(frame: frame)
+    clipsToBounds = true
+  }
+
+  required init?(coder: NSCoder) { fatalError("not used") }
+
   override func resizeSubviews(withOldSize oldSize: NSSize) {
     for case let engine as EngineView in subviews {
       let height = engine.wholeRows(of: bounds.height)
-      engine.frame = NSRect(x: 0, y: bounds.height - height, width: bounds.width, height: height)
+      engine.frame = NSRect(
+        x: 0, y: bounds.height - height, width: bounds.width + EngineView.scrollerWidth, height: height)
     }
   }
 }
@@ -48,15 +62,35 @@ private final class EngineView: TerminalView {
   private static var views: [String: EngineView] = [:]
 
   static func view(for terminal: DaemonTerminal, request: HostSpawnRequest, held: Bool) -> EngineView {
-    if let view = views[terminal.id] { return view }
+    if let view = views[terminal.id], view.session === terminal { return view }
     let view = EngineView(terminal: terminal, request: request, held: held)
     views[terminal.id] = view
     return view
   }
 
+  /// Drops the view of a session whose process has ended, once no pane shows it.
+  static func forgetIfEnded(_ view: EngineView) {
+    switch view.session.state {
+    case .exited, .failed:
+      if views[view.session.id] === view { views[view.session.id] = nil }
+    default: break
+    }
+  }
+
+  /// The width SwiftTerm keeps for its scroller (`Container` clips it).
+  static let scrollerWidth = NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
+
   private let session: DaemonTerminal
   private var request: HostSpawnRequest
   private let held: Bool
+  /// What the input method is composing, drawn at the caret until it commits.
+  private var marked = ""
+  private lazy var markedLabel: NSTextField = {
+    let label = NSTextField(labelWithString: "")
+    label.drawsBackground = true
+    addSubview(label)
+    return label
+  }()
 
   private init(terminal: DaemonTerminal, request: HostSpawnRequest, held: Bool) {
     session = terminal
@@ -85,10 +119,18 @@ private final class EngineView: TerminalView {
     return NSFont(descriptor: cascade, size: 13) ?? base
   }()
 
+  /// One cell's size.
+  private var cell: CGSize {
+    let terminal = getTerminal()
+    let size = getOptimalFrameSize().size
+    guard terminal.cols > 0, terminal.rows > 0 else { return .zero }
+    return CGSize(
+      width: (size.width - Self.scrollerWidth) / CGFloat(terminal.cols), height: size.height / CGFloat(terminal.rows))
+  }
+
   /// The largest height up to `height` that is a whole number of rows.
   func wholeRows(of height: CGFloat) -> CGFloat {
-    let rows = getTerminal().rows
-    let row = rows > 0 ? getOptimalFrameSize().height / CGFloat(rows) : 0
+    let row = cell.height
     return row > 0 ? (height / row).rounded(.down) * row : height
   }
 
@@ -120,7 +162,7 @@ private final class EngineView: TerminalView {
   /// Foreground, background, caret and the 16 ANSI colours from the system palette of the current appearance.
   private func applyColors() {
     effectiveAppearance.performAsCurrentDrawingAppearance {
-      let background = NSColor.textBackgroundColor.usingColorSpace(.sRGB) ?? .white
+      let background = NSColor.sessionColumn.usingColorSpace(.sRGB) ?? .white
       nativeBackgroundColor = background
       nativeForegroundColor = Self.blend(.labelColor, over: background)
       caretColor = .controlAccentColor
@@ -134,6 +176,48 @@ private final class EngineView: TerminalView {
       installColors(ansi.map(Self.terminalColor))
     }
     needsDisplay = true
+    showMarked()
+  }
+
+  // MARK: - Marked text
+
+  override func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
+    marked = (string as? NSAttributedString)?.string ?? (string as? String) ?? ""
+    showMarked()
+  }
+
+  override func unmarkText() {
+    marked = ""
+    showMarked()
+  }
+
+  override func hasMarkedText() -> Bool { !marked.isEmpty }
+
+  override func markedRange() -> NSRange {
+    NSRange(location: marked.isEmpty ? NSNotFound : 0, length: marked.utf16.count)
+  }
+
+  override func insertText(_ string: Any, replacementRange: NSRange) {
+    marked = ""
+    showMarked()
+    super.insertText(string, replacementRange: replacementRange)
+  }
+
+  /// The composition over the cells from the caret on, underlined as text fields show it.
+  private func showMarked() {
+    markedLabel.isHidden = marked.isEmpty
+    guard !marked.isEmpty else { return }
+    markedLabel.attributedStringValue = NSAttributedString(
+      string: marked,
+      attributes: [
+        .font: Self.font, .foregroundColor: nativeForegroundColor,
+        .underlineStyle: NSUnderlineStyle.single.rawValue,
+      ])
+    markedLabel.backgroundColor = nativeBackgroundColor
+    let (column, row) = getTerminal().getCursorLocation()
+    markedLabel.frame = NSRect(
+      x: CGFloat(column) * cell.width, y: bounds.height - CGFloat(row + 1) * cell.height,
+      width: markedLabel.fittingSize.width, height: cell.height)
   }
 
   /// A label colour (black or white at some alpha) as the solid colour it shows over `background`.
@@ -156,7 +240,10 @@ private final class EngineView: TerminalView {
 // SwiftTerm calls its delegate from the view, on the main thread; its protocol predates Swift concurrency.
 extension EngineView: @preconcurrency TerminalViewDelegate {
   func send(source: TerminalView, data: ArraySlice<UInt8>) {
-    session.write(String(decoding: data, as: UTF8.self))
+    // The wire carries text. Bytes that are not UTF-8 (legacy mouse reports past column or row 95) are dropped, as the
+    // Electron app drops them (it reads xterm's onData, not onBinary).
+    guard let text = String(bytes: data, encoding: .utf8) else { return }
+    session.write(text)
   }
 
   func sizeChanged(source: TerminalView, newCols: Int, newRows: Int) {

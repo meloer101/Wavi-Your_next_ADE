@@ -81,6 +81,11 @@ extension ShellState {
   )
 }
 
-/// This checkout (mac/WaviMac/Preview/ → the repository root), where the preview's terminal-reborn terminals start.
-private let checkout = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-  .deletingLastPathComponent().deletingLastPathComponent().path
+/// This checkout (mac/WaviMac/Preview/ → the repository root), where the preview's terminal-reborn terminals start;
+/// a Release build carries no build machine's path and starts them in the home folder.
+#if DEBUG
+  private let checkout: String? = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+    .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().path
+#else
+  private let checkout: String? = nil
+#endif
