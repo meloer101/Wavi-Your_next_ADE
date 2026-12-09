@@ -110,15 +110,14 @@ public enum FileSystem {
   public static func isFile(_ info: Darwin.stat) -> Bool { kind(info) == .file }
   public static func isSymlink(_ info: Darwin.stat) -> Bool { kind(info) == .symlink }
 
-  /// `readdir(path, { withFileTypes: true })`: names in the order the system returns them, `.` and `..` left out.
+  /// `readdir(path, { withFileTypes: true })`: names in byte order (as Node lists them), `.` and `..` left out.
   public static func readDirectory(_ path: String) throws -> [(name: String, kind: DirentKind)] {
     guard let dir = opendir(path) else { throw fail("scandir", path) }
     defer { closedir(dir) }
-    var entries: [(name: String, kind: DirentKind)] = []
+    var entries: [(bytes: [UInt8], name: String, kind: DirentKind)] = []
     while let entry = readdir(dir) {
-      let name = withUnsafeBytes(of: entry.pointee.d_name) { raw in
-        String(decoding: raw.prefix(Int(entry.pointee.d_namlen)), as: UTF8.self)
-      }
+      let bytes = withUnsafeBytes(of: entry.pointee.d_name) { raw in [UInt8](raw.prefix(Int(entry.pointee.d_namlen))) }
+      let name = String(decoding: bytes, as: UTF8.self)
       if name == "." || name == ".." { continue }
       let kind: DirentKind =
         switch Int32(entry.pointee.d_type) {
@@ -128,9 +127,10 @@ public enum FileSystem {
         case DT_UNKNOWN: (try? lstat(path + "/" + name)).map(Self.kind) ?? .other
         default: .other
         }
-      entries.append((name, kind))
+      entries.append((bytes, name, kind))
     }
-    return entries
+    // libuv's scandir sorts by strcmp, so Node lists a directory in byte order of the names.
+    return entries.sorted { $0.bytes.lexicographicallyPrecedes($1.bytes) }.map { ($0.name, $0.kind) }
   }
 
   /// The names in a directory.

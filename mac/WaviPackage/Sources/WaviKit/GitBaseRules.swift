@@ -49,14 +49,6 @@ public enum GitBaseRules {
     return remotes.count == 1 ? remotes[0] : nil
   }
 
-  /// The remote the base is pushed to: the base's own upstream remote, else what `remoteFor` picks without a branch,
-  /// else (several remotes, none origin or the base's) the branch's own upstream remote.
-  public static func baseRemoteFor(remotes: [String], branchOwn: String?, baseOwn: String) -> String? {
-    if !baseOwn.isEmpty && baseOwn != "." && remotes.contains(where: { $0.jsEquals(baseOwn) }) { return baseOwn }
-    if let picked = remoteFor(remotes: remotes, own: "", baseOwn: baseOwn) { return picked }
-    return branchOwn.flatMap { remoteFor(remotes: remotes, own: $0, baseOwn: baseOwn) }
-  }
-
   /// `<remote>/<name>` when the base's upstream is a branch of another name on `remote` (local main tracking
   /// origin/master); nil otherwise.
   public static func renamedUpstream(_ up: BranchUpstream, base: String, remote: String) -> String? {

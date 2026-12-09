@@ -34,8 +34,13 @@ public struct GitRemote: Sendable {
     async let remotes = remotesOf(cwd)
     async let up = upstreamOf(cwd, branch: base)
     let (all, baseUp) = await (remotes, up)
-    let branchOwn: String? = if let branch, !branch.isEmpty { await ownRemote(cwd, branch) } else { nil }
-    return GitBaseRules.baseRemoteFor(remotes: all, branchOwn: branchOwn, baseOwn: baseUp.remote)
+    if !baseUp.remote.isEmpty && baseUp.remote != "." && all.contains(where: { $0.jsEquals(baseUp.remote) }) {
+      return baseUp.remote
+    }
+    // The TS asks git again here (remoteFor reads the remotes and the base's upstream itself); kept for the same runs.
+    if let picked = await remoteFor(cwd, branch: nil, base: base) { return picked }
+    guard let branch, !branch.isEmpty else { return nil }
+    return await remoteFor(cwd, branch: branch, base: base)
   }
 
   /// `<remote>/<name>` when the base's upstream is a branch of another name on `remote`; nil otherwise.
