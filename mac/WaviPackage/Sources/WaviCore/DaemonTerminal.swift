@@ -1,0 +1,256 @@
+// The app's side of one terminal in the pty daemon (src/main/pty/index.ts and src/renderer/terminal/session-terminal.ts
+// in one place): attach to a session the daemon still holds, or spawn it; on attach, the daemon's screen first and then
+// the live stream from exactly its `seq`; output acknowledged in batches once the view has taken it (flow control:
+// only what the daemon counted, so not the attach screen); writes, resizes, visibility and kill. Acks and visibility
+// from before the process runs wait for it. `DaemonTerminals` routes one connection's events to its terminals and
+// forgets a terminal once its process is gone.
+import Foundation
+import WaviKit
+
+@MainActor
+public final class DaemonTerminals {
+  public let connection: DaemonConnection
+  private var terminals: [String: DaemonTerminal] = [:]
+
+  public init(connection: DaemonConnection) {
+    self.connection = connection
+    connection.onEvent = { [weak self] event in self?.route(event) }
+  }
+
+  /// The sessions the daemon held when this app connected (they come back by attaching).
+  public var held: [HostSessionInfo] { connection.welcome?.sessions ?? [] }
+
+  /// The terminal for `id`, made once.
+  public func terminal(_ id: String) -> DaemonTerminal {
+    if let terminal = terminals[id] { return terminal }
+    let terminal = DaemonTerminal(id: id, connection: connection)
+    terminals[id] = terminal
+    return terminal
+  }
+
+  private func route(_ event: HostEvent) {
+    let id: String
+    switch event {
+    case .spawned(let i, _), .spawnError(let i, _), .data(let i, _, _), .exit(let i, _), .attachMiss(let i),
+      .pipeSpawned(let i, _), .pipeLine(let i, _, _), .pipeExit(let i, _):
+      id = i
+    case .attached(let attached): id = attached.id
+    case .pipeAttached(let attached): id = attached.id
+    case .sessions: return
+    }
+    guard let terminal = terminals[id] else { return }
+    terminal.receive(event)
+    switch terminal.state {
+    case .exited, .failed: terminals[id] = nil
+    default: break
+    }
+  }
+}
+
+@MainActor
+public final class DaemonTerminal {
+  public enum State: Equatable {
+    case idle
+    case attaching
+    case spawning
+    case running(pid: Int)
+    case exited(HostExit)
+    case failed(String)
+  }
+
+  public let id: String
+  public private(set) var state = State.idle
+  /// Text for the view to parse, in order. Call `parsed(_:)` with its UTF-16 length once the view has taken it.
+  public var onOutput: ((String) -> Void)?
+
+  private let connection: DaemonConnection
+  private var spawnRequest: HostSpawnRequest?
+  /// The stream position the attach screen was captured at; nil while the screen is still on its way.
+  private var covered: Int? = 0
+  private var held: [(data: String, seq: Int)] = []
+  private var queuedInput: [String] = []
+  private var ackPending = 0
+  /// Units of the attach screen the view has yet to parse: the daemon never counted them, so they are not acknowledged.
+  private var screenUnits = 0
+  /// The last visibility a pane reported, sent again whenever the process (re)starts running.
+  private var visible: Bool?
+  private var ackTask: Task<Void, Never>?
+
+  /// The renderer's batch (session-terminal.ts): an ack per 32 Ki units or after 50 ms.
+  static let ackBatchUnits = 32 * 1024
+  static let ackFlush: Duration = .milliseconds(50)
+
+  init(id: String, connection: DaemonConnection) {
+    self.id = id
+    self.connection = connection
+  }
+
+  /// Attaches when the daemon holds the session, otherwise spawns it (`request.id` must be this terminal's).
+  public func start(_ request: HostSpawnRequest, held: Bool) {
+    guard state == .idle else { return }
+    spawnRequest = request
+    // The daemon starts counting afresh on every attach or spawn.
+    ackPending = 0
+    screenUnits = 0
+    if held {
+      covered = nil
+      set(.attaching)
+      connection.post(.attach(id: id))
+    } else {
+      spawn()
+    }
+  }
+
+  /// Input; typed while the session is still being attached or spawned, it waits for the process.
+  public func write(_ data: String) {
+    switch state {
+    case .running: connection.post(.write(id: id, data: data))
+    case .attaching, .spawning: queuedInput.append(data)
+    default: break
+    }
+  }
+
+  public func resize(cols: Int, rows: Int) {
+    guard cols > 0, rows > 0 else { return }
+    spawnRequest?.cols = cols
+    spawnRequest?.rows = rows
+    guard case .running = state else { return }
+    connection.post(.resize(id: id, cols: cols, rows: rows))
+  }
+
+  /// Whether a pane shows the session: a hidden one gets far less unacknowledged output before the daemon pauses it.
+  public func setVisible(_ visible: Bool) {
+    self.visible = visible
+    guard case .running = state else { return }
+    connection.post(.visible(id: id, visible: visible))
+  }
+
+  /// Ends the process; `exit` follows.
+  public func kill() { connection.post(.kill(id: id)) }
+
+  /// Stops streaming; the process keeps running in the daemon.
+  public func detach() {
+    guard case .running = state else { return }
+    flushAck()
+    connection.post(.detach(id: id))
+    set(.idle)
+  }
+
+  /// The view parsed `units` UTF-16 units of output.
+  public func parsed(_ units: Int) {
+    let screen = min(screenUnits, units)
+    screenUnits -= screen
+    guard units > screen else { return }
+    ackPending += units - screen
+    if ackPending >= Self.ackBatchUnits {
+      flushAck()
+    } else if ackTask == nil {
+      ackTask = Task { [weak self] in
+        try? await Task.sleep(for: Self.ackFlush)
+        self?.flushAck()
+      }
+    }
+  }
+
+  // MARK: - Events
+
+  func receive(_ event: HostEvent) {
+    switch event {
+    case .spawned(_, let pid):
+      set(.running(pid: pid))
+    case .spawnError(_, let message):
+      set(.failed(message))
+    case .data(_, let data, let seq):
+      guard let covered else {
+        held.append((data, seq))
+        return
+      }
+      emit(Self.uncovered(data, seq: seq, covered: covered))
+    case .exit(_, let exit):
+      flushAck()
+      set(.exited(exit))
+    case .attached(let attached):
+      let screen = Self.reattachPayload(attached.screen)
+      screenUnits += screen.utf16.count
+      emit(screen)
+      covered = attached.seq
+      for (data, seq) in held { emit(Self.uncovered(data, seq: seq, covered: attached.seq)) }
+      held.removeAll()
+      if let exit = attached.exit {
+        set(.exited(exit))
+      } else {
+        set(.running(pid: attached.pid))
+        if let request = spawnRequest, request.cols != attached.screen.cols || request.rows != attached.screen.rows {
+          connection.post(.resize(id: id, cols: request.cols, rows: request.rows))
+        }
+      }
+    case .attachMiss:
+      // Gone from the daemon (it restarted, or the session ended and was shown once): start it again.
+      held.removeAll()
+      spawn()
+    case .pipeSpawned, .pipeLine, .pipeExit, .pipeAttached, .sessions:
+      break
+    }
+  }
+
+  private func spawn() {
+    guard let request = spawnRequest else { return }
+    covered = 0
+    set(.spawning)
+    connection.post(.spawn(request))
+  }
+
+  private func emit(_ text: String) {
+    guard !text.isEmpty else { return }
+    onOutput?(text)
+  }
+
+  private func set(_ state: State) {
+    guard state != self.state else { return }
+    self.state = state
+    switch state {
+    case .running:
+      for data in queuedInput { connection.post(.write(id: id, data: data)) }
+      queuedInput.removeAll()
+      if let visible { connection.post(.visible(id: id, visible: visible)) }
+      flushAck()
+    case .exited, .failed: queuedInput.removeAll()
+    default: break
+    }
+  }
+
+  /// Sends the pending ack; before the process runs it waits (`set(.running)` flushes it).
+  private func flushAck() {
+    ackTask?.cancel()
+    ackTask = nil
+    guard ackPending > 0, case .running = state else { return }
+    connection.post(.ack(id: id, count: ackPending))
+    ackPending = 0
+  }
+
+  // MARK: - Pure helpers (src/renderer/terminal/reattach-payload.ts)
+
+  /// End synchronized output, reset the pen, clear screen and scrollback, home the cursor.
+  nonisolated static let cleanSlate = "\u{1b}[?2026l\u{1b}[0m\u{1b}[2J\u{1b}[3J\u{1b}[H"
+
+  /// The daemon's screen, with the program's input modes and title, replacing whatever the view showed.
+  nonisolated public static func reattachPayload(_ screen: HostScreen) -> String {
+    let title = screen.title.map { "\u{1b}]2;\(safeTitle($0))\u{07}" } ?? ""
+    return cleanSlate + screen.data + screen.modes + title
+  }
+
+  /// A title must not carry control characters into its OSC sequence (they could end it early).
+  nonisolated static func safeTitle(_ title: String) -> String {
+    String(String.UnicodeScalarView(title.unicodeScalars.filter { $0.value >= 0x20 && $0.value != 0x7f }))
+  }
+
+  /// The part of a live chunk the attach screen does not already show. `seq` is the stream position (UTF-16 units) at
+  /// the chunk's end, `covered` the position the screen was captured at.
+  nonisolated public static func uncovered(_ data: String, seq: Int, covered: Int) -> String {
+    if seq <= covered { return "" }
+    let units = data.utf16
+    let start = seq - units.count
+    if start >= covered { return data }
+    return String(decoding: units.dropFirst(covered - start), as: UTF16.self)
+  }
+}

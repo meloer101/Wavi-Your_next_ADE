@@ -1,10 +1,11 @@
 // The native Mac app (PRD §6.21): the main window shell (ROADMAP N3 unit 1), filled with preview data until WaviCore's
-// models arrive.
+// models arrive; its CLI sessions are live terminals in the pty daemon (unit 2).
 import SwiftUI
 
 @main
 struct WaviMacApp: App {
   private let launch = LaunchPreview.fromDefaults()
+  @State private var terminals = Terminals()
 
   init() {
     if let appearance = launch.appearance {
@@ -18,6 +19,8 @@ struct WaviMacApp: App {
   var body: some Scene {
     Window("Wavi", id: "main") {
       MainWindow(state: .preview, launch: launch)
+        .environment(terminals)
+        .task { await terminals.connect() }
     }
     .defaultSize(width: 1440, height: 900)
     .windowToolbarStyle(.unified)

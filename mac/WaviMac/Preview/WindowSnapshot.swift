@@ -1,7 +1,9 @@
 // Debug builds only: `-WaviSnapshot <path.png>` brings the main window forward, writes it, as the window server
 // composites it, to a PNG and quits. Screenshots for the Figma comparison without Screen Recording permission or
 // clicks: an app may always capture its own windows. `-WaviKeys down,down,up` first sends those keys to the window
-// from inside the app (no system-wide input), to check keyboard navigation; `panel` is ⇧⌘B.
+// from inside the app (no system-wide input), to check keyboard navigation; `panel` is ⇧⌘B. `-WaviType 'ls\n'` then
+// types that text into the focused view the same way (through its text input, so no input method gets in between), and
+// `-WaviMark 'zhong'` leaves that text marked, as an input method does while it composes.
 #if DEBUG
   import AppKit
 
@@ -13,6 +15,7 @@
     static func scheduleIfRequested(_ defaults: UserDefaults = .standard) {
       guard let path = defaults.string(forKey: "WaviSnapshot") else { return }
       let keys = defaults.string(forKey: "WaviKeys")?.split(separator: ",").map(String.init) ?? []
+      let typed = defaults.string(forKey: "WaviType")?.replacingOccurrences(of: "\\n", with: "\r") ?? ""
       DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
         guard let window = mainWindow else { return }
         NSApp.activate()
@@ -22,7 +25,15 @@
       for (index, key) in keys.enumerated() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2 + 0.2 * Double(index)) { press(key) }
       }
-      DispatchQueue.main.asyncAfter(deadline: .now() + 3 + 0.2 * Double(keys.count)) {
+      let marked = defaults.string(forKey: "WaviMark") ?? ""
+      let typedAt = 2 + 0.2 * Double(keys.count)
+      if !typed.isEmpty {
+        DispatchQueue.main.asyncAfter(deadline: .now() + typedAt) { type(typed) }
+      }
+      if !marked.isEmpty {
+        DispatchQueue.main.asyncAfter(deadline: .now() + typedAt + 1.5) { mark(marked) }
+      }
+      DispatchQueue.main.asyncAfter(deadline: .now() + typedAt + (typed.isEmpty && marked.isEmpty ? 1 : 2.5)) {
         // 2: the window is not key (another app kept the focus), so it would be drawn inactive; the caller retries.
         guard mainWindow?.isKeyWindow == true else { exit(2) }
         let code: Int32 = write(to: URL(fileURLWithPath: path)) ? 0 : 1
@@ -52,6 +63,21 @@
           NSApp.sendEvent(event)
         }
       }
+    }
+
+    /// Text through the focused view's text input, as an input method would deliver it.
+    @MainActor
+    private static func type(_ text: String) {
+      guard let client = mainWindow?.firstResponder as? NSTextInputClient else { return }
+      client.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
+    }
+
+    /// Text the focused view's input method is still composing.
+    @MainActor
+    private static func mark(_ text: String) {
+      guard let client = mainWindow?.firstResponder as? NSTextInputClient else { return }
+      let end = NSRange(location: text.utf16.count, length: 0)
+      client.setMarkedText(text, selectedRange: end, replacementRange: NSRange(location: NSNotFound, length: 0))
     }
 
     @MainActor

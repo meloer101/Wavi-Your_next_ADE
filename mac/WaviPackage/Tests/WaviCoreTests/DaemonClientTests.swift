@@ -1,0 +1,361 @@
+// The daemon client against the real WaviDaemon (built next to this test bundle), launched by DaemonLauncher in a
+// temporary profile, never the user's: spawn → output, detach / reconnect → attach with the snapshot, resize, write →
+// echo, kill → exit, flow control (acks cover exactly the live output, a hidden session pauses at the hidden watermark).
+// Each test shuts its daemon down with its sessions.
+import Darwin
+import Foundation
+import Testing
+import WaviKit
+
+@testable import WaviCore
+
+private final class Marker {}
+
+@MainActor
+private final class TestDaemon {
+  let root: String
+  let location: DaemonLocation
+  let executable: String
+  var connection: DaemonConnection!
+  var terminals: DaemonTerminals!
+
+  init() throws {
+    let name = "wavi-ptyd-\(UUID().uuidString.prefix(8))"
+    root = FileManager.default.temporaryDirectory.appendingPathComponent(name).path
+    location = DaemonLocation(profile: root)
+    let products = Bundle(for: Marker.self).bundleURL.deletingLastPathComponent()
+    executable = products.appendingPathComponent("WaviDaemon").path
+  }
+
+  func connect() async throws {
+    connection = try await DaemonLauncher.open(location, executable: executable, log: { _ in })
+    terminals = DaemonTerminals(connection: connection)
+  }
+
+  /// Connects through `tap`, which records what the client sends.
+  func connect(through tap: WireTap) async throws {
+    let token = try DaemonLocation.readOrCreateToken(dir: location.dir)
+    connection = try DaemonConnection.connect(to: tap.path)
+    _ = try await connection.handshake(token: token)
+    terminals = DaemonTerminals(connection: connection)
+  }
+
+  /// Hangs up as the app does when it quits; the sessions keep running.
+  func disconnect() {
+    connection.close()
+    connection = nil
+    terminals = nil
+  }
+
+  func stop() async {
+    if connection == nil { try? await connect() }
+    await connection?.shutdown(killSessions: true)
+    try? FileManager.default.removeItem(atPath: root)
+    let socketDir = (location.socketPath as NSString).deletingLastPathComponent
+    if socketDir != location.dir { try? FileManager.default.removeItem(atPath: socketDir) }
+  }
+}
+
+/// A socket in front of the daemon's that passes bytes both ways and keeps what the client sent.
+private final class WireTap: @unchecked Sendable {
+  let path: String
+  private let upstream: String
+  private let listener: Int32
+  private let lock = NSLock()
+  private var sent = Data()
+
+  init(upstream: String, dir: String) throws {
+    self.upstream = upstream
+    path = (dir as NSString).appendingPathComponent("tap.sock")
+    listener = socket(AF_UNIX, SOCK_STREAM, 0)
+    var address = Self.address(path)
+    let bound = withUnsafePointer(to: &address) {
+      $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+        bind(listener, $0, socklen_t(MemoryLayout<sockaddr_un>.size))
+      }
+    }
+    guard listener >= 0, bound == 0, listen(listener, 4) == 0 else {
+      throw DaemonError.io("tap: \(String(cString: strerror(errno)))")
+    }
+    Thread.detachNewThread { [self] in acceptLoop() }
+  }
+
+  deinit { Darwin.close(listener) }
+
+  /// The units the client acknowledged for `id`.
+  func acked(_ id: String) -> Int {
+    lock.lock()
+    let data = sent
+    lock.unlock()
+    return data.split(separator: UInt8(ascii: "\n")).reduce(0) { sum, line in
+      guard let frame = try? JSONSerialization.jsonObject(with: Data(line)) as? [String: Any],
+        frame["type"] as? String == "ack", frame["id"] as? String == id, let count = frame["count"] as? Int
+      else { return sum }
+      return sum + count
+    }
+  }
+
+  private static func address(_ path: String) -> sockaddr_un {
+    var address = sockaddr_un()
+    address.sun_family = sa_family_t(AF_UNIX)
+    withUnsafeMutableBytes(of: &address.sun_path) { buffer in
+      path.utf8CString.withUnsafeBytes {
+        buffer.copyMemory(from: UnsafeRawBufferPointer(rebasing: $0.prefix(buffer.count)))
+      }
+    }
+    return address
+  }
+
+  private func acceptLoop() {
+    while true {
+      let client = accept(listener, nil, nil)
+      guard client >= 0 else { return }
+      let server = socket(AF_UNIX, SOCK_STREAM, 0)
+      var address = Self.address(upstream)
+      let connected = withUnsafePointer(to: &address) {
+        $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+          connect(server, $0, socklen_t(MemoryLayout<sockaddr_un>.size))
+        }
+      }
+      guard connected == 0 else {
+        Darwin.close(client)
+        continue
+      }
+      Thread.detachNewThread { [self] in pump(from: client, to: server, keep: true) }
+      Thread.detachNewThread { [self] in pump(from: server, to: client, keep: false) }
+    }
+  }
+
+  private func pump(from source: Int32, to sink: Int32, keep: Bool) {
+    var buffer = [UInt8](repeating: 0, count: 64 * 1024)
+    while true {
+      let count = read(source, &buffer, buffer.count)
+      guard count > 0 else { break }
+      if keep {
+        lock.lock()
+        sent.append(contentsOf: buffer[0..<count])
+        lock.unlock()
+      }
+      var offset = 0
+      while offset < count {
+        let written = buffer[offset..<count].withUnsafeBytes { write(sink, $0.baseAddress, $0.count) }
+        guard written > 0 else { break }
+        offset += written
+      }
+    }
+    Darwin.shutdown(sink, SHUT_WR)
+  }
+}
+
+/// Runs `body` against a fresh daemon and always shuts it down.
+@MainActor
+private func withDaemon(_ body: (TestDaemon) async throws -> Void) async throws {
+  let daemon = try TestDaemon()
+  do {
+    try #require(FileManager.default.isExecutableFile(atPath: daemon.executable), "WaviDaemon is not built")
+    try await daemon.connect()
+    try await body(daemon)
+  } catch {
+    await daemon.stop()
+    throw error
+  }
+  await daemon.stop()
+}
+
+/// What a terminal printed, acknowledged as a view would.
+@MainActor
+private final class Screen {
+  var text = ""
+  init(_ terminal: DaemonTerminal) {
+    terminal.onOutput = { [unowned self, unowned terminal] data in
+      text += data
+      terminal.parsed(data.utf16.count)
+    }
+  }
+}
+
+@MainActor
+private func waitFor(_ what: String, timeout: Duration = .seconds(10), _ condition: () -> Bool) async throws {
+  let start = ContinuousClock.now
+  while !condition() {
+    if ContinuousClock.now - start > timeout {
+      Issue.record("timed out waiting for \(what)")
+      return
+    }
+    try await Task.sleep(for: .milliseconds(20))
+  }
+}
+
+private func script(_ id: String, _ body: String, cols: Int = 40, rows: Int = 8) -> HostSpawnRequest {
+  HostSpawnRequest(id: id, cwd: "/tmp", command: "/bin/sh", args: ["-c", body], cols: cols, rows: rows)
+}
+
+@MainActor
+@Test func spawnPrintsItsOutput() async throws {
+  try await withDaemon { daemon in
+    let terminal = daemon.terminals.terminal("print")
+    let screen = Screen(terminal)
+    terminal.start(script("print", "printf 'hello from the pty\\n'; sleep 30"), held: false)
+    try await waitFor("output") { screen.text.contains("hello from the pty") }
+    guard case .running(let pid) = terminal.state else {
+      Issue.record("not running: \(terminal.state)")
+      return
+    }
+    #expect(pid > 0)
+  }
+}
+
+@MainActor
+@Test func detachThenAttachShowsTheSnapshot() async throws {
+  try await withDaemon { daemon in
+    let request = script("keep", "printf 'before detach\\n'; read x; printf 'after %s\\n' \"$x\"; sleep 30")
+    let first = daemon.terminals.terminal("keep")
+    let firstScreen = Screen(first)
+    first.start(request, held: false)
+    try await waitFor("first output") { firstScreen.text.contains("before detach") }
+
+    // Detach on the same connection: attaching again replays the screen.
+    first.detach()
+    #expect(first.state == .idle)
+    let replay = Screen(first)
+    first.start(request, held: true)
+    try await waitFor("attach after detach") { replay.text.contains("before detach") }
+    #expect(replay.text.hasPrefix(DaemonTerminal.cleanSlate))
+
+    // As after the app quit: a new connection holds the session and its screen.
+    daemon.disconnect()
+    try await daemon.connect()
+    #expect(daemon.terminals.held.map(\.id) == ["keep"])
+    let second = daemon.terminals.terminal("keep")
+    let secondScreen = Screen(second)
+    second.start(request, held: true)
+    try await waitFor("snapshot") { secondScreen.text.contains("before detach") }
+    guard case .running = second.state else {
+      Issue.record("not running after attach: \(second.state)")
+      return
+    }
+    second.write("again\r")
+    try await waitFor("live output after the snapshot") { secondScreen.text.contains("after again") }
+  }
+}
+
+@MainActor
+@Test func resizeReachesTheProcess() async throws {
+  try await withDaemon { daemon in
+    let terminal = daemon.terminals.terminal("size")
+    let screen = Screen(terminal)
+    terminal.start(script("size", "stty size; read x; stty size; sleep 30", cols: 40, rows: 8), held: false)
+    try await waitFor("first size") { screen.text.contains("8 40") }
+    terminal.resize(cols: 100, rows: 30)
+    terminal.write("\r")
+    try await waitFor("new size") { screen.text.contains("30 100") }
+  }
+}
+
+@MainActor
+@Test func writeIsEchoed() async throws {
+  try await withDaemon { daemon in
+    let terminal = daemon.terminals.terminal("echo")
+    let screen = Screen(terminal)
+    terminal.start(script("echo", "read line; printf 'got <%s>\\n' \"$line\"; sleep 30"), held: false)
+    // Typed before the process is up: queued until it is.
+    terminal.write("中文 ok\r")
+    try await waitFor("echo") { screen.text.contains("got <中文 ok>") }
+  }
+}
+
+@MainActor
+@Test func killEndsTheProcess() async throws {
+  try await withDaemon { daemon in
+    let terminal = daemon.terminals.terminal("end")
+    _ = Screen(terminal)
+    terminal.start(script("end", "sleep 30"), held: false)
+    try await waitFor("running") { if case .running = terminal.state { true } else { false } }
+    terminal.kill()
+    try await waitFor("exit") { if case .exited = terminal.state { true } else { false } }
+    guard case .exited(let exit) = terminal.state else { return }
+    #expect(exit.signal != nil || exit.exitCode != 0)
+    // An ended session's terminal is forgotten: asking again gives a new one.
+    #expect(daemon.terminals.terminal("end") !== terminal)
+  }
+}
+
+@MainActor
+@Test func acksCoverTheLiveOutputButNotTheAttachScreen() async throws {
+  try await withDaemon { daemon in
+    // 3 000 short lines leave a screen with scrollback (under one ack batch); each line read prints 40 000 more units.
+    let body = "seq 1 3000; while read x; do head -c 40000 /dev/zero | tr '\\0' y; printf '\\ndone %s\\n' \"$x\"; done"
+    let request = script("acks", body, cols: 80, rows: 24)
+    let first = daemon.terminals.terminal("acks")
+    let firstScreen = Screen(first)
+    first.start(request, held: false)
+    try await waitFor("the lines") { firstScreen.text.contains("3000") }
+
+    // Reattach through the tap, as after the app quit.
+    daemon.disconnect()
+    let tap = try WireTap(upstream: daemon.location.socketPath, dir: daemon.root)
+    try await daemon.connect(through: tap)
+    let terminal = daemon.terminals.terminal("acks")
+    var chunks: [Int] = []
+    var text = ""
+    terminal.onOutput = { [unowned terminal] data in
+      chunks.append(data.utf16.count)
+      text += data
+      terminal.parsed(data.utf16.count)
+    }
+    terminal.start(request, held: true)
+    try await waitFor("the screen") { text.contains("3000") }
+    terminal.write("one\r")
+    try await waitFor("the live output") { text.contains("done one") }
+    // The last partial batch goes after 50 ms.
+    try await Task.sleep(for: .milliseconds(200))
+    let live = chunks.dropFirst().reduce(0, +)
+    #expect(live > 40_000)
+    #expect(tap.acked("acks") == live, "the attach screen (\(chunks.first ?? 0) units) is not acknowledged")
+  }
+}
+
+@MainActor
+@Test func visibilityFromBeforeTheProcessRunsReachesTheDaemon() async throws {
+  try await withDaemon { daemon in
+    let request = script("hidden", "read x; head -c 400000 /dev/zero | tr '\\0' z; printf '\\nend\\n'; sleep 30")
+    let terminal = daemon.terminals.terminal("hidden")
+    var received = 0
+    var text = ""
+    // A view that never acknowledges, so only the watermarks limit what arrives.
+    terminal.onOutput = { data in
+      received += data.utf16.count
+      text += data
+    }
+    terminal.start(request, held: false)
+    terminal.setVisible(false)
+    terminal.write("go\r")
+    try await waitFor("the hidden watermark") { received > 128_000 }
+    try await Task.sleep(for: .milliseconds(300))
+    #expect(received < 300_000, "a hidden session pauses near 128 000 unacknowledged units, got \(received)")
+    #expect(!text.contains("end"))
+    terminal.setVisible(true)
+    try await waitFor("the rest once visible") { text.contains("end") }
+  }
+}
+
+@Test func uncoveredKeepsOnlyWhatTheScreenDoesNotShow() {
+  #expect(DaemonTerminal.uncovered("abc", seq: 10, covered: 10) == "")
+  #expect(DaemonTerminal.uncovered("abc", seq: 13, covered: 10) == "abc")
+  #expect(DaemonTerminal.uncovered("abcdef", seq: 16, covered: 13) == "def")
+  #expect(DaemonTerminal.uncovered("中文ab", seq: 4, covered: 1) == "文ab")
+}
+
+@Test func reattachPayloadCleansFirstAndDropsControlsFromTheTitle() {
+  let screen = HostScreen(data: "$ ls\r\n", cols: 80, rows: 24, modes: "\u{1b}[?2004h", title: "zsh\u{07}x")
+  let expected = DaemonTerminal.cleanSlate + "$ ls\r\n\u{1b}[?2004h\u{1b}]2;zshx\u{07}"
+  #expect(DaemonTerminal.reattachPayload(screen) == expected)
+}
+
+@Test func socketPathFallsBackUnderTmpWhenTooLong() {
+  let short = DaemonLocation(profile: "/Users/a/Library/Application Support/app.wavi.mac.dev", uid: 501)
+  #expect(short.socketPath == "/Users/a/Library/Application Support/app.wavi.mac.dev/daemon/ptyd-v1.sock")
+  let long = DaemonLocation(profile: "/" + String(repeating: "x", count: 120), uid: 501)
+  #expect(long.socketPath.hasPrefix("/tmp/tr-501-ptyd-"))
+  #expect(long.socketPath.hasSuffix("/ptyd-v1.sock"))
+}
