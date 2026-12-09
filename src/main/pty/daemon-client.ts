@@ -8,7 +8,7 @@ import { randomBytes } from 'node:crypto'
 import { chmodSync, closeSync, existsSync, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { connect, type Socket } from 'node:net'
 import { release } from 'node:os'
-import { basename, dirname, join } from 'node:path'
+import { dirname, join } from 'node:path'
 import type { HostEvent, HostRequest, HostSessionInfo } from '../../pty-host/protocol'
 import {
   frame,
@@ -36,7 +36,7 @@ const LOG_ROTATE_BYTES = 5 * 1024 * 1024
  * running daemon of the other kind: its sessions end and come back through the cold path (`retireUnfit`).
  */
 const SWIFT_DAEMON_BY_DEFAULT = false
-/** The Swift daemon's file name: in Resources/daemon when packaged, in out/daemon in a checkout, and its `ps` name. */
+/** The Swift daemon's file name: in Resources/daemon when packaged, in out/daemon in a checkout. */
 const SWIFT_DAEMON_NAME = 'WaviDaemon'
 /** It is built for macOS 26 (Darwin 25) and later; older systems keep the Node daemon. */
 const SWIFT_DAEMON_MIN_DARWIN = 25
@@ -123,6 +123,8 @@ export class DaemonConnection {
     readonly pipes: boolean,
     /** Where the daemon's node-pty execs spawn-helper; undefined for a daemon built before it reported that. */
     readonly spawnHelper: string | null | undefined,
+    /** Which daemon this is: the welcome's `kind`, absent from the Node daemon. */
+    readonly kind: 'node' | 'swift',
     handlers: DaemonConnectionHandlers,
     reader: LineReader,
     buffered: DaemonMessage[]
@@ -176,7 +178,7 @@ export class DaemonConnection {
           // Hand over on the next turn so frames that arrived in the same chunk are kept in order.
           queueMicrotask(() => {
             const w = welcome as Extract<DaemonMessage, { type: 'welcome' }>
-            resolve(new DaemonConnection(socket, w.sessions, w.pid, w.buildId, w.hooks ?? null, w.pipes === true, w.spawnHelper, handlers, reader, early))
+            resolve(new DaemonConnection(socket, w.sessions, w.pid, w.buildId, w.hooks ?? null, w.pipes === true, w.spawnHelper, w.kind === 'swift' ? 'swift' : 'node', handlers, reader, early))
           })
         },
         (error) => fail(error)
@@ -407,23 +409,11 @@ async function waitForExit(pid: number, timeoutMs: number): Promise<boolean> {
 }
 
 /**
- * Which daemon answers: the Node one reports its spawn-helper path; the Swift one reports none (`null`, it has no
- * node-pty) and runs as `WaviDaemon`. null when that cannot be told (a Node daemon too old to report its helper whose
- * program `ps` cannot read).
- */
-async function daemonKind(connection: DaemonConnection): Promise<'node' | 'swift' | null> {
-  if (typeof connection.spawnHelper === 'string') return 'node'
-  const program = await argv0Of(connection.pid)
-  if (program === null) return null
-  return basename(program) === SWIFT_DAEMON_NAME ? 'swift' : 'node'
-}
-
-/**
  * Retires a daemon this run must not adopt, and returns true once it has exited; the caller then launches a new one.
  * Its sessions end and come back through the cold path (saved screen + `--resume`), as for a daemon of another
  * protocol. Two cases:
- * - The other kind than this run starts (`wanted`: the switch, `swiftDaemonProgram`): a Swift daemon never adopts a
- *   Node daemon's sessions, or the reverse. Only a kind that is told counts.
+ * - The other kind than this run starts (`wanted`: the switch, `swiftDaemonProgram`; the welcome's `kind`): a Swift
+ *   daemon never adopts a Node daemon's sessions, or the reverse.
  * - A daemon whose app was moved or deleted after it started (dragged to the Trash, replaced by a build at another
  *   path, a linked install whose worktree was removed) keeps its running sessions but can start no new one: node-pty
  *   execs spawn-helper from the old path and every spawn fails with `posix_spawnp failed`. Only a path read and found
@@ -431,9 +421,8 @@ async function daemonKind(connection: DaemonConnection): Promise<'node' | 'swift
  * Otherwise the daemon is adopted.
  */
 async function retireUnfit(connection: DaemonConnection, wanted: 'node' | 'swift', log: (message: string) => void): Promise<boolean> {
-  const kind = await daemonKind(connection)
   const missing = await missingSpawnFile(connection)
-  if (kind !== null && kind !== wanted) log(`retiring pty daemon ${connection.pid}: it is the ${kind} daemon, this run starts the ${wanted} one`)
+  if (connection.kind !== wanted) log(`retiring pty daemon ${connection.pid}: it is the ${connection.kind} daemon, this run starts the ${wanted} one`)
   else if (missing !== null) log(`retiring pty daemon ${connection.pid}: ${missing} is gone, it cannot start terminals`)
   else return false
   await connection.shutdown(true)

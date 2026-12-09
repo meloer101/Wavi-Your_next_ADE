@@ -81,6 +81,8 @@ export type DaemonMessage =
        * daemons of the same protocol.
        */
       spawnHelper?: string | null
+      /** `swift` from the Swift daemon (PRD §6.21); this daemon leaves it out. The app never adopts the other kind. */
+      kind?: 'swift'
     }
   | { type: 'refused'; reason: string }
   /** A hook from an agent whose session this app has attached; answer with `hook-reply`. */

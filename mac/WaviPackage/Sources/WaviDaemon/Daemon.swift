@@ -253,13 +253,13 @@ final class Daemon {
 
   private func welcome() -> DaemonWelcome {
     // spawnHelper is null: this daemon execs nothing of its own for a new terminal, so nothing can go missing that
-    // would make the app retire it.
+    // would make the app retire it. `kind` tells the app this is not the Node daemon (src/main/pty/daemon-client.ts).
     DaemonWelcome(
       protocol: Wire.protocolVersion, pid: Int(getpid()), buildId: buildId, sessions: host.list(),
       hooks: hooks.running
         ? HookEndpointInfo(
           socketPath: hooks.socketPath, token: hooks.token, permissionRelayMs: permissionRelayTimeoutMs) : nil,
-      pipes: true, spawnHelper: .some(nil))
+      pipes: true, spawnHelper: .some(nil), kind: "swift")
   }
 
   private func tokenMatches(_ given: String) -> Bool {

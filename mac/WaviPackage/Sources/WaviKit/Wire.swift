@@ -59,10 +59,12 @@ public struct DaemonWelcome: Codable, Equatable, Sendable {
   /// What the daemon execs for every new terminal (node-pty's spawn-helper). Null: nothing that can go missing. Left out
   /// by daemons built before it was reported.
   public var spawnHelper: String??
+  /// Which daemon answers: `swift` for WaviDaemon; left out by the Node daemon. The app never adopts the other kind.
+  public var kind: String?
 
   public init(
     protocol version: Int, pid: Int, buildId: String, sessions: [HostSessionInfo], hooks: HookEndpointInfo?,
-    pipes: Bool? = nil, spawnHelper: String?? = nil
+    pipes: Bool? = nil, spawnHelper: String?? = nil, kind: String? = nil
   ) {
     self.protocol = version
     self.pid = pid
@@ -71,6 +73,7 @@ public struct DaemonWelcome: Codable, Equatable, Sendable {
     self.hooks = hooks
     self.pipes = pipes
     self.spawnHelper = spawnHelper
+    self.kind = kind
   }
 
   public init(from decoder: Decoder) throws {
@@ -82,6 +85,7 @@ public struct DaemonWelcome: Codable, Equatable, Sendable {
     hooks = try c.decodeIfPresent(HookEndpointInfo.self, forKey: "hooks")
     pipes = try c.decodeIfPresent(Bool.self, forKey: "pipes")
     spawnHelper = c.contains("spawnHelper") ? .some(try c.decodeIfPresent(String.self, forKey: "spawnHelper")) : .none
+    kind = try c.decodeIfPresent(String.self, forKey: "kind")
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -95,6 +99,7 @@ public struct DaemonWelcome: Codable, Equatable, Sendable {
     if case .some(let helper) = spawnHelper {
       if let helper { try c.encode(helper, forKey: "spawnHelper") } else { try c.encodeNil(forKey: "spawnHelper") }
     }
+    try c.encodeIfPresent(kind, forKey: "kind")
   }
 }
 

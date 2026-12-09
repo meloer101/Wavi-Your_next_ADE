@@ -122,8 +122,8 @@ describe('DaemonConnection.handshake', () => {
 
 /**
  * A stand-in daemon: answers `hello` with a welcome carrying its pid (and `spawnHelper` when FAKE_SPAWN_HELPER is set,
- * as daemons that report it do; `null` as the Swift daemon reports it) and, like the real one, hangs up and exits on
- * `shutdown`.
+ * as daemons that report it do; `null` as the Swift daemon reports it, and `kind` when FAKE_KIND is set) and, like the
+ * real one, hangs up and exits on `shutdown`.
  */
 const FAKE_DAEMON = `
 const net = require('node:net')
@@ -138,6 +138,7 @@ const server = net.createServer((socket) => {
       buffer = buffer.slice(i + 1)
       const welcome = { type: 'welcome', protocol: ${PROTOCOL_VERSION}, pid: process.pid, buildId: 'fake', sessions: [], hooks: null }
       if (helper) welcome.spawnHelper = helper === 'null' ? null : helper
+      if (process.env.FAKE_KIND) welcome.kind = process.env.FAKE_KIND
       if (message.type === 'hello') socket.write(JSON.stringify(welcome) + '\\n')
       if (message.type === 'shutdown') {
         socket.end()
@@ -296,16 +297,16 @@ describe('openDaemon', () => {
   }
   const nodeRun = { WAVI_DAEMON_BIN: undefined, WAVI_SWIFT_DAEMON: undefined }
 
-  /** A Swift daemon stand-in: runs as `…/WaviDaemon` and reports no spawn-helper. */
+  /** A Swift daemon stand-in: says `kind: swift`, reports no spawn-helper, and runs from a file not named WaviDaemon. */
   function startSwift(script: string): Promise<number> {
-    return startDaemon(programAt(join(userData, 'daemon-bin', 'WaviDaemon')), script, { ...process.env, FAKE_SPAWN_HELPER: 'null' })
+    return startDaemon(programAt(join(userData, 'daemon-bin', 'my-daemon')), script, { ...process.env, FAKE_SPAWN_HELPER: 'null', FAKE_KIND: 'swift' })
   }
 
-  /** An executable that runs the stand-in daemon, for `WAVI_DAEMON_BIN`. */
+  /** An executable that runs the stand-in daemon as a Swift one, for `WAVI_DAEMON_BIN`. */
   function swiftLauncher(script: string): string {
-    const path = join(userData, 'launcher', 'WaviDaemon')
+    const path = join(userData, 'launcher', 'swift-launcher')
     mkdirSync(dirname(path), { recursive: true })
-    writeFileSync(path, `#!/bin/sh\nexec "${process.execPath}" "${script}" "$@"\n`, { mode: 0o755 })
+    writeFileSync(path, `#!/bin/sh\nFAKE_SPAWN_HELPER=null FAKE_KIND=swift exec "${process.execPath}" "${script}" "$@"\n`, { mode: 0o755 })
     return path
   }
 
@@ -323,19 +324,20 @@ describe('openDaemon', () => {
 
   it('retires a Node daemon when this run starts the Swift one, and starts the Swift one in its place', async () => {
     const script = setUp()
-    const helper = programAt(join(userData, 'node-pty', 'spawn-helper'))
-    const node = await startDaemon(programAt(join(userData, 'Wavi')), script, { ...process.env, FAKE_SPAWN_HELPER: helper })
+    // No `kind` is the Node daemon, even one that found no spawn-helper (null) and runs from a file named WaviDaemon.
+    const node = await startDaemon(programAt(join(userData, 'bin', 'WaviDaemon')), script, { ...process.env, FAKE_SPAWN_HELPER: 'null' })
     const launcher = swiftLauncher(script)
     const logged: string[] = []
     const connection = await withEnv({ WAVI_DAEMON_BIN: launcher }, () => openDaemon({ userData, script, handlers, log: (m) => logged.push(m) }))
     pids.push(connection.pid)
+    expect(connection.kind).toBe('swift')
     expect(connection.pid).not.toBe(node)
     expect(alive(node)).toBe(false)
     expect(logged.some((m) => m.includes('it is the node daemon, this run starts the swift one'))).toBe(true)
     connection.close()
   }, 15_000)
 
-  it('adopts a Swift daemon when this run starts the Swift one', async () => {
+  it('adopts a Swift daemon when this run starts the Swift one, whatever its file is called', async () => {
     const script = setUp()
     const swift = await startSwift(script)
     const connection = await withEnv({ WAVI_DAEMON_BIN: swiftLauncher(script) }, () => openDaemon({ userData, script, handlers, log: () => undefined }))
