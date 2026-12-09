@@ -76,7 +76,7 @@ enum GitScope: CaseIterable, Identifiable {
 }
 
 /// The panel's first row (Figma 138H–M Pane Header), 24 high: the title in headline weight, the project in tertiary
-/// text, Git's actions, ×. The other views carry only × (Figma); their actions arrive with the views.
+/// text, Git's actions, × (⇧⌘B toggles the panel from MainWindow). The other views carry only × (Figma); their actions arrive with the views.
 private struct PaneHeader: View {
   let view: InspectorView
   let project: String?
@@ -100,7 +100,6 @@ private struct PaneHeader: View {
         PaneAction(title: "更多", symbol: "ellipsis") {}
       }
       PaneAction(title: "关闭右侧栏", symbol: "xmark", action: close)
-        .keyboardShortcut("b", modifiers: [.command, .shift])
     }
     .frame(height: 24)
   }

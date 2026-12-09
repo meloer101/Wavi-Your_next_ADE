@@ -1,7 +1,7 @@
 // Debug builds only: `-WaviSnapshot <path.png>` brings the main window forward, writes it, as the window server
 // composites it, to a PNG and quits. Screenshots for the Figma comparison without Screen Recording permission or
-// clicks: an app may always capture its own windows. `-WaviKeys down,down,up` first sends those arrow keys to the
-// window from inside the app (no system-wide input), to check keyboard navigation.
+// clicks: an app may always capture its own windows. `-WaviKeys down,down,up` first sends those keys to the window
+// from inside the app (no system-wide input), to check keyboard navigation; `panel` is ⇧⌘B.
 #if DEBUG
   import AppKit
 
@@ -33,20 +33,21 @@
     @MainActor
     private static var mainWindow: NSWindow? { NSApp.windows.first { $0.isVisible && $0.canBecomeMain } }
 
-    /// One arrow key, down and up, delivered through the app's own event queue to the key window.
+    /// One key, down and up, delivered through the app's own event queue to the key window.
     @MainActor
     private static func press(_ key: String) {
-      let codes: [String: (UInt16, Int)] = [
-        "up": (126, NSUpArrowFunctionKey), "down": (125, NSDownArrowFunctionKey),
+      let up = String(Character(UnicodeScalar(NSUpArrowFunctionKey)!))
+      let down = String(Character(UnicodeScalar(NSDownArrowFunctionKey)!))
+      let keys: [String: (code: UInt16, characters: String, modifiers: NSEvent.ModifierFlags)] = [
+        "up": (126, up, [.numericPad, .function]), "down": (125, down, [.numericPad, .function]),
+        "panel": (11, "b", [.command, .shift]),
       ]
-      guard let (code, function) = codes[key], let window = mainWindow,
-        let scalar = UnicodeScalar(function)
-      else { return }
+      guard let key = keys[key], let window = mainWindow else { return }
       for type in [NSEvent.EventType.keyDown, .keyUp] {
         if let event = NSEvent.keyEvent(
-          with: type, location: .zero, modifierFlags: [.numericPad, .function], timestamp: 0,
-          windowNumber: window.windowNumber, context: nil, characters: String(Character(scalar)),
-          charactersIgnoringModifiers: String(Character(scalar)), isARepeat: false, keyCode: code)
+          with: type, location: .zero, modifierFlags: key.modifiers, timestamp: 0,
+          windowNumber: window.windowNumber, context: nil, characters: key.characters,
+          charactersIgnoringModifiers: key.characters, isARepeat: false, keyCode: key.code)
         {
           NSApp.sendEvent(event)
         }

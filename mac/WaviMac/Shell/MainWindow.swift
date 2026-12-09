@@ -7,6 +7,8 @@ struct MainWindow: View {
   @State private var selection: SidebarSelection?
   @State private var selectedTab: String
   @State private var inspector: InspectorView?
+  /// The view ⇧⌘B opens when the panel is closed: the last one shown, files at first (the Electron app's lastRightPanel).
+  @State private var lastInspector: InspectorView
   @State private var panelWidth: CGFloat = 320
   @State private var columns = NavigationSplitViewVisibility.all
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -16,6 +18,7 @@ struct MainWindow: View {
     _selection = State(initialValue: launch.screen == .overview ? .overview : .session(state.tabs.first?.id ?? ""))
     _selectedTab = State(initialValue: state.tabs.first?.id ?? "")
     _inspector = State(initialValue: launch.inspector)
+    _lastInspector = State(initialValue: launch.inspector ?? .files)
   }
 
   var body: some View {
@@ -63,6 +66,20 @@ struct MainWindow: View {
       }
     }
     .animation(reduceMotion ? .easeInOut(duration: 0.15) : .smooth(duration: 0.3), value: inspector != nil)
+    .onChange(of: inspector) { _, view in
+      if let view { lastInspector = view }
+    }
+    .background {
+      // ⇧⌘B toggles the right panel, as in the Electron app (SHORTCUTS['toggle-right-panel']).
+      Button {
+        inspector = inspector == nil ? lastInspector : nil
+      } label: {
+        EmptyView()
+      }
+      .keyboardShortcut("b", modifiers: [.command, .shift])
+      .opacity(0)
+      .accessibilityHidden(true)
+    }
     .toolbar {
       SessionToolbar(tabs: state.tabs, selectedTab: $selectedTab, usage: state.usage, inspector: $inspector)
     }
