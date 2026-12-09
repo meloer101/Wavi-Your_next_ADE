@@ -11,19 +11,19 @@ struct SessionDetail: View {
   var body: some View {
     ScrollView {
       TranscriptPlaceholder()
-        .frame(width: columnWidth)
+        .frame(maxWidth: columnWidth)
         .padding(.top, 24)
         .padding(.bottom, 120)
         .frame(maxWidth: .infinity)
     }
     .safeAreaInset(edge: .bottom) {
       ComposerPlaceholder()
-        .frame(width: columnWidth)
+        .frame(maxWidth: columnWidth)
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity)
     }
-    // Without an explicit zero minimum the split view sizes this column past the window when the inspector opens and
-    // clips the sidebar and the inspector by about 17 pt each (measured; a List-backed detail does not do it).
+    // Without an explicit zero minimum the split view sized this column past the window once a panel took part of it,
+    // clipping the sidebar by about 17 pt (measured with the system inspector; a List-backed detail did not do it).
     .frame(minWidth: 0, maxWidth: .infinity)
   }
 }

@@ -1,18 +1,47 @@
-// The right panel slot (Figma 138H, frame only): the system inspector, 320 wide, with a segmented control over its
-// six views. The views themselves (Git graph, files, browser, Worktree, terminal, simulator) are later units.
+// The right panel (Figma 138H, frame only): a floating Liquid Glass panel, 320 wide and resizable from its leading edge,
+// with a segmented control over its six views. The views themselves (Git graph, files, browser, Worktree, terminal,
+// simulator) are later units.
 import AppKit
 import SwiftUI
 
 struct InspectorPanel: View {
   @Binding var view: InspectorView?
+  @Binding var width: CGFloat
+
+  /// The panel's width limits; 320 is where it opens.
+  static let widths: ClosedRange<CGFloat> = 280...560
+
+  @State private var dragStart: CGFloat?
 
   var body: some View {
-    VStack(spacing: 12) {
-      InspectorViewPicker(selection: $view)
-      Spacer(minLength: 0)
+    GlassEffectContainer {
+      VStack(spacing: 12) {
+        InspectorViewPicker(selection: $view)
+        Spacer(minLength: 0)
+      }
+      .padding(12)
+      .frame(width: width)
+      .frame(maxHeight: .infinity)
+      .glassEffect(.regular, in: .rect(cornerRadius: 16))
     }
-    .padding(12)
-    .inspectorColumnWidth(min: 320, ideal: 320, max: 320)
+    .overlay(alignment: .leading) { resizeHandle }
+  }
+
+  /// A strip on the leading edge that drags the panel wider or narrower.
+  private var resizeHandle: some View {
+    Color.clear
+      .frame(width: 8)
+      .contentShape(.rect)
+      .offset(x: -4)
+      .pointerStyle(.frameResize(position: .leading))
+      .gesture(
+        DragGesture(minimumDistance: 1, coordinateSpace: .global)
+          .onChanged { drag in
+            let start = dragStart ?? width
+            dragStart = start
+            width = min(max(start - drag.translation.width, Self.widths.lowerBound), Self.widths.upperBound)
+          }
+          .onEnded { _ in dragStart = nil })
   }
 }
 

@@ -1,5 +1,5 @@
-// The main window (Figma 138A / 138G): NavigationSplitView with the floating glass sidebar, the session screen or the
-// overview in the detail column, and the right panel as the inspector.
+// The main window (Figma 138A / 138G / 138H): NavigationSplitView with the floating glass sidebar, the session screen
+// or the overview in the detail column, and the right panel floating in the session screen.
 import SwiftUI
 
 struct MainWindow: View {
@@ -7,6 +7,9 @@ struct MainWindow: View {
   @State private var selection: SidebarSelection?
   @State private var selectedTab: String
   @State private var inspector: InspectorView?
+  @State private var panelWidth: CGFloat = 320
+  @State private var columns = NavigationSplitViewVisibility.all
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   init(state: ShellState, launch: LaunchPreview) {
     self.state = state
@@ -15,28 +18,45 @@ struct MainWindow: View {
     _inspector = State(initialValue: launch.inspector)
   }
 
-  private var inspectorOpen: Binding<Bool> {
-    Binding(get: { inspector != nil }, set: { if !$0 { inspector = nil } })
-  }
-
   var body: some View {
-    NavigationSplitView {
-      Sidebar(groups: state.groups, selection: $selection)
+    NavigationSplitView(columnVisibility: $columns) {
+      Sidebar(groups: state.groups, selection: $selection, columns: $columns)
     } detail: {
-      if selection == .overview {
-        OverviewBoard(tiles: state.board)
-      } else {
-        SessionDetail(inspectorOpen: inspector != nil)
-          .toolbar {
-            SessionToolbar(tabs: state.tabs, selectedTab: $selectedTab, usage: state.usage, inspector: $inspector)
+      Group {
+        if selection == .overview {
+          OverviewBoard(tiles: state.board)
+        } else {
+          session
+        }
+      }
+      .toolbar {
+        // With the sidebar hidden its toolbar items go with it, so the toggle comes back on the detail's side.
+        if columns == .detailOnly {
+          ToolbarItem(placement: .navigation) {
+            SidebarToggle(columns: $columns)
           }
-          .inspector(isPresented: inspectorOpen) {
-            InspectorPanel(view: $inspector)
-          }
+        }
       }
     }
     .toolbar(removing: .title)
     .frame(minWidth: 960, minHeight: 600)
+  }
+
+  /// The session screen with the right panel floating 8 pt inside the window's trailing and bottom edges (138H).
+  private var session: some View {
+    HStack(spacing: 0) {
+      SessionDetail(inspectorOpen: inspector != nil)
+      if inspector != nil {
+        InspectorPanel(view: $inspector, width: $panelWidth)
+          .padding(.top, 4)
+          .padding([.trailing, .bottom], 8)
+          .transition(reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity))
+      }
+    }
+    .animation(reduceMotion ? .easeInOut(duration: 0.15) : .smooth(duration: 0.3), value: inspector != nil)
+    .toolbar {
+      SessionToolbar(tabs: state.tabs, selectedTab: $selectedTab, usage: state.usage, inspector: $inspector)
+    }
   }
 }
 

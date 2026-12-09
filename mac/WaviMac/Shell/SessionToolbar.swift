@@ -31,13 +31,22 @@ struct SessionToolbar: ToolbarContent {
     ToolbarSpacer(.fixed, placement: .primaryAction)
     ToolbarItem(placement: .primaryAction) {
       // The git split button: the next git step, ⌄ lists every step (PRD v1.257 / v1.261; the menu comes with N4).
-      Menu {
-        Button("提交") {}
-      } label: {
-        Label("提交", systemImage: "checkmark")
-      } primaryAction: {
+      // Two controls in one item, so the glass is one capsule with no divider (Menu's own split style draws one).
+      HStack(spacing: 5) {
+        Button {
+        } label: {
+          Label("提交", systemImage: "checkmark")
+        }
+        .labelStyle(.titleAndIcon)
+        Menu {
+          Button("提交") {}
+        } label: {
+          Image(systemName: "chevron.down")
+        }
+        .menuIndicator(.hidden)
+        .accessibilityLabel(Text("更多 git 操作"))
       }
-      .labelStyle(.titleAndIcon)
+      .fixedSize()
     }
     ToolbarSpacer(.fixed, placement: .primaryAction)
     ToolbarItemGroup(placement: .primaryAction) {

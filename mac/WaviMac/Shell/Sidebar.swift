@@ -1,5 +1,6 @@
 // The sidebar (Figma 138A Sidebar): 总览, one section per project with its session rows, 设置 at the bottom.
-// A source list in NavigationSplitView's sidebar column, so the system draws the floating glass and selection.
+// A source list in NavigationSplitView's sidebar column, so the system draws the floating glass. The selection is the
+// Session Row component's grey pill, not the list's accent highlight, and each section's chevron always shows.
 import SwiftUI
 
 /// What the sidebar selects: the overview or one session row.
@@ -11,17 +12,32 @@ enum SidebarSelection: Hashable {
 struct Sidebar: View {
   let groups: [ProjectGroupState]
   @Binding var selection: SidebarSelection?
+  @Binding var columns: NavigationSplitViewVisibility
   @State private var collapsed: Set<String> = []
 
   var body: some View {
-    List(selection: $selection) {
-      Label("总览", systemImage: "square.grid.2x2")
-        .tag(SidebarSelection.overview)
+    List {
+      SidebarItem(selected: selection == .overview) {
+        selection = .overview
+      } label: {
+        Label("总览", systemImage: "square.grid.2x2")
+          .font(.system(size: 13, weight: .medium))
+          .padding(.vertical, 8)
+      }
       ForEach(groups) { group in
-        Section(group.name, isExpanded: expanded(group.id)) {
-          ForEach(group.rows) { row in
-            SessionRow(row: row, selected: selection == .session(row.id))
-              .tag(SidebarSelection.session(row.id))
+        Section {
+          if !collapsed.contains(group.id) {
+            ForEach(group.rows) { row in
+              SidebarItem(selected: selection == .session(row.id)) {
+                selection = .session(row.id)
+              } label: {
+                SessionRow(row: row, selected: selection == .session(row.id))
+              }
+            }
+          }
+        } header: {
+          SectionHeader(title: group.name, expanded: !collapsed.contains(group.id)) {
+            if collapsed.contains(group.id) { collapsed.remove(group.id) } else { collapsed.insert(group.id) }
           }
         }
       }
@@ -39,19 +55,71 @@ struct Sidebar: View {
       .padding(.bottom, 14)
     }
     .navigationSplitViewColumnWidth(min: 220, ideal: 264, max: 360)
+    .toolbar(removing: .sidebarToggle)
     .toolbar {
+      ToolbarItem(placement: .primaryAction) {
+        SidebarToggle(columns: $columns)
+      }
+      ToolbarSpacer(.fixed, placement: .primaryAction)
       ToolbarItem(placement: .primaryAction) {
         Button("新建会话", systemImage: "square.and.pencil") {}
       }
     }
   }
+}
 
-  private func expanded(_ id: String) -> Binding<Bool> {
-    Binding(
-      get: { !collapsed.contains(id) },
-      set: { isExpanded in
-        if isExpanded { collapsed.remove(id) } else { collapsed.insert(id) }
-      })
+/// Hides or shows the sidebar column; it replaces the system toggle so it can sit before 新建会话 (Figma 138A).
+struct SidebarToggle: View {
+  @Binding var columns: NavigationSplitViewVisibility
+
+  var body: some View {
+    let hidden = columns == .detailOnly
+    Button(hidden ? "显示侧栏" : "隐藏侧栏", systemImage: "sidebar.left") {
+      withAnimation { columns = hidden ? .all : .detailOnly }
+    }
+    .keyboardShortcut("s", modifiers: [.command, .control])
+  }
+}
+
+/// A sidebar row as a button on the Session Row component's selection pill: inset 10 from the list's sides, radius 8,
+/// the label colour at 11 %.
+private struct SidebarItem<Label: View>: View {
+  let selected: Bool
+  let action: () -> Void
+  @ViewBuilder let label: Label
+
+  var body: some View {
+    Button(action: action) {
+      label
+        .padding(.leading, 8)
+        .padding(.trailing, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.primary.opacity(selected ? 0.11 : 0), in: .rect(cornerRadius: 8))
+        .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .listRowInsets(EdgeInsets(top: 1, leading: 0, bottom: 1, trailing: 0))
+    .accessibilityAddTraits(selected ? .isSelected : [])
+  }
+}
+
+/// A project's name with its chevron, which collapses or expands the project's rows.
+private struct SectionHeader: View {
+  let title: String
+  let expanded: Bool
+  let toggle: () -> Void
+
+  var body: some View {
+    Button(action: toggle) {
+      HStack {
+        Text(verbatim: title)
+        Spacer(minLength: 0)
+        Image(systemName: "chevron.down")
+          .rotationEffect(.degrees(expanded ? 0 : -90))
+      }
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
   }
 }
 
@@ -83,6 +151,6 @@ struct SessionRow: View {
       .font(.system(size: 11))
       .padding(.leading, 22)
     }
-    .padding(.vertical, 5)
+    .padding(.vertical, 7)
   }
 }
