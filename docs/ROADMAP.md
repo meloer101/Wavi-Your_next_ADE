@@ -237,7 +237,7 @@
 - [x] 对照管线：TS 测试写出纯逻辑的输入 → 输出 JSON（`src/shared/*.vectors.test.ts`，`WAVI_WRITE_VECTORS=1` 写出，否则比对），Swift 测试逐条比对（`mac/WaviPackage/Tests/WaviKitTests/Vectors/`）。第一批：`current-action`（中英文两份，文案在 WaviKit 的 String Catalog，中文为 key）、`program-status`；`session-state-machine` 随 N2 的状态机移植
 - [x] `scripts/footprint.sh`：按场景（20 个会话）统计 app 进程树 + 守护进程的 phys_footprint；Electron 版基线写进 PRD §6.21
 - [x] 终端引擎实测：GhosttyKit 对 SwiftTerm（UI 和守护进程的 headless 两个角色），结论写进 PRD §6.21：界面 SwiftTerm（CoreGraphics），守护进程 libghostty-vt 1.0
-- [ ] Figma 设计体系（作者 2026-12-09：先整理设计体系和组件体系，再重构所有界面）：系统层直接引用 Apple 官方 macOS 26 UI kit（组件、Appearance 颜色变量、Sizes、字体样式、材质，作为库使用、不改）；Wavi 层只补 kit 没有的：状态色（别名到 kit 的 Accents）、等宽字样、系统导出的 SF Symbols 矢量图标、会话行 / 输入框 / 工具行 / diff / 提问栏等组合组件，每个组件写明对应的 SwiftUI / AppKit 视图；作者确认。第 136 节、137A 是手画控件的版本，作废
+- [ ] Figma 设计体系（作者 2026-12-09：先整理设计体系和组件体系，再重构所有界面）：系统层直接引用 Apple 官方 macOS 26 UI kit（组件、Appearance 颜色变量、Sizes、字体样式、材质，作为库使用、不改）；Wavi 层只补 kit 没有的：状态色（别名到 kit 的 Accents）、等宽字样、SF Symbols 7（Figma 里用 SF Pro 的符号字符）、会话行 / 输入框 / 工具行 / diff / 提问栏等组合组件，每个组件写明对应的 SwiftUI / AppKit 视图；作者确认。已画在 Figma 页「macos设计体系」：0 说明、1 基础、2 系统组件、3 Wavi 组件（25 个）、4 深浅对照，等作者确认。第 136 节、137 节（矢量图标库、137A）是手画控件的版本，作废
 - [ ] Figma：用这套体系重画全部界面，深浅两套：先 N3 日用版（主窗口 GUI / CLI 会话、侧栏、总览、新建会话、提问栏、⌘K、右侧面板、基础设置），再 N4 各功能；作者确认
 
 ### N1 · Swift 守护进程（wire 不变，先在 Electron 版里替换 Node 守护进程）
