@@ -6,6 +6,7 @@
 //
 //   npx electron-vite build && node scripts/daemon-soak.ts [--rounds 12] [--snapshots] [--phases attached,detached,...]
 //   node scripts/daemon-soak.ts --exits [--daemon out/old/main/pty-daemon.js]   (heap + footprint per session exit path)
+//   node scripts/daemon-soak.ts --idle 10 [--daemon ...]   (sessions end, then the daemon idles; no GC is forced)
 //
 // Runs on Node >= 23.6 (type stripping); it imports nothing from src/ so it needs no bundler.
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
@@ -28,6 +29,12 @@ const ROUNDS = Number(option('--rounds', '12'))
 const SNAPSHOTS = process.argv.includes('--snapshots')
 /** `--exits`: instead of rounds, end hyperlink-heavy sessions by every exit path and report what memory comes back. */
 const EXITS = process.argv.includes('--exits')
+/** `--idle <minutes>`: end hyperlink-heavy sessions, then sample memory with no GC forced and no traffic. */
+const IDLE_MINUTES = Number(option('--idle', '0'))
+/** `--then gc|lowmem`: after the idle samples, run a full GC (`gc()`) or the inspector's low-memory GC and sample again. */
+const THEN = option('--then', '')
+/** `--cycles N` with `--idle`: load and end the sessions N times (does the memory left after one load get reused?). */
+const CYCLES = Number(option('--cycles', '1'))
 /** Another build of the daemon (e.g. one copied aside from an older commit), resolved from the repo root. */
 const DAEMON = resolve(root, option('--daemon', 'out/main/pty-daemon.js'))
 const ALL_PHASES = ['attached', 'detached', 'stalled', 'hooks', 'live', 'links'] as const
@@ -183,6 +190,11 @@ class Inspector {
     // Twice: the first full GC can leave weakly held objects for the second.
     await this.call('HeapProfiler.collectGarbage')
     await this.call('HeapProfiler.collectGarbage')
+    return this.usage()
+  }
+
+  /** `process.memoryUsage()` as it is, without collecting garbage first. */
+  async usage(): Promise<{ heapUsed: number; heapTotal: number; external: number; arrayBuffers: number; rss: number }> {
     const result = await this.call('Runtime.evaluate', { expression: 'JSON.stringify(process.memoryUsage())', returnByValue: true })
     return JSON.parse((result.result as { value: string }).value)
   }
@@ -285,6 +297,11 @@ async function main(): Promise<void> {
   })
   const inspector = await Inspector.open(inspectorUrl)
   for (let i = 0; i < 100 && !log.includes('listening on'); i++) await sleep(50)
+  if (IDLE_MINUTES > 0) {
+    await idleAfterExit({ pid: daemon.pid ?? 0, inspector, socketPath, token, profile }, IDLE_MINUTES)
+    inspector.close()
+    process.exit(0)
+  }
   if (EXITS) {
     await exitPaths({ pid: daemon.pid ?? 0, inspector, socketPath, token, profile })
     inspector.close()
@@ -678,6 +695,60 @@ async function exitPaths(d: Daemon): Promise<void> {
   d.inspector.close()
   for (let i = 0; i < 60 && footprintMb(d.pid) !== null; i++) await sleep(100)
   console.log(`quit ending the sessions (shutdown killSessions) | → ${mb(loaded.heap)} → daemon exited | → ${mb(loaded.footprint)} → ${mb(footprintMb(d.pid))} | -`)
+}
+
+/**
+ * Four sessions draw 50 000 hyperlinked status bars each and end (two exit by themselves, two are killed, all
+ * attached); then nothing happens, as in a daemon that sits for hours, and memory is sampled every 30 s without
+ * collecting garbage: does the daemon give the memory back on its own?
+ */
+async function idleAfterExit(d: Daemon, minutes: number): Promise<void> {
+  const client = (await Client.open(d.socketPath, d.token)).client
+  const sample = async (label: string) => {
+    const usage = await d.inspector.usage()
+    const mb = (b: number) => (b / 1024 / 1024).toFixed(1)
+    const footprint = footprintMb(d.pid)
+    console.log(`${label.padEnd(14)} heapUsed ${mb(usage.heapUsed)} heapTotal ${mb(usage.heapTotal)} footprint ${footprint === null ? '-' : footprint.toFixed(0)} MB`)
+  }
+  await sample('rest')
+  for (let cycle = 1; cycle <= CYCLES; cycle++) {
+    const ids = await Promise.all(
+      [0, 1, 2, 3].map(async (i) => {
+        const id = `idle-${cycle}-${i}`
+        const drawn = client.wait((m) => m.type === 'data' && m.id === id && (m.data as string).includes('drawn'), 300_000)
+        client.send({ type: 'spawn', id, cwd: d.profile, ...linkSession(50_000, 0), ...SIZE })
+        await drawn
+        return id
+      })
+    )
+    await sample(`drawn #${cycle}`)
+    const exited = Promise.all(ids.map((id) => client.wait((m) => m.type === 'exit' && m.id === id, 30_000)))
+    ids.forEach((id, i) => client.send(i < 2 ? { type: 'write', id, data: 'q\r' } : { type: 'kill', id }))
+    await exited
+    const started = Date.now()
+    for (let t = 0; t <= minutes * 60; t += 30) {
+      await sleep(Math.max(0, started + t * 1000 - Date.now()))
+      await sample(`ended #${cycle} +${t}s`)
+    }
+  }
+  if (THEN === 'gc') {
+    // A full GC as --expose-gc would give it, without starting the daemon with that flag.
+    await d.inspector.call('Runtime.evaluate', {
+      expression: "(() => { const r = process.mainModule.require; r('v8').setFlagsFromString('--expose-gc'); r('vm').runInNewContext('gc')(); })()"
+    })
+  } else if (THEN === 'lowmem') {
+    await d.inspector.call('HeapProfiler.collectGarbage')
+  }
+  if (THEN) {
+    await sample(`${THEN} +0s`)
+    await sleep(30_000)
+    await sample(`${THEN} +30s`)
+  }
+  const regions = execFileSync('footprint', ['-p', String(d.pid)], { encoding: 'utf8' })
+    .split('\n')
+    .filter((line) => / (MB|GB) /.test(line))
+  console.log(regions.join('\n'))
+  await client.close()
 }
 
 main().catch((error: unknown) => {
