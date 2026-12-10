@@ -27,6 +27,7 @@ struct WaviMacApp: App {
       KeyCheck.scheduleIfRequested(chats, session: launch.session ?? "cookie")
       PromptCheck.scheduleIfRequested(prompts, chats, session: launch.session ?? "cookie")
       PaletteCheck.scheduleIfRequested(chats, overlays)
+      NewSessionCheck.scheduleIfRequested()
     #endif
   }
 
