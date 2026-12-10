@@ -14,7 +14,7 @@ struct SessionDetail: View {
   var body: some View {
     ScrollView {
       // One view per session (`id`): view state such as an open step summary stays with its session.
-      TranscriptView(session: chats.session(sessionID))
+      TranscriptView(sessionID: sessionID, session: chats.session(sessionID))
         .id(sessionID)
         .frame(maxWidth: columnWidth)
         .padding(.top, 24)

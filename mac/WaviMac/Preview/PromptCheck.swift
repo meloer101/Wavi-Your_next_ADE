@@ -99,6 +99,12 @@
       check(
         "a permission takes the composer's place", card() != nil && composer() == nil,
         "card \(card() != nil), composer \(composer() != nil)")
+      let items = chats.session(id).items
+      let running = PromptStore.lastRunningCall(items)
+      check(
+        "the running call shows as waiting while a permission waits",
+        running != nil && prompts.waitingToolID(id, items) == running,
+        "running \(running ?? "none"), waiting call \(prompts.waitingToolID(id, items) ?? "none")")
       check(
         "the card takes the keyboard when nothing holds it", card() != nil && window.firstResponder === card(),
         "first responder \(String(describing: window.firstResponder.map { type(of: $0) }))")
@@ -112,6 +118,9 @@
       check(
         "⏎ allows", last() == .permission(id: "check-p", optionID: "allow") && waiting() == "nothing",
         "answer \(String(describing: last())), waiting \(waiting())")
+      check(
+        "no call waits once the permission is answered", prompts.waitingToolID(id, chats.session(id).items) == nil,
+        "waiting call \(prompts.waitingToolID(id, chats.session(id).items) ?? "none")")
       let back = composer()
       check(
         "the composer comes back with its draft", back?.string == draft,

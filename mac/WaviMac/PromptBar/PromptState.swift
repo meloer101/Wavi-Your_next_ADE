@@ -63,6 +63,23 @@ final class PromptStore {
   /// The prompt shown in a session's composer slot.
   func prompt(_ session: String) -> PromptState? { waiting[session]?.first }
 
+  /// The call the agent waits on you to allow: the last call when it still runs and a permission waits in the session
+  /// (model.ts `waitingToolId`); its row shows the waiting glyph (138C).
+  func waitingToolID(_ session: String, _ items: [ChatItemState]) -> String? {
+    guard waiting[session]?.contains(where: { if case .permission = $0 { true } else { false } }) == true else {
+      return nil
+    }
+    return Self.lastRunningCall(items)
+  }
+
+  /// The last call that is not a task list, when it still runs.
+  static func lastRunningCall(_ items: [ChatItemState]) -> String? {
+    for item in items.reversed() {
+      if case .tool(let id, _, _, let state, _, nil) = item { return state == .running ? id : nil }
+    }
+    return nil
+  }
+
   func ask(_ session: String, _ prompt: PromptState) {
     waiting[session, default: []].append(prompt)
   }
