@@ -23,6 +23,8 @@ final class Terminals {
   @ObservationIgnored let hooks = AgentHooks()
   /// The right panel's 终端 shells (PRD F17), in the same daemon.
   @ObservationIgnored let panel = PanelTerminals()
+  /// Why sessions' terminals are not running (the launch-issue bar).
+  @ObservationIgnored let issues = LaunchIssues()
   /// The sessions the daemon held when the app connected: these attach, the others spawn.
   private var held: Set<String> = []
 
@@ -39,9 +41,10 @@ final class Terminals {
       let connection = try await DaemonLauncher.open(Self.location, executable: executable)
       let terminals = DaemonTerminals(connection: connection)
       held = Set(terminals.held.map(\.id))
-      terminals.onLifecycle = { [hooks, panel] id, event in
+      terminals.onLifecycle = { [hooks, panel, issues] id, event in
         hooks.lifecycle(id, event)
         panel.lifecycle(id, event)
+        issues.lifecycle(id, event)
       }
       hooks.connected(connection)
       connection.onLost = { [weak self] in
@@ -60,6 +63,13 @@ final class Terminals {
   func close(_ id: String) {
     if case .ready(let daemon) = phase { daemon.terminal(id).kill() }
     hooks.closed(id)
+    issues.clear(id)
+    held.remove(id)
+    dropTerminalView(id)
+  }
+
+  /// Drops a session's terminal view whose process could not start, so the next one spawns afresh (重新启动).
+  func forget(_ id: String) {
     held.remove(id)
     dropTerminalView(id)
   }

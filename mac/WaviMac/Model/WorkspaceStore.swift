@@ -47,6 +47,8 @@ final class WorkspaceStore {
   /// `.tr/settings.toml` scripts and the worktrees' TR_PORT blocks (PRD F4 · 脚本与端口): WaviMacApp's one service;
   /// nil for the preview.
   @ObservationIgnored var repoScripts: RepoScriptsService?
+  /// Why sessions' terminals are not running (Terminals'): a worktree that could not be made, a missing folder.
+  @ObservationIgnored var launchIssues: LaunchIssues?
   /// The window's live status: told about sessions added, seeded with the saved ones.
   @ObservationIgnored private var status: StatusStore?
   @ObservationIgnored var now: () -> Double = WallClock.milliseconds
@@ -169,11 +171,16 @@ final class WorkspaceStore {
     return requests[id]
   }
 
-  /// Prepares the session's launch (its hooks included), once per run of the app.
+  /// Prepares the session's launch (its hooks included), once per run of the app; not while it has a launch issue
+  /// (重新启动 clears it). An agent whose folder is gone is not started (src/main/pty/index.ts `assertCwdExists`).
   func prepare(_ id: String) async {
-    guard !isPreview, requests[id] == nil, !preparing.contains(id), !held.contains(id), let session = session(id),
-      !session.gui, let worktree = worktree(of: id)
+    guard !isPreview, requests[id] == nil, !preparing.contains(id), !held.contains(id),
+      launchIssues?.issues[id] == nil, let session = session(id), !session.gui, let worktree = worktree(of: id)
     else { return }
+    if session.kind != .shell, !FileManager.default.fileExists(atPath: worktree.path) {
+      launchIssues?.report(id, .cwdMissing(worktree.path))
+      return
+    }
     preparing.insert(id)
     defer { preparing.remove(id) }
     let launch = await prepareLaunch(session.kind, id, worktree.path)
@@ -202,6 +209,13 @@ final class WorkspaceStore {
       AppSettings.portBaseRange.contains(stored)
     else { return AppSettings.defaults.portBase }
     return stored.rounded()
+  }
+
+  /// 重新启动 on the launch-issue bar: the issue is cleared and the launch prepared again, so its pane spawns it.
+  func restart(_ id: String) async {
+    requests[id] = nil
+    launchIssues?.clear(id)
+    await prepare(id)
   }
 
   /// The session that shows first: the one saved as shown.
@@ -355,6 +369,7 @@ final class WorkspaceStore {
       await prepare(id)
       return
     }
+    launchIssues?.report(id, .worktreeFailed(failure))
     let now = now()
     status?.track(
       id,
@@ -376,6 +391,7 @@ final class WorkspaceStore {
     for id in ids {
       requests[id] = nil
       held.remove(id)
+      launchIssues?.clear(id)
     }
     set(clean)
   }

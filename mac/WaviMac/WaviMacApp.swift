@@ -33,6 +33,7 @@ struct WaviMacApp: App {
         lang: Bundle.main.preferredLocalizations.first == "en" ? .en : .zh)
     }
     terminals.panel.workspace = store
+    store.launchIssues = terminals.issues
     // GUI sessions stay preview data until their unit: a workspace starts with no chats and no prompts.
     let chats = store.isPreview ? ChatStore() : ChatStore(sessions: [:])
     _chats = State(initialValue: chats)

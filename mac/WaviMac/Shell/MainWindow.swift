@@ -163,11 +163,16 @@ struct MainWindow: View {
   private var session: some View {
     HStack(spacing: 0) {
       if store.isCLI(selectedTab) {
-        if let request = store.spawnRequest(selectedTab) {
-          TerminalPane(session: selectedTab, request: request)
-        } else {
-          Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
-            .task(id: selectedTab) { await store.prepare(selectedTab) }
+        // The launch-issue bar sits under the terminal (SessionErrorBar.tsx), when the session has one.
+        VStack(spacing: 0) {
+          if let request = store.spawnRequest(selectedTab) {
+            TerminalPane(session: selectedTab, request: request)
+          } else {
+            Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
+              .task(id: selectedTab) { await store.prepare(selectedTab) }
+          }
+          LaunchIssueBar(session: selectedTab)
+            .id(selectedTab)
         }
       } else if store.isPreview || store.session(selectedTab) != nil {
         SessionDetail(sessionID: selectedTab, agent: agent, inspectorOpen: inspector != nil)
