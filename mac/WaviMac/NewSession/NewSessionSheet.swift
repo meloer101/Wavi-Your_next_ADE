@@ -2,8 +2,10 @@
 // a system sheet with one row per choice, each with a default, so ⌘⏎ alone creates (as in Electron; ⏎ in the task is a
 // new line). 项目 · 工作目录 (新 worktree /
 // 当前目录) · 基于 · 智能体 · 界面 (GUI / CLI) · 任务 (the first message, sent once the agent is up) · 高级 (分支名 ·
-// 文件夹 · 准备). Text appears only when something is limited or wrong. No agent starts yet: 创建 records the request
-// (NewSessionRequests) and closes the sheet.
+// 文件夹 · 准备). Text appears only when something is limited or wrong. 创建 records the request (NewSessionRequests),
+// hands it to `onCreate` (WorkspaceStore adds the session) and closes the sheet. On a workspace the sheet offers what
+// the app can start so far: no 新 worktree (工作目录 is 当前目录 or 已有 worktree, the row only when there is one), no
+// 界面 (CLI sessions only) and no 任务.
 import AppKit
 import SwiftUI
 import WaviKit
@@ -13,9 +15,14 @@ struct NewSessionSheet: View {
   @State private var taskFocused = false
   @State private var copied = false
   @Environment(\.dismiss) private var dismiss
+  private let onCreate: (NewSessionRequest) -> Void
 
-  init(source: NewSessionSource, project: String?, task: String = "") {
+  init(
+    source: NewSessionSource, project: String?, task: String = "",
+    onCreate: @escaping (NewSessionRequest) -> Void = { _ in }
+  ) {
     _form = State(initialValue: NewSessionForm(source: source, project: project, task: task))
+    self.onCreate = onCreate
   }
 
   var body: some View {
@@ -30,16 +37,20 @@ struct NewSessionSheet: View {
           ) { form.chooseProject($0) }
           .frame(width: 300)
         }
-        row("工作目录", note: workdirNote) {
-          SegmentedChoice(
-            identifier: "newSession.workdir",
-            segments: [
-              .init(title: String(localized: "新 worktree"), enabled: !form.notRepo),
-              .init(title: String(localized: "当前目录")),
-            ],
-            selected: form.workdir == .worktree ? 0 : 1
-          ) { form.workdirChoice = $0 == 0 ? .worktree : .current }
-          .frame(width: 220)
+        if form.source.newWorktrees || form.existingWorktrees {
+          row("工作目录", note: workdirNote) {
+            SegmentedChoice(
+              identifier: "newSession.workdir",
+              segments: [
+                .init(
+                  title: form.source.newWorktrees ? String(localized: "新 worktree") : String(localized: "已有 worktree"),
+                  enabled: !form.notRepo),
+                .init(title: String(localized: "当前目录")),
+              ],
+              selected: form.workdir == .worktree ? 0 : 1
+            ) { form.workdirChoice = $0 == 0 ? .worktree : .current }
+            .frame(width: 220)
+          }
         }
         if !form.notRepo {
           row("基于", note: elsewhereNote) {
@@ -59,7 +70,7 @@ struct NewSessionSheet: View {
           }
           .frame(width: 300)
         }
-        if let ui = form.ui {
+        if form.source.guiSessions, let ui = form.ui {
           row("界面") {
             SegmentedChoice(
               identifier: "newSession.ui",
@@ -90,14 +101,16 @@ struct NewSessionSheet: View {
             }
           }
         }
-        row("任务", alignment: .top) {
-          TaskField(text: $form.task, focused: $taskFocused, actions: taskActions)
-            .padding(.leading, 8)
-            .padding(.trailing, 4)
-            .padding(.vertical, 4)
-            .frame(width: 380, height: 88)
-            .background(Color(nsColor: .textBackgroundColor), in: .rect(cornerRadius: 6))
-            .overlay(fieldBorder)
+        if form.source.firstMessage {
+          row("任务", alignment: .top) {
+            TaskField(text: $form.task, focused: $taskFocused, actions: taskActions)
+              .padding(.leading, 8)
+              .padding(.trailing, 4)
+              .padding(.vertical, 4)
+              .frame(width: 380, height: 88)
+              .background(Color(nsColor: .textBackgroundColor), in: .rect(cornerRadius: 6))
+              .overlay(fieldBorder)
+          }
         }
         if form.showsAdvanced {
           row(nil) {
@@ -281,7 +294,8 @@ struct NewSessionSheet: View {
   }
 
   private func create() {
-    guard form.create() != nil else { return }
+    guard let request = form.create() else { return }
+    onCreate(request)
     dismiss()
   }
 

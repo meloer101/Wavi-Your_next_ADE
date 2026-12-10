@@ -1,6 +1,7 @@
 // What the user did to the sessions in this window (PRD v1.296 ④): closed ones, folded projects, a close waiting for
 // confirmation; and the window's session keys (⌘W, ⌃Tab / ⌃⇧Tab, ⇧⌘] / ⇧⌘[, ⌘1–⌘9, as the Electron app's
-// menu-commands.ts and sidebar/shortcuts.ts). The sessions themselves stay preview data until WaviCore feeds them.
+// menu-commands.ts and sidebar/shortcuts.ts). The sessions come from the WorkspaceStore, read each time; a close
+// removes them from it.
 import Observation
 import SwiftUI
 
@@ -14,15 +15,23 @@ final class SessionTabs {
   /// Sessions whose close waits for the user to confirm it.
   var pendingClose: [String] = []
   /// Ends a closed session's process and drops its terminal view (Terminals.close); set by the main window.
-  @ObservationIgnored var onClose: (String) -> Void = { _ in }
+  @ObservationIgnored var endTerminal: (String) -> Void = { _ in }
 
-  @ObservationIgnored private let state: ShellState
+  @ObservationIgnored private let shell: @MainActor () -> ShellState
   @ObservationIgnored private let status: StatusStore
+  /// Told the sessions a close removes (the workspace forgets them).
+  @ObservationIgnored private let onClose: @MainActor ([String]) -> Void
 
-  init(state: ShellState, status: StatusStore) {
-    self.state = state
+  init(
+    state: @escaping @MainActor () -> ShellState, status: StatusStore,
+    onClose: @escaping @MainActor ([String]) -> Void = { _ in }
+  ) {
+    shell = state
     self.status = status
+    self.onClose = onClose
   }
+
+  private var state: ShellState { shell() }
 
   /// Every session in list order: the sidebar's rows, then tabs no row lists.
   var all: [String] {
@@ -73,13 +82,16 @@ final class SessionTabs {
   /// Closes without asking. Returns the session to show: `selected`, or its neighbour when it was closed.
   func close(_ ids: [String], selected: String) -> String? {
     var shown: String? = selected
+    var closing: [String] = []
     for id in ids where !closed.contains(id) {
       if id == shown { shown = TabRules.neighbour(closing: id, tabs: tabs(of: id), all: all) }
       closed.insert(id)
       status.forget(id)
-      onClose(id)
+      closing.append(id)
+      endTerminal(id)
     }
     pendingClose = []
+    if !closing.isEmpty { onClose(closing) }
     return shown
   }
 }

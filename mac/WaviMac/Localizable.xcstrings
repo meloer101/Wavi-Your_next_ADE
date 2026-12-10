@@ -1673,6 +1673,23 @@
         }
       }
     },
+    "已有 worktree" : {
+      "comment" : "New-session sheet (Figma 138F): segment, a worktree the project already has",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Existing worktree"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已有 worktree"
+          }
+        }
+      }
+    },
     "已退出" : {
       "comment" : "Session status: the session's process ended.",
       "localizations" : {

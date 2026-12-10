@@ -6,7 +6,8 @@ import SwiftUI
 struct SessionToolbar: ToolbarContent {
   let worktree: WorktreeState
   @Binding var selectedTab: String
-  let usage: UsageState
+  /// Nil hides the meter.
+  let usage: UsageState?
   @Binding var inspector: InspectorView?
 
   var body: some ToolbarContent {
@@ -14,21 +15,23 @@ struct SessionToolbar: ToolbarContent {
       SessionTabBar(tabs: worktree.tabs, selection: $selectedTab)
     }
     ToolbarSpacer(.flexible)
-    ToolbarItem(placement: .primaryAction) {
-      Button {
-      } label: {
-        Label {
-          HStack(spacing: 5) {
-            Text(verbatim: "\(usage.percent)%")
-            Text(verbatim: usage.resetsIn).foregroundStyle(.secondary)
+    if let usage {
+      ToolbarItem(placement: .primaryAction) {
+        Button {
+        } label: {
+          Label {
+            HStack(spacing: 5) {
+              Text(verbatim: "\(usage.percent)%")
+              Text(verbatim: usage.resetsIn).foregroundStyle(.secondary)
+            }
+          } icon: {
+            Image(systemName: "gauge.with.needle")
           }
-        } icon: {
-          Image(systemName: "gauge.with.needle")
         }
+        .labelStyle(.titleAndIcon)
       }
-      .labelStyle(.titleAndIcon)
+      ToolbarSpacer(.fixed, placement: .primaryAction)
     }
-    ToolbarSpacer(.fixed, placement: .primaryAction)
     ToolbarItem(placement: .primaryAction) {
       // The git split button: the next git step, ⌄ lists every step (PRD v1.257 / v1.261; the menu comes with N4).
       // Two controls in one item, so the glass is one capsule with no divider (Menu's own split style draws one).
