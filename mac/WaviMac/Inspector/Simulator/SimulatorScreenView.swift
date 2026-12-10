@@ -195,11 +195,12 @@ final class SimulatorScreenNSView: NSView {
     #if DEBUG
       SimulatorPanelCheck.surface = self
     #endif
-    // Minimised or hidden: no frames (Electron's visibilityState).
+    // Minimised, hidden or covered by other windows: no frames (Electron's visibilityState).
     let center = NotificationCenter.default
     let names: [(Notification.Name, AnyObject?)] = [
       (NSWindow.didMiniaturizeNotification, window), (NSWindow.didDeminiaturizeNotification, window),
       (NSApplication.didHideNotification, NSApp), (NSApplication.didUnhideNotification, NSApp),
+      (NSWindow.didChangeOcclusionStateNotification, window),
     ]
     for (name, object) in names {
       observers.append(
@@ -210,9 +211,16 @@ final class SimulatorScreenNSView: NSView {
     reportShown()
   }
 
-  private func reportShown() {
+  /// The handler of every notification above: the window counts as shown when it is not minimised, the app is not
+  /// hidden and some of the window is visible (occlusionState).
+  func reportShown() {
     guard let window else { return }
-    model?.windowShown(!window.isMiniaturized && !NSApp.isHidden)
+    var visible = window.occlusionState.contains(.visible)
+    #if DEBUG
+      // The check decides the occlusion it tests: its window runs in the background, often fully covered.
+      if let forced = SimulatorPanelCheck.occlusionVisible { visible = forced }
+    #endif
+    model?.windowShown(!window.isMiniaturized && !NSApp.isHidden && visible)
   }
 
   // MARK: Touches and scrolling

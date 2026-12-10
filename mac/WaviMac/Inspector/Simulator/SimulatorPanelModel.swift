@@ -1,6 +1,6 @@
 // One window's iOS 模拟器 view (PRD F17; src/renderer/panels/simulator/SimulatorView.tsx): the listing, the chosen
 // device, its state from the service and the window's SimulatorFeed. Frames flow only while the view is on screen and
-// the window is neither minimised nor hidden (Electron's visibilityState); the service stops the helper a minute after
+// the window is neither minimised, hidden nor fully covered (Electron's visibilityState); the service stops the helper a minute after
 // the last view of it went.
 import AppKit
 import SwiftUI
@@ -70,7 +70,7 @@ import WaviKit
     sync()
   }
 
-  /// The window was minimised or the app hidden (false), or came back.
+  /// The window was minimised, fully covered or the app hidden (false), or came back.
   func windowShown(_ shown: Bool) {
     guard shown != windowShown else { return }
     windowShown = shown
