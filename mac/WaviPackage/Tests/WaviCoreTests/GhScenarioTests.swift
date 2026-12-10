@@ -116,6 +116,8 @@ private final class Box: Sendable {
   let confirm = Mutex(true)
   let asked = Mutex<[String]>([])
   let sent = Mutex(0)
+  /// Agent binaries the writer was about to run outside the scenario folder.
+  let escaped = Mutex<[String]>([])
 }
 
 /// One call of a scenario: the Swift port's result as the TS summary lines.
@@ -356,6 +358,9 @@ private struct Scenario: Sendable, CustomTestStringConvertible {
     callEnv["HOME"] = "\(root)/home"
     callEnv["TMPDIR"] = "\(root)/tmp"
     let loginPath = "\(root)/.bin:\(root)/login:/usr/bin:/bin"
+    // The writer's search PATH: the scenario's login folder only, as in the TS (the real one ends in Homebrew's folders).
+    let writerPath = "\(root)/login"
+    #expect(writerPath.split(separator: ":").allSatisfy { $0.hasPrefix("\(root)/") })
     let box = Box()
     // The TS runs in its default language, Chinese.
     let gh = GhClient(environment: callEnv, lang: .zh, loginPath: { loginPath })
@@ -378,7 +383,8 @@ private struct Scenario: Sendable, CustomTestStringConvertible {
           AppSettings.Pr(
             evidence: true, writer: .auto, writerClaudeModel: "haiku", writerCodexModel: "gpt-5-mini",
             writeOnOpen: false)
-        }, isQuitting: { false }))
+        }, isQuitting: { false }, searchPath: { writerPath },
+        willRun: { binary in if !binary.hasPrefix("\(root)/") { box.escaped.withLock { $0.append(binary) } } }))
     defer { Task { await prs.stop() } }
 
     let gitLog = (root as NSString).appendingPathComponent("git.log")
@@ -408,5 +414,6 @@ private struct Scenario: Sendable, CustomTestStringConvertible {
           "\(label) \(key): extra \(removing(expected, from: got)), missing \(removing(got, from: expected))")
       }
     }
+    #expect(box.escaped.withLock { $0 } == [])
   }
 }

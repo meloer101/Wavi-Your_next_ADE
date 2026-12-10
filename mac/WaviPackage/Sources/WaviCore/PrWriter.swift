@@ -2,7 +2,8 @@
 // / body and runs the user's own Claude / Codex headlessly over it (WaviKit's PrWriterRules has the prompt, argv and
 // parsing). One run per worktree and kind: asking again cancels the earlier one. Nothing is committed or sent here — the
 // text goes back to the sheet's fields. The settings and whether the app is quitting are the app's (`settings`,
-// `isQuitting`).
+// `isQuitting`); where the agents are looked for is `searchPath` (the login shell's PATH with Homebrew's and the
+// system's folders after it, as in the TS).
 import Darwin
 import Foundation
 import WaviKit
@@ -11,17 +12,35 @@ public actor PrWriter {
   private let prs: PullRequestService
   private let settings: @Sendable () -> AppSettings.Pr
   private let isQuitting: @Sendable () -> Bool
+  private let searchPath: @Sendable () async -> String
+  /// Each agent binary about to run (tests check it is one of theirs).
+  private let willRun: @Sendable (String) -> Void
   /// The run of each `<worktree>\0<kind>`, with the number that tells a later run on the same key from it.
   private var running: [String: (id: Int, task: Task<Ran, Never>)] = [:]
   private var nextId = 0
 
+  /// The agent's stdout is read up to this much before it is stopped (the TS keeps reading it to the end, keeping only
+  /// the first maxStdout).
+  static let stdoutCap = 4 * PrWriterRules.maxStdout
+
   public init(
     prs: PullRequestService, settings: @escaping @Sendable () -> AppSettings.Pr,
-    isQuitting: @escaping @Sendable () -> Bool
+    isQuitting: @escaping @Sendable () -> Bool, searchPath: (@Sendable () async -> String)? = nil
+  ) {
+    self.init(prs: prs, settings: settings, isQuitting: isQuitting, searchPath: searchPath, willRun: { _ in })
+  }
+
+  init(
+    prs: PullRequestService, settings: @escaping @Sendable () -> AppSettings.Pr,
+    isQuitting: @escaping @Sendable () -> Bool, searchPath: (@Sendable () async -> String)?,
+    willRun: @escaping @Sendable (String) -> Void
   ) {
     self.prs = prs
     self.settings = settings
     self.isQuitting = isQuitting
+    let gh = prs.gh
+    self.searchPath = searchPath ?? { await gh.searchPath() }
+    self.willRun = willRun
   }
 
   private var runner: GitRunner { prs.runner }
@@ -98,8 +117,8 @@ public actor PrWriter {
 
   // MARK: the run
 
-  /// The agent's stdout ("" when it timed out or printed too much); `cancelled` when a later run on the same key, a
-  /// cancel or quitting stopped it.
+  /// The agent's stdout, its first maxStdout only ("" when it timed out or could not start); `cancelled` when a later
+  /// run on the same key, a cancel or quitting stopped it.
   private func run(
     _ key: String, _ binary: String, _ args: [String], prompt: String, cwd: String, env: [String: String]
   )
@@ -116,15 +135,18 @@ public actor PrWriter {
       await ProcessRunner.run(
         binary, args,
         RunOptions(
-          cwd: cwd, env: env, timeoutMs: PrWriterRules.runTimeoutMs, maxStdout: PrWriterRules.maxStdout, input: prompt,
+          cwd: cwd, env: env, timeoutMs: PrWriterRules.runTimeoutMs, maxStdout: Self.stdoutCap, input: prompt,
           lang: .en))
     }
     running[key] = (id, task)
     let ran = await task.value
     guard running[key]?.id == id else { return ("", true) }
     running[key] = nil
-    // -1: timed out (the commit is waiting; file names stand in) or printed more than maxStdout.
-    return (ran.code == -1 ? "" : ran.stdout, false)
+    // -1: timed out (the commit is waiting; file names stand in), could not start, or printed more than stdoutCap —
+    // only the last is answered with what it printed, as the TS answers with what it kept.
+    let capped = ran.stderr.contains(GitRun.tooMuchOutput(mib: Self.stdoutCap / 1024 / 1024, lang: .en))
+    if ran.code == -1 && !capped { return ("", false) }
+    return (ran.stdout.jsSlice(0, PrWriterRules.maxStdout), false)
   }
 
   /// Writes a commit message or a PR title / body for the sheet.
@@ -142,11 +164,12 @@ public actor PrWriter {
     }
     let base = info.base ?? branch
 
-    let path = await prs.gh.searchPath()
+    let path = await searchPath()
     let order = [request.agent] + CliAgent.allCases.filter { $0.isHeadless && $0 != request.agent }
     guard let agent = order.first(where: { AgentsInstalled.executableOnPath(path, $0.rawValue) != nil }),
       let binary = AgentsInstalled.executableOnPath(path, agent.rawValue)
     else { return failed("neither claude nor codex is on PATH") }
+    willRun(binary)
     let settings = settings()
     let model = agent == .claude ? settings.writerClaudeModel : settings.writerCodexModel
     let lang = await prs.lang
