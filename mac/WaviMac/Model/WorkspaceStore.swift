@@ -44,6 +44,9 @@ final class WorkspaceStore {
 
   /// How a CLI session is started; replaced by the launch with hooks.
   @ObservationIgnored var prepareLaunch: LaunchPreparation = { PlainLaunch.prepare($0, $1, $2) }
+  /// `.tr/settings.toml` scripts and the worktrees' TR_PORT blocks (PRD F4 · 脚本与端口): WaviMacApp's one service;
+  /// nil for the preview.
+  @ObservationIgnored var repoScripts: RepoScriptsService?
   /// The window's live status: told about sessions added, seeded with the saved ones.
   @ObservationIgnored private var status: StatusStore?
   @ObservationIgnored var now: () -> Double = WallClock.milliseconds
@@ -174,11 +177,31 @@ final class WorkspaceStore {
     preparing.insert(id)
     defer { preparing.remove(id) }
     let launch = await prepareLaunch(session.kind, id, worktree.path)
+    let env = launch.env.merging(await portEnv(worktree.path)) { $1 }
     // Closed while it was being prepared.
     guard self.session(id) != nil, let program = launch.argv.first else { return }
     requests[id] = HostSpawnRequest(
       id: id, cwd: worktree.path, agent: session.kind.rawValue, command: program, args: Array(launch.argv.dropFirst()),
-      env: launch.env.isEmpty ? nil : launch.env, baseEnv: ProcessInfo.processInfo.environment, cols: 80, rows: 24)
+      env: env.isEmpty ? nil : env, baseEnv: ProcessInfo.processInfo.environment, cols: 80, rows: 24)
+  }
+
+  /// What every terminal started in `cwd` gets on top of its launch (src/main/pty/index.ts `spawnSession`): TR_PORT,
+  /// the first port of the block of the folder's real path. Nothing when the folder cannot be resolved or every block
+  /// is taken (the terminal then starts without it), and nothing in the preview.
+  func portEnv(_ cwd: String) async -> [String: String] {
+    guard let repoScripts, let real = try? FileSystem.realPath(cwd),
+      let port = await repoScripts.portFor(real, base: Self.portBase)
+    else { return [:] }
+    return ["TR_PORT": OrderedJSON.number(port).stringify()]
+  }
+
+  /// 设置's TR_PORT base (`ports.base`, Electron's `getSettings().ports.base`); the default (41000) while no 设置 pane
+  /// sets it or the stored value is out of range.
+  static var portBase: Double {
+    guard let stored = (UserDefaults.standard.object(forKey: "ports.base") as? NSNumber)?.doubleValue,
+      AppSettings.portBaseRange.contains(stored)
+    else { return AppSettings.defaults.portBase }
+    return stored.rounded()
   }
 
   /// The session that shows first: the one saved as shown.

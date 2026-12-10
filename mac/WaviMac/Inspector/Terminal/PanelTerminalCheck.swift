@@ -2,7 +2,8 @@
 // the right panel's 终端 view on real data, then quits (0 when every check passed). The profile's workspace.json has a
 // project whose session (a plain terminal) is in a linked worktree; it is the active one. Run it twice:
 // - First run (the daemon holds no panel shell): the view opens one shell under `panel-<worktreeId>-1`; `pwd -P` typed
-//   into it prints the worktree's real path; the session's own terminal keeps its own screen. It also starts a panel
+//   into it prints the worktree's real path; the session's own terminal keeps its own screen; `$TR_PORT` in both is
+//   the port RepoScriptsService assigns to the worktree. It also starts a panel
 //   shell of a worktree the workspace does not have (`panel-gone-1`) and writes its pid to `panel-gone.pid` in the out
 //   file's folder. Both are
 //   left running.
@@ -75,6 +76,7 @@
         await relaunch(panel, terminals, daemon, worktree.id, expected, pidFile: pidFile, check: check)
       } else {
         await first(panel, daemon, worktree, session, expected, pidFile: pidFile, check: check)
+        await ports(store, daemon, worktree, panel: panel.tabs(worktree.id).active, session: session, check: check)
       }
       return results
     }
@@ -130,6 +132,25 @@
       check(
         "first run leaves the shells running for the relaunch", goneUp && running(daemon.terminal(id)),
         "\(goneId) running \(goneUp), pid \(pid(gone).map(String.init) ?? "none")")
+    }
+
+    /// TR_PORT (PRD F4): the panel shell and the session's terminal of the worktree both have the port
+    /// RepoScriptsService assigns to the worktree's real path.
+    private static func ports(
+      _ store: WorkspaceStore, _ daemon: DaemonTerminals, _ worktree: PersistedWorktree, panel: String?,
+      session: String, check: (String, Bool, String) -> Void
+    ) async {
+      let assigned = await store.portEnv(worktree.path)["TR_PORT"]
+      var shown: [String: Bool] = [:]
+      for id in [panel, session].compactMap(\.self) {
+        daemon.terminal(id).write("echo tr-port=$TR_PORT.\r")
+        shown[id] = await wait(seconds: 10) { assigned.map { flat(id).contains("tr-port=\($0).") } ?? false }
+      }
+      check(
+        "TR_PORT in the panel shell and in the session's CLI terminal is the worktree's assigned port",
+        assigned != nil && panel.map { shown[$0] == true } == true && shown[session] == true,
+        "assigned \(assigned ?? "none"), panel \(panel.flatMap { shown[$0] }.map(String.init) ?? "no tab"), "
+          + "session \(shown[session] == true)")
     }
 
     // MARK: Second run
