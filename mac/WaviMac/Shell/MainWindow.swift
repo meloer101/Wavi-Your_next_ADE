@@ -81,7 +81,8 @@ struct MainWindow: View {
           columns: $columns)
       }
     }
-    .sheet(isPresented: Bindable(overlays).newSession) {
+    // The worktree the right panel's + 新建会话 opened it on is preselected, and cleared when it closes.
+    .sheet(isPresented: Bindable(overlays).newSession, onDismiss: { overlays.newSessionWorktree = nil }) {
       if store.isPreview {
         NewSessionSheet(state: state, project: state.group(of: selectedTab)?.id)
       } else {
@@ -140,7 +141,7 @@ struct MainWindow: View {
 
   /// What 新建会话 is opened with: 界面 offered, GUI sessions made by GuiSessions (PRD F23).
   private var guiSource: NewSessionSource {
-    var source = store.newSessionSource()
+    var source = store.newSessionSource(worktree: overlays.newSessionWorktree)
     source.guiSessions = true
     return source
   }
@@ -174,11 +175,16 @@ struct MainWindow: View {
   private var session: some View {
     HStack(spacing: 0) {
       if store.isCLI(selectedTab) {
-        if let request = store.spawnRequest(selectedTab) {
-          TerminalPane(session: selectedTab, request: request)
-        } else {
-          Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
-            .task(id: selectedTab) { await store.prepare(selectedTab) }
+        // The launch-issue bar sits under the terminal (SessionErrorBar.tsx), when the session has one.
+        VStack(spacing: 0) {
+          if let request = store.spawnRequest(selectedTab) {
+            TerminalPane(session: selectedTab, request: request)
+          } else {
+            Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
+              .task(id: selectedTab) { await store.prepare(selectedTab) }
+          }
+          LaunchIssueBar(session: selectedTab)
+            .id(selectedTab)
         }
       } else if store.isPreview || store.session(selectedTab) != nil {
         SessionDetail(sessionID: selectedTab, agent: agent, inspectorOpen: inspector != nil)

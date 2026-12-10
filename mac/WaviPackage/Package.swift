@@ -28,8 +28,10 @@ let package = Package(
   dependencies: [.package(path: "../../ios/Packages/Ristretto255")],
   targets: [
     .target(name: "WaviKit", resources: [.process("Resources")]),
+    // Resources/lowlight.js: the code highlighter's grammars (CodeHighlighter.swift), run in JavaScriptCore.
     .target(
-      name: "WaviCore", dependencies: ["WaviKit", .product(name: "CRistretto255", package: "Ristretto255")]),
+      name: "WaviCore", dependencies: ["WaviKit", .product(name: "CRistretto255", package: "Ristretto255")],
+      resources: [.copy("Resources/lowlight.js")]),
     .systemLibrary(name: "CGhosttyVt", path: "Sources/CGhosttyVt"),
     .executableTarget(
       name: "WaviDaemon",

@@ -1,6 +1,7 @@
 // The native Mac app (PRD §6.21): the main window shell (ROADMAP N3 unit 1) on the user's workspace (WorkspaceStore;
 // PreviewData with `-WaviPreview`); its CLI sessions are live terminals in the pty daemon (unit 2).
 import SwiftUI
+import WaviCore
 
 @main
 struct WaviMacApp: App {
@@ -28,7 +29,14 @@ struct WaviMacApp: App {
     let terminals = Terminals()
     _terminals = State(initialValue: terminals)
     store.prepareLaunch = { [hooks = terminals.hooks] in await hooks.prepare($0, $1, $2) }
+    // The one RepoScriptsService (`<profile>/repo-scripts.json`): every terminal's TR_PORT, the setup scripts.
+    if !store.isPreview {
+      store.repoScripts = RepoScriptsService(
+        path: (AppProfile.dir as NSString).appendingPathComponent("repo-scripts.json"),
+        lang: Bundle.main.preferredLocalizations.first == "en" ? .en : .zh)
+    }
     terminals.panel.workspace = store
+    store.launchIssues = terminals.issues
     // A workspace's GUI sessions get their chats and prompts from their agents (GuiSessions); the preview's are drawn.
     let chats = store.isPreview ? ChatStore() : ChatStore(sessions: [:])
     _chats = State(initialValue: chats)
@@ -58,7 +66,7 @@ struct WaviMacApp: App {
       GitPanelCheck.scheduleIfRequested(store, terminals, gitGraphs)
       GitActionsCheck.scheduleIfRequested(store, terminals, gitGraphs)
       PanelTerminalCheck.scheduleIfRequested(store, terminals)
-      WorktreeCheck.scheduleIfRequested(store, terminals)
+      WorktreeCheck.scheduleIfRequested(store, terminals, overlays)
       GuiCheck.scheduleIfRequested(store, terminals, guis, chats, prompts)
     #endif
   }

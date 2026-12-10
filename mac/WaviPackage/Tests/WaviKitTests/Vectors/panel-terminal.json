@@ -1,0 +1,412 @@
+{
+  "make": [
+    {
+      "worktreeId": "w-1a2b3c4d",
+      "n": 1,
+      "out": "panel-w-1a2b3c4d-1"
+    },
+    {
+      "worktreeId": "w-1a2b3c4d",
+      "n": 12,
+      "out": "panel-w-1a2b3c4d-12"
+    },
+    {
+      "worktreeId": "preview",
+      "n": 3,
+      "out": "panel-preview-3"
+    },
+    {
+      "worktreeId": "with-many-dashes",
+      "n": 2,
+      "out": "panel-with-many-dashes-2"
+    },
+    {
+      "worktreeId": "中文",
+      "n": 1,
+      "out": "panel-中文-1"
+    },
+    {
+      "worktreeId": "",
+      "n": 1,
+      "out": "panel--1"
+    }
+  ],
+  "parse": [
+    {
+      "id": "panel-w-1a2b3c4d-1",
+      "out": {
+        "worktreeId": "w-1a2b3c4d",
+        "n": 1
+      },
+      "isPanel": true
+    },
+    {
+      "id": "panel-w-1a2b3c4d-12",
+      "out": {
+        "worktreeId": "w-1a2b3c4d",
+        "n": 12
+      },
+      "isPanel": true
+    },
+    {
+      "id": "panel-w-1-2",
+      "out": {
+        "worktreeId": "w-1",
+        "n": 2
+      },
+      "isPanel": true
+    },
+    {
+      "id": "panel-preview-3",
+      "out": {
+        "worktreeId": "preview",
+        "n": 3
+      },
+      "isPanel": true
+    },
+    {
+      "id": "panel-a-1-x",
+      "out": null,
+      "isPanel": false
+    },
+    {
+      "id": "panel-a-0",
+      "out": null,
+      "isPanel": false
+    },
+    {
+      "id": "panel-a-01",
+      "out": null,
+      "isPanel": false
+    },
+    {
+      "id": "panel-a-10",
+      "out": {
+        "worktreeId": "a",
+        "n": 10
+      },
+      "isPanel": true
+    },
+    {
+      "id": "panel-a-",
+      "out": null,
+      "isPanel": false
+    },
+    {
+      "id": "panel-a",
+      "out": null,
+      "isPanel": false
+    },
+    {
+      "id": "panel--1",
+      "out": null,
+      "isPanel": false
+    },
+    {
+      "id": "panel---1",
+      "out": {
+        "worktreeId": "-",
+        "n": 1
+      },
+      "isPanel": true
+    },
+    {
+      "id": "panel-a--1",
+      "out": {
+        "worktreeId": "a-",
+        "n": 1
+      },
+      "isPanel": true
+    },
+    {
+      "id": "panel-",
+      "out": null,
+      "isPanel": false
+    },
+    {
+      "id": "panel",
+      "out": null,
+      "isPanel": false
+    },
+    {
+      "id": "Panel-a-1",
+      "out": null,
+      "isPanel": false
+    },
+    {
+      "id": "xpanel-a-1",
+      "out": null,
+      "isPanel": false
+    },
+    {
+      "id": "s-1a2b3c4d",
+      "out": null,
+      "isPanel": false
+    },
+    {
+      "id": "panel-a-1 ",
+      "out": null,
+      "isPanel": false
+    },
+    {
+      "id": "panel- -1",
+      "out": {
+        "worktreeId": " ",
+        "n": 1
+      },
+      "isPanel": true
+    },
+    {
+      "id": "panel-a-+1",
+      "out": null,
+      "isPanel": false
+    },
+    {
+      "id": "panel-a-1.5",
+      "out": null,
+      "isPanel": false
+    },
+    {
+      "id": "panel-a-1e3",
+      "out": null,
+      "isPanel": false
+    },
+    {
+      "id": "panel-a-١",
+      "out": null,
+      "isPanel": false
+    },
+    {
+      "id": "panel-a-９",
+      "out": null,
+      "isPanel": false
+    },
+    {
+      "id": "panel-a\nb-1",
+      "out": null,
+      "isPanel": false
+    },
+    {
+      "id": "panel-a\rb-1",
+      "out": null,
+      "isPanel": false
+    },
+    {
+      "id": "panel-a b-1",
+      "out": null,
+      "isPanel": false
+    },
+    {
+      "id": "panel-a b-1",
+      "out": null,
+      "isPanel": false
+    },
+    {
+      "id": "panel-a\tb-1",
+      "out": {
+        "worktreeId": "a\tb",
+        "n": 1
+      },
+      "isPanel": true
+    },
+    {
+      "id": "panel-a-1\n",
+      "out": null,
+      "isPanel": false
+    },
+    {
+      "id": "panel-中文-7",
+      "out": {
+        "worktreeId": "中文",
+        "n": 7
+      },
+      "isPanel": true
+    },
+    {
+      "id": "panel-😀-2",
+      "out": {
+        "worktreeId": "😀",
+        "n": 2
+      },
+      "isPanel": true
+    },
+    {
+      "id": "panel-é-4",
+      "out": {
+        "worktreeId": "é",
+        "n": 4
+      },
+      "isPanel": true
+    },
+    {
+      "id": "panel-́x-5",
+      "out": {
+        "worktreeId": "́x",
+        "n": 5
+      },
+      "isPanel": true
+    },
+    {
+      "id": "panel-a-9007199254740991",
+      "out": {
+        "worktreeId": "a",
+        "n": 9007199254740991
+      },
+      "isPanel": true
+    },
+    {
+      "id": "panel-a-9007199254740992",
+      "out": null,
+      "isPanel": false
+    },
+    {
+      "id": "panel-a-99999999999999999999",
+      "out": null,
+      "isPanel": false
+    },
+    {
+      "id": "panel-a-123456789012345678901234567890",
+      "out": null,
+      "isPanel": false
+    },
+    {
+      "id": "",
+      "out": null,
+      "isPanel": false
+    }
+  ],
+  "of": [
+    {
+      "ids": [
+        "panel-w1-3",
+        "panel-w1-1",
+        "s-1",
+        "panel-w2-2",
+        "panel-w1-2"
+      ],
+      "worktreeId": "w1",
+      "out": [
+        "panel-w1-1",
+        "panel-w1-2",
+        "panel-w1-3"
+      ]
+    },
+    {
+      "ids": [
+        "panel-w1-3",
+        "panel-w1-1",
+        "panel-w2-2"
+      ],
+      "worktreeId": "w2",
+      "out": [
+        "panel-w2-2"
+      ]
+    },
+    {
+      "ids": [
+        "panel-w1-1",
+        "panel-w1-1",
+        "panel-w-1-1"
+      ],
+      "worktreeId": "w-1",
+      "out": [
+        "panel-w-1-1"
+      ]
+    },
+    {
+      "ids": [
+        "panel-w-1-1",
+        "panel-w-1"
+      ],
+      "worktreeId": "w",
+      "out": [
+        "panel-w-1"
+      ]
+    },
+    {
+      "ids": [
+        "s-1",
+        "panel-a-0"
+      ],
+      "worktreeId": "a",
+      "out": []
+    },
+    {
+      "ids": [],
+      "worktreeId": "w1",
+      "out": []
+    },
+    {
+      "ids": [
+        "panel-é-1",
+        "panel-é-2"
+      ],
+      "worktreeId": "é",
+      "out": [
+        "panel-é-2"
+      ]
+    }
+  ],
+  "next": [
+    {
+      "ids": [],
+      "worktreeId": "w1",
+      "out": 1
+    },
+    {
+      "ids": [
+        "panel-w1-1",
+        "panel-w1-2"
+      ],
+      "worktreeId": "w1",
+      "out": 3
+    },
+    {
+      "ids": [
+        "panel-w1-1",
+        "panel-w1-7",
+        "panel-w2-9"
+      ],
+      "worktreeId": "w1",
+      "out": 8
+    },
+    {
+      "ids": [
+        "panel-w2-9"
+      ],
+      "worktreeId": "w1",
+      "out": 1
+    },
+    {
+      "ids": [
+        "panel-w-1-4",
+        "panel-w-3"
+      ],
+      "worktreeId": "w",
+      "out": 4
+    },
+    {
+      "ids": [
+        "panel-w-1-4",
+        "panel-w-3"
+      ],
+      "worktreeId": "w-1",
+      "out": 5
+    },
+    {
+      "ids": [
+        "panel-a-0",
+        "panel-a-01"
+      ],
+      "worktreeId": "a",
+      "out": 1
+    },
+    {
+      "ids": [
+        "panel-é-5"
+      ],
+      "worktreeId": "é",
+      "out": 1
+    }
+  ]
+}

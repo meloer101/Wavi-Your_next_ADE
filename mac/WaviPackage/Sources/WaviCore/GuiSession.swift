@@ -8,8 +8,10 @@
 // the process the daemon kept (its kept lines replayed through the driver, requests already answered skipped, the
 // transcript filling in what the kept lines lost) before it starts a new one.
 //
-// Not ported (the app observes this object instead of the TS owner window and IPC): the owner claim / release, and the
-// edit / rewind of the conversation and branches that need history.ts.
+// Editing an earlier message and 回退 restart the agent before that message (Claude `--resume-session-at`, from
+// `deps.resumePoint`), with the chat before it kept; `branches` reads the edited messages' earlier versions.
+//
+// Not ported (the app observes this object instead of the TS owner window and IPC): the owner claim / release.
 import Foundation
 import Observation
 import WaviKit
@@ -69,6 +71,15 @@ public struct GuiSessionDeps {
   public var released: (@MainActor () -> Void)?
   /// The earlier conversation `agentSessionId` names, from the agent's transcript; nil when there is none.
   public var history: (@MainActor (_ agent: CliAgent, _ cwd: String, _ agentSessionId: String) async -> [ChatItem]?)?
+  /// An edit of the prompt `messageId` (Claude): the message to resume up to (`--resume-session-at`), a new
+  /// conversation when it is the first message, `.unknown` when the transcript has no such prompt (also when nil).
+  public var resumePoint:
+    (
+      @MainActor (_ agent: CliAgent, _ cwd: String, _ agentSessionId: String, _ messageId: String) async
+        -> ClaudeResumePoint
+    )?
+  /// Figma 90G′: the edited messages and their earlier versions, from the transcript (Claude).
+  public var branches: (@MainActor (_ agent: CliAgent, _ cwd: String, _ agentSessionId: String) async -> [GuiBranch])?
   public var image: @MainActor (String) async -> ImageBlock?
   /// Keeps a message's inline pictures as files (Figma 71A).
   public var keepImage: KeepImage?
@@ -94,6 +105,8 @@ public struct GuiSessionDeps {
     prompts: (@MainActor ([GuiPrompt]) -> Void)? = nil, ended: (@MainActor () -> Void)? = nil,
     released: (@MainActor () -> Void)? = nil,
     history: (@MainActor (CliAgent, String, String) async -> [ChatItem]?)? = nil,
+    resumePoint: (@MainActor (CliAgent, String, String, String) async -> ClaudeResumePoint)? = nil,
+    branches: (@MainActor (CliAgent, String, String) async -> [GuiBranch])? = nil,
     image: @escaping @MainActor (String) async -> ImageBlock? = { _ in nil }, keepImage: KeepImage? = nil,
     idleReleaseMs: Int = GuiSession.idleReleaseMs, batchMs: Int = 16,
     schedule: @escaping RpcScheduler = GuiSessionDeps.mainScheduler,
@@ -109,6 +122,8 @@ public struct GuiSessionDeps {
     self.ended = ended
     self.released = released
     self.history = history
+    self.resumePoint = resumePoint
+    self.branches = branches
     self.image = image
     self.keepImage = keepImage
     self.clientVersion = clientVersion
@@ -195,8 +210,10 @@ public final class GuiSession {
   @ObservationIgnored private var reportedPrompts: [GuiPrompt] = []
   /// A wake in progress, so two actions on one released session start one agent.
   @ObservationIgnored private var wakeTask: Task<Wake, Never>?
+  /// A `start` in progress, so two calls reattach or start one agent.
+  @ObservationIgnored private var startTask: Task<GuiOpenResult, Never>?
   /// Status is not sent while a reattached session's kept lines are folded in (`resumeStatus` sends it afterwards).
-  @ObservationIgnored private var muted = false
+  private var muted: Bool { run?.muted == true }
 
   public init(launch: GuiLaunch, deps: GuiSessionDeps) {
     self.launch = launch
@@ -212,6 +229,18 @@ public final class GuiSession {
   /// conversation). A session whose process ended starts a new one that continues the same conversation; a running or
   /// released one answers its state.
   public func start() async -> GuiOpenResult {
+    if let startTask { return await startTask.value }
+    let task = Task { [weak self] () -> GuiOpenResult in
+      guard let self else { return .failed(reason: "") }
+      let result = await self.startNow()
+      self.startTask = nil
+      return result
+    }
+    startTask = task
+    return await task.value
+  }
+
+  private func startNow() async -> GuiOpenResult {
     if let run, !run.exited { return .ok(snapshot(), exited: false) }
     closed = false
     if let id = agentSessionId { launch.resumeAgentSessionId = id }
@@ -284,6 +313,64 @@ public final class GuiSession {
     return result
   }
 
+  /// Asks again from the earlier prompt `messageId` (PRD F23 编辑, Figma 54C): the agent restarts on the conversation
+  /// before it (Claude `--resume-session-at`; a new conversation for the first message) and `text` goes as its first
+  /// message. Files the agent changed stay as they are.
+  public func edit(_ messageId: String, text: String) async -> GuiOpenResult {
+    await restartBefore(messageId, text: text)
+  }
+
+  /// Figma 90G: what 回退 to before the prompt `messageId` can do — the conversation (an agent that can edit) and how
+  /// many files the code would get back (a dry run of the agent's file checkpoint). A released agent is not woken.
+  public func rewindInfo(_ messageId: String) async -> GuiRewindInfo {
+    guard let run, !run.exited, !closed else { return GuiRewindInfo(conversation: false, files: nil) }
+    let known = userIndex(messageId) != nil
+    let conversation = known && GuiChat.guiCanEdit(launch.agent.rawValue)
+    if !known || dormant || !GuiChat.guiCanRewindFiles(launch.agent.rawValue) {
+      return GuiRewindInfo(conversation: conversation, files: nil)
+    }
+    guard case .ok(let files) = await rewindFiles(messageId, dryRun: true) else {
+      return GuiRewindInfo(conversation: conversation, files: nil)
+    }
+    return GuiRewindInfo(conversation: conversation, files: files)
+  }
+
+  /// Figma 90G: back to before the prompt `messageId`. The code first (the agent puts back the files it changed since),
+  /// then the conversation, restarted as an edit is but with nothing sent; the app puts the prompt back in the
+  /// composer. Not while a turn runs or something waits on the user.
+  public func rewind(_ messageId: String, scope: GuiRewindScope) async -> GuiOpenResult {
+    // Putting the files back is the agent's work; the conversation alone restarts the agent anyway.
+    if scope != .conversation, dormant {
+      if case .failed(let reason) = await awake() { return .failed(reason: reason) }
+      if let run { _ = await whenReady(run) }
+    }
+    guard let run, !run.exited, !closed else { return .failed(reason: GuiHostText.cantRewind(deps.lang)) }
+    if !canRestart { return .failed(reason: GuiHostText.stopFirst(deps.lang)) }
+    // Both: the conversation side is checked first, so files are never put back for a conversation that cannot follow.
+    if scope == .both, let blocked = await restartBlocked(messageId) { return .failed(reason: blocked) }
+    if scope != .conversation, case .failed(let reason) = await rewindFiles(messageId, dryRun: false) {
+      return .failed(reason: reason)
+    }
+    if scope == .code { return .ok(snapshot(), exited: false) }
+    let restarted = await restartBefore(messageId, text: nil)
+    // The code went back already: say so with why the conversation did not.
+    if case .failed(let reason) = restarted, scope != .conversation {
+      return .failed(reason: GuiHostText.codeRewound(reason, deps.lang))
+    }
+    return restarted
+  }
+
+  /// Figma 90G′: the conversation's edited messages with their earlier versions; none while there is no transcript.
+  public func branches() async -> [GuiBranch] {
+    guard let id = agentSessionId, let read = deps.branches, GuiChat.guiCanEdit(launch.agent.rawValue) else {
+      return []
+    }
+    let found = await read(launch.agent, launch.cwd, id)
+    // Only messages the chat still has (the transcript may be ahead of or behind what is drawn).
+    let ids = Set(model.items.compactMap { item -> String? in if case .user(let u) = item { u.id } else { nil } })
+    return found.filter { ids.contains($0.messageId) }
+  }
+
   /// Sets a picker (model, effort, permission, 计划, 快速); wakes a released agent first.
   public func setConfig(_ optionId: String, value: String) async -> Bool {
     let wasDormant = dormant
@@ -305,7 +392,16 @@ public final class GuiSession {
   public func end() async {
     let run = self.run
     stop()
-    if let run { await processGone(run) }
+    if let run {
+      await processGone(run)
+      return
+    }
+    // Never started in this app run: the daemon may still hold its agent from an earlier one (the pipe host lists it;
+    // a `kill` of a terminal's id would end the terminal).
+    guard let link = deps.link?() else { return }
+    let id = launch.sessionId
+    let listed = await link.list()
+    if self.run == nil, closed, listed.contains(where: { $0.id == id }) { link.kill(id) }
   }
 
   /// Publishes what is waiting for the next batch now.
@@ -397,7 +493,8 @@ public final class GuiSession {
     let run = Run(binary: launch.agent.rawValue)
     self.run = run
     phase = .starting
-    // Live lines that arrive before the kept ones are read wait here.
+    // Live lines that arrive before the kept ones are read wait here: what the agent writes during one attach and one
+    // transcript read (at most `GuiHistory.readBytes`), not a wait on anything that can last.
     run.early = []
     guard let attach = await link.attach(id, handlers: pipeHandlers(run)) else {
       if self.run === run { self.run = nil }
@@ -411,7 +508,8 @@ public final class GuiSession {
     run.driver = makeDriver(run, resume: agentSessionId, answered: Set(attach.answered))
     if attach.exit == nil { deps.adopted?(attach.hooks) }
     run.reattached = true
-    muted = true
+    run.muted = true
+    defer { run.muted = false }
     run.replay = []
     for line in attach.lines {
       if let message = Self.message(line) { run.driver?.line(message, replay: true) }
@@ -424,6 +522,8 @@ public final class GuiSession {
     if attach.truncated || launch.resumeAgentSessionId != nil, proto != .acp, let conversation, let read = deps.history
     {
       history = await read(launch.agent, launch.cwd, conversation)
+      // Stopped (or started anew) while the transcript was read.
+      if run.stopped || self.run !== run { return .failed(reason: GuiHostText.closed(deps.lang)) }
     }
     let top = replayed.map(\.index).max() ?? -1
     if let history, history.count > top {
@@ -438,7 +538,7 @@ public final class GuiSession {
     let early = run.early ?? []
     run.early = nil
     for (line, seq) in early { take(line, seq: seq, run) }
-    muted = false
+    run.muted = false
     resumeStatus(run)
     if let exit = attach.exit { onExit(exit, run) } else { run.driver?.replayed() }
     return .ok(snapshot(), exited: run.exited)
@@ -866,13 +966,7 @@ public final class GuiSession {
   /// chosen; `next` otherwise). `quiet`: a wake, so the old run is not reported as ended.
   private func restart(_ next: GuiLaunch, kept: [ChatItem], quiet: Bool) async -> GuiOpenResult {
     guard let old = run else { return .failed(reason: GuiHostText.closed(deps.lang)) }
-    var next = next
-    func now(_ category: GuiConfigOption.Category) -> String? {
-      model.config.first { $0.category == category }?.current.nilIfEmpty
-    }
-    if let model = now(.model) { next.model = model }
-    if let effort = now(.thoughtLevel) { next.effort = effort }
-    if let fast = now(.fast) { next.fast = fast == "on" }
+    var next = withCurrentPicks(next)
     if let id = agentSessionId { next.resumeAgentSessionId = id }
     next.initialPrompt = nil
     next.resumeAt = nil
@@ -880,6 +974,76 @@ public final class GuiSession {
     launch = next
     reset()
     return await spawn(resume: agentSessionId, kept: kept)
+  }
+
+  // MARK: - Editing
+
+  /// Nothing runs or waits on the user, so the agent may restart elsewhere in its conversation.
+  private var canRestart: Bool { !model.busy && model.prompts.isEmpty && model.queued.isEmpty }
+
+  private func userIndex(_ messageId: String) -> Int? {
+    model.items.firstIndex { if case .user(let u) = $0 { u.id == messageId } else { false } }
+  }
+
+  /// Where the conversation resumes to restart before `messageId`: a new conversation while it has no id yet.
+  private func resumePoint(_ messageId: String) async -> ClaudeResumePoint {
+    guard let id = agentSessionId else { return .newConversation }
+    return await deps.resumePoint?(launch.agent, launch.cwd, id, messageId) ?? .unknown
+  }
+
+  /// Why the conversation cannot restart before `messageId` now (`restartBefore`'s checks); nil when it can.
+  private func restartBlocked(_ messageId: String) async -> String? {
+    guard let run, !run.exited, !closed, GuiChat.guiCanEdit(launch.agent.rawValue) else {
+      return GuiHostText.cantEdit(deps.lang)
+    }
+    if !canRestart { return GuiHostText.stopFirst(deps.lang) }
+    if userIndex(messageId) == nil { return GuiHostText.noMessage(deps.lang) }
+    if case .unknown = await resumePoint(messageId) { return GuiHostText.notInTranscript(deps.lang) }
+    return nil
+  }
+
+  /// Restarts the agent on the conversation before the prompt `messageId`, sending `text` first when there is one.
+  private func restartBefore(_ messageId: String, text: String?) async -> GuiOpenResult {
+    guard let old = run, !old.exited, !closed, GuiChat.guiCanEdit(launch.agent.rawValue) else {
+      return .failed(reason: GuiHostText.cantEdit(deps.lang))
+    }
+    if !canRestart { return .failed(reason: GuiHostText.stopFirst(deps.lang)) }
+    guard userIndex(messageId) != nil else { return .failed(reason: GuiHostText.noMessage(deps.lang)) }
+    let at = await resumePoint(messageId)
+    if case .unknown = at { return .failed(reason: GuiHostText.notInTranscript(deps.lang)) }
+    // A turn started or the session changed while the transcript was read.
+    guard self.run === old, !old.exited, !closed, canRestart, let index = userIndex(messageId) else {
+      return .failed(reason: GuiHostText.stopFirst(deps.lang))
+    }
+    var next = withCurrentPicks(launch)
+    next.initialPrompt = text
+    next.resumeAgentSessionId = nil
+    next.resumeAt = nil
+    if case .message(let message) = at, let id = agentSessionId {
+      next.resumeAgentSessionId = id
+      next.resumeAt = message
+    }
+    let kept = Array(model.items[..<index])
+    stopRun(old, replaced: false)
+    // The shorter conversation's context is not known until its next reply.
+    contextSeen = false
+    measured(nil)
+    launch = next
+    agentSessionId = next.resumeAgentSessionId
+    reset()
+    return await spawn(resume: agentSessionId, kept: kept)
+  }
+
+  /// `launch` with the model, effort and 快速 the pickers show now.
+  private func withCurrentPicks(_ launch: GuiLaunch) -> GuiLaunch {
+    var next = launch
+    func now(_ category: GuiConfigOption.Category) -> String? {
+      model.config.first { $0.category == category }?.current.nilIfEmpty
+    }
+    if let model = now(.model) { next.model = model }
+    if let effort = now(.thoughtLevel) { next.effort = effort }
+    if let fast = now(.fast) { next.fast = fast == "on" }
+    return next
   }
 
   // MARK: - Ending
@@ -980,6 +1144,8 @@ private final class Run {
   var replays = true
   /// A Claude process whose hooks do not reach the app (PreparedLaunch.synthStatus).
   var hookless = false
+  /// Status waits while this run's kept lines are folded in.
+  var muted = false
   /// Reattached to a process that kept running: its first message went long ago, its picks are applied.
   var reattached = false
   /// While the kept lines of a reattach are read back: the driver's item changes wait here.

@@ -108,10 +108,16 @@ public struct ArchiveService: Sendable {
         do {
           try await ref.restore(request.worktree, id: request.id)
         } catch {
-          // The snapshot did not come back whole. The ref stays, and the new worktree goes again: a retry would find the
-          // folder, leave it as it is and drop the ref, losing the snapshot.
-          _ = try? await git(realRoot, ["worktree", "remove", "--force", request.worktree])
+          // The snapshot did not come back whole. The ref stays, and the new worktree goes again (with the branch when
+          // this restore made it): a retry would find the folder, leave it as it is and drop the ref, losing the
+          // snapshot. When the worktree cannot go, that is reported with the restore's error, the ref still kept.
+          do {
+            _ = try await git(realRoot, ["worktree", "remove", "--force", request.worktree])
+          } catch let removeError {
+            throw GitCommandError(message: "\(error)\n\(removeError)")
+          }
           _ = try? await git(realRoot, ["worktree", "prune"])
+          if !branchExists { _ = try? await git(realRoot, ["branch", "-D", request.branch]) }
           throw error
         }
       }

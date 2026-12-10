@@ -5,12 +5,6 @@ import Foundation
 import Observation
 import WaviKit
 
-/// 工作目录: a new worktree, or the project's main checkout as it is.
-enum Workdir: String, Hashable {
-  case worktree
-  case current
-}
-
 /// A branch 基于 can start from (src/shared/new-session.ts `NewSessionBranch`).
 struct BranchState: Hashable {
   let name: String
@@ -270,6 +264,15 @@ func worktreeFolder(for branch: String, taken: Set<String>) -> String {
   return "\(base)-\(n)"
 }
 
+/// The worktree the sheet opens on (the right panel's + 新建会话, `Overlays.newSessionWorktree`): its project is chosen
+/// and 当前目录 is its folder.
+struct PresetWorktree: Equatable {
+  let projectID: String
+  let path: String
+  let branch: String
+  let isMain: Bool
+}
+
 /// Everything the sheet is opened with: the projects and, per project, its git state; the agents found.
 struct NewSessionSource {
   struct Project: Identifiable {
@@ -288,6 +291,8 @@ struct NewSessionSource {
   var guiSessions = true
   /// 任务 is offered (the first message).
   var firstMessage = true
+  /// The worktree the sheet opens on; nil for ⌘N and the other ways in.
+  var worktree: PresetWorktree?
 }
 
 /// The sheet's form: the user's choices over the project's defaults (NewSessionSheet.tsx `Sheet`). A fresh one per
@@ -310,7 +315,8 @@ final class NewSessionForm {
 
   init(source: NewSessionSource, project: String?, task: String = "") {
     self.source = source
-    projectID = project.flatMap { id in source.projects.first { $0.id == id }?.id } ?? source.projects.first?.id
+    let wanted = source.worktree?.projectID ?? project
+    projectID = wanted.flatMap { id in source.projects.first { $0.id == id }?.id } ?? source.projects.first?.id
     self.task = task
   }
 
@@ -332,9 +338,28 @@ final class NewSessionForm {
     prepareChoice = true
   }
 
+  /// 工作目录 (WaviKit's `Workdir`): the choice made, else 当前目录 when the sheet opened on a worktree of the project,
+  /// else what the project used last (`initialWorkdir`).
   var workdir: Workdir {
     if notRepo { return .current }
-    return workdirChoice ?? projectID.flatMap { NewSessionMemory.workdir[$0] } ?? .worktree
+    if let workdirChoice { return workdirChoice }
+    if presetWorktree != nil { return .current }
+    return NewSession.initialWorkdir(NewSessionMemory.workdir, projectId: projectID ?? "", repo: true)
+  }
+
+  /// The worktree the sheet opened on, while its project is the one chosen.
+  var presetWorktree: PresetWorktree? { source.worktree.flatMap { $0.projectID == projectID ? $0 : nil } }
+
+  /// What 当前目录 has checked out: the preset linked worktree's branch, else the main checkout's.
+  var currentBranch: String? {
+    if let preset = presetWorktree, !preset.isMain { return preset.branch }
+    return git?.currentBranch
+  }
+
+  /// 当前目录: the preset linked worktree's folder (another session there), else the project's main checkout.
+  private var currentPlan: CreatePlan {
+    guard let preset = presetWorktree, !preset.isMain else { return .current }
+    return .existing(path: preset.path, branch: preset.branch)
   }
 
   var agent: AgentKind {
@@ -369,7 +394,7 @@ final class NewSessionForm {
 
   /// What 创建 does, or nil while it cannot: git state not read, no base, a branch name git would refuse.
   var plan: CreatePlan? {
-    if workdir == .current || notRepo { return .current }
+    if workdir == .current || notRepo { return currentPlan }
     guard let git, let base = baseBranch else { return nil }
     if base.elsewhere, let path = base.worktreePath { return .existing(path: path, branch: base.name) }
     if branchProblem != nil { return nil }
@@ -391,7 +416,11 @@ final class NewSessionForm {
   /// The request 创建 makes, remembering the project's choices as the Electron app does (a forced value is not one).
   func create() -> NewSessionRequest? {
     guard let project, let plan, canCreate else { return nil }
-    if !notRepo { NewSessionMemory.workdir[project.id] = workdir }
+    // 当前目录 because the sheet opened on a worktree is not a choice either.
+    if workdirChoice != nil || presetWorktree == nil {
+      NewSessionMemory.workdir = NewSession.rememberWorkdir(
+        NewSessionMemory.workdir, projectId: project.id, choice: workdir, repo: !notRepo)
+    }
     NewSessionMemory.agent[project.id] = agent
     if source.guiSessions, let ui, !ui.forced { NewSessionMemory.ui[project.id] = ui.value }
     let request = NewSessionRequest(

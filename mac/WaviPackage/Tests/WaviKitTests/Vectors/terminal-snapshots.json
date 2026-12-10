@@ -1,0 +1,273 @@
+{
+  "ids": [
+    {
+      "id": "s1",
+      "valid": true
+    },
+    {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": true
+    },
+    {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": false
+    },
+    {
+      "id": "",
+      "valid": false
+    },
+    {
+      "id": "claude:abc-123_X.y",
+      "valid": true
+    },
+    {
+      "id": "..",
+      "valid": true
+    },
+    {
+      "id": ".",
+      "valid": true
+    },
+    {
+      "id": "a/b",
+      "valid": false
+    },
+    {
+      "id": "a b",
+      "valid": false
+    },
+    {
+      "id": "a\u0000b",
+      "valid": false
+    },
+    {
+      "id": "é",
+      "valid": false
+    },
+    {
+      "id": "中文",
+      "valid": false
+    },
+    {
+      "id": "😀",
+      "valid": false
+    },
+    {
+      "id": "-",
+      "valid": true
+    },
+    {
+      "id": "A.B:C_D-E",
+      "valid": true
+    }
+  ],
+  "loads": [
+    {
+      "name": "plain",
+      "text": "{\"cols\":80,\"rows\":24,\"data\":\"hello\"}",
+      "out": {
+        "cols": 80,
+        "rows": 24,
+        "data": "hello"
+      }
+    },
+    {
+      "name": "other key order",
+      "text": "{\"data\":\"a\",\"rows\":2,\"cols\":3}",
+      "out": {
+        "cols": 3,
+        "rows": 2,
+        "data": "a"
+      }
+    },
+    {
+      "name": "extra keys",
+      "text": "{\"cols\":80,\"rows\":24,\"data\":\"x\",\"mode\":1}",
+      "out": {
+        "cols": 80,
+        "rows": 24,
+        "data": "x"
+      }
+    },
+    {
+      "name": "dimensions written with a fraction of zero",
+      "text": "{\"cols\":80.0,\"rows\":2.4e1,\"data\":\"\"}",
+      "out": {
+        "cols": 80,
+        "rows": 24,
+        "data": ""
+      }
+    },
+    {
+      "name": "a fractional dimension",
+      "text": "{\"cols\":80.5,\"rows\":24,\"data\":\"\"}",
+      "out": null
+    },
+    {
+      "name": "zero columns",
+      "text": "{\"cols\":0,\"rows\":24,\"data\":\"\"}",
+      "out": null
+    },
+    {
+      "name": "1000 rows",
+      "text": "{\"cols\":1,\"rows\":1000,\"data\":\"\"}",
+      "out": {
+        "cols": 1,
+        "rows": 1000,
+        "data": ""
+      }
+    },
+    {
+      "name": "1001 rows",
+      "text": "{\"cols\":1,\"rows\":1001,\"data\":\"\"}",
+      "out": null
+    },
+    {
+      "name": "negative",
+      "text": "{\"cols\":-80,\"rows\":24,\"data\":\"\"}",
+      "out": null
+    },
+    {
+      "name": "dimension as a string",
+      "text": "{\"cols\":\"80\",\"rows\":24,\"data\":\"\"}",
+      "out": null
+    },
+    {
+      "name": "data missing",
+      "text": "{\"cols\":80,\"rows\":24}",
+      "out": null
+    },
+    {
+      "name": "data not a string",
+      "text": "{\"cols\":80,\"rows\":24,\"data\":5}",
+      "out": null
+    },
+    {
+      "name": "data null",
+      "text": "{\"cols\":80,\"rows\":24,\"data\":null}",
+      "out": null
+    },
+    {
+      "name": "an array",
+      "text": "[80,24,\"x\"]",
+      "out": null
+    },
+    {
+      "name": "null",
+      "text": "null",
+      "out": null
+    },
+    {
+      "name": "a string",
+      "text": "\"x\"",
+      "out": null
+    },
+    {
+      "name": "empty file",
+      "text": "",
+      "out": null
+    },
+    {
+      "name": "not JSON",
+      "text": "{\"cols\":80,",
+      "out": null
+    },
+    {
+      "name": "a byte order mark",
+      "text": "﻿{\"cols\":80,\"rows\":24,\"data\":\"\"}",
+      "out": null
+    },
+    {
+      "name": "escapes and CJK",
+      "text": "{\"cols\":80,\"rows\":24,\"data\":\"\\u001b[1m中文 😀\\r\\n\\t\\\"q\\\"\"}",
+      "out": {
+        "cols": 80,
+        "rows": 24,
+        "data": "\u001b[1m中文 😀\r\n\t\"q\""
+      }
+    },
+    {
+      "name": "duplicate keys: the last wins",
+      "text": "{\"cols\":1,\"rows\":1,\"data\":\"a\",\"data\":\"b\",\"cols\":2}",
+      "out": {
+        "cols": 2,
+        "rows": 1,
+        "data": "b"
+      }
+    },
+    {
+      "name": "data at the limit",
+      "text": "{\"cols\":80,\"rows\":24,\"data\":\"⟦2097152×x⟧\"}",
+      "out": {
+        "cols": 80,
+        "rows": 24,
+        "data": "⟦2097152×x⟧"
+      }
+    },
+    {
+      "name": "data past the limit",
+      "text": "{\"cols\":80,\"rows\":24,\"data\":\"⟦2097153×x⟧\"}",
+      "out": null
+    },
+    {
+      "name": "whitespace around",
+      "text": " \n{ \"cols\" : 80 , \"rows\" : 24 , \"data\" : \"\" }\n ",
+      "out": {
+        "cols": 80,
+        "rows": 24,
+        "data": ""
+      }
+    }
+  ],
+  "saves": [
+    {
+      "name": "plain",
+      "cols": 80,
+      "rows": 24,
+      "data": "hello",
+      "text": "{\"cols\":80,\"rows\":24,\"data\":\"hello\"}"
+    },
+    {
+      "name": "control characters and CJK",
+      "cols": 120,
+      "rows": 40,
+      "data": "\u001b[31mred\u001b[0m\r\n中文 😀 \"q\" \\ \u0000   ",
+      "text": "{\"cols\":120,\"rows\":40,\"data\":\"\\u001b[31mred\\u001b[0m\\r\\n中文 😀 \\\"q\\\" \\\\ \\u0000   \"}"
+    },
+    {
+      "name": "empty data",
+      "cols": 1,
+      "rows": 1,
+      "data": "",
+      "text": "{\"cols\":1,\"rows\":1,\"data\":\"\"}"
+    },
+    {
+      "name": "data at the limit",
+      "cols": 1000,
+      "rows": 1000,
+      "data": "⟦2097152×x⟧",
+      "text": "{\"cols\":1000,\"rows\":1000,\"data\":\"⟦2097152×x⟧\"}"
+    },
+    {
+      "name": "data past the limit",
+      "cols": 80,
+      "rows": 24,
+      "data": "⟦2097153×x⟧",
+      "text": null
+    },
+    {
+      "name": "zero rows",
+      "cols": 80,
+      "rows": 0,
+      "data": "",
+      "text": null
+    },
+    {
+      "name": "1001 columns",
+      "cols": 1001,
+      "rows": 24,
+      "data": "",
+      "text": null
+    }
+  ]
+}
