@@ -115,7 +115,7 @@ function compute() {
     })),
     argv: CLI_AGENTS.flatMap((kind) => OPTIONS.map(([name, options]) => ({ name, kind, options, ...attempt(() => agentArgv(kind, CWD, options)) }))),
     shellArgs: SHELLS.map(([name, kind, shell, options]) => ({ name, kind, shell, options, ...attempt(() => agentShellArgs(kind, CWD, shell, options)) })),
-    shellQuote: ['', 'plain', "it's", "''", 'a b', '$HOME', '中文 😀', 'back\\slash'].map((input) => ({ input, out: shellQuote(input) })),
+    shellQuote: ['', 'plain', "it's", "''", 'a b', '$HOME', '中文 😀', 'back\\slash', "a'\u0301b", "end'"].map((input) => ({ input, out: shellQuote(input) })),
     tomlString: ['', '/a/b', 'say "hi"', 'back\\slash', '中文'].map((input) => ({ input, out: tomlString(input) })),
     marker: ['missing', 'exit;0', 'exit;1', 'exit;-1', 'exit;255', 'exit;-999', 'exit;1000', 'exit;', 'exit;1a', 'exit;-0', 'exit;01', 'exit; 1', 'Missing', '', 'exit;１'].map((input) => ({ input, out: parseAgentMarker(input) })),
     launchModel: ['opus', 'claude-opus-5-5[1m]', 'a/b:c@d.e_f', '-x', '', 'a b', 'm'.repeat(80), 'm'.repeat(81), 'é'].map((input) => ({ input, out: isLaunchModel(input) })),
