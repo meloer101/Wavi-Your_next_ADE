@@ -2,7 +2,8 @@
 // with ← back, the path and the git letter, then the text in SF Mono with line numbers and change marks, long lines
 // wrapped. Binary, over 1 MB, deleted and unreadable files say so. Esc or ← goes back to the tree; the file actions'
 // keys (FileAction) work here too. Code in a known language is coloured as the Electron app colours it (WaviCore's
-// CodeHighlighter, CodeColors' table); over 200 000 characters it stays plain. A Markdown file opens rendered
+// CodeHighlighter, CodeColors' table): the text shows plain at once and the colours follow; over 200 000 characters it
+// stays plain. A Markdown file opens rendered
 // (MarkdownView), with its source one click away.
 import SwiftUI
 import WaviCore
@@ -33,10 +34,14 @@ struct FilePreviewView: View {
     var truncated: Bool
     /// A Markdown file's blocks, rendered unless the source is asked for.
     var blocks: [MarkdownBlock]?
+    /// The text's lines as read (tabs not expanded): what a colouring must still match to be shown.
+    var kept: [String]?
   }
 
   @State private var shown: Shown?
   @State private var failed: String?
+  /// Bumped by every load; a step of an older load is dropped.
+  @State private var generation = 0
   @FocusState private var focused: Bool
 
   var body: some View {
@@ -160,37 +165,58 @@ struct FilePreviewView: View {
     }
   }
 
+  /// FilePreview.tsx's load, in two steps: the text shows plain at once, then the coloured lines replace it when the
+  /// highlighter returns, unless another load (another file, or the file changed) started meanwhile.
   private func load() async {
     let request = (root, path, letter)
+    generation += 1
+    let current = generation
     do {
       let loaded = try await store.source.read(request.0, request.1, marks: letter == .modified || letter == .added)
-      guard !Task.isCancelled else { return }
-      let shown = await Task.detached { () -> Shown in
+      guard !Task.isCancelled, generation == current else { return }
+      let plain = await Task.detached { () -> Shown in
         guard case .text(let text) = loaded.preview else {
           return Shown(path: loaded.path, preview: loaded.preview, lines: [], truncated: false)
         }
         let split = PreviewModel.split(text)
-        let highlighter = CodeHighlighter.shared
-        var colored: [[HighlightToken]]?
-        if let language = await highlighter.language(ofPath: loaded.path) {
-          colored = await highlighter.lines(
-            split.kept.joined(separator: "\n"), language: language, max: Highlight.maxPreviewChars)
-        }
         let rows = PreviewModel.rows(
-          split.kept, marks: loaded.marks, allAdded: request.2 == .untracked, colored: colored)
+          split.kept, marks: loaded.marks, allAdded: request.2 == .untracked, colored: nil)
         let blocks = MarkdownModel.isMarkdownPath(loaded.path) ? MarkdownBlocks.parse(text) : nil
         return Shown(
-          path: loaded.path, preview: loaded.preview, lines: rows, truncated: split.truncated, blocks: blocks)
+          path: loaded.path, preview: loaded.preview, lines: rows, truncated: split.truncated, blocks: blocks,
+          kept: split.kept)
       }.value
-      guard !Task.isCancelled else { return }
-      self.shown = shown
+      guard !Task.isCancelled, generation == current else { return }
+      shown = plain
       failed = nil
+      record(colored: false)
+
+      guard let kept = plain.kept else { return }
+      let colored = await Task.detached { () -> [PreviewLine]? in
+        let highlighter = CodeHighlighter.shared
+        guard let language = await highlighter.language(ofPath: loaded.path),
+          let tokens = await highlighter.lines(
+            kept.joined(separator: "\n"), language: language, max: Highlight.maxPreviewChars)
+        else { return nil }
+        return PreviewModel.rows(kept, marks: loaded.marks, allAdded: request.2 == .untracked, colored: tokens)
+      }.value
+      // Another file, or the same file read again, since: this colouring belongs to text no longer shown.
+      guard let colored, !Task.isCancelled, generation == current, shown?.path == loaded.path, shown?.kept == kept
+      else { return }
+      shown?.lines = colored
+      record(colored: true)
     } catch {
-      if !Task.isCancelled { failed = String(describing: error) }
+      guard !Task.isCancelled, generation == current else { return }
+      failed = String(describing: error)
+      record(colored: false)
     }
+  }
+
+  private func record(colored: Bool) {
     #if DEBUG
       let current = shown?.path == path ? shown : nil
       FilesPanelCheck.drawnPreview = (path, current?.lines ?? [], failed != nil ? "error" : current?.preview.kind ?? "")
+      FilesPanelCheck.previewSteps.append((path, colored, current?.lines ?? []))
     #endif
   }
 

@@ -25,6 +25,10 @@
     static var drawnPreview: (path: String, lines: [PreviewLine], kind: String) = ("", [], "")
     /// The rendered Markdown file as last drawn, or ("", []) while none is.
     static var drawnMarkdown: (path: String, blocks: [MarkdownBlock]) = ("", [])
+    /// Every step the preview drew: its file, whether coloured, its lines.
+    static var previewSteps: [(path: String, colored: Bool, lines: [PreviewLine])] = []
+    /// The JSContext's idle interval in this check, instead of the app's 2 minutes.
+    private static let idleSeconds: TimeInterval = 3
 
     /// How long a change on disk may take to show: the watch's 250 ms debounce (WorktreeFiles.watchDebounceMs, the
     /// Electron app's WATCH_DEBOUNCE_MS), FSEvents' 50 ms and the reads after it, with room for a loaded machine.
@@ -59,6 +63,7 @@
         return [Result(check: "files", pass: false, detail: "no active session with a worktree")]
       }
       let files = FilesStore.shared
+      CodeHighlighter.shared.idleInterval = idleSeconds
       let drawn = await wait(ms: 10000) { !drawnRows.isEmpty && files.files(root).status != nil }
       guard drawn else {
         return [Result(check: "files", pass: false, detail: "the view drew no rows (is -WaviInspector files set?)")]
@@ -163,6 +168,7 @@
         "after \(updatedMs) ms: \(drawnPreview.lines.count) lines, last \"\(drawnPreview.lines.last?.text ?? "")\" "
           + "marked \(lastMark?.rawValue ?? "-")")
       files.showPreview(root, nil)
+      await idleRelease(root, check)
       return results
     }
 
@@ -253,7 +259,11 @@
           + "(+\((after - before) / 1_048_576) MB) around the first call; \(cold?.count ?? 0) lines")
 
       for path in ["code/Row.swift", "src/lib/util.ts"] {
-        let shown = await preview(files, root, path, kind: "text")
+        // The text shows plain first; the colours follow.
+        let opened = await preview(files, root, path, kind: "text")
+        let shown =
+          await wait(ms: 5000) { drawnPreview.path == path && drawnPreview.lines.contains { $0.tokens != nil } }
+          && opened
         let roles = Set(drawnPreview.lines.flatMap { $0.tokens ?? [] }.compactMap { Highlight.role($0.kind) })
         let colours = drawnPreview.lines.map { line -> Int in
           Set(line.colored?.runs.map { $0.foregroundColor.map { "\($0)" } ?? "plain" } ?? []).count
@@ -265,11 +275,81 @@
             + "lines \(drawnPreview.lines.count)")
       }
       let plain = await preview(files, root, "code/wide.ts", kind: "text")
-      let uncoloured = drawnPreview.lines.allSatisfy { $0.tokens == nil }
+      // No colouring arrives later either.
+      try? await Task.sleep(for: .seconds(1))
+      let uncoloured = drawnPreview.path == "code/wide.ts" && drawnPreview.lines.allSatisfy { $0.tokens == nil }
       check(
         "a file over \(Highlight.maxPreviewChars) characters previews plain", plain && uncoloured,
         "shown \(plain), lines \(drawnPreview.lines.count), all plain \(uncoloured)")
+
+      // (a) The 2000-line file's text shows plain before its colours, then coloured.
+      previewSteps = []
+      files.select(root, "code/long.ts")
+      files.showPreview(root, "code/long.ts")
+      let coloured = await wait(ms: 10000) { previewSteps.contains { $0.path == "code/long.ts" && $0.colored } }
+      let steps = previewSteps.filter { $0.path == "code/long.ts" }
+      let firstPlain = steps.first.map { step in
+        !step.colored && step.lines.allSatisfy { $0.tokens == nil }
+          && step.lines.map(\.text).joined(separator: "\n") + "\n" == long
+      }
+      let thenColoured = steps.last.map { $0.colored && $0.lines.contains { $0.tokens != nil } }
+      check(
+        "the 2000-line file shows its text plain first, then coloured",
+        coloured && firstPlain == true && thenColoured == true,
+        "steps \(steps.map { $0.colored ? "coloured" : "plain" }), first is the whole text plain \(firstPlain ?? false)"
+      )
+
+      // (b) Another file opened while a colouring is under way never gets the first file's colours.
       files.showPreview(root, nil)
+      try? await Task.sleep(for: .milliseconds(500))
+      previewSteps = []
+      files.select(root, "code/long.ts")
+      files.showPreview(root, "code/long.ts")
+      _ = await wait(ms: 5000) { previewSteps.contains { $0.path == "code/long.ts" } }
+      let switchedAt = previewSteps.count
+      files.select(root, "code/Row.swift")
+      files.showPreview(root, "code/Row.swift")
+      _ = await wait(ms: 10000) { previewSteps.contains { $0.path == "code/Row.swift" && $0.colored } }
+      // Long enough for the first file's colouring, queued before, to have come back and been dropped.
+      try? await Task.sleep(for: .seconds(1))
+      let late = previewSteps[switchedAt...].filter { $0.path != "code/Row.swift" }
+      let own =
+        drawnPreview.path == "code/Row.swift"
+        && drawnPreview.lines.allSatisfy { line in
+          line.tokens.map { $0.map(\.text).joined() == line.text } ?? true
+        }
+        && drawnPreview.lines.contains { $0.tokens != nil }
+      check(
+        "switching files while a colouring is under way never shows the first file's colours on the second",
+        late.isEmpty && own,
+        "steps after the switch \(previewSteps[switchedAt...].map { "\($0.path) \($0.colored ? "coloured" : "plain")" }), "
+          + "Row.swift's tokens are its own text \(own)")
+      files.showPreview(root, nil)
+    }
+
+    /// (c) After the idle interval without a request the JSContext goes (the footprint is measured around it), and a
+    /// later highlight makes it again.
+    private static func idleRelease(_ root: String, _ check: (String, Bool, String) -> Void) async {
+      let highlighter = CodeHighlighter.shared
+      let idle = highlighter.idleInterval
+      let long = (try? String(contentsOfFile: root + "/code/long.ts", encoding: .utf8)) ?? ""
+      _ = await highlighter.lines(long, language: "typescript", max: Highlight.maxPreviewChars)
+      let loadedBefore = highlighter.isLoaded
+      let before = footprint()
+      let released = await wait(ms: Int(idle * 1000) + 5000) { !highlighter.isLoaded }
+      // The heap returns its pages lazily: measured a second and five seconds after.
+      try? await Task.sleep(for: .seconds(1))
+      let soon = footprint()
+      try? await Task.sleep(for: .seconds(4))
+      let later = footprint()
+      let again = await highlighter.lines("let a = 1 // one", language: "swift") != nil
+      let mb = { (bytes: Int) in bytes / 1_048_576 }
+      check(
+        "after \(Int(idle)) s without a request the JSContext is released; the next highlight makes it again",
+        loadedBefore && released && again && highlighter.isLoaded,
+        "loaded before \(loadedBefore), released \(released), phys_footprint \(mb(before)) MB → \(mb(soon)) MB "
+          + "after 1 s (\(mb(soon - before))), \(mb(later)) MB after 5 s (\(mb(later - before))), "
+          + "highlights again \(again)")
     }
 
     // MARK: Markdown (MarkdownView.tsx)

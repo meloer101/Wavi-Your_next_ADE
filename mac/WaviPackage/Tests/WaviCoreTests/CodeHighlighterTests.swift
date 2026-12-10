@@ -45,6 +45,23 @@ private struct HighlightCases: Decodable, Sendable {
     #expect(out == c.out)
   }
 
+  /// The JSContext goes after the idle interval without a request and comes back, giving the same lines, on the next.
+  @Test func releasesTheContextWhenIdleAndMakesItAgain() async throws {
+    let highlighter = CodeHighlighter(idleInterval: 1)
+    let code = "const a: number = 1 // one\n"
+    let first = await highlighter.lines(code, language: "typescript")
+    #expect(first != nil && highlighter.isLoaded)
+    // Requests inside the interval keep it.
+    try await Task.sleep(for: .milliseconds(600))
+    _ = await highlighter.lines(code, language: "typescript")
+    try await Task.sleep(for: .milliseconds(600))
+    #expect(highlighter.isLoaded)
+    try await Task.sleep(for: .milliseconds(1500))
+    #expect(!highlighter.isLoaded)
+    #expect(await highlighter.lines(code, language: "typescript") == first)
+    #expect(highlighter.isLoaded)
+  }
+
   @Test(arguments: HighlightCases.file.languageOfPath) fileprivate func languageOfPath(_ c: HighlightCases.PathCase)
     async
   {
