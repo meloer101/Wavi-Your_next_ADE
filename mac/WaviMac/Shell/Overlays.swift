@@ -1,5 +1,6 @@
-// What floats over the main window: the ⌘K palette (Figma 138E), the new-session sheet (138F) and settings (138N).
-// One object in the environment, so the sidebar, the toolbar, the menus and the palette open them the same way.
+// What opens over or beside the main window: the ⌘K palette (Figma 138E), the new-session sheet (138F) and the
+// settings window (138N; `settings` is a request the window clears once open). One object in the environment, so the
+// sidebar, the toolbar, the menus and the palette open them the same way.
 import SwiftUI
 
 @MainActor

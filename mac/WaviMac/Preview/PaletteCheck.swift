@@ -2,7 +2,7 @@
 // (keys sent to the window, no system-wide input, the window need not be in front): the matcher against the Electron
 // app's match.test.ts cases, the ranking, where the panel sits, the empty query's rows, typing, the keys (↑ ↓ Tab ⇧Tab
 // ⌃N ⌃J ⌃P ⌃K ⏎ Esc ⌘K), an input method's composition, a click outside, and that ⏎ on an entry does what it says:
-// a session is then the one shown, 打开设置 / 新建会话 open their sheets, 总览 shows the overview.
+// a session is then the one shown, 打开设置 opens the settings window, 新建会话 its sheet, 总览 shows the overview.
 #if DEBUG
   import AppKit
 
@@ -249,10 +249,14 @@
       composer?.selectAll(nil)
       composer?.deleteBackward(nil)
 
+      // The settings window opens on the request and clears it (SettingsOpener), so the window is what shows it ran.
+      func settingsWindow() -> NSWindow? {
+        NSApp.windows.first { $0.isVisible && $0.identifier?.rawValue.hasPrefix(SettingsScene.id) == true }
+      }
       results += await run(window, overlays, query: "打开设置") {
-        overlays.settings
+        settingsWindow() != nil
       } reset: {
-        overlays.settings = false
+        settingsWindow()?.close()
       }
       results += await run(window, overlays, query: "新建会话") {
         overlays.newSession

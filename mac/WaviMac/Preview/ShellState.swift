@@ -38,14 +38,17 @@ enum SessionStatus: CaseIterable {
   }
 
   /// The overview column title, and the glyph's accessibility label.
-  var title: LocalizedStringKey {
+  var title: LocalizedStringKey { LocalizedStringKey(word) }
+
+  /// The status in words, in the interface language (what ⌘K and the overview filter match).
+  var word: String {
     switch self {
-    case .waiting: "等你处理"
-    case .running: "运行中"
-    case .done: "已完成"
-    case .idle: "空闲"
-    case .error: "出错"
-    case .exited: "已退出"
+    case .waiting: String(localized: "等你处理")
+    case .running: String(localized: "运行中")
+    case .done: String(localized: "已完成")
+    case .idle: String(localized: "空闲")
+    case .error: String(localized: "出错")
+    case .exited: String(localized: "已退出")
     }
   }
 }

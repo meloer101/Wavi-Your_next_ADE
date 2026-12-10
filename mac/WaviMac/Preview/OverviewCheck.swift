@@ -81,9 +81,14 @@
         editor.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
         await settle()
       }
-      /// The session whose composer is on screen: a character typed there lands in that session's draft.
+      /// The session shown: a character typed in its composer lands in its draft, or its prompt card is on screen.
       func composerSession(_ id: String) async -> Bool {
-        guard let editor = composer(in: window.contentView) else { return false }
+        // A session waiting on you shows its prompt card in the composer's place (138C / 138D).
+        func marked(_ view: NSView?) -> Bool {
+          guard let view else { return false }
+          return view.identifier?.rawValue == PromptCard.markerPrefix + id || view.subviews.contains { marked($0) }
+        }
+        guard let editor = composer(in: window.contentView) else { return marked(window.contentView) }
         window.makeFirstResponder(editor)
         editor.insertText("◆", replacementRange: NSRange(location: NSNotFound, length: 0))
         await settle()

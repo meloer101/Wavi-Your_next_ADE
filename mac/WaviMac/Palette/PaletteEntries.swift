@@ -75,7 +75,7 @@ extension ShellState {
         MatchField(key: "project", text: project, weight: 2),
         MatchField(key: "action", text: row?.action ?? "", weight: 1.5),
         MatchField(key: "kind", text: row.map { Self.agentName($0.agent) } ?? "", weight: 1),
-        MatchField(key: "status", text: Self.statusWord(status), weight: 1),
+        MatchField(key: "status", text: status.word, weight: 1),
       ])
   }
 
@@ -132,15 +132,6 @@ extension ShellState {
     case .codex: "Codex"
     case .gemini: "Gemini CLI"
     case .shell: "Shell"
-    }
-  }
-
-  private static func statusWord(_ status: SessionStatus) -> String {
-    switch status {
-    case .waiting: String(localized: "等你处理")
-    case .running: String(localized: "运行中")
-    case .done: String(localized: "已完成")
-    case .idle: String(localized: "空闲")
     }
   }
 }

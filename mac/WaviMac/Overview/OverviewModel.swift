@@ -84,23 +84,9 @@ struct FilterTokens {
 
   func matches(_ tile: BoardTileState) -> Bool {
     let project = tile.project.lowercased()
-    let status = tile.status.filterWords
+    let status = "\(tile.status.word) \(tile.status)".lowercased()
     let text = "\(tile.title) \(tile.meta) \(tile.action)".lowercased()
     return self.project.allSatisfy { project.contains($0) } && self.status.allSatisfy { status.contains($0) }
       && self.text.allSatisfy { text.contains($0) }
-  }
-}
-
-extension SessionStatus {
-  /// What `s:` matches: the column title in the interface language and the status's own name.
-  fileprivate var filterWords: String {
-    let title: String =
-      switch self {
-      case .waiting: String(localized: "等你处理")
-      case .running: String(localized: "运行中")
-      case .done: String(localized: "已完成")
-      case .idle: String(localized: "空闲")
-      }
-    return "\(title) \(self)".lowercased()
   }
 }

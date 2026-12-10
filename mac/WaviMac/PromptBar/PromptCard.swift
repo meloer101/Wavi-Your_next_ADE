@@ -14,6 +14,13 @@ struct PromptCard: View {
   @Environment(PromptStore.self) private var prompts
 
   var body: some View {
+    card.background(SessionMarker(id: "\(Self.markerPrefix)\(sessionID)"))
+  }
+
+  /// The identifier prefix of the view that names the card's session (for the checks: which session's card shows).
+  static let markerPrefix = "prompt-card "
+
+  @ViewBuilder private var card: some View {
     switch prompt {
     case .permission(let id, let tool, let detail, let options):
       PermissionCard(
@@ -310,6 +317,19 @@ final class OtherTextField: NSTextField {}
 
 /// Takes the card's keys: a view behind the card that holds the keyboard while the card is shown, unless something
 /// else (the sidebar, a field) has it. A key it does not use goes on up the responder chain.
+/// An empty view carrying an identifier, so an AppKit walk of the window can tell which session's card is shown.
+private struct SessionMarker: NSViewRepresentable {
+  let id: String
+
+  func makeNSView(context: Context) -> NSView {
+    let view = NSView()
+    view.identifier = NSUserInterfaceItemIdentifier(id)
+    return view
+  }
+
+  func updateNSView(_ view: NSView, context: Context) { view.identifier = NSUserInterfaceItemIdentifier(id) }
+}
+
 private struct PromptKeys: NSViewRepresentable {
   let handle: (PromptKey) -> Bool
 
