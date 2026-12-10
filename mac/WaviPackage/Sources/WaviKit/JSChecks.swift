@@ -70,11 +70,11 @@ enum JSCheck {
 // JavaScript's `startsWith` / `endsWith` / `includes` / `split` compare UTF-16 units; Swift's String methods compare
 // grapheme clusters (a combining mark joins the character before it), so the checks go through these.
 extension String {
-  func jsStarts(with prefix: String) -> Bool { utf16.starts(with: prefix.utf16) }
+  public func jsStarts(with prefix: String) -> Bool { utf16.starts(with: prefix.utf16) }
 
-  func jsEnds(with suffix: String) -> Bool { utf16.reversed().starts(with: suffix.utf16.reversed()) }
+  public func jsEnds(with suffix: String) -> Bool { utf16.reversed().starts(with: suffix.utf16.reversed()) }
 
-  func jsIncludes(_ part: String) -> Bool {
+  public func jsIncludes(_ part: String) -> Bool {
     let units = Array(utf16)
     let needle = Array(part.utf16)
     guard !needle.isEmpty else { return true }
@@ -83,11 +83,149 @@ extension String {
   }
 
   /// `split(separator)` for a one-unit separator, empty pieces kept.
-  func jsSplit(_ separator: Character) -> [String] {
+  public func jsSplit(_ separator: Character) -> [String] {
     let unit = separator.utf16.first!
     return utf16.split(separator: unit, omittingEmptySubsequences: false).map { JSText.string($0) }
   }
 
   /// The UTF-16 units after the first `count`.
-  func jsDropFirst(_ count: Int) -> String { JSText.string(utf16.dropFirst(count)) }
+  public func jsDropFirst(_ count: Int) -> String { JSText.string(utf16.dropFirst(count)) }
+}
+
+// The git parsers' string reads (GitLog, WorktreeFiles, GitMerge, GitWorktrees), in UTF-16 units like JavaScript's.
+extension String {
+  /// `a === b`: the same UTF-16 units. Swift's `==` is canonical equivalence (an NFC and an NFD spelling are equal).
+  public func jsEquals(_ other: String) -> Bool { utf16.elementsEqual(other.utf16) }
+
+  /// A dictionary or set key that compares like `jsEquals` (a JavaScript Map / Set / object key).
+  public var jsKey: [UInt16] { Array(utf16) }
+
+  /// `s[0]`: the first UTF-16 unit.
+  var jsFirstUnit: UInt16? { utf16.first }
+
+  /// `indexOf(part, from)`; nil for -1.
+  func jsIndex(of part: String, from start: Int = 0) -> Int? {
+    let units = Array(utf16)
+    let needle = Array(part.utf16)
+    let from = Swift.max(0, start)
+    guard units.count >= needle.count, from <= units.count - needle.count else { return nil }
+    return (from...(units.count - needle.count)).first { units[$0..<$0 + needle.count].elementsEqual(needle) }
+  }
+
+  /// `lastIndexOf(unit)` for a one-unit string; nil for -1.
+  func jsLastIndex(of unit: UInt16) -> Int? {
+    let units = Array(utf16)
+    return units.lastIndex(of: unit)
+  }
+
+  /// `trimEnd()` (also `replace(/\s+$/, '')`).
+  var jsTrimmedEnd: String {
+    let units = Array(utf16)
+    guard let last = units.lastIndex(where: { !JSText.isWhitespace($0) }) else { return "" }
+    return last == units.count - 1 ? self : JSText.string(units[...last])
+  }
+
+  /// `a < b` on strings: UTF-16 units compared in order. Swift's `<` compares normalized scalars instead.
+  public func jsPrecedes(_ other: String) -> Bool { utf16.lexicographicallyPrecedes(other.utf16) }
+
+  /// `replace(/^prefix/, '')`.
+  public func jsDroppingPrefix(_ prefix: String) -> String {
+    jsStarts(with: prefix) ? jsDropFirst(prefix.utf16.count) : self
+  }
+}
+
+/// JavaScript's number parsing where a port reads numbers out of text (JSNumber is in OrderedJSON.swift).
+extension JSNumber {
+  /// `Number(text)`: whitespace trimmed, '' is 0, decimal with an exponent, `Infinity`, `0x` / `0o` / `0b`; NaN for
+  /// anything else.
+  static func parse(_ text: String) -> Double {
+    let units = Array(JSText.trim(ArraySlice(text.utf16)))
+    if units.isEmpty { return 0 }
+    guard units.allSatisfy({ $0 < 0x80 }) else { return .nan }
+    if units.count > 2, units[0] == 0x30 {
+      let radix: Double? =
+        switch units[1] {
+        case 0x78, 0x58: 16
+        case 0x6F, 0x4F: 8
+        case 0x62, 0x42: 2
+        default: nil
+        }
+      if let radix {
+        var value = 0.0
+        for unit in units[2...] {
+          guard let digit = hexDigit(unit), Double(digit) < radix else { return .nan }
+          value = value * radix + Double(digit)
+        }
+        return value
+      }
+    }
+    var i = 0
+    var sign = 1.0
+    if units[0] == 0x2B || units[0] == 0x2D {
+      sign = units[0] == 0x2D ? -1 : 1
+      i = 1
+    }
+    if units[i...].elementsEqual("Infinity".utf16) { return sign * .infinity }
+    let start = i
+    while i < units.count, JSCheck.isDigit(units[i]) { i += 1 }
+    var digits = i - start
+    if i < units.count, units[i] == 0x2E {
+      i += 1
+      let fraction = i
+      while i < units.count, JSCheck.isDigit(units[i]) { i += 1 }
+      digits += i - fraction
+    }
+    guard digits > 0 else { return .nan }
+    if i < units.count, units[i] == 0x65 || units[i] == 0x45 {
+      i += 1
+      if i < units.count, units[i] == 0x2B || units[i] == 0x2D { i += 1 }
+      let exponent = i
+      while i < units.count, JSCheck.isDigit(units[i]) { i += 1 }
+      guard i > exponent else { return .nan }
+    }
+    guard i == units.count else { return .nan }
+    // `1.` and `1.e5` are numbers in JavaScript: leave a dot without digits after it out of the text Swift parses.
+    var literal = units
+    if let dot = literal.firstIndex(of: 0x2E), dot + 1 == literal.count || !JSCheck.isDigit(literal[dot + 1]) {
+      literal.remove(at: dot)
+    }
+    return Double(String(decoding: literal, as: UTF16.self)) ?? .nan
+  }
+
+  /// `parseInt(text, 10)`: leading whitespace skipped, a sign, then the digits up to the first other character; NaN
+  /// without digits.
+  static func parseInt(_ text: String) -> Double {
+    let units = Array(text.utf16)
+    var i = units.firstIndex { !JSText.isWhitespace($0) } ?? units.count
+    var sign = 1.0
+    if i < units.count, units[i] == 0x2B || units[i] == 0x2D {
+      sign = units[i] == 0x2D ? -1 : 1
+      i += 1
+    }
+    let start = i
+    while i < units.count, JSCheck.isDigit(units[i]) { i += 1 }
+    guard i > start else { return .nan }
+    return sign * (Double(String(decoding: units[start..<i], as: UTF16.self)) ?? .nan)
+  }
+
+  /// `x || 0` on a number, as an Int: NaN and -0 are 0; fractions are cut toward zero and the rest clamped to Int's
+  /// range (the TS keeps them; git prints whole numbers).
+  static func intOrZero(_ value: Double) -> Int {
+    guard value.isFinite else { return value.isNaN ? 0 : value > 0 ? .max : .min }
+    if value >= 9.2e18 { return .max }
+    if value <= -9.2e18 { return .min }
+    return Int(value)
+  }
+
+  /// `Number(digits)` for a run of ASCII digits the caller matched, as an Int (clamped like `intOrZero`).
+  static func digits(_ text: some StringProtocol) -> Int { intOrZero(Double(String(text)) ?? 0) }
+
+  static func hexDigit(_ unit: UInt16) -> Int? {
+    switch unit {
+    case 0x30...0x39: Int(unit - 0x30)
+    case 0x61...0x66: Int(unit - 0x61 + 10)
+    case 0x41...0x46: Int(unit - 0x41 + 10)
+    default: nil
+    }
+  }
 }

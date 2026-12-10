@@ -1,0 +1,902 @@
+{
+  "note": "worktree-files.ts / protected-folders.ts / node:path posix (cwd /cwd/x for resolve); preview = readSessionFile of a file holding `bytes`, or `utf8` encoded (MAX_PREVIEW_BYTES is the cap)",
+  "maxPreviewBytes": 1048576,
+  "normalizeRelative": [
+    {
+      "path": "",
+      "out": ""
+    },
+    {
+      "path": ".",
+      "out": ""
+    },
+    {
+      "path": "./",
+      "out": "."
+    },
+    {
+      "path": "src/components/",
+      "out": "src/components"
+    },
+    {
+      "path": "src/./a/../b.ts",
+      "out": "src/b.ts"
+    },
+    {
+      "path": "a//b",
+      "out": "a/b"
+    },
+    {
+      "path": "a/..",
+      "out": ""
+    },
+    {
+      "path": "..hidden",
+      "out": "..hidden"
+    },
+    {
+      "path": "..",
+      "out": null
+    },
+    {
+      "path": "../x",
+      "out": null
+    },
+    {
+      "path": "src/../../x",
+      "out": null
+    },
+    {
+      "path": "/etc/passwd",
+      "out": null
+    },
+    {
+      "path": "a\u0000b",
+      "out": null
+    },
+    {
+      "path": "中文/../名.ts",
+      "out": "名.ts"
+    },
+    {
+      "path": " a ",
+      "out": " a "
+    },
+    {
+      "path": "a\\b",
+      "out": "a\\b"
+    },
+    {
+      "path": "⟦4096×x⟧",
+      "out": "⟦4096×x⟧"
+    },
+    {
+      "path": "⟦4097×x⟧",
+      "out": null
+    },
+    {
+      "path": "é/𝄞.md",
+      "out": "é/𝄞.md"
+    },
+    {
+      "path": ".git/HEAD",
+      "out": ".git/HEAD"
+    }
+  ],
+  "isInside": [
+    {
+      "root": "/code/app",
+      "target": "/code/app",
+      "out": true
+    },
+    {
+      "root": "/code/app",
+      "target": "/code/app/src/a.ts",
+      "out": true
+    },
+    {
+      "root": "/code/app",
+      "target": "/code/app-other/a.ts",
+      "out": false
+    },
+    {
+      "root": "/code/app",
+      "target": "/code",
+      "out": false
+    },
+    {
+      "root": "/code/app",
+      "target": "/etc/passwd",
+      "out": false
+    },
+    {
+      "root": "/code/app",
+      "target": "/code/app/..hidden",
+      "out": true
+    },
+    {
+      "root": "/code/app/",
+      "target": "/code/app/x",
+      "out": true
+    },
+    {
+      "root": "/code/app",
+      "target": "/code/app/../app/x",
+      "out": true
+    },
+    {
+      "root": "/",
+      "target": "/x",
+      "out": true
+    },
+    {
+      "root": "/code/app",
+      "target": "relative/x",
+      "out": false
+    },
+    {
+      "root": "/code/中文",
+      "target": "/code/中文/名",
+      "out": true
+    }
+  ],
+  "classifyChange": [
+    {
+      "file": "src/components/Nav.tsx",
+      "out": {
+        "dir": "src/components",
+        "git": false,
+        "code": true
+      },
+      "generated": false
+    },
+    {
+      "file": "README.md",
+      "out": {
+        "dir": "",
+        "git": false,
+        "code": true
+      },
+      "generated": false
+    },
+    {
+      "file": "node_modules/react/index.js",
+      "out": {
+        "dir": "node_modules/react",
+        "git": false,
+        "code": false
+      },
+      "generated": true
+    },
+    {
+      "file": ".next/cache/webpack/a.pack",
+      "out": {
+        "dir": ".next/cache/webpack",
+        "git": false,
+        "code": false
+      },
+      "generated": true
+    },
+    {
+      "file": "src/target/x.rs",
+      "out": {
+        "dir": "src/target",
+        "git": false,
+        "code": true
+      },
+      "generated": false
+    },
+    {
+      "file": "target/debug/x",
+      "out": {
+        "dir": "target/debug",
+        "git": false,
+        "code": false
+      },
+      "generated": true
+    },
+    {
+      "file": "a/__pycache__/b.pyc",
+      "out": {
+        "dir": "a/__pycache__",
+        "git": false,
+        "code": false
+      },
+      "generated": true
+    },
+    {
+      "file": ".git",
+      "out": null,
+      "generated": false
+    },
+    {
+      "file": ".git/HEAD",
+      "out": {
+        "dir": "",
+        "git": true,
+        "code": false
+      },
+      "generated": false
+    },
+    {
+      "file": ".git/index",
+      "out": {
+        "dir": "",
+        "git": true,
+        "code": false
+      },
+      "generated": false
+    },
+    {
+      "file": ".git/index.lock",
+      "out": {
+        "dir": "",
+        "git": true,
+        "code": false
+      },
+      "generated": false
+    },
+    {
+      "file": ".git/refs/heads/main",
+      "out": {
+        "dir": "",
+        "git": true,
+        "code": false
+      },
+      "generated": false
+    },
+    {
+      "file": ".git/objects/ab/cdef",
+      "out": null,
+      "generated": false
+    },
+    {
+      "file": ".git/logs/HEAD",
+      "out": null,
+      "generated": false
+    },
+    {
+      "file": ".git/worktrees/wt/HEAD",
+      "out": null,
+      "generated": false
+    },
+    {
+      "file": ".gitignore",
+      "out": {
+        "dir": "",
+        "git": false,
+        "code": true
+      },
+      "generated": false
+    },
+    {
+      "file": "sub/.git/HEAD",
+      "out": {
+        "dir": "sub/.git",
+        "git": false,
+        "code": true
+      },
+      "generated": false
+    },
+    {
+      "file": "",
+      "out": {
+        "dir": "",
+        "git": false,
+        "code": true
+      },
+      "generated": false
+    },
+    {
+      "file": ".",
+      "out": {
+        "dir": "",
+        "git": false,
+        "code": true
+      },
+      "generated": false
+    },
+    {
+      "file": "..",
+      "out": {
+        "dir": "",
+        "git": false,
+        "code": true
+      },
+      "generated": false
+    },
+    {
+      "file": "../x",
+      "out": {
+        "dir": "..",
+        "git": false,
+        "code": true
+      },
+      "generated": false
+    },
+    {
+      "file": "/abs",
+      "out": {
+        "dir": "",
+        "git": false,
+        "code": true
+      },
+      "generated": false
+    },
+    {
+      "file": "a/./b",
+      "out": {
+        "dir": "a/.",
+        "git": false,
+        "code": true
+      },
+      "generated": false
+    },
+    {
+      "file": "dir/",
+      "out": {
+        "dir": "dir",
+        "git": false,
+        "code": true
+      },
+      "generated": false
+    },
+    {
+      "file": "中文/文件.md",
+      "out": {
+        "dir": "中文",
+        "git": false,
+        "code": true
+      },
+      "generated": false
+    },
+    {
+      "file": ".venv/lib/x.py",
+      "out": {
+        "dir": ".venv/lib",
+        "git": false,
+        "code": false
+      },
+      "generated": true
+    },
+    {
+      "file": ".cache",
+      "out": {
+        "dir": "",
+        "git": false,
+        "code": true
+      },
+      "generated": false
+    },
+    {
+      "file": "x/.next/y",
+      "out": {
+        "dir": "x/.next",
+        "git": false,
+        "code": true
+      },
+      "generated": false
+    }
+  ],
+  "protectedInside": [
+    {
+      "root": "/Users/u",
+      "folders": [
+        "/Users/u/Desktop",
+        "/Users/u/Documents",
+        "/Users/u/Downloads"
+      ],
+      "out": [
+        "/Users/u/Desktop",
+        "/Users/u/Documents",
+        "/Users/u/Downloads"
+      ],
+      "recursive": false
+    },
+    {
+      "root": "/Users/u/Desktop",
+      "folders": [
+        "/Users/u/Desktop",
+        "/Users/u/Documents",
+        "/Users/u/Downloads"
+      ],
+      "out": [],
+      "recursive": true
+    },
+    {
+      "root": "/Users/u/code",
+      "folders": [
+        "/Users/u/Desktop",
+        "/Users/u/Documents",
+        "/Users/u/Downloads"
+      ],
+      "out": [],
+      "recursive": true
+    },
+    {
+      "root": "/Users",
+      "folders": [
+        "/Users/u/Desktop",
+        "/private/Users/u/Desktop"
+      ],
+      "out": [
+        "/Users/u/Desktop"
+      ],
+      "recursive": false
+    },
+    {
+      "root": "/",
+      "folders": [
+        "/Users/u/Desktop"
+      ],
+      "out": [
+        "/Users/u/Desktop"
+      ],
+      "recursive": false
+    },
+    {
+      "root": "/Users/u",
+      "folders": [],
+      "out": [],
+      "recursive": true
+    }
+  ],
+  "isGuarded": [
+    {
+      "path": "/Users/u/Desktop",
+      "guarded": [
+        "/Users/u/Desktop"
+      ],
+      "out": true
+    },
+    {
+      "path": "/Users/u/Desktop/x/y",
+      "guarded": [
+        "/Users/u/Desktop"
+      ],
+      "out": true
+    },
+    {
+      "path": "/Users/u/Desktop2",
+      "guarded": [
+        "/Users/u/Desktop"
+      ],
+      "out": false
+    },
+    {
+      "path": "/Users/u/code",
+      "guarded": [
+        "/Users/u/Desktop",
+        "/Users/u/Documents"
+      ],
+      "out": false
+    },
+    {
+      "path": "/Users/u/Documents/../Desktop/a",
+      "guarded": [
+        "/Users/u/Desktop"
+      ],
+      "out": true
+    },
+    {
+      "path": "/x",
+      "guarded": [],
+      "out": false
+    }
+  ],
+  "preview": [
+    {
+      "name": "empty",
+      "utf8": "",
+      "out": {
+        "kind": "text",
+        "text": ""
+      }
+    },
+    {
+      "name": "text",
+      "utf8": "hello\n",
+      "out": {
+        "kind": "text",
+        "text": "hello\n"
+      }
+    },
+    {
+      "name": "cjk",
+      "utf8": "中文 𝄞\r\n",
+      "out": {
+        "kind": "text",
+        "text": "中文 𝄞\r\n"
+      }
+    },
+    {
+      "name": "nul",
+      "bytes": [
+        104,
+        0,
+        105
+      ],
+      "out": {
+        "kind": "binary"
+      }
+    },
+    {
+      "name": "bom",
+      "bytes": [
+        239,
+        187,
+        191,
+        104
+      ],
+      "out": {
+        "kind": "text",
+        "text": "﻿h"
+      }
+    },
+    {
+      "name": "invalid utf-8",
+      "bytes": [
+        104,
+        255,
+        254,
+        105
+      ],
+      "out": {
+        "kind": "text",
+        "text": "h��i"
+      }
+    },
+    {
+      "name": "truncated sequence",
+      "bytes": [
+        104,
+        228,
+        184
+      ],
+      "out": {
+        "kind": "text",
+        "text": "h�"
+      }
+    },
+    {
+      "name": "overlong",
+      "bytes": [
+        192,
+        175,
+        120
+      ],
+      "out": {
+        "kind": "text",
+        "text": "��x"
+      }
+    },
+    {
+      "name": "surrogate bytes",
+      "bytes": [
+        237,
+        160,
+        128,
+        120
+      ],
+      "out": {
+        "kind": "text",
+        "text": "���x"
+      }
+    },
+    {
+      "name": "control bytes",
+      "bytes": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        14,
+        15
+      ],
+      "out": {
+        "kind": "text",
+        "text": "\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\u000e\u000f"
+      }
+    },
+    {
+      "name": "latin-1",
+      "bytes": [
+        233,
+        232,
+        32,
+        97
+      ],
+      "out": {
+        "kind": "text",
+        "text": "�� a"
+      }
+    },
+    {
+      "name": "too large",
+      "utf8": "⟦1048577×a⟧",
+      "out": {
+        "kind": "too-large"
+      }
+    },
+    {
+      "name": "at the cap",
+      "utf8": "⟦1048576×a⟧",
+      "out": {
+        "kind": "text",
+        "text": "⟦1048576×a⟧"
+      }
+    }
+  ],
+  "path": {
+    "normalize": [
+      {
+        "path": "",
+        "out": "."
+      },
+      {
+        "path": ".",
+        "out": "."
+      },
+      {
+        "path": "/",
+        "out": "/"
+      },
+      {
+        "path": "//a//b/",
+        "out": "/a/b/"
+      },
+      {
+        "path": "a/b/../../..",
+        "out": ".."
+      },
+      {
+        "path": "/../a",
+        "out": "/a"
+      },
+      {
+        "path": "./a/./b/",
+        "out": "a/b/"
+      },
+      {
+        "path": "a/b/c/..",
+        "out": "a/b"
+      },
+      {
+        "path": "中文/./名/..",
+        "out": "中文"
+      },
+      {
+        "path": "/a/b/../../../c",
+        "out": "/c"
+      },
+      {
+        "path": "a/",
+        "out": "a/"
+      },
+      {
+        "path": "..",
+        "out": ".."
+      },
+      {
+        "path": "../..//x",
+        "out": "../../x"
+      }
+    ],
+    "join": [
+      {
+        "parts": [],
+        "out": "."
+      },
+      {
+        "parts": [
+          ""
+        ],
+        "out": "."
+      },
+      {
+        "parts": [
+          "a",
+          "b"
+        ],
+        "out": "a/b"
+      },
+      {
+        "parts": [
+          "/a",
+          "../b",
+          "c/"
+        ],
+        "out": "/b/c/"
+      },
+      {
+        "parts": [
+          "a",
+          "",
+          "b"
+        ],
+        "out": "a/b"
+      },
+      {
+        "parts": [
+          "/",
+          "/x"
+        ],
+        "out": "/x"
+      },
+      {
+        "parts": [
+          "a",
+          "/b"
+        ],
+        "out": "a/b"
+      },
+      {
+        "parts": [
+          "..",
+          "x"
+        ],
+        "out": "../x"
+      },
+      {
+        "parts": [
+          "中",
+          "文"
+        ],
+        "out": "中/文"
+      }
+    ],
+    "resolve": [
+      {
+        "parts": [],
+        "out": "/cwd/x"
+      },
+      {
+        "parts": [
+          "a"
+        ],
+        "out": "/cwd/x/a"
+      },
+      {
+        "parts": [
+          "/a",
+          "b"
+        ],
+        "out": "/a/b"
+      },
+      {
+        "parts": [
+          "a",
+          "/b",
+          "c"
+        ],
+        "out": "/b/c"
+      },
+      {
+        "parts": [
+          "/a/b",
+          "..",
+          "../..",
+          "c"
+        ],
+        "out": "/c"
+      },
+      {
+        "parts": [
+          "",
+          ""
+        ],
+        "out": "/cwd/x"
+      },
+      {
+        "parts": [
+          "/x/",
+          "./y/"
+        ],
+        "out": "/x/y"
+      }
+    ],
+    "relative": [
+      {
+        "from": "/a/b",
+        "to": "/a/b",
+        "out": ""
+      },
+      {
+        "from": "/a/b",
+        "to": "/a/b/c",
+        "out": "c"
+      },
+      {
+        "from": "/a/b/c",
+        "to": "/a/b",
+        "out": ".."
+      },
+      {
+        "from": "/a/b",
+        "to": "/a/c",
+        "out": "../c"
+      },
+      {
+        "from": "/",
+        "to": "/x",
+        "out": "x"
+      },
+      {
+        "from": "/x",
+        "to": "/",
+        "out": ".."
+      },
+      {
+        "from": "/a/bc",
+        "to": "/a/b",
+        "out": "../b"
+      },
+      {
+        "from": "/a/b",
+        "to": "/a/bc/d",
+        "out": "../bc/d"
+      },
+      {
+        "from": "/中/文",
+        "to": "/中/字",
+        "out": "../字"
+      },
+      {
+        "from": "/a//b/",
+        "to": "/a/b/c/",
+        "out": "c"
+      }
+    ],
+    "dirname": [
+      {
+        "path": "",
+        "out": ".",
+        "absolute": false
+      },
+      {
+        "path": "/",
+        "out": "/",
+        "absolute": true
+      },
+      {
+        "path": "a",
+        "out": ".",
+        "absolute": false
+      },
+      {
+        "path": "/a",
+        "out": "/",
+        "absolute": true
+      },
+      {
+        "path": "/a/b/",
+        "out": "/a",
+        "absolute": true
+      },
+      {
+        "path": "a/b",
+        "out": "a",
+        "absolute": false
+      },
+      {
+        "path": "//a",
+        "out": "//",
+        "absolute": true
+      },
+      {
+        "path": "/a//",
+        "out": "/",
+        "absolute": true
+      },
+      {
+        "path": "中/文",
+        "out": "中",
+        "absolute": false
+      }
+    ]
+  }
+}

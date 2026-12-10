@@ -1,0 +1,332 @@
+// How the app runs git and the CLIs next to it (gh, agents' one-shot runs): the port of `runProcess` in
+// src/main/git/run.ts (PRD §6.21). One way to start a program (no shell), feed it, bound its time and output, and read
+// its exit. Never throws: a program that cannot start, is stopped or prints too much is code -1 with the reason in
+// stderr, as in the TS.
+import Darwin
+import Foundation
+import WaviKit
+
+/// What a finished command left.
+public struct Ran: Sendable, Equatable {
+  /// The exit code; -1 when it could not start, was stopped (timeout, cancellation, a signal) or printed more than it
+  /// may.
+  public var code: Int32
+  public var stdout: String
+  public var stderr: String
+
+  public init(code: Int32, stdout: String, stderr: String) {
+    self.code = code
+    self.stdout = stdout
+    self.stderr = stderr
+  }
+}
+
+public struct RunOptions: Sendable {
+  public var cwd: String
+  /// The whole environment of the program (nothing is inherited); `PATH` in it is also where a bare program name is
+  /// looked up, as Node's spawn does.
+  public var env: [String: String]
+  public var timeoutMs: Int
+  /// Keep only about this many UTF-16 units of the end of stdout (a long log).
+  public var tail: Int?
+  /// Stop and fail (code -1) once stdout is longer than this many UTF-16 units (default `maxStdoutUnits`).
+  public var maxStdout: Int?
+  /// Written to stdin, which is then closed; without it stdin is /dev/null.
+  public var input: String?
+  /// The language of the reasons the runner adds to stderr.
+  public var lang: Lang
+
+  public init(
+    cwd: String, env: [String: String], timeoutMs: Int, tail: Int? = nil, maxStdout: Int? = nil, input: String? = nil,
+    lang: Lang
+  ) {
+    self.cwd = cwd
+    self.env = env
+    self.timeoutMs = timeoutMs
+    self.tail = tail
+    self.maxStdout = maxStdout
+    self.input = input
+    self.lang = lang
+  }
+}
+
+public enum ProcessRunner {
+  /// Runs `program` with `args`; a cancelled task stops it (SIGTERM, code -1).
+  public static func run(_ program: String, _ args: [String], _ options: RunOptions) async -> Ran {
+    let child = RunningChild(options)
+    return await withTaskCancellationHandler {
+      await withCheckedContinuation { continuation in
+        child.start(program, args) { continuation.resume(returning: $0) }
+      }
+    } onCancel: {
+      child.terminate()
+    }
+  }
+
+  /// The executable a bare `program` name stands for on `path` (Node's spawn and execvp: the child's PATH), or the
+  /// program itself when it names a path.
+  static func resolve(_ program: String, path: String?) -> String? {
+    if program.contains("/") { return program }
+    for dir in (path ?? "/usr/bin:/bin").split(separator: ":", omittingEmptySubsequences: false) {
+      let candidate = (dir.isEmpty ? "." : String(dir)) + "/" + program
+      var info = stat()
+      if stat(candidate, &info) == 0, info.st_mode & S_IFMT == S_IFREG, access(candidate, X_OK) == 0 {
+        return candidate
+      }
+    }
+    return nil
+  }
+}
+
+/// One started program: its output collected on background threads, finished once it exited and closed both outputs
+/// (Node's `close`).
+private final class RunningChild: @unchecked Sendable {
+  private let options: RunOptions
+  private let lock = NSLock()
+  private var pid: pid_t = 0
+  private var stdout = ""
+  private var stdoutUnits = 0
+  private var stderr = ""
+  private var overflow = false
+  private var finished = false
+  private var exitCode: Int32?
+  private var openOutputs = 2
+  private var timer: DispatchSourceTimer?
+  private var stopRequested = false
+  private var done: ((Ran) -> Void)?
+  private var outDecoder = UTF8Chunks()
+  private var errDecoder = UTF8Chunks()
+
+  init(_ options: RunOptions) { self.options = options }
+
+  func start(_ program: String, _ args: [String], done: @escaping (Ran) -> Void) {
+    lock.lock()
+    self.done = done
+    lock.unlock()
+    guard let path = ProcessRunner.resolve(program, path: options.env["PATH"]) else {
+      return fail("spawn \(program) ENOENT")
+    }
+    var outPipe: [Int32] = [-1, -1]
+    var errPipe: [Int32] = [-1, -1]
+    var inPipe: [Int32] = [-1, -1]
+    guard pipe(&outPipe) == 0, pipe(&errPipe) == 0, options.input == nil || pipe(&inPipe) == 0 else {
+      for fd in outPipe + errPipe + inPipe where fd >= 0 { close(fd) }
+      return fail("spawn \(program) \(String(cString: strerror(errno)))")
+    }
+
+    var actions: posix_spawn_file_actions_t?
+    posix_spawn_file_actions_init(&actions)
+    defer { posix_spawn_file_actions_destroy(&actions) }
+    if options.input != nil {
+      posix_spawn_file_actions_adddup2(&actions, inPipe[0], 0)
+    } else {
+      posix_spawn_file_actions_addopen(&actions, 0, "/dev/null", O_RDONLY, 0)
+    }
+    posix_spawn_file_actions_adddup2(&actions, outPipe[1], 1)
+    posix_spawn_file_actions_adddup2(&actions, errPipe[1], 2)
+    posix_spawn_file_actions_addchdir_np(&actions, options.cwd)
+    var attributes: posix_spawnattr_t?
+    posix_spawnattr_init(&attributes)
+    defer { posix_spawnattr_destroy(&attributes) }
+    // Only 0, 1 and 2 reach the program; signal handling and the mask as a fresh process has them.
+    var defaults = sigset_t()
+    sigfillset(&defaults)
+    var empty = sigset_t()
+    sigemptyset(&empty)
+    posix_spawnattr_setsigdefault(&attributes, &defaults)
+    posix_spawnattr_setsigmask(&attributes, &empty)
+    posix_spawnattr_setflags(
+      &attributes, Int16(POSIX_SPAWN_CLOEXEC_DEFAULT | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK))
+
+    let argv = ([program] + args).map { strdup($0) } + [nil]
+    let envp = options.env.map { strdup("\($0.key)=\($0.value)") } + [nil]
+    defer {
+      for pointer in argv + envp { free(pointer) }
+    }
+    var child: pid_t = 0
+    let status = posix_spawn(&child, path, &actions, &attributes, argv, envp)
+    close(outPipe[1])
+    close(errPipe[1])
+    if options.input != nil { close(inPipe[0]) }
+    guard status == 0 else {
+      close(outPipe[0])
+      close(errPipe[0])
+      if options.input != nil { close(inPipe[1]) }
+      let code = status == ENOENT || status == ENOTDIR ? "ENOENT" : String(cString: strerror(status))
+      return fail("spawn \(program) \(code)")
+    }
+
+    lock.lock()
+    pid = child
+    let stopNow = stopRequested
+    lock.unlock()
+    if stopNow { kill(child, SIGTERM) }
+
+    if let input = options.input {
+      let fd = inPipe[1]
+      // A program that exits without reading must not take the app down with SIGPIPE.
+      _ = fcntl(fd, F_SETNOSIGPIPE, 1)
+      Thread.detachNewThread {
+        var bytes = Array(input.utf8)
+        var offset = 0
+        while offset < bytes.count {
+          let wrote = bytes.withUnsafeMutableBytes { write(fd, $0.baseAddress! + offset, $0.count - offset) }
+          if wrote < 0 && errno == EINTR { continue }
+          if wrote <= 0 { break }
+          offset += wrote
+        }
+        close(fd)
+      }
+    }
+    read(outPipe[0], isStdout: true)
+    read(errPipe[0], isStdout: false)
+
+    let timer = DispatchSource.makeTimerSource(queue: .global())
+    timer.schedule(deadline: .now() + .milliseconds(options.timeoutMs))
+    timer.setEventHandler { [self] in
+      let seconds = Int((Double(options.timeoutMs) / 1000).rounded(.toNearestOrAwayFromZero))
+      lock.lock()
+      defer { lock.unlock() }
+      guard !finished else { return }
+      stderr += "\n" + GitRun.timedOut(seconds: seconds, lang: options.lang)
+      kill(child, SIGTERM)
+    }
+    lock.lock()
+    self.timer = timer
+    lock.unlock()
+    timer.resume()
+
+    Thread.detachNewThread { [self] in
+      var status: Int32 = 0
+      while waitpid(child, &status, 0) < 0 && errno == EINTR {}
+      // WIFEXITED / WEXITSTATUS: a program stopped by a signal has no exit code (Node's null, here -1).
+      let code: Int32 = status & 0x7F == 0 ? (status >> 8) & 0xFF : -1
+      lock.lock()
+      exitCode = code
+      lock.unlock()
+      finishIfDone()
+    }
+  }
+
+  /// Stops the program (a cancelled task); before it started, as soon as it has.
+  func terminate() {
+    lock.lock()
+    stopRequested = true
+    let child = pid
+    let over = finished
+    lock.unlock()
+    if child > 0 && !over { kill(child, SIGTERM) }
+  }
+
+  private func read(_ fd: Int32, isStdout: Bool) {
+    Thread.detachNewThread { [self] in
+      var buffer = [UInt8](repeating: 0, count: 64 * 1024)
+      while true {
+        let count = buffer.withUnsafeMutableBytes { Darwin.read(fd, $0.baseAddress, $0.count) }
+        if count < 0 && errno == EINTR { continue }
+        if count <= 0 { break }
+        received(buffer[0..<count], isStdout: isStdout)
+      }
+      close(fd)
+      lock.lock()
+      openOutputs -= 1
+      lock.unlock()
+      finishIfDone()
+    }
+  }
+
+  private func received(_ bytes: ArraySlice<UInt8>, isStdout: Bool) {
+    lock.lock()
+    defer { lock.unlock() }
+    if isStdout {
+      let text = outDecoder.decode(bytes)
+      stdout += text
+      stdoutUnits += text.utf16.count
+      if let tail = options.tail {
+        if stdoutUnits > tail * 2 {
+          stdout = stdout.jsSliceFromEnd(tail)
+          stdoutUnits = stdout.utf16.count
+        }
+      } else {
+        let max = options.maxStdout ?? maxStdoutUnits
+        if stdoutUnits > max && !overflow {
+          overflow = true
+          let mib = Int((Double(max) / 1024 / 1024).rounded(.toNearestOrAwayFromZero))
+          stderr += "\n" + GitRun.tooMuchOutput(mib: mib, lang: options.lang)
+          kill(pid, SIGTERM)
+        }
+      }
+    } else {
+      stderr = (stderr + errDecoder.decode(bytes)).jsSliceFromEnd(maxStderrUnits)
+    }
+  }
+
+  private func finishIfDone() {
+    lock.lock()
+    guard !finished, openOutputs == 0, let code = exitCode else { return lock.unlock() }
+    finished = true
+    timer?.cancel()
+    stdout += outDecoder.end()
+    let ran = Ran(
+      code: overflow ? -1 : code, stdout: stdout, stderr: (stderr + errDecoder.end()).jsSliceFromEnd(maxStderrUnits))
+    let done = self.done
+    lock.unlock()
+    done?(ran)
+  }
+
+  /// Could not start: Node's `error` event (code -1, the reason appended to stderr).
+  private func fail(_ message: String) {
+    lock.lock()
+    finished = true
+    let ran = Ran(code: -1, stdout: "", stderr: stderr + message)
+    let done = self.done
+    lock.unlock()
+    done?(ran)
+  }
+}
+
+/// UTF-8 decoded chunk by chunk as Node's StringDecoder does: a sequence cut at a chunk's end waits for the next chunk;
+/// malformed bytes become U+FFFD.
+struct UTF8Chunks {
+  private var pending: [UInt8] = []
+
+  mutating func decode(_ bytes: ArraySlice<UInt8>) -> String {
+    var all = pending
+    all.append(contentsOf: bytes)
+    let keep = Self.incompleteTail(all)
+    pending = Array(all.suffix(keep))
+    return String(decoding: all.dropLast(keep), as: UTF8.self)
+  }
+
+  mutating func end() -> String {
+    defer { pending = [] }
+    return pending.isEmpty ? "" : String(decoding: pending, as: UTF8.self)
+  }
+
+  /// How many bytes at the end start a sequence that the next chunk may complete.
+  static func incompleteTail(_ bytes: [UInt8]) -> Int {
+    guard !bytes.isEmpty else { return 0 }
+    for back in 1...min(3, bytes.count) {
+      let byte = bytes[bytes.count - back]
+      if byte & 0xC0 == 0x80 { continue }
+      let needed =
+        switch byte {
+        case 0xC2...0xDF: 2
+        case 0xE0...0xEF: 3
+        case 0xF0...0xF4: 4
+        default: 1
+        }
+      return needed > back ? back : 0
+    }
+    return 0
+  }
+}
+
+extension String {
+  /// `slice(-count)`: the last `count` UTF-16 units (a lone surrogate at the cut becomes U+FFFD).
+  func jsSliceFromEnd(_ count: Int) -> String {
+    let units = utf16
+    guard units.count > count else { return self }
+    return String(decoding: units.suffix(count), as: UTF16.self)
+  }
+}
