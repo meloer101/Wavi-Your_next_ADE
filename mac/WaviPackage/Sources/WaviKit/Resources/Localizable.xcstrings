@@ -78,6 +78,17 @@
         }
       }
     },
+    "%@ 被结束了" : {
+      "comment" : "launch: why a GUI session's agent could not start or ended (PRD F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ was killed"
+          }
+        }
+      }
+    },
     "%@ 还没有登录：先在终端里运行它登录一次" : {
       "comment" : "acp-driver: the agent needs its own login first; agent name",
       "localizations" : {
@@ -89,6 +100,17 @@
         }
       }
     },
+    "%@ 退出了（退出码 %lld）" : {
+      "comment" : "launch: why a GUI session's agent could not start or ended (PRD F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ exited (exit code %2$lld)"
+          }
+        }
+      }
+    },
     "%@（共 %lld 项）" : {
       "comment" : "session-state-machine: a session's status line (PRD §3.1)",
       "localizations" : {
@@ -96,6 +118,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ (%2$lld in all)"
+          }
+        }
+      }
+    },
+    "%@：%@" : {
+      "comment" : "launch: why a GUI session's agent could not start or ended (PRD F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
           }
         }
       }
@@ -285,6 +318,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Medium"
+          }
+        }
+      }
+    },
+    "会话已关闭" : {
+      "comment" : "gui host: what a GUI session says above its composer (PRD F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The session is closed"
           }
         }
       }
@@ -597,6 +641,17 @@
         }
       }
     },
+    "找不到 %@" : {
+      "comment" : "launch: why a GUI session's agent could not start or ended (PRD F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't find %@"
+          }
+        }
+      }
+    },
     "抓取 %@" : {
       "comment" : "current-action: what an agent is doing (PRD §3.2)",
       "localizations" : {
@@ -714,6 +769,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yes"
+          }
+        }
+      }
+    },
+    "智能体已经退出了" : {
+      "comment" : "gui host: what a GUI session says above its composer (PRD F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent has exited"
           }
         }
       }
@@ -868,6 +934,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "no thread returned"
+          }
+        }
+      }
+    },
+    "没能发给智能体" : {
+      "comment" : "gui host: what a GUI session says above its composer (PRD F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't send it to the agent"
+          }
+        }
+      }
+    },
+    "没能启动 %@：%@" : {
+      "comment" : "gui host: what a GUI session says above its composer (PRD F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't start %1$@: %2$@"
           }
         }
       }
@@ -1143,6 +1231,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Running a command"
+          }
+        }
+      }
+    },
+    "这个会话不能回退" : {
+      "comment" : "gui host: what a GUI session says above its composer (PRD F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session can't go back"
           }
         }
       }
