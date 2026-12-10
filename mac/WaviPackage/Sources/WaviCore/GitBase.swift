@@ -52,7 +52,8 @@ public struct GitBase: Sendable {
     }
     func why(_ ran: Ran) -> String { GitRun.lastLines(ran.stderr.isEmpty ? ran.stdout : ran.stderr) }
     guard let holder = GitBaseRules.checkoutIn(listing, branch: base) else {
-      let ran = await runner.git(cwd, ["update-ref", "-m", "wavi: fast-forward \(base) to \(name)", baseRef, target, old])
+      let ran = await runner.git(
+        cwd, ["update-ref", "-m", "wavi: fast-forward \(base) to \(name)", baseRef, target, old])
       return ran.code == 0 ? .done(moved: true) : .refused(message: GitBaseRules.moved(base: base, lang: lang))
     }
     let status = await runner.git(
@@ -70,7 +71,9 @@ public struct GitBase: Sendable {
         return .refused(message: GitBaseRules.dirty(base: base, name: name, lang: lang))
       }
     }
-    if await commitOf(holder.path, "HEAD") != old { return .refused(message: GitBaseRules.moved(base: base, lang: lang)) }
+    if await commitOf(holder.path, "HEAD") != old {
+      return .refused(message: GitBaseRules.moved(base: base, lang: lang))
+    }
     let ran = await runner.git(
       holder.path, PinnedGit.merge("--ff-only", "--quiet", "--no-edit", target),
       timeoutMs: GitBaseRules.checkoutTimeoutMs, env: ["GIT_EDITOR": "true", "GIT_SEQUENCE_EDITOR": "true"])

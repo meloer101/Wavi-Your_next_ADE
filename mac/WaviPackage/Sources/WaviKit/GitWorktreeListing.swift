@@ -110,7 +110,8 @@ public struct WorktreeDirtyState: Hashable, Sendable {
   }
 
   /// git could not tell.
-  public static let unknown = WorktreeDirtyState(added: 0, removed: 0, dirtyFiles: [], dirtyCount: nil, untrackedLinks: [])
+  public static let unknown = WorktreeDirtyState(
+    added: 0, removed: 0, dirtyFiles: [], dirtyCount: nil, untrackedLinks: [])
 }
 
 extension GitWorktrees {

@@ -19,7 +19,10 @@ public struct GitGraphService: Sendable {
 
   /// stdout of git with the Git view's environment, or a `GitCommandError` with what it printed on stderr when the
   /// exit code is not in `ok` (git-graph.ts `run`).
-  func git(_ cwd: String, _ args: [String], timeoutMs: Int = GitGraph.gitTimeoutMs, ok: [Int32] = [0], env: [String: String] = [:])
+  func git(
+    _ cwd: String, _ args: [String], timeoutMs: Int = GitGraph.gitTimeoutMs, ok: [Int32] = [0],
+    env: [String: String] = [:]
+  )
     async throws -> String
   {
     let ran = await runner.runGit(
@@ -88,7 +91,8 @@ public struct GitGraphService: Sendable {
   }
 
   func readRefs(_ cwd: String) async throws -> RepoRefs {
-    async let refsOut = git(cwd, ["for-each-ref", "--format=\(GitLog.refFormat)", "refs/heads", "refs/remotes", "refs/tags"])
+    async let refsOut = git(
+      cwd, ["for-each-ref", "--format=\(GitLog.refFormat)", "refs/heads", "refs/remotes", "refs/tags"])
     async let worktreesOut = gitOrEmpty(cwd, ["worktree", "list", "--porcelain", "-z"])
     async let originHead = gitOrEmpty(cwd, ["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"])
     let (refs, worktrees, origin) = try await (refsOut, worktreesOut, originHead)
@@ -104,7 +108,9 @@ public struct GitGraphService: Sendable {
     async let repo = readRefs(cwd)
     async let headOut = gitOrEmpty(cwd, ["rev-parse", "--verify", "--quiet", "HEAD"])
     let (refs, head) = try await (repo, headOut)
-    let worktrees = refs.worktrees.map { GitWorktreeEntry(path: FileSystem.realOrSelf($0.path), head: $0.head, branch: $0.branch) }
+    let worktrees = refs.worktrees.map {
+      GitWorktreeEntry(path: FileSystem.realOrSelf($0.path), head: $0.head, branch: $0.branch)
+    }
     var realPaths: [String: String] = [:]
     for path in request.known where realPaths[path] == nil { realPaths[path] = FileSystem.realOrSelf(path) }
     let plan = GitGraph.logPlan(
@@ -112,12 +118,14 @@ public struct GitGraphService: Sendable {
       worktrees: worktrees)
     var commits =
       plan.revs.isEmpty
-      ? [] : GitLog.parseLog(try await git(cwd, GitGraph.logArgs(skip: request.skip, limit: request.limit, revs: plan.revs)))
+      ? []
+      : GitLog.parseLog(try await git(cwd, GitGraph.logArgs(skip: request.skip, limit: request.limit, revs: plan.revs)))
     let hasMore = commits.count > request.limit
     if hasMore { commits = Array(commits.prefix(request.limit)) }
     let headText = head.jsTrimmed
     return GitLogPage(
-      commits: commits, hasMore: hasMore, refs: plan.refs, worktrees: worktrees, head: headText.isEmpty ? nil : headText,
+      commits: commits, hasMore: hasMore, refs: plan.refs, worktrees: worktrees,
+      head: headText.isEmpty ? nil : headText,
       trunk: plan.trunk, realPaths: realPaths, signature: refs.signature)
   }
 
@@ -132,7 +140,8 @@ public struct GitGraphService: Sendable {
     guard let cwd = try await topLevel(root) else { return GitGraph.notRepo(lang) }
     do {
       _ = try await git(
-        cwd, ["fetch", "--all", "--prune", "--quiet"], timeoutMs: GitGraph.fetchTimeoutMs, env: await runner.pushEnv(cwd))
+        cwd, ["fetch", "--all", "--prune", "--quiet"], timeoutMs: GitGraph.fetchTimeoutMs,
+        env: await runner.pushEnv(cwd))
       return ""
     } catch {
       return "\(error)"
@@ -212,8 +221,10 @@ public struct GitGraphService: Sendable {
     // commit moved.
     async let diffOut = git(
       cwd,
-      ["diff", "--no-color", "--no-ext-diff", "--ignore-submodules=dirty", "-M", "--raw", "--numstat", "-z",
-        head == nil ? GitGraph.emptyTree : "HEAD", "--"])
+      [
+        "diff", "--no-color", "--no-ext-diff", "--ignore-submodules=dirty", "-M", "--raw", "--numstat", "-z",
+        head == nil ? GitGraph.emptyTree : "HEAD", "--",
+      ])
     async let untrackedList = listUntracked(cwd)
     let (diff, untracked) = try await (diffOut, untrackedList)
     let listed = Array(untracked.prefix(GitGraph.maxUntracked))
@@ -278,8 +289,10 @@ public struct GitGraphService: Sendable {
     guard
       let out = try? await git(
         cwd,
-        ["show", "--no-show-signature", "-m", "--first-parent", "-M", "--numstat", "-z",
-          "--format=\(GitLog.detailFormat)", hash, "--"])
+        [
+          "show", "--no-show-signature", "-m", "--first-parent", "-M", "--numstat", "-z",
+          "--format=\(GitLog.detailFormat)", hash, "--",
+        ])
     else { return nil }
     return GitLog.parseCommitDetail(out)
   }

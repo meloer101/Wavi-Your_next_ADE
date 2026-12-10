@@ -243,8 +243,10 @@ public enum GitGraph {
 
   /// `git log` for one page: one commit more than `limit`, to tell whether there is more.
   public static func logArgs(skip: Int, limit: Int, revs: [String]) -> [String] {
-    ["log", "--no-show-signature", "--topo-order", "--format=\(GitLog.logFormat)", "--skip=\(skip)",
-      "--max-count=\(limit + 1)"] + revs + ["--"]
+    [
+      "log", "--no-show-signature", "--topo-order", "--format=\(GitLog.logFormat)", "--skip=\(skip)",
+      "--max-count=\(limit + 1)",
+    ] + revs + ["--"]
   }
 
   /// The refs and worktrees signature: SHA-1 of the two listings with two NULs between, as hex.

@@ -84,7 +84,8 @@ public struct GitMergeRunner: Sendable {
   }
 
   func commitOf(_ cwd: String, _ ref: String) async -> String? {
-    let out = (await orEmpty(cwd, ["rev-parse", "--verify", "--quiet", "--end-of-options", "\(ref)^{commit}"])).jsTrimmed
+    let out = (await orEmpty(cwd, ["rev-parse", "--verify", "--quiet", "--end-of-options", "\(ref)^{commit}"]))
+      .jsTrimmed
     return out.isEmpty ? nil : out
   }
 
@@ -199,7 +200,8 @@ public struct GitMergeRunner: Sendable {
     }
 
     do {
-      let counts = GitMerge.counts(try await git(realRoot, ["rev-list", "--left-right", "--count", "\(baseHead)...\(head)"]))
+      let counts = GitMerge.counts(
+        try await git(realRoot, ["rev-list", "--left-right", "--count", "\(baseHead)...\(head)"]))
       check.behind = counts.behind
       check.ahead = counts.ahead
     } catch {
@@ -212,7 +214,8 @@ public struct GitMergeRunner: Sendable {
       check.uncommitted = nil
     }
 
-    let upstream = (await orEmpty(realRoot, ["for-each-ref", "--format=%(upstream:short)", "refs/heads/\(base)"])).jsTrimmed
+    let upstream = (await orEmpty(realRoot, ["for-each-ref", "--format=%(upstream:short)", "refs/heads/\(base)"]))
+      .jsTrimmed
     if !upstream.isEmpty, await commitOf(realRoot, "refs/remotes/\(upstream)") != nil {
       check.upstream = upstream
       check.upstreamAhead = GitMerge.count(
@@ -274,8 +277,10 @@ public struct GitMergeRunner: Sendable {
     guard let checkout = check.baseCheckout else {
       try await git(
         inspection.realRoot,
-        ["update-ref", "-m", "wavi: merge \(check.branch) into \(check.base)", "refs/heads/\(check.base)", commit,
-          expected])
+        [
+          "update-ref", "-m", "wavi: merge \(check.branch) into \(check.base)", "refs/heads/\(check.base)", commit,
+          expected,
+        ])
       return
     }
     async let branchRead = orEmpty(checkout, ["symbolic-ref", "--quiet", "HEAD"])

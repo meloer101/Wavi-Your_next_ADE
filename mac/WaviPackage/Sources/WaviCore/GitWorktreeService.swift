@@ -73,7 +73,8 @@ public struct GitWorktreeService: Sendable {
   }
 
   func resolveCommit(_ cwd: String, _ ref: String) async -> String? {
-    let out = (await orEmpty(cwd, ["rev-parse", "--verify", "--quiet", "--end-of-options", "\(ref)^{commit}"])).jsTrimmed
+    let out = (await orEmpty(cwd, ["rev-parse", "--verify", "--quiet", "--end-of-options", "\(ref)^{commit}"]))
+      .jsTrimmed
     return out.isEmpty ? nil : out
   }
 
@@ -100,8 +101,10 @@ public struct GitWorktreeService: Sendable {
   func unreachableCommits(_ realRoot: String, head: String) async throws -> UnreachableLog {
     let out = try await git(
       realRoot,
-      ["-c", "log.showSignature=false", "log", "--format=%an%x00%ae%x00%cn%x00%ce%x00%s", head, "--not", "--branches",
-        "--tags", "--remotes"])
+      [
+        "-c", "log.showSignature=false", "log", "--format=%an%x00%ae%x00%cn%x00%ce%x00%s", head, "--not", "--branches",
+        "--tags", "--remotes",
+      ])
     return try GitWorktrees.parseUnreachableLog(out)
   }
 
@@ -175,7 +178,8 @@ public struct GitWorktreeService: Sendable {
   }
 
   func revListCounts(_ realRoot: String, _ baseSha: String, _ head: String) async -> GitAheadBehind? {
-    GitWorktrees.parseAheadBehind(await orEmpty(realRoot, ["rev-list", "--left-right", "--count", "\(baseSha)...\(head)"]))
+    GitWorktrees.parseAheadBehind(
+      await orEmpty(realRoot, ["rev-list", "--left-right", "--count", "\(baseSha)...\(head)"]))
   }
 
   /// A local branch's base and its ahead / behind, found as the Worktree view finds them (`branch.<name>.base`, else
@@ -240,7 +244,9 @@ public struct GitWorktreeService: Sendable {
     let realRoot = try projectRoot(root)
     guard let all = await readPorcelain(realRoot) else { return nil }
     let mainIndex = GitWorktrees.mainWorktreeIndex(all)
-    let entries = all.enumerated().filter { !$0.element.bare }.map { (entry: $0.element, isMain: $0.offset == mainIndex) }
+    let entries = all.enumerated().filter { !$0.element.bare }.map {
+      (entry: $0.element, isMain: $0.offset == mainIndex)
+    }
     if entries.isEmpty { return nil }
     let wanted = only.map { Set($0.filter(GitWorktrees.isPath).prefix(GitWorktrees.maxKnownPaths).map(\.jsKey)) }
     let info = await readBaseInfo(realRoot, mainCheckoutBranch: mainIndex.flatMap { all[$0].branch })
@@ -336,7 +342,9 @@ public struct GitWorktreeService: Sendable {
       !entries[index].bare
     else { return .refused(.unknown, message: nil) }
     let entry = entries[index]
-    if index == GitWorktrees.mainWorktreeIndex(entries) || reals[index].jsEquals(realRoot) { return .refused(.main, message: nil) }
+    if index == GitWorktrees.mainWorktreeIndex(entries) || reals[index].jsEquals(realRoot) {
+      return .refused(.main, message: nil)
+    }
     if entry.locked { return .refused(.locked, message: nil) }
 
     // Orphaned commits are checked from the repository, so a missing folder is covered too.
@@ -378,7 +386,8 @@ public struct GitWorktreeService: Sendable {
       return .refused(.git, message: error)
     }
     do {
-      _ = try await git(realRoot, ["worktree", "remove"] + (forced || discard != nil ? ["--force"] : []) + ["--", entry.path])
+      _ = try await git(
+        realRoot, ["worktree", "remove"] + (forced || discard != nil ? ["--force"] : []) + ["--", entry.path])
       return .removed
     } catch {
       Self.restoreLinks(unlinked.removed)

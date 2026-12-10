@@ -90,7 +90,9 @@ extension WorktreeFiles {
   }
 
   /// Folders git ignores in practice wherever they are: installs and caches write thousands of files into them.
-  static let generatedAnywhere: Set<String> = ["node_modules", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"]
+  static let generatedAnywhere: Set<String> = [
+    "node_modules", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache",
+  ]
   /// The same, but only at the top of the worktree, where the names are unambiguous (a `src/target/` is source).
   static let generatedAtRoot: Set<String> = [
     ".next", ".nuxt", ".svelte-kit", ".turbo", ".parcel-cache", ".cache", ".venv", ".gradle", "target",
