@@ -1,0 +1,255 @@
+{
+  "hashes": [
+    {
+      "scripts": {},
+      "hash": "286b6b60b039d8935cc322e696a433d0d416aa030c9871ccf3882382758ec24b"
+    },
+    {
+      "scripts": {
+        "setup": "npm ci"
+      },
+      "hash": "efade71c12f87d0b811f305768f683dd5c8169c9d9e300f6435f7af663f90420"
+    },
+    {
+      "scripts": {
+        "setup": "npm ci",
+        "run": "npm run dev"
+      },
+      "hash": "efc154aeeb423822b33fe6861711f71e7007c0b1bba4194f7609339629029453"
+    },
+    {
+      "scripts": {
+        "setup": "npm ci",
+        "run": "npm run dev",
+        "archive": "make clean",
+        "test": "pnpm test"
+      },
+      "hash": "535b48d9a7577170414145a8a68e69f99864e5b23185dc3c6ef6085854c3b6d0"
+    },
+    {
+      "scripts": {
+        "test": "pnpm test"
+      },
+      "hash": "f1903ea3c23d704765d87da30736262d2713f91d39554daba9bb2022d64bd276"
+    },
+    {
+      "scripts": {
+        "run": "echo 中文 😀 \"q\" \\ \n\t"
+      },
+      "hash": "44923997565eb5872d47c963558b73ca1f3363b31ff53a223b1dee916e376010"
+    }
+  ],
+  "limitBytes": 65536,
+  "zh": {
+    "settings": [
+      {
+        "folder": "no-file",
+        "out": {
+          "scripts": {},
+          "problems": []
+        }
+      },
+      {
+        "folder": "a-directory",
+        "out": {
+          "scripts": {},
+          "problems": [
+            ".tr/settings.toml 不是文件"
+          ]
+        }
+      },
+      {
+        "folder": "too-large",
+        "out": {
+          "scripts": {},
+          "problems": [
+            ".tr/settings.toml 太大（最多 64 KB）"
+          ]
+        }
+      },
+      {
+        "folder": "at-the-limit",
+        "out": {
+          "scripts": {
+            "setup": "ok"
+          },
+          "problems": []
+        }
+      },
+      {
+        "folder": "plain-folder",
+        "out": {
+          "scripts": {
+            "setup": "npm ci",
+            "run": "npm run dev"
+          },
+          "problems": []
+        }
+      },
+      {
+        "folder": "broken",
+        "out": {
+          "scripts": {},
+          "problems": [
+            ".tr/settings.toml 第 1 行格式不对（illegal character in key）"
+          ]
+        }
+      }
+    ],
+    "prompts": [
+      {
+        "folder": "plain-folder",
+        "key": "<base>/plain-folder",
+        "scripts": {
+          "setup": "npm ci",
+          "run": "npm run dev"
+        },
+        "answer": "declined",
+        "prompt": {
+          "message": "运行仓库 plain-folder 的脚本？",
+          "detail": "setup：\nnpm ci\n\nrun：\nnpm run dev\n\n这些命令来自仓库里的 .tr/settings.toml，会在 worktree 里运行。内容改变后会再问一次。",
+          "confirmLabel": "运行",
+          "cancelLabel": "不运行"
+        }
+      },
+      {
+        "folder": "my-repo",
+        "key": "<base>/my-repo/.git",
+        "scripts": {
+          "setup": "npm ci",
+          "archive": "make clean",
+          "test": "npm test"
+        },
+        "answer": "declined",
+        "prompt": {
+          "message": "运行仓库 my-repo 的脚本？",
+          "detail": "setup：\nnpm ci\n\narchive（归档时）：\nmake clean\n\ntest（合并前）：\nnpm test\n\n这些命令来自仓库里的 .tr/settings.toml，会在 worktree 里运行。内容改变后会再问一次。",
+          "confirmLabel": "运行",
+          "cancelLabel": "不运行"
+        }
+      },
+      {
+        "folder": "my-repo-wt",
+        "key": "<base>/my-repo/.git",
+        "scripts": {
+          "setup": "npm ci",
+          "archive": "make clean",
+          "test": "npm test"
+        },
+        "answer": "declined",
+        "prompt": {
+          "message": "运行仓库 my-repo 的脚本？",
+          "detail": "setup：\nnpm ci\n\narchive（归档时）：\nmake clean\n\ntest（合并前）：\nnpm test\n\n这些命令来自仓库里的 .tr/settings.toml，会在 worktree 里运行。内容改变后会再问一次。",
+          "confirmLabel": "运行",
+          "cancelLabel": "不运行"
+        }
+      }
+    ]
+  },
+  "en": {
+    "settings": [
+      {
+        "folder": "no-file",
+        "out": {
+          "scripts": {},
+          "problems": []
+        }
+      },
+      {
+        "folder": "a-directory",
+        "out": {
+          "scripts": {},
+          "problems": [
+            ".tr/settings.toml is not a file"
+          ]
+        }
+      },
+      {
+        "folder": "too-large",
+        "out": {
+          "scripts": {},
+          "problems": [
+            ".tr/settings.toml is too large (64 KB at most)"
+          ]
+        }
+      },
+      {
+        "folder": "at-the-limit",
+        "out": {
+          "scripts": {
+            "setup": "ok"
+          },
+          "problems": []
+        }
+      },
+      {
+        "folder": "plain-folder",
+        "out": {
+          "scripts": {
+            "setup": "npm ci",
+            "run": "npm run dev"
+          },
+          "problems": []
+        }
+      },
+      {
+        "folder": "broken",
+        "out": {
+          "scripts": {},
+          "problems": [
+            ".tr/settings.toml line 1 is malformed (illegal character in key)"
+          ]
+        }
+      }
+    ],
+    "prompts": [
+      {
+        "folder": "plain-folder",
+        "key": "<base>/plain-folder",
+        "scripts": {
+          "setup": "npm ci",
+          "run": "npm run dev"
+        },
+        "answer": "declined",
+        "prompt": {
+          "message": "Run the scripts of the plain-folder repository?",
+          "detail": "setup:\nnpm ci\n\nrun:\nnpm run dev\n\nThese commands come from .tr/settings.toml in the repository and run in the worktree. You'll be asked again when they change.",
+          "confirmLabel": "Run",
+          "cancelLabel": "Don't run"
+        }
+      },
+      {
+        "folder": "my-repo",
+        "key": "<base>/my-repo/.git",
+        "scripts": {
+          "setup": "npm ci",
+          "archive": "make clean",
+          "test": "npm test"
+        },
+        "answer": "declined",
+        "prompt": {
+          "message": "Run the scripts of the my-repo repository?",
+          "detail": "setup:\nnpm ci\n\narchive (on archive):\nmake clean\n\ntest (before merge):\nnpm test\n\nThese commands come from .tr/settings.toml in the repository and run in the worktree. You'll be asked again when they change.",
+          "confirmLabel": "Run",
+          "cancelLabel": "Don't run"
+        }
+      },
+      {
+        "folder": "my-repo-wt",
+        "key": "<base>/my-repo/.git",
+        "scripts": {
+          "setup": "npm ci",
+          "archive": "make clean",
+          "test": "npm test"
+        },
+        "answer": "declined",
+        "prompt": {
+          "message": "Run the scripts of the my-repo repository?",
+          "detail": "setup:\nnpm ci\n\narchive (on archive):\nmake clean\n\ntest (before merge):\nnpm test\n\nThese commands come from .tr/settings.toml in the repository and run in the worktree. You'll be asked again when they change.",
+          "confirmLabel": "Run",
+          "cancelLabel": "Don't run"
+        }
+      }
+    ]
+  }
+}
