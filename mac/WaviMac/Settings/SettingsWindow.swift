@@ -89,6 +89,8 @@ struct SettingsWindow: View {
         Group {
           switch section {
           case .appearance: AppearancePane()
+          case .automation: AutomationPane()
+          case .phone: PhonePane()
           default: SettingsPane(title: section.title) {}
           }
         }

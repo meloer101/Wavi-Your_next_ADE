@@ -14,7 +14,9 @@ struct WaviMacApp: App {
   @State private var guis: GuiSessions
   @State private var watches = WorktreeWatches()
   @State private var gitGraphs: GitGraphStore
-  @State private var worktreeServices = WorktreeServices.atLaunch()
+  @State private var worktreeServices: WorktreeServices
+  /// 设置 · 自动化 and 手机's services: settings, schedules, issue pickup, the phone server.
+  @State private var automation: Automation
   /// The iOS 模拟器 view's one service (helpers stop at quit).
   private let simulators: Simulators
 
@@ -23,7 +25,14 @@ struct WaviMacApp: App {
       // A flag without a value (`-WaviPreview`) would leave the next word unpaired, and AppKit opens unpaired words as
       // documents, which keeps the main window from opening.
       UserDefaults.standard.register(defaults: ["NSTreatUnknownArgumentsAsOpen": "NO"])
+      let phoneHost = AutomationPhoneCheck.prepareIfRequested()
+    #else
+      let phoneHost: String? = nil
     #endif
+    let worktreeServices = WorktreeServices.atLaunch()
+    _worktreeServices = State(initialValue: worktreeServices)
+    let automation = Automation(gh: worktreeServices.gh, listenHost: phoneHost ?? "0.0.0.0")
+    _automation = State(initialValue: automation)
     let launch = LaunchPreview.fromDefaults()
     self.launch = launch
     let store = WorkspaceStore.atLaunch()
@@ -77,6 +86,7 @@ struct WaviMacApp: App {
       WorktreeCheck.scheduleIfRequested(store, terminals, overlays)
       SimulatorPanelCheck.scheduleIfRequested(terminals)
       GuiCheck.scheduleIfRequested(store, terminals, guis, chats, prompts)
+      AutomationPhoneCheck.scheduleIfRequested(overlays, automation, store)
     #endif
   }
 
@@ -93,6 +103,8 @@ struct WaviMacApp: App {
         .environment(worktreeServices)
         .environment(\.simulators, simulators)
         .environment(store)
+        .environment(automation)
+        .task { await automation.run(store, terminals) }
         .task {
           await terminals.connect()
           await guis.connected()
@@ -104,5 +116,7 @@ struct WaviMacApp: App {
     .windowToolbarStyle(.unified)
     .commands { OverlayCommands(overlays: overlays) }
     SettingsScene()
+      .environment(automation)
+      .environment(store)
   }
 }
