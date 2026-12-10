@@ -64,7 +64,8 @@ private final class FakeDriver: GuiDriver {
     case "init":
       io?.agentSession("fake-session")
       io?.emit([.config(config)])
-      io?.ready()
+      // A reattach's kept lines: the agent is up once they are read (`replayed`).
+      if !replay { io?.ready() }
     case "user":
       let text = message["text"]?.string ?? ""
       io?.emit([.items([item(.user(ChatUser(id: "u\(next)", at: 0, text: text, images: 0)))])])
@@ -96,7 +97,7 @@ private final class FakeDriver: GuiDriver {
     io?.turnEnd(TurnOutcome(failed: false))
   }
 
-  func replayed() {}
+  func replayed() { io?.ready() }
 
   func send(_ text: String, attachments: [String]) async -> Bool {
     sent.append((text, attachments))
@@ -147,9 +148,13 @@ private final class Harness {
   var env: [String: String] = scriptEnv
   var synthStatus = false
   var command: String?
+  var adopted: [[HookJournalEntry]] = []
   var session: GuiSession?
 
-  init(_ launch: GuiLaunch, idleReleaseMs: Int = GuiSession.idleReleaseMs, batchMs: Int = 5) throws {
+  init(
+    _ launch: GuiLaunch, idleReleaseMs: Int = GuiSession.idleReleaseMs, batchMs: Int = 5,
+    link: (@MainActor () -> PipeLink)? = nil
+  ) throws {
     scripts = try Scripts()
     agent = try scripts.write("agent.sh", agentScript)
     let deps = GuiSessionDeps(
@@ -169,6 +174,7 @@ private final class Harness {
       },
       status: { [unowned self] in self.status += $0 },
       clientVersion: "0.0.0-test", lang: .zh,
+      link: link, adopted: { [unowned self] in self.adopted.append($0) },
       prompts: { [unowned self] in self.reported.append($0) },
       ended: { [unowned self] in self.ended += 1 },
       released: { [unowned self] in self.released.append(.now) },
@@ -212,6 +218,42 @@ private final class Harness {
   func turnDone(_ text: String) async throws {
     try await until { self.texts.contains(text) && !self.state.busy }
   }
+}
+
+/// Pipe sessions in memory: one session the "daemon" still holds, what an attach hands back, what went over the link.
+@MainActor
+private final class MemoryLink: PipeLink {
+  let durable = true
+  var held: [String] = []
+  var attach: PipeAttach?
+  /// Runs inside `attach`, before it answers (live lines that come while the kept ones are on their way).
+  var whileAttaching: ((PipeHandlers) -> Void)?
+  var handlers: PipeHandlers?
+  var spawned: [HostPipeSpawnRequest] = []
+  var writes: [String] = []
+  var killed: [String] = []
+
+  func spawn(_ request: HostPipeSpawnRequest, handlers: PipeHandlers) async -> PipeSpawnResult {
+    spawned.append(request)
+    self.handlers = handlers
+    return .ok(pid: 0)
+  }
+
+  func attach(_ id: String, handlers: PipeHandlers) async -> PipeAttach? {
+    guard held.contains(id) else { return nil }
+    self.handlers = handlers
+    whileAttaching?(handlers)
+    return attach
+  }
+
+  func write(_ id: String, _ line: String) -> Bool {
+    writes.append(line)
+    return true
+  }
+
+  func kill(_ id: String) { killed.append(id) }
+
+  func list() async -> [PipeSessionInfo] { held.map { PipeSessionInfo(id: $0) } }
 }
 
 private func launch(_ agent: CliAgent = .claude, _ extra: (inout GuiLaunch) -> Void = { _ in }) -> GuiLaunch {
@@ -603,5 +645,62 @@ extension AgentEvent {
     case .sessionEnd: "sessionEnd"
     default: "other"
     }
+  }
+
+}
+
+// MARK: - Reattach (the agent kept running in the pty daemon)
+
+@MainActor
+struct GuiSessionReattachTests {
+  @Test func reattachesReplaysTheKeptLinesAndTakesTheLiveOnesAfter() async throws {
+    let link = MemoryLink()
+    link.held = ["s1"]
+    let hook = HookJournalEntry(event: "Stop", agent: "claude", payload: .object([:]), at: 1)
+    link.attach = PipeAttach(
+      pid: 0, seq: 3,
+      lines: [#"{"type":"init"}"#, #"{"type":"user","text":"hello"}"#, #"{"type":"user","text":"second"}"#],
+      truncated: false, hooks: [hook], answered: ["p9"])
+    // While the kept lines are on their way: the last kept line again (skipped by its number) and a new one.
+    link.whileAttaching = { handlers in
+      handlers.line(#"{"type":"user","text":"second"}"#, 3)
+      handlers.line(#"{"type":"user","text":"please write"}"#, 4)
+    }
+    let h = try Harness(launch(), link: { link })
+    guard case .ok(_, exited: false) = await h.s.start() else {
+      Issue.record("reattach failed: \(String(describing: h.s.failure))")
+      return
+    }
+    // Nothing new was started; the driver knows what was answered before.
+    #expect(h.prepared.isEmpty && link.spawned.isEmpty)
+    #expect(h.driver.options.answered == ["p9"])
+    #expect(h.adopted == [[hook]])
+    #expect(h.texts == ["user:hello", "text:Hello: hello", "user:second", "text:Hello: second", "user:please write"])
+    #expect(h.state.prompts.count == 1)
+    #expect(h.s.phase == .ready)
+    // The replay sends no status of its own: only the start, once the agent is up again.
+    #expect(h.status == [.sessionStart(agentSessionId: "fake-session")])
+    // The process is the daemon's: answers and the stop go over the link.
+    let prompt = h.state.prompts[0]
+    #expect(h.s.answer(.permission(id: prompt.id, optionId: "allow_once", message: nil)))
+    #expect(link.writes.last?.contains(#""type":"answer""#) == true)
+    link.handlers?.line(#"{"type":"answer","id":"\#(prompt.id)","option":"allow_once"}"#, 5)
+    try await h.turnDone("text:Wrote it")
+    h.s.stop()
+    #expect(link.killed == ["s1"])
+    #expect(h.ended == 1)
+  }
+
+  @Test func startsTheAgentInThePipeHostWhenItHoldsNoProcess() async throws {
+    let link = MemoryLink()
+    let h = try Harness(launch(), link: { link })
+    guard case .ok = await h.s.start() else {
+      Issue.record("start failed: \(String(describing: h.s.failure))")
+      return
+    }
+    #expect(link.spawned.map(\.id) == ["s1"])
+    #expect(link.spawned.first?.command == "/bin/sh")
+    #expect(link.writes == [#"{"type":"init"}"#])
+    #expect(h.adopted.isEmpty)
   }
 }

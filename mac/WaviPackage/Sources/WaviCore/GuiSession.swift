@@ -4,9 +4,12 @@
 // observes: what the host did by replacing a session (a restart with another permission, a wake after the idle
 // release, a new process after an exit) happens inside it, on a new run.
 //
-// Not ported (the app observes this object instead of the TS owner window and IPC): reattaching to a process the pty
-// daemon kept running (PipeLink attach, replay, `answered`, `adopted`), the owner claim / release, and the edit /
-// rewind of the conversation and branches that need history.ts.
+// With `deps.link` the agent runs in the pty daemon (PipeLink), so the session outlives the app: `start` reattaches to
+// the process the daemon kept (its kept lines replayed through the driver, requests already answered skipped, the
+// transcript filling in what the kept lines lost) before it starts a new one.
+//
+// Not ported (the app observes this object instead of the TS owner window and IPC): the owner claim / release, and the
+// edit / rewind of the conversation and branches that need history.ts.
 import Foundation
 import Observation
 import WaviKit
@@ -47,8 +50,14 @@ public struct GuiSessionDeps {
   /// The protocol driver (Claude, Codex, ACP, Pi) with the session's scheduler. A driver holds its DriverIO weakly (the
   /// session keeps it); an ACP driver's label is the agent's name.
   public var makeDriver: @MainActor (GuiProtocol, DriverIO, DriverOptions, @escaping RpcScheduler) -> GuiDriver
-  /// Starts the process; AgentProcess by default.
+  /// Starts the process; AgentProcess by default. Not used with `link`.
   public var makeTransport: @MainActor (PreparedLaunch, _ cwd: String, GuiTransportHandlers) throws -> GuiTransport
+  /// The pty daemon's pipe sessions (`DaemonTerminals.pipes`), asked at each use; nil runs the agent as the app's child.
+  /// With a durable link the app quits without `end`: the agent goes on in the daemon and the next `start` reattaches.
+  public var link: (@MainActor () -> PipeLink)?
+  /// Reattached to a process that kept running: its hooks reach this app again; `hooks` are what the daemon journaled
+  /// while no app was attached, oldest first (for Claude's status to catch up).
+  public var adopted: (@MainActor (_ hooks: [HookJournalEntry]) -> Void)?
   /// Status for the session: everything for the agents without hooks (and a Claude whose hooks do not reach the app),
   /// start and exit for Claude (PRD §3.1); the agent's own title, context and workflow runs.
   public var status: @MainActor ([AgentEvent]) -> Void
@@ -81,6 +90,7 @@ public struct GuiSessionDeps {
     clientVersion: String, lang: Lang,
     makeTransport: @escaping @MainActor (PreparedLaunch, String, GuiTransportHandlers) throws -> GuiTransport =
       GuiSessionDeps.spawn,
+    link: (@MainActor () -> PipeLink)? = nil, adopted: (@MainActor ([HookJournalEntry]) -> Void)? = nil,
     prompts: (@MainActor ([GuiPrompt]) -> Void)? = nil, ended: (@MainActor () -> Void)? = nil,
     released: (@MainActor () -> Void)? = nil,
     history: (@MainActor (CliAgent, String, String) async -> [ChatItem]?)? = nil,
@@ -92,6 +102,8 @@ public struct GuiSessionDeps {
     self.prepare = prepare
     self.makeDriver = makeDriver
     self.makeTransport = makeTransport
+    self.link = link
+    self.adopted = adopted
     self.status = status
     self.prompts = prompts
     self.ended = ended
@@ -183,6 +195,8 @@ public final class GuiSession {
   @ObservationIgnored private var reportedPrompts: [GuiPrompt] = []
   /// A wake in progress, so two actions on one released session start one agent.
   @ObservationIgnored private var wakeTask: Task<Wake, Never>?
+  /// Status is not sent while a reattached session's kept lines are folded in (`resumeStatus` sends it afterwards).
+  @ObservationIgnored private var muted = false
 
   public init(launch: GuiLaunch, deps: GuiSessionDeps) {
     self.launch = launch
@@ -193,13 +207,16 @@ public final class GuiSession {
 
   // MARK: - Actions
 
-  /// Starts the agent on a new conversation or on `launch.resumeAgentSessionId`'s. A session whose process ended starts
-  /// a new one that continues the same conversation; a running or released one answers its state.
+  /// Starts the agent on a new conversation or on `launch.resumeAgentSessionId`'s, or reattaches to the process the
+  /// pty daemon kept for this session (also one that ended while no app was attached: its kept lines are the
+  /// conversation). A session whose process ended starts a new one that continues the same conversation; a running or
+  /// released one answers its state.
   public func start() async -> GuiOpenResult {
     if let run, !run.exited { return .ok(snapshot(), exited: false) }
     closed = false
     if let id = agentSessionId { launch.resumeAgentSessionId = id }
     if run != nil { reset() }
+    if let link = deps.link?(), let reattached = await reattach(link) { return reattached }
     return await spawn(resume: agentSessionId, kept: nil)
   }
 
@@ -339,23 +356,121 @@ public final class GuiSession {
     run.binary = prepared.binary
     run.hookless = prepared.synthStatus
     if run.stopped || self.run !== run { return .failed(reason: GuiHostText.closed(deps.lang)) }
-    do {
-      run.transport = try deps.makeTransport(prepared, launch.cwd, handlers(run))
-    } catch {
-      run.exited = true
-      settleReady(run)
-      reportEnded(run)
-      phase = .ended
-      return .failed(reason: GuiHostText.startFailed(prepared.binary, String(describing: error), deps.lang))
+    if let link = deps.link?() {
+      let request = HostPipeSpawnRequest(
+        id: launch.sessionId, cwd: launch.cwd, agent: launch.agent.rawValue, command: prepared.command,
+        args: prepared.args, baseEnv: prepared.env)
+      let started = await link.spawn(request, handlers: pipeHandlers(run))
+      if case .ok = started, run.stopped || self.run !== run {
+        link.kill(launch.sessionId)
+        return .failed(reason: GuiHostText.closed(deps.lang))
+      }
+      switch started {
+      case .failed(let message): return startFailed(prepared.binary, message, run)
+      case .ok(let pid): run.transport = pipeTransport(link, pid: pid, run)
+      }
+    } else {
+      do {
+        run.transport = try deps.makeTransport(prepared, launch.cwd, handlers(run))
+      } catch {
+        return startFailed(prepared.binary, String(describing: error), run)
+      }
     }
     run.driver?.start()
     return .ok(snapshot(), exited: false)
   }
 
-  private func makeDriver(_ run: Run, resume: String?) -> GuiDriver {
+  private func startFailed(_ binary: String, _ message: String, _ run: Run) -> GuiOpenResult {
+    run.exited = true
+    settleReady(run)
+    reportEnded(run)
+    phase = .ended
+    return .failed(reason: GuiHostText.startFailed(binary, message, deps.lang))
+  }
+
+  /// Reattaches to the process the pipe host still holds for this session; nil when it holds none.
+  private func reattach(_ link: PipeLink) async -> GuiOpenResult? {
+    let id = launch.sessionId
+    guard await link.list().contains(where: { $0.id == id }), self.run == nil || self.run?.exited == true else {
+      return nil
+    }
+    let run = Run(binary: launch.agent.rawValue)
+    self.run = run
+    phase = .starting
+    // Live lines that arrive before the kept ones are read wait here.
+    run.early = []
+    guard let attach = await link.attach(id, handlers: pipeHandlers(run)) else {
+      if self.run === run { self.run = nil }
+      return nil
+    }
+    run.transport = pipeTransport(link, pid: attach.pid, run)
+    if run.stopped || self.run !== run {
+      if attach.exit == nil { run.transport?.kill() }
+      return .failed(reason: GuiHostText.closed(deps.lang))
+    }
+    run.driver = makeDriver(run, resume: agentSessionId, answered: Set(attach.answered))
+    if attach.exit == nil { deps.adopted?(attach.hooks) }
+    run.reattached = true
+    muted = true
+    run.replay = []
+    for line in attach.lines {
+      if let message = Self.message(line) { run.driver?.line(message, replay: true) }
+    }
+    let replayed = run.replay ?? []
+    run.replay = nil
+    // What the kept lines no longer hold (truncated, or a conversation resumed before) comes from the transcript.
+    let conversation = agentSessionId ?? launch.resumeAgentSessionId
+    var history: [ChatItem]?
+    if attach.truncated || launch.resumeAgentSessionId != nil, proto != .acp, let conversation, let read = deps.history
+    {
+      history = await read(launch.agent, launch.cwd, conversation)
+    }
+    let top = replayed.map(\.index).max() ?? -1
+    if let history, history.count > top {
+      // The newest transcript items are the ones the kept lines describe: later changes to them land there.
+      let offset = history.count - (top + 1)
+      emit([.reset(history)], run)
+      for i in stride(from: 0, through: top, by: 1) { run.indexes[i] = offset + i }
+    } else {
+      emit([.items(replayed)], run)
+    }
+    run.seq = attach.seq
+    let early = run.early ?? []
+    run.early = nil
+    for (line, seq) in early { take(line, seq: seq, run) }
+    muted = false
+    resumeStatus(run)
+    if let exit = attach.exit { onExit(exit, run) } else { run.driver?.replayed() }
+    return .ok(snapshot(), exited: run.exited)
+  }
+
+  /// After a replay: what the session is doing now, as one fresh set of status events.
+  private func resumeStatus(_ run: Run) {
+    let tracker = GuiStatusTracker()
+    _ = tracker.events([.items(model.items.enumerated().map { GuiItemChange(index: $0.offset, item: $0.element) })])
+    run.tracker = tracker
+    // Claude's hooks carry no context under -p: it comes from here for every protocol.
+    if contextSeen { status([.context(context)]) }
+    if let workflows { status([.workflows(workflows)]) }
+    guard synthStatus(run) else { return }
+    var out: [AgentEvent] = []
+    if model.busy {
+      let user = model.items.last { if case .user = $0 { true } else { false } }
+      if case .user(let u)? = user { out += tracker.sent(u.text) } else { out += tracker.sent("") }
+      for case .tool(let item) in model.items where item.state == .running {
+        out.append(.toolStart(tool: item.name, input: GuiStatus.toolInputOf(item.name, item.arg), agentId: nil))
+      }
+    }
+    out += tracker.events(model.prompts.map { .prompt($0) })
+    if let title { out.append(.agentTitle(title: title)) }
+    status(out)
+  }
+
+  private func makeDriver(_ run: Run, resume: String?, answered: Set<String>? = nil) -> GuiDriver {
     let options = DriverOptions(
       cwd: launch.cwd, resume: resume, model: launch.model.flatMap { $0.isEmpty ? nil : $0 },
-      clientVersion: deps.clientVersion, permission: launch.permission, plan: launch.plan,
+      clientVersion: deps.clientVersion, answered: answered?.isEmpty == false ? answered : nil,
+      permission: launch.permission, plan: launch.plan,
       launchPermission: GuiAgents.launchPermissionOf(launch.agent), keepImage: deps.keepImage, lang: deps.lang)
     // Drivers hold their IO weakly: the run keeps it.
     let io = RunIO(session: self, run: run)
@@ -367,19 +482,50 @@ public final class GuiSession {
     GuiTransportHandlers(
       line: { [weak self, weak run] line in
         guard let self, let run, self.run === run else { return }
-        self.take(line, run)
+        self.take(line, seq: nil, run)
       },
-      exit: { [weak self, weak run] exit in
-        guard let run else { return }
-        run.processGone()
-        guard let self, self.run === run else { return }
-        self.onExit(exit, run)
-      })
+      exit: exitHandler(run))
   }
 
-  private func take(_ line: String, _ run: Run) {
-    // A login shell's rc files may print to stdout before the agent starts.
-    guard line.utf8.first == UInt8(ascii: "{"), case .object(let message)? = OrderedJSON.parse(line) else { return }
+  private func pipeHandlers(_ run: Run) -> PipeHandlers {
+    PipeHandlers(
+      line: { [weak self, weak run] line, seq in
+        guard let self, let run, self.run === run else { return }
+        if run.early != nil {
+          run.early?.append((line, seq))
+          return
+        }
+        self.take(line, seq: seq, run)
+      },
+      exit: exitHandler(run))
+  }
+
+  private func exitHandler(_ run: Run) -> @MainActor (GuiProcessExit) -> Void {
+    { [weak self, weak run] exit in
+      guard let run else { return }
+      run.processGone()
+      guard let self, self.run === run else { return }
+      self.onExit(exit, run)
+    }
+  }
+
+  private func pipeTransport(_ link: PipeLink, pid: Int, _ run: Run) -> PipeTransport {
+    PipeTransport(link: link, id: launch.sessionId, pid: pid, schedule: deps.schedule, onGone: exitHandler(run))
+  }
+
+  /// A stdout line as a message; a login shell's rc files may print to stdout before the agent starts.
+  private static func message(_ line: String) -> JSONObject? {
+    guard line.utf8.first == UInt8(ascii: "{"), case .object(let message)? = OrderedJSON.parse(line) else { return nil }
+    return message
+  }
+
+  /// `seq`: the line's number from the pipe host; a line at or before the last one handled was replayed already.
+  private func take(_ line: String, seq: Int?, _ run: Run) {
+    if let seq {
+      if seq <= run.seq { return }
+      run.seq = seq
+    }
+    guard let message = Self.message(line) else { return }
     if !run.exited && !dormant { run.driver?.line(message, replay: false) }
   }
 
@@ -394,7 +540,7 @@ public final class GuiSession {
 
   fileprivate func agentSession(_ id: String, _ run: Run) {
     agentSessionId = id
-    if run.ready || proto == .claudeStream { started(run) }
+    if run.replay == nil && (run.ready || proto == .claudeStream) { started(run) }
   }
 
   fileprivate func turnEnd(_ outcome: TurnOutcome, _ run: Run) {
@@ -442,6 +588,11 @@ public final class GuiSession {
     phase = .ready
     updateIdle(run)
     started(run)
+    // A reattached agent has its picks already.
+    if run.reattached {
+      sendInitial(run)
+      return
+    }
     // The agent's last picks go first, so the first message already runs with them.
     run.picked = Task { [weak self] in
       await self?.applyPicks(run)
@@ -451,7 +602,7 @@ public final class GuiSession {
 
   private func sendInitial(_ run: Run) {
     if run.exited { return }
-    if let prompt = launch.initialPrompt, !prompt.isEmpty, !run.initialSent {
+    if let prompt = launch.initialPrompt, !prompt.isEmpty, !run.initialSent, !run.reattached {
       run.initialSent = true
       if !model.busy && model.queued.isEmpty { sendDetached(prompt, [], run) } else { enqueue(prompt, [], run) }
     }
@@ -484,7 +635,7 @@ public final class GuiSession {
   private func synthStatus(_ run: Run) -> Bool { proto != .claudeStream || run.hookless }
 
   private func status(_ events: [AgentEvent]) {
-    if !events.isEmpty { deps.status(events) }
+    if !events.isEmpty && !muted { deps.status(events) }
   }
 
   // MARK: - Events
@@ -493,6 +644,10 @@ public final class GuiSession {
   fileprivate func emit(_ events: [GuiEvent], _ run: Run) {
     var out: [GuiEvent] = []
     for event in events {
+      if case .items(let changes) = event, run.replay != nil {
+        run.replay?.append(contentsOf: changes)
+        continue
+      }
       if case .items(let changes) = event {
         // One change at a time: a new index is the next free one only after the one before it landed.
         var mapped: [GuiItemChange] = []
@@ -825,6 +980,13 @@ private final class Run {
   var replays = true
   /// A Claude process whose hooks do not reach the app (PreparedLaunch.synthStatus).
   var hookless = false
+  /// Reattached to a process that kept running: its first message went long ago, its picks are applied.
+  var reattached = false
+  /// While the kept lines of a reattach are read back: the driver's item changes wait here.
+  var replay: [GuiItemChange]?
+  /// Live lines that arrive before the kept ones are read; and the last line number handled.
+  var early: [(line: String, seq: Int)]?
+  var seq = 0
   var idleCancel: (@MainActor () -> Void)?
   /// The process has exited.
   private(set) var gone = false
