@@ -259,3 +259,48 @@ private struct Scenario: Sendable, CustomTestStringConvertible {
     }
   }
 }
+
+private let remoteVectors: JSONValue = {
+  let url = file.deletingLastPathComponent().appendingPathComponent("git-base-main.json")
+  guard let data = try? Data(contentsOf: url), let value = try? JSONDecoder().decode(JSONValue.self, from: data) else {
+    fatalError("\(url.path) is missing or not JSON")
+  }
+  return value
+}()
+
+/// `text` as one single-quoted shell word.
+private func quoted(_ text: String) -> String { "'" + text.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+
+/// remote.ts over scripted git output (src/main/git/base.vectors.test.ts): a fake `git` prints the case's `git remote`
+/// and `git config --get branch.<b>.remote|merge`, so GitRemote's own calls and their order decide.
+@Test func remoteChoicesWithTheirGitCallsMatchTheTS() async throws {
+  let fm = FileManager.default
+  let dir = try FileSystem.realPath(fm.temporaryDirectory.path) + "/tr-remote-\(UUID().uuidString)"
+  try fm.createDirectory(atPath: dir, withIntermediateDirectories: true)
+  defer { try? fm.removeItem(atPath: dir) }
+  for item in remoteVectors["remotes"]?.array ?? [] {
+    var script = "#!/bin/sh\ncase \"$*\" in\n  remote) printf '%s' \(quoted(item["remotes"]?.string ?? ""));;\n"
+    for (branch, up) in item["upstreams"]?.object ?? [:] {
+      for (key, field) in [("remote", "remote"), ("merge", "merge")] {
+        guard let value = up[field]?.string else { continue }
+        script += "  \(quoted("config --get branch.\(branch).\(key)"))) printf '%s\\n' \(quoted(value));;\n"
+      }
+    }
+    script += "esac\n"
+    let git = dir + "/git"
+    try script.write(toFile: git, atomically: true, encoding: .utf8)
+    try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: git)
+    var env = ProcessInfo.processInfo.environment
+    env["PATH"] = dir
+    let remote = GitRemote(runner: GitRunner(lang: .zh, environment: env))
+    let name = item["name"]?.string ?? ""
+    let branch = item["branch"]?.string
+    let base = item["base"]?.string ?? ""
+    #expect(await remote.remotesOf(dir) == strings(item["remotesOf"]), "\(name)")
+    #expect(await remote.remoteFor(dir, branch: branch, base: base) == item["remoteFor"]?.string, "\(name)")
+    #expect(await remote.remoteFor(dir, branch: branch) == item["remoteForBranchOnly"]?.string, "\(name)")
+    #expect(await remote.baseRemoteFor(dir, branch: branch, base: base) == item["baseRemoteFor"]?.string, "\(name)")
+    #expect(
+      await remote.renamedUpstream(dir, base: base, remote: "origin") == item["renamedUpstream"]?.string, "\(name)")
+  }
+}

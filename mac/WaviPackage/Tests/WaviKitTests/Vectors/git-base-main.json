@@ -1,0 +1,288 @@
+{
+  "note": "base.ts / remote.ts: texts[lang][key] for TEXT args (`busy` takes base, operation, name); checkoutIn over the porcelain listing; fetch = the argv and timeout of fetchBase(cwd, remote, remoteRef, tracking) for (origin, refs/heads/main, refs/remotes/origin/main) and (up stream, refs/heads/release/1.0, refs/remotes/up stream/release/1.0); remotes: `git remote` prints `remotes`, `git config --get branch.<b>.remote|merge` print `upstreams`",
+  "textArgs": {
+    "diverged": [
+      "main",
+      "feat"
+    ],
+    "busy": [
+      "main",
+      "rebase",
+      "feat"
+    ],
+    "cannot": [
+      "main",
+      "fatal: not possible to fast-forward"
+    ],
+    "moved": [
+      "main"
+    ],
+    "statusFailed": [
+      "main",
+      "fatal: bad object"
+    ],
+    "dirty": [
+      "release/1.0",
+      "功能分支"
+    ],
+    "busyBase": [
+      "main"
+    ]
+  },
+  "texts": {
+    "zh": {
+      "diverged": "main 和 feat 各有对方没有的提交，没法快进",
+      "busy": "main 有进行中的 rebase，没有快进到 feat",
+      "cannot": "没能快进 main：fatal: not possible to fast-forward",
+      "moved": "main 在快进时又变了：再试一次",
+      "statusFailed": "没能检查 main 的工作区：fatal: bad object",
+      "dirty": "release/1.0 的工作区有未提交的改动，没有快进到 功能分支",
+      "busyBase": "正在合并、推送或提交 main：等它完成再试"
+    },
+    "en": {
+      "diverged": "main and feat each have commits the other lacks; can't fast-forward",
+      "busy": "main has a rebase in progress; not fast-forwarded to feat",
+      "cannot": "Couldn't fast-forward main: fatal: not possible to fast-forward",
+      "moved": "main changed during the fast-forward: try again",
+      "statusFailed": "Couldn't check main's working tree: fatal: bad object",
+      "dirty": "release/1.0's working tree has uncommitted changes; not fast-forwarded to 功能分支",
+      "busyBase": "Merging, pushing or committing main: try again when it finishes"
+    }
+  },
+  "porcelain": "worktree /code/app\nHEAD 1111111111111111111111111111111111111111\nbranch refs/heads/main\n\nworktree /code/wt\nHEAD 2222222222222222222222222222222222222222\nbranch refs/heads/feat\n\nworktree /code/detached\nHEAD 3333333333333333333333333333333333333333\ndetached\n\nworktree /code/bare.git\nbare\n",
+  "checkoutIn": [
+    {
+      "branch": "main",
+      "out": "/code/app"
+    },
+    {
+      "branch": "feat",
+      "out": "/code/wt"
+    },
+    {
+      "branch": "gone",
+      "out": null
+    },
+    {
+      "branch": "",
+      "out": null
+    },
+    {
+      "branch": "refs/heads/main",
+      "out": null
+    }
+  ],
+  "fetch": [
+    {
+      "args": [
+        "fetch",
+        "--no-prune",
+        "--no-prune-tags",
+        "--no-recurse-submodules",
+        "--no-tags",
+        "--quiet",
+        "--",
+        "origin",
+        "+refs/heads/main:refs/remotes/origin/main"
+      ],
+      "timeout": 60000
+    },
+    {
+      "args": [
+        "fetch",
+        "--no-prune",
+        "--no-prune-tags",
+        "--no-recurse-submodules",
+        "--no-tags",
+        "--quiet",
+        "--",
+        "up stream",
+        "+refs/heads/release/1.0:refs/remotes/up stream/release/1.0"
+      ],
+      "timeout": 60000
+    }
+  ],
+  "remotes": [
+    {
+      "name": "origin only",
+      "remotes": "origin\n",
+      "upstreams": {},
+      "branch": "feat",
+      "base": "main",
+      "remotesOf": [
+        "origin"
+      ],
+      "remoteFor": "origin",
+      "remoteForBranchOnly": "origin",
+      "baseRemoteFor": "origin",
+      "renamedUpstream": null
+    },
+    {
+      "name": "branch on a fork",
+      "remotes": "fork\norigin\n",
+      "upstreams": {
+        "feat": {
+          "remote": "fork",
+          "merge": "refs/heads/feat"
+        },
+        "main": {
+          "remote": "origin",
+          "merge": "refs/heads/main"
+        }
+      },
+      "branch": "feat",
+      "base": "main",
+      "remotesOf": [
+        "fork",
+        "origin"
+      ],
+      "remoteFor": "fork",
+      "remoteForBranchOnly": "fork",
+      "baseRemoteFor": "origin",
+      "renamedUpstream": null
+    },
+    {
+      "name": "no origin, base upstream",
+      "remotes": "upstream\nmine\n",
+      "upstreams": {
+        "main": {
+          "remote": "upstream",
+          "merge": "refs/heads/master"
+        }
+      },
+      "branch": "feat",
+      "base": "main",
+      "remotesOf": [
+        "upstream",
+        "mine"
+      ],
+      "remoteFor": "upstream",
+      "remoteForBranchOnly": null,
+      "baseRemoteFor": "upstream",
+      "renamedUpstream": null
+    },
+    {
+      "name": "no origin, branch upstream only",
+      "remotes": "a\nb\n",
+      "upstreams": {
+        "feat": {
+          "remote": "b",
+          "merge": "refs/heads/feat"
+        }
+      },
+      "branch": "feat",
+      "base": "main",
+      "remotesOf": [
+        "a",
+        "b"
+      ],
+      "remoteFor": "b",
+      "remoteForBranchOnly": "b",
+      "baseRemoteFor": "b",
+      "renamedUpstream": null
+    },
+    {
+      "name": "only remote",
+      "remotes": "  lone  \n\n",
+      "upstreams": {
+        "feat": {
+          "remote": ".",
+          "merge": "refs/heads/main"
+        }
+      },
+      "branch": "feat",
+      "base": "main",
+      "remotesOf": [
+        "lone"
+      ],
+      "remoteFor": "lone",
+      "remoteForBranchOnly": "lone",
+      "baseRemoteFor": "lone",
+      "renamedUpstream": null
+    },
+    {
+      "name": "none",
+      "remotes": "",
+      "upstreams": {},
+      "branch": null,
+      "base": "main",
+      "remotesOf": [],
+      "remoteFor": null,
+      "remoteForBranchOnly": null,
+      "baseRemoteFor": null,
+      "renamedUpstream": null
+    },
+    {
+      "name": "several, none known",
+      "remotes": "a\nb\n",
+      "upstreams": {},
+      "branch": null,
+      "base": "main",
+      "remotesOf": [
+        "a",
+        "b"
+      ],
+      "remoteFor": null,
+      "remoteForBranchOnly": null,
+      "baseRemoteFor": null,
+      "renamedUpstream": null
+    },
+    {
+      "name": "upstream not a remote",
+      "remotes": "origin\n",
+      "upstreams": {
+        "main": {
+          "remote": "gone",
+          "merge": "refs/heads/main"
+        }
+      },
+      "branch": "feat",
+      "base": "main",
+      "remotesOf": [
+        "origin"
+      ],
+      "remoteFor": "origin",
+      "remoteForBranchOnly": "origin",
+      "baseRemoteFor": "origin",
+      "renamedUpstream": null
+    },
+    {
+      "name": "renamed on origin",
+      "remotes": "origin\n",
+      "upstreams": {
+        "main": {
+          "remote": "origin",
+          "merge": "refs/heads/master"
+        }
+      },
+      "branch": null,
+      "base": "main",
+      "remotesOf": [
+        "origin"
+      ],
+      "remoteFor": "origin",
+      "remoteForBranchOnly": "origin",
+      "baseRemoteFor": "origin",
+      "renamedUpstream": "origin/master"
+    },
+    {
+      "name": "tag upstream",
+      "remotes": "origin\n",
+      "upstreams": {
+        "main": {
+          "remote": "origin",
+          "merge": "refs/tags/v1"
+        }
+      },
+      "branch": null,
+      "base": "main",
+      "remotesOf": [
+        "origin"
+      ],
+      "remoteFor": "origin",
+      "remoteForBranchOnly": "origin",
+      "baseRemoteFor": "origin",
+      "renamedUpstream": null
+    }
+  ]
+}
