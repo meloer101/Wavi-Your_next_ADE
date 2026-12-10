@@ -90,6 +90,8 @@ final class GitButtons {
   @ObservationIgnored private var serial = 0
   @ObservationIgnored private var clocks: [String: Task<Void, Never>] = [:]
   @ObservationIgnored private var loading: Set<String> = []
+  /// 合并后自动归档 (AutoArchive.swift); none in the preview.
+  @ObservationIgnored private(set) var autoArchiver: AutoArchiver?
   /// The preview's drawn button and line (`-WaviGitPreview`).
   @ObservationIgnored var preview: (state: GitButtonState, result: GitResult?)?
 
@@ -107,6 +109,7 @@ final class GitButtons {
     #if DEBUG
       if store.isPreview { preview = GitButtonPreview.fromDefaults() }
     #endif
+    if !store.isPreview { autoArchiver = AutoArchiver(buttons: self) }
   }
 
   /// 设置 · 自动化 · PR as stored (`pr.*`), the defaults until a pane sets them.

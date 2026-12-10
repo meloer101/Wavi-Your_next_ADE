@@ -6399,6 +6399,24 @@
         }
       }
     },
+    "没有自动归档：%@" : {
+      "comment" : "archive (PRD F15)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not archived automatically: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有自动归档：%@"
+          }
+        }
+      }
+    },
     "没能交给 %@" : {
       "comment" : "git split button in the toolbar",
       "extractionState" : "manual",

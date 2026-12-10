@@ -95,6 +95,23 @@ import WaviKit
       check("restore shows s-b", selected.last == "s-b", "\(selected)")
       check("the folder is back on feat-b with wip.txt", wip && branch == "feat-b", "\(branch) wip \(wip)")
       check("历史 is empty again", store.file.historyEntries(lang: buttons.lang).isEmpty, "")
+
+      // 合并后自动归档 (setting on here only): a PR seen open, then merged, arms worktree m (merged into main).
+      guard let m = buttons.place("s-m") else {
+        check("合并后自动归档", false, "no s-m session in the profile")
+        return results
+      }
+      let auto = AutoArchiver(buttons: buttons, isOn: { true })
+      auto.see(b.path, number: 9, state: .merged)
+      check("a PR merged before this window does not arm", auto.armed[b.path] == nil, "")
+      auto.see(m.path, number: 7, state: .open)
+      auto.see(m.path, number: 7, state: .merged)
+      check("PR #7 open then merged arms m", auto.armed[m.path] == .pr, "\(auto.armed)")
+      await auto.evaluate(m.path)
+      let autoMark = store.file.worktrees.first { $0.id == "wm" }?.archived
+      check(
+        "m is archived automatically", autoMark != nil && auto.armed[m.path] == nil,
+        "\(String(describing: autoMark)) · state \(String(describing: buttons.state(m)?.primary))")
       return results
     }
   }

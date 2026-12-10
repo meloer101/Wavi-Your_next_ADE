@@ -109,6 +109,7 @@ struct WaviMacApp: App {
         }
         .task { await store.load() }
         .task { await worktreeServices.follow(store) }
+        .task { await gitButtons.autoArchiver?.follow() }
     }
     .defaultSize(width: 1440, height: 900)
     .windowToolbarStyle(.unified)
