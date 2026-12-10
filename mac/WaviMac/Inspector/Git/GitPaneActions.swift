@@ -10,10 +10,20 @@ struct GitPaneActions: View {
 
   var body: some View {
     let state = root.map(store.state) ?? RootGraph()
-    PaneAction(title: state.fetching ? "正在拉取…" : "拉取", symbol: "arrow.down.circle") {
-      if let root { Task { await store.fetch(root) } }
+    if state.fetching {
+      // While `git fetch` runs the button turns into a spinner (GitView.tsx spins its icon and says 正在拉取…); a
+      // failure is the graph bar's 拉取失败 line, a success is the graph's new refs.
+      ProgressView()
+        .controlSize(.small)
+        .scaleEffect(0.8)
+        .frame(width: 16, height: 24)
+        .help(Text("正在拉取…"))
+        .accessibilityLabel(Text("正在拉取…"))
+    } else {
+      PaneAction(title: "拉取", symbol: "arrow.down.circle") {
+        if let root { Task { await store.fetch(root) } }
+      }
     }
-    .disabled(state.fetching)
     PaneAction(title: "刷新", symbol: "arrow.clockwise") {
       if let root { Task { await store.refresh(root) } }
     }
