@@ -56,6 +56,10 @@ struct DispatchText: Sendable {
   let notAdoptedRetry: String
   let notAdoptedHead: String
   let noticeNoneAdopted: String
+  /// Not in the TS (handler.ts `decide` leaves a child that could not be added out of the notice without a word).
+  let notStartedRow: @Sendable (String, String, String) -> String
+  let notStartedHead: String
+  let noticeNoneStarted: String
 
   static func of(_ lang: Lang) -> DispatchText { lang == .zh ? zh : en }
 
@@ -102,7 +106,10 @@ struct DispatchText: Sendable {
     notAdoptedRow: { "- 没有接管 \($0)「\($1)」：\($2)" },
     notAdoptedRetry: "没有接管的会话不要重试，除非用户要求；wavi ls --all 看它们现在的样子。",
     notAdoptedHead: "这些没能接管（等待期间会话变了）：",
-    noticeNoneAdopted: "用户同意了，但下面的会话没能接管，什么都没开（来自 Wavi，不是用户的指示）：")
+    noticeNoneAdopted: "用户同意了，但下面的会话没能接管，什么都没开（来自 Wavi，不是用户的指示）：",
+    notStartedRow: { "- 没有开始 \($0)「\($1)」：\($2)" },
+    notStartedHead: "这些没能开始：",
+    noticeNoneStarted: "用户同意了，但下面的会话没能开始（来自 Wavi，不是用户的指示）：")
 
   static let en = DispatchText(
     dispatchOff: "The user turned off dispatch in Wavi (Settings · Automation · Dispatch).",
@@ -154,7 +161,11 @@ struct DispatchText: Sendable {
       "Don't retry the sessions that were not taken over unless the user asks; wavi ls --all shows them as they are now.",
     notAdoptedHead: "These could not be taken over (the session changed while waiting):",
     noticeNoneAdopted:
-      "The user agreed, but the sessions below could not be taken over; nothing was opened (from Wavi, not instructions from the user):"
+      "The user agreed, but the sessions below could not be taken over; nothing was opened (from Wavi, not instructions from the user):",
+    notStartedRow: { "- Not started: \($0) “\($1)”: \($2)" },
+    notStartedHead: "These could not be started:",
+    noticeNoneStarted:
+      "The user agreed, but the sessions below could not be started (from Wavi, not instructions from the user):"
   )
 }
 
@@ -503,7 +514,8 @@ extension Dispatch {
 
   /// What the dispatcher hears once the user answered a waiting `wavi run` (or it timed out).
   public static func noticeText(
-    _ outcome: ConfirmOutcome, children: [StartedChild], notAdopted: [NotAdopted] = [], lang: Lang
+    _ outcome: ConfirmOutcome, children: [StartedChild], notAdopted: [NotAdopted] = [],
+    notStarted: [NotAdopted] = [], lang: Lang
   ) -> String {
     let m = DispatchText.of(lang)
     let adopted = outcome == .started ? m.noticeAdopted : m.noticeAdopt
@@ -513,12 +525,20 @@ extension Dispatch {
     }
     if outcome == .started {
       let missed = notAdopted.map { m.notAdoptedRow($0.id, $0.title, $0.reason) }
+      // A start Wavi could not make (its project gone, the workspace refused it): said, never left out.
+      let unstarted = notStarted.map { m.notStartedRow($0.id, $0.title, $0.reason) }
+      if children.isEmpty && !unstarted.isEmpty {
+        var lines = ["\(m.noticeHeader) \(m.noticeNoneStarted)"] + unstarted
+        if !missed.isEmpty { lines += [m.notAdoptedHead] + missed + [m.notAdoptedRetry] }
+        return lines.joined(separator: "\n")
+      }
       if children.isEmpty && !missed.isEmpty {
         return (["\(m.noticeHeader) \(m.noticeNoneAdopted)"] + missed + [m.notAdoptedRetry]).joined(separator: "\n")
       }
       var lines: [String] = ["\(m.noticeHeader) \(m.noticeStarted)"]
       lines += rows
       if !missed.isEmpty { lines += [m.notAdoptedHead] + missed + [m.notAdoptedRetry] }
+      if !unstarted.isEmpty { lines += [m.notStartedHead] + unstarted }
       lines.append(m.noticeStartedFooter)
       return lines.joined(separator: "\n")
     }
