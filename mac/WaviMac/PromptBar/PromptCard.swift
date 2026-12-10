@@ -203,7 +203,7 @@ private struct OptionRow: View {
         Image(systemName: "checkmark").fontWeight(.medium)
       }
     }
-    .font(ChatFont.body)
+    .chatBodyFont()
     .lineSpacing(2)
     .padding(.horizontal, 8)
     .padding(.vertical, 6)

@@ -2,8 +2,9 @@
 // to the window as AppKit routes them (key equivalents first, then the focused view), no system-wide input, the app
 // need not be in front — writes what each step did and quits (0 when all pass): ⌘, opens it on 外观 where 138N puts
 // its parts; ↑ / ↓ move through the sections and stop at the ends; Tab leaves the list for the pane's controls; each
-// theme applies at once and is stored; 字重 reaches the chat fonts; the launch appearance is `-WaviAppearance` when
-// given, else the stored theme; Esc and ⌘W close it. The stored theme and weight are put back at the end.
+// theme applies at once and is stored; 字重 细 / 常规 / 中等 is stored and redraws the chat rows and the composer on
+// screen; the launch appearance is `-WaviAppearance` when given, else the stored theme; Esc and ⌘W close it, and ⌘,
+// opens it again on the section it was closed on. The stored theme, weight and section are put back at the end.
 #if DEBUG
   import AppKit
   import WaviKit
@@ -45,9 +46,13 @@
       let store = UserDefaults.standard
       let savedTheme = store.object(forKey: AppTheme.key)
       let savedWeight = store.object(forKey: ChatWeight.key)
+      let savedSection = store.object(forKey: SettingsWindow.sectionKey)
+      // The first open is on 外观, whatever an earlier run left.
+      store.set(SettingsSection.appearance.rawValue, forKey: SettingsWindow.sectionKey)
       defer {
         store.set(savedTheme, forKey: AppTheme.key)
         store.set(savedWeight, forKey: ChatWeight.key)
+        store.set(savedSection, forKey: SettingsWindow.sectionKey)
         NSApp.appearance = launched.flatMap(NSAppearance.init(named:))
       }
 
@@ -145,9 +150,10 @@
       }
 
       let segmented = all(NSSegmentedControl.self, in: window.contentView)
-      guard let theme = segmented.first(where: { $0.segmentCount == 3 }),
-        let weight = segmented.first(where: { $0.segmentCount == 2 })
-      else {
+      // Both have three segments; 主题's first is 跟随系统.
+      let threes = segmented.filter { $0.segmentCount == 3 }
+      let isTheme = { (control: NSSegmentedControl) in control.label(forSegment: 0) == String(localized: "跟随系统") }
+      guard let theme = threes.first(where: isTheme), let weight = threes.first(where: { !isTheme($0) }) else {
         check("theme and weight controls", false, "segmented controls \(segmented.map(\.segmentCount))")
         return results
       }
@@ -167,18 +173,35 @@
             + "NSApp.appearance \(NSApp.appearance?.name.rawValue ?? "nil"), window follows \(windowFollows)")
       }
 
-      choose(weight, 1)
-      await settle()
-      let medium = ComposerTextView.font == NSFont.systemFont(ofSize: 13, weight: .medium)
-      let storedMedium = store.integer(forKey: ChatWeight.key)
-      choose(weight, 0)
-      await settle()
-      let regular = ComposerTextView.font == NSFont.systemFont(ofSize: 13, weight: .regular)
+      // The main window's composer and transcript rows, as drawn now.
+      let main = NSApp.windows.first { $0.isVisible && $0.canBecomeMain }
+      let composer = first(ComposerTextView.self, in: main?.contentView)
+      var weights: [String] = []
+      var redrawn = true
+      var composerFollows = composer != nil
+      for (segment, value, nsWeight) in [(2, 500, NSFont.Weight.medium), (0, 300, .light), (1, 400, .regular)] {
+        ChatFontProbe.drawn = [:]
+        choose(weight, segment)
+        await settle()
+        let stored = store.integer(forKey: ChatWeight.key)
+        let rows = ChatFontProbe.drawn[value] ?? 0
+        let font = composer?.font
+        weights.append(
+          "\(value): stored \(stored), rows redrawn \(rows), composer \(font.map { "\($0.fontName)" } ?? "none")")
+        redrawn = redrawn && stored == value && rows > 0
+        composerFollows = composerFollows && font == NSFont.systemFont(ofSize: 13, weight: nsWeight)
+      }
       check(
-        "字重 中等 / 常规 is stored and reaches the chat fonts",
-        storedMedium == 500 && medium && store.integer(forKey: ChatWeight.key) == 400 && regular,
-        "中等: stored \(storedMedium), composer medium \(medium); 常规: stored \(store.integer(forKey: ChatWeight.key)), "
-          + "composer regular \(regular)")
+        "字重 细 / 常规 / 中等 is stored and redraws the chat rows and the composer on screen",
+        redrawn && composerFollows, weights.joined(separator: "; "))
+
+      // Closed on 指令: ⌘, brings it back there.
+      window.makeFirstResponder(list)
+      press(window, code: 125, down, [.numericPad, .function])
+      await settle(150)
+      press(window, code: 125, down, [.numericPad, .function])
+      await settle()
+      let closedOn = SettingsProbe.section
 
       press(window, code: 53, "\u{1b}")
       await settle(600)
@@ -193,8 +216,9 @@
         return results
       }
       check(
-        "⌘, opens it again after closing, on 外观", SettingsProbe.section == .appearance,
-        "section \(SettingsProbe.section?.rawValue ?? "nil")")
+        "⌘, opens it again on the section it was closed on",
+        closedOn == .instructions && SettingsProbe.section == .instructions,
+        "closed on \(closedOn?.rawValue ?? "nil"), reopened on \(SettingsProbe.section?.rawValue ?? "nil")")
       // ⌘W is the File menu's 关闭, which sends performClose: to the key window; this app is not in front, so it has no
       // key window and the check sends what the item would.
       let close = menuItems(NSApp.mainMenu).first {

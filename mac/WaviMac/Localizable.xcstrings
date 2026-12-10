@@ -2879,6 +2879,23 @@
         }
       }
     },
+    "细" : {
+      "comment" : "Chat font weight choice (300).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "细"
+          }
+        }
+      }
+    },
     "终端" : {
       "comment" : "right panel view",
       "localizations" : {

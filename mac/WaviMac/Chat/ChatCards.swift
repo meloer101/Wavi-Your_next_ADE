@@ -20,7 +20,7 @@ struct UserMessageView: View {
         }
         if !text.isEmpty {
           Text(verbatim: text)
-            .font(ChatFont.body)
+            .chatBodyFont()
             .lineSpacing(ChatFont.bodySpacing)
             .textSelection(.enabled)
             .padding(.vertical, 8)
@@ -135,7 +135,7 @@ struct TaskListView: View {
         .frame(minHeight: 18)
       }
     }
-    .font(ChatFont.body)
+    .chatBodyFont()
     .padding(.horizontal, 12)
     .padding(.vertical, 10)
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -164,10 +164,33 @@ extension TodoState {
 }
 
 /// The transcript's two type styles (Figma `Wavi/Transcript/Regular`, `Wavi/Code/Regular`; code in SF Mono, the system's
-/// monospaced face). The body takes 设置 · 外观's 字重 when it is drawn.
+/// monospaced face). The body is `chatBodyFont()`, which takes 设置 · 外观's 字重.
 enum ChatFont {
-  static var body: Font { .system(size: 13, weight: ChatWeight.font) }
   /// 13 pt text on 19 pt lines.
   static let bodySpacing: CGFloat = 3
   static let code = Font.system(size: 12, design: .monospaced)
 }
+
+extension View {
+  /// The transcript's body type (`Wavi/Transcript/Regular`, 13 pt) at 设置 · 外观's 字重; redrawn when the weight changes.
+  func chatBodyFont() -> some View { modifier(ChatBodyFont()) }
+}
+
+private struct ChatBodyFont: ViewModifier {
+  @Environment(\.chatWeight) private var weight
+
+  func body(content: Content) -> some View {
+    #if DEBUG
+      ChatFontProbe.drawn[weight, default: 0] += 1
+    #endif
+    return content.font(.system(size: 13, weight: ChatWeight.font(weight)))
+  }
+}
+
+#if DEBUG
+  /// How many views drew the chat body at each weight: what SettingsCheck reads after changing 字重.
+  @MainActor
+  enum ChatFontProbe {
+    static var drawn: [Int: Int] = [:]
+  }
+#endif

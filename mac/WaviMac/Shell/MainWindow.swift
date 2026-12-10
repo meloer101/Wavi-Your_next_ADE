@@ -15,6 +15,8 @@ struct MainWindow: View {
   @State private var overview = OverviewModel()
   @State private var status: StatusStore
   @State private var sessionTabs: SessionTabs
+  /// 设置 · 外观's 字重, handed down to the chat (ChatWeight).
+  @AppStorage(ChatWeight.key) private var chatWeight = 400
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(Overlays.self) private var overlays
 
@@ -75,6 +77,7 @@ struct MainWindow: View {
     .modifier(SessionKeys(selection: $selection, selectedTab: $selectedTab))
     .environment(status)
     .environment(sessionTabs)
+    .environment(\.chatWeight, chatWeight)
   }
 
   /// The project of the session shown.

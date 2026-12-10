@@ -87,7 +87,7 @@ private struct ItemView: View {
     case .text(_, let text):
       AgentTextView(text: text)
     case .system(_, let text):
-      Text(verbatim: text).font(ChatFont.body).foregroundStyle(.secondary)
+      Text(verbatim: text).chatBodyFont().foregroundStyle(.secondary)
     case .tool, .thinking:
       EmptyView()
     }
@@ -100,7 +100,7 @@ struct AgentTextView: View {
 
   var body: some View {
     Text(text.attributed)
-      .font(ChatFont.body)
+      .chatBodyFont()
       .lineSpacing(ChatFont.bodySpacing)
       .textSelection(.enabled)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -184,7 +184,7 @@ struct ToolRowView: View {
   private var label: some View {
     HStack(spacing: 8) {
       mark.frame(width: 16, height: 16)
-      Text(call.verb).font(ChatFont.body).help(Text(verbatim: call.toolName))
+      Text(call.verb).chatBodyFont().help(Text(verbatim: call.toolName))
       if !call.argument.isEmpty {
         Text(verbatim: call.argument).font(ChatFont.code).lineLimit(1).truncationMode(.middle)
       }
@@ -229,7 +229,7 @@ private struct StepSummaryView: View {
             .font(.system(size: 10, weight: .semibold))
             .rotationEffect(.degrees(open ? 90 : 0))
         }
-        .font(ChatFont.body)
+        .chatBodyFont()
         .foregroundStyle(.secondary)
         .frame(minHeight: 18)
         .contentShape(.rect)

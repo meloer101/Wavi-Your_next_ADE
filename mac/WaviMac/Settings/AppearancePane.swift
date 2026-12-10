@@ -1,6 +1,6 @@
 // 设置 · 外观 (Figma 138N; src/renderer/settings/AppearancePane.tsx, PRD v1.263 / v1.267): the interface language and
 // theme, the terminal's type, the chat's size, weight and width, screen reader mode. The theme applies at once and the
-// chat weight to the transcript and composer; the other rows are kept (UserDefaults `appearance.*`, defaults as
+// chat weight to every transcript row and composer on screen; the other rows are kept (UserDefaults `appearance.*`, defaults as
 // AppSettings.defaults) until the views they set read them.
 import AppKit
 import SwiftUI
@@ -28,31 +28,36 @@ enum AppTheme {
   }
 }
 
-/// The chat's weight (PRD v1.267): 常规 400 or 中等 500 in 138N (the Electron app also has 细 300).
+/// The chat's weight: 细 300, 常规 400, 中等 500 (PRD v1.267; 138N draws two, the PRD wins). The main window reads the
+/// stored value and hands it down as `chatWeight`, so a change redraws every row that uses it.
 enum ChatWeight {
   static let key = "appearance.chat.fontWeight"
 
-  /// 300, 400 or 500; 400 when unset.
-  static var stored: Int {
-    let weight = UserDefaults.standard.integer(forKey: key)
-    return [300, 500].contains(weight) ? weight : 400
-  }
+  /// 300, 400 or 500; 400 for anything else.
+  static func valid(_ weight: Int) -> Int { [300, 500].contains(weight) ? weight : 400 }
 
-  static var font: Font.Weight {
-    switch stored {
+  static var stored: Int { valid(UserDefaults.standard.integer(forKey: key)) }
+
+  static func font(_ weight: Int) -> Font.Weight {
+    switch valid(weight) {
     case 300: .light
     case 500: .medium
     default: .regular
     }
   }
 
-  static var nsFont: NSFont.Weight {
-    switch stored {
+  static func nsFont(_ weight: Int) -> NSFont.Weight {
+    switch valid(weight) {
     case 300: .light
     case 500: .medium
     default: .regular
     }
   }
+}
+
+extension EnvironmentValues {
+  /// 设置 · 外观's 字重 (ChatWeight), set by the main window.
+  @Entry var chatWeight = 400
 }
 
 struct AppearancePane: View {
@@ -123,11 +128,12 @@ struct AppearancePane: View {
         }
         SettingsRow(label: "字重") {
           Picker("字重", selection: $chatWeight) {
+            Text("细").tag(300)
             Text("常规").tag(400)
             Text("中等").tag(500)
           }
           .pickerStyle(.segmented)
-          .frame(width: 140)
+          .frame(width: 180)
         }
         SettingsRow(label: "对话宽度") {
           Picker("对话宽度", selection: $chatWidth) {

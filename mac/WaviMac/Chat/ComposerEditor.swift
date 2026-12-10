@@ -11,6 +11,7 @@ struct ComposerEditor: NSViewRepresentable {
   let placeholder: String
   /// What the editor asks of the composer.
   let actions: ComposerActions
+  @Environment(\.chatWeight) private var weight
 
   func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -26,7 +27,7 @@ struct ComposerEditor: NSViewRepresentable {
     view.importsGraphics = false
     view.allowsUndo = true
     view.drawsBackground = false
-    view.font = ComposerTextView.font
+    view.font = ComposerTextView.font(weight)
     view.textColor = ComposerTextView.textColor
     view.textContainerInset = .zero
     view.textContainer?.lineFragmentPadding = 0
@@ -35,7 +36,7 @@ struct ComposerEditor: NSViewRepresentable {
     view.isHorizontallyResizable = false
     view.autoresizingMask = [.width]
     view.defaultParagraphStyle = ComposerTextView.paragraph
-    view.typingAttributes = ComposerTextView.attributes
+    view.typingAttributes = ComposerTextView.attributes(ComposerTextView.font(weight))
     view.isAutomaticQuoteSubstitutionEnabled = false
     view.isAutomaticDashSubstitutionEnabled = false
     view.registerForDraggedTypes([.fileURL])
@@ -51,6 +52,7 @@ struct ComposerEditor: NSViewRepresentable {
     context.coordinator.parent = self
     view.actions = actions
     view.placeholder = placeholder
+    view.apply(weight: weight)
     // Only text changed from outside (a send) is written back; while an input method
     // composes, the view's own string is ahead of the binding and must stay.
     if view.string != text, !view.hasMarkedText() {
@@ -87,7 +89,7 @@ struct ComposerActions {
 }
 
 final class ComposerTextView: NSTextView {
-  static var font: NSFont { .systemFont(ofSize: 13, weight: ChatWeight.nsFont) }
+  static func font(_ weight: Int) -> NSFont { .systemFont(ofSize: 13, weight: ChatWeight.nsFont(weight)) }
   /// 19 pt lines, as the transcript (Figma `Wavi/Transcript/Regular`).
   static let paragraph: NSParagraphStyle = {
     let style = NSMutableParagraphStyle()
@@ -107,9 +109,9 @@ final class ComposerTextView: NSTextView {
     }
     return color
   }
-  static let attributes: [NSAttributedString.Key: Any] = [
-    .font: font, .paragraphStyle: paragraph, .foregroundColor: textColor,
-  ]
+  static func attributes(_ font: NSFont) -> [NSAttributedString.Key: Any] {
+    [.font: font, .paragraphStyle: paragraph, .foregroundColor: textColor]
+  }
   /// The field grows with its text up to this many lines, then scrolls.
   static let maxLines: CGFloat = 10
 
@@ -164,10 +166,19 @@ final class ComposerTextView: NSTextView {
   private let ownUndoManager = UndoManager()
   override var undoManager: UndoManager? { ownUndoManager }
 
+  /// 设置 · 外观's 字重, applied to the text already typed as well.
+  func apply(weight: Int) {
+    let font = Self.font(weight)
+    guard self.font != font else { return }
+    self.font = font
+    typingAttributes = Self.attributes(font)
+    needsDisplay = true
+  }
+
   override func draw(_ dirtyRect: NSRect) {
     super.draw(dirtyRect)
     guard string.isEmpty, !hasMarkedText() else { return }
-    var attributes = Self.attributes
+    var attributes = Self.attributes(font ?? Self.font(ChatWeight.stored))
     attributes[.foregroundColor] = NSColor.tertiaryLabelColor
     (placeholder as NSString).draw(
       at: NSPoint(x: textContainerOrigin.x, y: textContainerOrigin.y), withAttributes: attributes)
