@@ -5,7 +5,8 @@
 // repository on main, `p2` a plain folder; `claude` on the login shell's PATH is a fake that writes its argv to
 // `<cwd>/.fake-argv`. It checks: N opens the box with the keyboard in it; ⏎ pastes the card (first paragraph the title,
 // the rest the body) into `<profile>/tasks.json`; the chosen leader starts as a new worktree session bound to the card
-// while the board stays; ⏎ on the card opens its session over the board, whose terminal gets the leader message on its
+// while the board stays, bound to the card before its worktree is made; a leader whose bind fails is not started and
+// leaves no worktree; ⏎ on the card opens its session over the board, whose terminal gets the leader message on its
 // command line, and Esc closes it; a card in a folder that is not a git repository is not dispatched and says why on
 // the card and in 动态; ⇥ adds a sub-card; a drag's place is saved; zoom and ! (fit); the filter; ⌘A, ⌫ and ⌘Z.
 #if DEBUG
@@ -90,6 +91,14 @@
         "box \(tasks.compose != nil), field focused \(focused)")
 
       // (3) ⏎ pastes: the first paragraph is the title, the rest the body; saved, selected, the box gone.
+      // What the leader's start looks like just before and just after it is bound to the card.
+      var stages: [String] = []
+      TaskBoardModel.leaderProbe = { stage, id in
+        let path = store.worktree(of: id)?.path ?? ""
+        let made = !path.isEmpty && FileManager.default.fileExists(atPath: path)
+        let bound = await tasks.list().contains { $0.sessionId == id }
+        stages.append("\(stage == .bind ? "bind" : "bound") card \(bound) folder \(made) record \(!path.isEmpty)")
+      }
       let pasted = await paste("修复登录掉线\n刷新后保持登录")
       _ = await wait(seconds: 5) { tasks.tasks.count == 1 }
       let first = tasks.tasks.first
@@ -111,6 +120,10 @@
           && worktree?.path.contains("/.tr/worktrees/") == true && card(first?.id)?.note == nil && onBoard(),
         "session \(sessionId ?? "none") \(session?.kind.rawValue ?? ""), worktree \(worktree?.path ?? "none"), "
           + "note \(card(first?.id)?.note ?? "none"), board \(onBoard()), problem \(tasks.problem ?? "none")")
+      check(
+        "the leader's session is bound to the card before its worktree is made (task-deliver.ts handCardToLeader)",
+        stages == ["bind card false folder false record true", "bound card true folder false record true"],
+        "\(stages)")
 
       // (5) ⏎ on the card opens its session over the board; its terminal gets the leader message; Esc closes it.
       tasks.selected = Set([first?.id ?? "-"])
@@ -207,6 +220,29 @@
         all && removed && undoShown && restored && saved().contains("写发布说明"),
         "all \(all), removed \(removed) (\(count) → \(left)), undo \(undoShown), restored \(restored), cards "
           + "\(tasks.tasks.count), responder \(responder())")
+      // (12) A bind that fails (the card was deleted while its leader was being added): the session is never launched,
+      // its record goes, and no worktree folder is left behind.
+      var lost: (id: String, path: String)?
+      let doomed = await tasks.create(TaskDraft(projectId: "p1", title: "会被删掉的卡"))
+      TaskBoardModel.leaderProbe = { stage, id in
+        guard stage == .bind, let doomed else { return }
+        lost = (id, store.worktree(of: id)?.path ?? "")
+        await tasks.remove([doomed.id])
+      }
+      if let doomed { await tasks.dispatchLeader(doomed, agent: .claude, store: store) }
+      TaskBoardModel.leaderProbe = nil
+      try? await Task.sleep(for: .seconds(2))
+      let unbound = tasks.events.first { $0.kind == .notDispatched && $0.seq == doomed?.seq }
+      let leftover = lost.map { lost in
+        store.session(lost.id) != nil || store.file.worktrees.contains { $0.path == lost.path }
+          || FileManager.default.fileExists(atPath: lost.path)
+      }
+      check(
+        "a leader that cannot be bound is not started and leaves no worktree behind",
+        lost.map { !$0.path.isEmpty } == true && leftover == false && unbound?.kind == .notDispatched
+          && unbound?.reason == .unbound,
+        "session \(lost?.id ?? "none") path \(lost?.path ?? "none") leftover \(leftover.map { "\($0)" } ?? "none"), "
+          + "event \(unbound.map { "\($0.kind) \($0.reason?.rawValue ?? "")" } ?? "none")")
       return results
     }
 
