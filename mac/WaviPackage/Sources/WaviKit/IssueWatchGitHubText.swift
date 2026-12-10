@@ -8,6 +8,9 @@
 import Foundation
 
 public enum IssueWatchGitHubText {
+  /// JavaScript's `trim()` (its white space set), for the gh and git output WaviCore reads.
+  public static func trim(_ text: String) -> String { JSText.trim(text) }
+
   // MARK: gh's output
 
   /// C0 and C1 control characters (newline aside) → a space, after CSI / OSC escape sequences are removed whole.
