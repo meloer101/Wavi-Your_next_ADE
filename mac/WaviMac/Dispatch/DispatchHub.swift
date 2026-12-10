@@ -24,8 +24,10 @@ final class DispatchHub {
   private(set) var tells: [String: String] = [:]
 
   @ObservationIgnored private(set) var service: DispatchService<DispatchOwner>?
-  /// The 任务看板's commands (`wavi task-*`); refused while nil.
-  @ObservationIgnored var taskCommands: ((_ caller: String, _ command: WaviCommand) async -> WaviResult)?
+  /// The 任务看板 `wavi task-*` and `wavi run --task` change (the one the 任务 page draws).
+  @ObservationIgnored let taskBoard: TaskBoardModel
+  /// Cards a `wavi run --task` is starting a session for right now (task-commands.ts `claimCard`).
+  @ObservationIgnored private var startingCards: Set<String> = []
   /// Whether Wavi is in front: notifications only when it is not. Checks replace it.
   @ObservationIgnored var focused: () -> Bool = { NSApp.isActive }
   @ObservationIgnored var post: (StatusNotification) -> Void = { Notifier.post($0) }
@@ -49,6 +51,7 @@ final class DispatchHub {
     self.store = store
     self.terminals = terminals
     self.guis = guis
+    taskBoard = .shared
     #if DEBUG
       if store.isPreview, UserDefaults.standard.bool(forKey: "WaviDispatchPreview") { confirms = Self.previewConfirms }
     #endif
@@ -237,18 +240,17 @@ final class DispatchHub {
     guard let caller = place(request.sessionId) else { return .fail(.notFound, "Wavi does not know this session.") }
     switch request.command {
     case .run(let agent, let task, let title, let model, let base, let ui, let card):
-      if card != nil { return .fail(.notAllowed, "The task board is not available in this Wavi yet.") }
-      return await start(caller, request, agent: agent, task: task, title: title, model: model, base: base, ui: ui)
+      return await start(
+        caller, request, agent: agent, task: task, title: title, model: model, base: base, ui: ui, cardSeq: card)
     case .ls(let all): return all ? await listAll(caller) : await list(caller)
     case .adopt(let id, let task): return adopt(caller, request, id: id, task: task)
     case .tell(let text): return tell(caller, text)
     case .read(let id, let offset): return await read(caller, id, offset)
-    case .send(let id, let text): return await send(caller, id, text)
+    case .send(let id, let text): return await send(caller, request, id, text)
     case .report(let text): return report(caller, text)
     case .stop(let id): return stop(caller, id)
     case .taskAdd, .taskUpdate, .taskLs, .taskShow:
-      guard let taskCommands else { return .fail(.notAllowed, "The task board is not available in this Wavi yet.") }
-      return await taskCommands(caller.session.id, request.command)
+      return await taskCommand(caller, request.command)
     case .schedule, .schedules, .unschedule:
       return .fail(.notAllowed, "Scheduled tasks are not available in this Wavi yet.")
     case .browser:
@@ -260,7 +262,7 @@ final class DispatchHub {
 
   private func start(
     _ caller: Place, _ request: DispatchRequest, agent: CliAgent, task: String, title: String?, model: String?,
-    base: WaviBase, ui: SessionUi?
+    base: WaviBase, ui: SessionUi?, cardSeq: Int?
   ) async -> WaviResult {
     let depth = depth(of: caller.session.id)
     let (openTasks, treeSize) = load(caller.session.id)
@@ -269,7 +271,23 @@ final class DispatchHub {
     {
       return refusal
     }
-    let autoStart = Self.autoApprove || depth >= 1
+    // `--task`: the card must be this session's to hand out (PRD F21 v1.249).
+    var card: TaskCard?
+    if let cardSeq {
+      await openTaskBoard()
+      let tasks = await taskBoard.list()
+      switch TaskCommands.planRunCard(
+        tasks, taskCaller(caller), seq: cardSeq, sessionExists: { self.place($0) != nil })
+      {
+      case .refused(let refusal): return refusal
+      case .value(let found):
+        guard startingCards.insert(found.id).inserted else { return TaskCommands.duplicateCard(cardSeq) }
+        card = found
+      }
+    }
+    defer { if let card { startingCards.remove(card.id) } }
+    // A card is the user's own approval (v1.249).
+    let autoStart = Self.autoApprove || depth >= 1 || card != nil
     guard store.agents.agents.contains(agent) else {
       let names = CliAgent.allCases.filter { store.agents.agents.contains($0) }.map(\.rawValue)
       return .fail(
@@ -320,11 +338,18 @@ final class DispatchHub {
     let what = "\(agent.rawValue)\(modelText), \(Self.where(plan))"
     if late(request) { return Self.tooLate }
     if autoStart {
-      guard launch(caller, plan, childId: childId, base: branchBase ?? "HEAD", depth: depth + 1) != nil else {
-        return .fail(.failed, "Wavi could not add the session.")
+      guard launch(caller, plan, childId: childId, base: branchBase ?? "HEAD", depth: depth + 1, card: card) != nil
+      else {
+        return .fail(.failed, Self.notAdded)
+      }
+      // The session is running with the card in its brief: a failed binding is told, never thrown.
+      var bound = ""
+      if let card {
+        let done = await taskBoard.update(card.id, TaskPatch(sessionId: .set(childId))) != nil
+        bound = TaskCommands.boundText(seq: Int(card.seq), bound: done)
       }
       return .ok(
-        "Started session \(childId) (\(what)).\(note) It works on its own: Wavi sends you its report when it finishes a turn, fails or exits. End your turn now instead of waiting."
+        "Started session \(childId) (\(what)).\(bound)\(note) It works on its own: Wavi sends you its report when it finishes a turn, fails or exits. End your turn now instead of waiting."
       )
     }
     hold(
@@ -339,6 +364,8 @@ final class DispatchHub {
         "wavi does not wait: end your turn now. Wavi sends you a message when the user decides, and a report when the session finishes a turn, fails or exits.",
       ].joined(separator: "\n"))
   }
+
+  private static let notAdded = "Wavi could not add the session."
 
   private static func `where`(_ plan: PendingStart.Plan) -> String {
     (plan.branch.isEmpty ? "a read-only snapshot of your working tree" : "branch \(plan.branch)")
@@ -401,6 +428,7 @@ final class DispatchHub {
       let mine = taken.filter { $0.parentId == parentId }
       var started: [StartedChild] = []
       var notAdopted: [NotAdopted] = []
+      var notStarted: [NotAdopted] = []
       for c in mine {
         let shown = c.shown
         if outcome != .started {
@@ -418,19 +446,22 @@ final class DispatchHub {
         case .start(let ids, let base, _, let plan):
           if let child = launch(parent, plan, childId: ids.childId, base: base, depth: depth(of: parentId) + 1) {
             started.append(child)
+          } else {
+            notStarted.append(NotAdopted(id: ids.childId, title: plan.item.title, reason: Self.notAdded))
           }
         }
       }
-      let text = Dispatch.noticeText(outcome, children: started, notAdopted: notAdopted, lang: lang)
+      let text = Dispatch.noticeText(
+        outcome, children: started, notAdopted: notAdopted, notStarted: notStarted, lang: lang)
       Task { await deliverMessage(parentId, text, key: "notice:\(mine[0].callId)", title: String(localized: "派活结果")) }
     }
   }
 
   /// Adds the child to the workspace at once (sidebar, under its dispatcher), makes its worktree in the background
   /// and starts it there with the brief as its first message, at the dispatcher's 权限 (PRD F21 v1.209).
-  private func launch(_ caller: Place, _ plan: PendingStart.Plan, childId: String, base: String, depth: Int)
-    -> StartedChild?
-  {
+  private func launch(
+    _ caller: Place, _ plan: PendingStart.Plan, childId: String, base: String, depth: Int, card: TaskCard? = nil
+  ) -> StartedChild? {
     let snapshot = plan.item.base == WaviBase.snapshot.rawValue
     let ui: SessionUi = plan.item.gui ? .gui : .cli
     let level = AgentLaunch.dispatcherPermission(
@@ -440,7 +471,8 @@ final class DispatchHub {
     let parentAgent = caller.session.kind.agent ?? .claude
     let brief = Dispatch.childBrief(
       task: plan.item.task, parentTitle: caller.session.title, parentAgent: parentAgent, depth: depth,
-      branch: plan.branch, base: base, snapshot: snapshot, leader: isLeader(caller.session.id), lang: lang)
+      branch: plan.branch, base: base, snapshot: snapshot, leader: isLeader(caller.session.id),
+      card: card.map { (seq: Int($0.seq), title: $0.title) }, lang: lang)
     var fields: [(String, OrderedJSON)] = [
       ("kind", .string(plan.item.agent.rawValue)), ("title", .string(plan.item.title)),
       ("titleSource", .string(TitleSource.prompt.rawValue)), ("dispatchedBy", .string(caller.session.id)),
@@ -731,7 +763,7 @@ final class DispatchHub {
     return .ok(head.joined(separator: "\n") + "\n\n" + body + more)
   }
 
-  private func send(_ caller: Place, _ id: String, _ text: String) async -> WaviResult {
+  private func send(_ caller: Place, _ request: DispatchRequest, _ id: String, _ text: String) async -> WaviResult {
     let child: Place
     switch target(caller, id) {
     case .success(let own): child = own
@@ -742,7 +774,7 @@ final class DispatchHub {
     }
     let framed = Words.of(lang).framed(caller.session.title, text)
     let outcome = await deliverMessage(
-      id, framed, key: "send:\(Int(now()))", title: String(localized: "来自「\(caller.session.title)」"))
+      id, framed, key: Self.sendKey(request.callId), title: String(localized: "来自「\(caller.session.title)」"))
     if outcome {
       return .ok(
         "It is in. A busy agent reads it after its current step or turn, and Wavi reports back when its turn ends.")
@@ -752,6 +784,10 @@ final class DispatchHub {
       "It was NOT sent: Wavi could not put it in. It waits under the \(under) of \(Words.of(lang).quote(child.session.title)) until the user sends it. Do not send it again."
     )
   }
+
+  /// A held `wavi send`'s key: its call's own, so two sends in the same millisecond stay two messages (the TS keys by
+  /// the clock, handler.ts `send:${Date.now()}`).
+  static func sendKey(_ callId: String) -> String { "send:\(callId)" }
 
   private func report(_ caller: Place, _ text: String) -> WaviResult {
     guard let parentId = caller.session.dispatchedBy else {
@@ -790,6 +826,30 @@ final class DispatchHub {
       daemon.terminal(id).write("\u{1b}")
     }
     return .ok("Interrupted its current turn. The session and its work stay.")
+  }
+
+  // MARK: wavi task (PRD F21 v1.249, task-commands.ts)
+
+  /// The board's file, opened once (the 任务 page may not have been shown yet).
+  private func openTaskBoard() async { await taskBoard.open(userData: AppProfile.dir) }
+
+  private func taskCaller(_ place: Place) -> TaskCaller {
+    TaskCaller(
+      sessionId: place.session.id, projectId: place.project.id, leader: isLeader(place.session.id),
+      depth: depth(of: place.session.id))
+  }
+
+  private func taskCommand(_ caller: Place, _ command: WaviCommand) async -> WaviResult {
+    await openTaskBoard()
+    let sessions = store.file.sessions.map {
+      TaskSessionFacts(
+        id: $0.id, title: $0.title, status: gone($0.id) ? .exited : state($0.id)?.status ?? .idle)
+    }
+    let board = taskBoard
+    return await TaskCommands.handle(
+      command, caller: taskCaller(caller), sessions: sessions,
+      board: TaskCommandBoard(
+        list: { await board.list() }, create: { await board.add($0) }, update: { await board.update($0, $1) }))
   }
 
   // MARK: - Reports (reports.ts)

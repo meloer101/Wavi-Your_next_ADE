@@ -72,6 +72,8 @@ final class WorkspaceStore {
   /// Sessions whose worktree is being made, or could not be: their terminal must not start (creation.ts's `held`).
   /// Not saved.
   @ObservationIgnored private var held: Set<String> = []
+  /// New worktrees `create(_:launch:holdWorktree:)` has not started making yet (`makeHeldWorktree`), by session.
+  @ObservationIgnored private var unmade: [String: JSONValue] = [:]
 
   /// The preview: PreviewData, nothing read or written.
   init(preview: ShellState) {
@@ -277,9 +279,10 @@ final class WorkspaceStore {
   /// Adds the session 创建 asked for, in the project's main checkout, an existing worktree or a new one, and makes it
   /// the one shown. A new worktree is added at once with the session and made in the background (creation.ts
   /// `runCreatePlan`): the session's terminal starts once the folder exists; a failure is shown on the session. Returns
-  /// its id; nil for a project that is gone.
+  /// its id; nil for a project that is gone. `holdWorktree`: the new worktree is made only by `makeHeldWorktree`
+  /// (a card's leader is bound to its card first, task-deliver.ts `handCardToLeader`).
   @discardableResult
-  func create(_ request: NewSessionRequest, launch: AgentLaunchOptions? = nil) -> String? {
+  func create(_ request: NewSessionRequest, launch: AgentLaunchOptions? = nil, holdWorktree: Bool = false) -> String? {
     guard !isPreview, let project = file.projects.first(where: { $0.id == request.project }) else { return nil }
     var json = file.json.object ?? JSONObject()
     var worktrees = json["worktrees"]?.array ?? []
@@ -355,8 +358,16 @@ final class WorkspaceStore {
     if let launch { launchOptions[id] = launch }
     set(next)
     if let session = session(id) { track(session) }
-    if let make { Task { await makeWorktree(id, make) } }
+    if let make {
+      if holdWorktree { unmade[id] = make } else { Task { await makeWorktree(id, make) } }
+    }
     return id
+  }
+
+  /// Makes the worktree `create(…, holdWorktree: true)` left unmade; nothing for any other session.
+  func makeHeldWorktree(_ id: String) {
+    guard let make = unmade.removeValue(forKey: id) else { return }
+    Task { await makeWorktree(id, make) }
   }
 
   /// Makes the worktree a just-added session waits for (creation.ts `createWorktreeFor`), off the main actor, then lets
@@ -403,6 +414,7 @@ final class WorkspaceStore {
     for id in ids {
       requests[id] = nil
       held.remove(id)
+      unmade[id] = nil
       launchIssues?.clear(id)
     }
     set(clean)
@@ -421,6 +433,7 @@ final class WorkspaceStore {
     for id in sessions {
       requests[id] = nil
       held.remove(id)
+      unmade[id] = nil
     }
     set(clean)
   }

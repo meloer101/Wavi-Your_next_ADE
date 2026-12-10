@@ -224,12 +224,28 @@ extension TaskBoardModel {
     if agent == .claude, let first = card.attachments?.first {
       launch.addDir = (first as NSString).deletingLastPathComponent
     }
+    // The session first, its worktree only once it is bound to the card (handCardToLeader): a session that cannot be
+    // bound is never launched, so there is no process and no folder, and its record goes (`discard`).
     let request = NewSessionRequest(project: card.projectId, plan: plan, agent: .agent(agent), ui: .cli, task: nil)
-    guard let id = store.create(request, launch: launch) else { return .noSession }
+    guard let id = store.create(request, launch: launch, holdWorktree: true) else { return .noSession }
+    #if DEBUG
+      await Self.leaderProbe?(.bind, id)
+    #endif
     guard await update(card.id, TaskPatch(sessionId: .set(id))) != nil else {
       if let worktree = store.worktree(of: id) { store.forgetWorktrees([worktree.id]) }
       return .unbound
     }
+    #if DEBUG
+      await Self.leaderProbe?(.bound, id)
+    #endif
+    store.makeHeldWorktree(id)
     return nil
   }
+
+  #if DEBUG
+    enum LeaderStage { case bind, bound }
+
+    /// TaskBoardCheck: told the leader's session just before it is bound to its card and just after.
+    static var leaderProbe: ((LeaderStage, String) async -> Void)?
+  #endif
 }

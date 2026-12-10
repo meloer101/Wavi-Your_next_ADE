@@ -83,14 +83,17 @@ final class Terminals {
     dropTerminalView(id)
   }
 
-  /// Whether `id` comes back by attaching (the daemon still holds it). A session started with no pane is let go here,
-  /// just before its pane is made, so the pane attaches and gets its screen.
-  func isHeld(_ id: String) -> Bool {
-    if headless.remove(id) != nil, case .ready(let daemon) = phase {
-      daemon.terminal(id).detach()
-      released.insert(id)
-    }
-    return held.contains(id) || released.contains(id)
+  /// Whether `id` comes back by attaching: the daemon held it when the app connected, or it was started with no pane
+  /// and `releaseHeadless` let it go for one.
+  func isHeld(_ id: String) -> Bool { held.contains(id) || released.contains(id) }
+
+  /// A pane is about to show `id`: a session started with no pane (`startHeadless`) is detached here, so the pane
+  /// attaches to it and gets its screen. Nothing for any other session; calling it again does nothing.
+  func releaseHeadless(_ id: String) {
+    guard headless.contains(id), case .ready(let daemon) = phase else { return }
+    headless.remove(id)
+    daemon.terminal(id).detach()
+    released.insert(id)
   }
 
   /// Starts a session no pane shows yet (a dispatched child, creation.ts `startEagerly`): it streams with its output
@@ -128,6 +131,8 @@ struct TerminalPane: View {
     Group {
       switch terminals.phase {
       case .ready(let daemon):
+        // Before the surface is made: a headless child must be let go for its pane to attach (a no-op otherwise).
+        let _ = terminals.releaseHeadless(session)
         TerminalSurface(
           terminal: daemon.terminal(session),
           request: request,
