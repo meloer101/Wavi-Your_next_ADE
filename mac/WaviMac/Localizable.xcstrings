@@ -1734,6 +1734,42 @@
         }
       }
     },
+    "切换到 %@ 的会话" : {
+      "comment" : "Git graph: tooltip and VoiceOver label of a worktree pill, which shows that worktree's session (GraphView.tsx switchTo)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to %@'s session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换到 %@ 的会话"
+          }
+        }
+      }
+    },
+    "切换到会话 · %@" : {
+      "comment" : "Git graph: context menu item that shows the session of the worktree whose branch is on this commit row (GraphView.tsx switchToSession)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to session · %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换到会话 · %@"
+          }
+        }
+      }
+    },
     "切换模式" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {

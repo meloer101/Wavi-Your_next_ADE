@@ -214,6 +214,9 @@ private struct CommitRow: View {
   let pills: [GraphPill]
   let age: String
 
+  @Environment(StatusStore.self) private var status
+  @Environment(\.inspectorActions) private var actions
+
   var body: some View {
     HStack(spacing: 6) {
       if !pills.isEmpty {
@@ -242,15 +245,11 @@ private struct CommitRow: View {
     }
     .contentShape(.rect)
     .contextMenu {
-      Button("复制 SHA") { copy(commit.hash) }
-      Button("复制提交说明") { copy(commit.subject) }
+      ForEach(GraphMenu.items(pills: pills, status: status)) { item in
+        Button(item.title) { GraphMenu.perform(item.action, commit: commit, select: actions.select) }
+      }
     }
     .accessibilityElement(children: .combine)
-  }
-
-  private func copy(_ text: String) {
-    NSPasteboard.general.clearContents()
-    NSPasteboard.general.setString(text, forType: .string)
   }
 }
 
@@ -301,12 +300,30 @@ private struct PillsLayout: Layout {
 
 /// Figma 138H Ref: 15 high, radius 6, quinary fill, 10 pt; a worktree's pill leads with its most urgent session's
 /// status glyph (a shape per status, named for VoiceOver) and names its branch in primary text, a branch is in
-/// secondary text, a tag in tertiary.
+/// secondary text, a tag in tertiary. A worktree pill is a button that shows that session, the panel kept open
+/// (GraphView.tsx `RefPill`).
 private struct RefPill: View {
   let pill: GraphPill
   @Environment(StatusStore.self) private var status
+  @Environment(\.inspectorActions) private var actions
 
   var body: some View {
+    if let session = pill.urgentSession(status) {
+      Button {
+        actions.select(session)
+      } label: {
+        label(glyph: status.live(session).glyph)
+      }
+      .buttonStyle(.plain)
+      .help(Text("切换到 \(pill.name) 的会话"))
+      .accessibilityLabel(Text("切换到 \(pill.name) 的会话"))
+    } else {
+      label(glyph: pill.previewStatus.map { $0 == .running ? .running : .waiting })
+        .help(Text(verbatim: pill.name))
+    }
+  }
+
+  private func label(glyph: SessionStatus?) -> some View {
     HStack(spacing: 4) {
       if let glyph {
         StatusGlyph(status: glyph, size: 9.75)
@@ -322,12 +339,7 @@ private struct RefPill: View {
     .padding(.vertical, 1)
     .frame(height: 15)
     .background(.quinary, in: .rect(cornerRadius: 6))
-    .help(Text(verbatim: pill.name))
-  }
-
-  private var glyph: SessionStatus? {
-    if let preview = pill.previewStatus { return preview == .running ? .running : .waiting }
-    return pill.urgentSession(status).map { status.live($0).glyph }
+    .contentShape(.rect(cornerRadius: 6))
   }
 
   private var style: HierarchicalShapeStyle {
