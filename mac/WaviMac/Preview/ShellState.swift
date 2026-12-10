@@ -3,7 +3,7 @@
 import SwiftUI
 
 /// A session's live status as drawn (PRD §3.2). Every status has its own shape, never only a colour.
-enum SessionStatus: CaseIterable {
+enum SessionStatus {
   case waiting
   case running
   case done
@@ -13,8 +13,9 @@ enum SessionStatus: CaseIterable {
   /// The session's process ended.
   case exited
 
-  /// The overview's columns (138G): error and exited sessions are not drawn there yet.
-  static let allCases: [SessionStatus] = [.waiting, .running, .done, .idle]
+  /// The overview's columns: 138G's four, with 出错 and 已退出 from the Electron board's GROUP_ORDER (出错 next to
+  /// 等你处理, both need you; 已退出 last, drawn only while it has sessions).
+  static let boardOrder: [SessionStatus] = [.waiting, .error, .running, .done, .idle, .exited]
 
   var symbol: String {
     switch self {

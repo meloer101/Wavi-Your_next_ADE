@@ -60,12 +60,15 @@ struct OverviewBoard: View {
   @FocusState private var boardFocused: Bool
   @FocusState private var filterFocused: Bool
   @State private var viewport = CGSize.zero
+  /// The key monitor that takes ↓ while the filter field has the focus (watchDown).
+  @State private var downMonitor = MonitorBox()
 
-  /// 138G2: four columns 272 wide, 16 apart, 16 in from the column's edge; narrower windows narrow them to 180, then
-  /// the board scrolls sideways (the Electron board's min-width).
-  private var columnWidth: CGFloat {
+  /// 138G2: columns 272 wide, 16 apart, 16 in from the column's edge; narrower windows narrow them to 180, then the
+  /// board scrolls sideways (the Electron board's min-width).
+  private func columnWidth(_ count: Int) -> CGFloat {
     let style = BoardTileStyle.self
-    return min(style.columnWidth, max(180, (viewport.width - 2 * style.margin - 3 * style.columnGap) / 4))
+    let n = CGFloat(max(count, 1))
+    return min(style.columnWidth, max(180, (viewport.width - 2 * style.margin - (n - 1) * style.columnGap) / n))
   }
 
   var body: some View {
@@ -112,6 +115,7 @@ struct OverviewBoard: View {
     .onChange(of: filterFocused) { _, focused in
       // Esc in the filter field clears it and leaves the field (AppKit's search field); the keys come back here.
       if !focused { boardFocused = true }
+      watchDown(focused)
     }
     .onAppear {
       #if DEBUG
@@ -124,6 +128,31 @@ struct OverviewBoard: View {
       #if DEBUG
         if OverviewModel.shown === model { OverviewModel.shown = nil }
       #endif
+      watchDown(false)
+    }
+  }
+
+  /// ↓ in the filter field moves into the board (Overview.tsx). The toolbar's search field is AppKit's and passes no
+  /// keys to SwiftUI, so while it has the focus a local key monitor takes a bare ↓.
+  private func watchDown(_ on: Bool) {
+    if let monitor = downMonitor.monitor {
+      NSEvent.removeMonitor(monitor)
+      downMonitor.monitor = nil
+    }
+    guard on else { return }
+    let tiles = tiles
+    let model = model
+    let focusBoard = { boardFocused = true }
+    downMonitor.monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+      guard event.keyCode == 125, event.modifierFlags.isDisjoint(with: [.command, .control, .option, .shift])
+      else { return event }
+      let taken = MainActor.assumeIsolated {
+        guard model.page == .progress else { return false }
+        model.down(in: model.columns(tiles).flatMap { $0.tiles.map(\.id) })
+        focusBoard()
+        return true
+      }
+      return taken ? nil : event
     }
   }
 
@@ -133,7 +162,7 @@ struct OverviewBoard: View {
         HStack(alignment: .top, spacing: BoardTileStyle.columnGap) {
           ForEach(columns) { column in
             BoardColumn(
-              column: column, width: columnWidth, selected: model.showsSelection ? model.selected : nil,
+              column: column, width: columnWidth(columns.count), selected: model.showsSelection ? model.selected : nil,
               select: select, enter: enter)
           }
         }
@@ -271,4 +300,10 @@ private struct BoardTile: View {
     .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     .accessibilityAction(named: Text("进入会话"), enter)
   }
+}
+
+/// Holds the filter field's key monitor across view updates (a reference, so setting it redraws nothing).
+@MainActor
+final class MonitorBox {
+  var monitor: Any?
 }

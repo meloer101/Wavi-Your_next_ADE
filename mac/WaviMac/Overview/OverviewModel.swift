@@ -18,12 +18,14 @@ final class OverviewModel {
   /// Whether the selection is drawn: only once a key or a click has moved it, so the board opens as 138G draws it.
   var showsSelection = false
 
-  /// The board's columns in Figma 138G's order, each with the cards the filter keeps; empty columns stay.
+  /// The board's columns (SessionStatus.boardOrder), each with the cards the filter keeps; empty columns stay except
+  /// 已退出 (buildOverview).
   func columns(_ tiles: [BoardTileState]) -> [BoardColumnState] {
     let tokens = FilterTokens(filter)
-    return SessionStatus.allCases.map { status in
+    return SessionStatus.boardOrder.map { status in
       BoardColumnState(status: status, tiles: tiles.filter { $0.status == status && tokens.matches($0) })
     }
+    .filter { $0.status != .exited || !$0.tiles.isEmpty }
   }
 
   /// Keeps the selection on a shown card; with none shown there is no selection.
@@ -44,6 +46,17 @@ final class OverviewModel {
       return
     }
     selected = ids[min(max(index + offset, 0), ids.count - 1)]
+  }
+
+  /// ↓ in the filter field (Overview.tsx): into the board, one card on; while the selection is not drawn yet it is
+  /// drawn where it is, the first match, which ⏎ in the field would have entered.
+  func down(in ids: [String]) {
+    if showsSelection {
+      move(1, in: ids)
+    } else {
+      keepSelection(in: ids)
+      showsSelection = true
+    }
   }
 }
 

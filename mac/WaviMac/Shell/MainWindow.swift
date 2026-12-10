@@ -39,7 +39,8 @@ struct MainWindow: View {
     } detail: {
       Group {
         if selection == .overview {
-          OverviewBoard(tiles: state.board, model: overview, selection: $selection, selectedTab: $selectedTab)
+          OverviewBoard(
+            tiles: sessionTabs.open(state.board), model: overview, selection: $selection, selectedTab: $selectedTab)
         } else {
           session
         }
@@ -62,7 +63,9 @@ struct MainWindow: View {
     .overlay(alignment: .top) {
       if overlays.palette {
         CommandPalette(
-          state: state, selection: $selection, selectedTab: $selectedTab, inspector: $inspector, columns: $columns)
+          state: state, closed: sessionTabs.closed, selection: $selection, selectedTab: $selectedTab,
+          inspector: $inspector,
+          columns: $columns)
       }
     }
     .sheet(isPresented: Bindable(overlays).newSession) {

@@ -47,9 +47,10 @@ struct RankedEntry {
 }
 
 extension ShellState {
-  /// Sessions, then actions. A sidebar row lists its worktree's tabs in tab order (⌘K stays per session, PRD v1.296).
-  func paletteEntries() -> [PaletteEntry] {
-    var seen = Set<String>()
+  /// Sessions, then actions. A sidebar row lists its worktree's tabs in tab order (⌘K stays per session, PRD v1.296);
+  /// closed sessions are left out, each on its own (a closed row's open tabs stay).
+  func paletteEntries(without closed: Set<String> = []) -> [PaletteEntry] {
+    var seen = closed
     var sessions: [PaletteEntry] = []
     for group in groups {
       for row in group.rows {

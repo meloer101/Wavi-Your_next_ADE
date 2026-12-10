@@ -118,6 +118,14 @@
         "sessions lead on the empty query; the section with the best hit leads otherwise",
         empty.first == .sessions && settings == .settings,
         "empty starts \(String(describing: empty.first)), 设置 → \(String(describing: settings))")
+
+      // cookie is the sidebar row of a worktree whose tabs review and auth-tests have no row of their own.
+      let sessions = ShellState.preview.paletteEntries(without: ["cookie", "sidebar"]).compactMap { entry in
+        if case .session(let id) = entry.target { id } else { nil }
+      }
+      check(
+        "closed sessions leave ⌘K one by one; a closed row's open tabs stay",
+        sessions == ["review", "auth-tests", "login-tests", "storage", "middleware", "tabs"], "sessions \(sessions)")
       return results
     }
 

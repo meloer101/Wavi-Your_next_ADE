@@ -284,6 +284,10 @@
         tabs.closed.contains("auth-tests") && tabs.pendingClose.isEmpty && shown() == "cookie"
           && tabs.tabs(of: "cookie") == ["cookie"],
         "closed \(tabs.closed.sorted()), shown \(shown()), tabs \(tabs.tabs(of: "cookie"))")
+      let cards = tabs.open(ShellState.preview.board).map(\.id)
+      check(
+        "closed sessions leave the overview's cards",
+        cards == ["storage", "cookie", "middleware", "tabs", "login-tests", "sidebar"], "cards \(cards)")
       press(window, 48, "\t", [.control])
       await settle()
       check("⌃Tab with one tab left stays", shown() == "cookie", "shown \(shown())")

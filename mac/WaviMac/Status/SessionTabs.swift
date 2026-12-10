@@ -37,6 +37,9 @@ final class SessionTabs {
 
   private func open(_ rows: [SessionRowState]) -> [SessionRowState] { rows.filter { !closed.contains($0.id) } }
 
+  /// The overview's cards without the closed sessions.
+  func open(_ tiles: [BoardTileState]) -> [BoardTileState] { tiles.filter { !closed.contains($0.id) } }
+
   /// The sessions the sidebar shows, top to bottom.
   var visible: [String] {
     state.groups.filter { !collapsed.contains($0.id) }.flatMap { open($0.rows).map(\.id) }

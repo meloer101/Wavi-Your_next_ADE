@@ -46,14 +46,14 @@ struct CommandPalette: View {
   @Environment(Overlays.self) private var overlays
 
   init(
-    state: ShellState, selection: Binding<SidebarSelection?>, selectedTab: Binding<String>,
+    state: ShellState, closed: Set<String>, selection: Binding<SidebarSelection?>, selectedTab: Binding<String>,
     inspector: Binding<InspectorView?>, columns: Binding<NavigationSplitViewVisibility>
   ) {
     _selection = selection
     _selectedTab = selectedTab
     _inspector = inspector
     _columns = columns
-    _model = State(initialValue: PaletteModel(entries: state.paletteEntries()))
+    _model = State(initialValue: PaletteModel(entries: state.paletteEntries(without: closed)))
   }
 
   var body: some View {
