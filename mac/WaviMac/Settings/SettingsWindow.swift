@@ -93,6 +93,8 @@ struct SettingsWindow: View {
           case .instructions: InstructionsPane()
           case .worktree: WorktreePane()
           case .shortcuts: ShortcutsPane()
+          case .automation: AutomationPane()
+          case .phone: PhonePane()
           default: SettingsPane(title: section.title) {}
           }
         }

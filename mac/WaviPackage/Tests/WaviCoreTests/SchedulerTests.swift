@@ -151,6 +151,24 @@ private func setup(
   #expect(h.fires.count == 1)
 }
 
+@Test func theNativeSheetCanClearTheEndDate() async throws {
+  let (scheduler, h) = try setup()
+  var withEnd = draft()
+  withEnd.until = "2026-12-31"
+  let s = await scheduler.create(withEnd)
+  #expect(s.until == "2026-12-31")
+  // The TS's spread: a draft without `until` keeps it.
+  let kept = await scheduler.update(s.id, draft())
+  #expect(kept?.until == "2026-12-31")
+  // The native sheet replaces it: cleared, and gone from the file too.
+  let cleared = await scheduler.update(s.id, draft(), replacingUntil: true)
+  #expect(cleared?.until == nil)
+  #expect(try !h.dir.read("schedules.json").contains("until"))
+  var later = draft()
+  later.until = "2027-01-31"
+  #expect(await scheduler.update(s.id, later, replacingUntil: true)?.until == "2027-01-31")
+}
+
 @Test func aFailingPrecheckSkipsTheRunWithoutWakingTheWindow() async throws {
   let (scheduler, h) = try setup { _, _, _ in .finished(passed: false) }
   let s = await scheduler.create(draft(action: withPrecheck("false")))

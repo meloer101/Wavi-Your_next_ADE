@@ -152,9 +152,9 @@ public actor Scheduler {
   }
 
   @discardableResult
-  public func update(_ id: String, _ draft: ScheduleDraft) -> Schedule? {
+  public func update(_ id: String, _ draft: ScheduleDraft, replacingUntil: Bool = false) -> Schedule? {
     guard let current = get(id) else { return nil }
-    let next = current.updating(draft, now: deps.now())
+    let next = current.updating(draft, now: deps.now(), replacingUntil: replacingUntil)
     replace(next)
     return next
   }

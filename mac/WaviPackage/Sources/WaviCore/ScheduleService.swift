@@ -110,9 +110,10 @@ public actor ScheduleService {
     return await scheduler.create(draft, createdBy: try Self.id(createdBy))
   }
 
-  public func update(_ id: String, _ raw: OrderedJSON) async throws -> Schedule? {
+  /// `replacingUntil`: a draft without `until` clears the task's end date (the native sheet; Schedule.updating).
+  public func update(_ id: String, _ raw: OrderedJSON, replacingUntil: Bool = false) async throws -> Schedule? {
     guard let draft = ScheduleDraft.parse(raw) else { return nil }
-    return await scheduler.update(try Self.id(id), draft)
+    return await scheduler.update(try Self.id(id), draft, replacingUntil: replacingUntil)
   }
 
   public func setEnabled(_ id: String, _ enabled: Bool) async throws {

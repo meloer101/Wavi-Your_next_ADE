@@ -1,6 +1,23 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    " · 有前置检查" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · with a pre-check"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · 有前置检查"
+          }
+        }
+      }
+    },
     "%@" : {
       "comment" : "A name shown as it is (an unknown tool, an unlisted reasoning level).",
       "localizations" : {
@@ -49,6 +66,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 不是本地分支"
+          }
+        }
+      }
+    },
+    "%@ 副本" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ copy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 副本"
           }
         }
       }
@@ -510,6 +544,57 @@
         }
       }
     },
+    "%@：更多" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: more"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@：更多"
+          }
+        }
+      }
+    },
+    "%@：最近的运行" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: recent runs"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@：最近的运行"
+          }
+        }
+      }
+    },
+    "%lld 个" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个"
+          }
+        }
+      }
+    },
     "%lld 个会话" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: how many sessions a worktree has",
       "localizations" : {
@@ -602,6 +687,23 @@
         }
       }
     },
+    "%lld 分钟前" : {
+      "comment" : "Settings · Phone (Figma 139F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld min ago"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 分钟前"
+          }
+        }
+      }
+    },
     "%lld 周" : {
       "comment" : "Git graph row: the commit's age in weeks",
       "localizations" : {
@@ -636,6 +738,23 @@
         }
       }
     },
+    "%lld 天前" : {
+      "comment" : "Settings · Phone (Figma 139F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld d ago"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 天前"
+          }
+        }
+      }
+    },
     "%lld 小时" : {
       "comment" : "Sidebar row time column: hours since the status changed.",
       "localizations" : {
@@ -649,6 +768,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 小时"
+          }
+        }
+      }
+    },
+    "%lld 小时前" : {
+      "comment" : "Settings · Phone (Figma 139F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld h ago"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 小时前"
           }
         }
       }
@@ -780,6 +916,40 @@
         }
       }
     },
+    "Claude 写作模型" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude writing model"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude 写作模型"
+          }
+        }
+      }
+    },
+    "Codex 写作模型" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex writing model"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex 写作模型"
+          }
+        }
+      }
+    },
     "Crush 没有 ACP，只能用 CLI" : {
       "comment" : "New-session sheet (Figma 138F): hover on the disabled GUI segment",
       "localizations" : {
@@ -866,6 +1036,40 @@
         }
       }
     },
+    "GitHub issue" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub issues"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub issue"
+          }
+        }
+      }
+    },
+    "PR 正文附上检查结果" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add check results to the PR body"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PR 正文附上检查结果"
+          }
+        }
+      }
+    },
     "Skill" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -883,6 +1087,40 @@
         }
       }
     },
+    "Tailscale · 已发布" : {
+      "comment" : "Settings · Phone (Figma 139F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tailscale · Published"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tailscale · 已发布"
+          }
+        }
+      }
+    },
+    "Wavi 关着时也运行" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run while Wavi is closed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wavi 关着时也运行"
+          }
+        }
+      }
+    },
     "Worktree" : {
       "comment" : "right panel view",
       "localizations" : {
@@ -896,6 +1134,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Worktree"
+          }
+        }
+      }
+    },
+    "agent 建的 · %@ 到期" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Made by an agent · expires %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "agent 建的 · %@ 到期"
           }
         }
       }
@@ -999,6 +1254,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "git 版本太旧，需要 2.38 或更新"
+          }
+        }
+      }
+    },
+    "label" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Label"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "label"
+          }
+        }
+      }
+    },
+    "leader 会话" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leader session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "leader 会话"
           }
         }
       }
@@ -1187,6 +1476,23 @@
         }
       }
     },
+    "一次" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Once"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一次"
+          }
+        }
+      }
+    },
     "上一次删除还没结束" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -1252,6 +1558,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下一题"
+          }
+        }
+      }
+    },
+    "下次" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次"
+          }
+        }
+      }
+    },
+    "不会再运行" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Won’t run again"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不会再运行"
+          }
+        }
+      }
+    },
+    "不在 GitHub 上" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not on GitHub"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不在 GitHub 上"
           }
         }
       }
@@ -1499,6 +1856,40 @@
         }
       }
     },
+    "今天" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天"
+          }
+        }
+      }
+    },
+    "今天已领 %lld 个，明天继续" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld claimed today; continues tomorrow"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天已领 %lld 个，明天继续"
+          }
+        }
+      }
+    },
     "任务" : {
       "comment" : "overview page; agent task list header",
       "localizations" : {
@@ -1602,6 +1993,23 @@
         }
       }
     },
+    "保存" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存"
+          }
+        }
+      }
+    },
     "保存失败" : {
       "comment" : "Settings · Instructions (Figma 139E): the file could not be written",
       "localizations" : {
@@ -1615,6 +2023,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "保存失败"
+          }
+        }
+      }
+    },
+    "保留" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留"
           }
         }
       }
@@ -1633,6 +2058,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "修复输入"
+          }
+        }
+      }
+    },
+    "做什么" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "做什么"
           }
         }
       }
@@ -1717,6 +2159,40 @@
         }
       }
     },
+    "允许 agent 开新会话" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let agents open new sessions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许 agent 开新会话"
+          }
+        }
+      }
+    },
+    "允许手机连接" : {
+      "comment" : "Settings · Phone (Figma 139F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow phone connections"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许手机连接"
+          }
+        }
+      }
+    },
     "全屏" : {
       "comment" : "Settings · Shortcuts (Figma 139G): row",
       "localizations" : {
@@ -1751,6 +2227,23 @@
         }
       }
     },
+    "全部暂停" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause all"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部暂停"
+          }
+        }
+      }
+    },
     "全部清理" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -1765,6 +2258,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全部清理"
+          }
+        }
+      }
+    },
+    "全部直接领" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every issue"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部直接领"
           }
         }
       }
@@ -2051,6 +2561,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "写入了 %lld 个文件"
+          }
+        }
+      }
+    },
+    "写提交和 PR 的工具" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writes commits and PRs"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写提交和 PR 的工具"
           }
         }
       }
@@ -2344,6 +2871,23 @@
         }
       }
     },
+    "分钟" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "minutes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分钟"
+          }
+        }
+      }
+    },
     "切换了模式" : {
       "comment" : "A step summary in the GUI transcript: what a run of tool calls did.",
       "localizations" : {
@@ -2427,6 +2971,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "切换模式"
+          }
+        }
+      }
+    },
+    "刚刚" : {
+      "comment" : "Settings · Phone (Figma 139F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "just now"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刚刚"
           }
         }
       }
@@ -2624,6 +3185,23 @@
         }
       }
     },
+    "到某天为止" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Until a date"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到某天为止"
+          }
+        }
+      }
+    },
     "到行首 / 行尾" : {
       "comment" : "Settings · Shortcuts (Figma 139G): row",
       "localizations" : {
@@ -2675,6 +3253,23 @@
         }
       }
     },
+    "前置检查" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pre-check"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前置检查"
+          }
+        }
+      }
+    },
     "包含改动" : {
       "comment" : "A folder’s • mark: files below it changed.",
       "localizations" : {
@@ -2709,6 +3304,23 @@
         }
       }
     },
+    "单位" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unit"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单位"
+          }
+        }
+      }
+    },
     "参数无效" : {
       "comment" : "New session: why the worktree could not be created",
       "localizations" : {
@@ -2722,6 +3334,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "参数无效"
+          }
+        }
+      }
+    },
+    "发给「%@」" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send to “%@”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发给「%@」"
+          }
+        }
+      }
+    },
+    "发给已有会话" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Existing session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发给已有会话"
           }
         }
       }
@@ -2966,6 +3612,23 @@
         }
       }
     },
+    "名称" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名称"
+          }
+        }
+      }
+    },
     "后退 / 前进" : {
       "comment" : "Settings · Shortcuts (Figma 139G): row",
       "localizations" : {
@@ -3141,6 +3804,23 @@
         }
       }
     },
+    "在 %@ 开 %@%@%@" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open %2$@%3$@ in %1$@%4$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 %1$@ 开 %2$@%3$@%4$@"
+          }
+        }
+      }
+    },
     "在 App Store 中打开" : {
       "comment" : "iOS Simulator view: opens Xcode's App Store page",
       "extractionState" : "manual",
@@ -3211,6 +3891,23 @@
         }
       }
     },
+    "在线" : {
+      "comment" : "Settings · Phone (Figma 139F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Online"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在线"
+          }
+        }
+      }
+    },
     "在终端里查找" : {
       "comment" : "Settings · Shortcuts (Figma 139G): row",
       "localizations" : {
@@ -3258,6 +3955,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在这个 worktree 新开标签"
+          }
+        }
+      }
+    },
+    "地址" : {
+      "comment" : "Settings · Phone (Figma 139F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Address"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地址"
           }
         }
       }
@@ -3355,6 +4069,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "复制 SHA"
+          }
+        }
+      }
+    },
+    "复制一份" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制一份"
           }
         }
       }
@@ -3584,7 +4315,7 @@
       }
     },
     "定时任务" : {
-      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "comment" : "Settings · Automation (Figma 139D) group and Settings · Shortcuts (Figma 139G) row",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3668,6 +4399,57 @@
         }
       }
     },
+    "小时" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hours"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小时"
+          }
+        }
+      }
+    },
+    "局域网 · 同一个 Wi-Fi" : {
+      "comment" : "Settings · Phone (Figma 139F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local network · Same Wi-Fi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "局域网 · 同一个 Wi-Fi"
+          }
+        }
+      }
+    },
+    "工作日" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekdays"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作日"
+          }
+        }
+      }
+    },
     "工作目录" : {
       "comment" : "New-session sheet (Figma 138F): row label: new worktree or the current folder",
       "localizations" : {
@@ -3715,6 +4497,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已修改"
+          }
+        }
+      }
+    },
+    "已关闭" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已关闭"
+          }
+        }
+      }
+    },
+    "已关闭的会话" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a closed session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已关闭的会话"
           }
         }
       }
@@ -3940,6 +4756,23 @@
         }
       }
     },
+    "已暂停：连续 3 次失败" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused: 3 failures in a row"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已暂停：连续 3 次失败"
+          }
+        }
+      }
+    },
     "已清理 %lld 个 worktree" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -4006,6 +4839,23 @@
         }
       }
     },
+    "已移除的项目" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a removed project"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已移除的项目"
+          }
+        }
+      }
+    },
     "已被 git worktree lock 锁定" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -4059,6 +4909,23 @@
         }
       }
     },
+    "已配对的设备" : {
+      "comment" : "Settings · Phone (Figma 139F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paired devices"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已配对的设备"
+          }
+        }
+      }
+    },
     "已锁定" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: a worktree locked with git worktree lock",
       "localizations" : {
@@ -4089,6 +4956,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "常规"
+          }
+        }
+      }
+    },
+    "开新会话" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开新会话"
+          }
+        }
+      }
+    },
+    "开新会话时不再确认" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open new sessions without asking"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开新会话时不再确认"
           }
         }
       }
@@ -4276,6 +5177,40 @@
         }
       }
     },
+    "截止日期" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End date"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "截止日期"
+          }
+        }
+      }
+    },
+    "所有定时任务" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All scheduled tasks"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有定时任务"
+          }
+        }
+      }
+    },
     "手机" : {
       "comment" : "Settings section: the iPhone app.",
       "localizations" : {
@@ -4307,6 +5242,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开"
+          }
+        }
+      }
+    },
+    "打开 PR 面板时自动写" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write when the PR panel opens"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 PR 面板时自动写"
+          }
+        }
+      }
+    },
+    "打开…" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开…"
           }
         }
       }
@@ -4535,6 +5504,23 @@
         }
       }
     },
+    "换一个" : {
+      "comment" : "Settings · Phone (Figma 139F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New code"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "换一个"
+          }
+        }
+      }
+    },
     "接受编辑" : {
       "comment" : "A permission mode in the composer.",
       "localizations" : {
@@ -4617,6 +5603,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "提交"
+          }
+        }
+      }
+    },
+    "提交和 PR" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commits and PRs"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提交和 PR"
           }
         }
       }
@@ -4743,6 +5746,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜索网页"
+          }
+        }
+      }
+    },
+    "撤销" : {
+      "comment" : "Settings · Phone (Figma 139F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revoke"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撤销"
           }
         }
       }
@@ -5055,6 +6075,23 @@
         }
       }
     },
+    "新建定时任务" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New scheduled task"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建定时任务"
+          }
+        }
+      }
+    },
     "新建终端" : {
       "comment" : "Right panel, Terminal view: the pane header button that opens another shell in the worktree.",
       "localizations" : {
@@ -5242,6 +6279,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法读取这个文件夹"
+          }
+        }
+      }
+    },
+    "日期" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日期"
+          }
+        }
+      }
+    },
+    "时刻" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time of day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时刻"
+          }
+        }
+      }
+    },
+    "时间" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时间"
+          }
+        }
+      }
+    },
+    "星期" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days of the week"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "星期"
           }
         }
       }
@@ -5768,6 +6873,23 @@
         }
       }
     },
+    "权限" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permission"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "权限"
+          }
+        }
+      }
+    },
     "查找文件" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -5849,6 +6971,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "检查失败：%@"
+          }
+        }
+      }
+    },
+    "检查间隔" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check every"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查间隔"
           }
         }
       }
@@ -6114,6 +7253,125 @@
         }
       }
     },
+    "每 %lld 分钟" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "every %lld min"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每 %lld 分钟"
+          }
+        }
+      }
+    },
+    "每个项目同时处理" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handled at once per project"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个项目同时处理"
+          }
+        }
+      }
+    },
+    "每个项目每天最多领取" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claimed per project per day"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个项目每天最多领取"
+          }
+        }
+      }
+    },
+    "每周" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekly"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每周"
+          }
+        }
+      }
+    },
+    "每天" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天"
+          }
+        }
+      }
+    },
+    "每隔" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每隔"
+          }
+        }
+      }
+    },
+    "没有" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有"
+          }
+        }
+      }
+    },
     "没有 .worktreeinclude 要复制的文件，也没有 setup 脚本" : {
       "comment" : "New-session sheet (Figma 138F): Prepare row when there is nothing to do",
       "localizations" : {
@@ -6344,6 +7602,23 @@
         }
       }
     },
+    "没有可用的网络地址" : {
+      "comment" : "Settings · Phone (Figma 139F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No network address available"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可用的网络地址"
+          }
+        }
+      }
+    },
     "没有改动" : {
       "comment" : "The Files view in changed-only mode with nothing changed.",
       "extractionState" : "manual",
@@ -6375,6 +7650,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没能创建 worktree：%@"
+          }
+        }
+      }
+    },
+    "没能开始监听" : {
+      "comment" : "Settings · Phone (Figma 139F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t start listening"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能开始监听"
           }
         }
       }
@@ -6413,6 +7705,23 @@
         }
       }
     },
+    "派活" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispatch"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "派活"
+          }
+        }
+      }
+    },
     "浅色" : {
       "comment" : "Theme choice.",
       "localizations" : {
@@ -6443,6 +7752,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "浏览器"
+          }
+        }
+      }
+    },
+    "消息" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "消息"
           }
         }
       }
@@ -6735,6 +8061,23 @@
         }
       }
     },
+    "电源" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Power"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "电源"
+          }
+        }
+      }
+    },
     "界面" : {
       "comment" : "New-session sheet (Figma 138F): row label: GUI or CLI",
       "localizations" : {
@@ -6765,6 +8108,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "界面语言"
+          }
+        }
+      }
+    },
+    "登录时在后台打开 Wavi" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Wavi in the background at login"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录时在后台打开 Wavi"
+          }
+        }
+      }
+    },
+    "看不出一轮结束" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t tell when a turn ends"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看不出一轮结束"
           }
         }
       }
@@ -6934,6 +8311,23 @@
         }
       }
     },
+    "立即运行" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run now"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即运行"
+          }
+        }
+      }
+    },
     "端口" : {
       "comment" : "Settings · Worktree (Figma 139C): group title",
       "localizations" : {
@@ -6947,6 +8341,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "端口"
+          }
+        }
+      }
+    },
+    "端口 %lld 已被占用" : {
+      "comment" : "Settings · Phone (Figma 139F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Port %lld is in use"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "端口 %lld 已被占用"
           }
         }
       }
@@ -7210,6 +8621,23 @@
         }
       }
     },
+    "编辑…" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑…"
+          }
+        }
+      }
+    },
     "编辑了 %lld 个文件" : {
       "comment" : "A step summary in the GUI transcript: what a run of tool calls did.",
       "localizations" : {
@@ -7235,6 +8663,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "编辑了 %lld 个文件"
+          }
+        }
+      }
+    },
+    "网络" : {
+      "comment" : "Settings · Phone (Figma 139F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Network"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网络"
           }
         }
       }
@@ -7269,6 +8714,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自动化"
+          }
+        }
+      }
+    },
+    "自动归档 · 这一轮没有改动时" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto-archive · when the turn changes nothing"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动归档 · 这一轮没有改动时"
+          }
+        }
+      }
+    },
+    "自己人直接领，外人等 label" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Team members’ issues; others wait for the label"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自己人直接领，外人等 label"
           }
         }
       }
@@ -7364,6 +8843,23 @@
         }
       }
     },
+    "补跑一次" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run once"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "补跑一次"
+          }
+        }
+      }
+    },
     "被 .gitignore 忽略的文件（如 .env、node_modules）也会一起删除。" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -7395,6 +8891,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "计划"
+          }
+        }
+      }
+    },
+    "让 agent 建定时任务" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let agents create scheduled tasks"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让 agent 建定时任务"
           }
         }
       }
@@ -7656,6 +9169,23 @@
         }
       }
     },
+    "跟随 CLI" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CLI default"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟随 CLI"
+          }
+        }
+      }
+    },
     "跟随系统" : {
       "comment" : "Choice: follow the macOS setting (language or theme).",
       "localizations" : {
@@ -7890,6 +9420,23 @@
         }
       }
     },
+    "运行时阻止 Mac 睡眠" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Mac awake while Wavi runs"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行时阻止 Mac 睡眠"
+          }
+        }
+      }
+    },
     "返回目录树" : {
       "comment" : "The file preview’s back button (VoiceOver).",
       "localizations" : {
@@ -8011,6 +9558,23 @@
         }
       }
     },
+    "还没有定时任务" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No scheduled tasks yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有定时任务"
+          }
+        }
+      }
+    },
     "还没有提交" : {
       "comment" : "Git graph: the repository has no commits",
       "localizations" : {
@@ -8024,6 +9588,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "还没有提交"
+          }
+        }
+      }
+    },
+    "还没有项目" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No projects yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有项目"
           }
         }
       }
@@ -8042,6 +9623,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "还没读完它的状态，稍后再试"
+          }
+        }
+      }
+    },
+    "还没运行过" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasn’t run yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没运行过"
           }
         }
       }
@@ -8294,6 +9892,23 @@
         }
       }
     },
+    "选一个会话" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选一个会话"
+          }
+        }
+      }
+    },
     "选择设备" : {
       "comment" : "iOS Simulator view: the device pop-up with no device chosen",
       "extractionState" : "manual",
@@ -8325,6 +9940,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "通用"
+          }
+        }
+      }
+    },
+    "配对" : {
+      "comment" : "Settings · Phone (Figma 139F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pairing"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配对"
+          }
+        }
+      }
+    },
+    "配对二维码" : {
+      "comment" : "Settings · Phone (Figma 139F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pairing QR code"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配对二维码"
+          }
+        }
+      }
+    },
+    "配对码" : {
+      "comment" : "Settings · Phone (Figma 139F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pairing code"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配对码"
+          }
+        }
+      }
+    },
+    "配对码输错太多次，已作废" : {
+      "comment" : "Settings · Phone (Figma 139F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too many wrong pairing codes; this one is void"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配对码输错太多次，已作废"
           }
         }
       }
@@ -8395,6 +10078,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "链接用系统浏览器或默认编辑器打开"
+          }
+        }
+      }
+    },
+    "错过了" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If missed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "错过了"
+          }
+        }
+      }
+    },
+    "间隔" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interval"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "间隔"
           }
         }
       }
@@ -8520,6 +10237,23 @@
         }
       }
     },
+    "项目默认" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project default"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "项目默认"
+          }
+        }
+      }
+    },
     "预览" : {
       "comment" : "File tree right-click menu: preview the file.",
       "localizations" : {
@@ -8593,6 +10327,23 @@
         }
       }
     },
+    "领取范围" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claim"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "领取范围"
+          }
+        }
+      }
+    },
     "额度" : {
       "comment" : "Settings section: usage limits.",
       "localizations" : {
@@ -8606,6 +10357,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "额度"
+          }
+        }
+      }
+    },
+    "验收命令" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acceptance command"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "验收命令"
           }
         }
       }
@@ -8640,6 +10408,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "高级"
+          }
+        }
+      }
+    },
+    "默认" : {
+      "comment" : "Settings · Automation (Figma 139D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认"
+          }
+        }
+      }
+    },
+    "（%@）" : {
+      "comment" : "Scheduled tasks list and form (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " (%@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（%@）"
           }
         }
       }
