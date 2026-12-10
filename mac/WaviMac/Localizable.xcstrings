@@ -53,6 +53,24 @@
         }
       }
     },
+    "%@ 屏幕" : {
+      "comment" : "iOS Simulator view: accessibility label of the device's screen; the argument is the device name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ screen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 屏幕"
+          }
+        }
+      }
+    },
     "%@ 已前进，落后 %lld 个提交" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -779,6 +797,24 @@
         }
       }
     },
+    "Device Hub 占用了点按和键盘" : {
+      "comment" : "iOS Simulator view: notice when Xcode 27's Device Hub holds the device's input",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device Hub is holding taps and the keyboard"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device Hub 占用了点按和键盘"
+          }
+        }
+      }
+    },
     "GUI 要先装 %@" : {
       "comment" : "New-session sheet (Figma 138F): what to install before the GUI works (an ACP adapter)",
       "localizations" : {
@@ -1325,6 +1361,24 @@
         }
       }
     },
+    "主屏幕" : {
+      "comment" : "iOS Simulator view: pane header button that presses the device's Home button",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主屏幕"
+          }
+        }
+      }
+    },
     "主目录不能删除" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -1459,6 +1513,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "低"
+          }
+        }
+      }
+    },
+    "修复输入" : {
+      "comment" : "iOS Simulator view: button that frees the device's input from Device Hub",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fix input"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修复输入"
           }
         }
       }
@@ -2658,6 +2730,24 @@
         }
       }
     },
+    "启动" : {
+      "comment" : "iOS Simulator view: device row button for a simulator that is shut down",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boot"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动"
+          }
+        }
+      }
+    },
     "命令面板" : {
       "comment" : "View menu item: opens the ⌘K palette.",
       "localizations" : {
@@ -2724,6 +2814,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "回复"
+          }
+        }
+      }
+    },
+    "在 App Store 中打开" : {
+      "comment" : "iOS Simulator view: opens Xcode's App Store page",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in App Store"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 App Store 中打开"
           }
         }
       }
@@ -3743,6 +3851,24 @@
         }
       }
     },
+    "打开" : {
+      "comment" : "iOS Simulator view: device row button for a booted simulator",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开"
+          }
+        }
+      }
+    },
     "打开文件夹" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: row action: opens the worktree's folder in Finder",
       "localizations" : {
@@ -4326,6 +4452,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新建终端"
+          }
+        }
+      }
+    },
+    "旋转" : {
+      "comment" : "iOS Simulator view: pane header button that turns the device clockwise",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotate"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旋转"
           }
         }
       }
@@ -5147,6 +5291,24 @@
         }
       }
     },
+    "正在启动" : {
+      "comment" : "iOS Simulator view: the simulator is booting",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Booting"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在启动"
+          }
+        }
+      }
+    },
     "正在拉取…" : {
       "comment" : "Git pane header: 拉取 (git fetch) is running",
       "localizations" : {
@@ -5476,6 +5638,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有可以清理的：%@"
+          }
+        }
+      }
+    },
+    "没有可用的 iOS 模拟器" : {
+      "comment" : "iOS Simulator view: the device list is empty",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No iOS simulators available"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可用的 iOS 模拟器"
           }
         }
       }
@@ -7087,6 +7267,24 @@
         }
       }
     },
+    "选择设备" : {
+      "comment" : "iOS Simulator view: the device pop-up with no device chosen",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose device"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择设备"
+          }
+        }
+      }
+    },
     "通用" : {
       "comment" : "Settings · Appearance group.",
       "localizations" : {
@@ -7122,6 +7320,24 @@
         }
       }
     },
+    "重新连接" : {
+      "comment" : "iOS Simulator view: shows the device again after a failure",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnect"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新连接"
+          }
+        }
+      }
+    },
     "铺满" : {
       "comment" : "Chat width choice: fill the window.",
       "localizations" : {
@@ -7152,6 +7368,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "隐藏侧栏"
+          }
+        }
+      }
+    },
+    "需要 Xcode" : {
+      "comment" : "iOS Simulator view: shown when Xcode is not installed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xcode required"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要 Xcode"
           }
         }
       }

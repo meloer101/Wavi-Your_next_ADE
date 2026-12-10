@@ -14,6 +14,8 @@ struct WaviMacApp: App {
   @State private var watches = WorktreeWatches()
   @State private var gitGraphs: GitGraphStore
   @State private var worktreeServices = WorktreeServices.atLaunch()
+  /// The iOS 模拟器 view's one service (helpers stop at quit).
+  private let simulators: Simulators
 
   init() {
     #if DEBUG
@@ -43,6 +45,12 @@ struct WaviMacApp: App {
     _prompts = State(initialValue: prompts)
     let gitGraphs = GitGraphStore()
     _gitGraphs = State(initialValue: gitGraphs)
+    var simulators = store.isPreview ? Simulators.preview() : Simulators.live(userData: AppProfile.dir)
+    #if DEBUG
+      if let check = SimulatorPanelCheck.simulatorsIfRequested() { simulators = check }
+    #endif
+    simulators.stopAllAtQuit()
+    self.simulators = simulators
     let overlays = Overlays(launch: launch)
     _overlays = State(initialValue: overlays)
     NSApplication.shared.appearance = AppTheme.atLaunch(override: launch.appearance)
@@ -64,6 +72,7 @@ struct WaviMacApp: App {
       GitActionsCheck.scheduleIfRequested(store, terminals, gitGraphs)
       PanelTerminalCheck.scheduleIfRequested(store, terminals)
       WorktreeCheck.scheduleIfRequested(store, terminals, overlays)
+      SimulatorPanelCheck.scheduleIfRequested(terminals)
     #endif
   }
 
@@ -77,6 +86,7 @@ struct WaviMacApp: App {
         .environment(watches)
         .environment(gitGraphs)
         .environment(worktreeServices)
+        .environment(\.simulators, simulators)
         .environment(store)
         .task { await terminals.connect() }
         .task { await store.load() }
