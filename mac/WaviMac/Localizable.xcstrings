@@ -657,6 +657,24 @@
         }
       }
     },
+    "%lld 份派活报告还没送进去：%@" : {
+      "comment" : "Held dispatch messages",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld dispatch reports not sent in yet: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 份派活报告还没送进去：%@"
+          }
+        }
+      }
+    },
     "%lld 分钟" : {
       "comment" : "Sidebar row time column: minutes since the status changed.",
       "localizations" : {
@@ -738,6 +756,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 年"
+          }
+        }
+      }
+    },
+    "%lld 条派活消息还没送进去：%@" : {
+      "comment" : "Held dispatch messages",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld dispatch messages not sent in yet: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 条派活消息还没送进去：%@"
           }
         }
       }
@@ -1261,6 +1297,24 @@
         }
       }
     },
+    "「%@」%@" : {
+      "comment" : "Notification: a session wants to open sessions",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」%@"
+          }
+        }
+      }
+    },
     "「%@」含有子模块，git 不肯直接删除" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -1292,6 +1346,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「%@」正在运行或等你处理，关闭会中断它。"
+          }
+        }
+      }
+    },
+    "「%@」要你决定" : {
+      "comment" : "Notification: a leader's wavi tell",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” needs your decision"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」要你决定"
           }
         }
       }
@@ -1747,6 +1819,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "低"
+          }
+        }
+      }
+    },
+    "作为一条消息发给这个会话里的 agent" : {
+      "comment" : "Held dispatch messages: help",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send as one message to the agent in this session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作为一条消息发给这个会话里的 agent"
           }
         }
       }
@@ -3123,6 +3213,24 @@
         }
       }
     },
+    "在 Wavi 里确认要不要开始。" : {
+      "comment" : "Notification body for a dispatch request",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm in Wavi whether to start."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Wavi 里确认要不要开始。"
+          }
+        }
+      }
+    },
     "在此新建会话" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -3171,6 +3279,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "基于"
+          }
+        }
+      }
+    },
+    "基于 %@" : {
+      "comment" : "The dispatch confirm bar: the branch new sessions start from",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Based on %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基于 %@"
           }
         }
       }
@@ -4208,6 +4334,24 @@
         }
       }
     },
+    "开始 %lld 个" : {
+      "comment" : "The dispatch confirm bar: start every waiting session",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始 %lld 个"
+          }
+        }
+      }
+    },
     "强制删除" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -4258,6 +4402,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "归档 %@"
+          }
+        }
+      }
+    },
+    "当前改动的快照" : {
+      "comment" : "The dispatch confirm bar: a child on a snapshot",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snapshot of current changes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前改动的快照"
           }
         }
       }
@@ -4649,6 +4811,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "接受编辑"
+          }
+        }
+      }
+    },
+    "接管 %@" : {
+      "comment" : "The dispatch confirm bar: a leader's adopt request",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take over %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接管 %@"
           }
         }
       }
@@ -5787,6 +5967,24 @@
         }
       }
     },
+    "未提交的改动不会带到新的 worktree 里" : {
+      "comment" : "The dispatch confirm bar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uncommitted changes won’t be carried into the new worktree"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未提交的改动不会带到新的 worktree 里"
+          }
+        }
+      }
+    },
     "未跟踪" : {
       "comment" : "A file’s git letter U, said in words.",
       "localizations" : {
@@ -5817,6 +6015,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本地分支"
+          }
+        }
+      }
+    },
+    "来自「%@」" : {
+      "comment" : "Held message title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From “%@”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自「%@」"
           }
         }
       }
@@ -6501,6 +6717,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没能记下工作区：%@"
+          }
+        }
+      }
+    },
+    "没能送进去，请稍后再试。" : {
+      "comment" : "Held dispatch messages: 送进去 failed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t send it in. Try again in a moment."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能送进去，请稍后再试。"
+          }
+        }
+      }
+    },
+    "派活结果" : {
+      "comment" : "Held message title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispatch result"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "派活结果"
           }
         }
       }
@@ -8254,6 +8506,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "连字"
+          }
+        }
+      }
+    },
+    "送进去" : {
+      "comment" : "Held dispatch messages: send them",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send in"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "送进去"
           }
         }
       }

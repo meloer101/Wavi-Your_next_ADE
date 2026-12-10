@@ -17,6 +17,7 @@ struct WaviMacApp: App {
   @State private var worktreeServices: WorktreeServices
   /// The toolbar's git button: each worktree's next step, its runs and result line (PRD F16).
   @State private var gitButtons: GitButtons
+  @State private var dispatch: DispatchHub
   /// The iOS 模拟器 view's one service (helpers stop at quit).
   private let simulators: Simulators
 
@@ -32,7 +33,7 @@ struct WaviMacApp: App {
     _store = State(initialValue: store)
     let terminals = Terminals()
     _terminals = State(initialValue: terminals)
-    store.prepareLaunch = { [hooks = terminals.hooks] in await hooks.prepare($0, $1, $2) }
+    store.prepareLaunch = { [hooks = terminals.hooks] in await hooks.prepare($0, $1, $2, $3) }
     // The one RepoScriptsService (`<profile>/repo-scripts.json`): every terminal's TR_PORT, the setup scripts.
     if !store.isPreview {
       store.repoScripts = RepoScriptsService(
@@ -48,6 +49,9 @@ struct WaviMacApp: App {
     _prompts = State(initialValue: prompts)
     let guis = GuiSessions(store: store, terminals: terminals, chats: chats, prompts: prompts)
     _guis = State(initialValue: guis)
+    // `wavi` for this profile's sessions (PRD F21): its requests, confirms and reports.
+    let dispatch = DispatchHub(store: store, terminals: terminals, guis: guis)
+    _dispatch = State(initialValue: dispatch)
     let gitGraphs = GitGraphStore()
     _gitGraphs = State(initialValue: gitGraphs)
     let worktreeServices = WorktreeServices.atLaunch()
@@ -86,6 +90,7 @@ struct WaviMacApp: App {
       GuiCheck.scheduleIfRequested(store, terminals, guis, chats, prompts)
       GitButtonCheck.scheduleIfRequested(store, gitButtons)
       ArchiveCheck.scheduleIfRequested(store, gitButtons, overlays)
+      DispatchCheck.scheduleIfRequested(store, terminals, guis, chats, dispatch)
     #endif
   }
 
@@ -103,11 +108,15 @@ struct WaviMacApp: App {
         .environment(gitButtons)
         .environment(\.simulators, simulators)
         .environment(store)
+        .environment(dispatch)
         .task {
           await terminals.connect()
           await guis.connected()
         }
-        .task { await store.load() }
+        .task {
+          await store.load()
+          await dispatch.start()
+        }
         .task { await worktreeServices.follow(store) }
         .task { await gitButtons.autoArchiver?.follow() }
     }

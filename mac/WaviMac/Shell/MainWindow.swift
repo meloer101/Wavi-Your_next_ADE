@@ -193,6 +193,12 @@ struct MainWindow: View {
           }
           LaunchIssueBar(session: selectedTab)
             .id(selectedTab)
+          // Dispatch's confirm bar and held messages (139M): 8 under the terminal surface, at its width.
+          DispatchBars(session: selectedTab, agent: agent)
+            .id(selectedTab)
+            .padding(.horizontal, 20)
+            .padding(.top, -8)
+            .padding(.bottom, 16)
         }
       } else if store.isPreview || store.session(selectedTab) != nil {
         SessionDetail(sessionID: selectedTab, agent: agent, inspectorOpen: inspector != nil)

@@ -25,7 +25,10 @@ struct SessionDetail: View {
     }
     .defaultScrollAnchor(.bottom, for: .sizeChanges)
     .safeAreaInset(edge: .bottom) {
-      Group {
+      VStack(spacing: 8) {
+        // Dispatch's confirm bar and held messages (PRD F21), over the composer.
+        DispatchBars(session: sessionID, agent: agent)
+          .id(sessionID)
         // Figma 138C / 138D: while the agent waits on you, its card takes the composer's place (PromptBar/).
         if let prompt = prompts.prompt(sessionID) {
           PromptCard(sessionID: sessionID, prompt: prompt, agent: agent)
