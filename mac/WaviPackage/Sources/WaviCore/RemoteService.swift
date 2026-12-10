@@ -581,15 +581,16 @@ public actor RemoteService {
     shared.sessions.withLock { list in list.sessions.contains { $0.id.jsEquals(id) } }
   }
 
-  /// A hook prompt as the phone gets it. The Swift hooks do not describe 总是允许's scope (`allowAlways`), so it is
-  /// left out, and the tool input's keys come in UTF-16 order (the daemon relays payloads unordered).
+  /// A hook prompt as the phone gets it. The tool input's keys come in UTF-16 order (the daemon relays payloads
+  /// unordered).
   static func remotePrompt(_ prompt: PendingPrompt, answerable: Bool) -> RemotePrompt {
     switch prompt {
     case .permission(let p):
       return .permission(
         id: p.id, sessionId: p.sessionId, tool: p.tool, input: PermissionBody.ordered(.object(p.input)),
         summary: p.summary,
-        canAllowAlways: p.canAllowAlways, allowAlways: nil, createdAt: p.createdAt, answerable: answerable)
+        canAllowAlways: p.canAllowAlways, allowAlways: p.allowAlways?.json, createdAt: p.createdAt,
+        answerable: answerable)
     case .question(let q):
       return .question(
         id: q.id, sessionId: q.sessionId, questions: q.questions, createdAt: q.createdAt, answerable: answerable)

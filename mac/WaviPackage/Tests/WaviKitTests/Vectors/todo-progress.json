@@ -1,0 +1,2147 @@
+{
+  "apply": [
+    {
+      "items": [],
+      "tool": "TodoWrite",
+      "input": {
+        "todos": [
+          {
+            "content": " a ",
+            "status": "completed",
+            "activeForm": " A "
+          },
+          {
+            "content": "b",
+            "status": "bogus"
+          }
+        ]
+      },
+      "response": null,
+      "out": [
+        {
+          "id": "1",
+          "text": "a",
+          "activeText": "A",
+          "status": "completed"
+        },
+        {
+          "id": "2",
+          "text": "b",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "items": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        }
+      ],
+      "tool": "TodoWrite",
+      "input": {
+        "todos": []
+      },
+      "response": null,
+      "out": []
+    },
+    {
+      "items": [],
+      "tool": "TodoWrite",
+      "input": {
+        "todos": "no"
+      },
+      "response": null,
+      "out": null
+    },
+    {
+      "items": [],
+      "tool": "TodoWrite",
+      "input": {
+        "todos": [
+          null,
+          3,
+          {
+            "content": ""
+          },
+          {
+            "content": "  "
+          },
+          {
+            "content": "ok",
+            "id": 7
+          },
+          {
+            "content": "k",
+            "id": " z "
+          }
+        ]
+      },
+      "response": null,
+      "out": [
+        {
+          "id": "7",
+          "text": "ok",
+          "status": "pending"
+        },
+        {
+          "id": "z",
+          "text": "k",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "items": [],
+      "tool": "TodoWrite",
+      "input": {
+        "todos": [
+          {
+            "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "activeForm": "a😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+            "status": "in_progress"
+          }
+        ]
+      },
+      "response": null,
+      "out": [
+        {
+          "id": "1",
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…",
+          "activeText": "a😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀…",
+          "status": "in_progress"
+        }
+      ]
+    },
+    {
+      "items": [],
+      "tool": "TodoWrite",
+      "input": {
+        "todos": [
+          {
+            "content": "n",
+            "id": 1.5
+          },
+          {
+            "content": "m",
+            "id": "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq"
+          },
+          {
+            "content": "p",
+            "id": 1e+21
+          },
+          {
+            "content": "r",
+            "id": 0
+          }
+        ]
+      },
+      "response": null,
+      "out": [
+        {
+          "id": "1.5",
+          "text": "n",
+          "status": "pending"
+        },
+        {
+          "id": "2",
+          "text": "m",
+          "status": "pending"
+        },
+        {
+          "id": "1e+21",
+          "text": "p",
+          "status": "pending"
+        },
+        {
+          "id": "0",
+          "text": "r",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "items": [],
+      "tool": "TodoWrite",
+      "input": {
+        "todos": [
+          {
+            "content": "c0"
+          },
+          {
+            "content": "c1"
+          },
+          {
+            "content": "c2"
+          },
+          {
+            "content": "c3"
+          },
+          {
+            "content": "c4"
+          },
+          {
+            "content": "c5"
+          },
+          {
+            "content": "c6"
+          },
+          {
+            "content": "c7"
+          },
+          {
+            "content": "c8"
+          },
+          {
+            "content": "c9"
+          },
+          {
+            "content": "c10"
+          },
+          {
+            "content": "c11"
+          },
+          {
+            "content": "c12"
+          },
+          {
+            "content": "c13"
+          },
+          {
+            "content": "c14"
+          },
+          {
+            "content": "c15"
+          },
+          {
+            "content": "c16"
+          },
+          {
+            "content": "c17"
+          },
+          {
+            "content": "c18"
+          },
+          {
+            "content": "c19"
+          },
+          {
+            "content": "c20"
+          },
+          {
+            "content": "c21"
+          },
+          {
+            "content": "c22"
+          },
+          {
+            "content": "c23"
+          },
+          {
+            "content": "c24"
+          },
+          {
+            "content": "c25"
+          },
+          {
+            "content": "c26"
+          },
+          {
+            "content": "c27"
+          },
+          {
+            "content": "c28"
+          },
+          {
+            "content": "c29"
+          },
+          {
+            "content": "c30"
+          },
+          {
+            "content": "c31"
+          },
+          {
+            "content": "c32"
+          },
+          {
+            "content": "c33"
+          },
+          {
+            "content": "c34"
+          },
+          {
+            "content": "c35"
+          },
+          {
+            "content": "c36"
+          },
+          {
+            "content": "c37"
+          },
+          {
+            "content": "c38"
+          },
+          {
+            "content": "c39"
+          },
+          {
+            "content": "c40"
+          },
+          {
+            "content": "c41"
+          },
+          {
+            "content": "c42"
+          },
+          {
+            "content": "c43"
+          },
+          {
+            "content": "c44"
+          },
+          {
+            "content": "c45"
+          },
+          {
+            "content": "c46"
+          },
+          {
+            "content": "c47"
+          },
+          {
+            "content": "c48"
+          },
+          {
+            "content": "c49"
+          },
+          {
+            "content": "c50"
+          },
+          {
+            "content": "c51"
+          },
+          {
+            "content": "c52"
+          },
+          {
+            "content": "c53"
+          },
+          {
+            "content": "c54"
+          },
+          {
+            "content": "c55"
+          },
+          {
+            "content": "c56"
+          },
+          {
+            "content": "c57"
+          },
+          {
+            "content": "c58"
+          },
+          {
+            "content": "c59"
+          },
+          {
+            "content": "c60"
+          },
+          {
+            "content": "c61"
+          },
+          {
+            "content": "c62"
+          },
+          {
+            "content": "c63"
+          },
+          {
+            "content": "c64"
+          },
+          {
+            "content": "c65"
+          },
+          {
+            "content": "c66"
+          },
+          {
+            "content": "c67"
+          },
+          {
+            "content": "c68"
+          },
+          {
+            "content": "c69"
+          },
+          {
+            "content": "c70"
+          },
+          {
+            "content": "c71"
+          },
+          {
+            "content": "c72"
+          },
+          {
+            "content": "c73"
+          },
+          {
+            "content": "c74"
+          },
+          {
+            "content": "c75"
+          },
+          {
+            "content": "c76"
+          },
+          {
+            "content": "c77"
+          },
+          {
+            "content": "c78"
+          },
+          {
+            "content": "c79"
+          },
+          {
+            "content": "c80"
+          },
+          {
+            "content": "c81"
+          },
+          {
+            "content": "c82"
+          },
+          {
+            "content": "c83"
+          },
+          {
+            "content": "c84"
+          },
+          {
+            "content": "c85"
+          },
+          {
+            "content": "c86"
+          },
+          {
+            "content": "c87"
+          },
+          {
+            "content": "c88"
+          },
+          {
+            "content": "c89"
+          },
+          {
+            "content": "c90"
+          },
+          {
+            "content": "c91"
+          },
+          {
+            "content": "c92"
+          },
+          {
+            "content": "c93"
+          },
+          {
+            "content": "c94"
+          },
+          {
+            "content": "c95"
+          },
+          {
+            "content": "c96"
+          },
+          {
+            "content": "c97"
+          },
+          {
+            "content": "c98"
+          },
+          {
+            "content": "c99"
+          },
+          {
+            "content": "c100"
+          },
+          {
+            "content": "c101"
+          },
+          {
+            "content": "c102"
+          },
+          {
+            "content": "c103"
+          },
+          {
+            "content": "c104"
+          }
+        ]
+      },
+      "response": null,
+      "out": [
+        {
+          "id": "1",
+          "text": "c0",
+          "status": "pending"
+        },
+        {
+          "id": "2",
+          "text": "c1",
+          "status": "pending"
+        },
+        {
+          "id": "3",
+          "text": "c2",
+          "status": "pending"
+        },
+        {
+          "id": "4",
+          "text": "c3",
+          "status": "pending"
+        },
+        {
+          "id": "5",
+          "text": "c4",
+          "status": "pending"
+        },
+        {
+          "id": "6",
+          "text": "c5",
+          "status": "pending"
+        },
+        {
+          "id": "7",
+          "text": "c6",
+          "status": "pending"
+        },
+        {
+          "id": "8",
+          "text": "c7",
+          "status": "pending"
+        },
+        {
+          "id": "9",
+          "text": "c8",
+          "status": "pending"
+        },
+        {
+          "id": "10",
+          "text": "c9",
+          "status": "pending"
+        },
+        {
+          "id": "11",
+          "text": "c10",
+          "status": "pending"
+        },
+        {
+          "id": "12",
+          "text": "c11",
+          "status": "pending"
+        },
+        {
+          "id": "13",
+          "text": "c12",
+          "status": "pending"
+        },
+        {
+          "id": "14",
+          "text": "c13",
+          "status": "pending"
+        },
+        {
+          "id": "15",
+          "text": "c14",
+          "status": "pending"
+        },
+        {
+          "id": "16",
+          "text": "c15",
+          "status": "pending"
+        },
+        {
+          "id": "17",
+          "text": "c16",
+          "status": "pending"
+        },
+        {
+          "id": "18",
+          "text": "c17",
+          "status": "pending"
+        },
+        {
+          "id": "19",
+          "text": "c18",
+          "status": "pending"
+        },
+        {
+          "id": "20",
+          "text": "c19",
+          "status": "pending"
+        },
+        {
+          "id": "21",
+          "text": "c20",
+          "status": "pending"
+        },
+        {
+          "id": "22",
+          "text": "c21",
+          "status": "pending"
+        },
+        {
+          "id": "23",
+          "text": "c22",
+          "status": "pending"
+        },
+        {
+          "id": "24",
+          "text": "c23",
+          "status": "pending"
+        },
+        {
+          "id": "25",
+          "text": "c24",
+          "status": "pending"
+        },
+        {
+          "id": "26",
+          "text": "c25",
+          "status": "pending"
+        },
+        {
+          "id": "27",
+          "text": "c26",
+          "status": "pending"
+        },
+        {
+          "id": "28",
+          "text": "c27",
+          "status": "pending"
+        },
+        {
+          "id": "29",
+          "text": "c28",
+          "status": "pending"
+        },
+        {
+          "id": "30",
+          "text": "c29",
+          "status": "pending"
+        },
+        {
+          "id": "31",
+          "text": "c30",
+          "status": "pending"
+        },
+        {
+          "id": "32",
+          "text": "c31",
+          "status": "pending"
+        },
+        {
+          "id": "33",
+          "text": "c32",
+          "status": "pending"
+        },
+        {
+          "id": "34",
+          "text": "c33",
+          "status": "pending"
+        },
+        {
+          "id": "35",
+          "text": "c34",
+          "status": "pending"
+        },
+        {
+          "id": "36",
+          "text": "c35",
+          "status": "pending"
+        },
+        {
+          "id": "37",
+          "text": "c36",
+          "status": "pending"
+        },
+        {
+          "id": "38",
+          "text": "c37",
+          "status": "pending"
+        },
+        {
+          "id": "39",
+          "text": "c38",
+          "status": "pending"
+        },
+        {
+          "id": "40",
+          "text": "c39",
+          "status": "pending"
+        },
+        {
+          "id": "41",
+          "text": "c40",
+          "status": "pending"
+        },
+        {
+          "id": "42",
+          "text": "c41",
+          "status": "pending"
+        },
+        {
+          "id": "43",
+          "text": "c42",
+          "status": "pending"
+        },
+        {
+          "id": "44",
+          "text": "c43",
+          "status": "pending"
+        },
+        {
+          "id": "45",
+          "text": "c44",
+          "status": "pending"
+        },
+        {
+          "id": "46",
+          "text": "c45",
+          "status": "pending"
+        },
+        {
+          "id": "47",
+          "text": "c46",
+          "status": "pending"
+        },
+        {
+          "id": "48",
+          "text": "c47",
+          "status": "pending"
+        },
+        {
+          "id": "49",
+          "text": "c48",
+          "status": "pending"
+        },
+        {
+          "id": "50",
+          "text": "c49",
+          "status": "pending"
+        },
+        {
+          "id": "51",
+          "text": "c50",
+          "status": "pending"
+        },
+        {
+          "id": "52",
+          "text": "c51",
+          "status": "pending"
+        },
+        {
+          "id": "53",
+          "text": "c52",
+          "status": "pending"
+        },
+        {
+          "id": "54",
+          "text": "c53",
+          "status": "pending"
+        },
+        {
+          "id": "55",
+          "text": "c54",
+          "status": "pending"
+        },
+        {
+          "id": "56",
+          "text": "c55",
+          "status": "pending"
+        },
+        {
+          "id": "57",
+          "text": "c56",
+          "status": "pending"
+        },
+        {
+          "id": "58",
+          "text": "c57",
+          "status": "pending"
+        },
+        {
+          "id": "59",
+          "text": "c58",
+          "status": "pending"
+        },
+        {
+          "id": "60",
+          "text": "c59",
+          "status": "pending"
+        },
+        {
+          "id": "61",
+          "text": "c60",
+          "status": "pending"
+        },
+        {
+          "id": "62",
+          "text": "c61",
+          "status": "pending"
+        },
+        {
+          "id": "63",
+          "text": "c62",
+          "status": "pending"
+        },
+        {
+          "id": "64",
+          "text": "c63",
+          "status": "pending"
+        },
+        {
+          "id": "65",
+          "text": "c64",
+          "status": "pending"
+        },
+        {
+          "id": "66",
+          "text": "c65",
+          "status": "pending"
+        },
+        {
+          "id": "67",
+          "text": "c66",
+          "status": "pending"
+        },
+        {
+          "id": "68",
+          "text": "c67",
+          "status": "pending"
+        },
+        {
+          "id": "69",
+          "text": "c68",
+          "status": "pending"
+        },
+        {
+          "id": "70",
+          "text": "c69",
+          "status": "pending"
+        },
+        {
+          "id": "71",
+          "text": "c70",
+          "status": "pending"
+        },
+        {
+          "id": "72",
+          "text": "c71",
+          "status": "pending"
+        },
+        {
+          "id": "73",
+          "text": "c72",
+          "status": "pending"
+        },
+        {
+          "id": "74",
+          "text": "c73",
+          "status": "pending"
+        },
+        {
+          "id": "75",
+          "text": "c74",
+          "status": "pending"
+        },
+        {
+          "id": "76",
+          "text": "c75",
+          "status": "pending"
+        },
+        {
+          "id": "77",
+          "text": "c76",
+          "status": "pending"
+        },
+        {
+          "id": "78",
+          "text": "c77",
+          "status": "pending"
+        },
+        {
+          "id": "79",
+          "text": "c78",
+          "status": "pending"
+        },
+        {
+          "id": "80",
+          "text": "c79",
+          "status": "pending"
+        },
+        {
+          "id": "81",
+          "text": "c80",
+          "status": "pending"
+        },
+        {
+          "id": "82",
+          "text": "c81",
+          "status": "pending"
+        },
+        {
+          "id": "83",
+          "text": "c82",
+          "status": "pending"
+        },
+        {
+          "id": "84",
+          "text": "c83",
+          "status": "pending"
+        },
+        {
+          "id": "85",
+          "text": "c84",
+          "status": "pending"
+        },
+        {
+          "id": "86",
+          "text": "c85",
+          "status": "pending"
+        },
+        {
+          "id": "87",
+          "text": "c86",
+          "status": "pending"
+        },
+        {
+          "id": "88",
+          "text": "c87",
+          "status": "pending"
+        },
+        {
+          "id": "89",
+          "text": "c88",
+          "status": "pending"
+        },
+        {
+          "id": "90",
+          "text": "c89",
+          "status": "pending"
+        },
+        {
+          "id": "91",
+          "text": "c90",
+          "status": "pending"
+        },
+        {
+          "id": "92",
+          "text": "c91",
+          "status": "pending"
+        },
+        {
+          "id": "93",
+          "text": "c92",
+          "status": "pending"
+        },
+        {
+          "id": "94",
+          "text": "c93",
+          "status": "pending"
+        },
+        {
+          "id": "95",
+          "text": "c94",
+          "status": "pending"
+        },
+        {
+          "id": "96",
+          "text": "c95",
+          "status": "pending"
+        },
+        {
+          "id": "97",
+          "text": "c96",
+          "status": "pending"
+        },
+        {
+          "id": "98",
+          "text": "c97",
+          "status": "pending"
+        },
+        {
+          "id": "99",
+          "text": "c98",
+          "status": "pending"
+        },
+        {
+          "id": "100",
+          "text": "c99",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "items": [],
+      "tool": "TodoWrite",
+      "input": [],
+      "response": null,
+      "out": null
+    },
+    {
+      "items": [],
+      "tool": "TodoWrite",
+      "input": null,
+      "response": null,
+      "out": null
+    },
+    {
+      "items": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        }
+      ],
+      "tool": "TaskCreate",
+      "input": {
+        "subject": " New ",
+        "activeForm": "Making"
+      },
+      "response": {
+        "task": {
+          "id": "9"
+        }
+      },
+      "out": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        },
+        {
+          "id": "9",
+          "text": "New",
+          "activeText": "Making",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "items": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        }
+      ],
+      "tool": "TaskCreate",
+      "input": {
+        "description": "From description"
+      },
+      "response": {
+        "task": {
+          "id": 12
+        }
+      },
+      "out": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        },
+        {
+          "id": "12",
+          "text": "From description",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "items": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        }
+      ],
+      "tool": "TaskCreate",
+      "input": {
+        "subject": "No response"
+      },
+      "response": null,
+      "out": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        },
+        {
+          "id": "3",
+          "text": "No response",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "items": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        }
+      ],
+      "tool": "TaskCreate",
+      "input": {
+        "subject": "Odd response"
+      },
+      "response": {
+        "task": []
+      },
+      "out": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        },
+        {
+          "id": "3",
+          "text": "Odd response",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "items": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        }
+      ],
+      "tool": "TaskCreate",
+      "input": {
+        "subject": ""
+      },
+      "response": null,
+      "out": null
+    },
+    {
+      "items": [
+        {
+          "id": "1",
+          "text": "t0",
+          "status": "pending"
+        },
+        {
+          "id": "2",
+          "text": "t1",
+          "status": "pending"
+        },
+        {
+          "id": "3",
+          "text": "t2",
+          "status": "pending"
+        },
+        {
+          "id": "4",
+          "text": "t3",
+          "status": "pending"
+        },
+        {
+          "id": "5",
+          "text": "t4",
+          "status": "pending"
+        },
+        {
+          "id": "6",
+          "text": "t5",
+          "status": "pending"
+        },
+        {
+          "id": "7",
+          "text": "t6",
+          "status": "pending"
+        },
+        {
+          "id": "8",
+          "text": "t7",
+          "status": "pending"
+        },
+        {
+          "id": "9",
+          "text": "t8",
+          "status": "pending"
+        },
+        {
+          "id": "10",
+          "text": "t9",
+          "status": "pending"
+        },
+        {
+          "id": "11",
+          "text": "t10",
+          "status": "pending"
+        },
+        {
+          "id": "12",
+          "text": "t11",
+          "status": "pending"
+        },
+        {
+          "id": "13",
+          "text": "t12",
+          "status": "pending"
+        },
+        {
+          "id": "14",
+          "text": "t13",
+          "status": "pending"
+        },
+        {
+          "id": "15",
+          "text": "t14",
+          "status": "pending"
+        },
+        {
+          "id": "16",
+          "text": "t15",
+          "status": "pending"
+        },
+        {
+          "id": "17",
+          "text": "t16",
+          "status": "pending"
+        },
+        {
+          "id": "18",
+          "text": "t17",
+          "status": "pending"
+        },
+        {
+          "id": "19",
+          "text": "t18",
+          "status": "pending"
+        },
+        {
+          "id": "20",
+          "text": "t19",
+          "status": "pending"
+        },
+        {
+          "id": "21",
+          "text": "t20",
+          "status": "pending"
+        },
+        {
+          "id": "22",
+          "text": "t21",
+          "status": "pending"
+        },
+        {
+          "id": "23",
+          "text": "t22",
+          "status": "pending"
+        },
+        {
+          "id": "24",
+          "text": "t23",
+          "status": "pending"
+        },
+        {
+          "id": "25",
+          "text": "t24",
+          "status": "pending"
+        },
+        {
+          "id": "26",
+          "text": "t25",
+          "status": "pending"
+        },
+        {
+          "id": "27",
+          "text": "t26",
+          "status": "pending"
+        },
+        {
+          "id": "28",
+          "text": "t27",
+          "status": "pending"
+        },
+        {
+          "id": "29",
+          "text": "t28",
+          "status": "pending"
+        },
+        {
+          "id": "30",
+          "text": "t29",
+          "status": "pending"
+        },
+        {
+          "id": "31",
+          "text": "t30",
+          "status": "pending"
+        },
+        {
+          "id": "32",
+          "text": "t31",
+          "status": "pending"
+        },
+        {
+          "id": "33",
+          "text": "t32",
+          "status": "pending"
+        },
+        {
+          "id": "34",
+          "text": "t33",
+          "status": "pending"
+        },
+        {
+          "id": "35",
+          "text": "t34",
+          "status": "pending"
+        },
+        {
+          "id": "36",
+          "text": "t35",
+          "status": "pending"
+        },
+        {
+          "id": "37",
+          "text": "t36",
+          "status": "pending"
+        },
+        {
+          "id": "38",
+          "text": "t37",
+          "status": "pending"
+        },
+        {
+          "id": "39",
+          "text": "t38",
+          "status": "pending"
+        },
+        {
+          "id": "40",
+          "text": "t39",
+          "status": "pending"
+        },
+        {
+          "id": "41",
+          "text": "t40",
+          "status": "pending"
+        },
+        {
+          "id": "42",
+          "text": "t41",
+          "status": "pending"
+        },
+        {
+          "id": "43",
+          "text": "t42",
+          "status": "pending"
+        },
+        {
+          "id": "44",
+          "text": "t43",
+          "status": "pending"
+        },
+        {
+          "id": "45",
+          "text": "t44",
+          "status": "pending"
+        },
+        {
+          "id": "46",
+          "text": "t45",
+          "status": "pending"
+        },
+        {
+          "id": "47",
+          "text": "t46",
+          "status": "pending"
+        },
+        {
+          "id": "48",
+          "text": "t47",
+          "status": "pending"
+        },
+        {
+          "id": "49",
+          "text": "t48",
+          "status": "pending"
+        },
+        {
+          "id": "50",
+          "text": "t49",
+          "status": "pending"
+        },
+        {
+          "id": "51",
+          "text": "t50",
+          "status": "pending"
+        },
+        {
+          "id": "52",
+          "text": "t51",
+          "status": "pending"
+        },
+        {
+          "id": "53",
+          "text": "t52",
+          "status": "pending"
+        },
+        {
+          "id": "54",
+          "text": "t53",
+          "status": "pending"
+        },
+        {
+          "id": "55",
+          "text": "t54",
+          "status": "pending"
+        },
+        {
+          "id": "56",
+          "text": "t55",
+          "status": "pending"
+        },
+        {
+          "id": "57",
+          "text": "t56",
+          "status": "pending"
+        },
+        {
+          "id": "58",
+          "text": "t57",
+          "status": "pending"
+        },
+        {
+          "id": "59",
+          "text": "t58",
+          "status": "pending"
+        },
+        {
+          "id": "60",
+          "text": "t59",
+          "status": "pending"
+        },
+        {
+          "id": "61",
+          "text": "t60",
+          "status": "pending"
+        },
+        {
+          "id": "62",
+          "text": "t61",
+          "status": "pending"
+        },
+        {
+          "id": "63",
+          "text": "t62",
+          "status": "pending"
+        },
+        {
+          "id": "64",
+          "text": "t63",
+          "status": "pending"
+        },
+        {
+          "id": "65",
+          "text": "t64",
+          "status": "pending"
+        },
+        {
+          "id": "66",
+          "text": "t65",
+          "status": "pending"
+        },
+        {
+          "id": "67",
+          "text": "t66",
+          "status": "pending"
+        },
+        {
+          "id": "68",
+          "text": "t67",
+          "status": "pending"
+        },
+        {
+          "id": "69",
+          "text": "t68",
+          "status": "pending"
+        },
+        {
+          "id": "70",
+          "text": "t69",
+          "status": "pending"
+        },
+        {
+          "id": "71",
+          "text": "t70",
+          "status": "pending"
+        },
+        {
+          "id": "72",
+          "text": "t71",
+          "status": "pending"
+        },
+        {
+          "id": "73",
+          "text": "t72",
+          "status": "pending"
+        },
+        {
+          "id": "74",
+          "text": "t73",
+          "status": "pending"
+        },
+        {
+          "id": "75",
+          "text": "t74",
+          "status": "pending"
+        },
+        {
+          "id": "76",
+          "text": "t75",
+          "status": "pending"
+        },
+        {
+          "id": "77",
+          "text": "t76",
+          "status": "pending"
+        },
+        {
+          "id": "78",
+          "text": "t77",
+          "status": "pending"
+        },
+        {
+          "id": "79",
+          "text": "t78",
+          "status": "pending"
+        },
+        {
+          "id": "80",
+          "text": "t79",
+          "status": "pending"
+        },
+        {
+          "id": "81",
+          "text": "t80",
+          "status": "pending"
+        },
+        {
+          "id": "82",
+          "text": "t81",
+          "status": "pending"
+        },
+        {
+          "id": "83",
+          "text": "t82",
+          "status": "pending"
+        },
+        {
+          "id": "84",
+          "text": "t83",
+          "status": "pending"
+        },
+        {
+          "id": "85",
+          "text": "t84",
+          "status": "pending"
+        },
+        {
+          "id": "86",
+          "text": "t85",
+          "status": "pending"
+        },
+        {
+          "id": "87",
+          "text": "t86",
+          "status": "pending"
+        },
+        {
+          "id": "88",
+          "text": "t87",
+          "status": "pending"
+        },
+        {
+          "id": "89",
+          "text": "t88",
+          "status": "pending"
+        },
+        {
+          "id": "90",
+          "text": "t89",
+          "status": "pending"
+        },
+        {
+          "id": "91",
+          "text": "t90",
+          "status": "pending"
+        },
+        {
+          "id": "92",
+          "text": "t91",
+          "status": "pending"
+        },
+        {
+          "id": "93",
+          "text": "t92",
+          "status": "pending"
+        },
+        {
+          "id": "94",
+          "text": "t93",
+          "status": "pending"
+        },
+        {
+          "id": "95",
+          "text": "t94",
+          "status": "pending"
+        },
+        {
+          "id": "96",
+          "text": "t95",
+          "status": "pending"
+        },
+        {
+          "id": "97",
+          "text": "t96",
+          "status": "pending"
+        },
+        {
+          "id": "98",
+          "text": "t97",
+          "status": "pending"
+        },
+        {
+          "id": "99",
+          "text": "t98",
+          "status": "pending"
+        },
+        {
+          "id": "100",
+          "text": "t99",
+          "status": "pending"
+        }
+      ],
+      "tool": "TaskCreate",
+      "input": {
+        "subject": "Too many"
+      },
+      "response": {
+        "task": {
+          "id": "101"
+        }
+      },
+      "out": null
+    },
+    {
+      "items": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        }
+      ],
+      "tool": "TaskUpdate",
+      "input": {
+        "taskId": "a7",
+        "status": "completed",
+        "subject": "Wrote",
+        "activeForm": "W"
+      },
+      "response": null,
+      "out": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Wrote",
+          "activeText": "W",
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "items": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        }
+      ],
+      "tool": "TaskUpdate",
+      "input": {
+        "taskId": 1,
+        "status": "in_progress"
+      },
+      "response": null,
+      "out": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "in_progress"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        }
+      ]
+    },
+    {
+      "items": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        }
+      ],
+      "tool": "TaskUpdate",
+      "input": {
+        "taskId": "1",
+        "status": "deleted"
+      },
+      "response": null,
+      "out": [
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        }
+      ]
+    },
+    {
+      "items": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        }
+      ],
+      "tool": "TaskUpdate",
+      "input": {
+        "taskId": "nope",
+        "status": "completed"
+      },
+      "response": null,
+      "out": null
+    },
+    {
+      "items": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        }
+      ],
+      "tool": "TaskUpdate",
+      "input": {
+        "status": "completed"
+      },
+      "response": null,
+      "out": null
+    },
+    {
+      "items": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        }
+      ],
+      "tool": "TaskUpdate",
+      "input": {
+        "taskId": "a7",
+        "status": "weird",
+        "subject": "  "
+      },
+      "response": null,
+      "out": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        }
+      ]
+    },
+    {
+      "items": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        }
+      ],
+      "tool": "Bash",
+      "input": {
+        "command": "ls"
+      },
+      "response": null,
+      "out": null
+    }
+  ],
+  "lists": [
+    {
+      "items": [],
+      "progress": null,
+      "rows": [
+        "done",
+        "done"
+      ]
+    },
+    {
+      "items": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        }
+      ],
+      "progress": {
+        "done": 1,
+        "total": 2,
+        "current": "Write"
+      },
+      "rows": [
+        "done",
+        "done",
+        "current",
+        "done"
+      ]
+    },
+    {
+      "items": [
+        {
+          "id": "1",
+          "text": "a",
+          "status": "completed"
+        },
+        {
+          "id": "2",
+          "text": "b",
+          "status": "completed"
+        }
+      ],
+      "progress": {
+        "done": 2,
+        "total": 2,
+        "current": "b"
+      },
+      "rows": [
+        "done",
+        "done",
+        "done",
+        "done"
+      ]
+    },
+    {
+      "items": [
+        {
+          "id": "1",
+          "text": "a",
+          "status": "pending"
+        },
+        {
+          "id": "2",
+          "text": "b",
+          "status": "in_progress"
+        },
+        {
+          "id": "3",
+          "text": "c",
+          "status": "in_progress"
+        }
+      ],
+      "progress": {
+        "done": 0,
+        "total": 3,
+        "current": "b"
+      },
+      "rows": [
+        "done",
+        "pending",
+        "current",
+        "pending",
+        "done"
+      ]
+    },
+    {
+      "items": [
+        {
+          "id": "1",
+          "text": "a",
+          "status": "completed"
+        },
+        {
+          "id": "2",
+          "text": "b",
+          "status": "pending"
+        },
+        {
+          "id": "3",
+          "text": "c",
+          "status": "pending"
+        }
+      ],
+      "progress": {
+        "done": 1,
+        "total": 3,
+        "current": "b"
+      },
+      "rows": [
+        "done",
+        "done",
+        "current",
+        "pending",
+        "done"
+      ]
+    }
+  ],
+  "same": [
+    {
+      "a": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        }
+      ],
+      "b": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        }
+      ],
+      "out": true
+    },
+    {
+      "a": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        }
+      ],
+      "b": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        }
+      ],
+      "out": false
+    },
+    {
+      "a": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        }
+      ],
+      "b": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "status": "in_progress"
+        }
+      ],
+      "out": false
+    },
+    {
+      "a": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "in_progress"
+        }
+      ],
+      "b": [
+        {
+          "id": "1",
+          "text": "Read",
+          "status": "completed"
+        },
+        {
+          "id": "a7",
+          "text": "Write",
+          "activeText": "Writing",
+          "status": "completed"
+        }
+      ],
+      "out": false
+    },
+    {
+      "a": [],
+      "b": [],
+      "out": true
+    }
+  ]
+}

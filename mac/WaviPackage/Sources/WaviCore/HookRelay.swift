@@ -8,8 +8,10 @@
 // titles (AgentTitleWatcher), subagents (SubagentWatcher), workflow runs (WorkflowWatcher) and the agent team
 // (WaviKit TeamWatcher); what they find comes out as AgentEvents like a hook's.
 //
-// Not ported yet (their WaviKit logic is not either): the todo list (todo-progress.ts `applyTodoTool`), the turn's checks
-// (turn-checks.ts, check-commands.ts), the "allow always" description (permission-scope.ts `describeAllowAlways`), and
+// The todo list follows the todo tools (todo-progress.ts `applyTodoTool`, WaviKit `Todos`) and a permission prompt
+// carries what "allow always" would allow (permission-scope.ts, WaviKit `AllowAlwaysScope`).
+//
+// Not ported yet (their WaviKit logic is not either): the turn's checks (turn-checks.ts, check-commands.ts, N2b), and
 // the watchers of transcripts and Codex rollouts (transcript-meter.ts, codex-usage.ts `CodexUsageWatcher`): they need
 // N2b's UsageRecords (src/shared/usage-records.ts) and a port of codex-usage.ts `codexRolloutPath`.
 import Foundation
@@ -47,6 +49,8 @@ public struct PermissionPrompt: Hashable, Sendable {
   public var summary: String
   /// The agent offered a rule the user can persist ("总是允许").
   public var canAllowAlways: Bool
+  /// What that rule would allow, when it can be described.
+  public var allowAlways: AllowAlwaysScope? = nil
   public var createdAt: Double
 }
 
@@ -136,6 +140,7 @@ public final class HookRelay {
   /// What the session last reported; only changes are emitted.
   private struct Meta {
     var context: ContextUsage?
+    var todos: [TodoItem] = []
     /// False once the agent said it is off the vendor's plan (AgentEvent `billing`).
     var plan = true
     var model: String?
@@ -243,6 +248,7 @@ public final class HookRelay {
     let agent = adoptedAgent ?? .claude
     if let adoptedAgent { agents[sessionId] = adoptedAgent }
     if let context = kept.context { emit(sessionId, agent, .context(context)) }
+    if !kept.todos.isEmpty { emit(sessionId, agent, .todos(kept.todos)) }
     if !kept.plan { emit(sessionId, agent, .billing(plan: false)) }
     if kept.model != nil || kept.effort != nil || kept.permission != nil {
       emit(sessionId, agent, .agentSettings(model: kept.model, effort: kept.effort, permission: kept.permission))
@@ -346,6 +352,15 @@ public final class HookRelay {
     emit(sessionId, agent, .context(context))
   }
 
+  /// Only a different list is emitted.
+  private func setTodos(_ sessionId: String, _ agent: HookAgent, _ todos: [TodoItem]) {
+    var current = metaOf(sessionId)
+    if Todos.same(current.todos, todos) { return }
+    current.todos = todos
+    meta[sessionId] = current
+    emit(sessionId, agent, .todos(todos))
+  }
+
   private func setPlan(_ sessionId: String, _ agent: HookAgent, _ plan: Bool) {
     var current = metaOf(sessionId)
     if current.plan == plan { return }
@@ -405,6 +420,7 @@ public final class HookRelay {
     teams.observe(sessionId, agent: agent, event: hook.event, payload: hook.payload, at: at, lang: lang)
     if hook.event == Self.agentExitEvent {
       // Sent by the shim after an agent started by hand ended (Codex has no SessionEnd of its own).
+      setTodos(sessionId, agent, [])
       setContext(sessionId, agent, nil)
       var current = metaOf(sessionId)
       current.plan = true
@@ -425,7 +441,16 @@ public final class HookRelay {
       }
     }
     setSettings(sessionId, agent, HookNormalize.agentSettings(agent, hook.event, hook.payload))
-    if normalized.cleared { setContext(sessionId, agent, nil) }
+    if normalized.cleared {
+      setTodos(sessionId, agent, [])
+      setContext(sessionId, agent, nil)
+    }
+    if let call = normalized.todoCall,
+      let next = Todos.apply(
+        metaOf(sessionId).todos, tool: call.tool, input: .object(call.input), response: call.response)
+    {
+      setTodos(sessionId, agent, next)
+    }
     if let usage = normalized.usage, metaOf(sessionId).plan { emit(.usage(usage)) }
 
     // The user answered in the TUI (or the turn moved on): withdraw what is still shown.
@@ -466,7 +491,8 @@ public final class HookRelay {
     if let draft = normalized.permission, canDeliver(sessionId) {
       let prompt = PermissionPrompt(
         id: newId(), sessionId: sessionId, tool: draft.tool, input: draft.input, summary: draft.summary,
-        canAllowAlways: !draft.suggestions.isEmpty, createdAt: at)
+        canAllowAlways: !draft.suggestions.isEmpty, allowAlways: AllowAlwaysScope.describe(draft.suggestions),
+        createdAt: at)
       guard holds(agent, sessionId) else {
         // Announce only; an empty body leaves the decision to the TUI's own dialog right away.
         emit(.prompt(.permission(prompt)))
