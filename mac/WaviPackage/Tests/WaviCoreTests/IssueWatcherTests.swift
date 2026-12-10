@@ -111,7 +111,6 @@ private let fakeShell = #"""
 private final class World: Sendable {
   let base: String
   let ghDir: String
-  let searchPath: String
   let env: [String: String]
   let root: String
   let worktree: String
@@ -122,6 +121,7 @@ private final class World: Sendable {
   let accepted: Locked<[String]>
   let merged: Locked<Bool>
   let windowUp: Locked<Bool>
+  let board: GitHubBoardService
   let github: IssueWatchGitHub
   let deps: IssueWatcherDeps
   let file: IssueWatchFile
@@ -146,12 +146,11 @@ private final class World: Sendable {
       try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script)
     }
     let searchPath = "\(bin):/usr/bin:/bin"
-    self.searchPath = searchPath
     let baseEnv: [String: String] = [
       "HOME": base, "PATH": searchPath, "FAKE_GH_DIR": ghDir, "TMPDIR": NSTemporaryDirectory(),
       "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1", "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
       "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t", "GIT_CONFIG_COUNT": "1",
-      "GIT_CONFIG_KEY_0": "commit.gpgsign", "GIT_CONFIG_VALUE_0": "false",
+      "GIT_CONFIG_KEY_0": "commit.gpgsign", "GIT_CONFIG_VALUE_0": "false", "SHELL": base + "/login-shell",
     ]
     let env = baseEnv.merging(extraEnv) { _, new in new }
     self.env = env
@@ -176,10 +175,14 @@ private final class World: Sendable {
     let path = base + "/data/issue-watch.json"
     self.path = path
     let quiet: @Sendable (String) -> Void = { _ in }
-    let github = IssueWatchGitHub(
-      searchPath: { searchPath }, environment: env, home: base, log: quiet)
+    // The fake gh is first on the login shell's PATH; the acceptance's login shell is the fake one (env's SHELL).
+    let board = GitHubBoardService(
+      gh: GhClient(environment: env, lang: .zh, loginPath: { searchPath }),
+      runner: GitRunner(lang: .zh, environment: env), lang: .zh, isProjectRoot: { _ in true })
+    self.board = board
+    let github = IssueWatchGitHub(board: board, log: quiet)
     self.github = github
-    let runner = IssueWatchScriptRunner(environment: env, shell: base + "/login-shell")
+    let scripts = ScriptRun()
     let (clock, fires, accepted, merged) = (
       Locked(enabledAt), Locked<[IssueWatchFire]>([]), Locked<[String]>([]), Locked(false)
     )
@@ -199,7 +202,8 @@ private final class World: Sendable {
       alreadyMerged: { _ in merged.get() },
       runAcceptance: { key, cwd, script, timeout in
         accepted.mutate { $0.append(cwd) }
-        return await runIssueAcceptanceCommand(runner, key: key, cwd: cwd, script: script, timeout: timeout)
+        return await runIssueAcceptanceCommand(
+          scripts, key: key, cwd: cwd, script: script, baseEnv: env, timeout: timeout)
       },
       acceptTimeout: acceptTimeout,
       fire: { fire in
@@ -896,10 +900,10 @@ private func acceptanceOf(_ result: IssueWatchAcceptResult) -> IssueAcceptance? 
   try t.writeIssues(issue(1))
   let fires = Locked<[IssueWatchFire]>([])
   let clock = t.clock
-  let (root, searchPath) = (t.root, t.searchPath)
+  let root = t.root
   let service = IssueWatchService(
-    userData: t.base + "/service", searchPath: { searchPath }, environment: t.env, home: t.base,
-    shell: t.base + "/login-shell", tickInterval: .milliseconds(50), now: { clock.get() }, timeZone: { zone },
+    userData: t.base + "/service", board: t.board, scripts: ScriptRun(), environment: t.env,
+    tickInterval: .milliseconds(50), now: { clock.get() }, timeZone: { zone },
     rootOf: { $0 == "p1" ? root : nil }, workspaceOk: { _, _, _ in true },
     fire: { fire in
       fires.mutate { $0.append(fire) }

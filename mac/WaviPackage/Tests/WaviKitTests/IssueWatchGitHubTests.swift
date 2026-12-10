@@ -1,87 +1,10 @@
-// Replays Vectors/issue-watch-github.json (src/main/issue-watch/github.vectors.test.ts): the gh-text helpers 自动领取
-// (PRD F26) ported for itself, and the label timeline read (no TS export to vector; checked against hand-written cases).
+// The pure parts of src/main/issue-watch/github.ts (自动领取, PRD F26): logins and the label timeline read (no TS
+// export to vector; checked against hand-written cases). gh's own text is replayed by PullRequestsTests and
+// PullRequestRulesTests, which hold the cases this file used to.
 import Foundation
 import Testing
 
 @testable import WaviKit
-
-private struct GitHubVectors: Decodable, Sendable {
-  struct Text: Decodable, Sendable {
-    let input: String
-    let out: String
-  }
-  struct Flag: Decodable, Sendable {
-    let input: String
-    let out: Bool
-  }
-  struct Last: Decodable, Sendable {
-    let text: String
-    let lines: Int
-    let max: Int
-    let out: String
-  }
-  struct Repo: Decodable, Sendable {
-    let host: String
-    let owner: String
-    let name: String
-  }
-  struct Remote: Decodable, Sendable {
-    let url: String
-    let out: Repo?
-  }
-  struct Resolved: Decodable, Sendable {
-    let output: String
-    let out: String?
-  }
-  struct Hosts: Decodable, Sendable {
-    let printed: String
-    let out: [String]
-  }
-
-  let stripControl: [Text]
-  let isRateLimited: [Flag]
-  let isSignedOut: [Flag]
-  let lastLines: [Last]
-  let repoFromRemoteUrl: [Remote]
-  let ghResolvedRemote: [Resolved]
-  let ghLoggedInHosts: [Hosts]
-}
-
-private let vectors = Vectors.load("issue-watch-github", as: GitHubVectors.self)
-
-@Test private func issueWatchStripControl() {
-  for v in vectors.stripControl {
-    #expect(IssueWatchGitHubText.stripControl(v.input) == v.out, "\(v.input.debugDescription)")
-  }
-}
-
-@Test private func issueWatchRateLimitAndSignedOut() {
-  for v in vectors.isRateLimited { #expect(IssueWatchGitHubText.isRateLimited(v.input) == v.out, "\(v.input)") }
-  for v in vectors.isSignedOut { #expect(IssueWatchGitHubText.isSignedOut(v.input) == v.out, "\(v.input)") }
-}
-
-@Test private func issueWatchLastLines() {
-  for v in vectors.lastLines {
-    #expect(IssueWatchGitHubText.lastLines(v.text, lines: v.lines, max: v.max) == v.out, "\(v.text.prefix(30))")
-  }
-}
-
-@Test private func issueWatchRepoFromRemoteUrl() {
-  for v in vectors.repoFromRemoteUrl {
-    let repo = IssueWatchGitHubText.repoFromRemoteUrl(v.url)
-    let expected = v.out.map { IssueWatchRepo(host: $0.host, owner: $0.owner, name: $0.name) }
-    #expect(repo == expected, "\(v.url.debugDescription)")
-  }
-}
-
-@Test private func issueWatchGhResolvedRemoteAndHosts() {
-  for v in vectors.ghResolvedRemote {
-    #expect(IssueWatchGitHubText.ghResolvedRemote(v.output) == v.out, "\(v.output.debugDescription)")
-  }
-  for v in vectors.ghLoggedInHosts {
-    #expect(IssueWatchGitHubText.ghLoggedInHosts(v.printed).sorted() == v.out, "\(v.printed.debugDescription)")
-  }
-}
 
 @Test private func issueWatchLogins() {
   for ok in ["a", "ab", "a-b", "A1", String(repeating: "a", count: 100)] {

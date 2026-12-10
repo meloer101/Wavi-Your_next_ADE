@@ -55,6 +55,21 @@ public struct IssueWatchFile: Sendable {
   }
 }
 
+/// Runs the acceptance command through the app's ScriptRun (the login shell, `/bin/sh -e`, its own process group) and
+/// stops it at `timeout`: it then comes back `cancelled: true` (a failed acceptance). `runAcceptanceCommand` of
+/// watcher.ts with index.ts's runner.
+public func runIssueAcceptanceCommand(
+  _ scripts: ScriptRun, key: String, cwd: String, script: String, baseEnv: [String: String], timeout: Duration
+) async -> CapturedRun {
+  let run = scripts.start(key: key, cwd: cwd, script: script, baseEnv: baseEnv)
+  let timer = Task {
+    try await Task.sleep(for: timeout)
+    scripts.cancel(key)
+  }
+  defer { timer.cancel() }
+  return await run.result()
+}
+
 /// What the watcher reaches outside itself: the app's workspace, GitHub, the acceptance command and the window.
 public struct IssueWatcherDeps: Sendable {
   public var now: @Sendable () -> Double
@@ -68,20 +83,20 @@ public struct IssueWatcherDeps: Sendable {
   /// The project's open issues; `label` is listed a second time so a labelled issue beyond the first page is seen.
   public var listIssues: @Sendable (_ root: String, _ label: String) async throws -> IssueWatchProjectScan
   public var viewer: @Sendable () async -> String?
-  public var canWrite: @Sendable (_ repo: IssueWatchRepo, _ login: String) async -> Bool
+  public var canWrite: @Sendable (_ repo: GitHubRepo, _ login: String) async -> Bool
   /// When a member applied the label; nil when no member did (or it could not be read).
   public var labelAt:
-    @Sendable (_ repo: IssueWatchRepo, _ number: Int, _ label: String, _ updatedAt: Double) async -> Double?
+    @Sendable (_ repo: GitHubRepo, _ number: Int, _ label: String, _ updatedAt: Double) async -> Double?
   /// Assign + 👀; a failure goes to the log, not to the record.
-  public var claim: @Sendable (_ repo: IssueWatchRepo, _ number: Int) async throws -> Void
+  public var claim: @Sendable (_ repo: GitHubRepo, _ number: Int) async throws -> Void
   /// Whether the issue is still open; nil when gh could not tell.
-  public var issueOpen: @Sendable (_ repo: IssueWatchRepo, _ number: Int) async -> Bool?
+  public var issueOpen: @Sendable (_ repo: GitHubRepo, _ number: Int) async -> Bool?
   /// Whether the record's branch is already in its base (a merge that happened before the issue was seen closed).
   public var alreadyMerged: @Sendable (_ record: IssueRecord) async -> Bool
   /// Runs the acceptance command in `cwd`, stopped at `timeout` (it then comes back cancelled).
   public var runAcceptance:
     @Sendable (_ key: String, _ cwd: String, _ script: String, _ timeout: Duration) async throws ->
-      IssueWatchAcceptanceRun
+      CapturedRun
   /// The acceptance command's time (ACCEPT_TIMEOUT_MS unless a test says otherwise).
   public var acceptTimeout: Duration
   /// Hands a claimed issue to the window; false when no window can take it yet (tried again when one is ready).
@@ -97,12 +112,12 @@ public struct IssueWatcherDeps: Sendable {
     workspaceOk: @escaping @Sendable (String, String, String) -> Bool,
     listIssues: @escaping @Sendable (String, String) async throws -> IssueWatchProjectScan,
     viewer: @escaping @Sendable () async -> String?,
-    canWrite: @escaping @Sendable (IssueWatchRepo, String) async -> Bool,
-    labelAt: @escaping @Sendable (IssueWatchRepo, Int, String, Double) async -> Double?,
-    claim: @escaping @Sendable (IssueWatchRepo, Int) async throws -> Void,
-    issueOpen: @escaping @Sendable (IssueWatchRepo, Int) async -> Bool?,
+    canWrite: @escaping @Sendable (GitHubRepo, String) async -> Bool,
+    labelAt: @escaping @Sendable (GitHubRepo, Int, String, Double) async -> Double?,
+    claim: @escaping @Sendable (GitHubRepo, Int) async throws -> Void,
+    issueOpen: @escaping @Sendable (GitHubRepo, Int) async -> Bool?,
     alreadyMerged: @escaping @Sendable (IssueRecord) async -> Bool,
-    runAcceptance: @escaping @Sendable (String, String, String, Duration) async throws -> IssueWatchAcceptanceRun,
+    runAcceptance: @escaping @Sendable (String, String, String, Duration) async throws -> CapturedRun,
     acceptTimeout: Duration = .milliseconds(IssueWatch.acceptTimeoutMs),
     fire: @escaping @Sendable (IssueWatchFire) -> Bool,
     changed: @escaping @Sendable (IssueWatchState) -> Void = { _ in },
@@ -173,10 +188,10 @@ public actor IssueWatcher {
     return IssueWatchState(settings: data.settings, projects: data.projects, scans: scans, issues: issues)
   }
 
-  public func get(_ key: String) -> IssueRecord? { data.issues.first { same($0.key, key) } }
+  public func get(_ key: String) -> IssueRecord? { data.issues.first { $0.key.jsEquals(key) } }
 
   public func project(_ projectId: String) -> IssueWatchProjectSettings? {
-    data.projects.first { same($0.projectId, projectId) }
+    data.projects.first { $0.projectId.jsEquals(projectId) }
   }
 
   /// The settings row's save; turning the switch on starts the guard and checks the project at once. nil when the
@@ -189,7 +204,7 @@ public actor IssueWatcher {
     let next = IssueWatch.savedProject(current, projectId: projectId, draft: parsed, now: deps.now())
     var changed = data
     changed.projects =
-      current == nil ? data.projects + [next] : data.projects.map { same($0.projectId, projectId) ? next : $0 }
+      current == nil ? data.projects + [next] : data.projects.map { $0.projectId.jsEquals(projectId) ? next : $0 }
     commit(changed)
     if next.enabled {
       checkedAt[projectId] = nil
@@ -289,7 +304,7 @@ public actor IssueWatcher {
     }
   }
 
-  private func consider(_ project: IssueWatchProjectSettings, _ repo: IssueWatchRepo, _ issues: [DiscoveredIssue])
+  private func consider(_ project: IssueWatchProjectSettings, _ repo: GitHubRepo, _ issues: [DiscoveredIssue])
     async
   {
     // Without the window's first list of worked-on issues a claim could open a second session for one.
@@ -300,7 +315,7 @@ public actor IssueWatcher {
       let budget = IssueWatch.claimBudget(
         data.issues, settings: data.settings, projectId: project.projectId, now: deps.now(), timeZone: deps.timeZone())
       if budget <= 0 { return }
-      let key = IssueWatch.issueKey(repo.arg, issue.number)
+      let key = IssueWatch.issueKey(PullRequests.repoArg(repo), issue.number)
       // The cheap answers first: what is already handled or worked on needs no gh call.
       if get(key) != nil || linked.contains(key.lowercased()) { continue }
       let mine = viewer.map { viewer in issue.assignees.contains { $0.lowercased() == viewer } } ?? false
@@ -324,9 +339,10 @@ public actor IssueWatcher {
   }
 
   /// A 待批准 issue whose issue was closed on GitHub ends here: its report has nothing left to approve (PRD F26).
-  private func dropClosed(_ project: IssueWatchProjectSettings, _ repo: IssueWatchRepo) async {
+  private func dropClosed(_ project: IssueWatchProjectSettings, _ repo: GitHubRepo) async {
     let awaiting = data.issues.filter {
-      same($0.projectId, project.projectId) && $0.state == .awaiting && $0.repo.lowercased() == repo.arg.lowercased()
+      $0.projectId.jsEquals(project.projectId) && $0.state == .awaiting
+        && $0.repo.lowercased() == PullRequests.repoArg(repo).lowercased()
     }
     for record in awaiting {
       let open = await deps.issueOpen(repo, record.number)
@@ -347,13 +363,14 @@ public actor IssueWatcher {
 
   /// 领取: the record first (so nothing is claimed twice), then the assign and 👀; a failure is logged, not a stop.
   private func claim(
-    _ project: IssueWatchProjectSettings, _ repo: IssueWatchRepo, _ issue: DiscoveredIssue, authorCanWrite: Bool
+    _ project: IssueWatchProjectSettings, _ repo: GitHubRepo, _ issue: DiscoveredIssue, authorCanWrite: Bool
   ) async {
-    let key = IssueWatch.issueKey(repo.arg, issue.number)
+    let key = IssueWatch.issueKey(PullRequests.repoArg(repo), issue.number)
     // Two projects on the same repository (or two checks) can reach here with the same issue: only one claims it.
     if get(key) != nil { return }
     let record = IssueRecord(
-      key: key, projectId: project.projectId, repo: repo.arg, number: issue.number, title: issue.title, url: issue.url,
+      key: key, projectId: project.projectId, repo: PullRequests.repoArg(repo), number: issue.number,
+      title: issue.title, url: issue.url,
       author: issue.author, createdAt: issue.createdAt, claimedAt: deps.now(), state: .queued, rounds: 0,
       authorCanWrite: authorCanWrite)
     var changed = data
@@ -437,18 +454,18 @@ public actor IssueWatcher {
   /// left) or 待批准; a timed-out command is a failed one. The window sends the returned prompt back to the agent.
   public func accept(_ raw: OrderedJSON?) async -> IssueWatchAcceptResult {
     let lang = deps.lang()
-    guard let request = IssueWatch.parseAcceptRequest(raw) else { return .failed(IssueWatchMessage.invalid(lang)) }
+    guard let request = IssueWatch.parseAcceptRequest(raw) else { return .failed(BoardText(lang).invalid) }
     guard let record = get(request.key) else { return .failed(IssueWatchMessage.notClaimed(lang)) }
     guard let project = project(record.projectId) else { return .failed(IssueWatchMessage.projectGone(lang)) }
     if accepting.contains(record.key) { return .failed(IssueWatchMessage.alreadyAccepting(lang)) }
     guard record.state == .working || record.state == .fixing else {
       return .failed(IssueWatchMessage.notWorking(lang))
     }
-    let command = project.accept.map(IssueWatchGitHubText.trim) ?? ""
+    let command = project.accept?.jsTrimmed ?? ""
     if command.isEmpty { return .none }
     // The worktree stored when the session opened: a later report cannot point the command somewhere else.
     let worktree = record.worktree ?? request.worktree
-    guard let root = deps.rootOf(record.projectId), same(root, request.root),
+    guard let root = deps.rootOf(record.projectId), root.jsEquals(request.root),
       deps.workspaceOk(record.projectId, request.root, worktree)
     else { return .failed(IssueWatchMessage.worktreeGone(lang)) }
     guard let running = IssueWatch.transition(record, to: .accepting) else {
@@ -456,7 +473,7 @@ public actor IssueWatcher {
     }
     replace(record.key) { $0.state = running.state }
     accepting.insert(record.key)
-    let run: IssueWatchAcceptanceRun
+    let run: CapturedRun
     do {
       run = try await deps.runAcceptance(record.key, worktree, command, deps.acceptTimeout)
     } catch {
@@ -487,9 +504,9 @@ public actor IssueWatcher {
 
   /// One record changed, written and announced once.
   private func replace(_ key: String, _ change: (inout IssueRecord) -> Void) {
-    guard data.issues.contains(where: { same($0.key, key) }) else { return }
+    guard data.issues.contains(where: { $0.key.jsEquals(key) }) else { return }
     var changed = data
-    for index in changed.issues.indices where same(changed.issues[index].key, key) { change(&changed.issues[index]) }
+    for index in changed.issues.indices where changed.issues[index].key.jsEquals(key) { change(&changed.issues[index]) }
     commit(changed)
   }
 
@@ -503,7 +520,4 @@ public actor IssueWatcher {
     file.save(next)
     deps.changed(state())
   }
-
-  /// JavaScript's `===` on strings: UTF-16 units, not Swift's canonical equivalence.
-  private func same(_ a: String, _ b: String) -> Bool { a.utf16.elementsEqual(b.utf16) }
 }

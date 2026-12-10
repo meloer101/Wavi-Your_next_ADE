@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Lang } from '@shared/i18n'
+import { swiftStrings } from '@shared/swift-vectors'
 
 vi.mock('electron', () => ({ ipcMain: { handle: () => {} } }))
 
@@ -34,6 +35,19 @@ const LAST_LINES: Array<[string, number | undefined, number | undefined]> = [
   [`${'x'.repeat(600)}\nlast`, 2, undefined],
   ['abcdef', 3, 4],
   [' 　padded line　', undefined, undefined]
+]
+
+// Cases moved from the issue-watch gh-text vectors (自动领取 PRD F26 calls these functions).
+const IW_LAST: Array<[string, number, number]> = [
+  ['one\ntwo\nthree\nfour', 3, 500],
+  ['  \n one \n two \n\n', 3, 500],
+  ['a\nb\nc', 2, 200],
+  ['', 2, 200],
+  ['x'.repeat(300), 2, 200],
+  ['line1\r\nline2\r\n', 2, 200],
+  [`${'中'.repeat(150)}\n${'文'.repeat(150)}`, 2, 200],
+  [`${'a'.repeat(199)}😀`, 1, 200],
+  ['one\ntwo', 5, 500]
 ]
 
 const ENVS: Array<[string, Record<string, string>]> = [
@@ -89,7 +103,7 @@ async function stopped(lang: Lang): Promise<{ timedOut: string; tooMuchOutput: s
 async function compute() {
   return {
     note: 'run.ts (src/main/git/run.ts): lastLines(text, lines, max) with null for a default; appPath / gitEnv / sshCommandFor read `env` as process.env; gitEnv lists the keys git gets (sorted); the texts are what the runner adds to stderr for a 1.4 s timeout (rounds to 1 s) and a 2 MiB stdout cap',
-    lastLines: LAST_LINES.map(([text, lines, max]) => ({ text, lines: lines ?? null, max: max ?? null, out: R.lastLines(text, lines, max) })),
+    lastLines: [...LAST_LINES, ...IW_LAST].map(([text, lines, max]) => swiftStrings({ text, lines: lines ?? null, max: max ?? null, out: R.lastLines(text, lines, max) })),
     appPath: ENVS.map(([name, env]) => ({ name, env, out: withEnv(env, () => R.appPath()) })),
     gitEnv: ENVS.flatMap(([name, env]) =>
       EXTRAS.map(([extraName, extra]) => ({

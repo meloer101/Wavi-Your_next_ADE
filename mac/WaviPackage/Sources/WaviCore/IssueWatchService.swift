@@ -18,16 +18,17 @@ public actor IssueWatchService {
 
   /// - Parameters:
   ///   - userData: the folder `issue-watch.json` lives in.
-  ///   - searchPath: the PATH gh and git are found on and run with (the login shell's PATH plus /opt/homebrew/bin, /usr/local/bin, /usr/bin and /bin, as `searchPath` in the TS).
-  ///   - environment: the app's environment; the acceptance's login shell is its SHELL unless `shell` is given.
+  ///   - board: the app's 看板 · GitHub service, which brings its GhClient and GitRunner (gh's pause after a rate
+  ///     limit and its two-at-once limit are the app's, as in the TS).
+  ///   - scripts: the app's captured scripts; the acceptance runs as `issue-accept:<key>` in it.
+  ///   - environment: the app's environment, which the acceptance's login shell (its SHELL) starts from.
   ///   - rootOf / workspaceOk: the workspace's project roots and folders.
   ///   - fire: hands a claimed issue to the window; false when none can take it yet.
   public init(
     userData: String,
-    searchPath: @escaping @Sendable () async -> String,
+    board: GitHubBoardService,
+    scripts: ScriptRun,
     environment: [String: String] = ProcessInfo.processInfo.environment,
-    home: String = NSHomeDirectory(),
-    shell: String? = nil,
     tickInterval: Duration = defaultTickInterval,
     acceptTimeout: Duration = .milliseconds(IssueWatch.acceptTimeoutMs),
     now: @escaping @Sendable () -> Double = WallClock.milliseconds,
@@ -39,9 +40,7 @@ public actor IssueWatchService {
     changed: @escaping @Sendable (IssueWatchState) -> Void = { _ in },
     log: @escaping @Sendable (String) -> Void = { print("[issue-watch] \($0)") }
   ) {
-    let github = IssueWatchGitHub(
-      searchPath: searchPath, environment: environment, home: home, now: now, lang: lang, log: log)
-    let runner = IssueWatchScriptRunner(environment: environment, shell: shell)
+    let github = IssueWatchGitHub(board: board, now: now, lang: lang, log: log)
     let deps = IssueWatcherDeps(
       now: now, timeZone: timeZone, lang: lang, rootOf: rootOf, workspaceOk: workspaceOk,
       listIssues: { root, label in await github.listIssues(root: root, label: label) },
@@ -55,11 +54,10 @@ public actor IssueWatchService {
       alreadyMerged: { record in await github.alreadyMerged(record) },
       runAcceptance: { key, cwd, script, timeout in
         await runIssueAcceptanceCommand(
-          runner, key: "issue-accept:\(key)", cwd: cwd, script: script, timeout: timeout)
+          scripts, key: "issue-accept:\(key)", cwd: cwd, script: script, baseEnv: environment, timeout: timeout)
       },
       acceptTimeout: acceptTimeout, fire: fire, changed: changed, log: log)
-    let file = IssueWatchFile(
-      path: (userData as NSString).appendingPathComponent("issue-watch.json"), now: now, log: log)
+    let file = IssueWatchFile(path: NodePath.join(userData, "issue-watch.json"), now: now, log: log)
     self.github = github
     self.watcher = IssueWatcher(file: file, deps: deps)
     self.tickInterval = tickInterval

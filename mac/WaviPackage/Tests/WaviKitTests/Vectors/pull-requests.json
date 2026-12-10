@@ -77,6 +77,98 @@
   {
    "text": "plain 中文 😀",
    "out": "plain 中文 😀"
+  },
+  {
+   "text": "plain text",
+   "out": "plain text"
+  },
+  {
+   "text": "tab\there\nnewline kept\r carriage",
+   "out": "tab here\nnewline kept  carriage"
+  },
+  {
+   "text": "\u0000\u0001\u001f ",
+   "out": "       "
+  },
+  {
+   "text": "\u001b[1;31;48;5;200mbold\u001b[m done",
+   "out": "bold done"
+  },
+  {
+   "text": "\u001b[?25l hidden cursor \u001b[?25h",
+   "out": " hidden cursor "
+  },
+  {
+   "text": "\u001b[ 1 q space intermediate",
+   "out": " [ 1 q space intermediate"
+  },
+  {
+   "text": "\u001b[12",
+   "out": " [12"
+  },
+  {
+   "text": "\u001b[12\u0001x",
+   "out": " [12 x"
+  },
+  {
+   "text": "\u001b[",
+   "out": " ["
+  },
+  {
+   "text": "a\u001bb",
+   "out": "a b"
+  },
+  {
+   "text": "\u001b]8;;https://example.com\u0007link\u001b]8;;\u0007",
+   "out": "link"
+  },
+  {
+   "text": "\u001b]0;title\u001b\\after",
+   "out": "after"
+  },
+  {
+   "text": "\u001b]0;esc inside\u001bx rest",
+   "out": " x rest"
+  },
+  {
+   "text": "\u001b]",
+   "out": ""
+  },
+  {
+   "text": "\u001bM reverse index",
+   "out": " reverse index"
+  },
+  {
+   "text": "\u001b\\ string terminator",
+   "out": " string terminator"
+  },
+  {
+   "text": "\u001b] bracket",
+   "out": ""
+  },
+  {
+   "text": "\u001b_ underscore \u001b^ caret \u001b@ at \u001bZ zed",
+   "out": " underscore  caret  at  zed"
+  },
+  {
+   "text": "\u001b[ bracket alone",
+   "out": "racket alone"
+  },
+  {
+   "text": "\u001ba lower letter",
+   "out": " a lower letter"
+  },
+  {
+   "text": "\u001b\u001b[31mdouble",
+   "out": " double"
+  },
+  {
+   "text": "中文\u001b[32m绿色\u001b[0m 😀",
+   "out": "中文绿色 😀"
+  },
+  {
+   "text": "31m C1 CSI is a control",
+   "out": " 31m C1 CSI is a control"
   }
  ],
  "summarizeChecks": [
@@ -11114,6 +11206,206 @@
   {
    "url": "origin",
    "out": null
+  },
+  {
+   "url": "git@github.com:acme/widget",
+   "out": {
+    "host": "github.com",
+    "owner": "acme",
+    "name": "widget"
+   }
+  },
+  {
+   "url": "github.com:acme/widget.git",
+   "out": {
+    "host": "github.com",
+    "owner": "acme",
+    "name": "widget"
+   }
+  },
+  {
+   "url": "https://github.com/acme/widget",
+   "out": {
+    "host": "github.com",
+    "owner": "acme",
+    "name": "widget"
+   }
+  },
+  {
+   "url": "https://github.com/acme/widget/",
+   "out": {
+    "host": "github.com",
+    "owner": "acme",
+    "name": "widget"
+   }
+  },
+  {
+   "url": "https://github.com/acme/widget.git/",
+   "out": {
+    "host": "github.com",
+    "owner": "acme",
+    "name": "widget"
+   }
+  },
+  {
+   "url": "https://user:token@github.com/acme/widget.git",
+   "out": {
+    "host": "github.com",
+    "owner": "acme",
+    "name": "widget"
+   }
+  },
+  {
+   "url": "https://user@github.com:443/acme/widget.git",
+   "out": {
+    "host": "github.com",
+    "owner": "acme",
+    "name": "widget"
+   }
+  },
+  {
+   "url": "ssh://git@github.com/acme/widget.git",
+   "out": {
+    "host": "github.com",
+    "owner": "acme",
+    "name": "widget"
+   }
+  },
+  {
+   "url": "ssh://git@github.com:22/acme/widget.git",
+   "out": {
+    "host": "github.com",
+    "owner": "acme",
+    "name": "widget"
+   }
+  },
+  {
+   "url": "git://github.com/acme/widget.git",
+   "out": {
+    "host": "github.com",
+    "owner": "acme",
+    "name": "widget"
+   }
+  },
+  {
+   "url": "http://GitHub.Example.COM/Org/Repo",
+   "out": {
+    "host": "github.example.com",
+    "owner": "Org",
+    "name": "Repo"
+   }
+  },
+  {
+   "url": "HTTPS://github.com/acme/widget",
+   "out": null
+  },
+  {
+   "url": "  https://github.com/acme/widget.git  \n",
+   "out": {
+    "host": "github.com",
+    "owner": "acme",
+    "name": "widget"
+   }
+  },
+  {
+   "url": "/local/path/repo.git",
+   "out": null
+  },
+  {
+   "url": "../relative/repo",
+   "out": null
+  },
+  {
+   "url": "file:///local/repo.git",
+   "out": null
+  },
+  {
+   "url": "https://github.com/acme/widget/extra",
+   "out": null
+  },
+  {
+   "url": "https://github.com/acme/.",
+   "out": null
+  },
+  {
+   "url": "https://github.com/acme/..",
+   "out": null
+  },
+  {
+   "url": "https://github.com/-acme/widget",
+   "out": null
+  },
+  {
+   "url": "https://github.com/acme/wid get",
+   "out": null
+  },
+  {
+   "url": "https://github.com:abc/acme/widget",
+   "out": null
+  },
+  {
+   "url": "https://github.com:/acme/widget",
+   "out": null
+  },
+  {
+   "url": "https://@github.com/acme/widget",
+   "out": null
+  },
+  {
+   "url": "https://a@b@github.com/acme/widget",
+   "out": null
+  },
+  {
+   "url": "git@host:",
+   "out": null
+  },
+  {
+   "url": "host:acme/widget",
+   "out": {
+    "host": "host",
+    "owner": "acme",
+    "name": "widget"
+   }
+  },
+  {
+   "url": "gh_host.com:acme/widget",
+   "out": null
+  },
+  {
+   "url": "a@b@host:acme/widget",
+   "out": null
+  },
+  {
+   "url": "https://github.com/acme/widget.git.git",
+   "out": {
+    "host": "github.com",
+    "owner": "acme",
+    "name": "widget.git"
+   }
+  },
+  {
+   "url": "https://github.com/acme/widget\nx",
+   "out": null
+  },
+  {
+   "url": "https://github.com/acme/widget.GIT",
+   "out": {
+    "host": "github.com",
+    "owner": "acme",
+    "name": "widget.GIT"
+   }
+  },
+  {
+   "url": "https://hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh/acme/widget",
+   "out": null
+  },
+  {
+   "url": "https://github.com/acme/nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+   "out": null
+  },
+  {
+   "url": "https://exämple.com/acme/widget",
+   "out": null
   }
  ],
  "repoArg": [
@@ -11154,6 +11446,50 @@
   {
    "text": "remote.a.gh-resolved base\nremote.b.gh-resolved base",
    "out": "a"
+  },
+  {
+   "text": "remote.origin.gh-resolved base",
+   "out": "origin"
+  },
+  {
+   "text": "remote.upstream.gh-resolved base\nremote.origin.url x",
+   "out": "upstream"
+  },
+  {
+   "text": "remote.origin.url x\nremote.fork.gh-resolved other",
+   "out": "fork"
+  },
+  {
+   "text": "  remote.a.b.gh-resolved   base  ",
+   "out": "a.b"
+  },
+  {
+   "text": "remote.x.gh-resolved.gh-resolved base",
+   "out": "x.gh-resolved"
+  },
+  {
+   "text": "remote.x.gh-resolved",
+   "out": null
+  },
+  {
+   "text": "remote.origin.gh-resolvedbase",
+   "out": null
+  },
+  {
+   "text": "remote.origin.gh-resolved\tbase",
+   "out": "origin"
+  },
+  {
+   "text": "REMOTE.origin.gh-resolved base",
+   "out": null
+  },
+  {
+   "text": "remote.or\rigin.gh-resolved base",
+   "out": null
+  },
+  {
+   "text": "remote.中文.gh-resolved base",
+   "out": "中文"
   }
  ],
  "nextPollDelay": [
@@ -11571,6 +11907,136 @@
   },
   {
    "text": "",
+   "rateLimited": false,
+   "signedOut": false
+  },
+  {
+   "text": "API rate limit exceeded for user",
+   "rateLimited": true,
+   "signedOut": false
+  },
+  {
+   "text": "SECONDARY RATE limit",
+   "rateLimited": true,
+   "signedOut": false
+  },
+  {
+   "text": "http 429",
+   "rateLimited": true,
+   "signedOut": false
+  },
+  {
+   "text": "HTTP 4290",
+   "rateLimited": true,
+   "signedOut": false
+  },
+  {
+   "text": "ratelimit",
+   "rateLimited": false,
+   "signedOut": false
+  },
+  {
+   "text": "rate-limit",
+   "rateLimited": false,
+   "signedOut": false
+  },
+  {
+   "text": "all good",
+   "rateLimited": false,
+   "signedOut": false
+  },
+  {
+   "text": "To get started with GitHub CLI, please run:  gh auth login",
+   "rateLimited": false,
+   "signedOut": true
+  },
+  {
+   "text": "HTTP 401: Bad credentials (https://api.github.com/graphql)",
+   "rateLimited": false,
+   "signedOut": true
+  },
+  {
+   "text": "The token in default is invalid.",
+   "rateLimited": false,
+   "signedOut": true
+  },
+  {
+   "text": "token in keyring is invalid",
+   "rateLimited": false,
+   "signedOut": true
+  },
+  {
+   "text": "token is invalid",
+   "rateLimited": false,
+   "signedOut": true
+  },
+  {
+   "text": "tokenX invalid",
+   "rateLimited": false,
+   "signedOut": false
+  },
+  {
+   "text": "token  invalid",
+   "rateLimited": false,
+   "signedOut": true
+  },
+  {
+   "text": "token \n invalid",
+   "rateLimited": false,
+   "signedOut": false
+  },
+  {
+   "text": "token x y invalid",
+   "rateLimited": false,
+   "signedOut": false
+  },
+  {
+   "text": "TOKEN abc IS INVALID",
+   "rateLimited": false,
+   "signedOut": true
+  },
+  {
+   "text": "token abc invalidated",
+   "rateLimited": false,
+   "signedOut": true
+  },
+  {
+   "text": "error connecting to api.github.com: dial tcp: lookup api.github.com: no such host — run gh auth login",
+   "rateLimited": false,
+   "signedOut": false
+  },
+  {
+   "text": "Post \"https://api.github.com/graphql\": net/http: request canceled (Client.Timeout exceeded) gh auth login",
+   "rateLimited": false,
+   "signedOut": false
+  },
+  {
+   "text": "connection reset by peer; not logged in",
+   "rateLimited": false,
+   "signedOut": false
+  },
+  {
+   "text": "connection refused",
+   "rateLimited": false,
+   "signedOut": false
+  },
+  {
+   "text": "could not resolve host",
+   "rateLimited": false,
+   "signedOut": false
+  },
+  {
+   "text": "network is unreachable, HTTP 401",
+   "rateLimited": false,
+   "signedOut": false
+  },
+  {
+   "text": "Timed out waiting; bad credentials",
+   "rateLimited": false,
+   "signedOut": false
+  },
+  {
+   "text": "some other failure",
    "rateLimited": false,
    "signedOut": false
   }

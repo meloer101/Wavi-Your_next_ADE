@@ -154,16 +154,6 @@ private struct IssueWatchVectors: Decodable, Sendable {
     let out: String?
     var testDescription: String { name }
   }
-  struct Append: Decodable, Sendable {
-    let current: String
-    let chunk: String
-    let out: String
-  }
-  struct Shell: Decodable, Sendable {
-    let script: String
-    let out: [String]
-  }
-
   let claimDecision: [Claim]
   let needsLabelActor: [NeedsLabelActor]
   let runningIssues: [Running]
@@ -188,8 +178,6 @@ private struct IssueWatchVectors: Decodable, Sendable {
   let parseDiscoveredIssues: [Parse]
   let parse: [Parse]
   let parseFile: [Parse]
-  let appendScriptOutput: [Append]
-  let runShellArgs: [Shell]
 }
 
 private let vectors = Vectors.load("issue-watch", as: IssueWatchVectors.self)
@@ -431,19 +419,7 @@ private func issueWatchParseFile(_ v: IssueWatchVectors.Parse) {
   #expect(data.issues.first?.number == 1)
 }
 
-@Test private func issueWatchScriptShell() {
-  for v in vectors.appendScriptOutput {
-    #expect(IssueWatchScriptText.appendScriptOutput(x(v.current), x(v.chunk)) == x(v.out))
-  }
-  for v in vectors.runShellArgs {
-    #expect(IssueWatchScriptText.runShellArgs(v.script) == v.out)
-  }
-}
-
 @Test private func issueWatchMainMessagesInBothLanguages() {
-  #expect(IssueWatchMessage.signedOut(.zh) == "gh 还没有登录：在终端运行 gh auth login")
-  #expect(IssueWatchMessage.signedOut(.en) == "gh is not signed in: run gh auth login in a terminal")
-  #expect(IssueWatchMessage.ghExit(3, .en) == "gh exit code 3")
   #expect(IssueWatchMessage.acceptCrashed("boom", .en) == "The acceptance command could not run: boom")
   #expect(IssueWatchMessage.acceptCrashed("boom", .zh) == "验收命令没能运行：boom")
   #expect(IssueWatchMessage.eyesFailed("x", .en) == "Couldn't add 👀: x")

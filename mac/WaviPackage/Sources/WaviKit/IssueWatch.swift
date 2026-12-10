@@ -190,27 +190,10 @@ public struct IssueRecord: Hashable, Sendable {
   }
 }
 
-/// A GitHub repository as gh's `--repo` names it. The port of src/shared/pull-requests.ts's `GitHubRepo`, kept under its
-/// own name until the pull-request port (N2) lands one to share.
-public struct IssueWatchRepo: Hashable, Sendable {
-  public var host: String
-  public var owner: String
-  public var name: String
-
-  public init(host: String, owner: String, name: String) {
-    self.host = host
-    self.owner = owner
-    self.name = name
-  }
-
-  /// gh's `--repo` value: `HOST/OWNER/REPO` (`repoArg`).
-  public var arg: String { "\(host)/\(owner)/\(name)" }
-}
-
 /// What a project's last scan found, as 设置 · 自动化 shows it (a project it cannot check says why).
 public enum IssueWatchScan: Hashable, Sendable {
   case idle
-  case ok(IssueWatchRepo)
+  case ok(GitHubRepo)
   case notGitHub
   case error(String)
 }
@@ -389,7 +372,7 @@ public enum IssueWatch {
     let issue = input.issue
     let settings = input.settings
     if input.handled || input.linked { return false }
-    let mine = input.viewer.map { viewer in issue.assignees.contains { same($0.lowercased(), viewer) } } ?? false
+    let mine = input.viewer.map { viewer in issue.assignees.contains { $0.lowercased().jsEquals(viewer) } } ?? false
     if !issue.assignees.isEmpty && !mine { return false }
     guard let enabledAt = settings.enabledAt, settings.enabled else { return false }
     let labelledAfter = input.labelAt.map { $0 > enabledAt } ?? false
@@ -400,12 +383,9 @@ public enum IssueWatch {
     return hasLabel(issue, settings.label) && labelledAfter
   }
 
-  /// JavaScript's `===` on strings: UTF-16 units, where Swift's `==` would also match canonically equivalent text.
-  static func same(_ a: String, _ b: String) -> Bool { a.utf16.elementsEqual(b.utf16) }
-
   /// `issue.labels.includes(label)`.
   public static func hasLabel(_ issue: DiscoveredIssue, _ label: String) -> Bool {
-    issue.labels.contains { same($0, label) }
+    issue.labels.contains { $0.jsEquals(label) }
   }
 
   /// Whether the label's actor has to be looked up from the timeline: an issue that carries the label and is either
@@ -470,14 +450,10 @@ public enum IssueWatch {
 
   /// The queue's order: the issue created first is claimed first (`byCreatedAt`, as a stable sort).
   public static func byCreatedAt(_ issues: [DiscoveredIssue]) -> [DiscoveredIssue] {
-    stableSorted(issues) { a, b in a.createdAt != b.createdAt ? a.createdAt < b.createdAt : a.number < b.number }
-  }
-
-  /// JavaScript's `Array.prototype.sort` is stable; ties keep their order.
-  static func stableSorted<T>(_ items: [T], by less: (T, T) -> Bool) -> [T] {
-    items.enumerated().sorted { a, b in
-      less(a.element, b.element) ? true : less(b.element, a.element) ? false : a.offset < b.offset
-    }.map(\.element)
+    // `a.createdAt - b.createdAt || a.number - b.number`.
+    UsageStats.stableSorted(issues) { a, b in
+      a.createdAt != b.createdAt ? a.createdAt - b.createdAt : Double(a.number - b.number)
+    }
   }
 
   /// A project's settings after the settings row's save. Turning the switch on starts the guard (nothing older is
@@ -603,33 +579,13 @@ public enum IssueWatch {
   public static func issueBranch(prefix: String, number: Int, title: String, taken: Set<String>, now: Double)
     -> String
   {
-    var words = Array(slugify(title).utf16.prefix(40))
+    var words = Array(NewSession.slugify(title).utf16.prefix(40))
     while words.last == 0x2D { words.removeLast() }
     let tail = words.isEmpty ? "" : "-" + JSText.string(words)
     let stem = "\(prefix.isEmpty ? "" : "\(prefix)/")issue-\(number)\(tail)"
     if !taken.contains(stem) { return stem }
     for n in 2..<100 where !taken.contains("\(stem)-\(n)") { return "\(stem)-\(n)" }
     return "\(stem)-\(String(Int(now), radix: 36))"
-  }
-
-  /// src/shared/new-session.ts's `slugify`: NFKD, combining marks U+0300–U+036F dropped, lower case, every run of
-  /// anything but `[a-z0-9]` one `-`, no `-` at either end.
-  static func slugify(_ text: String) -> String {
-    let decomposed = text.decomposedStringWithCompatibilityMapping.unicodeScalars.filter {
-      !(0x300...0x36F).contains($0.value)
-    }
-    let lower = String(String.UnicodeScalarView(decomposed)).lowercased()
-    var out: [UInt16] = []
-    for unit in lower.utf16 {
-      if JSCheck.isLowerOrDigit(unit) {
-        out.append(unit)
-      } else if out.last != 0x2D {
-        out.append(0x2D)
-      }
-    }
-    while out.first == 0x2D { out.removeFirst() }
-    while out.last == 0x2D { out.removeLast() }
-    return JSText.string(out)
   }
 
   /// `host/owner/repo#n`: one issue, once.

@@ -1085,17 +1085,6 @@
         }
       }
     },
-    "gh 退出码 %lld" : {
-      "comment" : "issue watch: why a project cannot be checked on GitHub (PRD F26)",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "gh exit code %lld"
-          }
-        }
-      }
-    },
     "git 报错" : {
       "comment" : "ship (main)",
       "localizations" : {

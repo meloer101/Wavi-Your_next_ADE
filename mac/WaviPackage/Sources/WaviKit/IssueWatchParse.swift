@@ -57,7 +57,7 @@ extension IssueWatch {
 
   static func ghText(_ raw: OrderedJSON?, _ max: Int) -> [UInt16] {
     guard let s = raw?.string else { return [] }
-    return Array(IssueWatchGitHubText.stripControl(s).utf16.prefix(max))
+    return Array(PullRequests.stripControl(s).utf16.prefix(max))
   }
 
   /// `ghText(raw, max).replace(/\s+/g, ' ').trim()`.

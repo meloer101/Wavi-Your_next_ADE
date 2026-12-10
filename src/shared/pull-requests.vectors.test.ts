@@ -194,6 +194,138 @@ const GH_CONFIG = [
   'remote.a.gh-resolved base\nremote.b.gh-resolved base'
 ]
 
+// Cases moved from the issue-watch gh-text vectors (自动领取 PRD F26 calls these functions).
+const IW_STRIP = [
+  'plain text',
+  'tab\there\nnewline kept\r carriage',
+  '\u0000\u0001\u001f\u007f\u0080\u009f ',
+  '\u001b[31mred\u001b[0m',
+  '\u001b[1;31;48;5;200mbold\u001b[m done',
+  '\u001b[?25l hidden cursor \u001b[?25h',
+  '\u001b[ 1 q space intermediate',
+  '\u001b[12',
+  '\u001b[12\u0001x',
+  '\u001b[',
+  '\u001b',
+  'a\u001bb',
+  '\u001b]8;;https://example.com\u0007link\u001b]8;;\u0007',
+  '\u001b]0;title\u001b\\after',
+  '\u001b]0;unterminated',
+  '\u001b]0;esc inside\u001bx rest',
+  '\u001b]',
+  '\u001bM reverse index',
+  '\u001b\\ string terminator',
+  '\u001b] bracket',
+  '\u001b_ underscore \u001b^ caret \u001b@ at \u001bZ zed',
+  '\u001b[ bracket alone',
+  '\u001ba lower letter',
+  '\u001b\u001b[31mdouble',
+  '中文\u001b[32m绿色\u001b[0m 😀',
+  '\u009b31m C1 CSI is a control'
+]
+
+const IW_RATE = [
+  'API rate limit exceeded for user',
+  'You have exceeded a secondary rate limit',
+  'SECONDARY RATE limit',
+  'abuse detection mechanism',
+  'HTTP 429: Too Many Requests',
+  'http 429',
+  'HTTP 4290',
+  'ratelimit',
+  'rate-limit',
+  '',
+  'all good'
+]
+
+const IW_SIGNED_OUT = [
+  'You are not logged into any GitHub hosts. To log in, run: gh auth login',
+  'To get started with GitHub CLI, please run:  gh auth login',
+  'HTTP 401: Bad credentials (https://api.github.com/graphql)',
+  'authentication required',
+  'The token in default is invalid.',
+  'token in keyring is invalid',
+  'token is invalid',
+  'tokenX invalid',
+  'token  invalid',
+  'token \n invalid',
+  'token x y invalid',
+  'TOKEN abc IS INVALID',
+  'token abc invalidated',
+  'error connecting to api.github.com: dial tcp: lookup api.github.com: no such host — run gh auth login',
+  'Post "https://api.github.com/graphql": net/http: request canceled (Client.Timeout exceeded) gh auth login',
+  'connection reset by peer; not logged in',
+  'connection refused',
+  'could not resolve host',
+  'network is unreachable, HTTP 401',
+  'Timed out waiting; bad credentials',
+  'some other failure',
+  ''
+]
+
+const IW_REMOTES = [
+  'git@github.com:acme/widget.git',
+  'git@github.com:acme/widget',
+  'github.com:acme/widget.git',
+  'https://github.com/acme/widget.git',
+  'https://github.com/acme/widget',
+  'https://github.com/acme/widget/',
+  'https://github.com/acme/widget.git/',
+  'https://user:token@github.com/acme/widget.git',
+  'https://user@github.com:443/acme/widget.git',
+  'ssh://git@github.com/acme/widget.git',
+  'ssh://git@github.com:22/acme/widget.git',
+  'git://github.com/acme/widget.git',
+  'git+ssh://git@github.com/acme/widget.git',
+  'http://GitHub.Example.COM/Org/Repo',
+  'ftp://github.com/acme/widget',
+  'HTTPS://github.com/acme/widget',
+  '  https://github.com/acme/widget.git  \n',
+  '/local/path/repo.git',
+  '../relative/repo',
+  'file:///local/repo.git',
+  'https://github.com/acme',
+  'https://github.com/acme/widget/extra',
+  'https://github.com/acme/.',
+  'https://github.com/acme/..',
+  'https://github.com/-acme/widget',
+  'https://github.com/acme/wid get',
+  'https://github.com:abc/acme/widget',
+  'https://github.com:/acme/widget',
+  'https://@github.com/acme/widget',
+  'https://a@b@github.com/acme/widget',
+  'git@github.com:/acme/widget',
+  'git@host:',
+  'host:acme/widget',
+  'gh_host.com:acme/widget',
+  'a@b@host:acme/widget',
+  'https://github.com/acme/widget.git.git',
+  'https://github.com/acme/widget\nx',
+  'https://github.com/acme/widget.GIT',
+  `https://${'h'.repeat(254)}/acme/widget`,
+  `https://github.com/acme/${'n'.repeat(101)}`,
+  'https://exämple.com/acme/widget',
+  ''
+]
+
+const IW_RESOLVED = [
+  'remote.origin.gh-resolved base',
+  'remote.upstream.gh-resolved base\nremote.origin.url x',
+  'remote.origin.url x\nremote.fork.gh-resolved other',
+  '  remote.a.b.gh-resolved   base  ',
+  'remote.x.gh-resolved.gh-resolved base',
+  'remote.x.gh-resolved',
+  'remote..gh-resolved base',
+  'remote.origin.gh-resolvedbase',
+  'remote.origin.gh-resolved\tbase',
+  'REMOTE.origin.gh-resolved base',
+  'remote.or\rigin.gh-resolved base',
+  'remote.中文.gh-resolved base',
+  ''
+]
+
+const union = (...lists: string[][]): string[] => [...new Set(lists.flat())]
+
 const info = (state: PullRequestInfo['state'], checks: ChecksSummary['state']): PullRequestInfo => ({
   number: 1,
   state,
@@ -580,8 +712,11 @@ function compute() {
       'tab\tnl\ncr\rdel\u007fc1\u0085\u009f',
       '\u001b[?25h\u001b[2;3H',
       '\u001b',
-      'plain 中文 😀'
-    ].map((text) => ({ text, out: P.stripControl(text) })),
+      'plain 中文 😀',
+      ...IW_STRIP
+    ]
+      .filter((text, i, all) => all.indexOf(text) === i)
+      .map((text) => ({ text, out: P.stripControl(text) })),
     summarizeChecks: ROLLUPS.map((rollup) => ({ rollup, ...S('summarizeChecks')(both(() => P.summarizeChecks(rollup))) })),
     checkEntries: [
       ...ROLLUPS.map((rollup) => ({ rollup, limit: 100 })),
@@ -590,9 +725,9 @@ function compute() {
       { rollup: ROLLUPS[0], limit: 0 }
     ].map(({ rollup, limit }) => ({ rollup, limit, ...S('checkEntries')(both(() => P.checkEntries(rollup, limit))) })),
     pickPullRequest: PICKS.map(({ raw, headOwner = null }) => ({ raw, headOwner, ...S('pickPullRequest')(both(() => P.pickPullRequest(raw, headOwner))) })),
-    repoFromRemoteUrl: REMOTE_URLS.map((url) => ({ url, out: P.repoFromRemoteUrl(url) })),
+    repoFromRemoteUrl: union(REMOTE_URLS, IW_REMOTES).map((url) => ({ url, out: P.repoFromRemoteUrl(url) })),
     repoArg: [{ repo: { host: 'github.com', owner: 'acme', name: 'widget' }, out: P.repoArg({ host: 'github.com', owner: 'acme', name: 'widget' }) }],
-    ghResolvedRemote: GH_CONFIG.map((text) => ({ text, out: P.ghResolvedRemote(text) })),
+    ghResolvedRemote: union(GH_CONFIG, IW_RESOLVED).map((text) => ({ text, out: P.ghResolvedRemote(text) })),
     nextPollDelay: [
       ...[info('open', 'pending'), info('open', 'failing'), info('open', 'passing'), info('open', 'none'), info('draft', 'pending'), info('merged', 'passing'), info('closed', 'pending'), null].flatMap((pr) =>
         [true, false].map((focused) => ({ pr, focused, failures: 0 }))
@@ -600,7 +735,7 @@ function compute() {
       ...[1, 2, 3, 5, 6, 11, 12, 40].map((failures) => ({ pr: null, focused: true, failures })),
       { pr: info('open', 'pending'), focused: false, failures: 2 }
     ].map((input) => ({ ...input, out: P.nextPollDelay(input) })),
-    ghOutputs: GH_OUTPUTS.map((text) => ({ text, rateLimited: P.isRateLimited(text), signedOut: P.isSignedOut(text) })),
+    ghOutputs: union(GH_OUTPUTS, IW_RATE, IW_SIGNED_OUT).map((text) => ({ text, rateLimited: P.isRateLimited(text), signedOut: P.isSignedOut(text) })),
     parsePrTargets: TARGETS.map((raw) => ({ raw, out: P.parsePrTargets(raw) })),
     parsePrTarget: PR_TARGETS.map((raw) => ({ raw, out: P.parsePrTarget(raw) })),
     parsePrCreateRequest: CREATES.map((raw) => {
