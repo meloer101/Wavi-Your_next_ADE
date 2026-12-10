@@ -1,0 +1,78 @@
+[
+  {
+    "output": "",
+    "out": ""
+  },
+  {
+    "output": "\n",
+    "out": ""
+  },
+  {
+    "output": "Jacoy\n",
+    "out": "Jacoy"
+  },
+  {
+    "output": "  Jacob Yu  \nextra",
+    "out": "Jacob Yu"
+  },
+  {
+    "output": "Jacob Yu",
+    "out": "Jacob Yu"
+  },
+  {
+    "output": "\nsecond line",
+    "out": ""
+  },
+  {
+    "output": "\r\nx",
+    "out": ""
+  },
+  {
+    "output": "Name\r\n",
+    "out": "Name"
+  },
+  {
+    "output": " 名字　\n",
+    "out": "名字"
+  },
+  {
+    "output": "﻿Zoë\n",
+    "out": "Zoë"
+  },
+  {
+    "output": "tab\tinside\n",
+    "out": "tab\tinside"
+  },
+  {
+    "output": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "out": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+    "output": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "out": ""
+  },
+  {
+    "output": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+    "out": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+  },
+  {
+    "output": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+    "out": ""
+  },
+  {
+    "output": " yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy \n",
+    "out": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+  },
+  {
+    "output": "中文名字\n第二行",
+    "out": "中文名字"
+  },
+  {
+    "output": " line\n",
+    "out": "line"
+  },
+  {
+    "output": "a b\n",
+    "out": "a b"
+  }
+]
