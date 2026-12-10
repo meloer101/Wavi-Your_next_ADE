@@ -1,0 +1,4121 @@
+{
+  "urls": [
+    {
+      "url": "http://localhost:5173",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "localhost:5173",
+        "path": ""
+      },
+      "localPort": 5173,
+      "scope": "local",
+      "openable": "http://localhost:5173/",
+      "fileAddress": null
+    },
+    {
+      "url": "http://localhost:5173/",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "localhost:5173",
+        "path": ""
+      },
+      "localPort": 5173,
+      "scope": "local",
+      "openable": "http://localhost:5173/",
+      "fileAddress": null
+    },
+    {
+      "url": "HTTP://LocalHost:5173/Path?Q=1#H",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "localhost:5173",
+        "path": "/Path?Q=1#H"
+      },
+      "localPort": 5173,
+      "scope": "local",
+      "openable": "http://localhost:5173/Path?Q=1#H",
+      "fileAddress": null
+    },
+    {
+      "url": "https://example.com",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "example.com",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": "https://example.com/",
+      "fileAddress": null
+    },
+    {
+      "url": "https://example.com:443/a",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "example.com",
+        "path": "/a"
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": "https://example.com/a",
+      "fileAddress": null
+    },
+    {
+      "url": "http://example.com:80/",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "example.com",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": "http://example.com/",
+      "fileAddress": null
+    },
+    {
+      "url": "http://example.com:080/",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "example.com",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": "http://example.com/",
+      "fileAddress": null
+    },
+    {
+      "url": "https://example.com:8443/x/y?z#w",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "example.com:8443",
+        "path": "/x/y?z#w"
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": "https://example.com:8443/x/y?z#w",
+      "fileAddress": null
+    },
+    {
+      "url": "http://127.0.0.1:3000/",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "127.0.0.1:3000",
+        "path": ""
+      },
+      "localPort": 3000,
+      "scope": "local",
+      "openable": "http://127.0.0.1:3000/",
+      "fileAddress": null
+    },
+    {
+      "url": "http://127.1/",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "127.0.0.1",
+        "path": ""
+      },
+      "localPort": 80,
+      "scope": "local",
+      "openable": "http://127.0.0.1/",
+      "fileAddress": null
+    },
+    {
+      "url": "http://0x7f.0.0.1/",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "127.0.0.1",
+        "path": ""
+      },
+      "localPort": 80,
+      "scope": "local",
+      "openable": "http://127.0.0.1/",
+      "fileAddress": null
+    },
+    {
+      "url": "http://2130706433/",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "127.0.0.1",
+        "path": ""
+      },
+      "localPort": 80,
+      "scope": "local",
+      "openable": "http://127.0.0.1/",
+      "fileAddress": null
+    },
+    {
+      "url": "http://1.2.3.256/",
+      "allowed": false,
+      "file": false,
+      "split": {
+        "host": "http://1.2.3.256/",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": null,
+      "fileAddress": null
+    },
+    {
+      "url": "http://1.2.3.4.5/",
+      "allowed": false,
+      "file": false,
+      "split": {
+        "host": "http://1.2.3.4.5/",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": null,
+      "fileAddress": null
+    },
+    {
+      "url": "http://foo.1/",
+      "allowed": false,
+      "file": false,
+      "split": {
+        "host": "http://foo.1/",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": null,
+      "fileAddress": null
+    },
+    {
+      "url": "http://[::1]:8080/",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "[::1]:8080",
+        "path": ""
+      },
+      "localPort": 8080,
+      "scope": "local",
+      "openable": "http://[::1]:8080/",
+      "fileAddress": null
+    },
+    {
+      "url": "https://[0:0::1]:443/",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "[::1]",
+        "path": ""
+      },
+      "localPort": 443,
+      "scope": "local",
+      "openable": "https://[::1]/",
+      "fileAddress": null
+    },
+    {
+      "url": "http://[::ffff:127.0.0.1]/",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "[::ffff:7f00:1]",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": "http://[::ffff:7f00:1]/",
+      "fileAddress": null
+    },
+    {
+      "url": "http://[2001:DB8::1]/",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "[2001:db8::1]",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": "http://[2001:db8::1]/",
+      "fileAddress": null
+    },
+    {
+      "url": "http://[::1/",
+      "allowed": false,
+      "file": false,
+      "split": {
+        "host": "http://[::1/",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": null,
+      "fileAddress": null
+    },
+    {
+      "url": "http://[]/",
+      "allowed": false,
+      "file": false,
+      "split": {
+        "host": "http://[]/",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": null,
+      "fileAddress": null
+    },
+    {
+      "url": "http://0.0.0.0:8000/",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "0.0.0.0:8000",
+        "path": ""
+      },
+      "localPort": 8000,
+      "scope": "local",
+      "openable": "http://0.0.0.0:8000/",
+      "fileAddress": null
+    },
+    {
+      "url": "http://app.localhost:3000/",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "app.localhost:3000",
+        "path": ""
+      },
+      "localPort": 3000,
+      "scope": "local",
+      "openable": "http://app.localhost:3000/",
+      "fileAddress": null
+    },
+    {
+      "url": "http://my-app.local:3000/",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "my-app.local:3000",
+        "path": ""
+      },
+      "localPort": 3000,
+      "scope": "local",
+      "openable": "http://my-app.local:3000/",
+      "fileAddress": null
+    },
+    {
+      "url": "http://site.test/",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "site.test",
+        "path": ""
+      },
+      "localPort": 80,
+      "scope": "local",
+      "openable": "http://site.test/",
+      "fileAddress": null
+    },
+    {
+      "url": "http://192.168.1.5:3000/",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "192.168.1.5:3000",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": "http://192.168.1.5:3000/",
+      "fileAddress": null
+    },
+    {
+      "url": "http://10.0.0.2/",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "10.0.0.2",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": "http://10.0.0.2/",
+      "fileAddress": null
+    },
+    {
+      "url": "http://172.16.0.1/",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "172.16.0.1",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": "http://172.16.0.1/",
+      "fileAddress": null
+    },
+    {
+      "url": "http://172.32.0.1/",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "172.32.0.1",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": "http://172.32.0.1/",
+      "fileAddress": null
+    },
+    {
+      "url": "http://169.254.1.1/",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "169.254.1.1",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": "http://169.254.1.1/",
+      "fileAddress": null
+    },
+    {
+      "url": "http://u:p@host/x",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "host",
+        "path": "/x"
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": "http://u:p@host/x",
+      "fileAddress": null
+    },
+    {
+      "url": "http://a/b/./c/../d",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "a",
+        "path": "/b/d"
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": "http://a/b/d",
+      "fileAddress": null
+    },
+    {
+      "url": "http://a/%2e%2E/b",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "a",
+        "path": "/b"
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": "http://a/b",
+      "fileAddress": null
+    },
+    {
+      "url": "http://a/b/..",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "a",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": "http://a/",
+      "fileAddress": null
+    },
+    {
+      "url": "http://a/x^y{}|`",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "a",
+        "path": "/x%5Ey%7B%7D|%60"
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": "http://a/x%5Ey%7B%7D|%60",
+      "fileAddress": null
+    },
+    {
+      "url": "http://a/ü?ö#ä",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "a",
+        "path": "/%C3%BC?%C3%B6#%C3%A4"
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": "http://a/%C3%BC?%C3%B6#%C3%A4",
+      "fileAddress": null
+    },
+    {
+      "url": "http://a/ x?q=\"a b'#f g`",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "a",
+        "path": "/%20x?q=%22a%20b%27#f%20g%60"
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": "http://a/%20x?q=%22a%20b%27#f%20g%60",
+      "fileAddress": null
+    },
+    {
+      "url": "http:\\\\h\\p",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "h",
+        "path": "/p"
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": "http://h/p",
+      "fileAddress": null
+    },
+    {
+      "url": "http://LOCAL%68ost:080/",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "localhost",
+        "path": ""
+      },
+      "localPort": 80,
+      "scope": "local",
+      "openable": "http://localhost/",
+      "fileAddress": null
+    },
+    {
+      "url": "http://a b/",
+      "allowed": false,
+      "file": false,
+      "split": {
+        "host": "http://a b/",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": null,
+      "fileAddress": null
+    },
+    {
+      "url": "http://a:99999/",
+      "allowed": false,
+      "file": false,
+      "split": {
+        "host": "http://a:99999/",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": null,
+      "fileAddress": null
+    },
+    {
+      "url": "http://a:/",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "a",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": "http://a/",
+      "fileAddress": null
+    },
+    {
+      "url": "http://a?x",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "a",
+        "path": "/?x"
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": "http://a/?x",
+      "fileAddress": null
+    },
+    {
+      "url": "http://a#",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "a",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": "http://a/#",
+      "fileAddress": null
+    },
+    {
+      "url": "http://",
+      "allowed": false,
+      "file": false,
+      "split": {
+        "host": "http://",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": null,
+      "fileAddress": null
+    },
+    {
+      "url": "https:///x",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "x",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": "https://x/",
+      "fileAddress": null
+    },
+    {
+      "url": "ws://localhost:3000/hmr",
+      "allowed": false,
+      "file": false,
+      "split": {
+        "host": "ws://localhost:3000",
+        "path": "/hmr"
+      },
+      "localPort": 3000,
+      "scope": "local",
+      "openable": null,
+      "fileAddress": null
+    },
+    {
+      "url": "wavi-file://0123456789abcdef/index.html",
+      "allowed": true,
+      "file": true,
+      "split": {
+        "host": "wavi-file://0123456789abcdef",
+        "path": "/index.html"
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": "wavi-file://0123456789abcdef/index.html",
+      "fileAddress": {
+        "id": "0123456789abcdef",
+        "path": "index.html"
+      }
+    },
+    {
+      "url": "wavi-file://0123456789abcdef/sub%20dir/a.html?x=1#top",
+      "allowed": true,
+      "file": true,
+      "split": {
+        "host": "wavi-file://0123456789abcdef",
+        "path": "/sub%20dir/a.html?x=1#top"
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": "wavi-file://0123456789abcdef/sub%20dir/a.html?x=1#top",
+      "fileAddress": {
+        "id": "0123456789abcdef",
+        "path": "sub dir/a.html"
+      }
+    },
+    {
+      "url": "wavi-file://0123456789ABCDEF/index.html",
+      "allowed": true,
+      "file": true,
+      "split": {
+        "host": "wavi-file://0123456789ABCDEF",
+        "path": "/index.html"
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": "wavi-file://0123456789ABCDEF/index.html",
+      "fileAddress": null
+    },
+    {
+      "url": "wavi-file://0123456789abcdef/a%2Fb.html",
+      "allowed": true,
+      "file": true,
+      "split": {
+        "host": "wavi-file://0123456789abcdef",
+        "path": "/a%2Fb.html"
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": "wavi-file://0123456789abcdef/a%2Fb.html",
+      "fileAddress": null
+    },
+    {
+      "url": "wavi-file://0123456789abcdef/../x",
+      "allowed": true,
+      "file": true,
+      "split": {
+        "host": "wavi-file://0123456789abcdef",
+        "path": "/x"
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": "wavi-file://0123456789abcdef/x",
+      "fileAddress": {
+        "id": "0123456789abcdef",
+        "path": "x"
+      }
+    },
+    {
+      "url": "wavi-file://0123456789abcdef/%2e%2e/x",
+      "allowed": true,
+      "file": true,
+      "split": {
+        "host": "wavi-file://0123456789abcdef",
+        "path": "/x"
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": "wavi-file://0123456789abcdef/x",
+      "fileAddress": {
+        "id": "0123456789abcdef",
+        "path": "x"
+      }
+    },
+    {
+      "url": "wavi-file://0123456789abcdef/a/%2E/b",
+      "allowed": true,
+      "file": true,
+      "split": {
+        "host": "wavi-file://0123456789abcdef",
+        "path": "/a/b"
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": "wavi-file://0123456789abcdef/a/b",
+      "fileAddress": {
+        "id": "0123456789abcdef",
+        "path": "a/b"
+      }
+    },
+    {
+      "url": "wavi-file://0123456789abcdef/%E4%B8%AD%E6%96%87.html",
+      "allowed": true,
+      "file": true,
+      "split": {
+        "host": "wavi-file://0123456789abcdef",
+        "path": "/%E4%B8%AD%E6%96%87.html"
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": "wavi-file://0123456789abcdef/%E4%B8%AD%E6%96%87.html",
+      "fileAddress": {
+        "id": "0123456789abcdef",
+        "path": "中文.html"
+      }
+    },
+    {
+      "url": "wavi-file://0123456789abcdef/%FF.html",
+      "allowed": true,
+      "file": true,
+      "split": {
+        "host": "wavi-file://0123456789abcdef",
+        "path": "/%FF.html"
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": "wavi-file://0123456789abcdef/%FF.html",
+      "fileAddress": null
+    },
+    {
+      "url": "wavi-file://0123456789abcdef/a%5Cb",
+      "allowed": true,
+      "file": true,
+      "split": {
+        "host": "wavi-file://0123456789abcdef",
+        "path": "/a%5Cb"
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": "wavi-file://0123456789abcdef/a%5Cb",
+      "fileAddress": null
+    },
+    {
+      "url": "wavi-file://0123456789abcdef/a%00b",
+      "allowed": true,
+      "file": true,
+      "split": {
+        "host": "wavi-file://0123456789abcdef",
+        "path": "/a%00b"
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": "wavi-file://0123456789abcdef/a%00b",
+      "fileAddress": null
+    },
+    {
+      "url": "wavi-file://0123456789abcdef",
+      "allowed": true,
+      "file": true,
+      "split": {
+        "host": "wavi-file://0123456789abcdef",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": "wavi-file://0123456789abcdef",
+      "fileAddress": {
+        "id": "0123456789abcdef",
+        "path": ""
+      }
+    },
+    {
+      "url": "wavi-file://0123456789abcdef/",
+      "allowed": true,
+      "file": true,
+      "split": {
+        "host": "wavi-file://0123456789abcdef",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": "wavi-file://0123456789abcdef/",
+      "fileAddress": {
+        "id": "0123456789abcdef",
+        "path": ""
+      }
+    },
+    {
+      "url": "wavi-file:///x",
+      "allowed": true,
+      "file": true,
+      "split": {
+        "host": "wavi-file://",
+        "path": "/x"
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": "wavi-file:///x",
+      "fileAddress": null
+    },
+    {
+      "url": "wavi-file://short/x",
+      "allowed": true,
+      "file": true,
+      "split": {
+        "host": "wavi-file://short",
+        "path": "/x"
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": "wavi-file://short/x",
+      "fileAddress": null
+    },
+    {
+      "url": "file:///etc/passwd",
+      "allowed": false,
+      "file": false,
+      "split": {
+        "host": "file://",
+        "path": "/etc/passwd"
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": null,
+      "fileAddress": null
+    },
+    {
+      "url": "javascript:alert(1)",
+      "allowed": false,
+      "file": false,
+      "split": {
+        "host": "javascript://",
+        "path": "alert(1)"
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": null,
+      "fileAddress": null
+    },
+    {
+      "url": "data:text/html,hi",
+      "allowed": false,
+      "file": false,
+      "split": {
+        "host": "data://",
+        "path": "text/html,hi"
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": null,
+      "fileAddress": null
+    },
+    {
+      "url": "about:blank",
+      "allowed": false,
+      "file": false,
+      "split": {
+        "host": "about://",
+        "path": "blank"
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": null,
+      "fileAddress": null
+    },
+    {
+      "url": "mailto:a@b.c",
+      "allowed": false,
+      "file": false,
+      "split": {
+        "host": "mailto://",
+        "path": "a@b.c"
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": null,
+      "fileAddress": null
+    },
+    {
+      "url": "chrome://settings",
+      "allowed": false,
+      "file": false,
+      "split": {
+        "host": "chrome://settings",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": null,
+      "fileAddress": null
+    },
+    {
+      "url": "localhost:3000",
+      "allowed": false,
+      "file": false,
+      "split": {
+        "host": "localhost://",
+        "path": "3000"
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": null,
+      "fileAddress": null
+    },
+    {
+      "url": "example.com",
+      "allowed": false,
+      "file": false,
+      "split": {
+        "host": "example.com",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": null,
+      "fileAddress": null
+    },
+    {
+      "url": "",
+      "allowed": false,
+      "file": false,
+      "split": {
+        "host": "",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": null,
+      "fileAddress": null
+    },
+    {
+      "url": " ",
+      "allowed": false,
+      "file": false,
+      "split": {
+        "host": " ",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": null,
+      "fileAddress": null
+    },
+    {
+      "url": "not a url",
+      "allowed": false,
+      "file": false,
+      "split": {
+        "host": "not a url",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "local",
+      "openable": null,
+      "fileAddress": null
+    },
+    {
+      "url": "  https://example.com/  ",
+      "allowed": true,
+      "file": false,
+      "split": {
+        "host": "example.com",
+        "path": ""
+      },
+      "localPort": null,
+      "scope": "web",
+      "openable": "https://example.com/",
+      "fileAddress": null
+    }
+  ],
+  "loopback": [
+    {
+      "hostname": "localhost",
+      "out": true
+    },
+    {
+      "hostname": "LOCALHOST",
+      "out": true
+    },
+    {
+      "hostname": "app.localhost",
+      "out": true
+    },
+    {
+      "hostname": "localhost.evil.com",
+      "out": false
+    },
+    {
+      "hostname": "127.0.0.1",
+      "out": true
+    },
+    {
+      "hostname": "127.1.2.3",
+      "out": true
+    },
+    {
+      "hostname": "127.0.0",
+      "out": false
+    },
+    {
+      "hostname": "128.0.0.1",
+      "out": false
+    },
+    {
+      "hostname": "::1",
+      "out": true
+    },
+    {
+      "hostname": "[::1]",
+      "out": true
+    },
+    {
+      "hostname": "[::2]",
+      "out": false
+    },
+    {
+      "hostname": "0.0.0.0",
+      "out": false
+    },
+    {
+      "hostname": "my.local",
+      "out": false
+    },
+    {
+      "hostname": "site.test",
+      "out": false
+    },
+    {
+      "hostname": "192.168.1.5",
+      "out": false
+    },
+    {
+      "hostname": "evil-localhost",
+      "out": false
+    },
+    {
+      "hostname": "a.LOCALHOST",
+      "out": true
+    },
+    {
+      "hostname": "",
+      "out": false
+    }
+  ],
+  "paths": [
+    {
+      "path": "index.html",
+      "html": true,
+      "mime": "text/html; charset=utf-8"
+    },
+    {
+      "path": "a.HTM",
+      "html": true,
+      "mime": "text/html; charset=utf-8"
+    },
+    {
+      "path": "x/y.htm",
+      "html": true,
+      "mime": "text/html; charset=utf-8"
+    },
+    {
+      "path": "a.html.txt",
+      "html": false,
+      "mime": "text/plain; charset=utf-8"
+    },
+    {
+      "path": "a.xhtml",
+      "html": false,
+      "mime": "application/octet-stream"
+    },
+    {
+      "path": ".html",
+      "html": true,
+      "mime": "application/octet-stream"
+    },
+    {
+      "path": "a.css",
+      "html": false,
+      "mime": "text/css; charset=utf-8"
+    },
+    {
+      "path": "A.JS",
+      "html": false,
+      "mime": "text/javascript; charset=utf-8"
+    },
+    {
+      "path": "m.mjs",
+      "html": false,
+      "mime": "text/javascript; charset=utf-8"
+    },
+    {
+      "path": "x.json",
+      "html": false,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "path": "a.svg",
+      "html": false,
+      "mime": "image/svg+xml"
+    },
+    {
+      "path": "a.png",
+      "html": false,
+      "mime": "image/png"
+    },
+    {
+      "path": "a.jpeg",
+      "html": false,
+      "mime": "image/jpeg"
+    },
+    {
+      "path": "a.woff2",
+      "html": false,
+      "mime": "font/woff2"
+    },
+    {
+      "path": "a.wasm",
+      "html": false,
+      "mime": "application/wasm"
+    },
+    {
+      "path": "a.map",
+      "html": false,
+      "mime": "application/json; charset=utf-8"
+    },
+    {
+      "path": "a.unknown",
+      "html": false,
+      "mime": "application/octet-stream"
+    },
+    {
+      "path": "noext",
+      "html": false,
+      "mime": "application/octet-stream"
+    },
+    {
+      "path": ".env",
+      "html": false,
+      "mime": "application/octet-stream"
+    },
+    {
+      "path": ".env.local",
+      "html": false,
+      "mime": "application/octet-stream"
+    },
+    {
+      "path": "dir/.env",
+      "html": false,
+      "mime": "application/octet-stream"
+    },
+    {
+      "path": "a.",
+      "html": false,
+      "mime": "application/octet-stream"
+    },
+    {
+      "path": "..a",
+      "html": false,
+      "mime": "application/octet-stream"
+    },
+    {
+      "path": "dir.d/file",
+      "html": false,
+      "mime": "application/octet-stream"
+    },
+    {
+      "path": "a.b/",
+      "html": false,
+      "mime": "application/octet-stream"
+    },
+    {
+      "path": "video.MP4",
+      "html": false,
+      "mime": "video/mp4"
+    },
+    {
+      "path": "doc.pdf",
+      "html": false,
+      "mime": "application/pdf"
+    },
+    {
+      "path": "data.csv",
+      "html": false,
+      "mime": "text/csv; charset=utf-8"
+    }
+  ],
+  "fileUrl": [
+    {
+      "id": "0123456789abcdef",
+      "path": "index.html",
+      "out": "wavi-file://0123456789abcdef/index.html"
+    },
+    {
+      "id": "0123456789abcdef",
+      "path": "/sub dir//a b.html",
+      "out": "wavi-file://0123456789abcdef/sub%20dir/a%20b.html"
+    },
+    {
+      "id": "0123456789abcdef",
+      "path": "中文/文件.html",
+      "out": "wavi-file://0123456789abcdef/%E4%B8%AD%E6%96%87/%E6%96%87%E4%BB%B6.html"
+    },
+    {
+      "id": "0123456789abcdef",
+      "path": "a#b?c%d&e'f(g)*!~.html",
+      "out": "wavi-file://0123456789abcdef/a%23b%3Fc%25d%26e'f(g)*!~.html"
+    },
+    {
+      "id": "0123456789abcdef",
+      "path": "",
+      "out": "wavi-file://0123456789abcdef/"
+    },
+    {
+      "id": "0123456789abcdef",
+      "path": "///",
+      "out": "wavi-file://0123456789abcdef/"
+    }
+  ],
+  "inside": [
+    {
+      "root": "/w",
+      "target": "/w",
+      "out": true
+    },
+    {
+      "root": "/w",
+      "target": "/w/a",
+      "out": true
+    },
+    {
+      "root": "/w",
+      "target": "/wx",
+      "out": false
+    },
+    {
+      "root": "/w/",
+      "target": "/w/a",
+      "out": true
+    },
+    {
+      "root": "/w",
+      "target": "/",
+      "out": false
+    },
+    {
+      "root": "/a/b",
+      "target": "/a/b/c/d",
+      "out": true
+    },
+    {
+      "root": "/a/b",
+      "target": "/a/bc/d",
+      "out": false
+    }
+  ],
+  "ranges": [
+    {
+      "header": null,
+      "size": 100,
+      "out": null
+    },
+    {
+      "header": "",
+      "size": 100,
+      "out": null
+    },
+    {
+      "header": "bytes=0-9",
+      "size": 100,
+      "out": {
+        "start": 0,
+        "end": 9
+      }
+    },
+    {
+      "header": "bytes=10-",
+      "size": 100,
+      "out": {
+        "start": 10,
+        "end": 99
+      }
+    },
+    {
+      "header": "bytes=-10",
+      "size": 100,
+      "out": {
+        "start": 90,
+        "end": 99
+      }
+    },
+    {
+      "header": "bytes=-0",
+      "size": 100,
+      "out": "unsatisfiable"
+    },
+    {
+      "header": "bytes=-200",
+      "size": 100,
+      "out": {
+        "start": 0,
+        "end": 99
+      }
+    },
+    {
+      "header": "bytes=0-999",
+      "size": 100,
+      "out": {
+        "start": 0,
+        "end": 99
+      }
+    },
+    {
+      "header": "bytes=100-",
+      "size": 100,
+      "out": "unsatisfiable"
+    },
+    {
+      "header": "bytes=50-40",
+      "size": 100,
+      "out": "unsatisfiable"
+    },
+    {
+      "header": "bytes=-",
+      "size": 100,
+      "out": null
+    },
+    {
+      "header": "bytes=0-0",
+      "size": 0,
+      "out": "unsatisfiable"
+    },
+    {
+      "header": "bytes=-5",
+      "size": 0,
+      "out": "unsatisfiable"
+    },
+    {
+      "header": " bytes=1-2 ",
+      "size": 100,
+      "out": {
+        "start": 1,
+        "end": 2
+      }
+    },
+    {
+      "header": "bytes=1-2,4-5",
+      "size": 100,
+      "out": null
+    },
+    {
+      "header": "items=1-2",
+      "size": 100,
+      "out": null
+    },
+    {
+      "header": "bytes=a-b",
+      "size": 100,
+      "out": null
+    }
+  ],
+  "requests": [
+    {
+      "resourceType": "mainFrame",
+      "url": "wavi-file://0123456789abcdef/a.html",
+      "initiator": null,
+      "out": true
+    },
+    {
+      "resourceType": "script",
+      "url": "wavi-file://0123456789abcdef/a.js",
+      "initiator": "wavi-file://0123456789abcdef/index.html",
+      "out": true
+    },
+    {
+      "resourceType": "script",
+      "url": "wavi-file://0123456789abcdef/a.js",
+      "initiator": "wavi-file://fedcba9876543210/index.html",
+      "out": false
+    },
+    {
+      "resourceType": "script",
+      "url": "wavi-file://0123456789abcdef/a.js",
+      "initiator": "http://localhost:5173/",
+      "out": false
+    },
+    {
+      "resourceType": "xhr",
+      "url": "wavi-file://0123456789abcdef/a.json",
+      "initiator": null,
+      "out": false
+    },
+    {
+      "resourceType": "subFrame",
+      "url": "wavi-file://0123456789abcdef/a.html",
+      "initiator": "wavi-file://0123456789abcdef/index.html",
+      "out": true
+    },
+    {
+      "resourceType": "image",
+      "url": "wavi-file://0123456789abcdef/../a.png",
+      "initiator": "wavi-file://0123456789abcdef/index.html",
+      "out": true
+    }
+  ],
+  "ports": [
+    {
+      "port": {
+        "port": 5173,
+        "pid": 1,
+        "host": "localhost",
+        "label": "vite"
+      },
+      "text": ":5173 vite",
+      "open": [
+        {
+          "pageUrl": "http://localhost:5173/",
+          "out": true
+        },
+        {
+          "pageUrl": "http://127.0.0.1:5173/x",
+          "out": true
+        },
+        {
+          "pageUrl": "http://localhost:3000/a?b",
+          "out": false
+        },
+        {
+          "pageUrl": "http://192.168.1.5:3000/",
+          "out": false
+        },
+        {
+          "pageUrl": "https://localhost:5173/",
+          "out": true
+        },
+        {
+          "pageUrl": "http://[fe80::1]:4000/",
+          "out": false
+        },
+        {
+          "pageUrl": "http://localhost/",
+          "out": false
+        },
+        {
+          "pageUrl": "https://localhost/",
+          "out": false
+        },
+        {
+          "pageUrl": "http://example.com:3000/",
+          "out": false
+        },
+        {
+          "pageUrl": "",
+          "out": false
+        },
+        {
+          "pageUrl": "not a url",
+          "out": false
+        }
+      ]
+    },
+    {
+      "port": {
+        "port": 3000,
+        "pid": 1,
+        "host": "localhost",
+        "label": ""
+      },
+      "text": ":3000",
+      "open": [
+        {
+          "pageUrl": "http://localhost:5173/",
+          "out": false
+        },
+        {
+          "pageUrl": "http://127.0.0.1:5173/x",
+          "out": false
+        },
+        {
+          "pageUrl": "http://localhost:3000/a?b",
+          "out": true
+        },
+        {
+          "pageUrl": "http://192.168.1.5:3000/",
+          "out": false
+        },
+        {
+          "pageUrl": "https://localhost:5173/",
+          "out": false
+        },
+        {
+          "pageUrl": "http://[fe80::1]:4000/",
+          "out": false
+        },
+        {
+          "pageUrl": "http://localhost/",
+          "out": false
+        },
+        {
+          "pageUrl": "https://localhost/",
+          "out": false
+        },
+        {
+          "pageUrl": "http://example.com:3000/",
+          "out": false
+        },
+        {
+          "pageUrl": "",
+          "out": false
+        },
+        {
+          "pageUrl": "not a url",
+          "out": false
+        }
+      ]
+    },
+    {
+      "port": {
+        "port": 3000,
+        "pid": 1,
+        "host": "192.168.1.5",
+        "label": "next"
+      },
+      "text": ":3000 next",
+      "open": [
+        {
+          "pageUrl": "http://localhost:5173/",
+          "out": false
+        },
+        {
+          "pageUrl": "http://127.0.0.1:5173/x",
+          "out": false
+        },
+        {
+          "pageUrl": "http://localhost:3000/a?b",
+          "out": false
+        },
+        {
+          "pageUrl": "http://192.168.1.5:3000/",
+          "out": true
+        },
+        {
+          "pageUrl": "https://localhost:5173/",
+          "out": false
+        },
+        {
+          "pageUrl": "http://[fe80::1]:4000/",
+          "out": false
+        },
+        {
+          "pageUrl": "http://localhost/",
+          "out": false
+        },
+        {
+          "pageUrl": "https://localhost/",
+          "out": false
+        },
+        {
+          "pageUrl": "http://example.com:3000/",
+          "out": false
+        },
+        {
+          "pageUrl": "",
+          "out": false
+        },
+        {
+          "pageUrl": "not a url",
+          "out": false
+        }
+      ]
+    },
+    {
+      "port": {
+        "port": 4000,
+        "pid": 1,
+        "host": "[fe80::1]",
+        "label": ""
+      },
+      "text": ":4000",
+      "open": [
+        {
+          "pageUrl": "http://localhost:5173/",
+          "out": false
+        },
+        {
+          "pageUrl": "http://127.0.0.1:5173/x",
+          "out": false
+        },
+        {
+          "pageUrl": "http://localhost:3000/a?b",
+          "out": false
+        },
+        {
+          "pageUrl": "http://192.168.1.5:3000/",
+          "out": false
+        },
+        {
+          "pageUrl": "https://localhost:5173/",
+          "out": false
+        },
+        {
+          "pageUrl": "http://[fe80::1]:4000/",
+          "out": true
+        },
+        {
+          "pageUrl": "http://localhost/",
+          "out": false
+        },
+        {
+          "pageUrl": "https://localhost/",
+          "out": false
+        },
+        {
+          "pageUrl": "http://example.com:3000/",
+          "out": false
+        },
+        {
+          "pageUrl": "",
+          "out": false
+        },
+        {
+          "pageUrl": "not a url",
+          "out": false
+        }
+      ]
+    },
+    {
+      "port": {
+        "port": 80,
+        "pid": 1,
+        "host": "localhost",
+        "label": ""
+      },
+      "text": ":80",
+      "open": [
+        {
+          "pageUrl": "http://localhost:5173/",
+          "out": false
+        },
+        {
+          "pageUrl": "http://127.0.0.1:5173/x",
+          "out": false
+        },
+        {
+          "pageUrl": "http://localhost:3000/a?b",
+          "out": false
+        },
+        {
+          "pageUrl": "http://192.168.1.5:3000/",
+          "out": false
+        },
+        {
+          "pageUrl": "https://localhost:5173/",
+          "out": false
+        },
+        {
+          "pageUrl": "http://[fe80::1]:4000/",
+          "out": false
+        },
+        {
+          "pageUrl": "http://localhost/",
+          "out": true
+        },
+        {
+          "pageUrl": "https://localhost/",
+          "out": false
+        },
+        {
+          "pageUrl": "http://example.com:3000/",
+          "out": false
+        },
+        {
+          "pageUrl": "",
+          "out": false
+        },
+        {
+          "pageUrl": "not a url",
+          "out": false
+        }
+      ]
+    },
+    {
+      "port": {
+        "port": 443,
+        "pid": 1,
+        "host": "localhost",
+        "label": ""
+      },
+      "text": ":443",
+      "open": [
+        {
+          "pageUrl": "http://localhost:5173/",
+          "out": false
+        },
+        {
+          "pageUrl": "http://127.0.0.1:5173/x",
+          "out": false
+        },
+        {
+          "pageUrl": "http://localhost:3000/a?b",
+          "out": false
+        },
+        {
+          "pageUrl": "http://192.168.1.5:3000/",
+          "out": false
+        },
+        {
+          "pageUrl": "https://localhost:5173/",
+          "out": false
+        },
+        {
+          "pageUrl": "http://[fe80::1]:4000/",
+          "out": false
+        },
+        {
+          "pageUrl": "http://localhost/",
+          "out": false
+        },
+        {
+          "pageUrl": "https://localhost/",
+          "out": true
+        },
+        {
+          "pageUrl": "http://example.com:3000/",
+          "out": false
+        },
+        {
+          "pageUrl": "",
+          "out": false
+        },
+        {
+          "pageUrl": "not a url",
+          "out": false
+        }
+      ]
+    }
+  ],
+  "popups": [
+    {
+      "input": {
+        "url": "http://localhost:5173/b",
+        "pageUrl": "http://localhost:5173/a",
+        "disposition": "foreground-tab",
+        "lastInputAt": 0,
+        "lastExternalAt": 0,
+        "now": 5000
+      },
+      "out": "same-view"
+    },
+    {
+      "input": {
+        "url": "https://example.com/",
+        "pageUrl": "http://localhost:5173/a",
+        "disposition": "foreground-tab",
+        "lastInputAt": 4500,
+        "lastExternalAt": 0,
+        "now": 5000
+      },
+      "out": "external"
+    },
+    {
+      "input": {
+        "url": "https://example.com/",
+        "pageUrl": "http://localhost:5173/a",
+        "disposition": "foreground-tab",
+        "lastInputAt": 3000,
+        "lastExternalAt": 0,
+        "now": 5000
+      },
+      "out": "blocked"
+    },
+    {
+      "input": {
+        "url": "https://example.com/",
+        "pageUrl": "http://localhost:5173/a",
+        "disposition": "foreground-tab",
+        "lastInputAt": 4500,
+        "lastExternalAt": 4800,
+        "now": 5000
+      },
+      "out": "blocked"
+    },
+    {
+      "input": {
+        "url": "https://accounts.example.com/",
+        "pageUrl": "https://app.example.com/",
+        "disposition": "new-window",
+        "lastInputAt": 4500,
+        "lastExternalAt": 0,
+        "now": 5000
+      },
+      "out": "window"
+    },
+    {
+      "input": {
+        "url": "https://accounts.example.com/",
+        "pageUrl": "https://app.example.com/",
+        "disposition": "new-window",
+        "lastInputAt": 0,
+        "lastExternalAt": 0,
+        "now": 5000
+      },
+      "out": "blocked"
+    },
+    {
+      "input": {
+        "url": "http://127.0.0.1:9000/",
+        "pageUrl": "https://example.com/",
+        "disposition": "foreground-tab",
+        "lastInputAt": 0,
+        "lastExternalAt": 0,
+        "now": 5000
+      },
+      "out": "same-view"
+    },
+    {
+      "input": {
+        "url": "javascript:alert(1)",
+        "pageUrl": "http://localhost/",
+        "disposition": "new-window",
+        "lastInputAt": 4500,
+        "lastExternalAt": 0,
+        "now": 5000
+      },
+      "out": "blocked"
+    },
+    {
+      "input": {
+        "url": "wavi-file://0123456789abcdef/b.html",
+        "pageUrl": "wavi-file://0123456789abcdef/a.html",
+        "disposition": "foreground-tab",
+        "lastInputAt": 0,
+        "lastExternalAt": 0,
+        "now": 5000
+      },
+      "out": "same-view"
+    },
+    {
+      "input": {
+        "url": "wavi-file://0123456789abcdef/b.html",
+        "pageUrl": "http://localhost:5173/",
+        "disposition": "new-window",
+        "lastInputAt": 4500,
+        "lastExternalAt": 0,
+        "now": 5000
+      },
+      "out": "blocked"
+    },
+    {
+      "input": {
+        "url": "https://example.com/",
+        "pageUrl": "",
+        "disposition": "foreground-tab",
+        "lastInputAt": 4500,
+        "lastExternalAt": 0,
+        "now": 5000
+      },
+      "out": "external"
+    }
+  ],
+  "remembered": [
+    {
+      "input": null,
+      "out": []
+    },
+    {
+      "input": [],
+      "out": []
+    },
+    {
+      "input": "x",
+      "out": []
+    },
+    {
+      "input": {
+        "/w/a": {
+          "url": "http://localhost:5173/",
+          "mobile": true
+        },
+        "rel/path": {
+          "url": "http://localhost/"
+        },
+        "/w/b": {
+          "url": "file:///etc"
+        },
+        "/w/c": {
+          "url": "https://x.dev/",
+          "mobile": "yes"
+        },
+        "/w/d": "http://x/",
+        "/w/e": {
+          "url": 5
+        },
+        "/w/f": {
+          "url": "wavi-file://0123456789abcdef/a.html",
+          "mobile": false
+        }
+      },
+      "out": [
+        {
+          "worktree": "/w/a",
+          "url": "http://localhost:5173/",
+          "mobile": true
+        },
+        {
+          "worktree": "/w/c",
+          "url": "https://x.dev/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/f",
+          "url": "wavi-file://0123456789abcdef/a.html",
+          "mobile": false
+        }
+      ]
+    },
+    {
+      "input": {
+        "/w/0": {
+          "url": "http://localhost:3000/"
+        },
+        "/w/1": {
+          "url": "http://localhost:3001/"
+        },
+        "/w/2": {
+          "url": "http://localhost:3002/"
+        },
+        "/w/3": {
+          "url": "http://localhost:3003/"
+        },
+        "/w/4": {
+          "url": "http://localhost:3004/"
+        },
+        "/w/5": {
+          "url": "http://localhost:3005/"
+        },
+        "/w/6": {
+          "url": "http://localhost:3006/"
+        },
+        "/w/7": {
+          "url": "http://localhost:3007/"
+        },
+        "/w/8": {
+          "url": "http://localhost:3008/"
+        },
+        "/w/9": {
+          "url": "http://localhost:3009/"
+        },
+        "/w/10": {
+          "url": "http://localhost:3010/"
+        },
+        "/w/11": {
+          "url": "http://localhost:3011/"
+        },
+        "/w/12": {
+          "url": "http://localhost:3012/"
+        },
+        "/w/13": {
+          "url": "http://localhost:3013/"
+        },
+        "/w/14": {
+          "url": "http://localhost:3014/"
+        },
+        "/w/15": {
+          "url": "http://localhost:3015/"
+        },
+        "/w/16": {
+          "url": "http://localhost:3016/"
+        },
+        "/w/17": {
+          "url": "http://localhost:3017/"
+        },
+        "/w/18": {
+          "url": "http://localhost:3018/"
+        },
+        "/w/19": {
+          "url": "http://localhost:3019/"
+        },
+        "/w/20": {
+          "url": "http://localhost:3020/"
+        },
+        "/w/21": {
+          "url": "http://localhost:3021/"
+        },
+        "/w/22": {
+          "url": "http://localhost:3022/"
+        },
+        "/w/23": {
+          "url": "http://localhost:3023/"
+        },
+        "/w/24": {
+          "url": "http://localhost:3024/"
+        },
+        "/w/25": {
+          "url": "http://localhost:3025/"
+        },
+        "/w/26": {
+          "url": "http://localhost:3026/"
+        },
+        "/w/27": {
+          "url": "http://localhost:3027/"
+        },
+        "/w/28": {
+          "url": "http://localhost:3028/"
+        },
+        "/w/29": {
+          "url": "http://localhost:3029/"
+        },
+        "/w/30": {
+          "url": "http://localhost:3030/"
+        },
+        "/w/31": {
+          "url": "http://localhost:3031/"
+        },
+        "/w/32": {
+          "url": "http://localhost:3032/"
+        },
+        "/w/33": {
+          "url": "http://localhost:3033/"
+        },
+        "/w/34": {
+          "url": "http://localhost:3034/"
+        },
+        "/w/35": {
+          "url": "http://localhost:3035/"
+        },
+        "/w/36": {
+          "url": "http://localhost:3036/"
+        },
+        "/w/37": {
+          "url": "http://localhost:3037/"
+        },
+        "/w/38": {
+          "url": "http://localhost:3038/"
+        },
+        "/w/39": {
+          "url": "http://localhost:3039/"
+        },
+        "/w/40": {
+          "url": "http://localhost:3040/"
+        },
+        "/w/41": {
+          "url": "http://localhost:3041/"
+        },
+        "/w/42": {
+          "url": "http://localhost:3042/"
+        },
+        "/w/43": {
+          "url": "http://localhost:3043/"
+        },
+        "/w/44": {
+          "url": "http://localhost:3044/"
+        },
+        "/w/45": {
+          "url": "http://localhost:3045/"
+        },
+        "/w/46": {
+          "url": "http://localhost:3046/"
+        },
+        "/w/47": {
+          "url": "http://localhost:3047/"
+        },
+        "/w/48": {
+          "url": "http://localhost:3048/"
+        },
+        "/w/49": {
+          "url": "http://localhost:3049/"
+        },
+        "/w/50": {
+          "url": "http://localhost:3050/"
+        },
+        "/w/51": {
+          "url": "http://localhost:3051/"
+        },
+        "/w/52": {
+          "url": "http://localhost:3052/"
+        },
+        "/w/53": {
+          "url": "http://localhost:3053/"
+        },
+        "/w/54": {
+          "url": "http://localhost:3054/"
+        },
+        "/w/55": {
+          "url": "http://localhost:3055/"
+        },
+        "/w/56": {
+          "url": "http://localhost:3056/"
+        },
+        "/w/57": {
+          "url": "http://localhost:3057/"
+        },
+        "/w/58": {
+          "url": "http://localhost:3058/"
+        },
+        "/w/59": {
+          "url": "http://localhost:3059/"
+        },
+        "/w/60": {
+          "url": "http://localhost:3060/"
+        },
+        "/w/61": {
+          "url": "http://localhost:3061/"
+        },
+        "/w/62": {
+          "url": "http://localhost:3062/"
+        },
+        "/w/63": {
+          "url": "http://localhost:3063/"
+        },
+        "/w/64": {
+          "url": "http://localhost:3064/"
+        },
+        "/w/65": {
+          "url": "http://localhost:3065/"
+        },
+        "/w/66": {
+          "url": "http://localhost:3066/"
+        },
+        "/w/67": {
+          "url": "http://localhost:3067/"
+        },
+        "/w/68": {
+          "url": "http://localhost:3068/"
+        },
+        "/w/69": {
+          "url": "http://localhost:3069/"
+        },
+        "/w/70": {
+          "url": "http://localhost:3070/"
+        },
+        "/w/71": {
+          "url": "http://localhost:3071/"
+        },
+        "/w/72": {
+          "url": "http://localhost:3072/"
+        },
+        "/w/73": {
+          "url": "http://localhost:3073/"
+        },
+        "/w/74": {
+          "url": "http://localhost:3074/"
+        },
+        "/w/75": {
+          "url": "http://localhost:3075/"
+        },
+        "/w/76": {
+          "url": "http://localhost:3076/"
+        },
+        "/w/77": {
+          "url": "http://localhost:3077/"
+        },
+        "/w/78": {
+          "url": "http://localhost:3078/"
+        },
+        "/w/79": {
+          "url": "http://localhost:3079/"
+        },
+        "/w/80": {
+          "url": "http://localhost:3080/"
+        },
+        "/w/81": {
+          "url": "http://localhost:3081/"
+        },
+        "/w/82": {
+          "url": "http://localhost:3082/"
+        },
+        "/w/83": {
+          "url": "http://localhost:3083/"
+        },
+        "/w/84": {
+          "url": "http://localhost:3084/"
+        },
+        "/w/85": {
+          "url": "http://localhost:3085/"
+        },
+        "/w/86": {
+          "url": "http://localhost:3086/"
+        },
+        "/w/87": {
+          "url": "http://localhost:3087/"
+        },
+        "/w/88": {
+          "url": "http://localhost:3088/"
+        },
+        "/w/89": {
+          "url": "http://localhost:3089/"
+        },
+        "/w/90": {
+          "url": "http://localhost:3090/"
+        },
+        "/w/91": {
+          "url": "http://localhost:3091/"
+        },
+        "/w/92": {
+          "url": "http://localhost:3092/"
+        },
+        "/w/93": {
+          "url": "http://localhost:3093/"
+        },
+        "/w/94": {
+          "url": "http://localhost:3094/"
+        },
+        "/w/95": {
+          "url": "http://localhost:3095/"
+        },
+        "/w/96": {
+          "url": "http://localhost:3096/"
+        },
+        "/w/97": {
+          "url": "http://localhost:3097/"
+        },
+        "/w/98": {
+          "url": "http://localhost:3098/"
+        },
+        "/w/99": {
+          "url": "http://localhost:3099/"
+        },
+        "/w/100": {
+          "url": "http://localhost:3100/"
+        },
+        "/w/101": {
+          "url": "http://localhost:3101/"
+        },
+        "/w/102": {
+          "url": "http://localhost:3102/"
+        },
+        "/w/103": {
+          "url": "http://localhost:3103/"
+        },
+        "/w/104": {
+          "url": "http://localhost:3104/"
+        },
+        "/w/105": {
+          "url": "http://localhost:3105/"
+        },
+        "/w/106": {
+          "url": "http://localhost:3106/"
+        },
+        "/w/107": {
+          "url": "http://localhost:3107/"
+        },
+        "/w/108": {
+          "url": "http://localhost:3108/"
+        },
+        "/w/109": {
+          "url": "http://localhost:3109/"
+        },
+        "/w/110": {
+          "url": "http://localhost:3110/"
+        },
+        "/w/111": {
+          "url": "http://localhost:3111/"
+        },
+        "/w/112": {
+          "url": "http://localhost:3112/"
+        },
+        "/w/113": {
+          "url": "http://localhost:3113/"
+        },
+        "/w/114": {
+          "url": "http://localhost:3114/"
+        },
+        "/w/115": {
+          "url": "http://localhost:3115/"
+        },
+        "/w/116": {
+          "url": "http://localhost:3116/"
+        },
+        "/w/117": {
+          "url": "http://localhost:3117/"
+        },
+        "/w/118": {
+          "url": "http://localhost:3118/"
+        },
+        "/w/119": {
+          "url": "http://localhost:3119/"
+        },
+        "/w/120": {
+          "url": "http://localhost:3120/"
+        },
+        "/w/121": {
+          "url": "http://localhost:3121/"
+        },
+        "/w/122": {
+          "url": "http://localhost:3122/"
+        },
+        "/w/123": {
+          "url": "http://localhost:3123/"
+        },
+        "/w/124": {
+          "url": "http://localhost:3124/"
+        },
+        "/w/125": {
+          "url": "http://localhost:3125/"
+        },
+        "/w/126": {
+          "url": "http://localhost:3126/"
+        },
+        "/w/127": {
+          "url": "http://localhost:3127/"
+        },
+        "/w/128": {
+          "url": "http://localhost:3128/"
+        },
+        "/w/129": {
+          "url": "http://localhost:3129/"
+        },
+        "/w/130": {
+          "url": "http://localhost:3130/"
+        },
+        "/w/131": {
+          "url": "http://localhost:3131/"
+        },
+        "/w/132": {
+          "url": "http://localhost:3132/"
+        },
+        "/w/133": {
+          "url": "http://localhost:3133/"
+        },
+        "/w/134": {
+          "url": "http://localhost:3134/"
+        },
+        "/w/135": {
+          "url": "http://localhost:3135/"
+        },
+        "/w/136": {
+          "url": "http://localhost:3136/"
+        },
+        "/w/137": {
+          "url": "http://localhost:3137/"
+        },
+        "/w/138": {
+          "url": "http://localhost:3138/"
+        },
+        "/w/139": {
+          "url": "http://localhost:3139/"
+        },
+        "/w/140": {
+          "url": "http://localhost:3140/"
+        },
+        "/w/141": {
+          "url": "http://localhost:3141/"
+        },
+        "/w/142": {
+          "url": "http://localhost:3142/"
+        },
+        "/w/143": {
+          "url": "http://localhost:3143/"
+        },
+        "/w/144": {
+          "url": "http://localhost:3144/"
+        },
+        "/w/145": {
+          "url": "http://localhost:3145/"
+        },
+        "/w/146": {
+          "url": "http://localhost:3146/"
+        },
+        "/w/147": {
+          "url": "http://localhost:3147/"
+        },
+        "/w/148": {
+          "url": "http://localhost:3148/"
+        },
+        "/w/149": {
+          "url": "http://localhost:3149/"
+        },
+        "/w/150": {
+          "url": "http://localhost:3150/"
+        },
+        "/w/151": {
+          "url": "http://localhost:3151/"
+        },
+        "/w/152": {
+          "url": "http://localhost:3152/"
+        },
+        "/w/153": {
+          "url": "http://localhost:3153/"
+        },
+        "/w/154": {
+          "url": "http://localhost:3154/"
+        },
+        "/w/155": {
+          "url": "http://localhost:3155/"
+        },
+        "/w/156": {
+          "url": "http://localhost:3156/"
+        },
+        "/w/157": {
+          "url": "http://localhost:3157/"
+        },
+        "/w/158": {
+          "url": "http://localhost:3158/"
+        },
+        "/w/159": {
+          "url": "http://localhost:3159/"
+        },
+        "/w/160": {
+          "url": "http://localhost:3160/"
+        },
+        "/w/161": {
+          "url": "http://localhost:3161/"
+        },
+        "/w/162": {
+          "url": "http://localhost:3162/"
+        },
+        "/w/163": {
+          "url": "http://localhost:3163/"
+        },
+        "/w/164": {
+          "url": "http://localhost:3164/"
+        },
+        "/w/165": {
+          "url": "http://localhost:3165/"
+        },
+        "/w/166": {
+          "url": "http://localhost:3166/"
+        },
+        "/w/167": {
+          "url": "http://localhost:3167/"
+        },
+        "/w/168": {
+          "url": "http://localhost:3168/"
+        },
+        "/w/169": {
+          "url": "http://localhost:3169/"
+        },
+        "/w/170": {
+          "url": "http://localhost:3170/"
+        },
+        "/w/171": {
+          "url": "http://localhost:3171/"
+        },
+        "/w/172": {
+          "url": "http://localhost:3172/"
+        },
+        "/w/173": {
+          "url": "http://localhost:3173/"
+        },
+        "/w/174": {
+          "url": "http://localhost:3174/"
+        },
+        "/w/175": {
+          "url": "http://localhost:3175/"
+        },
+        "/w/176": {
+          "url": "http://localhost:3176/"
+        },
+        "/w/177": {
+          "url": "http://localhost:3177/"
+        },
+        "/w/178": {
+          "url": "http://localhost:3178/"
+        },
+        "/w/179": {
+          "url": "http://localhost:3179/"
+        },
+        "/w/180": {
+          "url": "http://localhost:3180/"
+        },
+        "/w/181": {
+          "url": "http://localhost:3181/"
+        },
+        "/w/182": {
+          "url": "http://localhost:3182/"
+        },
+        "/w/183": {
+          "url": "http://localhost:3183/"
+        },
+        "/w/184": {
+          "url": "http://localhost:3184/"
+        },
+        "/w/185": {
+          "url": "http://localhost:3185/"
+        },
+        "/w/186": {
+          "url": "http://localhost:3186/"
+        },
+        "/w/187": {
+          "url": "http://localhost:3187/"
+        },
+        "/w/188": {
+          "url": "http://localhost:3188/"
+        },
+        "/w/189": {
+          "url": "http://localhost:3189/"
+        },
+        "/w/190": {
+          "url": "http://localhost:3190/"
+        },
+        "/w/191": {
+          "url": "http://localhost:3191/"
+        },
+        "/w/192": {
+          "url": "http://localhost:3192/"
+        },
+        "/w/193": {
+          "url": "http://localhost:3193/"
+        },
+        "/w/194": {
+          "url": "http://localhost:3194/"
+        },
+        "/w/195": {
+          "url": "http://localhost:3195/"
+        },
+        "/w/196": {
+          "url": "http://localhost:3196/"
+        },
+        "/w/197": {
+          "url": "http://localhost:3197/"
+        },
+        "/w/198": {
+          "url": "http://localhost:3198/"
+        },
+        "/w/199": {
+          "url": "http://localhost:3199/"
+        },
+        "/w/200": {
+          "url": "http://localhost:3200/"
+        },
+        "/w/201": {
+          "url": "http://localhost:3201/"
+        },
+        "/w/202": {
+          "url": "http://localhost:3202/"
+        },
+        "/w/203": {
+          "url": "http://localhost:3203/"
+        },
+        "/w/204": {
+          "url": "http://localhost:3204/"
+        }
+      },
+      "out": [
+        {
+          "worktree": "/w/5",
+          "url": "http://localhost:3005/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/6",
+          "url": "http://localhost:3006/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/7",
+          "url": "http://localhost:3007/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/8",
+          "url": "http://localhost:3008/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/9",
+          "url": "http://localhost:3009/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/10",
+          "url": "http://localhost:3010/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/11",
+          "url": "http://localhost:3011/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/12",
+          "url": "http://localhost:3012/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/13",
+          "url": "http://localhost:3013/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/14",
+          "url": "http://localhost:3014/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/15",
+          "url": "http://localhost:3015/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/16",
+          "url": "http://localhost:3016/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/17",
+          "url": "http://localhost:3017/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/18",
+          "url": "http://localhost:3018/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/19",
+          "url": "http://localhost:3019/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/20",
+          "url": "http://localhost:3020/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/21",
+          "url": "http://localhost:3021/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/22",
+          "url": "http://localhost:3022/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/23",
+          "url": "http://localhost:3023/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/24",
+          "url": "http://localhost:3024/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/25",
+          "url": "http://localhost:3025/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/26",
+          "url": "http://localhost:3026/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/27",
+          "url": "http://localhost:3027/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/28",
+          "url": "http://localhost:3028/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/29",
+          "url": "http://localhost:3029/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/30",
+          "url": "http://localhost:3030/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/31",
+          "url": "http://localhost:3031/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/32",
+          "url": "http://localhost:3032/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/33",
+          "url": "http://localhost:3033/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/34",
+          "url": "http://localhost:3034/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/35",
+          "url": "http://localhost:3035/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/36",
+          "url": "http://localhost:3036/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/37",
+          "url": "http://localhost:3037/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/38",
+          "url": "http://localhost:3038/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/39",
+          "url": "http://localhost:3039/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/40",
+          "url": "http://localhost:3040/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/41",
+          "url": "http://localhost:3041/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/42",
+          "url": "http://localhost:3042/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/43",
+          "url": "http://localhost:3043/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/44",
+          "url": "http://localhost:3044/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/45",
+          "url": "http://localhost:3045/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/46",
+          "url": "http://localhost:3046/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/47",
+          "url": "http://localhost:3047/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/48",
+          "url": "http://localhost:3048/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/49",
+          "url": "http://localhost:3049/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/50",
+          "url": "http://localhost:3050/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/51",
+          "url": "http://localhost:3051/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/52",
+          "url": "http://localhost:3052/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/53",
+          "url": "http://localhost:3053/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/54",
+          "url": "http://localhost:3054/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/55",
+          "url": "http://localhost:3055/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/56",
+          "url": "http://localhost:3056/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/57",
+          "url": "http://localhost:3057/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/58",
+          "url": "http://localhost:3058/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/59",
+          "url": "http://localhost:3059/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/60",
+          "url": "http://localhost:3060/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/61",
+          "url": "http://localhost:3061/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/62",
+          "url": "http://localhost:3062/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/63",
+          "url": "http://localhost:3063/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/64",
+          "url": "http://localhost:3064/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/65",
+          "url": "http://localhost:3065/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/66",
+          "url": "http://localhost:3066/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/67",
+          "url": "http://localhost:3067/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/68",
+          "url": "http://localhost:3068/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/69",
+          "url": "http://localhost:3069/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/70",
+          "url": "http://localhost:3070/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/71",
+          "url": "http://localhost:3071/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/72",
+          "url": "http://localhost:3072/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/73",
+          "url": "http://localhost:3073/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/74",
+          "url": "http://localhost:3074/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/75",
+          "url": "http://localhost:3075/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/76",
+          "url": "http://localhost:3076/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/77",
+          "url": "http://localhost:3077/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/78",
+          "url": "http://localhost:3078/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/79",
+          "url": "http://localhost:3079/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/80",
+          "url": "http://localhost:3080/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/81",
+          "url": "http://localhost:3081/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/82",
+          "url": "http://localhost:3082/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/83",
+          "url": "http://localhost:3083/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/84",
+          "url": "http://localhost:3084/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/85",
+          "url": "http://localhost:3085/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/86",
+          "url": "http://localhost:3086/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/87",
+          "url": "http://localhost:3087/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/88",
+          "url": "http://localhost:3088/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/89",
+          "url": "http://localhost:3089/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/90",
+          "url": "http://localhost:3090/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/91",
+          "url": "http://localhost:3091/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/92",
+          "url": "http://localhost:3092/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/93",
+          "url": "http://localhost:3093/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/94",
+          "url": "http://localhost:3094/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/95",
+          "url": "http://localhost:3095/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/96",
+          "url": "http://localhost:3096/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/97",
+          "url": "http://localhost:3097/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/98",
+          "url": "http://localhost:3098/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/99",
+          "url": "http://localhost:3099/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/100",
+          "url": "http://localhost:3100/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/101",
+          "url": "http://localhost:3101/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/102",
+          "url": "http://localhost:3102/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/103",
+          "url": "http://localhost:3103/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/104",
+          "url": "http://localhost:3104/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/105",
+          "url": "http://localhost:3105/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/106",
+          "url": "http://localhost:3106/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/107",
+          "url": "http://localhost:3107/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/108",
+          "url": "http://localhost:3108/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/109",
+          "url": "http://localhost:3109/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/110",
+          "url": "http://localhost:3110/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/111",
+          "url": "http://localhost:3111/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/112",
+          "url": "http://localhost:3112/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/113",
+          "url": "http://localhost:3113/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/114",
+          "url": "http://localhost:3114/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/115",
+          "url": "http://localhost:3115/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/116",
+          "url": "http://localhost:3116/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/117",
+          "url": "http://localhost:3117/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/118",
+          "url": "http://localhost:3118/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/119",
+          "url": "http://localhost:3119/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/120",
+          "url": "http://localhost:3120/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/121",
+          "url": "http://localhost:3121/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/122",
+          "url": "http://localhost:3122/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/123",
+          "url": "http://localhost:3123/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/124",
+          "url": "http://localhost:3124/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/125",
+          "url": "http://localhost:3125/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/126",
+          "url": "http://localhost:3126/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/127",
+          "url": "http://localhost:3127/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/128",
+          "url": "http://localhost:3128/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/129",
+          "url": "http://localhost:3129/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/130",
+          "url": "http://localhost:3130/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/131",
+          "url": "http://localhost:3131/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/132",
+          "url": "http://localhost:3132/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/133",
+          "url": "http://localhost:3133/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/134",
+          "url": "http://localhost:3134/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/135",
+          "url": "http://localhost:3135/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/136",
+          "url": "http://localhost:3136/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/137",
+          "url": "http://localhost:3137/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/138",
+          "url": "http://localhost:3138/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/139",
+          "url": "http://localhost:3139/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/140",
+          "url": "http://localhost:3140/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/141",
+          "url": "http://localhost:3141/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/142",
+          "url": "http://localhost:3142/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/143",
+          "url": "http://localhost:3143/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/144",
+          "url": "http://localhost:3144/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/145",
+          "url": "http://localhost:3145/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/146",
+          "url": "http://localhost:3146/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/147",
+          "url": "http://localhost:3147/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/148",
+          "url": "http://localhost:3148/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/149",
+          "url": "http://localhost:3149/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/150",
+          "url": "http://localhost:3150/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/151",
+          "url": "http://localhost:3151/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/152",
+          "url": "http://localhost:3152/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/153",
+          "url": "http://localhost:3153/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/154",
+          "url": "http://localhost:3154/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/155",
+          "url": "http://localhost:3155/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/156",
+          "url": "http://localhost:3156/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/157",
+          "url": "http://localhost:3157/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/158",
+          "url": "http://localhost:3158/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/159",
+          "url": "http://localhost:3159/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/160",
+          "url": "http://localhost:3160/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/161",
+          "url": "http://localhost:3161/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/162",
+          "url": "http://localhost:3162/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/163",
+          "url": "http://localhost:3163/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/164",
+          "url": "http://localhost:3164/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/165",
+          "url": "http://localhost:3165/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/166",
+          "url": "http://localhost:3166/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/167",
+          "url": "http://localhost:3167/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/168",
+          "url": "http://localhost:3168/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/169",
+          "url": "http://localhost:3169/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/170",
+          "url": "http://localhost:3170/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/171",
+          "url": "http://localhost:3171/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/172",
+          "url": "http://localhost:3172/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/173",
+          "url": "http://localhost:3173/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/174",
+          "url": "http://localhost:3174/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/175",
+          "url": "http://localhost:3175/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/176",
+          "url": "http://localhost:3176/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/177",
+          "url": "http://localhost:3177/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/178",
+          "url": "http://localhost:3178/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/179",
+          "url": "http://localhost:3179/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/180",
+          "url": "http://localhost:3180/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/181",
+          "url": "http://localhost:3181/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/182",
+          "url": "http://localhost:3182/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/183",
+          "url": "http://localhost:3183/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/184",
+          "url": "http://localhost:3184/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/185",
+          "url": "http://localhost:3185/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/186",
+          "url": "http://localhost:3186/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/187",
+          "url": "http://localhost:3187/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/188",
+          "url": "http://localhost:3188/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/189",
+          "url": "http://localhost:3189/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/190",
+          "url": "http://localhost:3190/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/191",
+          "url": "http://localhost:3191/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/192",
+          "url": "http://localhost:3192/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/193",
+          "url": "http://localhost:3193/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/194",
+          "url": "http://localhost:3194/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/195",
+          "url": "http://localhost:3195/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/196",
+          "url": "http://localhost:3196/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/197",
+          "url": "http://localhost:3197/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/198",
+          "url": "http://localhost:3198/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/199",
+          "url": "http://localhost:3199/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/200",
+          "url": "http://localhost:3200/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/201",
+          "url": "http://localhost:3201/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/202",
+          "url": "http://localhost:3202/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/203",
+          "url": "http://localhost:3203/",
+          "mobile": false
+        },
+        {
+          "worktree": "/w/204",
+          "url": "http://localhost:3204/",
+          "mobile": false
+        }
+      ]
+    }
+  ],
+  "worktreeKey": [
+    {
+      "worktree": "/Users/me/code/app",
+      "out": "9564acb42d7416f3"
+    },
+    {
+      "worktree": "/Users/me/code/app/",
+      "out": "c614a3f96460f39a"
+    },
+    {
+      "worktree": "/tmp/wavi check/中文",
+      "out": "828a9f502d785ceb"
+    },
+    {
+      "worktree": "/",
+      "out": "8a5edab282632443"
+    }
+  ],
+  "zh": {
+    "parseAddress": [
+      {
+        "input": "5173",
+        "out": {
+          "ok": true,
+          "url": "http://localhost:5173/"
+        }
+      },
+      {
+        "input": ":5173",
+        "out": {
+          "ok": true,
+          "url": "http://localhost:5173/"
+        }
+      },
+      {
+        "input": ":5173/path?q",
+        "out": {
+          "ok": true,
+          "url": "http://localhost:5173/path?q"
+        }
+      },
+      {
+        "input": "0",
+        "out": {
+          "ok": false,
+          "error": "端口号要在 1–65535 之间"
+        }
+      },
+      {
+        "input": "65535",
+        "out": {
+          "ok": true,
+          "url": "http://localhost:65535/"
+        }
+      },
+      {
+        "input": "65536",
+        "out": {
+          "ok": false,
+          "error": "端口号要在 1–65535 之间"
+        }
+      },
+      {
+        "input": "99999",
+        "out": {
+          "ok": false,
+          "error": "端口号要在 1–65535 之间"
+        }
+      },
+      {
+        "input": "123456",
+        "out": {
+          "ok": true,
+          "url": "https://0.1.226.64/"
+        }
+      },
+      {
+        "input": "localhost:3000/x",
+        "out": {
+          "ok": true,
+          "url": "http://localhost:3000/x"
+        }
+      },
+      {
+        "input": "localhost",
+        "out": {
+          "ok": true,
+          "url": "http://localhost/"
+        }
+      },
+      {
+        "input": "127.0.0.1:8080",
+        "out": {
+          "ok": true,
+          "url": "http://127.0.0.1:8080/"
+        }
+      },
+      {
+        "input": "192.168.1.5:3000",
+        "out": {
+          "ok": true,
+          "url": "http://192.168.1.5:3000/"
+        }
+      },
+      {
+        "input": "10.0.0.2",
+        "out": {
+          "ok": true,
+          "url": "http://10.0.0.2/"
+        }
+      },
+      {
+        "input": "app.localhost:5173",
+        "out": {
+          "ok": true,
+          "url": "http://app.localhost:5173/"
+        }
+      },
+      {
+        "input": "my-app.local",
+        "out": {
+          "ok": true,
+          "url": "http://my-app.local/"
+        }
+      },
+      {
+        "input": "site.test/x",
+        "out": {
+          "ok": true,
+          "url": "http://site.test/x"
+        }
+      },
+      {
+        "input": "example.com",
+        "out": {
+          "ok": true,
+          "url": "https://example.com/"
+        }
+      },
+      {
+        "input": "example.com/path?q=1#h",
+        "out": {
+          "ok": true,
+          "url": "https://example.com/path?q=1#h"
+        }
+      },
+      {
+        "input": "https://example.com",
+        "out": {
+          "ok": true,
+          "url": "https://example.com/"
+        }
+      },
+      {
+        "input": "http://example.com",
+        "out": {
+          "ok": true,
+          "url": "http://example.com/"
+        }
+      },
+      {
+        "input": "HTTPS://Example.COM/A",
+        "out": {
+          "ok": true,
+          "url": "https://example.com/A"
+        }
+      },
+      {
+        "input": "file:///etc/passwd",
+        "out": {
+          "ok": false,
+          "error": "只能打开 http 或 https 地址"
+        }
+      },
+      {
+        "input": "javascript:alert(1)",
+        "out": {
+          "ok": false,
+          "error": "只能打开 http 或 https 地址"
+        }
+      },
+      {
+        "input": "chrome://settings",
+        "out": {
+          "ok": false,
+          "error": "只能打开 http 或 https 地址"
+        }
+      },
+      {
+        "input": "about:blank",
+        "out": {
+          "ok": false,
+          "error": "只能打开 http 或 https 地址"
+        }
+      },
+      {
+        "input": "wavi-file://0123456789abcdef/index.html",
+        "out": {
+          "ok": true,
+          "url": "wavi-file://0123456789abcdef/index.html"
+        }
+      },
+      {
+        "input": "hello world",
+        "out": {
+          "ok": false,
+          "error": "地址里不能有空格"
+        }
+      },
+      {
+        "input": "a\tb",
+        "out": {
+          "ok": false,
+          "error": "地址里不能有空格"
+        }
+      },
+      {
+        "input": "",
+        "out": {
+          "ok": false,
+          "error": "输入地址或端口号"
+        }
+      },
+      {
+        "input": "   ",
+        "out": {
+          "ok": false,
+          "error": "输入地址或端口号"
+        }
+      },
+      {
+        "input": "  example.com  ",
+        "out": {
+          "ok": true,
+          "url": "https://example.com/"
+        }
+      },
+      {
+        "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "out": {
+          "ok": false,
+          "error": "地址太长"
+        }
+      },
+      {
+        "input": "[::1]:3000",
+        "out": {
+          "ok": true,
+          "url": "http://[::1]:3000/"
+        }
+      },
+      {
+        "input": "user@host.com",
+        "out": {
+          "ok": true,
+          "url": "https://user@host.com/"
+        }
+      },
+      {
+        "input": "host:abc",
+        "out": {
+          "ok": false,
+          "error": "只能打开 http 或 https 地址"
+        }
+      },
+      {
+        "input": "a:b",
+        "out": {
+          "ok": false,
+          "error": "只能打开 http 或 https 地址"
+        }
+      },
+      {
+        "input": "ftp://files.example.com",
+        "out": {
+          "ok": false,
+          "error": "只能打开 http 或 https 地址"
+        }
+      }
+    ],
+    "emptyHint": [
+      {
+        "hasPorts": true,
+        "out": "点一下上面的端口就能打开，或在地址栏输入地址。"
+      },
+      {
+        "hasPorts": false,
+        "out": "运行 dev server 后，检测到的端口会出现在这里，点一下就能打开。"
+      }
+    ]
+  },
+  "en": {
+    "parseAddress": [
+      {
+        "input": "5173",
+        "out": {
+          "ok": true,
+          "url": "http://localhost:5173/"
+        }
+      },
+      {
+        "input": ":5173",
+        "out": {
+          "ok": true,
+          "url": "http://localhost:5173/"
+        }
+      },
+      {
+        "input": ":5173/path?q",
+        "out": {
+          "ok": true,
+          "url": "http://localhost:5173/path?q"
+        }
+      },
+      {
+        "input": "0",
+        "out": {
+          "ok": false,
+          "error": "Port must be between 1 and 65535"
+        }
+      },
+      {
+        "input": "65535",
+        "out": {
+          "ok": true,
+          "url": "http://localhost:65535/"
+        }
+      },
+      {
+        "input": "65536",
+        "out": {
+          "ok": false,
+          "error": "Port must be between 1 and 65535"
+        }
+      },
+      {
+        "input": "99999",
+        "out": {
+          "ok": false,
+          "error": "Port must be between 1 and 65535"
+        }
+      },
+      {
+        "input": "123456",
+        "out": {
+          "ok": true,
+          "url": "https://0.1.226.64/"
+        }
+      },
+      {
+        "input": "localhost:3000/x",
+        "out": {
+          "ok": true,
+          "url": "http://localhost:3000/x"
+        }
+      },
+      {
+        "input": "localhost",
+        "out": {
+          "ok": true,
+          "url": "http://localhost/"
+        }
+      },
+      {
+        "input": "127.0.0.1:8080",
+        "out": {
+          "ok": true,
+          "url": "http://127.0.0.1:8080/"
+        }
+      },
+      {
+        "input": "192.168.1.5:3000",
+        "out": {
+          "ok": true,
+          "url": "http://192.168.1.5:3000/"
+        }
+      },
+      {
+        "input": "10.0.0.2",
+        "out": {
+          "ok": true,
+          "url": "http://10.0.0.2/"
+        }
+      },
+      {
+        "input": "app.localhost:5173",
+        "out": {
+          "ok": true,
+          "url": "http://app.localhost:5173/"
+        }
+      },
+      {
+        "input": "my-app.local",
+        "out": {
+          "ok": true,
+          "url": "http://my-app.local/"
+        }
+      },
+      {
+        "input": "site.test/x",
+        "out": {
+          "ok": true,
+          "url": "http://site.test/x"
+        }
+      },
+      {
+        "input": "example.com",
+        "out": {
+          "ok": true,
+          "url": "https://example.com/"
+        }
+      },
+      {
+        "input": "example.com/path?q=1#h",
+        "out": {
+          "ok": true,
+          "url": "https://example.com/path?q=1#h"
+        }
+      },
+      {
+        "input": "https://example.com",
+        "out": {
+          "ok": true,
+          "url": "https://example.com/"
+        }
+      },
+      {
+        "input": "http://example.com",
+        "out": {
+          "ok": true,
+          "url": "http://example.com/"
+        }
+      },
+      {
+        "input": "HTTPS://Example.COM/A",
+        "out": {
+          "ok": true,
+          "url": "https://example.com/A"
+        }
+      },
+      {
+        "input": "file:///etc/passwd",
+        "out": {
+          "ok": false,
+          "error": "Only http or https addresses can be opened"
+        }
+      },
+      {
+        "input": "javascript:alert(1)",
+        "out": {
+          "ok": false,
+          "error": "Only http or https addresses can be opened"
+        }
+      },
+      {
+        "input": "chrome://settings",
+        "out": {
+          "ok": false,
+          "error": "Only http or https addresses can be opened"
+        }
+      },
+      {
+        "input": "about:blank",
+        "out": {
+          "ok": false,
+          "error": "Only http or https addresses can be opened"
+        }
+      },
+      {
+        "input": "wavi-file://0123456789abcdef/index.html",
+        "out": {
+          "ok": true,
+          "url": "wavi-file://0123456789abcdef/index.html"
+        }
+      },
+      {
+        "input": "hello world",
+        "out": {
+          "ok": false,
+          "error": "Addresses cannot contain spaces"
+        }
+      },
+      {
+        "input": "a\tb",
+        "out": {
+          "ok": false,
+          "error": "Addresses cannot contain spaces"
+        }
+      },
+      {
+        "input": "",
+        "out": {
+          "ok": false,
+          "error": "Enter an address or port"
+        }
+      },
+      {
+        "input": "   ",
+        "out": {
+          "ok": false,
+          "error": "Enter an address or port"
+        }
+      },
+      {
+        "input": "  example.com  ",
+        "out": {
+          "ok": true,
+          "url": "https://example.com/"
+        }
+      },
+      {
+        "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "out": {
+          "ok": false,
+          "error": "Address is too long"
+        }
+      },
+      {
+        "input": "[::1]:3000",
+        "out": {
+          "ok": true,
+          "url": "http://[::1]:3000/"
+        }
+      },
+      {
+        "input": "user@host.com",
+        "out": {
+          "ok": true,
+          "url": "https://user@host.com/"
+        }
+      },
+      {
+        "input": "host:abc",
+        "out": {
+          "ok": false,
+          "error": "Only http or https addresses can be opened"
+        }
+      },
+      {
+        "input": "a:b",
+        "out": {
+          "ok": false,
+          "error": "Only http or https addresses can be opened"
+        }
+      },
+      {
+        "input": "ftp://files.example.com",
+        "out": {
+          "ok": false,
+          "error": "Only http or https addresses can be opened"
+        }
+      }
+    ],
+    "emptyHint": [
+      {
+        "hasPorts": true,
+        "out": "Click a port above to open it, or type an address in the address bar."
+      },
+      {
+        "hasPorts": false,
+        "out": "Once a dev server runs, the ports it opens show up here. Click one to open it."
+      }
+    ]
+  }
+}
