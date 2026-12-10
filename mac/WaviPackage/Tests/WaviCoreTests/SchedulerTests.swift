@@ -181,6 +181,20 @@ private func setup(
   #expect(run?.reason == "窗口没有响应")
 }
 
+@Test func aCatchUpHandedAgainIsStillACatchUp() async throws {
+  // The TS hands a fire no window took again as `caughtUp: false` (scheduler.ts tickNow); the run is still late.
+  let (scheduler, h) = try setup()
+  _ = await scheduler.create(draft(action: .send(sessionId: "x1")))
+  h.set { $0.windowUp = false }
+  h.now = at(9, 12)
+  await scheduler.tick()
+  await scheduler.settle()
+  #expect(h.fires.isEmpty)
+  h.set { $0.windowUp = true }
+  await scheduler.tick()
+  #expect(h.fires.map(\.caughtUp) == [true])
+}
+
 @Test func recordsAMissedTimeUnderSkipAndDropsAnExpiredAgentTask() async throws {
   let (scheduler, h) = try setup()
   let skip = await scheduler.create(draft(missed: .skip))

@@ -111,6 +111,8 @@ public actor Scheduler {
   private struct InFlight {
     var planned: Double
     var manual: Bool
+    /// A late run (the Mac slept, Wavi was not running); a fire handed again keeps it.
+    var caughtUp = false
     /// Handed to a window at; nil while its precheck runs or no window took it.
     var firedAt: Double?
   }
@@ -241,8 +243,8 @@ public actor Scheduler {
                   manual: flight.manual)))
           }
         } else {
-          // As the TS: a fire handed again is not a catch-up, whatever the first one was.
-          hand(schedule, planned: flight.planned, caughtUp: false, manual: flight.manual)
+          // Still the same run: a catch-up stays one (the TS hands it again as `caughtUp: false`).
+          hand(schedule, planned: flight.planned, caughtUp: flight.caughtUp, manual: flight.manual)
         }
         continue
       }
@@ -257,7 +259,7 @@ public actor Scheduler {
           schedule.recording(
             ScheduleRun(planned: planned, at: now, outcome: .skipped, reason: ScheduleReason.missed.text(lang))))
       case .run(let planned, let caughtUp):
-        inFlight[schedule.id] = InFlight(planned: planned, manual: false)
+        inFlight[schedule.id] = InFlight(planned: planned, manual: false, caughtUp: caughtUp)
         start(schedule, planned: planned, caughtUp: caughtUp)
       }
     }
