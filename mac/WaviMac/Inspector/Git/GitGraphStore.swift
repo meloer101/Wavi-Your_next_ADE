@@ -38,8 +38,9 @@ struct GraphPill: Hashable, Sendable {
 
   var kind: Kind
   var name: String
-  /// Worktree pills: the session whose live status the glyph shows.
-  var sessionId: String?
+  /// Worktree pills: the worktree's sessions, the tab shown last first; the glyph shows the most urgent one's live
+  /// status and a click switches to it (GitView.tsx picks the most urgent session per worktree).
+  var sessions: [String] = []
   /// Preview pills: a drawn status instead of a session's.
   var previewStatus: PreviewStatus?
 
@@ -64,9 +65,9 @@ struct GraphData: Equatable, Sendable {
   var realPaths: [String: String]
   var signature: String
 
-  /// The first page, or `page` laid out after `previous`. `sessions` maps workspace worktree paths to the session whose
-  /// status their pill shows.
-  init(_ page: GitLogPage, after previous: GraphData? = nil, sessions: [String: String]) {
+  /// The first page, or `page` laid out after `previous`. `sessions` maps workspace worktree paths to their sessions,
+  /// the tab shown last first.
+  init(_ page: GitLogPage, after previous: GraphData? = nil, sessions: [String: [String]]) {
     let start = previous?.lanes ?? GitLanes.initialLaneState(trunk: page.trunk?.hash)
     let laid = GitLanes.layoutRows(
       page.commits.map { GraphCommitInput(hash: $0.hash, parents: $0.parents) }, state: start)
@@ -84,9 +85,13 @@ struct GraphData: Equatable, Sendable {
     head = previous == nil ? page.head : previous?.head
     realPaths = previous?.realPaths ?? page.realPaths
     signature = previous?.signature ?? page.signature
-    var byReal: [String: String] = [:]
-    for (path, session) in sessions { byReal[realPaths[path] ?? path] = session }
-    pills = previous?.pills ?? Self.buildPills(refs: refs, worktrees: worktrees, sessions: byReal)
+    pills =
+      previous?.pills ?? Self.buildPills(refs: refs, worktrees: worktrees, sessions: sessions, realPaths: realPaths)
+  }
+
+  /// The pills again for other sessions (a session opened or closed while the graph shows).
+  mutating func repill(_ sessions: [String: [String]]) {
+    pills = Self.buildPills(refs: refs, worktrees: worktrees, sessions: sessions, realPaths: realPaths)
   }
 
   /// Drawn data (the preview).
@@ -110,16 +115,19 @@ struct GraphData: Equatable, Sendable {
 
   /// Pills per commit, in Figma order: worktrees with a session, local branches, remote branches, tags. A branch
   /// checked out in a worktree that has a session shows once, as that worktree's pill (graph-model.ts `buildPills`).
-  static func buildPills(refs: [GitGraphRef], worktrees: [GitWorktreeEntry], sessions: [String: String])
-    -> [String: [GraphPill]]
-  {
+  /// `sessions` is keyed by workspace path; git names worktrees by their real path (`realPaths`, GitView.tsx).
+  static func buildPills(
+    refs: [GitGraphRef], worktrees: [GitWorktreeEntry], sessions: [String: [String]], realPaths: [String: String]
+  ) -> [String: [GraphPill]] {
+    var byReal: [String: [String]] = [:]
+    for (path, ids) in sessions where !ids.isEmpty { byReal[realPaths[path] ?? path] = ids }
     var pills: [String: [GraphPill]] = [:]
     var shownAsWorktree: Set<String> = []
     for worktree in worktrees {
-      guard let head = worktree.head, let session = sessions[worktree.path] else { continue }
+      guard let head = worktree.head, let ids = byReal[worktree.path] else { continue }
       if let branch = worktree.branch { shownAsWorktree.insert(branch) }
       let name = worktree.branch ?? (worktree.path as NSString).lastPathComponent
-      pills[head, default: []].append(GraphPill(kind: .worktree, name: name, sessionId: session))
+      pills[head, default: []].append(GraphPill(kind: .worktree, name: name, sessions: ids))
     }
     let order: [GitRefKind: Int] = [.local: 0, .remote: 1, .tag: 2]
     // A stable sort, as JavaScript's.
@@ -180,8 +188,8 @@ final class GitGraphStore {
   @ObservationIgnored private var generations: [String: Int] = [:]
   /// Workspace worktree paths of the root's project, sent along so git can resolve them.
   @ObservationIgnored private var known: [String: [String]] = [:]
-  /// Workspace worktree path → the session whose status its pill shows.
-  @ObservationIgnored private var sessions: [String: [String: String]] = [:]
+  /// Workspace worktree path → its sessions, the tab shown last first.
+  @ObservationIgnored private var sessions: [String: [String: [String]]] = [:]
   /// Signature checks: one at a time per root, a request while one runs asks for one more.
   @ObservationIgnored private var checks: [String: (running: Bool, again: Bool)] = [:]
   @ObservationIgnored private let service = GitGraphService(
@@ -196,7 +204,7 @@ final class GitGraphStore {
   }
 
   /// (Re)loads the graph from the top, keeping at least as many commits as were loaded (plus `extra`).
-  func loadGraph(_ root: String, known: [String]? = nil, sessions: [String: String]? = nil, extra: Int = 0) async {
+  func loadGraph(_ root: String, known: [String]? = nil, sessions: [String: [String]]? = nil, extra: Int = 0) async {
     if let known { self.known[root] = known }
     if let sessions { self.sessions[root] = sessions }
     let generation = (generations[root] ?? 0) + 1
@@ -219,10 +227,27 @@ final class GitGraphStore {
     }.value
     guard generations[root] == generation else { return }
     update(root) {
-      $0.graph = result
+      $0.graph = repilled(root, result, from: paths)
       $0.loadingMore = false
       $0.loads += 1
     }
+  }
+
+  /// The workspace's sessions per worktree changed: the pills follow without a reload (GitView.tsx recomputes them).
+  func setSessions(_ root: String, _ sessions: [String: [String]]) {
+    guard self.sessions[root] != sessions else { return }
+    self.sessions[root] = sessions
+    guard var data = state(root).graph.data else { return }
+    data.repill(sessions)
+    update(root) { $0.graph = .loaded(data) }
+  }
+
+  /// A load that read the sessions before they changed gets the current ones' pills.
+  private func repilled(_ root: String, _ load: GraphLoad, from paths: [String: [String]]) -> GraphLoad {
+    let now = sessions[root] ?? [:]
+    guard now != paths, var data = load.data else { return load }
+    data.repill(now)
+    return .loaded(data)
   }
 
   /// The next page, laid out from where the last one stopped.
@@ -244,7 +269,7 @@ final class GitGraphStore {
     }.value
     guard generations[root] == generation else { return }
     switch next {
-    case .some(.some(let data)): update(root) { $0.graph = .loaded(data) }
+    case .some(.some(let data)): update(root) { $0.graph = repilled(root, .loaded(data), from: paths) }
     case .some(.none): update(root) { $0.loadingMore = false }
     case .none:
       // Reload everything plus the page asked for.

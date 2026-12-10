@@ -28,7 +28,11 @@ struct GitGraphView: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-    .task(id: root) { await follow() }
+    // A worktree path new to the project reloads, so git resolves it (GitView.tsx reloads on `knownKey`).
+    .task(id: [root ?? ""] + known) { await follow() }
+    .onChange(of: context.worktrees) {
+      if let root { store.setSessions(root, sessions) }
+    }
     .onDisappear {
       watch?.stop()
       watch = nil
@@ -51,6 +55,21 @@ struct GitGraphView: View {
     }
   }
 
+  /// The project's worktree folders the workspace knows: its main checkout, the shown one, those with sessions.
+  private var known: [String] {
+    var known: [String] = []
+    for path in [context.projectRoot, context.worktreePath].compactMap(\.self) + context.worktrees.map(\.path)
+    where !known.contains(path) {
+      known.append(path)
+    }
+    return known
+  }
+
+  /// Each worktree's sessions, the tab shown last first: every worktree's pill carries its sessions' status.
+  private var sessions: [String: [String]] {
+    Dictionary(context.worktrees.map { ($0.path, $0.sessions) }, uniquingKeysWith: { first, _ in first })
+  }
+
   /// Loads the graph, then follows the worktree: `.git` changes and the ref check every pollMs while a window of the
   /// app is visible (Electron: while the document is visible).
   private func follow() async {
@@ -58,11 +77,7 @@ struct GitGraphView: View {
     watch = watches.subscribe(root) { [store] change in
       if change.git { Task { await store.checkForUpdates(root) } }
     }
-    var known: [String] = []
-    for path in [context.projectRoot, context.worktreePath].compactMap(\.self) where !known.contains(path) {
-      known.append(path)
-    }
-    await store.loadGraph(root, known: known, sessions: [root: context.sessionId])
+    await store.loadGraph(root, known: known, sessions: sessions)
     while !Task.isCancelled {
       try? await Task.sleep(for: .milliseconds(GitGraphStore.pollMs))
       guard !Task.isCancelled else { return }
@@ -284,8 +299,9 @@ private struct PillsLayout: Layout {
   }
 }
 
-/// Figma 138H Ref: 15 high, radius 6, quinary fill, 10 pt; a worktree's pill leads with its session's status glyph
-/// and names its branch in primary text, a branch is in secondary text, a tag in tertiary.
+/// Figma 138H Ref: 15 high, radius 6, quinary fill, 10 pt; a worktree's pill leads with its most urgent session's
+/// status glyph (a shape per status, named for VoiceOver) and names its branch in primary text, a branch is in
+/// secondary text, a tag in tertiary.
 private struct RefPill: View {
   let pill: GraphPill
   @Environment(StatusStore.self) private var status
@@ -311,7 +327,7 @@ private struct RefPill: View {
 
   private var glyph: SessionStatus? {
     if let preview = pill.previewStatus { return preview == .running ? .running : .waiting }
-    return pill.sessionId.map { status.live($0).glyph }
+    return pill.urgentSession(status).map { status.live($0).glyph }
   }
 
   private var style: HierarchicalShapeStyle {
@@ -320,6 +336,17 @@ private struct RefPill: View {
     case .local, .remote: .secondary
     case .tag: .tertiary
     }
+  }
+}
+
+extension GraphPill {
+  /// A worktree pill's most urgent session by live status (session-status.ts `compareByUrgency`); between equals the
+  /// tab shown last, where Electron takes the latest activity.
+  @MainActor
+  func urgentSession(_ status: StatusStore) -> String? {
+    let order = SessionStatus.boardOrder
+    func rank(_ id: String) -> Int { order.firstIndex(of: status.live(id).glyph) ?? order.count }
+    return sessions.enumerated().min { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }?.element
   }
 }
 
