@@ -29,6 +29,7 @@ struct WaviMacApp: App {
       NewSessionCheck.scheduleIfRequested()
       OverviewCheck.scheduleIfRequested(chats)
       SettingsCheck.scheduleIfRequested(overlays, launch: launch)
+      StatusCheck.scheduleIfRequested()
     #endif
   }
 
