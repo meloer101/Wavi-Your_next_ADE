@@ -1,0 +1,505 @@
+{
+ "note": "fileOf: each agent and set of existing files (relative to home) → its file or null; rows: installed agents (missing = not installed) and existing files → the rows",
+ "fileOf": [
+  {
+   "agent": "claude",
+   "existing": [],
+   "out": ".claude/CLAUDE.md"
+  },
+  {
+   "agent": "claude",
+   "existing": [
+    ".claude/CLAUDE.md"
+   ],
+   "out": ".claude/CLAUDE.md"
+  },
+  {
+   "agent": "codex",
+   "existing": [],
+   "out": ".codex/AGENTS.md"
+  },
+  {
+   "agent": "codex",
+   "existing": [
+    ".codex/AGENTS.override.md"
+   ],
+   "out": ".codex/AGENTS.override.md"
+  },
+  {
+   "agent": "codex",
+   "existing": [
+    ".codex/AGENTS.md"
+   ],
+   "out": ".codex/AGENTS.md"
+  },
+  {
+   "agent": "codex",
+   "existing": [
+    ".codex/AGENTS.override.md",
+    ".codex/AGENTS.md"
+   ],
+   "out": ".codex/AGENTS.override.md"
+  },
+  {
+   "agent": "opencode",
+   "existing": [],
+   "out": ".config/opencode/AGENTS.md"
+  },
+  {
+   "agent": "opencode",
+   "existing": [
+    ".config/opencode/AGENTS.md"
+   ],
+   "out": ".config/opencode/AGENTS.md"
+  },
+  {
+   "agent": "gemini",
+   "existing": [],
+   "out": ".gemini/GEMINI.md"
+  },
+  {
+   "agent": "gemini",
+   "existing": [
+    ".gemini/GEMINI.md"
+   ],
+   "out": ".gemini/GEMINI.md"
+  },
+  {
+   "agent": "qwen",
+   "existing": [],
+   "out": ".qwen/QWEN.md"
+  },
+  {
+   "agent": "qwen",
+   "existing": [
+    ".qwen/QWEN.md"
+   ],
+   "out": ".qwen/QWEN.md"
+  },
+  {
+   "agent": "pi",
+   "existing": [],
+   "out": ".pi/agent/AGENTS.md"
+  },
+  {
+   "agent": "pi",
+   "existing": [
+    ".pi/agent/AGENTS.md"
+   ],
+   "out": ".pi/agent/AGENTS.md"
+  },
+  {
+   "agent": "copilot",
+   "existing": [],
+   "out": ".copilot/copilot-instructions.md"
+  },
+  {
+   "agent": "copilot",
+   "existing": [
+    ".copilot/copilot-instructions.md"
+   ],
+   "out": ".copilot/copilot-instructions.md"
+  },
+  {
+   "agent": "cursor",
+   "existing": [],
+   "out": null
+  },
+  {
+   "agent": "grok",
+   "existing": [],
+   "out": null
+  },
+  {
+   "agent": "kimi",
+   "existing": [],
+   "out": null
+  },
+  {
+   "agent": "droid",
+   "existing": [],
+   "out": ".factory/AGENTS.md"
+  },
+  {
+   "agent": "droid",
+   "existing": [
+    ".factory/AGENTS.md"
+   ],
+   "out": ".factory/AGENTS.md"
+  },
+  {
+   "agent": "amp",
+   "existing": [],
+   "out": null
+  },
+  {
+   "agent": "kiro",
+   "existing": [],
+   "out": null
+  },
+  {
+   "agent": "crush",
+   "existing": [],
+   "out": null
+  },
+  {
+   "agent": "goose",
+   "existing": [],
+   "out": null
+  },
+  {
+   "agent": "cline",
+   "existing": [],
+   "out": null
+  },
+  {
+   "agent": "antigravity",
+   "existing": [],
+   "out": null
+  },
+  {
+   "agent": "auggie",
+   "existing": [],
+   "out": null
+  },
+  {
+   "agent": "codebuddy",
+   "existing": [],
+   "out": null
+  },
+  {
+   "agent": "dsh",
+   "existing": [],
+   "out": ".dsh/AGENTS.md"
+  },
+  {
+   "agent": "dsh",
+   "existing": [
+    ".dsh/AGENTS.md"
+   ],
+   "out": ".dsh/AGENTS.md"
+  }
+ ],
+ "rows": [
+  {
+   "installed": {},
+   "existing": [],
+   "out": []
+  },
+  {
+   "installed": {
+    "claude": true,
+    "codex": true,
+    "opencode": true,
+    "gemini": true,
+    "qwen": true,
+    "pi": true,
+    "copilot": true,
+    "cursor": true,
+    "grok": true,
+    "kimi": true,
+    "droid": true,
+    "amp": true,
+    "kiro": true,
+    "crush": true,
+    "goose": true,
+    "cline": true,
+    "antigravity": true,
+    "auggie": true,
+    "codebuddy": true,
+    "dsh": true
+   },
+   "existing": [],
+   "out": [
+    {
+     "path": "~/.claude/CLAUDE.md",
+     "exists": false,
+     "agents": [
+      "claude"
+     ]
+    },
+    {
+     "path": "~/.codex/AGENTS.md",
+     "exists": false,
+     "agents": [
+      "codex"
+     ]
+    },
+    {
+     "path": "~/.config/opencode/AGENTS.md",
+     "exists": false,
+     "agents": [
+      "opencode"
+     ]
+    },
+    {
+     "path": "~/.gemini/GEMINI.md",
+     "exists": false,
+     "agents": [
+      "gemini"
+     ]
+    },
+    {
+     "path": "~/.qwen/QWEN.md",
+     "exists": false,
+     "agents": [
+      "qwen"
+     ]
+    },
+    {
+     "path": "~/.pi/agent/AGENTS.md",
+     "exists": false,
+     "agents": [
+      "pi"
+     ]
+    },
+    {
+     "path": "~/.copilot/copilot-instructions.md",
+     "exists": false,
+     "agents": [
+      "copilot"
+     ]
+    },
+    {
+     "path": "~/.factory/AGENTS.md",
+     "exists": false,
+     "agents": [
+      "droid"
+     ]
+    },
+    {
+     "path": "~/.dsh/AGENTS.md",
+     "exists": false,
+     "agents": [
+      "dsh"
+     ]
+    }
+   ]
+  },
+  {
+   "installed": {
+    "claude": true,
+    "codex": true,
+    "opencode": true,
+    "gemini": true,
+    "qwen": true,
+    "pi": true,
+    "copilot": true,
+    "cursor": true,
+    "grok": true,
+    "kimi": true,
+    "droid": true,
+    "amp": true,
+    "kiro": true,
+    "crush": true,
+    "goose": true,
+    "cline": true,
+    "antigravity": true,
+    "auggie": true,
+    "codebuddy": true,
+    "dsh": true
+   },
+   "existing": [
+    ".claude/CLAUDE.md",
+    ".codex/AGENTS.override.md",
+    ".codex/AGENTS.md",
+    ".config/opencode/AGENTS.md",
+    ".gemini/GEMINI.md",
+    ".qwen/QWEN.md",
+    ".pi/agent/AGENTS.md",
+    ".copilot/copilot-instructions.md",
+    ".factory/AGENTS.md",
+    ".dsh/AGENTS.md"
+   ],
+   "out": [
+    {
+     "path": "~/.claude/CLAUDE.md",
+     "exists": true,
+     "agents": [
+      "claude"
+     ]
+    },
+    {
+     "path": "~/.codex/AGENTS.override.md",
+     "exists": true,
+     "agents": [
+      "codex"
+     ]
+    },
+    {
+     "path": "~/.config/opencode/AGENTS.md",
+     "exists": true,
+     "agents": [
+      "opencode"
+     ]
+    },
+    {
+     "path": "~/.gemini/GEMINI.md",
+     "exists": true,
+     "agents": [
+      "gemini"
+     ]
+    },
+    {
+     "path": "~/.qwen/QWEN.md",
+     "exists": true,
+     "agents": [
+      "qwen"
+     ]
+    },
+    {
+     "path": "~/.pi/agent/AGENTS.md",
+     "exists": true,
+     "agents": [
+      "pi"
+     ]
+    },
+    {
+     "path": "~/.copilot/copilot-instructions.md",
+     "exists": true,
+     "agents": [
+      "copilot"
+     ]
+    },
+    {
+     "path": "~/.factory/AGENTS.md",
+     "exists": true,
+     "agents": [
+      "droid"
+     ]
+    },
+    {
+     "path": "~/.dsh/AGENTS.md",
+     "exists": true,
+     "agents": [
+      "dsh"
+     ]
+    }
+   ]
+  },
+  {
+   "installed": {
+    "pi": true,
+    "claude": true,
+    "gemini": true,
+    "cursor": true,
+    "codex": false
+   },
+   "existing": [
+    ".claude/CLAUDE.md"
+   ],
+   "out": [
+    {
+     "path": "~/.claude/CLAUDE.md",
+     "exists": true,
+     "agents": [
+      "claude"
+     ]
+    },
+    {
+     "path": "~/.gemini/GEMINI.md",
+     "exists": false,
+     "agents": [
+      "gemini"
+     ]
+    },
+    {
+     "path": "~/.pi/agent/AGENTS.md",
+     "exists": false,
+     "agents": [
+      "pi"
+     ]
+    }
+   ]
+  },
+  {
+   "installed": {
+    "codex": true,
+    "droid": true,
+    "dsh": true,
+    "opencode": true
+   },
+   "existing": [
+    ".codex/AGENTS.override.md",
+    ".factory/AGENTS.md"
+   ],
+   "out": [
+    {
+     "path": "~/.codex/AGENTS.override.md",
+     "exists": true,
+     "agents": [
+      "codex"
+     ]
+    },
+    {
+     "path": "~/.config/opencode/AGENTS.md",
+     "exists": false,
+     "agents": [
+      "opencode"
+     ]
+    },
+    {
+     "path": "~/.factory/AGENTS.md",
+     "exists": true,
+     "agents": [
+      "droid"
+     ]
+    },
+    {
+     "path": "~/.dsh/AGENTS.md",
+     "exists": false,
+     "agents": [
+      "dsh"
+     ]
+    }
+   ]
+  },
+  {
+   "installed": {
+    "codex": true,
+    "claude": false,
+    "kimi": true,
+    "amp": true
+   },
+   "existing": [
+    ".codex/AGENTS.md"
+   ],
+   "out": [
+    {
+     "path": "~/.codex/AGENTS.md",
+     "exists": true,
+     "agents": [
+      "codex"
+     ]
+    }
+   ]
+  },
+  {
+   "installed": {
+    "copilot": true,
+    "qwen": true,
+    "grok": true
+   },
+   "existing": [
+    ".qwen/QWEN.md",
+    ".other/AGENTS.md"
+   ],
+   "out": [
+    {
+     "path": "~/.qwen/QWEN.md",
+     "exists": true,
+     "agents": [
+      "qwen"
+     ]
+    },
+    {
+     "path": "~/.copilot/copilot-instructions.md",
+     "exists": false,
+     "agents": [
+      "copilot"
+     ]
+    }
+   ]
+  }
+ ]
+}
