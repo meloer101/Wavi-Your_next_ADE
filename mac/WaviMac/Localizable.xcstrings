@@ -1,6 +1,186 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "#%lld %@ 出错" : {
+      "comment" : "task board activity: card number, title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%lld %@ failed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%lld %@ 出错"
+          }
+        }
+      }
+    },
+    "#%lld %@ 完成" : {
+      "comment" : "task board activity: card number, title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%lld %@ done"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%lld %@ 完成"
+          }
+        }
+      }
+    },
+    "#%lld %@ 已取消" : {
+      "comment" : "task board activity: card number, title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%lld %@ canceled"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%lld %@ 已取消"
+          }
+        }
+      }
+    },
+    "#%lld %@ 已派发" : {
+      "comment" : "task board activity: card number, title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%lld %@ dispatched"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%lld %@ 已派发"
+          }
+        }
+      }
+    },
+    "#%lld %@ 开始" : {
+      "comment" : "task board activity: card number, title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%lld %@ started"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%lld %@ 开始"
+          }
+        }
+      }
+    },
+    "#%lld %@ 等你处理" : {
+      "comment" : "task board activity: card number, title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%lld %@ needs you"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%lld %@ 等你处理"
+          }
+        }
+      }
+    },
+    "#%lld %@ 贴出" : {
+      "comment" : "task board activity: card number, title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%lld %@ added"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%lld %@ 贴出"
+          }
+        }
+      }
+    },
+    "#%lld 拆出 #%lld" : {
+      "comment" : "task board activity: parent, child",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%lld split #%lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%lld 拆出 #%lld"
+          }
+        }
+      }
+    },
+    "#%lld 拆出 #%lld – #%lld" : {
+      "comment" : "task board activity: parent, first and last child",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%lld split #%lld – #%lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%lld 拆出 #%lld – #%lld"
+          }
+        }
+      }
+    },
+    "#%lld 没有派发：%@" : {
+      "comment" : "task board activity: card number, reason",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%lld not dispatched: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "#%lld 没有派发：%@"
+          }
+        }
+      }
+    },
     "%@" : {
       "comment" : "A name shown as it is (an unknown tool, an unlisted reasoning level).",
       "localizations" : {
@@ -32,6 +212,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@\n\n文件夹会被删除，分支保留。%@"
+          }
+        }
+      }
+    },
+    "%@ %@ 前创建" : {
+      "comment" : "GitHub detail: author, elapsed time",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ opened %2$@ ago"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ %@ 前创建"
           }
         }
       }
@@ -568,6 +766,96 @@
         }
       }
     },
+    "%lld 个子任务等你处理" : {
+      "comment" : "task board: a parent card's line; how many below wait on you",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld subtask needs you"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld subtasks need you"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个子任务等你处理"
+          }
+        }
+      }
+    },
+    "%lld 个成员" : {
+      "comment" : "board card: the session's agent team",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld member"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld members"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个成员"
+          }
+        }
+      }
+    },
+    "%lld 个文件" : {
+      "comment" : "GitHub detail: a PR's changed files",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个文件"
+          }
+        }
+      }
+    },
     "%lld 个月" : {
       "comment" : "Git graph row: the commit's age in months",
       "localizations" : {
@@ -636,6 +924,24 @@
         }
       }
     },
+    "%lld 失败" : {
+      "comment" : "GitHub board: failing checks",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld failing"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 失败"
+          }
+        }
+      }
+    },
     "%lld 小时" : {
       "comment" : "Sidebar row time column: hours since the status changed.",
       "localizations" : {
@@ -666,6 +972,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 年"
+          }
+        }
+      }
+    },
+    "%lld 条评论" : {
+      "comment" : "GitHub board row: comment count",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld comment"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld comments"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 条评论"
           }
         }
       }
@@ -742,6 +1078,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 项未提交的改动会丢失，找不回来："
+          }
+        }
+      }
+    },
+    "*没有正文*" : {
+      "comment" : "GitHub detail: an empty body",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "*No description*"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "*没有正文*"
           }
         }
       }
@@ -930,6 +1284,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "context 已用 %lld%%"
+          }
+        }
+      }
+    },
+    "gh 还没有登录：在终端运行 gh auth login" : {
+      "comment" : "GitHub board: gh signed out",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gh is not signed in: run gh auth login in a terminal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gh 还没有登录：在终端运行 gh auth login"
           }
         }
       }
@@ -1188,6 +1560,42 @@
         }
       }
     },
+    "上一轮" : {
+      "comment" : "board card: the checks shown are the last turn's",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last turn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一轮"
+          }
+        }
+      }
+    },
+    "上级卡片已经不在了" : {
+      "comment" : "task board: a refused card",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The parent card is gone"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上级卡片已经不在了"
+          }
+        }
+      }
+    },
     "下一题" : {
       "comment" : "A question prompt's primary button while more questions follow.",
       "localizations" : {
@@ -1201,6 +1609,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下一题"
+          }
+        }
+      }
+    },
+    "不在 GitHub 上" : {
+      "comment" : "GitHub board: a project with no GitHub remote",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not on GitHub"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不在 GitHub 上"
           }
         }
       }
@@ -1379,6 +1805,24 @@
         }
       }
     },
+    "主理人" : {
+      "comment" : "task board: the CLI that leads a card",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leader"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主理人"
+          }
+        }
+      }
+    },
     "主目录不能删除" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -1461,6 +1905,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "任务"
+          }
+        }
+      }
+    },
+    "任务标题" : {
+      "comment" : "task board new-card box placeholder",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Task title"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任务标题"
+          }
+        }
+      }
+    },
+    "任务画布" : {
+      "comment" : "task board: the canvas's accessibility label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Task canvas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任务画布"
           }
         }
       }
@@ -1552,6 +2032,24 @@
         }
       }
     },
+    "停止 %lld 个" : {
+      "comment" : "board batch bar: send Esc to the running ones",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止 %lld 个"
+          }
+        }
+      }
+    },
     "停止 ⎋" : {
       "comment" : "The GUI composer.",
       "localizations" : {
@@ -1615,6 +2113,24 @@
         }
       }
     },
+    "全选" : {
+      "comment" : "task board context menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select All"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全选"
+          }
+        }
+      }
+    },
     "全部分支" : {
       "comment" : "Git graph scope pop-up",
       "localizations" : {
@@ -1663,6 +2179,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关闭"
+          }
+        }
+      }
+    },
+    "关闭 %lld 个" : {
+      "comment" : "board batch bar: close the picked sessions",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭 %lld 个"
           }
         }
       }
@@ -2024,6 +2558,24 @@
         }
       }
     },
+    "出错：%@" : {
+      "comment" : "task board: a card whose session failed; what failed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出错：%@"
+          }
+        }
+      }
+    },
     "分支 %@ 保留" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -2372,6 +2924,24 @@
         }
       }
     },
+    "删除 %lld 张" : {
+      "comment" : "task board context menu for several cards",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除 %lld 张"
+          }
+        }
+      }
+    },
     "删除 worktree…" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -2450,6 +3020,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刷新"
+          }
+        }
+      }
+    },
+    "加子任务" : {
+      "comment" : "task board context menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Subtask"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加子任务"
+          }
+        }
+      }
+    },
+    "加载中…" : {
+      "comment" : "GitHub board",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加载中…"
+          }
+        }
+      }
+    },
+    "动态" : {
+      "comment" : "task board: the activity pane's title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activity"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "动态"
           }
         }
       }
@@ -2535,6 +3159,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "取消"
+          }
+        }
+      }
+    },
+    "取消 %lld 个任务" : {
+      "comment" : "task board context menu for several cards",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Cancel %lld Task"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Cancel %lld Tasks"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消 %lld 个任务"
+          }
+        }
+      }
+    },
+    "取消任务" : {
+      "comment" : "task board context menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel Task"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消任务"
+          }
+        }
+      }
+    },
+    "取消选择" : {
+      "comment" : "board batch bar: clear",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear selection"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消选择"
+          }
+        }
+      }
+    },
+    "取消选择 · Esc" : {
+      "comment" : "board batch bar: clear tooltip",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear selection · Esc"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消选择 · Esc"
           }
         }
       }
@@ -2690,6 +3398,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "合并到 %@…"
+          }
+        }
+      }
+    },
+    "向每个 agent 发送一次 Esc" : {
+      "comment" : "board batch bar: stop tooltip",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sends Esc to each agent once"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向每个 agent 发送一次 Esc"
           }
         }
       }
@@ -2853,6 +3579,24 @@
         }
       }
     },
+    "在 GitHub 打开" : {
+      "comment" : "GitHub detail: open in the browser",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open on GitHub"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 GitHub 打开"
+          }
+        }
+      }
+    },
     "在此新建会话" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -2884,6 +3628,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在终端里解决冲突后重新打开"
+          }
+        }
+      }
+    },
+    "在这里贴一张" : {
+      "comment" : "task board context menu: paste a card at the click",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Note Here"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在这里贴一张"
           }
         }
       }
@@ -3071,6 +3833,24 @@
         }
       }
     },
+    "失败 · %@ 前" : {
+      "comment" : "GitHub detail: a failed check; elapsed time",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Failed · %@ ago"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "失败 · %@ 前"
+          }
+        }
+      }
+    },
     "子 agent" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -3084,6 +3864,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "子 agent"
+          }
+        }
+      }
+    },
+    "子任务" : {
+      "comment" : "task card detail: the children list",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtasks"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "子任务"
+          }
+        }
+      }
+    },
+    "子任务最多两层" : {
+      "comment" : "task board: a refused card",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtasks go two levels deep at most"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "子任务最多两层"
           }
         }
       }
@@ -3243,6 +4059,24 @@
         }
       }
     },
+    "展开动态" : {
+      "comment" : "task board: activity pane tooltip",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expand activity"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展开动态"
+          }
+        }
+      }
+    },
     "工作目录" : {
       "comment" : "New-session sheet (Figma 138F): row label: new worktree or the current folder",
       "localizations" : {
@@ -3294,6 +4128,24 @@
         }
       }
     },
+    "已关闭" : {
+      "comment" : "GitHub detail: a closed item",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已关闭"
+          }
+        }
+      }
+    },
     "已创建 PR #%@" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -3325,6 +4177,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已删除"
+          }
+        }
+      }
+    },
+    "已删除 #%lld" : {
+      "comment" : "task board undo bar: card number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted #%lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已删除 #%lld"
+          }
+        }
+      }
+    },
+    "已删除 #%lld 和 %lld 张子任务" : {
+      "comment" : "task board undo bar: card number, children",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted #%lld and %lld subtasks"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已删除 #%lld 和 %lld 张子任务"
           }
         }
       }
@@ -3391,6 +4279,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已删除 %lld 个；没删掉：%@"
+          }
+        }
+      }
+    },
+    "已删除 %lld 张任务" : {
+      "comment" : "task board undo bar: several cards deleted",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Deleted %lld task"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Deleted %lld tasks"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已删除 %lld 张任务"
+          }
+        }
+      }
+    },
+    "已取消" : {
+      "comment" : "task board: a canceled card",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canceled"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取消"
           }
         }
       }
@@ -3515,6 +4451,78 @@
         }
       }
     },
+    "已完成 · 等你审阅" : {
+      "comment" : "task board: a card whose agent finished and waits for review",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done · Review"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已完成 · 等你审阅"
+          }
+        }
+      }
+    },
+    "已展开" : {
+      "comment" : "GitHub board: a project section's accessibility value",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expanded"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已展开"
+          }
+        }
+      }
+    },
+    "已批准" : {
+      "comment" : "GitHub board: an approved PR",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approved"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已批准"
+          }
+        }
+      }
+    },
+    "已折叠" : {
+      "comment" : "GitHub board: a project section's accessibility value",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapsed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已折叠"
+          }
+        }
+      }
+    },
     "已清理 %lld 个 worktree" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -3634,6 +4642,42 @@
         }
       }
     },
+    "已选" : {
+      "comment" : "board card: picked for the batch",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selected"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已选"
+          }
+        }
+      }
+    },
+    "已选 %lld 个" : {
+      "comment" : "board batch bar: how many cards are picked",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld selected"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已选 %lld 个"
+          }
+        }
+      }
+    },
     "已锁定" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: a worktree locked with git worktree lock",
       "localizations" : {
@@ -3699,6 +4743,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "当前目录"
+          }
+        }
+      }
+    },
+    "待你审阅" : {
+      "comment" : "GitHub board: a PR waiting for your review",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your review"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待你审阅"
+          }
+        }
+      }
+    },
+    "待派发" : {
+      "comment" : "task board: a card no agent has taken (state word / action line)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not dispatched"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待派发"
           }
         }
       }
@@ -3834,6 +4914,42 @@
         }
       }
     },
+    "恢复任务" : {
+      "comment" : "task board context menu: undo cancel",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Task"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复任务"
+          }
+        }
+      }
+    },
+    "恢复自动排" : {
+      "comment" : "task board context menu: put dragged cards back where the tree places them",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Auto Layout"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复自动排"
+          }
+        }
+      }
+    },
     "手机" : {
       "comment" : "Settings section: the iPhone app.",
       "localizations" : {
@@ -3939,6 +5055,24 @@
         }
       }
     },
+    "批量操作" : {
+      "comment" : "board batch bar's accessibility label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batch actions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "批量操作"
+          }
+        }
+      }
+    },
     "找不到 %@" : {
       "comment" : "A GUI session's agent binary is not on PATH",
       "extractionState" : "manual",
@@ -3970,6 +5104,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "找不到「基于」的分支"
+          }
+        }
+      }
+    },
+    "把 #%lld 派给主理人" : {
+      "comment" : "task board: dispatch popover title; card number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispatch #%lld to a leader"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把 #%lld 派给主理人"
           }
         }
       }
@@ -4038,6 +5190,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "指令"
+          }
+        }
+      }
+    },
+    "指派给 %@" : {
+      "comment" : "GitHub detail: assignees",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assigned to %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指派给 %@"
           }
         }
       }
@@ -4254,6 +5424,24 @@
         }
       }
     },
+    "撤销" : {
+      "comment" : "task board undo bar after a delete",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撤销"
+          }
+        }
+      }
+    },
     "操作" : {
       "comment" : "The ⌘K palette: heading of the actions group",
       "localizations" : {
@@ -4267,6 +5455,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "操作"
+          }
+        }
+      }
+    },
+    "收起动态" : {
+      "comment" : "task board: activity pane tooltip",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapse activity"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起动态"
           }
         }
       }
@@ -4302,6 +5508,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "改动的行"
+          }
+        }
+      }
+    },
+    "放大" : {
+      "comment" : "task board zoom control",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom In"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放大"
           }
         }
       }
@@ -4858,6 +6082,24 @@
         }
       }
     },
+    "暂不派发" : {
+      "comment" : "task board new-card box: no leader for now",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do not dispatch"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂不派发"
+          }
+        }
+      }
+    },
     "更多" : {
       "comment" : "toolbar menu with terminal and simulator",
       "localizations" : {
@@ -4905,6 +6147,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "更新了任务"
+          }
+        }
+      }
+    },
+    "更早的 %lld 条在 GitHub 上" : {
+      "comment" : "GitHub detail: older comments",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld earlier comment on GitHub"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld earlier comments on GitHub"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更早的 %lld 条在 GitHub 上"
           }
         }
       }
@@ -5156,6 +6428,24 @@
         }
       }
     },
+    "未跑" : {
+      "comment" : "board card: a check kind that did not run",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not run"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未跑"
+          }
+        }
+      }
+    },
     "未跟踪" : {
       "comment" : "A file’s git letter U, said in words.",
       "localizations" : {
@@ -5224,6 +6514,78 @@
         }
       }
     },
+    "查询失败：%@" : {
+      "comment" : "GitHub board: gh's error",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Query failed: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查询失败：%@"
+          }
+        }
+      }
+    },
+    "标题" : {
+      "comment" : "task card detail: the title field's label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标题"
+          }
+        }
+      }
+    },
+    "标题不能为空，也不能超过 120 个字" : {
+      "comment" : "task board: a refused card",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The title must not be empty or longer than 120 characters"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标题不能为空，也不能超过 120 个字"
+          }
+        }
+      }
+    },
+    "检查" : {
+      "comment" : "GitHub detail: the checks group",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checks"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查"
+          }
+        }
+      }
+    },
     "检查失败：%@" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: merge blocker; git's error",
       "localizations" : {
@@ -5237,6 +6599,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "检查失败：%@"
+          }
+        }
+      }
+    },
+    "检查进行中" : {
+      "comment" : "GitHub board: a PR's checks",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checks running"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查进行中"
+          }
+        }
+      }
+    },
+    "检查通过" : {
+      "comment" : "GitHub board: a PR's checks",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checks passed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查通过"
           }
         }
       }
@@ -5502,6 +6900,42 @@
         }
       }
     },
+    "正文太长了" : {
+      "comment" : "task board: a refused card",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The description is too long"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正文太长了"
+          }
+        }
+      }
+    },
+    "没找到装了的 CLI" : {
+      "comment" : "task board: dispatch popover without leaders",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No installed CLI found"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没找到装了的 CLI"
+          }
+        }
+      }
+    },
     "没有 .worktreeinclude 要复制的文件，也没有 setup 脚本" : {
       "comment" : "New-session sheet (Figma 138F): Prepare row when there is nothing to do",
       "localizations" : {
@@ -5732,6 +7166,24 @@
         }
       }
     },
+    "没有打开的 issue 和 PR" : {
+      "comment" : "GitHub board: nothing open",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No open issues or PRs"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有打开的 issue 和 PR"
+          }
+        }
+      }
+    },
     "没有改动" : {
       "comment" : "The Files view in changed-only mode with nothing changed.",
       "extractionState" : "manual",
@@ -5746,6 +7198,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有改动"
+          }
+        }
+      }
+    },
+    "没有请你审阅的 PR" : {
+      "comment" : "GitHub board: empty review scope",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No PRs waiting for your review"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有请你审阅的 PR"
           }
         }
       }
@@ -5767,6 +7237,24 @@
         }
       }
     },
+    "没能撤销这次删除" : {
+      "comment" : "task board: undo failed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not restore"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能撤销这次删除"
+          }
+        }
+      }
+    },
     "没能检查：%@" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: merge sheet; the error",
       "localizations" : {
@@ -5780,6 +7268,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没能检查：%@"
+          }
+        }
+      }
+    },
+    "没能贴上这张卡片" : {
+      "comment" : "task board: a refused card",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not add this card"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能贴上这张卡片"
+          }
+        }
+      }
+    },
+    "没跑检查" : {
+      "comment" : "board card: the turn edited files and ran no checks",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No checks run"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没跑检查"
+          }
+        }
+      }
+    },
+    "派发" : {
+      "comment" : "task board: dispatch popover button",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispatch"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "派发"
+          }
+        }
+      }
+    },
+    "派给主理人…" : {
+      "comment" : "task board context menu: pick the CLI that leads this card",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispatch to Leader…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "派给主理人…"
           }
         }
       }
@@ -6085,6 +7645,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "界面语言"
+          }
+        }
+      }
+    },
+    "看 GitHub 需要 GitHub CLI：装好 gh 后在终端运行 gh auth login" : {
+      "comment" : "GitHub board: gh missing",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub needs the GitHub CLI: install gh, then run gh auth login in a terminal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看 GitHub 需要 GitHub CLI：装好 gh 后在终端运行 gh auth login"
           }
         }
       }
@@ -6406,6 +7984,42 @@
         }
       }
     },
+    "缩小" : {
+      "comment" : "task board zoom control",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom Out"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缩小"
+          }
+        }
+      }
+    },
+    "缩放" : {
+      "comment" : "task board zoom control's label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缩放"
+          }
+        }
+      }
+    },
     "自动" : {
       "comment" : "composer permission mode picker",
       "localizations" : {
@@ -6453,6 +8067,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "英文字体"
+          }
+        }
+      }
+    },
+    "范围" : {
+      "comment" : "GitHub board: the scope picker's label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scope"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "范围"
+          }
+        }
+      }
+    },
+    "草稿" : {
+      "comment" : "GitHub board: a draft PR",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draft"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "草稿"
           }
         }
       }
@@ -6549,6 +8199,24 @@
         }
       }
     },
+    "要求修改" : {
+      "comment" : "GitHub board: a PR with requested changes",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes requested"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要求修改"
+          }
+        }
+      }
+    },
     "计划" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -6600,6 +8268,24 @@
         }
       }
     },
+    "评论" : {
+      "comment" : "GitHub detail: the comments group",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comments"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "评论"
+          }
+        }
+      }
+    },
     "询问" : {
       "comment" : "A permission mode in the composer.",
       "localizations" : {
@@ -6613,6 +8299,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "询问"
+          }
+        }
+      }
+    },
+    "说明" : {
+      "comment" : "task card detail: the body field",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Description"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说明"
           }
         }
       }
@@ -6785,6 +8489,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "读屏模式"
+          }
+        }
+      }
+    },
+    "贴一张" : {
+      "comment" : "task board toolbar: open the new-card box",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Note"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "贴一张"
+          }
+        }
+      }
+    },
+    "贴上" : {
+      "comment" : "task board new-card box: make the card",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "贴上"
           }
         }
       }
@@ -7144,6 +8884,24 @@
         }
       }
     },
+    "还没有项目。" : {
+      "comment" : "GitHub board without projects",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No projects yet."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有项目。"
+          }
+        }
+      }
+    },
     "还没读完它的状态，稍后再试" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -7231,6 +8989,24 @@
         }
       }
     },
+    "这个项目的卡片已经满了" : {
+      "comment" : "task board: a refused card",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This project has the most cards it can hold"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个项目的卡片已经满了"
+          }
+        }
+      }
+    },
     "这是项目主目录，没有要合并到的分支" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: merge blocker",
       "localizations" : {
@@ -7308,6 +9084,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "进度"
+          }
+        }
+      }
+    },
+    "进行中" : {
+      "comment" : "task board: a card whose agent is working",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In progress"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进行中"
           }
         }
       }
@@ -7393,6 +9187,42 @@
         }
       }
     },
+    "适应窗口" : {
+      "comment" : "task board: show every card",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fit to Window"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "适应窗口"
+          }
+        }
+      }
+    },
+    "选中的会话都没在运行" : {
+      "comment" : "board batch bar: stop disabled",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None of the selected sessions is running"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选中的会话都没在运行"
+          }
+        }
+      }
+    },
     "选择设备" : {
       "comment" : "iOS Simulator view: the device pop-up with no device chosen",
       "extractionState" : "manual",
@@ -7446,6 +9276,24 @@
         }
       }
     },
+    "重新检查" : {
+      "comment" : "GitHub board: ask gh again",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check Again"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新检查"
+          }
+        }
+      }
+    },
     "重新连接" : {
       "comment" : "iOS Simulator view: shows the device again after a failure",
       "extractionState" : "manual",
@@ -7460,6 +9308,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新连接"
+          }
+        }
+      }
+    },
+    "重试" : {
+      "comment" : "GitHub board: ask again",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retry"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重试"
           }
         }
       }

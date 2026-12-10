@@ -37,6 +37,8 @@ final class StatusStore {
   /// Finished turns waiting to be announced together.
   @ObservationIgnored private var pendingDone: [String] = []
   @ObservationIgnored private(set) var badge = -1
+  /// The turn's checks and agent teams, for the board's cards.
+  @ObservationIgnored let facts = SessionFacts()
 
   @ObservationIgnored var lang: Lang = Bundle.main.preferredLocalizations.first == "en" ? .en : .zh
   @ObservationIgnored var now: () -> Double = { Date().timeIntervalSince1970 * 1000 }
@@ -79,10 +81,14 @@ final class StatusStore {
     lives[id] = nil
     fallbacks[id] = nil
     pendingDone.removeAll { $0 == id }
+    facts.forget(id)
     updateBadge()
   }
 
-  func handle(_ id: String, _ event: AgentEvent) { apply(id, .event(event)) }
+  func handle(_ id: String, _ event: AgentEvent) {
+    facts.take(id, event)
+    apply(id, .event(event))
+  }
 
   /// What the session's terminal did (launched, reattached, exited).
   func signal(_ id: String, _ signal: Signal) { apply(id, signal) }

@@ -81,6 +81,16 @@ struct MainWindow: View {
           columns: $columns)
       }
     }
+    // The board's 会话浮层: its scrim covers the whole window, sidebar included (PRD F9).
+    .overlay {
+      if selection == .overview, let id = overview.overlay {
+        SessionOverlay(sessionId: id, close: { overview.overlay = nil }) { id in
+          overview.overlay = nil
+          selectedTab = id
+          selection = .session(id)
+        }
+      }
+    }
     // The worktree the right panel's + 新建会话 opened it on is preselected, and cleared when it closes.
     .sheet(isPresented: Bindable(overlays).newSession, onDismiss: { overlays.newSessionWorktree = nil }) {
       if store.isPreview {

@@ -88,6 +88,9 @@ public enum LeaderFailure: String, CaseIterable, Hashable, Sendable {
     return text.prefix(1).uppercased() + text.dropFirst()
   }
 
+  /// The reason alone, as 「动态」 says it after 没有派发： (`LEADER_FAILURE_M.reasons`).
+  public func reason(_ lang: Lang) -> String { Self.words(lang).reasons[self] ?? "" }
+
   /// `leaderFailureNote`: the sentence left on the card (its note).
   public func note(_ lang: Lang) -> String { Self.sentence(Self.words(lang), self) }
 
