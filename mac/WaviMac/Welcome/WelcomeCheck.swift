@@ -19,7 +19,6 @@
       let shortcuts: Bool
       let install: Bool
       let shown: Bool
-      let dragging: Bool
     }
 
     /// The page as last drawn, and its opener.

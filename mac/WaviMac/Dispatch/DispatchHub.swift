@@ -243,7 +243,7 @@ final class DispatchHub {
     case .adopt(let id, let task): return adopt(caller, request, id: id, task: task)
     case .tell(let text): return tell(caller, text)
     case .read(let id, let offset): return await read(caller, id, offset)
-    case .send(let id, let text): return await send(caller, request, id, text)
+    case .send(let id, let text): return await send(caller, id, text)
     case .report(let text): return report(caller, text)
     case .stop(let id): return stop(caller, id)
     case .taskAdd, .taskUpdate, .taskLs, .taskShow:
@@ -731,7 +731,7 @@ final class DispatchHub {
     return .ok(head.joined(separator: "\n") + "\n\n" + body + more)
   }
 
-  private func send(_ caller: Place, _ request: DispatchRequest, _ id: String, _ text: String) async -> WaviResult {
+  private func send(_ caller: Place, _ id: String, _ text: String) async -> WaviResult {
     let child: Place
     switch target(caller, id) {
     case .success(let own): child = own

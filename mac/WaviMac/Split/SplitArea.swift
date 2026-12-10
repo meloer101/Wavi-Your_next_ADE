@@ -16,7 +16,6 @@ struct SplitArea<Content: View>: View {
   let store: WorkspaceStore
   /// A session's screen; `true` when it sits in a pane of a split (with a header above it).
   @ViewBuilder let content: (String, Bool) -> Content
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     let multi = layout.split != nil

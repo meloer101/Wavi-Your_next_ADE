@@ -22,13 +22,13 @@
     }
 
     static func scheduleIfRequested(
-      _ store: WorkspaceStore, _ terminals: Terminals, _ guis: GuiSessions, _ chats: ChatStore, _ hub: DispatchHub,
+      _ store: WorkspaceStore, _ terminals: Terminals, _ chats: ChatStore, _ hub: DispatchHub,
       _ defaults: UserDefaults = .standard
     ) {
       guard let path = defaults.string(forKey: "WaviDispatchCheck") else { return }
       DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
         Task { @MainActor in
-          let results = await run(store, terminals, guis, chats, hub)
+          let results = await run(store, terminals, chats, hub)
           let encoder = JSONEncoder()
           encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
           try? encoder.encode(results).write(to: URL(fileURLWithPath: path))
@@ -38,7 +38,7 @@
     }
 
     private static func run(
-      _ store: WorkspaceStore, _ terminals: Terminals, _ guis: GuiSessions, _ chats: ChatStore, _ hub: DispatchHub
+      _ store: WorkspaceStore, _ terminals: Terminals, _ chats: ChatStore, _ hub: DispatchHub
     ) async -> [Result] {
       var results: [Result] = []
       func check(_ name: String, _ pass: Bool, _ detail: String) {

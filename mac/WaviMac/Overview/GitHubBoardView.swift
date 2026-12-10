@@ -154,7 +154,6 @@ struct GitHubBoardPage: View {
   let filter: String
   let enterSession: (String) -> Void
   @Environment(WorktreeServices.self) private var services
-  @Environment(StatusStore.self) private var status
 
   private var projects: [(id: String, name: String, root: String)] {
     if model.isPreview { return GitHubBoardPreview.projects }

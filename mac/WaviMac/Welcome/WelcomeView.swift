@@ -28,7 +28,7 @@ struct WelcomeView: View {
       let _ = WelcomeCheck.note(
         WelcomeCheck.Drawn(
           greeting: String(localized: Welcome.hello(hour: hour)), name: name, shortcuts: hasProjects,
-          install: needsInstall, shown: shown, dragging: dragging),
+          install: needsInstall, shown: shown),
         opener: opener)
     #endif
     VStack(spacing: 0) {

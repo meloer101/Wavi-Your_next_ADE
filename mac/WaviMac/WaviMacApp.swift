@@ -92,7 +92,7 @@ struct WaviMacApp: App {
       GuiCheck.scheduleIfRequested(store, terminals, guis, chats, prompts)
       GitButtonCheck.scheduleIfRequested(store, gitButtons)
       ArchiveCheck.scheduleIfRequested(store, gitButtons, overlays)
-      DispatchCheck.scheduleIfRequested(store, terminals, guis, chats, dispatch)
+      DispatchCheck.scheduleIfRequested(store, terminals, chats, dispatch)
       SplitCheck.scheduleIfRequested(store, terminals)
       WelcomeCheck.scheduleIfRequested(store)
     #endif
