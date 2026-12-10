@@ -154,24 +154,32 @@ public final class RemoteServer: @unchecked Sendable {
     listener.newConnectionHandler = { [weak self] nw in self?.accept(nw) }
     try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
       let resumed = Shared(false)
-      listener.stateUpdateHandler = { state in
+      listener.stateUpdateHandler = { [weak self] state in
         let first = resumed.with { done -> Bool in
           defer { done = true }
           return !done
         }
+        guard first else {
+          self?.listenerChanged(listener, state)
+          return
+        }
         switch state {
-        case .ready: if first { continuation.resume() }
-        case .failed(let error):
+        case .ready:
+          // Kept before `start` returns, on the listener's queue, so a `.failed` right after finds it.
+          self?.adopt(listener)
+          continuation.resume()
+        case .failed(let error), .waiting(let error):
           listener.cancel()
-          if first { continuation.resume(throwing: RemoteServerError.cannotListen("\(error)")) }
-        case .waiting(let error):
-          listener.cancel()
-          if first { continuation.resume(throwing: RemoteServerError.cannotListen("\(error)")) }
-        default: break
+          continuation.resume(throwing: RemoteServerError.cannotListen("\(error)"))
+        default: resumed.with { $0 = false }
         }
       }
       listener.start(queue: queue)
     }
+  }
+
+  /// A listener that is ready: the server's, with a pinger.
+  private func adopt(_ listener: NWListener) {
     locking {
       self.listener = listener
       let pinger = DispatchSource.makeTimerSource(queue: queue)
@@ -181,6 +189,25 @@ public final class RemoteServer: @unchecked Sendable {
       self.pinger = pinger
     }
   }
+
+  /// A state of a listener after it was ready. `.waiting` (no usable network for now) is waited out: the listener
+  /// comes back by itself, as the TS's ws server stays up through a network change. `.failed` ends it: the server
+  /// forgets it and its pinger and tells the app, so `start` can listen again (the open sockets keep going).
+  func listenerChanged(_ listener: NWListener, _ state: NWListener.State) {
+    guard case .failed = state else { return }
+    let ended = locking { () -> Bool in
+      guard self.listener === listener else { return false }
+      self.listener = nil
+      pinger?.cancel()
+      pinger = nil
+      return true
+    }
+    listener.cancel()
+    if ended { options.onChange?() }
+  }
+
+  /// The listener, for the tests.
+  var currentListener: NWListener? { locking { listener } }
 
   public func stop() async {
     let (listener, all) = locking { () -> (NWListener?, [Peer]) in
@@ -246,10 +273,11 @@ public final class RemoteServer: @unchecked Sendable {
     for connection in connections() { connection.send(event) }
   }
 
-  /// Forgets a phone and closes its sockets at once: nothing it sends after this is acted on.
+  /// Forgets a phone and closes its sockets at once: nothing it sends after this is acted on. A failed save is thrown
+  /// before anything is closed (the phone is still paired, on disk and in memory), as the TS's `remove` throws.
   @discardableResult
-  public func revoke(_ deviceId: String) -> Bool {
-    let removed = (try? options.devices.remove(deviceId)) ?? false
+  public func revoke(_ deviceId: String) throws -> Bool {
+    let removed = try options.devices.remove(deviceId)
     locking { disconnect(deviceId) }
     if removed { options.onChange?() }
     return removed
