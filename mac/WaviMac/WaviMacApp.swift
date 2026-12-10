@@ -12,6 +12,7 @@ struct WaviMacApp: App {
   @State private var prompts: PromptStore
   @State private var watches = WorktreeWatches()
   @State private var gitGraphs: GitGraphStore
+  @State private var worktreeServices = WorktreeServices.atLaunch()
 
   init() {
     #if DEBUG
@@ -67,9 +68,11 @@ struct WaviMacApp: App {
         .environment(prompts)
         .environment(watches)
         .environment(gitGraphs)
+        .environment(worktreeServices)
         .environment(store)
         .task { await terminals.connect() }
         .task { await store.load() }
+        .task { await worktreeServices.follow(store) }
     }
     .defaultSize(width: 1440, height: 900)
     .windowToolbarStyle(.unified)

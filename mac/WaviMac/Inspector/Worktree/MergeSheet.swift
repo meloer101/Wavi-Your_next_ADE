@@ -5,7 +5,6 @@
 // changed until 合并 is pressed: the sheet is the confirmation. Git runs off the main actor; the sheet keeps values.
 import AppKit
 import SwiftUI
-import Synchronization
 import WaviCore
 import WaviKit
 
@@ -117,31 +116,6 @@ enum MergeLines {
   }
 }
 
-/// The Worktree view's git: the app's language, and the one ShipService every 合并 goes through (one merge per
-/// worktree at a time), told the workspace's project roots.
-enum WorktreeGit {
-  static let lang: Lang = Bundle.main.preferredLocalizations.first == "en" ? .en : .zh
-  static let runner = GitRunner(lang: lang)
-  /// The workspace's project roots (their resolved paths too): the only roots ShipService accepts.
-  private static let roots = Mutex<Set<String>>([])
-
-  static func setProjectRoots(_ paths: [String]) {
-    var set = Set(paths)
-    for path in paths { set.insert(URL(fileURLWithPath: path).resolvingSymlinksInPath().path) }
-    roots.withLock { $0 = set }
-  }
-
-  static let ship: ShipService = {
-    let isProjectRoot: @Sendable (String) -> Bool = { root in
-      let real = URL(fileURLWithPath: root).resolvingSymlinksInPath().path
-      return roots.withLock { $0.contains(root) || $0.contains(real) }
-    }
-    let prs = PullRequestService(
-      gh: GhClient(lang: lang), runner: runner, lang: lang, isProjectRoot: isProjectRoot, confirm: { _ in false })
-    return ShipService(prs: prs, lang: lang, isProjectRoot: isProjectRoot)
-  }()
-}
-
 @MainActor
 @Observable
 final class MergeSheetModel: Identifiable {
@@ -158,6 +132,8 @@ final class MergeSheetModel: Identifiable {
   let worktreePath: String
   /// The squash commit's subject: the worktree's agent session's title (nil: the branch's subjects).
   let title: String?
+  /// The app's one ShipService (one merge per worktree at a time).
+  private let ship: ShipService
 
   private(set) var phase = Phase.checking
   /// A merge that did not happen, in ShipService's words.
@@ -166,10 +142,11 @@ final class MergeSheetModel: Identifiable {
   private(set) var note: String?
   @ObservationIgnored private var checking: Task<Void, Never>?
 
-  init(root: String, worktreePath: String, title: String?) {
+  init(root: String, worktreePath: String, title: String?, ship: ShipService) {
     self.root = root
     self.worktreePath = worktreePath
     self.title = title
+    self.ship = ship
   }
 
   nonisolated var id: String { worktreePath }
@@ -243,7 +220,7 @@ final class MergeSheetModel: Identifiable {
     ]
     if let title, !title.isEmpty { request["title"] = .string(title) }
     let raw = JSONValue.object(request)
-    let result = await Task.detached { await WorktreeGit.ship.shipToMain(raw) }.value
+    let result = await Task.detached { [ship] in await ship.shipToMain(raw) }.value
     switch result {
     case .refused(let reason, let message, _, _, let stale):
       if stale || reason == .conflicts {

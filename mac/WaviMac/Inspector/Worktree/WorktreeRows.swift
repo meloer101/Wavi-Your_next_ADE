@@ -43,6 +43,9 @@ struct WorktreeRow: Identifiable, Equatable {
 
   /// The most urgent session's status; nil without a session.
   var status: SessionStatus? { sessions.first?.status }
+
+  /// The folder as the workspace records it (what the radar and the PR poll are told); nil without a record.
+  var recordPath: String? { worktreeIds.isEmpty ? nil : openPath }
 }
 
 struct WorktreeGroups: Equatable {
@@ -126,19 +129,6 @@ enum WorktreeRows {
     return parts.joined(separator: " · ")
   }
 
-  /// Whether deleting the worktree would be refused (model.ts `deleteBlocker` != null): what keeps a session-less,
-  /// merged worktree out of 可清理. Anything git could not check counts as a reason.
-  static func deleteBlocked(_ info: GitWorktreeInfo, sessions: [WorktreeSession]) -> Bool {
-    if info.isMain { return true }
-    if sessions.contains(where: { $0.status == .running || $0.status == .waiting }) { return true }
-    if !info.detailed || info.locked || info.rebasing != nil { return true }
-    guard let dirty = info.dirtyCount, dirty == 0 else { return true }
-    if info.branch == nil, info.head != nil {
-      guard let unreachable = info.unreachableCommits, unreachable == 0 else { return true }
-    }
-    return false
-  }
-
   /// A partial listing leaves the other worktrees undetailed: their previous details carry over, by resolved path,
   /// while their HEAD and branch are unchanged (`mergeListing`).
   static func merge(_ previous: GitWorktreeListing?, _ next: GitWorktreeListing) -> GitWorktreeListing {
@@ -168,7 +158,7 @@ enum WorktreeRows {
       let matched = records.filter { (listing.realPaths[$0.path] ?? $0.path) == info.realPath || $0.path == info.path }
       let inside = matched.flatMap { sessions[$0.id] ?? [] }.sorted(by: byUrgency)
       let name = info.branch ?? info.rebasing ?? shortSha(info.head)
-      let blocked = deleteBlocked(info, sessions: inside)
+      let blocked = WorktreeDeleteRules.blocker(info, sessions: inside) != nil
       let openPath = matched.first?.path ?? info.path
       let place = ([folderText(openPath, root: root)] + checkoutNotes(info)).joined(separator: " · ")
       let cleanable =

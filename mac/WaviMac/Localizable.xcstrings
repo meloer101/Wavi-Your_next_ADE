@@ -18,6 +18,24 @@
         }
       }
     },
+    "%@\n\n文件夹会被删除，分支保留。%@" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@\n\nThe folders are deleted; the branches stay. %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@\n\n文件夹会被删除，分支保留。%@"
+          }
+        }
+      }
+    },
     "%@ 不是本地分支" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: merge blocker; the base branch",
       "localizations" : {
@@ -31,6 +49,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 不是本地分支"
+          }
+        }
+      }
+    },
+    "%@ 已前进，落后 %lld 个提交" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ moved on, %lld commit behind"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%@ moved on, %lld commits behind"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已前进，落后 %lld 个提交"
           }
         }
       }
@@ -339,6 +387,24 @@
         }
       }
     },
+    "%@失败：%@" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ failed: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@失败：%@"
+          }
+        }
+      }
+    },
     "%@正在%@，先完成或中止它" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: merge blocker; the place, then the operation",
       "localizations" : {
@@ -352,6 +418,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@正在%2$@，先完成或中止它"
+          }
+        }
+      }
+    },
+    "%@（%@）" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (%@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（%@）"
           }
         }
       }
@@ -386,6 +470,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@，%@"
+          }
+        }
+      }
+    },
+    "%@：%@" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@：%@"
           }
         }
       }
@@ -596,6 +698,36 @@
         }
       }
     },
+    "%lld 项未提交的改动会丢失，找不回来：" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld uncommitted item will be lost for good:"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld uncommitted items will be lost for good:"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 项未提交的改动会丢失，找不回来："
+          }
+        }
+      }
+    },
     "Antigravity 的 ACP 服务要另外下载，Wavi 还不支持" : {
       "comment" : "New-session sheet (Figma 138F): hover on the disabled GUI segment",
       "localizations" : {
@@ -800,6 +932,24 @@
         }
       }
     },
+    "git 拒绝删除" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git refused to delete it"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git 拒绝删除"
+          }
+        }
+      }
+    },
     "git 版本太旧，需要 2.38 或更新" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: merge blocker",
       "localizations" : {
@@ -914,6 +1064,24 @@
         }
       }
     },
+    "…还有 %lld 个" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "…and %lld more"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "…还有 %lld 个"
+          }
+        }
+      }
+    },
     "、" : {
       "comment" : "New-session sheet (Figma 138F): list separator in the Prepare row",
       "localizations" : {
@@ -931,6 +1099,24 @@
         }
       }
     },
+    "「%@」含有子模块，git 不肯直接删除" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\" contains submodules, so git won't delete it directly"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」含有子模块，git 不肯直接删除"
+          }
+        }
+      }
+    },
     "「%@」正在运行或等你处理，关闭会中断它。" : {
       "comment" : "Close confirmation for one session; the argument is its title.",
       "localizations" : {
@@ -944,6 +1130,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「%@」正在运行或等你处理，关闭会中断它。"
+          }
+        }
+      }
+    },
+    "上一次删除还没结束" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The previous delete is still running"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一次删除还没结束"
           }
         }
       }
@@ -999,6 +1203,24 @@
         }
       }
     },
+    "不能删除 %@：%@" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't delete %@: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不能删除 %@：%@"
+          }
+        }
+      }
+    },
     "与 %@ 冲突" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: merge check; the base",
       "localizations" : {
@@ -1012,6 +1234,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "与 %@ 冲突"
+          }
+        }
+      }
+    },
+    "丢弃并删除" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard and delete"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "丢弃并删除"
+          }
+        }
+      }
+    },
+    "丢弃未提交的改动并删除「%@」？" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard uncommitted changes and delete \"%@\"?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "丢弃未提交的改动并删除「%@」？"
           }
         }
       }
@@ -1063,6 +1321,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中等"
+          }
+        }
+      }
+    },
+    "主目录不能删除" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The main folder can't be deleted"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主目录不能删除"
           }
         }
       }
@@ -1131,6 +1407,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "任务"
+          }
+        }
+      }
+    },
+    "会删除文件夹 %@，%@。%@%@" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deletes the folder %@. %@. %@%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会删除文件夹 %@，%@。%@%@"
           }
         }
       }
@@ -1262,6 +1556,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全部分支"
+          }
+        }
+      }
+    },
+    "全部清理" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clean up all"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部清理"
           }
         }
       }
@@ -1535,6 +1847,42 @@
         }
       }
     },
+    "冲突" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflict"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "冲突"
+          }
+        }
+      }
+    },
+    "冲突检查包括还没提交的改动" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The conflict check includes changes not yet committed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "冲突检查包括还没提交的改动"
+          }
+        }
+      }
+    },
     "冲突的文件" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: accessibility label of the conflicted files",
       "localizations" : {
@@ -1586,6 +1934,42 @@
         }
       }
     },
+    "出错了" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "something went wrong"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出错了"
+          }
+        }
+      }
+    },
+    "分支 %@ 保留" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch %@ is kept"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分支 %@ 保留"
+          }
+        }
+      }
+    },
     "分支 %@ 已经存在。换个名字，或在「基于」里直接选它" : {
       "comment" : "New-session sheet (Figma 138F): error under the branch name",
       "localizations" : {
@@ -1633,6 +2017,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "分支名不能为空"
+          }
+        }
+      }
+    },
+    "分支已有 PR #%@" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The branch already has PR #%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分支已有 PR #%@"
           }
         }
       }
@@ -1834,6 +2236,102 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "删除"
+          }
+        }
+      }
+    },
+    "删除 %lld 个 worktree…" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld worktree…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld worktrees…"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除 %lld 个 worktree…"
+          }
+        }
+      }
+    },
+    "删除 %lld 个 worktree？" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld worktree?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld worktrees?"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除 %lld 个 worktree？"
+          }
+        }
+      }
+    },
+    "删除 worktree…" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete worktree…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除 worktree…"
+          }
+        }
+      }
+    },
+    "删除 worktree「%@」？" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete worktree \"%@\"?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除 worktree「%@」？"
           }
         }
       }
@@ -2071,6 +2569,24 @@
         }
       }
     },
+    "合并到 %@ 会冲突：\n%@" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merging into %@ will conflict:\n%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合并到 %@ 会冲突：\n%@"
+          }
+        }
+      }
+    },
     "合并到 %@…" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: row action: opens the merge sheet; the base",
       "localizations" : {
@@ -2088,6 +2604,42 @@
         }
       }
     },
+    "含有子模块" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contains submodules"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "含有子模块"
+          }
+        }
+      }
+    },
+    "含未提交的改动" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Includes uncommitted changes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "含未提交的改动"
+          }
+        }
+      }
+    },
     "命令面板" : {
       "comment" : "View menu item: opens the ⌘K palette.",
       "localizations" : {
@@ -2101,6 +2653,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "命令面板"
+          }
+        }
+      }
+    },
+    "和 %@ 会冲突：\n%@" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Will conflict with %@:\n%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "和 %@ 会冲突：\n%@"
+          }
+        }
+      }
+    },
+    "和 %@ 冲突" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflicts with %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "和 %@ 冲突"
           }
         }
       }
@@ -2135,6 +2723,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 Finder 中显示"
+          }
+        }
+      }
+    },
+    "在此新建会话" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New session here"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在此新建会话"
           }
         }
       }
@@ -2287,6 +2893,24 @@
         }
       }
     },
+    "复制路径" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy path"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制路径"
+          }
+        }
+      }
+    },
     "外观" : {
       "comment" : "Settings section and its page title (Figma 138N).",
       "localizations" : {
@@ -2368,6 +2992,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "字重"
+          }
+        }
+      }
+    },
+    "它已经不在 git worktree 列表里" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It's no longer in the git worktree list"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它已经不在 git worktree 列表里"
+          }
+        }
+      }
+    },
+    "它的提交都已在其他分支上" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its commits are all on other branches"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它的提交都已在其他分支上"
           }
         }
       }
@@ -2508,6 +3168,24 @@
         }
       }
     },
+    "已创建 PR #%@" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Created PR #%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已创建 PR #%@"
+          }
+        }
+      }
+    },
     "已删除" : {
       "comment" : "A file’s git letter D, said in words.",
       "localizations" : {
@@ -2525,6 +3203,72 @@
         }
       }
     },
+    "已删除 %@" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已删除 %@"
+          }
+        }
+      }
+    },
+    "已删除 %lld 个 worktree" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Deleted %lld worktree"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Deleted %lld worktrees"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已删除 %lld 个 worktree"
+          }
+        }
+      }
+    },
+    "已删除 %lld 个；没删掉：%@" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted %lld; not deleted: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已删除 %lld 个；没删掉：%@"
+          }
+        }
+      }
+    },
     "已合并" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: a worktree whose commits are all in its base",
       "localizations" : {
@@ -2538,6 +3282,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已合并"
+          }
+        }
+      }
+    },
+    "已合并 PR #%@" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merged PR #%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已合并 PR #%@"
           }
         }
       }
@@ -2627,6 +3389,108 @@
         }
       }
     },
+    "已清理 %lld 个 worktree" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Cleaned up %lld worktree"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Cleaned up %lld worktrees"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已清理 %lld 个 worktree"
+          }
+        }
+      }
+    },
+    "已清理 %lld 个；没删掉：%@" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cleaned up %lld; not deleted: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已清理 %lld 个；没删掉：%@"
+          }
+        }
+      }
+    },
+    "已确认没有未提交的改动。强制删除会连同子模块的文件夹一起删掉。%@" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There are no uncommitted changes. Force deleting removes the submodule folders too. %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已确认没有未提交的改动。强制删除会连同子模块的文件夹一起删掉。%@"
+          }
+        }
+      }
+    },
+    "已被 git worktree lock 锁定" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locked with git worktree lock"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已被 git worktree lock 锁定"
+          }
+        }
+      }
+    },
+    "已被锁定" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locked"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已被锁定"
+          }
+        }
+      }
+    },
     "已退出" : {
       "comment" : "Session status: the session's process ended.",
       "localizations" : {
@@ -2674,6 +3538,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "常规"
+          }
+        }
+      }
+    },
+    "强制删除" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Force delete"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "强制删除"
           }
         }
       }
@@ -3013,6 +3895,24 @@
         }
       }
     },
+    "推送被拒" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push rejected"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "推送被拒"
+          }
+        }
+      }
+    },
     "提交" : {
       "comment" : "git split button in the toolbar",
       "localizations" : {
@@ -3169,6 +4069,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "操作"
+          }
+        }
+      }
+    },
+    "改动和确认时不一样了，没有删除，再点一次删除" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The changes are no longer what you confirmed. Nothing was deleted; choose Delete again"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改动和确认时不一样了，没有删除，再点一次删除"
           }
         }
       }
@@ -3407,6 +4325,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无提交"
+          }
+        }
+      }
+    },
+    "无法确认它的提交是否都在分支上" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't tell whether all its commits are on a branch"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法确认它的提交是否都在分支上"
+          }
+        }
+      }
+    },
+    "无法确认有没有会丢的改动或提交" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't tell whether changes or commits would be lost"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法确认有没有会丢的改动或提交"
+          }
+        }
+      }
+    },
+    "无法确认有没有未提交的改动" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't tell whether there are uncommitted changes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法确认有没有未提交的改动"
           }
         }
       }
@@ -3700,6 +4672,138 @@
         }
       }
     },
+    "有 %@ 个提交不在任何分支上" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ commits are not on any branch"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有 %@ 个提交不在任何分支上"
+          }
+        }
+      }
+    },
+    "有 %lld 个提交不在任何分支上，先给它建一个分支" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld commit is not on any branch. Create a branch for it first"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld commits are not on any branch. Create a branch for them first"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有 %lld 个提交不在任何分支上，先给它建一个分支"
+          }
+        }
+      }
+    },
+    "有 %lld 个未提交的改动，先提交或丢弃" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld uncommitted change. Commit or discard first"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld uncommitted changes. Commit or discard first"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有 %lld 个未提交的改动，先提交或丢弃"
+          }
+        }
+      }
+    },
+    "有会话" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "has a session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有会话"
+          }
+        }
+      }
+    },
+    "有会话正在运行或等你处理，先结束它" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A session is running or needs you. End it first"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有会话正在运行或等你处理，先结束它"
+          }
+        }
+      }
+    },
+    "有未提交的改动" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has uncommitted changes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有未提交的改动"
+          }
+        }
+      }
+    },
     "未找到 git。安装 Xcode 命令行工具（xcode-select --install）或 Homebrew 的 git 后重新打开。" : {
       "comment" : "Git graph: git is not installed",
       "localizations" : {
@@ -3882,6 +4986,60 @@
         }
       }
     },
+    "正在删除 %lld / %lld…" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleting %lld of %lld…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在删除 %lld / %lld…"
+          }
+        }
+      }
+    },
+    "正在变基" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebasing"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在变基"
+          }
+        }
+      }
+    },
+    "正在变基，先完成或中止" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebasing. Finish or abort it first"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在变基，先完成或中止"
+          }
+        }
+      }
+    },
     "正在合并…" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: merge sheet button while merging",
       "localizations" : {
@@ -3929,6 +5087,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在检查…"
+          }
+        }
+      }
+    },
+    "正在清理 %lld / %lld…" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cleaning up %lld of %lld…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在清理 %lld / %lld…"
           }
         }
       }
@@ -4018,6 +5194,24 @@
         }
       }
     },
+    "没有删除 %@：%@" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Didn't delete %@: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有删除 %@：%@"
+          }
+        }
+      }
+    },
     "没有匹配“%@”的会话。" : {
       "comment" : "overview: the filter matches no card; the filter text",
       "localizations" : {
@@ -4048,6 +5242,96 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有匹配项"
+          }
+        }
+      }
+    },
+    "没有可以删除的" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to delete"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可以删除的"
+          }
+        }
+      }
+    },
+    "没有可以删除的 worktree" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No worktrees to delete"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可以删除的 worktree"
+          }
+        }
+      }
+    },
+    "没有可以删除的：%@" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to delete: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可以删除的：%@"
+          }
+        }
+      }
+    },
+    "没有可以清理的 worktree" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No worktrees to clean up"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可以清理的 worktree"
+          }
+        }
+      }
+    },
+    "没有可以清理的：%@" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to clean up: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可以清理的：%@"
           }
         }
       }
@@ -4150,6 +5434,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加附件"
+          }
+        }
+      }
+    },
+    "清理" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clean up"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清理"
+          }
+        }
+      }
+    },
+    "清理 %lld 个 worktree？" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Clean up %lld worktree?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Clean up %lld worktrees?"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清理 %lld 个 worktree？"
           }
         }
       }
@@ -4639,6 +5971,24 @@
         }
       }
     },
+    "落后" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behind"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "落后"
+          }
+        }
+      }
+    },
     "落后 %@ %lld 个提交" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: row tooltip; the base, then the count",
       "localizations" : {
@@ -4691,6 +6041,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "行高"
+          }
+        }
+      }
+    },
+    "被 .gitignore 忽略的文件（如 .env、node_modules）也会一起删除。" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files ignored by .gitignore (such as .env, node_modules) are deleted too."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "被 .gitignore 忽略的文件（如 .env、node_modules）也会一起删除。"
           }
         }
       }
@@ -4986,6 +6354,24 @@
         }
       }
     },
+    "跳过：%@" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skipped: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳过：%@"
+          }
+        }
+      }
+    },
     "辅助功能" : {
       "comment" : "Settings · Appearance group.",
       "localizations" : {
@@ -5272,6 +6658,24 @@
         }
       }
     },
+    "还没读完它的状态，稍后再试" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its state hasn't been read yet. Try again in a moment"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没读完它的状态，稍后再试"
+          }
+        }
+      }
+    },
     "这个 worktree" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: where an operation is in progress",
       "localizations" : {
@@ -5340,6 +6744,36 @@
         }
       }
     },
+    "这里的 %lld 个会话会一起关闭。" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : " The session here will close too."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : " The %lld sessions here will close too."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这里的 %lld 个会话会一起关闭。"
+          }
+        }
+      }
+    },
     "进入会话" : {
       "comment" : "overview card's accessibility action: show this session",
       "localizations" : {
@@ -5387,6 +6821,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "远程分支"
+          }
+        }
+      }
+    },
+    "远程有 %lld 个本地没有的提交" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The remote has %lld commit you don't"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The remote has %lld commits you don't"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程有 %lld 个本地没有的提交"
           }
         }
       }
@@ -5647,6 +7111,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "，"
+          }
+        }
+      }
+    },
+    "；" : {
+      "comment" : "Worktree view (right panel)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "; "
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "；"
           }
         }
       }

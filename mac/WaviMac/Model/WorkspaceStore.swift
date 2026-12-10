@@ -356,6 +356,23 @@ final class WorkspaceStore {
     set(clean)
   }
 
+  /// Drops the records of removed worktrees (never the main checkout's) with their sessions (workspace-model.ts
+  /// `forgetWorktrees`); their processes are the caller's to end.
+  func forgetWorktrees(_ ids: [String]) {
+    let gone = Set(file.worktrees.filter { ids.contains($0.id) && !$0.isMain }.map(\.id))
+    guard !isPreview, !gone.isEmpty else { return }
+    var next = file
+    let sessions = Set(next.sessions.filter { gone.contains($0.worktreeId) }.map(\.id))
+    next.sessions.removeAll { sessions.contains($0.id) }
+    next.worktrees.removeAll { gone.contains($0.id) }
+    guard let clean = WorkspaceFile.sanitize(next.json, now: now()) else { return }
+    for id in sessions {
+      requests[id] = nil
+      held.remove(id)
+    }
+    set(clean)
+  }
+
   /// The session shown: saved as the active one and as its worktree's tab, so its row stands for the worktree.
   func noteShown(_ id: String) {
     guard !isPreview, let session = session(id),
