@@ -19,7 +19,9 @@ final class PipeProcess {
   /// How it ended: an exit code, or the signal that ended it.
   private var status: (code: Int?, signal: Int32?)?
   private var openOutputs = 2
-  /// Holds this object until `onClose` has run: the session forgets a killed process before it ends.
+  /// Holds this object until `onClose` has run: the session forgets a killed process before it ends. Never read: the
+  /// reference itself is the point.
+  // periphery:ignore
   private var keepAlive: PipeProcess?
 
   var onStdout: ((String) -> Void)?
