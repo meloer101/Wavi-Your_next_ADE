@@ -1,0 +1,278 @@
+{
+  "parse": [
+    {
+      "name": "the least",
+      "raw": "{\"message\":\"Quit?\",\"confirmLabel\":\"Quit\"}",
+      "out": {
+        "message": "Quit?",
+        "confirmLabel": "Quit"
+      }
+    },
+    {
+      "name": "everything",
+      "raw": "{\"message\":\"m\",\"detail\":\"d\",\"confirmLabel\":\"c\",\"cancelLabel\":\"k\",\"destructive\":true}",
+      "out": {
+        "message": "m",
+        "confirmLabel": "c",
+        "detail": "d",
+        "cancelLabel": "k",
+        "destructive": true
+      }
+    },
+    {
+      "name": "not destructive",
+      "raw": "{\"message\":\"m\",\"confirmLabel\":\"c\",\"destructive\":false}",
+      "out": {
+        "message": "m",
+        "confirmLabel": "c",
+        "destructive": false
+      }
+    },
+    {
+      "name": "null",
+      "raw": "null",
+      "error": "invalid confirm options"
+    },
+    {
+      "name": "a string",
+      "raw": "\"x\"",
+      "error": "invalid confirm options"
+    },
+    {
+      "name": "a number",
+      "raw": "1",
+      "error": "invalid confirm options"
+    },
+    {
+      "name": "an array",
+      "raw": "[\"m\",\"c\"]",
+      "error": "invalid confirm message"
+    },
+    {
+      "name": "empty object",
+      "raw": "{}",
+      "error": "invalid confirm message"
+    },
+    {
+      "name": "no confirm label",
+      "raw": "{\"message\":\"m\"}",
+      "error": "invalid confirm label"
+    },
+    {
+      "name": "an empty message",
+      "raw": "{\"message\":\"\",\"confirmLabel\":\"c\"}",
+      "error": "invalid confirm message"
+    },
+    {
+      "name": "a message at the limit",
+      "raw": "{\"message\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"confirmLabel\":\"c\"}",
+      "out": {
+        "message": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "confirmLabel": "c"
+      }
+    },
+    {
+      "name": "a message past the limit",
+      "raw": "{\"message\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"confirmLabel\":\"c\"}",
+      "error": "invalid confirm message"
+    },
+    {
+      "name": "a label at the limit",
+      "raw": "{\"message\":\"m\",\"confirmLabel\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+      "out": {
+        "message": "m",
+        "confirmLabel": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "name": "a label past the limit",
+      "raw": "{\"message\":\"m\",\"confirmLabel\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+      "error": "invalid confirm label"
+    },
+    {
+      "name": "limits count UTF-16 units",
+      "raw": "{\"message\":\"m\",\"confirmLabel\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀x\"}",
+      "error": "invalid confirm label"
+    },
+    {
+      "name": "a NUL",
+      "raw": "{\"message\":\"a\\u0000b\",\"confirmLabel\":\"c\"}",
+      "error": "invalid confirm message"
+    },
+    {
+      "name": "a NUL in the detail",
+      "raw": "{\"message\":\"m\",\"detail\":\"\\u0000\",\"confirmLabel\":\"c\"}",
+      "error": "invalid confirm detail"
+    },
+    {
+      "name": "detail null",
+      "raw": "{\"message\":\"m\",\"detail\":null,\"confirmLabel\":\"c\"}",
+      "error": "invalid confirm detail"
+    },
+    {
+      "name": "an empty detail",
+      "raw": "{\"message\":\"m\",\"detail\":\"\",\"confirmLabel\":\"c\"}",
+      "error": "invalid confirm detail"
+    },
+    {
+      "name": "a detail past the limit",
+      "raw": "{\"message\":\"m\",\"detail\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"confirmLabel\":\"c\"}",
+      "error": "invalid confirm detail"
+    },
+    {
+      "name": "a cancel label past the limit",
+      "raw": "{\"message\":\"m\",\"confirmLabel\":\"c\",\"cancelLabel\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+      "error": "invalid confirm label"
+    },
+    {
+      "name": "cancel label not a string",
+      "raw": "{\"message\":\"m\",\"confirmLabel\":\"c\",\"cancelLabel\":1}",
+      "error": "invalid confirm label"
+    },
+    {
+      "name": "destructive as a string",
+      "raw": "{\"message\":\"m\",\"confirmLabel\":\"c\",\"destructive\":\"true\"}",
+      "error": "invalid confirm options"
+    },
+    {
+      "name": "destructive null",
+      "raw": "{\"message\":\"m\",\"confirmLabel\":\"c\",\"destructive\":null}",
+      "error": "invalid confirm options"
+    },
+    {
+      "name": "a message that is not a string",
+      "raw": "{\"message\":5,\"confirmLabel\":\"c\"}",
+      "error": "invalid confirm message"
+    },
+    {
+      "name": "extra keys",
+      "raw": "{\"message\":\"m\",\"confirmLabel\":\"c\",\"other\":1}",
+      "out": {
+        "message": "m",
+        "confirmLabel": "c"
+      }
+    },
+    {
+      "name": "CJK",
+      "raw": "{\"message\":\"要退出吗？\",\"detail\":\"会话会结束。\",\"confirmLabel\":\"退出\",\"cancelLabel\":\"先不\"}",
+      "out": {
+        "message": "要退出吗？",
+        "confirmLabel": "退出",
+        "detail": "会话会结束。",
+        "cancelLabel": "先不"
+      }
+    }
+  ],
+  "sheets": {
+    "zh": [
+      {
+        "options": {
+          "message": "m",
+          "confirmLabel": "Quit"
+        },
+        "buttons": [
+          "Quit",
+          "取消"
+        ],
+        "defaultId": 0,
+        "cancelId": 1
+      },
+      {
+        "options": {
+          "message": "m",
+          "confirmLabel": "Quit",
+          "destructive": true
+        },
+        "buttons": [
+          "Quit",
+          "取消"
+        ],
+        "defaultId": 1,
+        "cancelId": 1
+      },
+      {
+        "options": {
+          "message": "m",
+          "confirmLabel": "Quit",
+          "destructive": false
+        },
+        "buttons": [
+          "Quit",
+          "取消"
+        ],
+        "defaultId": 0,
+        "cancelId": 1
+      },
+      {
+        "options": {
+          "message": "m",
+          "detail": "d",
+          "confirmLabel": "Remove",
+          "cancelLabel": "Keep",
+          "destructive": true
+        },
+        "buttons": [
+          "Remove",
+          "Keep"
+        ],
+        "defaultId": 1,
+        "cancelId": 1
+      }
+    ],
+    "en": [
+      {
+        "options": {
+          "message": "m",
+          "confirmLabel": "Quit"
+        },
+        "buttons": [
+          "Quit",
+          "Cancel"
+        ],
+        "defaultId": 0,
+        "cancelId": 1
+      },
+      {
+        "options": {
+          "message": "m",
+          "confirmLabel": "Quit",
+          "destructive": true
+        },
+        "buttons": [
+          "Quit",
+          "Cancel"
+        ],
+        "defaultId": 1,
+        "cancelId": 1
+      },
+      {
+        "options": {
+          "message": "m",
+          "confirmLabel": "Quit",
+          "destructive": false
+        },
+        "buttons": [
+          "Quit",
+          "Cancel"
+        ],
+        "defaultId": 0,
+        "cancelId": 1
+      },
+      {
+        "options": {
+          "message": "m",
+          "detail": "d",
+          "confirmLabel": "Remove",
+          "cancelLabel": "Keep",
+          "destructive": true
+        },
+        "buttons": [
+          "Remove",
+          "Keep"
+        ],
+        "defaultId": 1,
+        "cancelId": 1
+      }
+    ]
+  }
+}

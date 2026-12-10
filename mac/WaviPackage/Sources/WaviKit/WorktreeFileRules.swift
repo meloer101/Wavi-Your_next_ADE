@@ -181,6 +181,19 @@ extension WorktreeFiles {
 }
 
 extension WorktreeFiles {
+  /// The folders under the home directory macOS asks about the first time a process reads inside them.
+  public static let protectedFolderNames = ["Desktop", "Documents", "Downloads"]
+
+  /// `protectedFolders`: the three folders under `home`, under its real path too when that differs (a symlinked home);
+  /// `realHome` throws when the home directory is unreadable, and then the plain path still names them.
+  public static func protectedFolders(home: String, realHome: (String) throws -> String) -> [String] {
+    let real = (try? realHome(home)) ?? home
+    var seen = Set<[UInt16]>()
+    return [home, real].flatMap { base in protectedFolderNames.map { NodePath.join(base, $0) } }.filter {
+      seen.insert($0.jsKey).inserted
+    }
+  }
+
   /// The protected folders (`folders`: the home directory's Desktop / Documents / Downloads, which the caller names)
   /// that lie strictly inside `root`: the ones a walk or a recursive watch of `root` would enter without being asked
   /// (protected-folders.ts `protectedInside`).

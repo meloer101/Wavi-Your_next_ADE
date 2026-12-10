@@ -1763,6 +1763,17 @@
         }
       }
     },
+    "取消" : {
+      "comment" : "ConfirmOptions: the cancel button when a sheet names none",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
     "变基" : {
       "comment" : "ship (main): an operation's name in a sentence",
       "localizations" : {
