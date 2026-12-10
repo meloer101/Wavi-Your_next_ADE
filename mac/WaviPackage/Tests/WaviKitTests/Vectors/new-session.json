@@ -1,0 +1,2124 @@
+{
+ "constants": {
+  "ADJECTIVES": [
+   "amber",
+   "bold",
+   "brave",
+   "brisk",
+   "calm",
+   "clever",
+   "cosmic",
+   "crisp",
+   "dapper",
+   "eager",
+   "fancy",
+   "gentle",
+   "glad",
+   "golden",
+   "happy",
+   "jolly",
+   "keen",
+   "lively",
+   "lucky",
+   "mellow",
+   "misty",
+   "nimble",
+   "noble",
+   "plucky",
+   "polite",
+   "quick",
+   "quiet",
+   "rapid",
+   "rosy",
+   "shiny",
+   "silver",
+   "sleek",
+   "snowy",
+   "sunny",
+   "swift",
+   "tidy",
+   "vivid",
+   "warm",
+   "witty",
+   "zesty"
+  ],
+  "NOUNS": [
+   "badger",
+   "beacon",
+   "bison",
+   "cedar",
+   "comet",
+   "coral",
+   "crane",
+   "dune",
+   "falcon",
+   "fern",
+   "finch",
+   "fjord",
+   "gecko",
+   "heron",
+   "ibis",
+   "koala",
+   "lark",
+   "lemur",
+   "lynx",
+   "maple",
+   "meadow",
+   "otter",
+   "owl",
+   "panda",
+   "pebble",
+   "puffin",
+   "quail",
+   "raven",
+   "reef",
+   "river",
+   "robin",
+   "sparrow",
+   "spruce",
+   "stork",
+   "tiger",
+   "tulip",
+   "walrus",
+   "willow",
+   "wren",
+   "yak"
+  ],
+  "MAX_INCLUDE_LISTED": 20
+ },
+ "branchPrefix": [
+  {
+   "gitUserName": "Jacob Yu",
+   "loginName": "m",
+   "out": "jacob"
+  },
+  {
+   "gitUserName": "",
+   "loginName": "jacob",
+   "out": "jacob"
+  },
+  {
+   "gitUserName": "余",
+   "loginName": "m",
+   "out": ""
+  },
+  {
+   "gitUserName": "  Élodie  Martin ",
+   "loginName": "x",
+   "out": "elodie"
+  },
+  {
+   "gitUserName": "　Ann\tLee",
+   "loginName": "zz",
+   "out": "ann"
+  },
+  {
+   "gitUserName": "a",
+   "loginName": "Bo",
+   "out": "bo"
+  },
+  {
+   "gitUserName": "xxxxxxxxxxxxxxxxxxxxxxxx",
+   "loginName": "ok",
+   "out": "xxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+   "gitUserName": "xxxxxxxxxxxxxxxxxxxxxxxxx",
+   "loginName": "ok",
+   "out": "ok"
+  },
+  {
+   "gitUserName": "o’brien-smith",
+   "loginName": "",
+   "out": "o-brien-smith"
+  },
+  {
+   "gitUserName": "Jean-Luc Picard",
+   "loginName": "",
+   "out": "jean-luc"
+  },
+  {
+   "gitUserName": "",
+   "loginName": "",
+   "out": ""
+  },
+  {
+   "gitUserName": "😀😀",
+   "loginName": "éé",
+   "out": "ee"
+  }
+ ],
+ "generateBranchName": [
+  {
+   "prefix": "jacob",
+   "taken": [],
+   "random": [
+    0.85,
+    0.55
+   ],
+   "out": "jacob/swift-owl"
+  },
+  {
+   "prefix": "",
+   "taken": [],
+   "random": [
+    0,
+    0
+   ],
+   "out": "amber-badger"
+  },
+  {
+   "prefix": "j",
+   "taken": [
+    "j/amber-badger"
+   ],
+   "random": [
+    0,
+    0,
+    0.99,
+    0.99
+   ],
+   "out": "j/zesty-yak"
+  },
+  {
+   "prefix": "j",
+   "taken": [
+    "j/amber-badger",
+    "j/amber-badger-2"
+   ],
+   "random": [
+    0
+   ],
+   "out": "j/amber-badger-3"
+  },
+  {
+   "prefix": "",
+   "taken": [
+    "amber-badger",
+    "amber-badger-2",
+    "amber-badger-3"
+   ],
+   "random": [
+    0
+   ],
+   "out": "amber-badger-4"
+  },
+  {
+   "prefix": "x",
+   "taken": [],
+   "random": [
+    0.999999,
+    0.025,
+    0.5
+   ],
+   "out": "x/zesty-beacon"
+  },
+  {
+   "prefix": "x",
+   "taken": [],
+   "random": [
+    0.1,
+    0.2,
+    0.3,
+    0.4,
+    0.5,
+    0.6,
+    0.7
+   ],
+   "out": "x/calm-falcon"
+  }
+ ],
+ "isSafeFolderName": [
+  {
+   "name": "swift-otter",
+   "out": true
+  },
+  {
+   "name": "..",
+   "out": false
+  },
+  {
+   "name": ".",
+   "out": false
+  },
+  {
+   "name": "...",
+   "out": false
+  },
+  {
+   "name": "a/b",
+   "out": false
+  },
+  {
+   "name": "",
+   "out": false
+  },
+  {
+   "name": "a b",
+   "out": false
+  },
+  {
+   "name": ".env",
+   "out": true
+  },
+  {
+   "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "out": true
+  },
+  {
+   "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "out": false
+  },
+  {
+   "name": "A.b_c-1",
+   "out": true
+  },
+  {
+   "name": "é",
+   "out": false
+  },
+  {
+   "name": "a\u0000b",
+   "out": false
+  }
+ ],
+ "folderNameFor": [
+  {
+   "branch": "jacob/swift-otter",
+   "taken": [],
+   "out": "swift-otter"
+  },
+  {
+   "branch": "jacob/swift-otter",
+   "taken": [
+    "swift-otter"
+   ],
+   "out": "swift-otter-2"
+  },
+  {
+   "branch": "jacob/swift-otter",
+   "taken": [
+    "swift-otter",
+    "swift-otter-2"
+   ],
+   "out": "swift-otter-3"
+  },
+  {
+   "branch": "feat/中文",
+   "taken": [],
+   "out": "worktree"
+  },
+  {
+   "branch": "feat/中文",
+   "taken": [
+    "worktree"
+   ],
+   "out": "worktree-2"
+  },
+  {
+   "branch": "feat/a b..c",
+   "taken": [],
+   "out": "a-b..c"
+  },
+  {
+   "branch": "feat/.hidden.",
+   "taken": [],
+   "out": "hidden"
+  },
+  {
+   "branch": "trailing/",
+   "taken": [],
+   "out": "trailing"
+  },
+  {
+   "branch": "//x//",
+   "taken": [],
+   "out": "x"
+  },
+  {
+   "branch": "",
+   "taken": [],
+   "out": "worktree"
+  },
+  {
+   "branch": "a/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "taken": [],
+   "out": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+  },
+  {
+   "branch": "a/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy.-z",
+   "taken": [],
+   "out": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy."
+  },
+  {
+   "branch": "a/x😀y",
+   "taken": [],
+   "out": "x-y"
+  },
+  {
+   "branch": "-.-",
+   "taken": [],
+   "out": "worktree"
+  }
+ ],
+ "branchNameProblem": [
+  {
+   "name": "",
+   "branches": [
+    {
+     "name": "main",
+     "remote": false,
+     "worktreePath": "/repo",
+     "inMainCheckout": true
+    },
+    {
+     "name": "jacob/swift-otter",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/feat/x",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    }
+   ],
+   "out": "empty"
+  },
+  {
+   "name": "   ",
+   "branches": [
+    {
+     "name": "main",
+     "remote": false,
+     "worktreePath": "/repo",
+     "inMainCheckout": true
+    },
+    {
+     "name": "jacob/swift-otter",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/feat/x",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    }
+   ],
+   "out": "empty"
+  },
+  {
+   "name": "bad name",
+   "branches": [
+    {
+     "name": "main",
+     "remote": false,
+     "worktreePath": "/repo",
+     "inMainCheckout": true
+    },
+    {
+     "name": "jacob/swift-otter",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/feat/x",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    }
+   ],
+   "out": "invalid"
+  },
+  {
+   "name": "a..b",
+   "branches": [
+    {
+     "name": "main",
+     "remote": false,
+     "worktreePath": "/repo",
+     "inMainCheckout": true
+    },
+    {
+     "name": "jacob/swift-otter",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/feat/x",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    }
+   ],
+   "out": "invalid"
+  },
+  {
+   "name": "-x",
+   "branches": [
+    {
+     "name": "main",
+     "remote": false,
+     "worktreePath": "/repo",
+     "inMainCheckout": true
+    },
+    {
+     "name": "jacob/swift-otter",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/feat/x",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    }
+   ],
+   "out": "invalid"
+  },
+  {
+   "name": "jacob/swift-otter",
+   "branches": [
+    {
+     "name": "main",
+     "remote": false,
+     "worktreePath": "/repo",
+     "inMainCheckout": true
+    },
+    {
+     "name": "jacob/swift-otter",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/feat/x",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    }
+   ],
+   "out": "exists"
+  },
+  {
+   "name": "feat/x",
+   "branches": [
+    {
+     "name": "main",
+     "remote": false,
+     "worktreePath": "/repo",
+     "inMainCheckout": true
+    },
+    {
+     "name": "jacob/swift-otter",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/feat/x",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    }
+   ],
+   "out": null
+  },
+  {
+   "name": "jacob/new",
+   "branches": [
+    {
+     "name": "main",
+     "remote": false,
+     "worktreePath": "/repo",
+     "inMainCheckout": true
+    },
+    {
+     "name": "jacob/swift-otter",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/feat/x",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    }
+   ],
+   "out": null
+  },
+  {
+   "name": "refs/heads/x",
+   "branches": [
+    {
+     "name": "main",
+     "remote": false,
+     "worktreePath": "/repo",
+     "inMainCheckout": true
+    },
+    {
+     "name": "jacob/swift-otter",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/feat/x",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    }
+   ],
+   "out": "invalid"
+  },
+  {
+   "name": "HEAD",
+   "branches": [
+    {
+     "name": "main",
+     "remote": false,
+     "worktreePath": "/repo",
+     "inMainCheckout": true
+    },
+    {
+     "name": "jacob/swift-otter",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/feat/x",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    }
+   ],
+   "out": "invalid"
+  },
+  {
+   "name": "main",
+   "branches": [
+    {
+     "name": "main",
+     "remote": false,
+     "worktreePath": "/repo",
+     "inMainCheckout": true
+    },
+    {
+     "name": "jacob/swift-otter",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/feat/x",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    }
+   ],
+   "out": "exists"
+  },
+  {
+   "name": "x.lock",
+   "branches": [
+    {
+     "name": "main",
+     "remote": false,
+     "worktreePath": "/repo",
+     "inMainCheckout": true
+    },
+    {
+     "name": "jacob/swift-otter",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/feat/x",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    }
+   ],
+   "out": "invalid"
+  },
+  {
+   "name": "a@{b",
+   "branches": [
+    {
+     "name": "main",
+     "remote": false,
+     "worktreePath": "/repo",
+     "inMainCheckout": true
+    },
+    {
+     "name": "jacob/swift-otter",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/feat/x",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    }
+   ],
+   "out": "invalid"
+  },
+  {
+   "name": "ok/中文",
+   "branches": [
+    {
+     "name": "main",
+     "remote": false,
+     "worktreePath": "/repo",
+     "inMainCheckout": true
+    },
+    {
+     "name": "jacob/swift-otter",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/feat/x",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    }
+   ],
+   "out": null
+  }
+ ],
+ "groupBranches": [
+  {
+   "defaultBranch": "main",
+   "query": "",
+   "branches": [
+    {
+     "name": "release/1.4",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "jacob/checkout-coupon",
+     "remote": false,
+     "worktreePath": "/w/checkout-coupon",
+     "inMainCheckout": false
+    },
+    {
+     "name": "main",
+     "remote": false,
+     "worktreePath": "/repo",
+     "inMainCheckout": true
+    },
+    {
+     "name": "Zeta",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "ábc",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/HEAD",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/main",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/release/1.5",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/feat/coupon-v2",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "upstream/Zeta",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "nosla",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "upstream/HEAD",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    }
+   ],
+   "out": {
+    "local": [
+     {
+      "name": "main",
+      "remote": false,
+      "worktreePath": "/repo",
+      "inMainCheckout": true
+     },
+     {
+      "name": "Zeta",
+      "remote": false,
+      "worktreePath": null,
+      "inMainCheckout": false
+     },
+     {
+      "name": "jacob/checkout-coupon",
+      "remote": false,
+      "worktreePath": "/w/checkout-coupon",
+      "inMainCheckout": false
+     },
+     {
+      "name": "release/1.4",
+      "remote": false,
+      "worktreePath": null,
+      "inMainCheckout": false
+     },
+     {
+      "name": "ábc",
+      "remote": false,
+      "worktreePath": null,
+      "inMainCheckout": false
+     }
+    ],
+    "remote": [
+     {
+      "name": "nosla",
+      "remote": true,
+      "worktreePath": null,
+      "inMainCheckout": false
+     },
+     {
+      "name": "origin/feat/coupon-v2",
+      "remote": true,
+      "worktreePath": null,
+      "inMainCheckout": false
+     },
+     {
+      "name": "origin/release/1.5",
+      "remote": true,
+      "worktreePath": null,
+      "inMainCheckout": false
+     }
+    ]
+   }
+  },
+  {
+   "defaultBranch": "main",
+   "query": "COUPON",
+   "branches": [
+    {
+     "name": "release/1.4",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "jacob/checkout-coupon",
+     "remote": false,
+     "worktreePath": "/w/checkout-coupon",
+     "inMainCheckout": false
+    },
+    {
+     "name": "main",
+     "remote": false,
+     "worktreePath": "/repo",
+     "inMainCheckout": true
+    },
+    {
+     "name": "Zeta",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "ábc",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/HEAD",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/main",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/release/1.5",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/feat/coupon-v2",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "upstream/Zeta",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "nosla",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "upstream/HEAD",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    }
+   ],
+   "out": {
+    "local": [
+     {
+      "name": "jacob/checkout-coupon",
+      "remote": false,
+      "worktreePath": "/w/checkout-coupon",
+      "inMainCheckout": false
+     }
+    ],
+    "remote": [
+     {
+      "name": "origin/feat/coupon-v2",
+      "remote": true,
+      "worktreePath": null,
+      "inMainCheckout": false
+     }
+    ]
+   }
+  },
+  {
+   "defaultBranch": null,
+   "query": "",
+   "branches": [
+    {
+     "name": "release/1.4",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "jacob/checkout-coupon",
+     "remote": false,
+     "worktreePath": "/w/checkout-coupon",
+     "inMainCheckout": false
+    },
+    {
+     "name": "main",
+     "remote": false,
+     "worktreePath": "/repo",
+     "inMainCheckout": true
+    },
+    {
+     "name": "Zeta",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "ábc",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/HEAD",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/main",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/release/1.5",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/feat/coupon-v2",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "upstream/Zeta",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "nosla",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "upstream/HEAD",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    }
+   ],
+   "out": {
+    "local": [
+     {
+      "name": "Zeta",
+      "remote": false,
+      "worktreePath": null,
+      "inMainCheckout": false
+     },
+     {
+      "name": "jacob/checkout-coupon",
+      "remote": false,
+      "worktreePath": "/w/checkout-coupon",
+      "inMainCheckout": false
+     },
+     {
+      "name": "main",
+      "remote": false,
+      "worktreePath": "/repo",
+      "inMainCheckout": true
+     },
+     {
+      "name": "release/1.4",
+      "remote": false,
+      "worktreePath": null,
+      "inMainCheckout": false
+     },
+     {
+      "name": "ábc",
+      "remote": false,
+      "worktreePath": null,
+      "inMainCheckout": false
+     }
+    ],
+    "remote": [
+     {
+      "name": "nosla",
+      "remote": true,
+      "worktreePath": null,
+      "inMainCheckout": false
+     },
+     {
+      "name": "origin/feat/coupon-v2",
+      "remote": true,
+      "worktreePath": null,
+      "inMainCheckout": false
+     },
+     {
+      "name": "origin/release/1.5",
+      "remote": true,
+      "worktreePath": null,
+      "inMainCheckout": false
+     }
+    ]
+   }
+  },
+  {
+   "defaultBranch": "release/1.4",
+   "query": "  re ",
+   "branches": [
+    {
+     "name": "release/1.4",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "jacob/checkout-coupon",
+     "remote": false,
+     "worktreePath": "/w/checkout-coupon",
+     "inMainCheckout": false
+    },
+    {
+     "name": "main",
+     "remote": false,
+     "worktreePath": "/repo",
+     "inMainCheckout": true
+    },
+    {
+     "name": "Zeta",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "ábc",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/HEAD",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/main",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/release/1.5",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/feat/coupon-v2",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "upstream/Zeta",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "nosla",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "upstream/HEAD",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    }
+   ],
+   "out": {
+    "local": [
+     {
+      "name": "release/1.4",
+      "remote": false,
+      "worktreePath": null,
+      "inMainCheckout": false
+     }
+    ],
+    "remote": [
+     {
+      "name": "origin/release/1.5",
+      "remote": true,
+      "worktreePath": null,
+      "inMainCheckout": false
+     }
+    ]
+   }
+  },
+  {
+   "defaultBranch": "gone",
+   "query": "Á",
+   "branches": [
+    {
+     "name": "release/1.4",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "jacob/checkout-coupon",
+     "remote": false,
+     "worktreePath": "/w/checkout-coupon",
+     "inMainCheckout": false
+    },
+    {
+     "name": "main",
+     "remote": false,
+     "worktreePath": "/repo",
+     "inMainCheckout": true
+    },
+    {
+     "name": "Zeta",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "ábc",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/HEAD",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/main",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/release/1.5",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/feat/coupon-v2",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "upstream/Zeta",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "nosla",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "upstream/HEAD",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    }
+   ],
+   "out": {
+    "local": [
+     {
+      "name": "ábc",
+      "remote": false,
+      "worktreePath": null,
+      "inMainCheckout": false
+     }
+    ],
+    "remote": []
+   }
+  },
+  {
+   "defaultBranch": "main",
+   "query": "zzz",
+   "branches": [
+    {
+     "name": "release/1.4",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "jacob/checkout-coupon",
+     "remote": false,
+     "worktreePath": "/w/checkout-coupon",
+     "inMainCheckout": false
+    },
+    {
+     "name": "main",
+     "remote": false,
+     "worktreePath": "/repo",
+     "inMainCheckout": true
+    },
+    {
+     "name": "Zeta",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "ábc",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/HEAD",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/main",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/release/1.5",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/feat/coupon-v2",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "upstream/Zeta",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "nosla",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "upstream/HEAD",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    }
+   ],
+   "out": {
+    "local": [],
+    "remote": []
+   }
+  }
+ ],
+ "defaultBase": [
+  {
+   "defaultBranch": "main",
+   "currentBranch": "dev",
+   "branches": [
+    {
+     "name": "release/1.4",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "jacob/checkout-coupon",
+     "remote": false,
+     "worktreePath": "/w/checkout-coupon",
+     "inMainCheckout": false
+    },
+    {
+     "name": "main",
+     "remote": false,
+     "worktreePath": "/repo",
+     "inMainCheckout": true
+    },
+    {
+     "name": "Zeta",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "ábc",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/HEAD",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/main",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/release/1.5",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/feat/coupon-v2",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "upstream/Zeta",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "nosla",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "upstream/HEAD",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    }
+   ],
+   "out": "main"
+  },
+  {
+   "defaultBranch": null,
+   "currentBranch": "dev",
+   "branches": [
+    {
+     "name": "release/1.4",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "jacob/checkout-coupon",
+     "remote": false,
+     "worktreePath": "/w/checkout-coupon",
+     "inMainCheckout": false
+    },
+    {
+     "name": "main",
+     "remote": false,
+     "worktreePath": "/repo",
+     "inMainCheckout": true
+    },
+    {
+     "name": "Zeta",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "ábc",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/HEAD",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/main",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/release/1.5",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/feat/coupon-v2",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "upstream/Zeta",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "nosla",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "upstream/HEAD",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    }
+   ],
+   "out": "dev"
+  },
+  {
+   "defaultBranch": null,
+   "currentBranch": null,
+   "branches": [
+    {
+     "name": "release/1.4",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "jacob/checkout-coupon",
+     "remote": false,
+     "worktreePath": "/w/checkout-coupon",
+     "inMainCheckout": false
+    },
+    {
+     "name": "main",
+     "remote": false,
+     "worktreePath": "/repo",
+     "inMainCheckout": true
+    },
+    {
+     "name": "Zeta",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "ábc",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/HEAD",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/main",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/release/1.5",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/feat/coupon-v2",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "upstream/Zeta",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "nosla",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "upstream/HEAD",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    }
+   ],
+   "out": "release/1.4"
+  },
+  {
+   "defaultBranch": null,
+   "currentBranch": null,
+   "branches": [
+    {
+     "name": "origin/main",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    }
+   ],
+   "out": null
+  },
+  {
+   "defaultBranch": null,
+   "currentBranch": null,
+   "branches": [],
+   "out": null
+  }
+ ],
+ "workdir": [
+  {
+   "remembered": {},
+   "projectId": "p1",
+   "repo": true,
+   "choice": "current",
+   "initial": "worktree",
+   "remembered2": {
+    "p1": "current"
+   }
+  },
+  {
+   "remembered": {
+    "p1": "current"
+   },
+   "projectId": "p1",
+   "repo": true,
+   "choice": "current",
+   "initial": "current",
+   "remembered2": {
+    "p1": "current"
+   }
+  },
+  {
+   "remembered": {
+    "p1": "current"
+   },
+   "projectId": "p2",
+   "repo": true,
+   "choice": "worktree",
+   "initial": "worktree",
+   "remembered2": {
+    "p1": "current",
+    "p2": "worktree"
+   }
+  },
+  {
+   "remembered": {
+    "p1": "worktree"
+   },
+   "projectId": "p1",
+   "repo": false,
+   "choice": "current",
+   "initial": "current",
+   "remembered2": {
+    "p1": "worktree"
+   }
+  },
+  {
+   "remembered": {
+    "p1": "worktree"
+   },
+   "projectId": "p1",
+   "repo": true,
+   "choice": "worktree",
+   "initial": "worktree",
+   "remembered2": {
+    "p1": "worktree"
+   }
+  }
+ ],
+ "ui": [
+  {
+   "remembered": {},
+   "projectId": "p1",
+   "choice": "cli",
+   "forced": false,
+   "initial": "gui",
+   "remembered2": {
+    "p1": "cli"
+   }
+  },
+  {
+   "remembered": {
+    "p1": "cli"
+   },
+   "projectId": "p1",
+   "choice": "cli",
+   "forced": false,
+   "initial": "cli",
+   "remembered2": {
+    "p1": "cli"
+   }
+  },
+  {
+   "remembered": {
+    "p1": "cli"
+   },
+   "projectId": "p2",
+   "choice": "gui",
+   "forced": false,
+   "initial": "gui",
+   "remembered2": {
+    "p1": "cli",
+    "p2": "gui"
+   }
+  },
+  {
+   "remembered": {
+    "p1": "gui"
+   },
+   "projectId": "p1",
+   "choice": "cli",
+   "forced": true,
+   "initial": "gui",
+   "remembered2": {
+    "p1": "gui"
+   }
+  }
+ ],
+ "isStartAt": [
+  {
+   "value": "refs/remotes/origin/feat/x",
+   "out": true
+  },
+  {
+   "value": "refs/remotes/origin/x",
+   "out": true
+  },
+  {
+   "value": "refs/remotes/origin",
+   "out": false
+  },
+  {
+   "value": "refs/remotes/origin/a..b",
+   "out": false
+  },
+  {
+   "value": "refs/wavi/pull/1",
+   "out": true
+  },
+  {
+   "value": "refs/wavi/pull/123456789",
+   "out": true
+  },
+  {
+   "value": "refs/wavi/pull/1234567890",
+   "out": false
+  },
+  {
+   "value": "refs/wavi/pull/0",
+   "out": false
+  },
+  {
+   "value": "refs/wavi/pull/01",
+   "out": false
+  },
+  {
+   "value": "refs/wavi/pull/12a",
+   "out": false
+  },
+  {
+   "value": "refs/wavi/pull/",
+   "out": false
+  },
+  {
+   "value": "refs/heads/main",
+   "out": false
+  },
+  {
+   "value": "origin/main",
+   "out": false
+  },
+  {
+   "value": "refs/remotes//x/y",
+   "out": false
+  },
+  {
+   "value": 7,
+   "out": false
+  },
+  {
+   "value": null,
+   "out": false
+  }
+ ],
+ "parseCreateRequest": [
+  {
+   "raw": {
+    "root": "/repo",
+    "branch": "jacob/swift-otter",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true
+   },
+   "out": {
+    "root": "/repo",
+    "branch": "jacob/swift-otter",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true
+   }
+  },
+  {
+   "raw": {
+    "root": "/repo",
+    "branch": "jacob/swift-otter",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": false
+   },
+   "out": {
+    "root": "/repo",
+    "branch": "jacob/swift-otter",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": false
+   }
+  },
+  {
+   "raw": {
+    "root": "repo",
+    "branch": "jacob/swift-otter",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true
+   },
+   "out": null
+  },
+  {
+   "raw": {
+    "root": "/a\u0000b",
+    "branch": "jacob/swift-otter",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true
+   },
+   "out": null
+  },
+  {
+   "raw": {
+    "root": "/⟦4095×a⟧",
+    "branch": "jacob/swift-otter",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true
+   },
+   "out": {
+    "root": "/⟦4095×a⟧",
+    "branch": "jacob/swift-otter",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true
+   }
+  },
+  {
+   "raw": {
+    "root": "/⟦4096×a⟧",
+    "branch": "jacob/swift-otter",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true
+   },
+   "out": null
+  },
+  {
+   "raw": {
+    "root": "/repo",
+    "branch": "--force",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true
+   },
+   "out": null
+  },
+  {
+   "raw": {
+    "root": "/repo",
+    "branch": "refs/heads/x",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true
+   },
+   "out": null
+  },
+  {
+   "raw": {
+    "root": "/repo",
+    "branch": "HEAD",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true
+   },
+   "out": null
+  },
+  {
+   "raw": {
+    "root": "/repo",
+    "branch": "",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true
+   },
+   "out": null
+  },
+  {
+   "raw": {
+    "root": "/repo",
+    "branch": 7,
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true
+   },
+   "out": null
+  },
+  {
+   "raw": {
+    "root": "/repo",
+    "branch": "jacob/swift-otter",
+    "base": "-b",
+    "folder": "swift-otter",
+    "prepare": true
+   },
+   "out": null
+  },
+  {
+   "raw": {
+    "root": "/repo",
+    "branch": "jacob/swift-otter",
+    "base": null,
+    "folder": "swift-otter",
+    "prepare": true
+   },
+   "out": null
+  },
+  {
+   "raw": {
+    "root": "/repo",
+    "branch": "jacob/swift-otter",
+    "base": "origin/main",
+    "folder": "../x",
+    "prepare": true
+   },
+   "out": null
+  },
+  {
+   "raw": {
+    "root": "/repo",
+    "branch": "jacob/swift-otter",
+    "base": "origin/main",
+    "folder": "..",
+    "prepare": true
+   },
+   "out": null
+  },
+  {
+   "raw": {
+    "root": "/repo",
+    "branch": "jacob/swift-otter",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": "yes"
+   },
+   "out": null
+  },
+  {
+   "raw": {
+    "root": "/repo",
+    "branch": "jacob/swift-otter",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true,
+    "extra": 1
+   },
+   "out": {
+    "root": "/repo",
+    "branch": "jacob/swift-otter",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true
+   }
+  },
+  {
+   "raw": {
+    "root": "/repo",
+    "branch": "",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true,
+    "snapshotOf": "/repo/wt"
+   },
+   "out": {
+    "root": "/repo",
+    "branch": "",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true,
+    "snapshotOf": "/repo/wt"
+   }
+  },
+  {
+   "raw": {
+    "root": "/repo",
+    "branch": "jacob/swift-otter",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true,
+    "snapshotOf": "/repo/wt"
+   },
+   "out": null
+  },
+  {
+   "raw": {
+    "root": "/repo",
+    "branch": "",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true,
+    "snapshotOf": "wt"
+   },
+   "out": null
+  },
+  {
+   "raw": {
+    "root": "/repo",
+    "branch": "",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true,
+    "snapshotOf": null
+   },
+   "out": null
+  },
+  {
+   "raw": {
+    "root": "/repo",
+    "branch": "",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true,
+    "snapshotOf": "/repo/wt",
+    "startAt": "refs/remotes/origin/x"
+   },
+   "out": null
+  },
+  {
+   "raw": {
+    "root": "/repo",
+    "branch": "",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true,
+    "snapshotOf": "/repo/wt",
+    "startAt": null
+   },
+   "out": null
+  },
+  {
+   "raw": {
+    "root": "/repo",
+    "branch": "jacob/swift-otter",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true,
+    "startAt": "refs/remotes/origin/feat/x"
+   },
+   "out": {
+    "root": "/repo",
+    "branch": "jacob/swift-otter",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true,
+    "startAt": "refs/remotes/origin/feat/x"
+   }
+  },
+  {
+   "raw": {
+    "root": "/repo",
+    "branch": "jacob/swift-otter",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true,
+    "startAt": "refs/wavi/pull/42"
+   },
+   "out": {
+    "root": "/repo",
+    "branch": "jacob/swift-otter",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true,
+    "startAt": "refs/wavi/pull/42"
+   }
+  },
+  {
+   "raw": {
+    "root": "/repo",
+    "branch": "jacob/swift-otter",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true,
+    "startAt": "refs/heads/main"
+   },
+   "out": null
+  },
+  {
+   "raw": {
+    "root": "/repo",
+    "branch": "jacob/swift-otter",
+    "base": "origin/main",
+    "folder": "swift-otter",
+    "prepare": true,
+    "startAt": null
+   },
+   "out": null
+  },
+  {
+   "raw": {
+    "root": "/repo",
+    "base": "main",
+    "folder": "f",
+    "prepare": true
+   },
+   "out": null
+  },
+  {
+   "raw": null,
+   "out": null
+  },
+  {
+   "raw": [
+    {
+     "root": "/repo",
+     "branch": "jacob/swift-otter",
+     "base": "origin/main",
+     "folder": "swift-otter",
+     "prepare": true
+    }
+   ],
+   "out": null
+  },
+  {
+   "raw": "x",
+   "out": null
+  }
+ ]
+}

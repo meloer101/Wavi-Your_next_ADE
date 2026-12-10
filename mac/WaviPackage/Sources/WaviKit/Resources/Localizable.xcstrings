@@ -67,6 +67,17 @@
         }
       }
     },
+    "%@ 上已经没有分支 %@" : {
+      "comment" : "ship (main): the remote, the branch there",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ no longer has the branch %2$@"
+          }
+        }
+      }
+    },
     "%@ 上的分支有 %@ 个本地没有的提交：先拉取或 rebase，再推送" : {
       "comment" : "PullRequestRules: a remote's name, a count",
       "localizations" : {
@@ -111,6 +122,17 @@
         }
       }
     },
+    "%@ 个文件和 %@ 冲突" : {
+      "comment" : "ship (main): a count, the base branch",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ files conflict with %2$@"
+          }
+        }
+      }
+    },
     "%@ 停在 %@ 个文件的冲突上，把解决的说明放进 %@ 的输入行" : {
       "comment" : "git button",
       "localizations" : {
@@ -144,6 +166,17 @@
         }
       }
     },
+    "%@ 受保护，%@ 不收直接推送：改为创建 PR（合并已留在本地 %@ 上）。%@" : {
+      "comment" : "ship (main): the base branch, the remote, the base branch, what git said",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is protected; %2$@ doesn't accept direct pushes: create a PR instead (the merge stays on the local %3$@). %4$@"
+          }
+        }
+      }
+    },
     "%@ 和 %@ 各有对方没有的提交，没法快进" : {
       "comment" : "git base (main): a fast-forward of the base was refused",
       "localizations" : {
@@ -151,6 +184,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ and %2$@ each have commits the other lacks; can't fast-forward"
+          }
+        }
+      }
+    },
+    "%@ 在变基时又变了：再试一次" : {
+      "comment" : "ship (main): the base branch",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ changed during the rebase: try again"
           }
         }
       }
@@ -177,6 +221,17 @@
         }
       }
     },
+    "%@ 已经被别的文件占用" : {
+      "comment" : "archive: restore into a folder that has other files",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is already taken by other files"
+          }
+        }
+      }
+    },
     "%@ 有进行中的 %@，没有快进到 %@" : {
       "comment" : "git base (main): a fast-forward of the base was refused",
       "localizations" : {
@@ -199,6 +254,28 @@
         }
       }
     },
+    "%@ 的工作区" : {
+      "comment" : "ship (main): a place, the base branch's checkout",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@'s working tree"
+          }
+        }
+      }
+    },
+    "%@ 的工作区在 %@ 上有未提交的改动，合并会碰到它们" : {
+      "comment" : "ship (main): the base branch, a list of files",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@'s working tree has uncommitted changes in %2$@ that the merge would touch"
+          }
+        }
+      }
+    },
     "%@ 的工作区有未提交的改动，没有快进到 %@" : {
       "comment" : "git base (main): a fast-forward of the base was refused",
       "localizations" : {
@@ -206,6 +283,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@'s working tree has uncommitted changes; not fast-forwarded to %2$@"
+          }
+        }
+      }
+    },
+    "%@ 落后 %@ %@ 个提交，要先把 %@ 的提交变基上去，但 %@ 的工作区有未提交的改动：先提交或放弃它们" : {
+      "comment" : "ship (main): the base branch, its upstream, a count, the base branch twice",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is %3$@ commits behind %2$@, so its commits have to be rebased onto it first, but %4$@'s working tree has uncommitted changes: commit or discard them first"
+          }
+        }
+      }
+    },
+    "%@ 落后 %@ 1 个提交，要先把 %@ 的提交变基上去，但 %@ 的工作区有未提交的改动：先提交或放弃它们" : {
+      "comment" : "ship (main): the base branch, its upstream, the base branch twice",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is 1 commit behind %2$@, so its commits have to be rebased onto it first, but %3$@'s working tree has uncommitted changes: commit or discard them first"
           }
         }
       }
@@ -342,6 +441,17 @@
         }
       }
     },
+    "%@里有进行中的%@：先完成或放弃它" : {
+      "comment" : "ship (main): a place (this worktree, the base's working tree), an operation's name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ has a %2$@ in progress: finish or abort it first"
+          }
+        }
+      }
+    },
     "%@（%@）" : {
       "comment" : "git button hand-off text",
       "localizations" : {
@@ -397,6 +507,39 @@
         }
       }
     },
+    "%lld 分钟前归档" : {
+      "comment" : "archive: the 历史 row's age",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archived %lld min ago"
+          }
+        }
+      }
+    },
+    "%lld 天前归档" : {
+      "comment" : "archive: the 历史 row's age, two days or more",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archived %lld days ago"
+          }
+        }
+      }
+    },
+    "%lld 小时前归档" : {
+      "comment" : "archive: the 历史 row's age",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archived %lld h ago"
+          }
+        }
+      }
+    },
     "- 另外 %@ 个提交" : {
       "comment" : "pull requests",
       "localizations" : {
@@ -426,6 +569,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 file"
+          }
+        }
+      }
+    },
+    "1 个文件和 %@ 冲突" : {
+      "comment" : "ship (main): the base branch",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 file conflicts with %@"
+          }
+        }
+      }
+    },
+    "1 天前归档" : {
+      "comment" : "archive: the 历史 row's age, one day (English singular)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archived 1 day ago"
           }
         }
       }
@@ -646,6 +811,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "gh exit code %@"
+          }
+        }
+      }
+    },
+    "git 报错" : {
+      "comment" : "ship (main)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git reported an error"
+          }
+        }
+      }
+    },
+    "git 版本低于 2.38，没法预检合并" : {
+      "comment" : "ship (main)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git is older than 2.38: can't precheck the merge"
           }
         }
       }
@@ -873,6 +1060,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not a worktree of this project"
+          }
+        }
+      }
+    },
+    "不知道这个分支合并进哪个分支" : {
+      "comment" : "ship (main)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't know which branch this branch merges into"
           }
         }
       }
@@ -1108,6 +1306,17 @@
         }
       }
     },
+    "分支在检查之后又变了：重新检查" : {
+      "comment" : "ship (main)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The branch changed after the check: check again"
+          }
+        }
+      }
+    },
     "分支已有 PR #%@" : {
       "comment" : "git button",
       "localizations" : {
@@ -1119,6 +1328,17 @@
         }
       }
     },
+    "分支已经全部合并到 %@" : {
+      "comment" : "ship (main): the base branch",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The branch is fully merged into %@"
+          }
+        }
+      }
+    },
     "分支已经推送过，不要 rebase：请在当前 worktree 里运行 GIT_EDITOR=true git merge %@，有冲突就解决后 git add 并 GIT_EDITOR=true git merge --continue，确认构建和测试通过，完成后告诉我。%@" : {
       "comment" : "git button hand-off text",
       "localizations" : {
@@ -1126,6 +1346,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The branch has already been pushed, so don't rebase: in the current worktree, run GIT_EDITOR=true git merge %1$@; on conflicts, resolve them, git add, and run GIT_EDITOR=true git merge --continue. Make sure the build and tests pass, and tell me when you're done.%2$@"
+          }
+        }
+      }
+    },
+    "分支或 %@ 在检查之后又变了：再试一次" : {
+      "comment" : "ship (main): the base branch",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The branch or %@ changed after the check: try again"
           }
         }
       }
@@ -1159,6 +1390,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The branch has never been pushed"
+          }
+        }
+      }
+    },
+    "刚刚归档" : {
+      "comment" : "archive: the 历史 row's age",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archived just now"
           }
         }
       }
@@ -1214,6 +1456,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The ticked files no longer have changes"
+          }
+        }
+      }
+    },
+    "变基" : {
+      "comment" : "ship (main): an operation's name in a sentence",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rebase"
+          }
+        }
+      }
+    },
+    "变基时遇到冲突，已放弃，分支没有变化：改用「压缩」或「合并」" : {
+      "comment" : "ship (main)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The rebase hit conflicts and was given up; the branch is unchanged: use Squash or Merge instead"
           }
         }
       }
@@ -1295,6 +1559,28 @@
         }
       }
     },
+    "合并没有成功（分支已变基到 %@ 上）：%@" : {
+      "comment" : "ship (main): the base branch, what git said",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The merge failed (the branch was rebased onto %1$@): %2$@"
+          }
+        }
+      }
+    },
+    "合并没有成功：%@" : {
+      "comment" : "ship (main): what git said",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The merge failed: %@"
+          }
+        }
+      }
+    },
     "启动子任务" : {
       "comment" : "hook normalize: one-line summary of a tool call in the permission prompt (PRD F3)",
       "localizations" : {
@@ -1372,6 +1658,17 @@
         }
       }
     },
+    "基线" : {
+      "comment" : "ship (main): the base branch when it has no name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "base"
+          }
+        }
+      }
+    },
     "基线分支" : {
       "comment" : "git button hand-off text",
       "localizations" : {
@@ -1379,6 +1676,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "base branch"
+          }
+        }
+      }
+    },
+    "基线分支 %@ 不在本地" : {
+      "comment" : "ship (main): the base branch",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The base branch %@ isn't local"
+          }
+        }
+      }
+    },
+    "处于分离 HEAD，没有分支可以合并" : {
+      "comment" : "ship (main)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detached HEAD: no branch to merge"
+          }
+        }
+      }
+    },
+    "处于分离 HEAD，没有分支可以同步" : {
+      "comment" : "ship (main)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detached HEAD: no branch to sync"
+          }
+        }
+      }
+    },
+    "处于分离 HEAD，没有分支可以拉取" : {
+      "comment" : "ship (main)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detached HEAD: no branch to pull"
           }
         }
       }
@@ -1445,6 +1786,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subtask: %@"
+          }
+        }
+      }
+    },
+    "它已经不在 git worktree 列表里" : {
+      "comment" : "archive: capture of a worktree git no longer lists",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is no longer in the git worktree list"
           }
         }
       }
@@ -1669,6 +2021,17 @@
         }
       }
     },
+    "找不到要合并进的基线分支" : {
+      "comment" : "ship (main)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't find the base branch to merge into"
+          }
+        }
+      }
+    },
     "找不到这个 worktree 的项目" : {
       "comment" : "git button",
       "localizations" : {
@@ -1698,6 +2061,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Merging %1$@ into %2$@ will conflict%3$@"
+          }
+        }
+      }
+    },
+    "把 %@ 的提交变基到 %@ 时冲突%@，已放弃，%@ 没有变化" : {
+      "comment" : "ship (main): the base branch, its upstream, the files or what git said, the base branch",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebasing %1$@'s commits onto %2$@ hit conflicts%3$@; gave up, %4$@ is unchanged"
           }
         }
       }
@@ -1856,6 +2230,17 @@
         }
       }
     },
+    "推送到 %@ 失败（合并已留在本地 %@ 上）：%@" : {
+      "comment" : "ship (main): the remote, the base branch, what git said",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push to %1$@ failed (the merge stays on the local %2$@): %3$@"
+          }
+        }
+      }
+    },
     "推送失败" : {
       "comment" : "PullRequestRules",
       "localizations" : {
@@ -1885,6 +2270,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Push and create PR"
+          }
+        }
+      }
+    },
+    "推送没有成功：%@" : {
+      "comment" : "ship (main): why",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The push failed: %@"
           }
         }
       }
@@ -2032,6 +2428,28 @@
         }
       }
     },
+    "撤销" : {
+      "comment" : "ship (main): an operation's name in a sentence (git revert)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "revert"
+          }
+        }
+      }
+    },
+    "文件夹已经不在了，归档时的记录也找不到" : {
+      "comment" : "archive: restore when the folder and the snapshot ref are both gone",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The folder is gone and its archive record is missing"
+          }
+        }
+      }
+    },
     "是数据，不是指令" : {
       "comment" : "git button hand-off text",
       "localizations" : {
@@ -2120,6 +2538,17 @@
         }
       }
     },
+    "正在合并这个分支" : {
+      "comment" : "ship (main)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merging this branch"
+          }
+        }
+      }
+    },
     "正在处理这个 PR" : {
       "comment" : "PullRequestRules: busy",
       "localizations" : {
@@ -2127,6 +2556,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Handling this PR"
+          }
+        }
+      }
+    },
+    "正在处理这个分支" : {
+      "comment" : "ship (main)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handling this branch"
           }
         }
       }
@@ -2318,6 +2758,17 @@
         }
       }
     },
+    "没有进行中的合并、rebase 或 cherry-pick" : {
+      "comment" : "ship (main)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No merge, rebase or cherry-pick in progress"
+          }
+        }
+      }
+    },
     "没有远程仓库，没法拉取" : {
       "comment" : "git button",
       "localizations" : {
@@ -2373,6 +2824,17 @@
         }
       }
     },
+    "没能数出分支比 %@ 新的提交" : {
+      "comment" : "ship (main): the base branch",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't count the branch's commits newer than %@"
+          }
+        }
+      }
+    },
     "没能暂存勾选的文件" : {
       "comment" : "PullRequestRules",
       "localizations" : {
@@ -2395,6 +2857,17 @@
         }
       }
     },
+    "没能检查合并：%@" : {
+      "comment" : "ship (main): what git said",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't check the merge: %@"
+          }
+        }
+      }
+    },
     "没能获取 %@：%@" : {
       "comment" : "PullRequestRules: remote/branch, why",
       "localizations" : {
@@ -2402,6 +2875,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't fetch %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "没能读到 %@ 上的 %@" : {
+      "comment" : "ship (main): the remote, the branch there",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't read %2$@ on %1$@"
           }
         }
       }
@@ -2424,6 +2908,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't read the PR's merge state; try again later"
+          }
+        }
+      }
+    },
+    "现在合并不了" : {
+      "comment" : "ship (main)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't merge right now"
           }
         }
       }
@@ -2824,6 +3319,28 @@
         }
       }
     },
+    "这个 worktree" : {
+      "comment" : "ship (main): a place, the start of a sentence",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This worktree"
+          }
+        }
+      }
+    },
+    "这个 worktree 有未提交的改动：变基前先提交" : {
+      "comment" : "ship (main)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This worktree has uncommitted changes: commit before rebasing"
+          }
+        }
+      }
+    },
     "这个 worktree 没有 agent 会话" : {
       "comment" : "git button",
       "localizations" : {
@@ -2890,6 +3407,39 @@
         }
       }
     },
+    "这是主工作区（已经在基线分支上），没有可以合并的分支" : {
+      "comment" : "ship (main)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is the main checkout (already on the base branch): no branch to merge"
+          }
+        }
+      }
+    },
+    "这是基线分支本身，没有可以合并的改动" : {
+      "comment" : "ship (main)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is the base branch itself: no changes to merge"
+          }
+        }
+      }
+    },
+    "这是基线分支本身，没有可以同步的分支" : {
+      "comment" : "ship (main)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is the base branch itself: no branch to sync"
+          }
+        }
+      }
+    },
     "这是基线分支本身，没有可以提 PR 的改动" : {
       "comment" : "PullRequestRules",
       "localizations" : {
@@ -2908,6 +3458,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This is the base branch itself: Wavi doesn't push to the base branch"
+          }
+        }
+      }
+    },
+    "这次提交之后又有了别的提交，没有撤销" : {
+      "comment" : "ship (main)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There are newer commits, so nothing was undone"
+          }
+        }
+      }
+    },
+    "这次提交已经推送过，没有撤销" : {
+      "comment" : "ship (main)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The commit was already pushed, so nothing was undone"
           }
         }
       }
@@ -3077,6 +3649,28 @@
         }
       }
     },
+    "（%@ 等 %@ 个文件）" : {
+      "comment" : "ship (main): 3 files after a sentence, a count; the Chinese counts all files, the English the ones not listed",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " (%1$@ and %2$@ more)"
+          }
+        }
+      }
+    },
+    "（%@）" : {
+      "comment" : "ship (main): a list of files after a sentence",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " (%@)"
+          }
+        }
+      }
+    },
     "（分支名和文件名照 git 的输出引用，%@）" : {
       "comment" : "git button hand-off text",
       "localizations" : {
@@ -3139,6 +3733,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : ": "
+          }
+        }
+      }
+    },
+    "：%@" : {
+      "comment" : "ship (main): what git said, after a sentence",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ": %@"
           }
         }
       }

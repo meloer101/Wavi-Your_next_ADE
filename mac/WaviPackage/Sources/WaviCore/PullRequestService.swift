@@ -156,8 +156,10 @@ public actor PullRequestService {
   }
 
   func schedule(_ entry: Entry, delay: Int? = nil) async {
-    entry.timer?.cancel()
+    // Read before cancelling: an await between the cancel and the assignment lets another schedule assign a timer that
+    // this one then overwrites without cancelling.
     let pausedUntil = await gh.pausedUntil
+    entry.timer?.cancel()
     let wait =
       delay
       ?? PrPoll.delay(

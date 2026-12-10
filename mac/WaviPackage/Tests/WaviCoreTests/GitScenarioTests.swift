@@ -1,6 +1,7 @@
 // Replays Vectors/git-scenarios.json (src/main/git-scenarios.vectors.test.ts): the same repos built by the same shell
 // script, the same calls, the same result lines, and the same git commands (argv, working directory and the git
-// variables), recorded by the same `git` shim at the front of PATH. Real git in temp folders; nothing outside them.
+// variables), recorded by the same `git` shim at the front of PATH. Real git in temp folders; nothing outside them
+// (worktree-create's home is the scenario's `home` folder).
 import Foundation
 import Testing
 
@@ -70,8 +71,26 @@ private func worktreeLine(_ w: GitWorktreeInfo) -> String {
   return line
 }
 
-/// One call of a scenario: the Swift port's result as the TS summary lines.
-private func call(_ fn: String, _ args: [JSONValue], runner: GitRunner) async throws -> [String] {
+private func newSessionLines(_ r: NewSessionInfo) -> [String] {
+  ["repo \(r.repo)", "currentBranch \(v(r.currentBranch))", "defaultBranch \(v(r.defaultBranch))"]
+    + r.branches.map {
+      "branch \($0.name) remote=\($0.remote) worktree=\(v($0.worktreePath)) main=\($0.inMainCheckout)"
+    }
+    + [
+      "prefix \(r.prefix)", "worktreesDir \(r.worktreesDir)", "taken \(r.takenFolders.joined(separator: ","))",
+      "include \(r.includeFiles.joined(separator: ","))", "includeCount \(r.includeCount)", "hasSetup \(r.hasSetup)",
+    ]
+}
+
+/// One call of a scenario: the Swift port's result as the TS summary lines. `root`: the scenario's folder (its `home`
+/// is worktree-create's `~`; `sh` runs there).
+private func call(_ fn: String, _ args: [JSONValue], runner: GitRunner, root: String) async throws -> [String] {
+  let create = WorktreeCreateService(
+    runner: runner, isProjectRoot: { _ in true },
+    // The TS reads `.tr/settings.toml`; the fixtures that have one name a setup script.
+    hasSetupScript: { FileSystem.isFile(NodePath.join($0, ".tr", "settings.toml")) },
+    home: NodePath.join(root, "home"), loginName: { "tester" })
+  let archive = ArchiveService(runner: runner, lang: .zh, isProjectRoot: { _ in true })
   let graph = GitGraphService(runner: runner)
   let merge = GitMergeRunner(runner: runner)
   let worktrees = GitWorktreeService(runner: runner)
@@ -167,6 +186,29 @@ private func call(_ fn: String, _ args: [JSONValue], runner: GitRunner) async th
     return [preview.kind]
   case "listFiles":
     return try await files.listFiles(s(0), protectedFolders: [])
+  case "newSessionInfo":
+    return newSessionLines(try await create.newSessionInfo(args[0]))
+  case "createWorktree":
+    switch try await create.createWorktree(args[0]) {
+    case .created(let path): return ["ok \(path)"]
+    case .refused(let reason, let message): return ["refused \(reason.rawValue) \(v(message))"]
+    }
+  case "captureArchive":
+    switch await archive.captureArchive(root: args[0], worktree: args[1], id: args[2]) {
+    case .captured(let commit): return ["ok \(commit)"]
+    case .failed(let message): return ["failed \(message)"]
+    }
+  case "restoreArchive":
+    switch await archive.restoreArchive(args[0]) {
+    case .restored: return ["ok"]
+    case .failed(let message): return ["failed \(message)"]
+    }
+  case "sh":
+    let ran = await ProcessRunner.run(
+      "/bin/sh", ["-c", s(0)], RunOptions(cwd: root, env: runner.environment, timeoutMs: 60_000, lang: .en))
+    var lines = ran.stdout.components(separatedBy: "\n")
+    if lines.last == "" { lines.removeLast() }
+    return lines
   default:
     Issue.record("unknown call \(fn)")
     return []
@@ -241,7 +283,7 @@ private struct Scenario: Sendable, CustomTestStringConvertible {
       try "".write(toFile: log, atomically: false, encoding: .utf8)
       var lines: [String]
       do {
-        lines = try await call(fn, args, runner: runner)
+        lines = try await call(fn, args, runner: runner, root: root)
       } catch {
         lines = ["throws \(error)"]
       }

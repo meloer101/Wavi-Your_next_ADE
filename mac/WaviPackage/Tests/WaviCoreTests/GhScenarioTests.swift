@@ -1,5 +1,6 @@
 // Replays Vectors/gh-scenarios.json (src/main/gh-scenarios.vectors.test.ts): the same repos and gh answers built by the
-// same shell scripts, the same calls on GhClient, PullRequestService and GitHubBoardService, the same result lines, and
+// same shell scripts, the same calls on GhClient, PullRequestService, GitHubBoardService and ShipService, the same
+// result lines, and
 // the same gh and git runs (argv, working directory, the variables the modules set), recorded by the same shims at the
 // front of PATH. gh is the shim; nothing reaches GitHub or the network, and nothing outside the temp folders is touched.
 import Foundation
@@ -78,6 +79,35 @@ private struct Services {
   let gh: GhClient
   let prs: PullRequestService
   let board: GitHubBoardService
+  let ship: ShipService
+}
+
+private func mainResult(_ r: ShipMainResult) -> [String] {
+  switch r {
+  case .done(let commit, let pushed, let pushError, let pushRefused, let f, let behind):
+    return ["done \(commit) pushed=\(pushed) refused=\(pushRefused) behind=\(v(behind)) error=\(v(pushError))"]
+      + failure(f)
+  case .refused(let reason, let message, let conflicts, let f, let stale):
+    return [
+      "refused \(reason.rawValue) \(message) conflicts=\(conflicts?.joined(separator: ",") ?? "-") stale=\(stale)"
+    ]
+      + failure(f)
+  }
+}
+
+private func operation(_ op: ShipOperation?) -> [String] {
+  op.map { ["operation \($0.kind.rawValue) unresolved=\($0.unresolved.joined(separator: ","))"] } ?? []
+}
+
+private func preflight(_ p: ShipPreflight) -> [String] {
+  switch p {
+  case .failed(let message, let op): return ["failed \(message)"] + operation(op)
+  case .ready(let r):
+    return [
+      "ready \(r.branch) base=\(r.base) remote=\(v(r.remote)) protected=\(v(r.baseProtected)) suggested=\(r.suggested.rawValue) uncommitted=\(r.uncommitted) ahead=\(r.ahead) merged=\(r.merged) baseBehind=\(r.baseBehindUpstream) baseUnpushed=\(v(r.baseUnpushed)) openPr=\(v(r.openPr)) head=\(r.head) gh=\(r.gh.rawValue)",
+      "onGitHub=\(v(r.remoteOnGitHub)) behindBase=\(r.behindBase) baseConflicts=\(r.baseConflicts?.joined(separator: ",") ?? "-") pushed=\(r.pushed) upstream=\(r.upstream.map { "\($0.ahead)/\($0.behind)" } ?? "-") baseRemote=\(v(r.baseRemote)) pullFrom=\(v(r.pullFrom))",
+    ] + operation(r.operation)
+  }
 }
 
 /// The push question's answer and what was asked; the statuses sent to the watcher.
@@ -190,6 +220,46 @@ private func call(_ fn: String, _ args: [JSONValue], _ s: Services) async -> [St
     case .ok(let startAt, let baseRef, let headRef): return ["ok \(startAt) base=\(baseRef) head=\(v(headRef))"]
     case .failed(let message): return ["failed \(message)"]
     }
+  case "shipPreflight": return preflight(await s.ship.shipPreflight(args[0]))
+  case "shipToMain": return mainResult(await s.ship.shipToMain(args[0]))
+  case "pushBaseAgain": return mainResult(await s.ship.pushBaseAgain(args[0]))
+  case "syncWorktree":
+    switch await s.ship.syncWorktree(args[0]) {
+    case .synced(let onto, let note): return ["synced \(onto.onto) \(onto.ontoRef) notCaughtUp=\(v(note))"]
+    case .blocked(let message): return ["blocked \(message)"]
+    case .failed(let f): return ["failed"] + failure(f)
+    case .conflicts(let files, let mode, let conflicts, let note, let onto):
+      let how = conflicts.map { "\($0.type):\($0.path)" }.joined(separator: ",")
+      return [
+        "conflicts \(mode.rawValue) files=\(files.joined(separator: ",")) conflicts=\(how) \(onto.onto) \(onto.ontoRef) notCaughtUp=\(v(note))"
+      ]
+    }
+  case "pullWorktree":
+    switch await s.ship.pullWorktree(args[0]) {
+    case .pulled: return ["pulled"]
+    case .blocked(let message): return ["blocked \(message)"]
+    case .failed(let f): return ["failed"] + failure(f)
+    }
+  case "pullBaseWorktree":
+    switch await s.ship.pullBaseWorktree(args[0]) {
+    case .pulled(let pulled): return ["pulled \(pulled.map { "\($0.from) \($0.commits)" } ?? "-")"]
+    case .blocked(let message): return ["blocked \(message)"]
+    case .conflicts(let files): return ["conflicts \(files.joined(separator: ","))"]
+    case .failed(let f): return ["failed"] + failure(f)
+    }
+  case "uncommit":
+    switch await s.ship.uncommit(args[0]) {
+    case .done: return ["done"]
+    case .refused(let message): return ["refused \(message)"]
+    }
+  case "shipOperation":
+    switch await s.ship.shipOperation(args[0]) {
+    case .done: return ["done"]
+    case .blocked(let message): return ["blocked \(message)"]
+    case .confirm(let files): return ["confirm \(files.joined(separator: ","))"]
+    case .conflicts(let files): return ["conflicts \(files.joined(separator: ","))"]
+    case .failed(let f): return ["failed"] + failure(f)
+    }
   default:
     Issue.record("unknown call \(fn)")
     return []
@@ -224,12 +294,16 @@ private func removing(_ other: [String], from list: [String]) -> [String] {
   return rest
 }
 
-/// A shim log's records, `<root>` for the folder, sorted as the TS sorts (UTF-16 order).
+/// A shim log's records, `<root>` for the folder and `XXXXXX` for a base rebase's random folder name, sorted as the TS
+/// sorts (UTF-16 order).
 private func records(_ path: String, root: String) -> [String] {
   ((try? String(contentsOfFile: path, encoding: .utf8)) ?? "").split(
     separator: "\u{1D}", omittingEmptySubsequences: true
   )
-  .map { $0.replacingOccurrences(of: root, with: "<root>") }
+  .map {
+    $0.replacingOccurrences(of: root, with: "<root>")
+      .replacing(/wavi-base-rebase-[A-Za-z0-9]{6}/, with: "wavi-base-rebase-XXXXXX")
+  }
   .filter { !$0.contains("\u{1F}--version") }
   .sorted { $0.jsPrecedes($1) }
 }
@@ -249,6 +323,7 @@ private struct Scenario: Sendable, CustomTestStringConvertible {
     let root = (try FileSystem.realPath(temp.path) as NSString).appendingPathComponent("s")
     let bin = (root as NSString).appendingPathComponent(".bin")
     try fm.createDirectory(atPath: bin, withIntermediateDirectories: true)
+    try fm.createDirectory(atPath: (root as NSString).appendingPathComponent("tmp"), withIntermediateDirectories: false)
 
     let env = baseEnvironment()
     let realGit = try await shell("command -v git", cwd: "/", env: env).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -267,6 +342,7 @@ private struct Scenario: Sendable, CustomTestStringConvertible {
     var callEnv = env
     callEnv["PATH"] = "\(root)/.bin:/usr/bin:/bin"
     callEnv["HOME"] = "\(root)/home"
+    callEnv["TMPDIR"] = "\(root)/tmp"
     let loginPath = "\(root)/.bin:\(root)/login:/usr/bin:/bin"
     let box = Box()
     // The TS runs in its default language, Chinese.
@@ -282,7 +358,8 @@ private struct Scenario: Sendable, CustomTestStringConvertible {
       // The TS checks every new worktree right after watching it, before any stagger timer: here they never fire.
       staggerMs: 600_000)
     let services = Services(
-      gh: gh, prs: prs, board: GitHubBoardService(gh: gh, runner: runner, lang: .zh, isProjectRoot: { _ in true }))
+      gh: gh, prs: prs, board: GitHubBoardService(gh: gh, runner: runner, lang: .zh, isProjectRoot: { _ in true }),
+      ship: ShipService(prs: prs, lang: .zh, isProjectRoot: { _ in true }))
     defer { Task { await prs.stop() } }
 
     let gitLog = (root as NSString).appendingPathComponent("git.log")

@@ -1,6 +1,6 @@
 // The git steps of the session header's button (PRD F16 v1.257): what main reads before anything runs. The types of
-// src/shared/ship.ts that the git button (GitButton.swift) and the PR logic (PullRequests.swift) read; the requests and
-// results of the steps themselves are not ported yet.
+// src/shared/ship.ts that the git button (GitButton.swift) and the PR logic (PullRequests.swift) read. The steps'
+// requests are in ShipRequests.swift, their results and texts in ShipRules.swift.
 
 /// The two exits: 合并到 <base> (local) or 创建 PR.
 public enum ShipExitKind: String, Hashable, Sendable {
