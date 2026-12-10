@@ -220,12 +220,6 @@ public actor IssueWatcher {
     return state()
   }
 
-  /// 立即检查: the next poll of that project does not wait for the interval.
-  public func checkNow(_ projectId: String) {
-    checkedAt[projectId] = nil
-    startPoll(projectId)
-  }
-
   /// The window's sessions that already work on an issue (`session.github`): an array of keys.
   public func setLinked(_ raw: OrderedJSON?) {
     guard let keys = raw?.array else { return }

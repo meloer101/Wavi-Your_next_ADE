@@ -3,7 +3,8 @@
 // through gh, and the acceptance command run in the session's worktree through the login shell, stopped after
 // ACCEPT_TIMEOUT_MS. The window side (who is ready, the IPC checks) is the app's: it calls `windowReady` /
 // `windowGone`, gets claimed issues through `fire` and every change through `changed`, and talks to `watcher` for the
-// rest (state, saveProject, saveSettings, checkNow, report, accept, setLinked).
+// rest (state, saveProject, saveSettings, report, accept, setLinked). Electron's `checkNow` (立即检查) is not
+// ported: neither its renderer nor Figma 139D has a caller.
 import Foundation
 import WaviKit
 
