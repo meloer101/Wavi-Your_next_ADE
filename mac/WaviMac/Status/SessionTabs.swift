@@ -13,6 +13,8 @@ final class SessionTabs {
   var collapsed: Set<String> = []
   /// Sessions whose close waits for the user to confirm it.
   var pendingClose: [String] = []
+  /// Ends a closed session's process and drops its terminal view (Terminals.close); set by the main window.
+  @ObservationIgnored var onClose: (String) -> Void = { _ in }
 
   @ObservationIgnored private let state: ShellState
   @ObservationIgnored private let status: StatusStore
@@ -75,6 +77,7 @@ final class SessionTabs {
       if id == shown { shown = TabRules.neighbour(closing: id, tabs: tabs(of: id), all: all) }
       closed.insert(id)
       status.forget(id)
+      onClose(id)
     }
     pendingClose = []
     return shown
@@ -107,6 +110,8 @@ struct SessionKeys: ViewModifier {
         }
         .opacity(0)
         .accessibilityHidden(true)
+        // Behind an open ⌘K palette the session keys are off: ⌘W there must not close the session underneath.
+        .disabled(overlays.palette)
       }
       .alert(
         Text(confirmTitle), isPresented: confirming,

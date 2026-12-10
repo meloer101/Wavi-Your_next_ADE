@@ -9,7 +9,7 @@ import SwiftUI
 @MainActor
 @Observable
 final class PaletteModel {
-  let entries: [PaletteEntry]
+  private(set) var entries: [PaletteEntry]
   private(set) var query = ""
   private(set) var results: [RankedEntry]
   private(set) var selected = 0
@@ -24,6 +24,13 @@ final class PaletteModel {
     query = text
     results = PaletteMatch.rank(entries, text)
     selected = 0
+  }
+
+  /// New entries (a session closed while the palette is open): the query stays, the selection stays in range.
+  func replace(_ entries: [PaletteEntry]) {
+    self.entries = entries
+    results = PaletteMatch.rank(entries, query)
+    selected = min(selected, max(results.count - 1, 0))
   }
 
   func step(_ direction: Int) {
@@ -44,6 +51,8 @@ struct CommandPalette: View {
   @Binding var columns: NavigationSplitViewVisibility
   @State private var model: PaletteModel
   @Environment(Overlays.self) private var overlays
+  private let state: ShellState
+  private let closed: Set<String>
 
   init(
     state: ShellState, closed: Set<String>, selection: Binding<SidebarSelection?>, selectedTab: Binding<String>,
@@ -53,6 +62,8 @@ struct CommandPalette: View {
     _selectedTab = selectedTab
     _inspector = inspector
     _columns = columns
+    self.state = state
+    self.closed = closed
     _model = State(initialValue: PaletteModel(entries: state.paletteEntries(without: closed)))
   }
 
@@ -64,6 +75,8 @@ struct CommandPalette: View {
         .padding(.top, 110)
     }
     .ignoresSafeArea()
+    // Read live: a session closed while the palette is open leaves it.
+    .onChange(of: closed) { _, closed in model.replace(state.paletteEntries(without: closed)) }
   }
 
   private var panel: some View {

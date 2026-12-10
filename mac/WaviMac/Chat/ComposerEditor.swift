@@ -140,8 +140,8 @@ final class ComposerTextView: NSTextView {
       if !modifiers.isDisjoint(with: [.shift, .option]) { return .newline }
       if modifiers.contains(.control) { return Key.none }
       return .send
-    case 53:  // Esc
-      return busy ? .stop : Key.none
+    case 53:  // Esc: stops a running turn; otherwise not the composer's (model.ts composerKey returns null).
+      return busy ? .stop : nil
     default:
       return nil
     }
@@ -151,7 +151,14 @@ final class ComposerTextView: NSTextView {
     // While an input method composes, every key is its own: ⏎ confirms the text, Esc cancels it.
     guard !hasMarkedText(),
       let key = Self.key(code: event.keyCode, modifiers: event.modifierFlags, busy: actions.busy())
-    else { return super.keyDown(with: event) }
+    else {
+      // An idle Esc goes on up the responder chain: NSTextView's own Esc would open its completion list.
+      if event.keyCode == 53, !hasMarkedText() {
+        nextResponder?.keyDown(with: event)
+        return
+      }
+      return super.keyDown(with: event)
+    }
     switch key {
     case .send where returnMakesNewLine && !event.modifierFlags.contains(.command):
       insertNewlineIgnoringFieldEditor(nil)

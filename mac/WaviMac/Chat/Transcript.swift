@@ -22,9 +22,10 @@ struct TranscriptView: View {
     #if DEBUG
       let _ = Self.noteDrawn()
     #endif
+    // Scans back to the last call only while a permission waits in this session.
     let waiting = prompts.waitingToolID(sessionID, session.items)
-    VStack(alignment: .leading, spacing: 14) {
-      ForEach(TranscriptBlock.blocks(of: session.items, busy: session.busy)) { block in
+    LazyVStack(alignment: .leading, spacing: 14) {
+      ForEach(session.blocks) { block in
         switch block {
         case .steps(_, let calls, let open):
           if open {

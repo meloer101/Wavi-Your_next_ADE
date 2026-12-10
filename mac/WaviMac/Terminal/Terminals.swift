@@ -13,7 +13,8 @@ final class Terminals {
   enum Phase {
     case connecting
     case ready(DaemonTerminals)
-    case failed(String)
+    /// A localized reason, and the error's own text when there is one.
+    case failed(reason: String, detail: String?)
   }
 
   private(set) var phase = Phase.connecting
@@ -29,18 +30,28 @@ final class Terminals {
   func connect() async {
     guard case .connecting = phase else { return }
     guard let executable = Bundle.main.url(forAuxiliaryExecutable: "WaviDaemon")?.path else {
-      phase = .failed("WaviDaemon is missing from the app bundle")
+      phase = .failed(reason: String(localized: "app 里缺少终端服务 WaviDaemon，请重新安装 Wavi。"), detail: nil)
       return
     }
     do {
       let connection = try await DaemonLauncher.open(Self.location, executable: executable)
       let terminals = DaemonTerminals(connection: connection)
       held = Set(terminals.held.map(\.id))
-      connection.onLost = { [weak self] in self?.phase = .failed("the pty daemon went away") }
+      connection.onLost = { [weak self] in
+        self?.phase = .failed(reason: String(localized: "终端服务意外停止了。"), detail: nil)
+      }
       phase = .ready(terminals)
     } catch {
-      phase = .failed("\(error)")
+      phase = .failed(reason: String(localized: "连不上终端服务。"), detail: error.localizedDescription)
     }
+  }
+
+  /// Closes a session as the Electron app's close does: its process is killed in the daemon and its view (with the
+  /// scrollback) is dropped.
+  func close(_ id: String) {
+    if case .ready(let daemon) = phase { daemon.terminal(id).kill() }
+    held.remove(id)
+    dropTerminalView(id)
   }
 
   /// Whether `id` comes back by attaching (the daemon still holds it).
@@ -72,13 +83,17 @@ struct TerminalPane: View {
         .id(session)
       case .connecting:
         Color.clear
-      case .failed(let message):
+      case .failed(let reason, let detail):
         VStack(spacing: 6) {
           Text("终端连不上")
             .font(.headline)
-          Text(verbatim: message)
+          Text(verbatim: reason)
             .foregroundStyle(.secondary)
-            .textSelection(.enabled)
+          if let detail {
+            Text(verbatim: detail)
+              .foregroundStyle(.secondary)
+              .textSelection(.enabled)
+          }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
       }

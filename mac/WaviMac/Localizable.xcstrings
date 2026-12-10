@@ -416,6 +416,23 @@
         }
       }
     },
+    "app 里缺少终端服务 WaviDaemon，请重新安装 Wavi。" : {
+      "comment" : "Terminal failure: the daemon executable is missing.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WaviDaemon, the terminal service, is missing from the app. Reinstall Wavi."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "app 里缺少终端服务 WaviDaemon，请重新安装 Wavi。"
+          }
+        }
+      }
+    },
     "context 已用 %lld%%" : {
       "comment" : "The composer's context ring: how much of the context window is used.",
       "localizations" : {
@@ -2913,6 +2930,23 @@
         }
       }
     },
+    "终端服务意外停止了。" : {
+      "comment" : "Terminal failure: the daemon connection was lost.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The terminal service stopped unexpectedly."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终端服务意外停止了。"
+          }
+        }
+      }
+    },
     "终端连不上" : {
       "comment" : "the session's terminal when the daemon cannot be reached",
       "localizations" : {
@@ -3542,6 +3576,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "远程分支"
+          }
+        }
+      }
+    },
+    "连不上终端服务。" : {
+      "comment" : "Terminal failure: connecting to the daemon failed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't connect to the terminal service."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连不上终端服务。"
           }
         }
       }

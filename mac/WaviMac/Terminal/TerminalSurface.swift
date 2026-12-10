@@ -56,6 +56,10 @@ private final class Container: NSView {
   }
 }
 
+/// Forgets a closed session's terminal view (its scrollback) for good.
+@MainActor
+func dropTerminalView(_ id: String) { EngineView.drop(id) }
+
 /// SwiftTerm's view bound to one daemon session.
 @MainActor
 private final class EngineView: TerminalView {
@@ -66,6 +70,12 @@ private final class EngineView: TerminalView {
     let view = EngineView(terminal: terminal, request: request, held: held)
     views[terminal.id] = view
     return view
+  }
+
+  /// Drops a closed session's view and its scrollback.
+  static func drop(_ id: String) {
+    views[id]?.removeFromSuperview()
+    views[id] = nil
   }
 
   /// Drops the view of a session whose process has ended, once no pane shows it.

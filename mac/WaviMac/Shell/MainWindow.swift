@@ -18,6 +18,8 @@ struct MainWindow: View {
   /// 设置 · 外观's 字重, handed down to the chat (ChatWeight).
   @AppStorage(ChatWeight.key) private var chatWeight = 400
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(Terminals.self) private var terminals
+  @Environment(\.openWindow) private var openWindow
   @Environment(Overlays.self) private var overlays
 
   init(state: ShellState, launch: LaunchPreview) {
@@ -78,6 +80,10 @@ struct MainWindow: View {
     .environment(status)
     .environment(sessionTabs)
     .environment(\.chatWeight, chatWeight)
+    .onAppear {
+      sessionTabs.onClose = { [terminals] in terminals.close($0) }
+      NotificationClicks.shared.openMain = { [openWindow] in openWindow(id: "main") }
+    }
   }
 
   /// The project of the session shown.

@@ -52,11 +52,12 @@ final class StatusStore {
     }
   }
 
-  /// The view state of a session; a session not tracked yet gets an idle one that fills in once it is.
+  /// The view state of a session. Sessions are tracked before they are drawn; an id that is not tracked (or no longer)
+  /// gets an idle placeholder that is not kept.
   func live(_ id: String) -> SessionLive {
     if let live = lives[id] { return live }
     let live = SessionLive()
-    lives[id] = live
+    if states[id] != nil { lives[id] = live }
     return live
   }
 
@@ -75,6 +76,7 @@ final class StatusStore {
   /// The session closed: it no longer counts anywhere.
   func forget(_ id: String) {
     states[id] = nil
+    lives[id] = nil
     fallbacks[id] = nil
     pendingDone.removeAll { $0 == id }
     updateBadge()

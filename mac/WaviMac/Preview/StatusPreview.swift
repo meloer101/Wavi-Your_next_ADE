@@ -99,10 +99,11 @@ extension StatusStore {
       return drawn[key]!
     }
 
+    /// The newest main window (a closed one opened again replaces it); the play runs for the first.
     static func attach(_ window: Window, _ defaults: UserDefaults = .standard) {
-      guard self.window == nil else { return }
+      let first = self.window == nil
       self.window = window
-      if defaults.bool(forKey: "WaviStatusPlay") { play(window.status) }
+      if first && defaults.bool(forKey: "WaviStatusPlay") { play(window.status) }
     }
 
     /// Agent events one after another, 2.5 s apart: tools start, a permission dialog comes up, turns finish.

@@ -176,6 +176,16 @@
       let shortcuts = model.results.compactMap(\.entry.shortcut)
       check("138E's shortcuts", shortcuts == ["⌘N", "⌃⌘S", "⌘,"], "\(shortcuts)")
 
+      // A session closed while the palette is open leaves it at once (the palette reads its entries live).
+      if let tabs = StatusPreview.window?.tabs, let shown = StatusPreview.window?.selectedTab.wrappedValue {
+        _ = tabs.close(["sidebar"], selected: shown)
+        await settle()
+        let left = model.results.map(\.entry.title)
+        check(
+          "a session closed while ⌘K is open leaves it", !left.contains("侧栏状态聚合") && left.count == expected.count - 1,
+          "\(left.count) entries, 侧栏状态聚合 listed \(left.contains("侧栏状态聚合"))")
+      }
+
       let down = String(Character(UnicodeScalar(NSDownArrowFunctionKey)!))
       let up = String(Character(UnicodeScalar(NSUpArrowFunctionKey)!))
       press(window, code: 126, up, modifiers: [.numericPad, .function])
