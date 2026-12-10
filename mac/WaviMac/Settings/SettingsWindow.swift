@@ -130,6 +130,8 @@ private struct SettingsNav: View {
       }
     }
     .listStyle(.sidebar)
+    // Rows 34 apart (138N Nav: 32 high, 2 between); the sidebar list's own minimum spaced them 40 apart.
+    .environment(\.defaultMinListRowHeight, 32)
     // The first row 48 below the sidebar's top, under the window controls (138N Nav).
     .safeAreaPadding(.top, 10)
     .focusable()
@@ -240,8 +242,10 @@ struct SettingsRow<Control: View>: View {
       Text(label)
         .font(.system(size: 13))
         .frame(maxWidth: .infinity, alignment: .leading)
+      // Each control at its own size, right edges on one line, as System Settings lays out its rows.
       control
         .labelsHidden()
+        .fixedSize()
     }
     .padding(.horizontal, 14)
     .frame(height: 36)

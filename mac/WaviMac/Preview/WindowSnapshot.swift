@@ -50,7 +50,7 @@
         guard let dark else { exit(0) }
         // `-WaviSnapshotDark <path.png>`: the same screen again in dark, from the same launch (one launch per screen
         // for both looks, so a batch takes the focus half as often).
-        NSApp.appearance = NSAppearance(named: .darkAqua)
+        AppTheme.apply(NSAppearance(named: .darkAqua))
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
           exit(write(to: URL(fileURLWithPath: dark)) ? 0 : 1)
         }

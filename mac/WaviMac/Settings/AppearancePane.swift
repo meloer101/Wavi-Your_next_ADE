@@ -22,6 +22,14 @@ enum AppTheme {
     }
   }
 
+  /// Switches the app's appearance while it runs. Each window gets it too: with only NSApp's changed, the toolbar's
+  /// glass kept the look it was made with (light capsules on a dark window after 浅色 → 深色).
+  @MainActor
+  static func apply(_ appearance: NSAppearance?) {
+    NSApp.appearance = appearance
+    for window in NSApp.windows { window.appearance = appearance }
+  }
+
   /// The appearance at launch: a Debug build's `-WaviAppearance` wins over the stored theme.
   static func atLaunch(override: NSAppearance.Name?, stored: AppSettings.Theme = stored) -> NSAppearance? {
     override.flatMap(NSAppearance.init(named:)) ?? appearance(stored)
@@ -84,7 +92,6 @@ struct AppearancePane: View {
             Text(verbatim: "中文").tag("zh")
             Text(verbatim: "English").tag("en")
           }
-          .frame(width: 180)
         }
         SettingsRow(label: "主题") {
           Picker("主题", selection: themeChoice) {
@@ -93,7 +100,6 @@ struct AppearancePane: View {
             Text("深色").tag(AppSettings.Theme.dark)
           }
           .pickerStyle(.segmented)
-          .frame(width: 240)
         }
       }
       SettingsGroup(title: "终端") {
@@ -107,13 +113,11 @@ struct AppearancePane: View {
           Picker("字号", selection: $fontSize) {
             ForEach(Self.fontSizes(current: fontSize), id: \.self) { Text(verbatim: Self.number($0)).tag($0) }
           }
-          .frame(width: 80)
         }
         SettingsRow(label: "行高") {
           Picker("行高", selection: $lineHeight) {
             ForEach(Self.lineHeights(current: lineHeight), id: \.self) { Text(verbatim: Self.number($0)).tag($0) }
           }
-          .frame(width: 80)
         }
         SettingsRow(label: "连字") {
           Toggle("连字", isOn: $ligatures).toggleStyle(.switch)
@@ -124,7 +128,6 @@ struct AppearancePane: View {
           Picker("对话字号", selection: $chatSize) {
             ForEach(Self.chatSizes, id: \.self) { Text(verbatim: Self.number($0)).tag($0) }
           }
-          .frame(width: 80)
         }
         SettingsRow(label: "字重") {
           Picker("字重", selection: $chatWeight) {
@@ -133,7 +136,6 @@ struct AppearancePane: View {
             Text("中等").tag(500)
           }
           .pickerStyle(.segmented)
-          .frame(width: 180)
         }
         SettingsRow(label: "对话宽度") {
           Picker("对话宽度", selection: $chatWidth) {
@@ -142,7 +144,6 @@ struct AppearancePane: View {
             Text(verbatim: "1280").tag(AppSettings.ChatWidth.wide)
             Text("铺满").tag(AppSettings.ChatWidth.full)
           }
-          .frame(width: 80)
         }
       }
       SettingsGroup(title: "辅助功能") {
@@ -160,7 +161,7 @@ struct AppearancePane: View {
       theme
     } set: { choice in
       theme = choice
-      NSApp.appearance = AppTheme.appearance(choice)
+      AppTheme.apply(AppTheme.appearance(choice))
     }
   }
 
@@ -171,7 +172,6 @@ struct AppearancePane: View {
         Text(verbatim: FontLists.display($0)).tag($0)
       }
     }
-    .frame(width: 180)
   }
 
   /// The Electron app's size presets within 9–28, with the current size when it is not one.
