@@ -135,6 +135,20 @@ final class WorkspaceStore {
     session(id).flatMap { session in file.worktrees.first { $0.id == session.worktreeId } }
   }
 
+  /// A project's worktrees with sessions, main checkout first, archived ones left out (as the sidebar lists them):
+  /// each one's sessions, the tab shown last first.
+  func worktreeSessions(_ projectId: String) -> [WorktreeSessions] {
+    let worktrees = file.worktrees.filter { $0.projectId == projectId && $0.archived == nil }
+    return (worktrees.filter(\.isMain) + worktrees.filter { !$0.isMain }).compactMap { worktree in
+      var ids = file.sessions.filter { $0.worktreeId == worktree.id }.map(\.id)
+      guard !ids.isEmpty else { return nil }
+      if let shown = file.worktreeTabs[worktree.id], let at = ids.firstIndex(of: shown) {
+        ids.insert(ids.remove(at: at), at: 0)
+      }
+      return WorktreeSessions(path: worktree.path, branch: worktree.branch, isMain: worktree.isMain, sessions: ids)
+    }
+  }
+
   func project(of id: String) -> Project? {
     worktree(of: id).flatMap { worktree in file.projects.first { $0.id == worktree.projectId } }
   }

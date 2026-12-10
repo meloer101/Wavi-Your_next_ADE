@@ -1,5 +1,6 @@
 // Debug builds only: `-WaviSnapshot <path.png>` brings the main window (the settings window while it is open) forward,
-// writes it with any sheet on it, as the window server composites it, to a PNG and quits. Screenshots for the Figma comparison without Screen Recording permission or
+// writes it with any sheet on it, as the window server composites it, to a PNG and quits (`-WaviSnapshotDark <path>`:
+// then once more in dark). Screenshots for the Figma comparison without Screen Recording permission or
 // clicks: an app may always capture its own windows. `-WaviKeys down,down,up` first sends those keys to the window
 // from inside the app (no system-wide input), to check keyboard navigation; `panel` is ⇧⌘B. `-WaviType 'ls\n'` then
 // types that text into the focused view the same way (through its text input, so no input method gets in between), and
@@ -37,11 +38,18 @@
       if !marked.isEmpty {
         DispatchQueue.main.asyncAfter(deadline: .now() + typedAt + 1.5) { mark(marked) }
       }
+      let dark = defaults.string(forKey: "WaviSnapshotDark")
       DispatchQueue.main.asyncAfter(deadline: .now() + typedAt + (typed.isEmpty && marked.isEmpty ? 1 : 2.5)) {
         // 2: the window is not key (another app kept the focus), so it would be drawn inactive; the caller retries.
         guard shotWindow?.isKeyWindow == true || mainWindow?.attachedSheet?.isKeyWindow == true else { exit(2) }
-        let code: Int32 = write(to: URL(fileURLWithPath: path)) ? 0 : 1
-        exit(code)
+        guard write(to: URL(fileURLWithPath: path)) else { exit(1) }
+        guard let dark else { exit(0) }
+        // `-WaviSnapshotDark <path.png>`: the same screen again in dark, from the same launch (one launch per screen
+        // for both looks, so a batch takes the focus half as often).
+        NSApp.appearance = NSAppearance(named: .darkAqua)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+          exit(write(to: URL(fileURLWithPath: dark)) ? 0 : 1)
+        }
       }
     }
 

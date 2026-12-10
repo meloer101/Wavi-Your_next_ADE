@@ -1,6 +1,7 @@
 // What the right panel's views work on (PRD F17): the selected session's worktree and project, as value data. A
 // workspace's comes from WorkspaceStore; the preview's from ShellState (its project folder stands for the worktree).
 import Foundation
+import SwiftUI
 import WaviCore
 import WaviKit
 
@@ -19,6 +20,29 @@ struct InspectorContext: Equatable {
   var isMain: Bool
   /// `-WaviPreview`: the views draw their preview data and run no git.
   var preview: Bool
+  /// The project's worktrees that have sessions, main checkout first: their folders and session ids (the tab shown
+  /// last first). Live status comes from the StatusStore in the environment (`status.live(id)`).
+  var worktrees: [WorktreeSessions] = []
+}
+
+/// One worktree's sessions in the workspace, for the views that mark or switch to them (Git pills, Worktree rows).
+struct WorktreeSessions: Equatable {
+  var path: String
+  var branch: String
+  var isMain: Bool
+  /// The worktree's sessions, the tab shown last first.
+  var sessions: [String]
+}
+
+/// What the right panel's views may ask of the window: show a session, open the new-session sheet on a project
+/// (and a worktree folder, which the sheet preselects). Set by MainWindow; no-ops elsewhere.
+struct InspectorActions {
+  var select: @MainActor (_ sessionId: String) -> Void = { _ in }
+  var newSession: @MainActor (_ projectId: String?, _ worktreePath: String?) -> Void = { _, _ in }
+}
+
+extension EnvironmentValues {
+  @Entry var inspectorActions = InspectorActions()
 }
 
 /// The home directory's Desktop, Documents and Downloads (also under its real path): a walk or a recursive watch stays

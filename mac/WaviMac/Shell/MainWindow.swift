@@ -122,10 +122,25 @@ struct MainWindow: View {
         branch: nil, baseBranch: nil, isMain: true, preview: true)
     }
     let worktree = store.worktree(of: selectedTab)
+    let project = store.project(of: selectedTab)
     return InspectorContext(
-      sessionId: selectedTab, projectName: store.project(of: selectedTab)?.name,
-      projectRoot: store.project(of: selectedTab)?.rootPath, worktreePath: worktree?.path, branch: worktree?.branch,
-      baseBranch: worktree?.baseBranch, isMain: worktree?.isMain ?? true, preview: false)
+      sessionId: selectedTab, projectName: project?.name,
+      projectRoot: project?.rootPath, worktreePath: worktree?.path, branch: worktree?.branch,
+      baseBranch: worktree?.baseBranch, isMain: worktree?.isMain ?? true, preview: false,
+      worktrees: project.map { store.worktreeSessions($0.id) } ?? [])
+  }
+
+  /// The right panel's way back to the window: show a session, open the new-session sheet on a worktree.
+  private var inspectorActions: InspectorActions {
+    InspectorActions(
+      select: { id in
+        selectedTab = id
+        selection = .session(id)
+      },
+      newSession: { [overlays] _, worktree in
+        overlays.newSessionWorktree = worktree
+        overlays.newSession = true
+      })
   }
 
   /// The overview's cards; a workspace's carry each session's live status.
@@ -157,6 +172,7 @@ struct MainWindow: View {
       }
       if inspector != nil {
         InspectorPanel(view: $inspector, width: $panelWidth, context: inspectorContext)
+          .environment(\.inspectorActions, inspectorActions)
           .padding(.top, 4)
           .padding([.trailing, .bottom], 8)
           .transition(reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity))
