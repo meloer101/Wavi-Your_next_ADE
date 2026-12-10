@@ -196,19 +196,11 @@ final class WorkspaceStore {
   /// the first port of the block of the folder's real path. Nothing when the folder cannot be resolved or every block
   /// is taken (the terminal then starts without it), and nothing in the preview.
   func portEnv(_ cwd: String) async -> [String: String] {
-    guard let repoScripts, let real = try? FileSystem.realPath(cwd),
-      let port = await repoScripts.portFor(real, base: Self.portBase)
-    else { return [:] }
+    guard let repoScripts, let real = try? FileSystem.realPath(cwd) else { return [:] }
+    // 设置 · Worktree's 起始端口 (`ports.base` in settings.json, Electron's `getSettings().ports.base`).
+    let base = await SettingsFile.shared.store.settings().portBase
+    guard let port = await repoScripts.portFor(real, base: base) else { return [:] }
     return ["TR_PORT": OrderedJSON.number(port).stringify()]
-  }
-
-  /// 设置's TR_PORT base (`ports.base`, Electron's `getSettings().ports.base`); the default (41000) while no 设置 pane
-  /// sets it or the stored value is out of range.
-  static var portBase: Double {
-    guard let stored = (UserDefaults.standard.object(forKey: "ports.base") as? NSNumber)?.doubleValue,
-      AppSettings.portBaseRange.contains(stored)
-    else { return AppSettings.defaults.portBase }
-    return stored.rounded()
   }
 
   /// 重新启动 on the launch-issue bar: the issue is cleared and the launch prepared again, so its pane spawns it.
