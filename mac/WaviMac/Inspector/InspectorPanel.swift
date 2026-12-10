@@ -14,24 +14,16 @@ struct InspectorPanel: View {
   static let widths: ClosedRange<CGFloat> = 280...560
 
   @State private var dragStart: CGFloat?
-  @State private var gitScope = GitScope.all
 
   var body: some View {
     GlassEffectContainer {
       VStack(alignment: .leading, spacing: 12) {
         if let view {
-          PaneHeader(view: view, project: [.browser, .simulator].contains(view) ? nil : context.projectName) {
+          PaneHeader(
+            view: view, project: [.browser, .simulator].contains(view) ? nil : context.projectName,
+            gitRoot: context.preview ? nil : context.worktreePath
+          ) {
             self.view = nil
-          }
-          if view == .git {
-            Picker(selection: $gitScope) {
-              ForEach(GitScope.allCases) { Text($0.title).tag($0) }
-            } label: {
-              EmptyView()
-            }
-            .pickerStyle(.menu)
-            .labelsHidden()
-            .frame(width: 120)
           }
           content(view)
         } else {
@@ -75,26 +67,13 @@ struct InspectorPanel: View {
   }
 }
 
-/// Which branches the Git graph draws (the Electron app's GitLogScope).
-enum GitScope: CaseIterable, Identifiable {
-  case all
-  case worktrees
-
-  var id: Self { self }
-
-  var title: LocalizedStringKey {
-    switch self {
-    case .all: "全部分支"
-    case .worktrees: "仅 worktree"
-    }
-  }
-}
-
 /// The panel's first row (Figma 138H–M Pane Header), 24 high: the title in headline weight, the project in tertiary
 /// text, Git's actions, × (⇧⌘B toggles the panel from MainWindow). The other views carry only × (Figma); their actions arrive with the views.
 private struct PaneHeader: View {
   let view: InspectorView
   let project: String?
+  /// The worktree Git's actions work on; nil in the preview.
+  let gitRoot: String?
   let close: () -> Void
 
   var body: some View {
@@ -109,11 +88,7 @@ private struct PaneHeader: View {
           .lineLimit(1)
       }
       Spacer(minLength: 0)
-      if view == .git {
-        PaneAction(title: "拉取", symbol: "arrow.down.circle") {}
-        PaneAction(title: "刷新", symbol: "arrow.clockwise") {}
-        PaneAction(title: "更多", symbol: "ellipsis") {}
-      }
+      if view == .git { GitPaneActions(root: gitRoot) }
       PaneAction(title: "关闭右侧栏", symbol: "xmark", action: close)
     }
     .frame(height: 24)
@@ -121,7 +96,7 @@ private struct PaneHeader: View {
 }
 
 /// One icon in the pane header, in secondary colour, named by its tooltip and for VoiceOver.
-private struct PaneAction: View {
+struct PaneAction: View {
   let title: LocalizedStringKey
   let symbol: String
   let action: () -> Void
