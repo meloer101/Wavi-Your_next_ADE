@@ -13,9 +13,8 @@ enum SessionStatus {
   /// The session's process ended.
   case exited
 
-  /// The overview's columns: 138G's four, with 出错 and 已退出 from the Electron board's GROUP_ORDER (出错 next to
-  /// 等你处理, both need you; 已退出 last, drawn only while it has sessions).
-  static let boardOrder: [SessionStatus] = [.waiting, .error, .running, .done, .idle, .exited]
+  /// The overview's columns, the Electron board's GROUP_ORDER (model.ts): 已退出 is drawn only while it has sessions.
+  static let boardOrder: [SessionStatus] = [.waiting, .error, .done, .running, .idle, .exited]
 
   var symbol: String {
     switch self {
