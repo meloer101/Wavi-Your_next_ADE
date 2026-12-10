@@ -1,6 +1,17 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "%@ 一次" : {
+      "comment" : "schedule: a task's time in the list (PRD F24, Figma 67′): a one-time task's date and time",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "once, %@"
+          }
+        }
+      }
+    },
     "%@（共 %lld 项）" : {
       "comment" : "session-state-machine: a session's status line (PRD §3.1)",
       "localizations" : {
@@ -25,6 +36,289 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "确认计划"
+          }
+        }
+      }
+    },
+    "schedule.daily" : {
+      "comment" : "schedule: a task's time in the list (PRD F24, Figma 67′); 每天 %@ is the /loop cron's key with another English text",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "every day %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天 %@"
+          }
+        }
+      }
+    },
+    "schedule.daySeparator" : {
+      "comment" : "schedule: a task's time in the list (PRD F24, Figma 67′): between the days of 每周一、三",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ", "
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "、"
+          }
+        }
+      }
+    },
+    "schedule.weekday.0" : {
+      "comment" : "schedule: a weekday in 每周一、三 (Sunday = 0)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sun"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日"
+          }
+        }
+      }
+    },
+    "schedule.weekday.1" : {
+      "comment" : "schedule: a weekday in 每周一、三 (Sunday = 0)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mon"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一"
+          }
+        }
+      }
+    },
+    "schedule.weekday.2" : {
+      "comment" : "schedule: a weekday in 每周一、三 (Sunday = 0)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tue"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "二"
+          }
+        }
+      }
+    },
+    "schedule.weekday.3" : {
+      "comment" : "schedule: a weekday in 每周一、三 (Sunday = 0)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "三"
+          }
+        }
+      }
+    },
+    "schedule.weekday.4" : {
+      "comment" : "schedule: a weekday in 每周一、三 (Sunday = 0)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "四"
+          }
+        }
+      }
+    },
+    "schedule.weekday.5" : {
+      "comment" : "schedule: a weekday in 每周一、三 (Sunday = 0)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fri"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "五"
+          }
+        }
+      }
+    },
+    "schedule.weekday.6" : {
+      "comment" : "schedule: a weekday in 每周一、三 (Sunday = 0)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sat"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "六"
+          }
+        }
+      }
+    },
+    "schedule.weekdayFull.0" : {
+      "comment" : "schedule: a weekday in 本周五 / 下周一 (Sunday = 0)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunday"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日"
+          }
+        }
+      }
+    },
+    "schedule.weekdayFull.1" : {
+      "comment" : "schedule: a weekday in 本周五 / 下周一 (Sunday = 0)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monday"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一"
+          }
+        }
+      }
+    },
+    "schedule.weekdayFull.2" : {
+      "comment" : "schedule: a weekday in 本周五 / 下周一 (Sunday = 0)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tuesday"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "二"
+          }
+        }
+      }
+    },
+    "schedule.weekdayFull.3" : {
+      "comment" : "schedule: a weekday in 本周五 / 下周一 (Sunday = 0)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wednesday"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "三"
+          }
+        }
+      }
+    },
+    "schedule.weekdayFull.4" : {
+      "comment" : "schedule: a weekday in 本周五 / 下周一 (Sunday = 0)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thursday"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "四"
+          }
+        }
+      }
+    },
+    "schedule.weekdayFull.5" : {
+      "comment" : "schedule: a weekday in 本周五 / 下周一 (Sunday = 0)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Friday"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "五"
+          }
+        }
+      }
+    },
+    "schedule.weekdayFull.6" : {
+      "comment" : "schedule: a weekday in 本周五 / 下周一 (Sunday = 0)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saturday"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "六"
+          }
+        }
+      }
+    },
+    "下周%@ %@" : {
+      "comment" : "schedule: when a task runs next (PRD F24, Figma 67′): the weekday, then the time",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "next %1$@ %2$@"
           }
         }
       }
@@ -73,6 +367,39 @@
         }
       }
     },
+    "前置检查 60 秒没跑完" : {
+      "comment" : "schedule: why a run was skipped or failed, written into schedules.json (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The pre-check didn't finish in 60 seconds"
+          }
+        }
+      }
+    },
+    "前置检查没能运行：%@" : {
+      "comment" : "schedule: why a run was skipped or failed, written into schedules.json (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The pre-check couldn't run: %@"
+          }
+        }
+      }
+    },
+    "前置检查没过" : {
+      "comment" : "schedule: why a run was skipped or failed, written into schedules.json (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The pre-check failed"
+          }
+        }
+      }
+    },
     "启动子任务" : {
       "comment" : "hook normalize: one-line summary of a tool call in the permission prompt (PRD F3)",
       "localizations" : {
@@ -80,6 +407,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Starting a subtask"
+          }
+        }
+      }
+    },
+    "失败：%@" : {
+      "comment" : "schedule: a run's result in the list and the history (PRD F24, Figma 67B′)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Failed: %@"
           }
         }
       }
@@ -102,6 +440,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subtask: %@"
+          }
+        }
+      }
+    },
+    "工作日 %@" : {
+      "comment" : "schedule: a task's time in the list (PRD F24, Figma 67′)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "weekdays %@"
+          }
+        }
+      }
+    },
+    "已发送" : {
+      "comment" : "schedule: a run's result in the list and the history (PRD F24, Figma 67B′)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent"
+          }
+        }
+      }
+    },
+    "已开出会话" : {
+      "comment" : "schedule: a run's result in the list and the history (PRD F24, Figma 67B′)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session opened"
           }
         }
       }
@@ -183,6 +554,39 @@
         }
       }
     },
+    "明天 %@" : {
+      "comment" : "schedule: when a task runs next (PRD F24, Figma 67′)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tomorrow %@"
+          }
+        }
+      }
+    },
+    "未知原因" : {
+      "comment" : "schedule: a run's result in the list and the history (PRD F24, Figma 67B′)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unknown reason"
+          }
+        }
+      }
+    },
+    "本周%@ %@" : {
+      "comment" : "schedule: when a task runs next (PRD F24, Figma 67′): the weekday, then the time",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "this %1$@ %2$@"
+          }
+        }
+      }
+    },
     "每 %@ 分钟" : {
       "comment" : "agent-events: a session timer's schedule (PRD F24)",
       "localizations" : {
@@ -216,6 +620,17 @@
         }
       }
     },
+    "每周%@ %@" : {
+      "comment" : "schedule: a task's time in the list (PRD F24, Figma 67′): the days, then the time",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "every %1$@ %2$@"
+          }
+        }
+      }
+    },
     "每天 %@" : {
       "comment" : "agent-events: a session timer's schedule (PRD F24)",
       "localizations" : {
@@ -238,6 +653,39 @@
         }
       }
     },
+    "每隔 %lld 分钟" : {
+      "comment" : "schedule: a task's time in the list (PRD F24, Figma 67′)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "every %lld min"
+          }
+        }
+      }
+    },
+    "每隔 %lld 小时" : {
+      "comment" : "schedule: a task's time in the list (PRD F24, Figma 67′)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "every %lld h"
+          }
+        }
+      }
+    },
+    "没有改动，已归档" : {
+      "comment" : "schedule: a run's result in the list and the history (PRD F24, Figma 67B′)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No changes, archived"
+          }
+        }
+      }
+    },
     "确认计划" : {
       "comment" : "current-action: what an agent is doing (PRD §3.2)",
       "localizations" : {
@@ -245,6 +693,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Confirm plan"
+          }
+        }
+      }
+    },
+    "窗口没有响应" : {
+      "comment" : "schedule: why a run was skipped or failed, written into schedules.json (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The window didn't respond"
+          }
+        }
+      }
+    },
+    "窗口重新打开，没发出" : {
+      "comment" : "schedule: why a run was skipped or failed, written into schedules.json (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The window reopened; not sent"
+          }
+        }
+      }
+    },
+    "立即运行 · %@" : {
+      "comment" : "schedule: a run's result in the list and the history (PRD F24, Figma 67B′)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run now · %@"
           }
         }
       }
@@ -370,6 +851,17 @@
         }
       }
     },
+    "补跑 · %@" : {
+      "comment" : "schedule: a run's result in the list and the history (PRD F24, Figma 67B′)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caught up · %@"
+          }
+        }
+      }
+    },
     "读取 %@" : {
       "comment" : "current-action: what an agent is doing (PRD §3.2)",
       "localizations" : {
@@ -403,6 +895,17 @@
         }
       }
     },
+    "跳过：%@" : {
+      "comment" : "schedule: a run's result in the list and the history (PRD F24, Figma 67B′)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skipped: %@"
+          }
+        }
+      }
+    },
     "运行 %@" : {
       "comment" : "current-action: what an agent is doing (PRD §3.2)",
       "localizations" : {
@@ -410,6 +913,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Running %@"
+          }
+        }
+      }
+    },
+    "运行中" : {
+      "comment" : "schedule: a run's result in the list and the history (PRD F24, Figma 67B′)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Running"
           }
         }
       }
@@ -425,6 +939,17 @@
         }
       }
     },
+    "这一轮一直没结束" : {
+      "comment" : "schedule: why a run was skipped or failed, written into schedules.json (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This turn never ended"
+          }
+        }
+      }
+    },
     "进程异常退出，退出码 %lld" : {
       "comment" : "session-state-machine: a session's status line (PRD §3.1)",
       "localizations" : {
@@ -432,6 +957,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Process exited abnormally, exit code %lld"
+          }
+        }
+      }
+    },
+    "错过了" : {
+      "comment" : "schedule: why a run was skipped or failed, written into schedules.json (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Missed"
+          }
+        }
+      }
+    },
+    "项目不在了" : {
+      "comment" : "schedule: why a run was skipped or failed, written into schedules.json (PRD F24)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The project is gone"
           }
         }
       }
