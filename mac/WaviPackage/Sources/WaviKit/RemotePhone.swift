@@ -1,7 +1,8 @@
 // The pure parts of the phone server's helpers (PRD F22), ported from src/main/remote: what the feed sends
 // (feed.ts `forPhone`), photo types (photos.ts), a GUI session's prompts on the phone (gui-prompts.ts, with
-// src/main/gui/status.ts `toolInputOf`), 交给 agent's answer (github-start.ts), the prompt list's ordering
-// (prompt-push.ts) and the paired-device file's reading (devices.ts). Replayed against Vectors/remote-main.json.
+// src/main/gui/status.ts `toolInputOf`), 交给 agent's answer (github-start.ts), the prompt list's pushes
+// (prompt-push.ts `PromptPusher`) and the paired-device file's reading (devices.ts). Replayed against
+// Vectors/remote-main.json.
 import CryptoKit
 import Foundation
 

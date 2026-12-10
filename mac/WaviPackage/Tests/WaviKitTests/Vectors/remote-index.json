@@ -1,0 +1,1194 @@
+{
+  "tailscaleCli": "/usr/local/bin/tailscale",
+  "statuses": [
+    {
+      "name": "listening, a LAN address, no code yet",
+      "port": 7429,
+      "enabled": true,
+      "interfaces": [
+        {
+          "address": "127.0.0.1",
+          "family": "IPv4",
+          "internal": true
+        },
+        {
+          "address": "192.168.1.20",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "fe80::1",
+          "family": "IPv6",
+          "internal": false
+        }
+      ],
+      "tailscale": null,
+      "scutil": "Jacoy’s MacBook Pro\n",
+      "hostname": "Jacoys-MacBook-Pro.local",
+      "hasCode": false,
+      "locked": false,
+      "online": [],
+      "devices": [],
+      "withCode": false,
+      "out": {
+        "port": 7429,
+        "listening": true,
+        "addresses": [
+          {
+            "kind": "lan",
+            "host": "192.168.1.20:7429",
+            "url": "ws://192.168.1.20:7429"
+          }
+        ],
+        "pairing": null,
+        "pairingLocked": false,
+        "devices": []
+      }
+    },
+    {
+      "name": "off",
+      "port": 7429,
+      "enabled": false,
+      "interfaces": [
+        {
+          "address": "127.0.0.1",
+          "family": "IPv4",
+          "internal": true
+        },
+        {
+          "address": "192.168.1.20",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "fe80::1",
+          "family": "IPv6",
+          "internal": false
+        }
+      ],
+      "tailscale": null,
+      "scutil": "Jacoy’s MacBook Pro\n",
+      "hostname": "Jacoys-MacBook-Pro.local",
+      "hasCode": false,
+      "locked": false,
+      "online": [],
+      "devices": [],
+      "withCode": false,
+      "out": {
+        "port": 7429,
+        "listening": false,
+        "addresses": [],
+        "pairing": null,
+        "pairingLocked": false,
+        "devices": []
+      }
+    },
+    {
+      "name": "off, asked for a code",
+      "port": 7429,
+      "enabled": false,
+      "interfaces": [
+        {
+          "address": "127.0.0.1",
+          "family": "IPv4",
+          "internal": true
+        },
+        {
+          "address": "192.168.1.20",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "fe80::1",
+          "family": "IPv6",
+          "internal": false
+        }
+      ],
+      "tailscale": null,
+      "scutil": "Jacoy’s MacBook Pro\n",
+      "hostname": "Jacoys-MacBook-Pro.local",
+      "hasCode": false,
+      "locked": false,
+      "online": [],
+      "devices": [],
+      "withCode": true,
+      "out": {
+        "port": 7429,
+        "listening": false,
+        "addresses": [],
+        "pairing": null,
+        "pairingLocked": false,
+        "devices": []
+      }
+    },
+    {
+      "name": "the port is taken",
+      "port": 7429,
+      "enabled": true,
+      "interfaces": [
+        {
+          "address": "127.0.0.1",
+          "family": "IPv4",
+          "internal": true
+        },
+        {
+          "address": "192.168.1.20",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "fe80::1",
+          "family": "IPv6",
+          "internal": false
+        }
+      ],
+      "tailscale": null,
+      "scutil": "Jacoy’s MacBook Pro\n",
+      "hostname": "Jacoys-MacBook-Pro.local",
+      "hasCode": false,
+      "locked": false,
+      "online": [],
+      "devices": [],
+      "withCode": true,
+      "startError": "listen EADDRINUSE: address already in use 0.0.0.0:7429",
+      "out": {
+        "port": 7429,
+        "listening": false,
+        "error": "listen EADDRINUSE: address already in use 0.0.0.0:7429",
+        "addresses": [],
+        "pairing": null,
+        "pairingLocked": false,
+        "devices": []
+      }
+    },
+    {
+      "name": "asked for a code",
+      "port": 7429,
+      "enabled": true,
+      "interfaces": [
+        {
+          "address": "127.0.0.1",
+          "family": "IPv4",
+          "internal": true
+        },
+        {
+          "address": "192.168.1.20",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "fe80::1",
+          "family": "IPv6",
+          "internal": false
+        }
+      ],
+      "tailscale": null,
+      "scutil": "Jacoy’s MacBook Pro\n",
+      "hostname": "Jacoys-MacBook-Pro.local",
+      "hasCode": false,
+      "locked": false,
+      "online": [],
+      "devices": [],
+      "withCode": true,
+      "out": {
+        "port": 7429,
+        "listening": true,
+        "addresses": [
+          {
+            "kind": "lan",
+            "host": "192.168.1.20:7429",
+            "url": "ws://192.168.1.20:7429"
+          }
+        ],
+        "pairing": {
+          "code": "4KX92Q",
+          "expiresAt": 1700000300000,
+          "link": "wavi://pair?d=eyJ2IjoxLCJuYW1lIjoiSmFjb3nigJlzIE1hY0Jvb2sgUHJvIiwidXJscyI6WyJ3czovLzE5Mi4xNjguMS4yMDo3NDI5Il0sImNvZGUiOiI0S1g5MlEiLCJrZXkiOiJNQUMtUFVCTElDLUtFWSJ9"
+        },
+        "pairingLocked": false,
+        "devices": []
+      }
+    },
+    {
+      "name": "a code is showing",
+      "port": 7429,
+      "enabled": true,
+      "interfaces": [
+        {
+          "address": "127.0.0.1",
+          "family": "IPv4",
+          "internal": true
+        },
+        {
+          "address": "192.168.1.20",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "fe80::1",
+          "family": "IPv6",
+          "internal": false
+        }
+      ],
+      "tailscale": null,
+      "scutil": "Jacoy’s MacBook Pro\n",
+      "hostname": "Jacoys-MacBook-Pro.local",
+      "hasCode": true,
+      "locked": false,
+      "online": [],
+      "devices": [],
+      "withCode": false,
+      "out": {
+        "port": 7429,
+        "listening": true,
+        "addresses": [
+          {
+            "kind": "lan",
+            "host": "192.168.1.20:7429",
+            "url": "ws://192.168.1.20:7429"
+          }
+        ],
+        "pairing": {
+          "code": "4KX92Q",
+          "expiresAt": 1700000300000,
+          "link": "wavi://pair?d=eyJ2IjoxLCJuYW1lIjoiSmFjb3nigJlzIE1hY0Jvb2sgUHJvIiwidXJscyI6WyJ3czovLzE5Mi4xNjguMS4yMDo3NDI5Il0sImNvZGUiOiI0S1g5MlEiLCJrZXkiOiJNQUMtUFVCTElDLUtFWSJ9"
+        },
+        "pairingLocked": false,
+        "devices": []
+      }
+    },
+    {
+      "name": "locked after wrong codes",
+      "port": 7429,
+      "enabled": true,
+      "interfaces": [
+        {
+          "address": "127.0.0.1",
+          "family": "IPv4",
+          "internal": true
+        },
+        {
+          "address": "192.168.1.20",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "fe80::1",
+          "family": "IPv6",
+          "internal": false
+        }
+      ],
+      "tailscale": null,
+      "scutil": "Jacoy’s MacBook Pro\n",
+      "hostname": "Jacoys-MacBook-Pro.local",
+      "hasCode": false,
+      "locked": true,
+      "online": [],
+      "devices": [],
+      "withCode": true,
+      "out": {
+        "port": 7429,
+        "listening": true,
+        "addresses": [
+          {
+            "kind": "lan",
+            "host": "192.168.1.20:7429",
+            "url": "ws://192.168.1.20:7429"
+          }
+        ],
+        "pairing": null,
+        "pairingLocked": true,
+        "devices": []
+      }
+    },
+    {
+      "name": "another port",
+      "port": 8123,
+      "enabled": true,
+      "interfaces": [
+        {
+          "address": "127.0.0.1",
+          "family": "IPv4",
+          "internal": true
+        },
+        {
+          "address": "192.168.1.20",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "fe80::1",
+          "family": "IPv6",
+          "internal": false
+        }
+      ],
+      "tailscale": null,
+      "scutil": "Jacoy’s MacBook Pro\n",
+      "hostname": "Jacoys-MacBook-Pro.local",
+      "hasCode": false,
+      "locked": false,
+      "online": [],
+      "devices": [],
+      "withCode": true,
+      "out": {
+        "port": 8123,
+        "listening": true,
+        "addresses": [
+          {
+            "kind": "lan",
+            "host": "192.168.1.20:8123",
+            "url": "ws://192.168.1.20:8123"
+          }
+        ],
+        "pairing": {
+          "code": "4KX92Q",
+          "expiresAt": 1700000300000,
+          "link": "wavi://pair?d=eyJ2IjoxLCJuYW1lIjoiSmFjb3nigJlzIE1hY0Jvb2sgUHJvIiwidXJscyI6WyJ3czovLzE5Mi4xNjguMS4yMDo4MTIzIl0sImNvZGUiOiI0S1g5MlEiLCJrZXkiOiJNQUMtUFVCTElDLUtFWSJ9"
+        },
+        "pairingLocked": false,
+        "devices": []
+      }
+    },
+    {
+      "name": "scutil failed: the host name without .local",
+      "port": 7429,
+      "enabled": true,
+      "interfaces": [
+        {
+          "address": "127.0.0.1",
+          "family": "IPv4",
+          "internal": true
+        },
+        {
+          "address": "192.168.1.20",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "fe80::1",
+          "family": "IPv6",
+          "internal": false
+        }
+      ],
+      "tailscale": null,
+      "scutil": null,
+      "hostname": "Jacoys-MacBook-Pro.local",
+      "hasCode": false,
+      "locked": false,
+      "online": [],
+      "devices": [],
+      "withCode": true,
+      "out": {
+        "port": 7429,
+        "listening": true,
+        "addresses": [
+          {
+            "kind": "lan",
+            "host": "192.168.1.20:7429",
+            "url": "ws://192.168.1.20:7429"
+          }
+        ],
+        "pairing": {
+          "code": "4KX92Q",
+          "expiresAt": 1700000300000,
+          "link": "wavi://pair?d=eyJ2IjoxLCJuYW1lIjoiSmFjb3lzLU1hY0Jvb2stUHJvIiwidXJscyI6WyJ3czovLzE5Mi4xNjguMS4yMDo3NDI5Il0sImNvZGUiOiI0S1g5MlEiLCJrZXkiOiJNQUMtUFVCTElDLUtFWSJ9"
+        },
+        "pairingLocked": false,
+        "devices": []
+      }
+    },
+    {
+      "name": "scutil printed nothing",
+      "port": 7429,
+      "enabled": true,
+      "interfaces": [
+        {
+          "address": "127.0.0.1",
+          "family": "IPv4",
+          "internal": true
+        },
+        {
+          "address": "192.168.1.20",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "fe80::1",
+          "family": "IPv6",
+          "internal": false
+        }
+      ],
+      "tailscale": null,
+      "scutil": "  \n",
+      "hostname": "Jacoys-MacBook-Pro.local",
+      "hasCode": false,
+      "locked": false,
+      "online": [],
+      "devices": [],
+      "withCode": true,
+      "out": {
+        "port": 7429,
+        "listening": true,
+        "addresses": [
+          {
+            "kind": "lan",
+            "host": "192.168.1.20:7429",
+            "url": "ws://192.168.1.20:7429"
+          }
+        ],
+        "pairing": {
+          "code": "4KX92Q",
+          "expiresAt": 1700000300000,
+          "link": "wavi://pair?d=eyJ2IjoxLCJuYW1lIjoiSmFjb3lzLU1hY0Jvb2stUHJvIiwidXJscyI6WyJ3czovLzE5Mi4xNjguMS4yMDo3NDI5Il0sImNvZGUiOiI0S1g5MlEiLCJrZXkiOiJNQUMtUFVCTElDLUtFWSJ9"
+        },
+        "pairingLocked": false,
+        "devices": []
+      }
+    },
+    {
+      "name": "a host name without .local",
+      "port": 7429,
+      "enabled": true,
+      "interfaces": [
+        {
+          "address": "127.0.0.1",
+          "family": "IPv4",
+          "internal": true
+        },
+        {
+          "address": "192.168.1.20",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "fe80::1",
+          "family": "IPv6",
+          "internal": false
+        }
+      ],
+      "tailscale": null,
+      "scutil": null,
+      "hostname": "studio",
+      "hasCode": false,
+      "locked": false,
+      "online": [],
+      "devices": [],
+      "withCode": true,
+      "out": {
+        "port": 7429,
+        "listening": true,
+        "addresses": [
+          {
+            "kind": "lan",
+            "host": "192.168.1.20:7429",
+            "url": "ws://192.168.1.20:7429"
+          }
+        ],
+        "pairing": {
+          "code": "4KX92Q",
+          "expiresAt": 1700000300000,
+          "link": "wavi://pair?d=eyJ2IjoxLCJuYW1lIjoic3R1ZGlvIiwidXJscyI6WyJ3czovLzE5Mi4xNjguMS4yMDo3NDI5Il0sImNvZGUiOiI0S1g5MlEiLCJrZXkiOiJNQUMtUFVCTElDLUtFWSJ9"
+        },
+        "pairingLocked": false,
+        "devices": []
+      }
+    },
+    {
+      "name": "a host name with .local inside",
+      "port": 7429,
+      "enabled": true,
+      "interfaces": [
+        {
+          "address": "127.0.0.1",
+          "family": "IPv4",
+          "internal": true
+        },
+        {
+          "address": "192.168.1.20",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "fe80::1",
+          "family": "IPv6",
+          "internal": false
+        }
+      ],
+      "tailscale": null,
+      "scutil": null,
+      "hostname": "a.local.lan",
+      "hasCode": false,
+      "locked": false,
+      "online": [],
+      "devices": [],
+      "withCode": true,
+      "out": {
+        "port": 7429,
+        "listening": true,
+        "addresses": [
+          {
+            "kind": "lan",
+            "host": "192.168.1.20:7429",
+            "url": "ws://192.168.1.20:7429"
+          }
+        ],
+        "pairing": {
+          "code": "4KX92Q",
+          "expiresAt": 1700000300000,
+          "link": "wavi://pair?d=eyJ2IjoxLCJuYW1lIjoiYS5sb2NhbC5sYW4iLCJ1cmxzIjpbIndzOi8vMTkyLjE2OC4xLjIwOjc0MjkiXSwiY29kZSI6IjRLWDkyUSIsImtleSI6Ik1BQy1QVUJMSUMtS0VZIn0"
+        },
+        "pairingLocked": false,
+        "devices": []
+      }
+    },
+    {
+      "name": "a long computer name is cut at 80",
+      "port": 7429,
+      "enabled": true,
+      "interfaces": [
+        {
+          "address": "127.0.0.1",
+          "family": "IPv4",
+          "internal": true
+        },
+        {
+          "address": "192.168.1.20",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "fe80::1",
+          "family": "IPv6",
+          "internal": false
+        }
+      ],
+      "tailscale": null,
+      "scutil": "  名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名  \n",
+      "hostname": "Jacoys-MacBook-Pro.local",
+      "hasCode": false,
+      "locked": false,
+      "online": [],
+      "devices": [],
+      "withCode": true,
+      "out": {
+        "port": 7429,
+        "listening": true,
+        "addresses": [
+          {
+            "kind": "lan",
+            "host": "192.168.1.20:7429",
+            "url": "ws://192.168.1.20:7429"
+          }
+        ],
+        "pairing": {
+          "code": "4KX92Q",
+          "expiresAt": 1700000300000,
+          "link": "wavi://pair?d=eyJ2IjoxLCJuYW1lIjoi5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCN5ZCNIiwidXJscyI6WyJ3czovLzE5Mi4xNjguMS4yMDo3NDI5Il0sImNvZGUiOiI0S1g5MlEiLCJrZXkiOiJNQUMtUFVCTElDLUtFWSJ9"
+        },
+        "pairingLocked": false,
+        "devices": []
+      }
+    },
+    {
+      "name": "Tailscale with a MagicDNS name",
+      "port": 7429,
+      "enabled": true,
+      "interfaces": [
+        {
+          "address": "192.168.1.20",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "100.101.102.103",
+          "family": "IPv4",
+          "internal": false
+        }
+      ],
+      "tailscale": "{\"Self\":{\"DNSName\":\"mac.tail1234.ts.net.\"}}",
+      "scutil": "Jacoy’s MacBook Pro\n",
+      "hostname": "Jacoys-MacBook-Pro.local",
+      "hasCode": false,
+      "locked": false,
+      "online": [],
+      "devices": [],
+      "withCode": true,
+      "out": {
+        "port": 7429,
+        "listening": true,
+        "addresses": [
+          {
+            "kind": "tailscale",
+            "host": "mac.tail1234.ts.net",
+            "url": "ws://100.101.102.103:7429"
+          },
+          {
+            "kind": "lan",
+            "host": "192.168.1.20:7429",
+            "url": "ws://192.168.1.20:7429"
+          }
+        ],
+        "pairing": {
+          "code": "4KX92Q",
+          "expiresAt": 1700000300000,
+          "link": "wavi://pair?d=eyJ2IjoxLCJuYW1lIjoiSmFjb3nigJlzIE1hY0Jvb2sgUHJvIiwidXJscyI6WyJ3czovLzEwMC4xMDEuMTAyLjEwMzo3NDI5Iiwid3M6Ly8xOTIuMTY4LjEuMjA6NzQyOSJdLCJjb2RlIjoiNEtYOTJRIiwia2V5IjoiTUFDLVBVQkxJQy1LRVkifQ"
+        },
+        "pairingLocked": false,
+        "devices": []
+      }
+    },
+    {
+      "name": "Tailscale, a name without the dot",
+      "port": 7429,
+      "enabled": true,
+      "interfaces": [
+        {
+          "address": "100.101.102.103",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "192.168.1.20",
+          "family": "IPv4",
+          "internal": false
+        }
+      ],
+      "tailscale": "{\"Self\":{\"DNSName\":\"mac.ts.net\"}}",
+      "scutil": "Jacoy’s MacBook Pro\n",
+      "hostname": "Jacoys-MacBook-Pro.local",
+      "hasCode": false,
+      "locked": false,
+      "online": [],
+      "devices": [],
+      "withCode": false,
+      "out": {
+        "port": 7429,
+        "listening": true,
+        "addresses": [
+          {
+            "kind": "tailscale",
+            "host": "mac.ts.net",
+            "url": "ws://100.101.102.103:7429"
+          },
+          {
+            "kind": "lan",
+            "host": "192.168.1.20:7429",
+            "url": "ws://192.168.1.20:7429"
+          }
+        ],
+        "pairing": null,
+        "pairingLocked": false,
+        "devices": []
+      }
+    },
+    {
+      "name": "Tailscale, no name",
+      "port": 7429,
+      "enabled": true,
+      "interfaces": [
+        {
+          "address": "100.101.102.103",
+          "family": "IPv4",
+          "internal": false
+        }
+      ],
+      "tailscale": "{\"Self\":{\"DNSName\":\"\"}}",
+      "scutil": "Jacoy’s MacBook Pro\n",
+      "hostname": "Jacoys-MacBook-Pro.local",
+      "hasCode": false,
+      "locked": false,
+      "online": [],
+      "devices": [],
+      "withCode": true,
+      "out": {
+        "port": 7429,
+        "listening": true,
+        "addresses": [
+          {
+            "kind": "tailscale",
+            "host": "100.101.102.103",
+            "url": "ws://100.101.102.103:7429"
+          }
+        ],
+        "pairing": {
+          "code": "4KX92Q",
+          "expiresAt": 1700000300000,
+          "link": "wavi://pair?d=eyJ2IjoxLCJuYW1lIjoiSmFjb3nigJlzIE1hY0Jvb2sgUHJvIiwidXJscyI6WyJ3czovLzEwMC4xMDEuMTAyLjEwMzo3NDI5Il0sImNvZGUiOiI0S1g5MlEiLCJrZXkiOiJNQUMtUFVCTElDLUtFWSJ9"
+        },
+        "pairingLocked": false,
+        "devices": []
+      }
+    },
+    {
+      "name": "Tailscale, no Self",
+      "port": 7429,
+      "enabled": true,
+      "interfaces": [
+        {
+          "address": "100.101.102.103",
+          "family": "IPv4",
+          "internal": false
+        }
+      ],
+      "tailscale": "{}",
+      "scutil": "Jacoy’s MacBook Pro\n",
+      "hostname": "Jacoys-MacBook-Pro.local",
+      "hasCode": false,
+      "locked": false,
+      "online": [],
+      "devices": [],
+      "withCode": false,
+      "out": {
+        "port": 7429,
+        "listening": true,
+        "addresses": [
+          {
+            "kind": "tailscale",
+            "host": "100.101.102.103",
+            "url": "ws://100.101.102.103:7429"
+          }
+        ],
+        "pairing": null,
+        "pairingLocked": false,
+        "devices": []
+      }
+    },
+    {
+      "name": "Tailscale, a number for a name",
+      "port": 7429,
+      "enabled": true,
+      "interfaces": [
+        {
+          "address": "100.101.102.103",
+          "family": "IPv4",
+          "internal": false
+        }
+      ],
+      "tailscale": "{\"Self\":{\"DNSName\":5}}",
+      "scutil": "Jacoy’s MacBook Pro\n",
+      "hostname": "Jacoys-MacBook-Pro.local",
+      "hasCode": false,
+      "locked": false,
+      "online": [],
+      "devices": [],
+      "withCode": false,
+      "out": {
+        "port": 7429,
+        "listening": true,
+        "addresses": [
+          {
+            "kind": "tailscale",
+            "host": "100.101.102.103",
+            "url": "ws://100.101.102.103:7429"
+          }
+        ],
+        "pairing": null,
+        "pairingLocked": false,
+        "devices": []
+      }
+    },
+    {
+      "name": "Tailscale, not JSON",
+      "port": 7429,
+      "enabled": true,
+      "interfaces": [
+        {
+          "address": "100.101.102.103",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "192.168.1.20",
+          "family": "IPv4",
+          "internal": false
+        }
+      ],
+      "tailscale": "Tailscale is stopped.",
+      "scutil": "Jacoy’s MacBook Pro\n",
+      "hostname": "Jacoys-MacBook-Pro.local",
+      "hasCode": false,
+      "locked": false,
+      "online": [],
+      "devices": [],
+      "withCode": false,
+      "out": {
+        "port": 7429,
+        "listening": true,
+        "addresses": [
+          {
+            "kind": "tailscale",
+            "host": "100.101.102.103",
+            "url": "ws://100.101.102.103:7429"
+          },
+          {
+            "kind": "lan",
+            "host": "192.168.1.20:7429",
+            "url": "ws://192.168.1.20:7429"
+          }
+        ],
+        "pairing": null,
+        "pairingLocked": false,
+        "devices": []
+      }
+    },
+    {
+      "name": "Tailscale CLI missing",
+      "port": 7429,
+      "enabled": true,
+      "interfaces": [
+        {
+          "address": "100.101.102.103",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "192.168.1.20",
+          "family": "IPv4",
+          "internal": false
+        }
+      ],
+      "tailscale": null,
+      "scutil": "Jacoy’s MacBook Pro\n",
+      "hostname": "Jacoys-MacBook-Pro.local",
+      "hasCode": false,
+      "locked": false,
+      "online": [],
+      "devices": [],
+      "withCode": false,
+      "out": {
+        "port": 7429,
+        "listening": true,
+        "addresses": [
+          {
+            "kind": "tailscale",
+            "host": "100.101.102.103",
+            "url": "ws://100.101.102.103:7429"
+          },
+          {
+            "kind": "lan",
+            "host": "192.168.1.20:7429",
+            "url": "ws://192.168.1.20:7429"
+          }
+        ],
+        "pairing": null,
+        "pairingLocked": false,
+        "devices": []
+      }
+    },
+    {
+      "name": "ranges",
+      "port": 7429,
+      "enabled": true,
+      "interfaces": [
+        {
+          "address": "10.0.0.1",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "10.255.255.255",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "11.0.0.1",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "172.15.255.255",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "172.16.0.1",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "172.31.255.255",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "172.32.0.1",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "192.168.0.1",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "192.169.0.1",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "100.63.255.255",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "100.64.0.1",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "100.127.255.255",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "100.128.0.1",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "8.8.8.8",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "169.254.1.1",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "10.1.1.1",
+          "family": "IPv4",
+          "internal": true
+        },
+        {
+          "address": "::1",
+          "family": "IPv6",
+          "internal": true
+        }
+      ],
+      "tailscale": "{\"Self\":{\"DNSName\":\"box.ts.net.\"}}",
+      "scutil": "Jacoy’s MacBook Pro\n",
+      "hostname": "Jacoys-MacBook-Pro.local",
+      "hasCode": false,
+      "locked": false,
+      "online": [],
+      "devices": [],
+      "withCode": false,
+      "out": {
+        "port": 7429,
+        "listening": true,
+        "addresses": [
+          {
+            "kind": "tailscale",
+            "host": "box.ts.net",
+            "url": "ws://100.64.0.1:7429"
+          },
+          {
+            "kind": "tailscale",
+            "host": "box.ts.net",
+            "url": "ws://100.127.255.255:7429"
+          },
+          {
+            "kind": "lan",
+            "host": "10.0.0.1:7429",
+            "url": "ws://10.0.0.1:7429"
+          },
+          {
+            "kind": "lan",
+            "host": "10.255.255.255:7429",
+            "url": "ws://10.255.255.255:7429"
+          },
+          {
+            "kind": "lan",
+            "host": "172.16.0.1:7429",
+            "url": "ws://172.16.0.1:7429"
+          },
+          {
+            "kind": "lan",
+            "host": "172.31.255.255:7429",
+            "url": "ws://172.31.255.255:7429"
+          },
+          {
+            "kind": "lan",
+            "host": "192.168.0.1:7429",
+            "url": "ws://192.168.0.1:7429"
+          }
+        ],
+        "pairing": null,
+        "pairingLocked": false,
+        "devices": []
+      }
+    },
+    {
+      "name": "no addresses",
+      "port": 7429,
+      "enabled": true,
+      "interfaces": [
+        {
+          "address": "127.0.0.1",
+          "family": "IPv4",
+          "internal": true
+        }
+      ],
+      "tailscale": null,
+      "scutil": "Jacoy’s MacBook Pro\n",
+      "hostname": "Jacoys-MacBook-Pro.local",
+      "hasCode": false,
+      "locked": false,
+      "online": [],
+      "devices": [],
+      "withCode": true,
+      "out": {
+        "port": 7429,
+        "listening": true,
+        "addresses": [],
+        "pairing": {
+          "code": "4KX92Q",
+          "expiresAt": 1700000300000,
+          "link": "wavi://pair?d=eyJ2IjoxLCJuYW1lIjoiSmFjb3nigJlzIE1hY0Jvb2sgUHJvIiwidXJscyI6W10sImNvZGUiOiI0S1g5MlEiLCJrZXkiOiJNQUMtUFVCTElDLUtFWSJ9"
+        },
+        "pairingLocked": false,
+        "devices": []
+      }
+    },
+    {
+      "name": "devices, one online",
+      "port": 7429,
+      "enabled": true,
+      "interfaces": [
+        {
+          "address": "127.0.0.1",
+          "family": "IPv4",
+          "internal": true
+        },
+        {
+          "address": "192.168.1.20",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "fe80::1",
+          "family": "IPv6",
+          "internal": false
+        }
+      ],
+      "tailscale": null,
+      "scutil": "Jacoy’s MacBook Pro\n",
+      "hostname": "Jacoys-MacBook-Pro.local",
+      "hasCode": false,
+      "locked": false,
+      "online": [
+        "dev-aaaaaaaa",
+        "dev-zzzzzzzz"
+      ],
+      "devices": [
+        {
+          "id": "dev-aaaaaaaa",
+          "name": "iPhone 17",
+          "secret": "x",
+          "lastSeenAt": 1700000000000
+        },
+        {
+          "id": "dev-bbbbbbbb",
+          "name": "Old phone",
+          "secret": "y",
+          "lastSeenAt": null
+        }
+      ],
+      "withCode": false,
+      "out": {
+        "port": 7429,
+        "listening": true,
+        "addresses": [
+          {
+            "kind": "lan",
+            "host": "192.168.1.20:7429",
+            "url": "ws://192.168.1.20:7429"
+          }
+        ],
+        "pairing": null,
+        "pairingLocked": false,
+        "devices": [
+          {
+            "id": "dev-aaaaaaaa",
+            "name": "iPhone 17",
+            "lastSeenAt": 1700000000000,
+            "online": true
+          },
+          {
+            "id": "dev-bbbbbbbb",
+            "name": "Old phone",
+            "lastSeenAt": null,
+            "online": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "devices while off",
+      "port": 7429,
+      "enabled": false,
+      "interfaces": [
+        {
+          "address": "127.0.0.1",
+          "family": "IPv4",
+          "internal": true
+        },
+        {
+          "address": "192.168.1.20",
+          "family": "IPv4",
+          "internal": false
+        },
+        {
+          "address": "fe80::1",
+          "family": "IPv6",
+          "internal": false
+        }
+      ],
+      "tailscale": null,
+      "scutil": "Jacoy’s MacBook Pro\n",
+      "hostname": "Jacoys-MacBook-Pro.local",
+      "hasCode": false,
+      "locked": false,
+      "online": [
+        "dev-aaaaaaaa"
+      ],
+      "devices": [
+        {
+          "id": "dev-aaaaaaaa",
+          "name": "iPhone 17",
+          "secret": "x",
+          "lastSeenAt": 1700000000000
+        },
+        {
+          "id": "dev-bbbbbbbb",
+          "name": "Old phone",
+          "secret": "y",
+          "lastSeenAt": null
+        }
+      ],
+      "withCode": false,
+      "out": {
+        "port": 7429,
+        "listening": false,
+        "addresses": [],
+        "pairing": null,
+        "pairingLocked": false,
+        "devices": [
+          {
+            "id": "dev-aaaaaaaa",
+            "name": "iPhone 17",
+            "lastSeenAt": 1700000000000,
+            "online": false
+          },
+          {
+            "id": "dev-bbbbbbbb",
+            "name": "Old phone",
+            "lastSeenAt": null,
+            "online": false
+          }
+        ]
+      }
+    }
+  ]
+}

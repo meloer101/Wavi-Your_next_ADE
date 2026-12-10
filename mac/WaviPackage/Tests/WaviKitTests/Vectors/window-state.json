@@ -1,0 +1,3113 @@
+{
+  "limits": {
+    "minWidth": 720,
+    "minHeight": 480
+  },
+  "displays": {
+    "laptop": [
+      {
+        "x": 0,
+        "y": 25,
+        "width": 1512,
+        "height": 920
+      }
+    ],
+    "laptop + external": [
+      {
+        "x": 0,
+        "y": 25,
+        "width": 1512,
+        "height": 920
+      },
+      {
+        "x": 1512,
+        "y": -200,
+        "width": 2560,
+        "height": 1415
+      }
+    ],
+    "external first": [
+      {
+        "x": 1512,
+        "y": -200,
+        "width": 2560,
+        "height": 1415
+      },
+      {
+        "x": 0,
+        "y": 25,
+        "width": 1512,
+        "height": 920
+      }
+    ],
+    "three": [
+      {
+        "x": -1920,
+        "y": 0,
+        "width": 1920,
+        "height": 1080
+      },
+      {
+        "x": 0,
+        "y": 25,
+        "width": 1512,
+        "height": 920
+      },
+      {
+        "x": 1512,
+        "y": -200,
+        "width": 2560,
+        "height": 1415
+      }
+    ],
+    "none": [],
+    "two of the same size": [
+      {
+        "x": 0,
+        "y": 0,
+        "width": 1000,
+        "height": 1000
+      },
+      {
+        "x": 1000,
+        "y": 0,
+        "width": 1000,
+        "height": 1000
+      }
+    ]
+  },
+  "cases": [
+    {
+      "displays": "laptop",
+      "raw": null,
+      "out": null
+    },
+    {
+      "displays": "laptop",
+      "raw": "state",
+      "out": null
+    },
+    {
+      "displays": "laptop",
+      "raw": 42,
+      "out": null
+    },
+    {
+      "displays": "laptop",
+      "raw": [],
+      "out": null
+    },
+    {
+      "displays": "laptop",
+      "raw": {},
+      "out": null
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": null
+      },
+      "out": null
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": []
+      },
+      "out": null
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        },
+        "maximized": true
+      },
+      "out": {
+        "maximized": true,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        },
+        "maximized": "true",
+        "fullScreen": 1
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        },
+        "fullScreen": true
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": true,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": {
+          "x": 10.5,
+          "y": 40.5,
+          "width": 1440.5,
+          "height": 899.5
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 11,
+          "y": 41,
+          "width": 1441,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": {
+          "x": -10.5,
+          "y": -0.5,
+          "width": 1000,
+          "height": 700
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": -10,
+          "y": 0,
+          "width": 1000,
+          "height": 700
+        }
+      }
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 100,
+          "height": 100
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 720,
+          "height": 480
+        }
+      }
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 9000,
+          "height": 9000
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1512,
+          "height": 920
+        }
+      }
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": {
+          "x": 3000,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": {
+          "x": 5000,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": {
+          "x": -1500,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": {
+          "x": 1452,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": {
+          "x": 1393,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": {
+          "x": 1392,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 1392,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": {
+          "x": 100,
+          "y": 884,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 100,
+          "y": 884,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": {
+          "x": 100,
+          "y": 885,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 100,
+          "y": 885,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": {
+          "x": 100,
+          "y": -834,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": {
+          "x": "10",
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": "1440",
+          "height": 900
+        }
+      },
+      "out": null
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "height": 900
+        }
+      },
+      "out": null
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": {
+          "x": 1e+308,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1000000000,
+          "height": -5
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1512,
+          "height": 480
+        }
+      }
+    },
+    {
+      "displays": "laptop + external",
+      "raw": null,
+      "out": null
+    },
+    {
+      "displays": "laptop + external",
+      "raw": "state",
+      "out": null
+    },
+    {
+      "displays": "laptop + external",
+      "raw": 42,
+      "out": null
+    },
+    {
+      "displays": "laptop + external",
+      "raw": [],
+      "out": null
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {},
+      "out": null
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": null
+      },
+      "out": null
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": []
+      },
+      "out": null
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        },
+        "maximized": true
+      },
+      "out": {
+        "maximized": true,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        },
+        "maximized": "true",
+        "fullScreen": 1
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        },
+        "fullScreen": true
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": true,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": {
+          "x": 10.5,
+          "y": 40.5,
+          "width": 1440.5,
+          "height": 899.5
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 11,
+          "y": 41,
+          "width": 1441,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": {
+          "x": -10.5,
+          "y": -0.5,
+          "width": 1000,
+          "height": 700
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": -10,
+          "y": 0,
+          "width": 1000,
+          "height": 700
+        }
+      }
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 100,
+          "height": 100
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 720,
+          "height": 480
+        }
+      }
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 9000,
+          "height": 9000
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 2560,
+          "height": 1415
+        }
+      }
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": {
+          "x": 3000,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 3000,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": {
+          "x": 5000,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": {
+          "x": -1500,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": {
+          "x": 1452,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 1452,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": {
+          "x": 1393,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 1393,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": {
+          "x": 1392,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 1392,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": {
+          "x": 100,
+          "y": 884,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 100,
+          "y": 884,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": {
+          "x": 100,
+          "y": 885,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 100,
+          "y": 885,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": {
+          "x": 100,
+          "y": -834,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": {
+          "x": "10",
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": "1440",
+          "height": 900
+        }
+      },
+      "out": null
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "height": 900
+        }
+      },
+      "out": null
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": {
+          "x": 1e+308,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "laptop + external",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1000000000,
+          "height": -5
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 2560,
+          "height": 480
+        }
+      }
+    },
+    {
+      "displays": "external first",
+      "raw": null,
+      "out": null
+    },
+    {
+      "displays": "external first",
+      "raw": "state",
+      "out": null
+    },
+    {
+      "displays": "external first",
+      "raw": 42,
+      "out": null
+    },
+    {
+      "displays": "external first",
+      "raw": [],
+      "out": null
+    },
+    {
+      "displays": "external first",
+      "raw": {},
+      "out": null
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": null
+      },
+      "out": null
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": []
+      },
+      "out": null
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        },
+        "maximized": true
+      },
+      "out": {
+        "maximized": true,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        },
+        "maximized": "true",
+        "fullScreen": 1
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        },
+        "fullScreen": true
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": true,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": {
+          "x": 10.5,
+          "y": 40.5,
+          "width": 1440.5,
+          "height": 899.5
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 11,
+          "y": 41,
+          "width": 1441,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": {
+          "x": -10.5,
+          "y": -0.5,
+          "width": 1000,
+          "height": 700
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": -10,
+          "y": 0,
+          "width": 1000,
+          "height": 700
+        }
+      }
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 100,
+          "height": 100
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 720,
+          "height": 480
+        }
+      }
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 9000,
+          "height": 9000
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 2560,
+          "height": 1415
+        }
+      }
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": {
+          "x": 3000,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 3000,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": {
+          "x": 5000,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": {
+          "x": -1500,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": {
+          "x": 1452,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 1452,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": {
+          "x": 1393,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 1393,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": {
+          "x": 1392,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 1392,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": {
+          "x": 100,
+          "y": 884,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 100,
+          "y": 884,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": {
+          "x": 100,
+          "y": 885,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 100,
+          "y": 885,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": {
+          "x": 100,
+          "y": -834,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": {
+          "x": "10",
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": "1440",
+          "height": 900
+        }
+      },
+      "out": null
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "height": 900
+        }
+      },
+      "out": null
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": {
+          "x": 1e+308,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "external first",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1000000000,
+          "height": -5
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 2560,
+          "height": 480
+        }
+      }
+    },
+    {
+      "displays": "three",
+      "raw": null,
+      "out": null
+    },
+    {
+      "displays": "three",
+      "raw": "state",
+      "out": null
+    },
+    {
+      "displays": "three",
+      "raw": 42,
+      "out": null
+    },
+    {
+      "displays": "three",
+      "raw": [],
+      "out": null
+    },
+    {
+      "displays": "three",
+      "raw": {},
+      "out": null
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": null
+      },
+      "out": null
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": []
+      },
+      "out": null
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        },
+        "maximized": true
+      },
+      "out": {
+        "maximized": true,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        },
+        "maximized": "true",
+        "fullScreen": 1
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        },
+        "fullScreen": true
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": true,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": {
+          "x": 10.5,
+          "y": 40.5,
+          "width": 1440.5,
+          "height": 899.5
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 11,
+          "y": 41,
+          "width": 1441,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": {
+          "x": -10.5,
+          "y": -0.5,
+          "width": 1000,
+          "height": 700
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": -10,
+          "y": 0,
+          "width": 1000,
+          "height": 700
+        }
+      }
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 100,
+          "height": 100
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 720,
+          "height": 480
+        }
+      }
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 9000,
+          "height": 9000
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 2560,
+          "height": 1415
+        }
+      }
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": {
+          "x": 3000,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 3000,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": {
+          "x": 5000,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": {
+          "x": -1500,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": -1500,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": {
+          "x": 1452,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 1452,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": {
+          "x": 1393,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 1393,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": {
+          "x": 1392,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 1392,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": {
+          "x": 100,
+          "y": 884,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 100,
+          "y": 884,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": {
+          "x": 100,
+          "y": 885,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 100,
+          "y": 885,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": {
+          "x": 100,
+          "y": -834,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": {
+          "x": "10",
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": "1440",
+          "height": 900
+        }
+      },
+      "out": null
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "height": 900
+        }
+      },
+      "out": null
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": {
+          "x": 1e+308,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "three",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1000000000,
+          "height": -5
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 2560,
+          "height": 480
+        }
+      }
+    },
+    {
+      "displays": "none",
+      "raw": null,
+      "out": null
+    },
+    {
+      "displays": "none",
+      "raw": "state",
+      "out": null
+    },
+    {
+      "displays": "none",
+      "raw": 42,
+      "out": null
+    },
+    {
+      "displays": "none",
+      "raw": [],
+      "out": null
+    },
+    {
+      "displays": "none",
+      "raw": {},
+      "out": null
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": null
+      },
+      "out": null
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": []
+      },
+      "out": null
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        },
+        "maximized": true
+      },
+      "out": {
+        "maximized": true,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        },
+        "maximized": "true",
+        "fullScreen": 1
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        },
+        "fullScreen": true
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": true,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": {
+          "x": 10.5,
+          "y": 40.5,
+          "width": 1440.5,
+          "height": 899.5
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1441,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": {
+          "x": -10.5,
+          "y": -0.5,
+          "width": 1000,
+          "height": 700
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1000,
+          "height": 700
+        }
+      }
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 100,
+          "height": 100
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 720,
+          "height": 480
+        }
+      }
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 9000,
+          "height": 9000
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 9000,
+          "height": 9000
+        }
+      }
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": {
+          "x": 3000,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": {
+          "x": 5000,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": {
+          "x": -1500,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": {
+          "x": 1452,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": {
+          "x": 1393,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": {
+          "x": 1392,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": {
+          "x": 100,
+          "y": 884,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": {
+          "x": 100,
+          "y": 885,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": {
+          "x": 100,
+          "y": -834,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": {
+          "x": "10",
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": "1440",
+          "height": 900
+        }
+      },
+      "out": null
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "height": 900
+        }
+      },
+      "out": null
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": {
+          "x": 1e+308,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "none",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1000000000,
+          "height": -5
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 100000,
+          "height": 480
+        }
+      }
+    },
+    {
+      "displays": "two of the same size",
+      "raw": null,
+      "out": null
+    },
+    {
+      "displays": "two of the same size",
+      "raw": "state",
+      "out": null
+    },
+    {
+      "displays": "two of the same size",
+      "raw": 42,
+      "out": null
+    },
+    {
+      "displays": "two of the same size",
+      "raw": [],
+      "out": null
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {},
+      "out": null
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": null
+      },
+      "out": null
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": []
+      },
+      "out": null
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": {
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1000,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1000,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        },
+        "maximized": true
+      },
+      "out": {
+        "maximized": true,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1000,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        },
+        "maximized": "true",
+        "fullScreen": 1
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1000,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        },
+        "fullScreen": true
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": true,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1000,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": {
+          "x": 10.5,
+          "y": 40.5,
+          "width": 1440.5,
+          "height": 899.5
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 11,
+          "y": 41,
+          "width": 1000,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": {
+          "x": -10.5,
+          "y": -0.5,
+          "width": 1000,
+          "height": 700
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": -10,
+          "y": 0,
+          "width": 1000,
+          "height": 700
+        }
+      }
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 100,
+          "height": 100
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 720,
+          "height": 480
+        }
+      }
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 9000,
+          "height": 9000
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1000,
+          "height": 1000
+        }
+      }
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": {
+          "x": 3000,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1000,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": {
+          "x": 5000,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1000,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": {
+          "x": -1500,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1000,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": {
+          "x": 1452,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 1452,
+          "y": 100,
+          "width": 1000,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": {
+          "x": 1393,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 1393,
+          "y": 100,
+          "width": 1000,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": {
+          "x": 1392,
+          "y": 100,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 1392,
+          "y": 100,
+          "width": 1000,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": {
+          "x": 100,
+          "y": 884,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 100,
+          "y": 884,
+          "width": 1000,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": {
+          "x": 100,
+          "y": 885,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 100,
+          "y": 885,
+          "width": 1000,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": {
+          "x": 100,
+          "y": -834,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 100,
+          "y": -834,
+          "width": 1000,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": {
+          "x": "10",
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1000,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1000,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": "1440",
+          "height": 900
+        }
+      },
+      "out": null
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "height": 900
+        }
+      },
+      "out": null
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": {
+          "x": 1e+308,
+          "y": 40,
+          "width": 1440,
+          "height": 900
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "width": 1000,
+          "height": 900
+        }
+      }
+    },
+    {
+      "displays": "two of the same size",
+      "raw": {
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1000000000,
+          "height": -5
+        }
+      },
+      "out": {
+        "maximized": false,
+        "fullScreen": false,
+        "bounds": {
+          "x": 10,
+          "y": 40,
+          "width": 1000,
+          "height": 480
+        }
+      }
+    }
+  ]
+}
