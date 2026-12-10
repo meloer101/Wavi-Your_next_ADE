@@ -1,6 +1,7 @@
 // The main window (Figma 138A / 138B / 138G / 138H): NavigationSplitView with the floating glass sidebar, the session
 // screen (a transcript, or a terminal for a CLI session) or the overview in the detail column, and the right panel
-// floating in the session screen. What it shows comes from the WorkspaceStore (PreviewData with `-WaviPreview`).
+// floating in the session screen. What it shows comes from the WorkspaceStore (PreviewData with `-WaviPreview`). The
+// session screen is split into panes (PaneLayout, PRD F20); with no session to show, the welcome page (PRD F18).
 import SwiftUI
 import WaviKit
 
@@ -20,7 +21,11 @@ struct MainWindow: View {
   @AppStorage(ChatWeight.key) private var chatWeight = 400
   /// The saved session has been put on screen once the workspace was read.
   @State private var restored = false
+  /// The main area's panes (PRD F20).
+  @State private var panes = PaneLayout()
   private let launchScreen: ShellScreen
+  /// `-WaviSplit 139K`: the preview opens split (Debug builds only).
+  private let launchSplit: String?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(Terminals.self) private var terminals
   @Environment(GuiSessions.self) private var guis
@@ -30,9 +35,10 @@ struct MainWindow: View {
   init(store: WorkspaceStore, launch: LaunchPreview) {
     self.store = store
     launchScreen = launch.screen
-    let session = launch.session ?? store.shell.worktrees.first?.tabs.first?.id
-    let first: SidebarSelection = session.map { .session($0) } ?? .overview
-    _selection = State(initialValue: launch.screen == .overview ? .overview : first)
+    launchSplit = launch.split
+    // `-WaviWelcome`: no session shown, the welcome page (Figma 139L / 139N).
+    let session = launch.welcome ? nil : launch.session ?? store.shell.worktrees.first?.tabs.first?.id
+    _selection = State(initialValue: launch.screen == .overview ? .overview : session.map { .session($0) })
     _selectedTab = State(initialValue: session ?? "")
     _inspector = State(initialValue: launch.inspector)
     _lastInspector = State(initialValue: launch.inspector ?? .files)
@@ -54,8 +60,12 @@ struct MainWindow: View {
       Group {
         if selection == .overview {
           OverviewBoard(tiles: tiles, model: overview, selection: $selection, selectedTab: $selectedTab)
-        } else {
+        } else if listed(selectedTab) {
           session
+        } else if store.loaded {
+          WelcomeView(store: store, opener: opener)
+        } else {
+          Color.clear
         }
       }
       .background(Color(nsColor: .sessionColumn).ignoresSafeArea())
@@ -73,6 +83,11 @@ struct MainWindow: View {
     }
     .toolbar(removing: .title)
     .frame(minWidth: 960, minHeight: 600)
+    // A session dragged from the sidebar or by a pane's title follows the pointer over the whole window.
+    .overlay { SessionDragGhost(layout: panes, store: store) }
+    .environment(panes)
+    .focusedSceneValue(\.paneLayout, selection == .overview || !listed(selectedTab) ? nil : panes)
+    .focusedSceneValue(\.openProject, overlays.newSession ? nil : { opener.pick() })
     .overlay(alignment: .top) {
       if overlays.palette {
         CommandPalette(
@@ -99,11 +114,12 @@ struct MainWindow: View {
       restored = true
       guard launchScreen != .overview, let id = store.activeSession ?? state.groups.lazy.flatMap(\.rows).first?.id
       else { return }
+      panes.restore(store.file.split)
       selectedTab = id
       selection = .session(id)
     }
     .opensSettingsWindow()
-    .modifier(SessionKeys(selection: $selection, selectedTab: $selectedTab))
+    .modifier(SessionKeys(selection: $selection, selectedTab: $selectedTab, panes: panes.split?.sessions ?? []))
     .environment(status)
     .environment(sessionTabs)
     .environment(\.chatWeight, chatWeight)
@@ -117,6 +133,31 @@ struct MainWindow: View {
         guis.status = status
       }
       NotificationClicks.shared.openMain = { [openWindow] in openWindow(id: "main") }
+      let tab = $selectedTab
+      panes.active = { tab.wrappedValue.isEmpty ? nil : tab.wrappedValue }
+      panes.setActive = { tab.wrappedValue = $0 }
+      #if DEBUG
+        if launchSplit == "139K", let left = state.worktrees.first?.tabs.first?.id {
+          // Figma 139K: the shown session, beside it a session above a new pane picking its session.
+          let other = state.groups.lazy.flatMap(\.rows).map(\.id).first { $0 != left } ?? left
+          panes.restore(
+            .split(
+              dir: .row,
+              children: [
+                .pane(id: left),
+                .split(
+                  dir: .column, children: [.pane(id: other), .pane(id: SplitNode.pickerPane)], sizes: [0.5, 0.5]),
+              ], sizes: [0.5, 0.5]))
+        }
+      #endif
+    }
+    // Sessions closed or archived leave their panes (reconcileSplit).
+    .onChange(of: listedIds) {
+      let next = panes.reconcile(active: selectedTab, previous: selectedTab, listed: listed)
+      if let next, next != selectedTab { selectedTab = next }
+    }
+    .onChange(of: panes.split) { _, split in
+      if restored { store.noteSplit(split, active: selectedTab) }
     }
   }
 
@@ -165,31 +206,63 @@ struct MainWindow: View {
     return store.isPreview ? open : open.map { $0.live(status.live($0.id)) }
   }
 
-  /// The agent mark of the session shown.
-  private var agent: AgentMarkKind {
-    store.isPreview
-      ? state.row(selectedTab)?.agent ?? .claude : store.session(selectedTab).map { AgentMarkKind($0.kind) } ?? .claude
+  /// The agent mark of a session.
+  private func agent(_ id: String) -> AgentMarkKind {
+    store.isPreview ? state.row(id)?.agent ?? .claude : store.session(id).map { AgentMarkKind($0.kind) } ?? .claude
+  }
+
+  /// Every session a tab or the sidebar lists, closed ones left out.
+  private var listedIds: [String] {
+    state.worktrees.flatMap { $0.tabs.map(\.id) }.filter { !sessionTabs.closed.contains($0) }
+  }
+
+  /// Whether a session is listed (and so can be shown).
+  private func listed(_ id: String) -> Bool {
+    !id.isEmpty && !sessionTabs.closed.contains(id) && state.worktrees.contains { $0.tabs.contains { $0.id == id } }
+  }
+
+  /// 打开项目: the project's session shown in this window.
+  private var opener: ProjectOpener {
+    let tab = $selectedTab
+    let row = $selection
+    return ProjectOpener(store: store, guis: guis) { id in
+      tab.wrappedValue = id
+      row.wrappedValue = .session(id)
+    }
+  }
+
+  /// A session's screen: its terminal (the launch-issue bar under it) or its chat. In a split pane the terminal sits
+  /// 4 pt inside the pane with its text 14 / 12 pt inside that (Figma 139K), and only the focused pane's takes the
+  /// keyboard.
+  @ViewBuilder
+  private func sessionContent(_ id: String, inPane: Bool) -> some View {
+    if store.isCLI(id) {
+      // The launch-issue bar sits under the terminal (SessionErrorBar.tsx), when the session has one.
+      VStack(spacing: 0) {
+        if let request = store.spawnRequest(id) {
+          TerminalPane(
+            session: id, request: request,
+            inPane: inPane
+              ? (EdgeInsets(top: 12, leading: 18, bottom: 16, trailing: 18), id == selectedTab && !panes.picking) : nil)
+        } else {
+          Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
+            .task(id: id) { await store.prepare(id) }
+        }
+        LaunchIssueBar(session: id)
+          .id(id)
+      }
+    } else if store.isPreview || store.session(id) != nil {
+      SessionDetail(sessionID: id, agent: agent(id), inspectorOpen: inspector != nil)
+    } else {
+      Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
   }
 
   /// The session screen with the right panel floating 8 pt inside the window's trailing and bottom edges (138H).
   private var session: some View {
     HStack(spacing: 0) {
-      if store.isCLI(selectedTab) {
-        // The launch-issue bar sits under the terminal (SessionErrorBar.tsx), when the session has one.
-        VStack(spacing: 0) {
-          if let request = store.spawnRequest(selectedTab) {
-            TerminalPane(session: selectedTab, request: request)
-          } else {
-            Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
-              .task(id: selectedTab) { await store.prepare(selectedTab) }
-          }
-          LaunchIssueBar(session: selectedTab)
-            .id(selectedTab)
-        }
-      } else if store.isPreview || store.session(selectedTab) != nil {
-        SessionDetail(sessionID: selectedTab, agent: agent, inspectorOpen: inspector != nil)
-      } else {
-        Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
+      SplitArea(layout: panes, active: selectedTab, store: store) { id, inPane in
+        sessionContent(id, inPane: inPane)
       }
       if inspector != nil {
         InspectorPanel(view: $inspector, width: $panelWidth, context: inspectorContext)
@@ -207,9 +280,15 @@ struct MainWindow: View {
     .onChange(of: selection) { _, row in
       if case .session(let id) = row, id != selectedTab { selectedTab = id }
     }
-    .onChange(of: selectedTab) { _, id in
+    .onChange(of: selectedTab) { previous, id in
+      // A session shown that no pane has takes the focused pane (or the picker's): reconcileSplit.
+      if let next = panes.reconcile(active: id, previous: previous, listed: listed), next != id {
+        selectedTab = next
+        return
+      }
       // A workspace's row stands for its worktree's tab shown last: it follows the tab.
       store.noteShown(id)
+      if restored { store.noteSplit(panes.split, active: id) }
       if state.row(id) != nil, selection != .session(id) { selection = .session(id) }
     }
     .background {
@@ -232,7 +311,9 @@ struct MainWindow: View {
 
 /// Preview state from launch arguments, so screenshots need no clicks (Debug builds only): `-WaviScreen overview`
 /// opens the overview, `-WaviSession tabs` shows that session, `-WaviInspector git` (any InspectorView raw value) opens the right panel on that view,
-/// `-WaviAppearance light|dark` overrides the system appearance, `-WaviOverlay palette|newSession|settings` opens one. Release builds read none of them (mac/check.sh).
+/// `-WaviAppearance light|dark` overrides the system appearance, `-WaviOverlay palette|newSession|settings` opens one,
+/// `-WaviWelcome projects|empty` shows the welcome page, `-WaviSplit 139K` splits the session screen. Release builds read
+/// none of them (mac/check.sh).
 struct LaunchPreview {
   var screen = ShellScreen.session
   /// `-WaviSession <row id>`: the session shown first.
@@ -241,6 +322,10 @@ struct LaunchPreview {
   var appearance: NSAppearance.Name?
   /// `-WaviOverlay palette|newSession|settings`: that overlay open at launch.
   var overlay: OverlayName?
+  /// `-WaviWelcome projects|empty`: the welcome page (139L; 139N with no project and no agent, WorkspaceStore).
+  var welcome = false
+  /// `-WaviSplit 139K`: the session screen split as Figma 139K draws it.
+  var split: String?
 
   static func fromDefaults() -> LaunchPreview {
     #if DEBUG
@@ -256,7 +341,9 @@ struct LaunchPreview {
           default: nil
           }
         },
-        overlay: defaults.string(forKey: "WaviOverlay").flatMap(OverlayName.init(rawValue:)))
+        overlay: defaults.string(forKey: "WaviOverlay").flatMap(OverlayName.init(rawValue:)),
+        welcome: defaults.string(forKey: "WaviWelcome") != nil,
+        split: defaults.string(forKey: "WaviSplit"))
     #else
       // The session screen, no panel, the system appearance: what a user sees.
       return LaunchPreview()

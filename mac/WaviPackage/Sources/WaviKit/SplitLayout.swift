@@ -1,5 +1,7 @@
-// The main area's split (PRD F20): two to four sessions, kept as a tree of splits. The part of
-// src/shared/split-layout.ts that workspace.json needs: the tree, reading it back (`sanitizeSplit`) and writing it.
+// The main area's split (PRD F20): two to four sessions, kept as a tree of splits. Port of src/shared/split-layout.ts
+// (the tree, its changes, measuring, drop targets, reading it back from workspace.json and writing it) and of
+// workspace-model.ts `reconcileSplit` (SplitOps.swift). Replayed against Vectors/split-layout.json
+// (src/shared/split-layout.vectors.test.ts).
 
 public indirect enum SplitNode: Hashable, Sendable {
   case pane(id: String)

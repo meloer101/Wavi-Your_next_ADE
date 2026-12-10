@@ -102,7 +102,11 @@ struct WaviMacApp: App {
     }
     .defaultSize(width: 1440, height: 900)
     .windowToolbarStyle(.unified)
-    .commands { OverlayCommands(overlays: overlays) }
+    .commands {
+      OverlayCommands(overlays: overlays)
+      OpenProjectCommands()
+      SplitCommands()
+    }
     SettingsScene()
   }
 }
