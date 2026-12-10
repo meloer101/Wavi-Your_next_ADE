@@ -23,7 +23,7 @@ extension GuiAnswer {
       self = .question(id: id, answers: answers)
     case "plan":
       self = .plan(
-        id: id, decision: j["decision"]?.string.flatMap(GuiPlanDecision.init(rawValue:)) ?? .keepPlanning,
+        id: id, decision: j["decision"]?.string.flatMap(PlanDecision.init(rawValue:)) ?? .keepPlanning,
         message: j["message"]?.string)
     default: return nil
     }

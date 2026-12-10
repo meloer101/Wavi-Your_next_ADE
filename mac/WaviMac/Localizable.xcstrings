@@ -18,6 +18,239 @@
         }
       }
     },
+    "%@ 要你确认" : {
+      "comment" : "A permission prompt's title when the agent names no tool.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ needs your confirmation"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 要你确认"
+          }
+        }
+      }
+    },
+    "%@ 要使用 %@" : {
+      "comment" : "A permission prompt's title; the agent's name, then the tool's.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ wants to use %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 要使用 %2$@"
+          }
+        }
+      }
+    },
+    "%@ 要修改文件" : {
+      "comment" : "A permission prompt's title; the argument is the agent's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wants to edit files"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 要修改文件"
+          }
+        }
+      }
+    },
+    "%@ 要访问网络" : {
+      "comment" : "A permission prompt's title; the argument is the agent's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wants to access the network"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 要访问网络"
+          }
+        }
+      }
+    },
+    "%@ 要读取文件" : {
+      "comment" : "A permission prompt's title; the argument is the agent's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wants to read files"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 要读取文件"
+          }
+        }
+      }
+    },
+    "%@ 要运行一条命令" : {
+      "comment" : "A permission prompt's title; the argument is the agent's name (Claude).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wants to run a command"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 要运行一条命令"
+          }
+        }
+      }
+    },
+    "%@（当前分支）" : {
+      "comment" : "New-session sheet (Figma 138F): a branch name: the one checked out in the project folder",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (current branch)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（当前分支）"
+          }
+        }
+      }
+    },
+    "%@，%@" : {
+      "comment" : "New-session sheet (Figma 138F): Prepare row: what it copies, then the setup script",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@，%@"
+          }
+        }
+      }
+    },
+    "%lld 个会话已完成" : {
+      "comment" : "Notification title when several sessions finish together.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld session done"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sessions done"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个会话已完成"
+          }
+        }
+      }
+    },
+    "%lld 分钟" : {
+      "comment" : "Sidebar row time column: minutes since the status changed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 分钟"
+          }
+        }
+      }
+    },
+    "%lld 天" : {
+      "comment" : "Sidebar row time column: days since the status changed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldd"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 天"
+          }
+        }
+      }
+    },
+    "%lld 小时" : {
+      "comment" : "Sidebar row time column: hours since the status changed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldh"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 小时"
+          }
+        }
+      }
+    },
+    "%lld 秒" : {
+      "comment" : "Sidebar row time column: seconds since the status changed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%llds"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 秒"
+          }
+        }
+      }
+    },
     "%lld 项" : {
       "comment" : "A task-list tool row's target: how many tasks.",
       "localizations" : {
@@ -43,6 +276,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 项"
+          }
+        }
+      }
+    },
+    "Antigravity 的 ACP 服务要另外下载，Wavi 还不支持" : {
+      "comment" : "New-session sheet (Figma 138F): hover on the disabled GUI segment",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antigravity's ACP server is a separate download that Wavi does not support yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antigravity 的 ACP 服务要另外下载，Wavi 还不支持"
+          }
+        }
+      }
+    },
+    "CLI 要先装 %@" : {
+      "comment" : "New-session sheet (Figma 138F): what to install before the CLI works (a terminal UI)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CLI needs %@ first"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CLI 要先装 %@"
+          }
+        }
+      }
+    },
+    "Crush 没有 ACP，只能用 CLI" : {
+      "comment" : "New-session sheet (Figma 138F): hover on the disabled GUI segment",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crush has no ACP, so it only works as a CLI"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crush 没有 ACP，只能用 CLI"
+          }
+        }
+      }
+    },
+    "GUI 要先装 %@" : {
+      "comment" : "New-session sheet (Figma 138F): what to install before the GUI works (an ACP adapter)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GUI needs %@ first"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GUI 要先装 %@"
           }
         }
       }
@@ -115,6 +416,23 @@
         }
       }
     },
+    "app 里缺少终端服务 WaviDaemon，请重新安装 Wavi。" : {
+      "comment" : "Terminal failure: the daemon executable is missing.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WaviDaemon, the terminal service, is missing from the app. Reinstall Wavi."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "app 里缺少终端服务 WaviDaemon，请重新安装 Wavi。"
+          }
+        }
+      }
+    },
     "context 已用 %lld%%" : {
       "comment" : "The composer's context ring: how much of the context window is used.",
       "localizations" : {
@@ -132,6 +450,91 @@
         }
       }
     },
+    "git 不接受这个分支名：不能有空格和 ~ ^ : ? * [ \\，不能以 - 开头" : {
+      "comment" : "New-session sheet (Figma 138F): error under the branch name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git won't take this branch name: no spaces or ~ ^ : ? * [ \\, and it can't start with -"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git 不接受这个分支名：不能有空格和 ~ ^ : ? * [ \\，不能以 - 开头"
+          }
+        }
+      }
+    },
+    "worktree 和分支都留着。" : {
+      "comment" : "Close confirmation detail: closing keeps the worktrees.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktrees and branches stay."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "worktree 和分支都留着。"
+          }
+        }
+      }
+    },
+    "、" : {
+      "comment" : "New-session sheet (Figma 138F): list separator in the Prepare row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ", "
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "、"
+          }
+        }
+      }
+    },
+    "「%@」正在运行或等你处理，关闭会中断它。" : {
+      "comment" : "Close confirmation for one session; the argument is its title.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is running or needs you. Closing will interrupt it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」正在运行或等你处理，关闭会中断它。"
+          }
+        }
+      }
+    },
+    "下一题" : {
+      "comment" : "A question prompt's primary button while more questions follow.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一题"
+          }
+        }
+      }
+    },
     "中" : {
       "comment" : "A reasoning effort level.",
       "localizations" : {
@@ -145,6 +548,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中"
+          }
+        }
+      }
+    },
+    "中文字体" : {
+      "comment" : "Settings · Appearance row: the terminal's Chinese font.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chinese font"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中文字体"
+          }
+        }
+      }
+    },
+    "中等" : {
+      "comment" : "Chat font weight choice (500).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中等"
+          }
+        }
+      }
+    },
+    "主题" : {
+      "comment" : "Settings · Appearance row: light or dark.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Theme"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主题"
           }
         }
       }
@@ -179,6 +633,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "任务"
+          }
+        }
+      }
+    },
+    "会话" : {
+      "comment" : "The ⌘K palette: heading of the sessions group",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会话"
           }
         }
       }
@@ -263,6 +734,23 @@
         }
       }
     },
+    "允许" : {
+      "comment" : "A permission prompt's primary button: allow this once (Return).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许"
+          }
+        }
+      }
+    },
     "全部分支" : {
       "comment" : "Git graph scope pop-up",
       "localizations" : {
@@ -280,6 +768,98 @@
         }
       }
     },
+    "关闭 %lld 个会话" : {
+      "comment" : "Close confirmation button for several sessions.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Close %lld Session"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Close %lld Sessions"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭 %lld 个会话"
+          }
+        }
+      }
+    },
+    "关闭 %lld 个会话？" : {
+      "comment" : "Close confirmation title for several sessions.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Close %lld session?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Close %lld sessions?"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭 %lld 个会话？"
+          }
+        }
+      }
+    },
+    "关闭会话" : {
+      "comment" : "Tab menu item, tab × and confirmation button: close the session.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭会话"
+          }
+        }
+      }
+    },
+    "关闭其他会话" : {
+      "comment" : "Tab menu item: close the worktree's other sessions.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Other Sessions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭其他会话"
+          }
+        }
+      }
+    },
     "关闭右侧栏" : {
       "comment" : "Pane header: closes the right panel",
       "localizations" : {
@@ -293,6 +873,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关闭右侧栏"
+          }
+        }
+      }
+    },
+    "关闭设置" : {
+      "comment" : "Hidden button behind Esc in the settings window.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭设置"
+          }
+        }
+      }
+    },
+    "其中 %lld 个正在运行或等你处理，关闭会中断它们。" : {
+      "comment" : "Close confirmation detail: how many of the sessions are running or need you.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld of them is running or needs you; closing interrupts it."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld of them are running or need you; closing interrupts them."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其中 %lld 个正在运行或等你处理，关闭会中断它们。"
+          }
+        }
+      }
+    },
+    "其他" : {
+      "comment" : "New-session sheet (Figma 138F): agent menu section",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他"
+          }
+        }
+      }
+    },
+    "其他…" : {
+      "comment" : "A question prompt's text field: an answer of your own instead of the options.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他…"
           }
         }
       }
@@ -343,6 +1003,91 @@
         }
       }
     },
+    "准备" : {
+      "comment" : "New-session sheet (Figma 138F): row label: copy ignored files and run the setup script",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prepare"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "准备"
+          }
+        }
+      }
+    },
+    "出错" : {
+      "comment" : "Session status: the agent failed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出错"
+          }
+        }
+      }
+    },
+    "分支 %@ 已经存在。换个名字，或在「基于」里直接选它" : {
+      "comment" : "New-session sheet (Figma 138F): error under the branch name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch %@ already exists. Pick another name, or choose it under “Based on”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分支 %@ 已经存在。换个名字，或在「基于」里直接选它"
+          }
+        }
+      }
+    },
+    "分支名" : {
+      "comment" : "New-session sheet (Figma 138F): row label and field placeholder",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch name"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分支名"
+          }
+        }
+      }
+    },
+    "分支名不能为空" : {
+      "comment" : "New-session sheet (Figma 138F): error under the branch name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch name can't be empty"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分支名不能为空"
+          }
+        }
+      }
+    },
     "切换了模式" : {
       "comment" : "A step summary in the GUI transcript: what a run of tool calls did.",
       "localizations" : {
@@ -373,6 +1118,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "切换模式"
+          }
+        }
+      }
+    },
+    "创建" : {
+      "comment" : "New-session sheet (Figma 138F): button when there is no task to send",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建"
+          }
+        }
+      }
+    },
+    "创建并发送" : {
+      "comment" : "New-session sheet (Figma 138F): button when the task will be sent as the first message",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create and send"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建并发送"
           }
         }
       }
@@ -474,6 +1253,57 @@
         }
       }
     },
+    "取消" : {
+      "comment" : "New-session sheet (Figma 138F): button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消"
+          }
+        }
+      }
+    },
+    "右侧栏" : {
+      "comment" : "The ⌘K palette: detail of a right-panel view entry",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right panel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "右侧栏"
+          }
+        }
+      }
+    },
+    "命令面板" : {
+      "comment" : "View menu item: opens the ⌘K palette.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command Palette"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "命令面板"
+          }
+        }
+      }
+    },
     "回复" : {
       "comment" : "composer placeholder",
       "localizations" : {
@@ -504,6 +1334,103 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 Finder 中显示"
+          }
+        }
+      }
+    },
+    "基于" : {
+      "comment" : "New-session sheet (Figma 138F): row label: the branch a new worktree starts from",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Based on"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基于"
+          }
+        }
+      }
+    },
+    "复制 %@" : {
+      "comment" : "New-session sheet (Figma 138F): Prepare row: the files to copy",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "copy %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制 %@"
+          }
+        }
+      }
+    },
+    "复制 %@ 等 %lld 项" : {
+      "comment" : "New-session sheet (Figma 138F): Prepare row: the first files and how many in all",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "copy %1$@ and more (%2$lld item in all)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "copy %1$@ and more (%2$lld items in all)"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制 %@ 等 %lld 项"
+          }
+        }
+      }
+    },
+    "复制安装命令" : {
+      "comment" : "New-session sheet (Figma 138F): button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy install command"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制安装命令"
+          }
+        }
+      }
+    },
+    "外观" : {
+      "comment" : "Settings section and its page title (Figma 138N).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appearance"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外观"
           }
         }
       }
@@ -542,6 +1469,40 @@
         }
       }
     },
+    "字号" : {
+      "comment" : "Settings · Appearance row: the terminal font size.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Size"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字号"
+          }
+        }
+      }
+    },
+    "字重" : {
+      "comment" : "Settings · Appearance row: the chat font weight.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weight"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字重"
+          }
+        }
+      }
+    },
     "完全访问" : {
       "comment" : "A permission mode in the composer.",
       "localizations" : {
@@ -555,6 +1516,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "完全访问"
+          }
+        }
+      }
+    },
+    "对话" : {
+      "comment" : "Settings · Appearance group: GUI sessions.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对话"
+          }
+        }
+      }
+    },
+    "对话字号" : {
+      "comment" : "Settings · Appearance row: the chat font size.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat font size"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对话字号"
+          }
+        }
+      }
+    },
+    "对话宽度" : {
+      "comment" : "Settings · Appearance row: the chat column width.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat width"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对话宽度"
+          }
+        }
+      }
+    },
+    "工作目录" : {
+      "comment" : "New-session sheet (Figma 138F): row label: new worktree or the current folder",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作目录"
           }
         }
       }
@@ -576,6 +1605,57 @@
         }
       }
     },
+    "已在 worktree 里：会在 %@ 里再开一个会话" : {
+      "comment" : "New-session sheet (Figma 138F): note under Based on",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already in a worktree: another session opens in %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在 worktree 里：会在 %@ 里再开一个会话"
+          }
+        }
+      }
+    },
+    "已复制" : {
+      "comment" : "New-session sheet (Figma 138F): button after copying the install command",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已复制"
+          }
+        }
+      }
+    },
+    "已安装" : {
+      "comment" : "New-session sheet (Figma 138F): agent menu section",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已安装"
+          }
+        }
+      }
+    },
     "已完成" : {
       "comment" : "overview column, status (PRD §3.2)",
       "localizations" : {
@@ -589,6 +1669,91 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已完成"
+          }
+        }
+      }
+    },
+    "已有 worktree" : {
+      "comment" : "New-session sheet (Figma 138F): segment, a worktree the project already has",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Existing worktree"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已有 worktree"
+          }
+        }
+      }
+    },
+    "已退出" : {
+      "comment" : "Session status: the session's process ended.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exited"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已退出"
+          }
+        }
+      }
+    },
+    "常规" : {
+      "comment" : "Chat font weight choice (400).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regular"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "常规"
+          }
+        }
+      }
+    },
+    "当前目录" : {
+      "comment" : "New-session sheet (Figma 138F): segment",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前目录"
+          }
+        }
+      }
+    },
+    "快捷键" : {
+      "comment" : "Settings section: keyboard shortcuts.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shortcuts"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷键"
           }
         }
       }
@@ -673,6 +1838,23 @@
         }
       }
     },
+    "总是允许" : {
+      "comment" : "A permission prompt's button: allow this and stop asking for it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always allow"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "总是允许"
+          }
+        }
+      }
+    },
     "总览" : {
       "comment" : "sidebar item",
       "localizations" : {
@@ -690,6 +1872,40 @@
         }
       }
     },
+    "手机" : {
+      "comment" : "Settings section: the iPhone app.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phone"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手机"
+          }
+        }
+      }
+    },
+    "打开设置" : {
+      "comment" : "The ⌘K palette: opens settings",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开设置"
+          }
+        }
+      }
+    },
     "拉取" : {
       "comment" : "Git pane header: git fetch",
       "localizations" : {
@@ -703,6 +1919,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拉取"
+          }
+        }
+      }
+    },
+    "拒绝" : {
+      "comment" : "A permission prompt's button: refuse what the agent asks (Esc).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deny"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拒绝"
+          }
+        }
+      }
+    },
+    "指令" : {
+      "comment" : "Settings section: the agents' instruction files.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instructions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指令"
           }
         }
       }
@@ -765,6 +2015,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commit"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提交"
+          }
+        }
+      }
+    },
+    "提交回答" : {
+      "comment" : "A question prompt's primary button on its last question. Its own key because 「提交」 is git's Commit.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Submit"
           }
         },
         "zh-Hans" : {
@@ -850,6 +2117,23 @@
         }
       }
     },
+    "搜索会话和操作" : {
+      "comment" : "The ⌘K palette: accessibility label of the search field",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search sessions and actions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索会话和操作"
+          }
+        }
+      }
+    },
     "搜索网页" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -867,6 +2151,23 @@
         }
       }
     },
+    "操作" : {
+      "comment" : "The ⌘K palette: heading of the actions group",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作"
+          }
+        }
+      }
+    },
     "文件" : {
       "comment" : "right panel view",
       "localizations" : {
@@ -880,6 +2181,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "文件"
+          }
+        }
+      }
+    },
+    "文件夹" : {
+      "comment" : "New-session sheet (Figma 138F): row label: where the new worktree goes",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件夹"
+          }
+        }
+      }
+    },
+    "新 worktree" : {
+      "comment" : "New-session sheet (Figma 138F): segment",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New worktree"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新 worktree"
           }
         }
       }
@@ -914,6 +2249,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示侧栏"
+          }
+        }
+      }
+    },
+    "显示或隐藏侧栏" : {
+      "comment" : "The ⌘K palette: shows or hides the sidebar",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show or hide sidebar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示或隐藏侧栏"
+          }
+        }
+      }
+    },
+    "智能体" : {
+      "comment" : "New-session sheet (Figma 138F): row label",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体"
+          }
+        }
+      }
+    },
+    "智能体设置" : {
+      "comment" : "Settings section (the key differs from the new-session row's 智能体, whose English is singular).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agents"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体"
           }
         }
       }
@@ -1020,6 +2406,23 @@
         }
       }
     },
+    "本地分支" : {
+      "comment" : "New-session sheet (Figma 138F): menu section",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local branches"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地分支"
+          }
+        }
+      }
+    },
     "查找文件" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -1105,6 +2508,74 @@
         }
       }
     },
+    "没有 .worktreeinclude 要复制的文件，也没有 setup 脚本" : {
+      "comment" : "New-session sheet (Figma 138F): Prepare row when there is nothing to do",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No .worktreeinclude files to copy and no setup script"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有 .worktreeinclude 要复制的文件，也没有 setup 脚本"
+          }
+        }
+      }
+    },
+    "没有匹配“%@”的会话。" : {
+      "comment" : "overview: the filter matches no card; the filter text",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No sessions match “%@”."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配“%@”的会话。"
+          }
+        }
+      }
+    },
+    "没有匹配项" : {
+      "comment" : "The ⌘K palette: no entry matches the query",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No matches"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配项"
+          }
+        }
+      }
+    },
+    "浅色" : {
+      "comment" : "Theme choice.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "浅色"
+          }
+        }
+      }
+    },
     "浏览器" : {
       "comment" : "right panel view",
       "localizations" : {
@@ -1118,6 +2589,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "浏览器"
+          }
+        }
+      }
+    },
+    "深色" : {
+      "comment" : "Theme choice.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "深色"
           }
         }
       }
@@ -1260,6 +2748,40 @@
         }
       }
     },
+    "界面" : {
+      "comment" : "New-session sheet (Figma 138F): row label: GUI or CLI",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interface"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "界面"
+          }
+        }
+      }
+    },
+    "界面语言" : {
+      "comment" : "Settings · Appearance row: the interface language.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interface language"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "界面语言"
+          }
+        }
+      }
+    },
     "移动" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -1340,6 +2862,23 @@
         }
       }
     },
+    "等你回答" : {
+      "comment" : "Accessibility label of a question prompt.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等你回答"
+          }
+        }
+      }
+    },
     "等你处理" : {
       "comment" : "overview column, status (PRD §3.2)",
       "localizations" : {
@@ -1357,6 +2896,40 @@
         }
       }
     },
+    "等你确认" : {
+      "comment" : "Accessibility label of a permission prompt.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等你确认"
+          }
+        }
+      }
+    },
+    "细" : {
+      "comment" : "Chat font weight choice (300).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "细"
+          }
+        }
+      }
+    },
     "终端" : {
       "comment" : "right panel view",
       "localizations" : {
@@ -1370,6 +2943,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "终端"
+          }
+        }
+      }
+    },
+    "终端服务意外停止了。" : {
+      "comment" : "Terminal failure: the daemon connection was lost.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The terminal service stopped unexpectedly."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终端服务意外停止了。"
           }
         }
       }
@@ -1454,6 +3044,57 @@
         }
       }
     },
+    "自动化" : {
+      "comment" : "Settings section.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automation"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动化"
+          }
+        }
+      }
+    },
+    "英文字体" : {
+      "comment" : "Settings · Appearance row: the terminal's Latin font.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "English font"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "英文字体"
+          }
+        }
+      }
+    },
+    "行高" : {
+      "comment" : "Settings · Appearance row: the terminal line height.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Line height"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行高"
+          }
+        }
+      }
+    },
     "计划" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -1484,6 +3125,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "设置"
+          }
+        }
+      }
+    },
+    "设置…" : {
+      "comment" : "App menu item: opens settings (⌘,).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置…"
           }
         }
       }
@@ -1626,6 +3284,108 @@
         }
       }
     },
+    "读屏模式" : {
+      "comment" : "Settings · Appearance row: terminal screen reader mode.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen reader mode"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读屏模式"
+          }
+        }
+      }
+    },
+    "跟随系统" : {
+      "comment" : "Choice: follow the macOS setting (language or theme).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟随系统"
+          }
+        }
+      }
+    },
+    "跳转到会话或运行操作…" : {
+      "comment" : "The ⌘K palette: search field placeholder",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jump to a session or run an action…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳转到会话或运行操作…"
+          }
+        }
+      }
+    },
+    "跳过" : {
+      "comment" : "A question prompt's button: answer nothing (Esc).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳过"
+          }
+        }
+      }
+    },
+    "辅助功能" : {
+      "comment" : "Settings · Appearance group.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accessibility"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "辅助功能"
+          }
+        }
+      }
+    },
+    "过滤 #编号 标签" : {
+      "comment" : "overview filter field placeholder on the GitHub page",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter #number label"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过滤 #编号 标签"
+          }
+        }
+      }
+    },
     "过滤 p:项目 s:状态" : {
       "comment" : "overview filter field placeholder",
       "localizations" : {
@@ -1643,6 +3403,23 @@
         }
       }
     },
+    "过滤 标题 #编号 p:项目" : {
+      "comment" : "overview filter field placeholder on the 任务 page",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter title #number p:project"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过滤 标题 #编号 p:项目"
+          }
+        }
+      }
+    },
     "运行" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -1656,6 +3433,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "运行"
+          }
+        }
+      }
+    },
+    "运行 setup 脚本" : {
+      "comment" : "New-session sheet (Figma 138F): Prepare row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "run the setup script"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行 setup 脚本"
           }
         }
       }
@@ -1706,6 +3500,69 @@
         }
       }
     },
+    "还有 %lld 家没装：在设置 · 智能体里看怎么装" : {
+      "comment" : "New-session sheet (Figma 138F): last line of the agent menu",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more not installed: see Settings · Agents for how to install"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more not installed: see Settings · Agents for how to install"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还有 %lld 家没装：在设置 · 智能体里看怎么装"
+          }
+        }
+      }
+    },
+    "这个文件夹不是 git 仓库，只能在当前目录里开" : {
+      "comment" : "New-session sheet (Figma 138F): note under Folder",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This folder is not a git repository; it can only open in the current folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个文件夹不是 git 仓库，只能在当前目录里开"
+          }
+        }
+      }
+    },
+    "进入会话" : {
+      "comment" : "overview card's accessibility action: show this session",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进入会话"
+          }
+        }
+      }
+    },
     "进度" : {
       "comment" : "overview page",
       "localizations" : {
@@ -1719,6 +3576,91 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "进度"
+          }
+        }
+      }
+    },
+    "远程分支" : {
+      "comment" : "New-session sheet (Figma 138F): menu section",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote branches"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程分支"
+          }
+        }
+      }
+    },
+    "连不上终端服务。" : {
+      "comment" : "Terminal failure: connecting to the daemon failed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't connect to the terminal service."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连不上终端服务。"
+          }
+        }
+      }
+    },
+    "连字" : {
+      "comment" : "Settings · Appearance row: font ligatures.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligatures"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连字"
+          }
+        }
+      }
+    },
+    "通用" : {
+      "comment" : "Settings · Appearance group.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "General"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通用"
+          }
+        }
+      }
+    },
+    "铺满" : {
+      "comment" : "Chat width choice: fill the window.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "铺满"
           }
         }
       }
@@ -1740,6 +3682,40 @@
         }
       }
     },
+    "项目" : {
+      "comment" : "New-session sheet (Figma 138F): row label",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "项目"
+          }
+        }
+      }
+    },
+    "额度" : {
+      "comment" : "Settings section: usage limits.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usage"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "额度"
+          }
+        }
+      }
+    },
     "高" : {
       "comment" : "composer effort picker",
       "localizations" : {
@@ -1753,6 +3729,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "高"
+          }
+        }
+      }
+    },
+    "高级" : {
+      "comment" : "New-session sheet (Figma 138F): disclosure for branch name, folder and preparation",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advanced"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高级"
           }
         }
       }

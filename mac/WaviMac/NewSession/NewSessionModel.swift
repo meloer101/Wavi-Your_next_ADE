@@ -1,0 +1,346 @@
+// The new-session sheet's decisions (src/renderer/new-session/model.ts, src/shared/new-session.ts,
+// src/shared/gui-agents.ts; PRD F4 / F23, Figma 138F): what 创建 does with the form, what blocks it, the 界面 row per
+// agent and the agent list. Plain values and functions, so the sheet only draws them and the check reads them.
+import Foundation
+import Observation
+import WaviKit
+
+/// 工作目录: a new worktree, or the project's main checkout as it is.
+enum Workdir: String, Hashable {
+  case worktree
+  case current
+}
+
+/// A branch 基于 can start from (src/shared/new-session.ts `NewSessionBranch`).
+struct BranchState: Hashable {
+  let name: String
+  var remote = false
+  /// The worktree that has it checked out, if any.
+  var worktreePath: String?
+  /// Checked out in the project's main folder (a base like any other).
+  var inMainCheckout = false
+
+  /// Checked out in a linked worktree: picking it opens another session there instead (Figma 15C).
+  var elsewhere: Bool { !remote && worktreePath != nil && !inMainCheckout }
+}
+
+/// A project's git state as the sheet needs it (src/shared/new-session.ts `NewSessionInfo`).
+struct ProjectGitState {
+  var repo = true
+  var defaultBranch: String?
+  var currentBranch: String?
+  var branches: [BranchState] = []
+  /// Where new worktrees go (`~/.tr/worktrees/<repo>`).
+  var worktreesDir = ""
+  var takenFolders: [String] = []
+  var includeFiles: [String] = []
+  var hasSetup = false
+  /// The generated `<prefix>/<two words>` name, until the user types one.
+  var suggestedBranch = ""
+
+  /// The project's default branch, else the checked-out one, else the first local one (`defaultBase`).
+  var defaultBase: String? {
+    defaultBranch ?? currentBranch ?? branches.first { !$0.remote }?.name
+  }
+
+  /// 本地分支 (the default first, then by name) and 远程分支 (no `*/HEAD`, none that also exists locally).
+  var grouped: (local: [BranchState], remote: [BranchState]) {
+    let local = branches.filter { !$0.remote }.sorted {
+      ($0.name == defaultBranch ? 0 : 1, $0.name) < ($1.name == defaultBranch ? 0 : 1, $1.name)
+    }
+    let localNames = Set(local.map(\.name))
+    let remote = branches.filter { branch in
+      guard branch.remote, !branch.name.hasSuffix("/HEAD") else { return false }
+      let short = branch.name.split(separator: "/", maxSplits: 1).last.map(String.init) ?? branch.name
+      return !localNames.contains(short)
+    }
+    .sorted { $0.name < $1.name }
+    return (local, remote)
+  }
+}
+
+/// Which agent CLIs and helper programs are on the login shell's PATH (`AgentAvailability`).
+struct AgentAvailability {
+  var agents: Set<CliAgent> = []
+  /// GUI adapters and separate terminal UIs (amp-acp, dsh-tui).
+  var programs: Set<String> = []
+
+  func installed(_ binary: String) -> Bool {
+    programs.contains(binary) || agents.contains { $0.spec.binary == binary }
+  }
+
+  /// 已安装: Claude Code and Codex always (a missing one says so in its terminal), every other CLI when it is found.
+  var listed: [CliAgent] { CliAgent.allCases.filter { $0.spec.listedWhenMissing || agents.contains($0) } }
+  var missing: Int { CliAgent.allCases.count - listed.count }
+}
+
+/// What a GUI session of an agent needs (gui-agents.ts `AGENT_GUI` / `guiAvailability`).
+enum GuiAvailability {
+  case available
+  case needsAdapter(binary: String, install: String)
+  case cliOnly(reason: LocalizedStringResource)
+
+  static func of(_ agent: CliAgent, _ availability: AgentAvailability) -> GuiAvailability {
+    switch agent {
+    case .crush: return .cliOnly(reason: "Crush 没有 ACP，只能用 CLI")
+    case .antigravity: return .cliOnly(reason: "Antigravity 的 ACP 服务要另外下载，Wavi 还不支持")
+    case .amp where !availability.installed("amp-acp"):
+      return .needsAdapter(binary: "amp-acp", install: "npm install -g amp-acp")
+    default: return .available
+    }
+  }
+}
+
+/// The 界面 row for an agent (model.ts `uiRow`): the value the session gets and which segment is off and why.
+struct UiRow {
+  var value: SessionUi
+  var guiDisabled = false
+  /// Hover text of the disabled GUI segment (CLI only).
+  var guiReason: LocalizedStringResource?
+  var cliDisabled = false
+  /// What to install first: the GUI's adapter (Amp) or the CLI's terminal UI (DeepSeek Harness).
+  var needs: (binary: String, install: String, forGui: Bool)?
+  /// The value is the other segment because the chosen one is not possible: it is not remembered.
+  var forced = false
+
+  /// Nil for a plain terminal, which has no 界面.
+  static func of(_ kind: AgentKind, choice: SessionUi, _ availability: AgentAvailability) -> UiRow? {
+    guard let agent = kind.agent else { return nil }
+    switch GuiAvailability.of(agent, availability) {
+    case .available:
+      if let tui = agent.spec.tui, !availability.installed(tui.binary) {
+        return UiRow(
+          value: .gui, cliDisabled: true, needs: (tui.binary, tui.install, false), forced: choice == .cli)
+      }
+      return UiRow(value: choice)
+    case .needsAdapter(let binary, let install):
+      return UiRow(value: .cli, guiDisabled: true, needs: (binary, install, true), forced: choice == .gui)
+    case .cliOnly(let reason):
+      return UiRow(value: .cli, guiDisabled: true, guiReason: reason, forced: choice == .gui)
+    }
+  }
+}
+
+/// Why a typed branch name cannot be created (`branchNameProblem`).
+enum BranchProblem: Equatable {
+  case empty
+  case invalid
+  case exists
+
+  static func of(_ name: String, branches: [BranchState]) -> BranchProblem? {
+    if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .empty }
+    if !validRefName(name) || name.hasPrefix("refs/") || name == "HEAD" { return .invalid }
+    return branches.contains { !$0.remote && $0.name == name } ? .exists : nil
+  }
+
+  /// git's ref name rules (src/shared/git-graph/log.ts `isValidRefName`).
+  static func validRefName(_ name: String) -> Bool {
+    guard !name.isEmpty, name.utf16.count <= 255, name != "@" else { return false }
+    if name.hasPrefix("-") || name.hasPrefix("/") || name.hasSuffix("/") || name.hasSuffix(".") { return false }
+    if name.contains("..") || name.contains("@{") || name.contains("//") { return false }
+    if name.unicodeScalars.contains(where: { $0.value <= 0x20 || $0.value == 0x7f }) { return false }
+    if name.contains(where: { "~^:?*[\\".contains($0) }) { return false }
+    return name.split(separator: "/", omittingEmptySubsequences: false).allSatisfy {
+      !$0.hasPrefix(".") && !$0.hasSuffix(".lock")
+    }
+  }
+
+  func text(_ name: String) -> LocalizedStringResource {
+    switch self {
+    case .empty: "分支名不能为空"
+    case .invalid: "git 不接受这个分支名：不能有空格和 ~ ^ : ? * [ \\，不能以 - 开头"
+    case .exists: "分支 \(name) 已经存在。换个名字，或在「基于」里直接选它"
+    }
+  }
+}
+
+/// What 创建 does (model.ts `CreatePlan`).
+enum CreatePlan: Equatable {
+  /// 当前目录: a session in the project's main checkout, git untouched.
+  case current
+  /// 基于 is a branch another worktree has out: another session in that worktree.
+  case existing(path: String, branch: String)
+  /// 新 worktree, created before the session starts.
+  case worktree(path: String, branch: String, base: String, folder: String, prepare: Bool)
+}
+
+/// One 创建: what the session will be. WorkspaceStore adds it; the preview only records it.
+struct NewSessionRequest: Equatable {
+  let project: String
+  let plan: CreatePlan
+  let agent: AgentKind
+  /// Nil for a plain terminal.
+  let ui: SessionUi?
+  /// The first message, sent once the agent is up; nil when there is none (or the session is a terminal).
+  let task: String?
+}
+
+/// The requests 创建 made in this run of the app (what NewSessionCheck reads).
+@MainActor
+enum NewSessionRequests {
+  private(set) static var last: NewSessionRequest?
+  private(set) static var count = 0
+
+  static func record(_ request: NewSessionRequest) {
+    last = request
+    count += 1
+  }
+}
+
+/// Per-project choices 新建会话 remembers (workspace.json `newSessionWorkdir` / `newSessionAgent` / `newSessionUi`):
+/// WorkspaceStore reads and writes the agent; the others are kept for this run.
+@MainActor
+enum NewSessionMemory {
+  static var workdir: [String: Workdir] = [:]
+  static var agent: [String: AgentKind] = [:]
+  static var ui: [String: SessionUi] = [:]
+}
+
+/// The worktree folder for a branch: its last segment made safe, numbered when taken (`folderNameFor`).
+func worktreeFolder(for branch: String, taken: Set<String>) -> String {
+  let last = branch.split(separator: "/").last.map(String.init) ?? ""
+  var safe = last.replacingOccurrences(of: "[^A-Za-z0-9._-]+", with: "-", options: .regularExpression)
+  safe = safe.replacingOccurrences(of: "^[-.]+|[-.]+$", with: "", options: .regularExpression)
+  let base = safe.isEmpty ? "worktree" : String(safe.prefix(80))
+  if !taken.contains(base) { return base }
+  var n = 2
+  while taken.contains("\(base)-\(n)") { n += 1 }
+  return "\(base)-\(n)"
+}
+
+/// Everything the sheet is opened with: the projects and, per project, its git state; the agents found.
+struct NewSessionSource {
+  struct Project: Identifiable {
+    let id: String
+    let name: String
+    /// Nil until read (the sheet then waits for it before a worktree can be made).
+    var git: ProjectGitState?
+  }
+
+  var projects: [Project]
+  var agents: AgentAvailability
+  var home = NSHomeDirectory()
+  /// 新 worktree can be made. Without it 工作目录 offers 当前目录 and the project's existing worktrees (their branches
+  /// are 基于's entries) until worktree creation arrives.
+  var newWorktrees = true
+  /// 界面 is offered (GUI sessions); without it every session is a terminal.
+  var guiSessions = true
+  /// 任务 is offered (the first message).
+  var firstMessage = true
+}
+
+/// The sheet's form: the user's choices over the project's defaults (NewSessionSheet.tsx `Sheet`). A fresh one per
+/// opening, so a sheet never shows the last one's leftovers.
+@MainActor
+@Observable
+final class NewSessionForm {
+  let source: NewSessionSource
+  var projectID: String?
+  var workdirChoice: Workdir?
+  var baseChoice: String?
+  var branchInput: String?
+  var agentChoice: AgentKind?
+  var uiChoice: SessionUi?
+  var prepareChoice = true
+  var advancedOpen = false
+  var task = ""
+
+  init(source: NewSessionSource, project: String?, task: String = "") {
+    self.source = source
+    projectID = project.flatMap { id in source.projects.first { $0.id == id }?.id } ?? source.projects.first?.id
+    self.task = task
+  }
+
+  var project: NewSessionSource.Project? { source.projects.first { $0.id == projectID } }
+  var git: ProjectGitState? { project?.git }
+  var notRepo: Bool { git?.repo == false }
+
+  func chooseProject(_ id: String) {
+    guard id != projectID else { return }
+    projectID = id
+    (workdirChoice, baseChoice, branchInput, agentChoice, uiChoice) = (nil, nil, nil, nil, nil)
+    prepareChoice = true
+  }
+
+  var workdir: Workdir {
+    if notRepo { return .current }
+    guard source.newWorktrees else { return existingWorktrees ? workdirChoice ?? .current : .current }
+    return workdirChoice ?? projectID.flatMap { NewSessionMemory.workdir[$0] } ?? .worktree
+  }
+
+  /// The project has linked worktrees a session can open in.
+  var existingWorktrees: Bool { git?.branches.contains { $0.elsewhere } == true }
+
+  var agent: AgentKind {
+    agentChoice ?? projectID.flatMap { NewSessionMemory.agent[$0] } ?? .agent(.claude)
+  }
+
+  var ui: UiRow? {
+    UiRow.of(agent, choice: uiChoice ?? projectID.flatMap { NewSessionMemory.ui[$0] } ?? .gui, source.agents)
+  }
+
+  var base: String? {
+    baseChoice ?? (source.newWorktrees ? git?.defaultBase : git?.branches.first { $0.elsewhere }?.name)
+  }
+  var baseBranch: BranchState? { git?.branches.first { $0.name == base } }
+  var branch: String { branchInput ?? git?.suggestedBranch ?? "" }
+
+  /// The branch another worktree has out, when 基于 points at one.
+  var elsewhere: BranchState? { workdir == .worktree && baseBranch?.elsewhere == true ? baseBranch : nil }
+  var prepareText: String? {
+    guard let git else { return nil }
+    let setup = git.hasSetup ? String(localized: "运行 setup 脚本") : nil
+    guard !git.includeFiles.isEmpty else { return setup }
+    let shown = git.includeFiles.prefix(2).joined(separator: String(localized: "、"))
+    let copy =
+      git.includeFiles.count > 2
+      ? String(localized: "复制 \(shown) 等 \(git.includeFiles.count) 项") : String(localized: "复制 \(shown)")
+    return setup.map { String(localized: "\(copy)，\($0)") } ?? copy
+  }
+
+  var prepare: Bool { prepareChoice && prepareText != nil }
+  var showsAdvanced: Bool { source.newWorktrees && git?.repo == true && workdir == .worktree && elsewhere == nil }
+  var folder: String { worktreeFolder(for: branch, taken: Set(git?.takenFolders ?? [])) }
+  var folderPath: String { tilde("\(git?.worktreesDir ?? "")/\(folder)") }
+
+  /// What 创建 does, or nil while it cannot: git state not read, no base, a branch name git would refuse.
+  var plan: CreatePlan? {
+    if workdir == .current || notRepo { return .current }
+    guard let git, let base = baseBranch else { return nil }
+    if base.elsewhere, let path = base.worktreePath { return .existing(path: path, branch: base.name) }
+    if !source.newWorktrees || branchProblem != nil { return nil }
+    return .worktree(
+      path: "\(git.worktreesDir)/\(folder)", branch: branch, base: base.name, folder: folder, prepare: prepare)
+  }
+
+  var branchProblem: BranchProblem? {
+    guard let git, showsAdvanced else { return nil }
+    return BranchProblem.of(branch, branches: git.branches)
+  }
+
+  /// 创建并发送 when there is a first message for an agent, else 创建.
+  var sends: Bool {
+    source.firstMessage && agent != .shell && !task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+  }
+  var canCreate: Bool { project != nil && plan != nil }
+
+  /// The request 创建 makes, remembering the project's choices as the Electron app does (a forced value is not one).
+  func create() -> NewSessionRequest? {
+    guard let project, let plan, canCreate else { return nil }
+    if !notRepo, source.newWorktrees { NewSessionMemory.workdir[project.id] = workdir }
+    NewSessionMemory.agent[project.id] = agent
+    if source.guiSessions, let ui, !ui.forced { NewSessionMemory.ui[project.id] = ui.value }
+    let request = NewSessionRequest(
+      project: project.id, plan: plan, agent: agent, ui: ui.map { source.guiSessions ? $0.value : .cli },
+      task: sends ? task : nil)
+    NewSessionRequests.record(request)
+    return request
+  }
+
+  /// `/Users/x/…` → `~/…` for display.
+  func tilde(_ path: String) -> String {
+    let home = source.home
+    guard !home.isEmpty, path == home || path.hasPrefix(home + "/") else { return path }
+    return "~" + path.dropFirst(home.count)
+  }
+}

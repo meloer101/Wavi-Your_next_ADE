@@ -81,19 +81,6 @@ public enum GuiAvailability: Hashable, Sendable {
   case cliOnly(reason: String)
 }
 
-/// Which agent CLIs, separate terminal UIs and ACP adapters are on the login shell's PATH (`AgentAvailability` of
-/// src/shared/ipc.ts).
-public struct AgentAvailability: Hashable, Sendable {
-  public var agents: [CliAgent: Bool]
-  /// GUI sessions' ACP adapters (amp-acp) and terminal UIs by binary name.
-  public var adapters: [String: Bool]?
-
-  public init(agents: [CliAgent: Bool] = [:], adapters: [String: Bool]? = nil) {
-    self.agents = agents
-    self.adapters = adapters
-  }
-}
-
 extension CliAgent {
   /// `AGENT_GUI`: how a GUI session of this agent runs; nil for an agent that only works as a CLI.
   public var gui: GuiAgentDriver? {
@@ -209,7 +196,7 @@ public enum GuiAgents {
   /// the separate terminal UIs.
   public static func binaryInstalled(_ found: AgentAvailability?) -> (String) -> Bool {
     { binary in
-      found?.adapters?[binary] == true
+      found?.adapters[binary] == true
         || CliAgent.allCases.contains { $0.spec.binary == binary && found?.agents[$0] == true }
     }
   }

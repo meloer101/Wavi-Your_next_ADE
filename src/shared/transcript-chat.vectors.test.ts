@@ -46,6 +46,289 @@ const png = (data: string): object => ({ type: 'image', source: { type: 'base64'
 const notice = (status: string, summary: string): string =>
   `<task-notification>\n<task-id>ac69</task-id>\n<output-file>/private/tmp/x/tasks/ac69.output</output-file>\n<status>${status}</status>\n<summary>${summary}</summary>\n<note>…</note>\n</task-notification>`
 
+const x = (n: number, unit = 'x') => unit.repeat(n)
+const sub = { isSidechain: true, parentToolUseId: 'ag' }
+const links = [
+  { title: 'Tracking Prevention in WebKit', url: 'https://webkit.org/tracking-prevention/' },
+  { title: '  ', url: 'https://web.dev/samesite-cookies-explained/' },
+  { title: 'x', url: 'javascript:alert(1)' },
+  { title: 3, url: 'HTTP://EXAMPLE.COM' }
+]
+const before = Array.from({ length: 20 }, (_, i) => `l${i + 1}`).join('\n')
+
+interface Session {
+  name: string
+  agent: 'claude' | 'codex'
+  keep?: boolean
+  lines: string[]
+}
+
+/** Claude and Codex sessions the phone's port (RemoteFeed) was checked on; replayed like PARSES. */
+const SESSIONS: Session[] = [
+  {
+    name: 'prompt, thinking, a shell call and its result, the reply',
+    agent: 'claude',
+    lines: [
+      line({ type: 'user', uuid: 'u1', message: { role: 'user', content: 'token 过期前 5 分钟续期' } }),
+      line({ type: 'assistant', thinkingDurationMs: 6200, message: { id: 'm1', content: [{ type: 'thinking', thinking: 'look at session.ts' }] } }),
+      line({ type: 'assistant', message: { id: 'm1', content: [{ type: 'tool_use', id: 'tu1', name: 'Bash', input: { command: 'cd server &&\n  pnpm vitest run auth', description: 'x' } }] } }),
+      line({
+        type: 'user',
+        toolUseResult: { stdout: '✓ 12 passed', stderr: '  ', interrupted: false, isImage: false },
+        message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'tu1', content: '✓ 12 passed', is_error: false }] }
+      }),
+      line({ type: 'assistant', message: { id: 'm2', content: [{ type: 'text', text: '改好了。' }, { type: 'text', text: '  ' }, { type: 'text', text: 7 }, 'x', null] } }),
+      line({ type: 'assistant', message: { id: 'm3', content: [{ type: 'tool_use', id: 'b2', name: 'Bash', input: { command: x(5000) } }] } }),
+      line({ type: 'user', toolUseResult: 'Error: exit 1', message: { content: [{ type: 'tool_result', tool_use_id: 'b2', content: `${x(5000, 'a')}END`, is_error: true }] } }),
+      line({ type: 'user', toolUseResult: { stdout: 'late' }, message: { content: [{ type: 'tool_result', tool_use_id: 'nope', content: 'x' }, { type: 'tool_result', content: 'y' }] } })
+    ]
+  },
+  {
+    name: 'tool rows of every kind',
+    agent: 'claude',
+    lines: [
+      line({
+        type: 'assistant',
+        message: {
+          id: 'm',
+          content: [
+            { type: 'tool_use', id: 'r', name: 'Read', input: { file_path: `${CWD}/src/a.ts` } },
+            { type: 'tool_use', id: 'r2', name: 'Read', input: { file_path: '/elsewhere/a.ts' } },
+            { type: 'tool_use', id: 'nb', name: 'NotebookEdit', input: { notebook_path: `${CWD}/n.ipynb` } },
+            { type: 'tool_use', id: 'g', name: 'Grep', input: { pattern: 'refresh\ttoken', path: '/x' } },
+            { type: 'tool_use', id: 'gl', name: 'Glob', input: { pattern: '**/*.ts' } },
+            { type: 'tool_use', id: 'wf', name: 'WebFetch', input: { url: 'https://example.com' } },
+            { type: 'tool_use', id: 'ag', name: 'Agent', input: { description: '审阅刷新逻辑', prompt: 'long' } },
+            { type: 'tool_use', id: 'tk', name: 'Task', input: { prompt: 'p' } },
+            { type: 'tool_use', name: 'Skill', input: { skill: '', args: '  ', name: ' archify ' } },
+            { type: 'tool_use', id: 'mcp', name: 'mcp__figma__use_figma', input: { fileKey: 'abc', code: 'x' } },
+            { type: 'tool_use', id: 'mcp2', name: 'mcp__599cb545__get_screenshot', input: { path: `${CWD}/a.png`, nodeId: '1:2' } },
+            { type: 'tool_use', id: 'none', name: 'Whatever', input: 'not an object' },
+            { type: 'tool_use', id: 'num', name: 'Whatever', input: { n: 1, s: x(400, 'w') } },
+            { type: 'tool_use', id: 'noname', input: {} },
+            { type: 'tool_use', id: 'td', name: 'TodoWrite', input: { todos: [{ content: '改成 Set-Cookie', status: 'completed' }, { content: '跑测试', status: 'in_progress' }, { content: '查 Safari', status: 'pending' }, { content: 7, status: 'pending' }, { content: '  ' }] } },
+            { type: 'tool_use', id: 'td1', name: 'TodoWrite', input: { todos: [{ content: 'one', status: 'inProgress' }] } },
+            { type: 'tool_use', id: 'td0', name: 'TodoWrite', input: { todos: 'x' } }
+          ]
+        }
+      }),
+      line({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'r', content: [{ type: 'text', text: 'line 1' }, { type: 'text', text: 'line 2' }] }] } }),
+      line({
+        type: 'user',
+        toolUseResult: { status: 'completed', totalDurationMs: 42_000, totalTokens: 900, content: [{ type: 'text', text: 'done' }] },
+        message: { content: [{ type: 'tool_result', tool_use_id: 'ag', content: [{ type: 'text', text: 'done' }] }] }
+      }),
+      line({ type: 'user', toolUseResult: { totalDurationMs: 5 }, message: { content: [{ type: 'tool_result', tool_use_id: 'g', content: '' }] } })
+    ]
+  },
+  {
+    name: 'edits and writes as diffs',
+    agent: 'claude',
+    lines: [
+      line({ type: 'assistant', message: { id: 'm', content: [{ type: 'tool_use', id: 'e', name: 'Edit', input: { file_path: `${CWD}/src/session.ts` } }] } }),
+      line({
+        type: 'user',
+        toolUseResult: { filePath: `${CWD}/src/session.ts`, structuredPatch: [{ oldStart: 12, oldLines: 3, newStart: 12, newLines: 4, lines: [' a', '-b', '+c', '+d', 5] }, { lines: [] }, 'x'] },
+        message: { content: [{ type: 'tool_result', tool_use_id: 'e', content: 'ok' }] }
+      }),
+      line({ type: 'assistant', message: { id: 'n', content: [{ type: 'tool_use', id: 'w', name: 'Write', input: { file_path: `${CWD}/new.ts` } }] } }),
+      line({ type: 'user', toolUseResult: { type: 'create', filePath: `${CWD}/new.ts`, content: 'x\ny\n', structuredPatch: [] }, message: { content: [{ type: 'tool_result', tool_use_id: 'w', content: 'ok' }] } }),
+      line({ type: 'assistant', message: { id: 'n2', content: [{ type: 'tool_use', id: 'big', name: 'Write', input: { file_path: '/x/y.ts' } }] } }),
+      line({
+        type: 'user',
+        toolUseResult: { filePath: '/x/y.ts', structuredPatch: [{ oldStart: 0, newStart: 1, lines: Array.from({ length: 450 }, (_, i) => `+l${i}`) }, { oldStart: 9, newStart: 9, lines: ['-z'] }] },
+        message: { content: [{ type: 'tool_result', tool_use_id: 'big', content: '' }] }
+      }),
+      line({ type: 'assistant', message: { id: 'n3', content: [{ type: 'tool_use', id: 'me', name: 'MultiEdit', input: { file_path: 'rel.ts' } }] } }),
+      line({ type: 'user', toolUseResult: { filePath: '' }, message: { content: [{ type: 'tool_result', tool_use_id: 'me', content: 'ok', is_error: 'yes' }] } })
+    ]
+  },
+  {
+    name: 'web search links',
+    agent: 'claude',
+    lines: [
+      line({ type: 'assistant', message: { id: 'm', content: [{ type: 'tool_use', id: 'w1', name: 'WebSearch', input: { query: 'safari samesite' } }] } }),
+      line({ type: 'user', toolUseResult: { query: 'q', results: [{ tool_use_id: 's', content: links }, 'Summary…', { content: 'x' }] }, message: { content: [{ type: 'tool_result', tool_use_id: 'w1', content: 'x' }] } }),
+      line({ type: 'assistant', message: { id: 'm', content: [{ type: 'tool_use', id: 'w2', name: 'WebSearch', input: { query: 'q' } }] } }),
+      line({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'w2', content: `Web search results\n\nLinks: ${JSON.stringify(links)}\n\nSummary…` }] } }),
+      line({ type: 'assistant', message: { id: 'm', content: [{ type: 'tool_use', id: 'w3', name: 'WebSearch', input: { query: 'q' } }] } }),
+      line({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'w3', content: 'Links: [not json]' }] } }),
+      line({ type: 'assistant', message: { id: 'm', content: [{ type: 'tool_use', id: 'w4', name: 'WebSearch', input: { query: 'q' } }] } }),
+      line({ type: 'user', toolUseResult: { results: [{ content: Array.from({ length: 25 }, (_, i) => ({ title: `t${i}`, url: `https://a/${i}` })) }] }, message: { content: [{ type: 'tool_result', tool_use_id: 'w4', content: 'x' }] } })
+    ]
+  },
+  {
+    name: 'skipped lines, subagents, unknown types',
+    agent: 'claude',
+    lines: [
+      line({ type: 'attachment', attachment: { type: 'hook_success' } }),
+      line({ type: 'file-history-snapshot' }),
+      line({ type: 'system', subtype: 'turn_duration' }),
+      line({ type: 'user', isMeta: true, message: { content: 'caveat' } }),
+      line({ type: 'user', isCompactSummary: true, message: { content: 'summary' } }),
+      line({ type: 'assistant', isSidechain: true, message: { id: 'z', content: [{ type: 'text', text: 'subagent says' }] } }),
+      line({ type: 'brand-new-thing' }),
+      line({ type: 'brand-new-thing', timestamp: 'yesterday' }),
+      line({ type: 'brand-new-thing', timestamp: '2026-11-02' }),
+      line({ type: 'brand-new-thing', timestamp: 5 }),
+      line({ type: 7 }),
+      'not json',
+      '   ',
+      '[1]',
+      line({ type: 'assistant', message: { id: 'm', content: [{ type: 'tool_use', id: 'ag', name: 'Agent', input: { description: '查 SameSite' } }] } }),
+      line({ ...sub, type: 'user', message: { role: 'user', content: [{ type: 'text', text: 'look it up' }] } }),
+      line({ ...sub, type: 'assistant', message: { id: 's1', content: [{ type: 'thinking', thinking: 'search first' }, { type: 'tool_use', id: 'g', name: 'Grep', input: { pattern: 'SameSite' } }, { type: 'tool_use', name: 'Read', input: {} }] } }),
+      line({ ...sub, type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'g', content: '3 matches' }] } }),
+      line({ ...sub, type: 'assistant', message: { id: 's2', content: [{ type: 'text', text: 'Safari 17 起不带 Lax cookie' }, png('SUBPNG00')] } }),
+      line({ ...sub, type: 'system', subtype: 'informational', content: 'inner note' }),
+      line({ ...sub, type: 'other' }),
+      line({ type: 'user', isSidechain: true, parentToolUseId: 7, message: { content: 'x' } }),
+      line({ type: 'assistant', message: 'not a record' })
+    ],
+    keep: true
+  },
+  {
+    name: 'slash commands, local output, notices, interruptions',
+    agent: 'claude',
+    lines: [
+      line({ type: 'user', uuid: 'c1', message: { content: '<command-message>archify</command-message>\n<command-name>/archify</command-name>\n<command-args>画一下这个项目</command-args>' } }),
+      line({ type: 'system', subtype: 'local_command', uuid: 'c2', content: '<command-name>/model</command-name>\n<command-message>model</command-message>\n<command-args></command-args>' }),
+      line({ type: 'system', subtype: 'local_command', content: '<local-command-stdout>Kept model as `Opus 5.5`</local-command-stdout>' }),
+      line({ type: 'system', subtype: 'local_command', content: '<local-command-stdout>  </local-command-stdout><local-command-stderr>\nboom\n</local-command-stderr>' }),
+      line({ type: 'system', subtype: 'local_command', content: '<local-command-stdout></local-command-stdout>' }),
+      line({ type: 'system', subtype: 'informational', content: '<local-command-caveat>x</local-command-caveat>' }),
+      line({ type: 'system', subtype: 'away_summary', content: `While you were away: ${x(600, 'z')}` }),
+      line({ type: 'system', subtype: 'informational' }),
+      line({ type: 'system', subtype: 'other', content: 'x' }),
+      line({ type: 'user', message: { content: '<command-name>/clear</command-name>\n<command-message>clear</command-message>\n<command-args></command-args>' } }),
+      line({ type: 'user', message: { content: '<command-name></command-name>' } }),
+      line({ type: 'user', message: { content: '<local-command-stdout></local-command-stdout>' } }),
+      line({ type: 'user', message: { content: '<local-command-caveat>The command below was run directly</local-command-caveat>' } }),
+      line({ type: 'user', message: { content: '<local-command-stdout>Set model to `Opus`</local-command-stdout>\n<local-command-stderr>warn</local-command-stderr>' } }),
+      line({ type: 'user', message: { content: notice('completed', 'Agent "Audit GUI composer" finished') } }),
+      line({ type: 'user', message: { content: notice('stopped', 'Background agent "Research chat UI" didn\'t finish') } }),
+      line({ type: 'user', message: { content: [{ type: 'text', text: notice('failed', 'Background command "npm test" failed with exit code 1') }] } }),
+      line({ type: 'user', message: { content: notice(' killed ', 'no name here') } }),
+      line({ type: 'user', message: { content: notice('weird', 'no name here') } }),
+      line({ type: 'user', message: { content: notice('completed', `"${x(400, 'n')}"`) } }),
+      line({ type: 'user', message: { content: '<task-notification>\n</task-notification>' } }),
+      line({ type: 'user', message: { content: [{ type: 'text', text: '[Request interrupted by user for tool use]' }] } }),
+      line({ type: 'system', subtype: 'compact_boundary', compactMetadata: { preTokens: 1 } }),
+      line({ type: 'system', subtype: 'api_error', content: 'Overloaded' }),
+      line({ type: 'system', subtype: 'api_error' }),
+      line({ type: 'system', subtype: 'api_error', content: x(400, 'e') }),
+      line({ type: 'user', message: { content: '   ' } }),
+      line({ type: 'user', message: { content: 42 } }),
+      line({ type: 'user', message: { content: x(20_001, 'u') } })
+    ]
+  },
+  {
+    name: 'photos with a prompt and pictures in replies',
+    agent: 'claude',
+    keep: true,
+    lines: [
+      line({ type: 'user', uuid: 'p1', message: { content: [{ type: 'text', text: '看图' }, png('AAAAAAAAAA'), { type: 'image', source: { type: 'base64', media_type: 'image/heic', data: 'BBBB' } }, png('CCCC')] } }),
+      line({ type: 'user', message: { content: [png('DDDD'), { type: 'image', source: { type: 'url', url: 'https://x' } }] } }),
+      line({ type: 'assistant', message: { id: 'm', content: [{ type: 'tool_use', id: 'r1', name: 'Read', input: { file_path: `${CWD}/shot.png` } }] } }),
+      line({
+        type: 'user',
+        message: { content: [{ type: 'tool_result', tool_use_id: 'r1', content: [{ type: 'text', text: 'ok' }, png('EEEE'), { type: 'image', mimeType: 'image/jpeg', data: '/9j/FFFF' }, { type: 'input_image', image_url: 'data:image/png;base64,GGGG' }, { type: 'inputImage', imageUrl: 'data:image/jpeg;base64,HHHH' }, { type: 'image', source: { type: 'base64', media_type: 'image/heic', data: 'I' } }] }] }
+      }),
+      line({ type: 'assistant', message: { id: 'm2', content: [{ type: 'text', text: '截图在这里' }, png('JJJJ'), png('KKKK'), { type: 'text', text: '第二段' }, png('LLLL')] } }),
+      line({ type: 'assistant', message: { id: 'm3', content: [png('MMMM'), png('NNNN'), { type: 'image', source: { type: 'base64', media_type: 'image/heic', data: 'O' } }] } }),
+      line({ type: 'assistant', ...sub, message: { id: 'm4', content: [png('PPPP')] } }),
+      line({ type: 'assistant', message: { id: 'm', content: [{ type: 'tool_use', id: 'many', name: 'Read', input: {} }] } }),
+      line({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'many', content: Array.from({ length: 11 }, (_, i) => png(`Q${i}`)) }] } }),
+      line({ type: 'assistant', message: { id: 'm5', content: [{ type: 'text', text: 'a' }, ...Array.from({ length: 10 }, (_, i) => png(`R${i}`))] } })
+    ]
+  },
+  {
+    name: 'the same pictures without keep',
+    agent: 'claude',
+    lines: [
+      line({ type: 'user', message: { content: [{ type: 'text', text: '[Image #1] 按钮被挡住了' }, png('AAAA')] } }),
+      line({ type: 'assistant', message: { id: 'm', content: [png('AAAA')] } }),
+      line({ type: 'assistant', message: { id: 'm', content: [{ type: 'thinking', thinking: '' }, { type: 'thinking', thinking: ' \n' }, { type: 'thinking', thinking: x(4001, 'k') }] } })
+    ]
+  },
+  {
+    name: 'codex: prompts, shell calls, replies, interruptions',
+    agent: 'codex',
+    keep: true,
+    lines: [
+      r('session_meta', { cwd: CWD }),
+      r('response_item', { type: 'message', role: 'developer', content: [{ type: 'input_text', text: 'You are Codex' }] }),
+      r('response_item', { type: 'message', role: 'user', content: [{ type: 'input_text', text: '<environment_context>\n<cwd>x</cwd>' }] }),
+      r('response_item', { type: 'message', role: 'user', content: [{ type: 'input_text', text: '  <user_instructions>' }] }),
+      r('response_item', { type: 'message', id: 'q', role: 'user', content: [{ type: 'input_text', text: '加个测试' }, { type: 'input_text', text: '第二行' }] }),
+      r('response_item', { type: 'message', role: 'user', content: [{ type: 'input_image', image_url: 'data:image/png;base64,iVBORw0KGgo' }, { type: 'input_image', image_url: 'https://x/y.png' }] }),
+      r('response_item', { type: 'message', role: 'user', content: [] }),
+      r('response_item', { type: 'function_call', name: 'exec_command', call_id: 'c1', arguments: JSON.stringify({ cmd: 'npm test' }) }),
+      r('response_item', { type: 'function_call_output', call_id: 'c1', output: 'ok 3 passed' }),
+      r('response_item', { type: 'function_call', name: 'shell', call_id: 'c2', arguments: { command: ['bash', '-lc', 'ls -la'] } }),
+      r('response_item', { type: 'function_call_output', call_id: 'c2', output: 'Exit code: 0\nWall time: 0.1 seconds\nOutput:\nerror.ts: export class AuthError' }),
+      r('response_item', { type: 'function_call', name: 'local_shell', call_id: 'c3', arguments: '{"command":"git status"}' }),
+      r('response_item', { type: 'function_call_output', call_id: 'c3', output: 'Chunk ID: dff8d5\nProcess exited with code 2\nOutput:\n' }),
+      r('response_item', { type: 'function_call', name: 'exec_command', call_id: 'c4', arguments: 'not json' }),
+      r('response_item', { type: 'function_call_output', call_id: 'c4', output: 'Process running with session ID 50328\nOutput:\nfailed to bind' }),
+      r('response_item', { type: 'function_call', name: 'exec_command', call_id: 'c5', arguments: '[1]' }),
+      r('response_item', { type: 'function_call_output', call_id: 'c5', output: 'aborted by user after 5.6s' }),
+      r('response_item', { type: 'function_call', name: 'exec_command', call_id: 'c6', arguments: '{}' }),
+      r('response_item', { type: 'function_call_output', call_id: 'c6', output: 'Script failed\nOutput:\nx' }),
+      r('response_item', { type: 'function_call', name: 'exec_command', call_id: 'c7', arguments: '{"cmd":"x"}' }),
+      r('response_item', { type: 'function_call_output', call_id: 'c7', output: `${x(80, ' ')}error later` }),
+      r('response_item', { type: 'function_call', name: 'exec_command', call_id: 'c8', arguments: '{"cmd":"x"}' }),
+      r('response_item', { type: 'function_call_output', call_id: 'c8', output: `Exit code: -1\n${x(3000, 'o')}` }),
+      r('response_item', { type: 'message', id: 'a', role: 'assistant', content: [{ type: 'output_text', text: 'DONE' }] }),
+      r('response_item', { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: '  ' }] }),
+      r('event_msg', { type: 'agent_message', message: 'DONE' }),
+      r('event_msg', { type: 'turn_aborted', reason: 'interrupted' }),
+      r('response_item', { type: 'function_call_output', call_id: 'missing', output: 'x' }),
+      r('other', { type: 'message' }),
+      JSON.stringify({ type: 'response_item', payload: 'x' }),
+      JSON.stringify({ type: 'response_item', timestamp: 'no', payload: { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'no time' }] } })
+    ]
+  },
+  {
+    name: 'codex: patches, plans, tools, pictures, reasoning',
+    agent: 'codex',
+    keep: true,
+    lines: [
+      r('turn_context', { cwd: '/repo' }),
+      r('turn_context', { cwd: 7 }),
+      r('response_item', { type: 'custom_tool_call', name: 'apply_patch', call_id: 'p1', input: '*** Begin Patch' }),
+      r('response_item', { type: 'custom_tool_call_output', call_id: 'p1', output: '{"output":"Success","metadata":{"exit_code":0}}' }),
+      r('response_item', { type: 'custom_tool_call', name: 'apply_patch', call_id: 'p2' }),
+      r('response_item', { type: 'function_call', name: 'update_plan', call_id: 'u1', arguments: JSON.stringify({ explanation: null, plan: [{ step: 'Read', status: 'completed' }, { step: 'Edit', status: 'in_progress' }, { step: ' ', status: 'pending' }] }) }),
+      r('response_item', { type: 'function_call', name: 'update_plan', call_id: 'u2', arguments: JSON.stringify({ plan: [] }) }),
+      r('response_item', { type: 'function_call', name: 'view_image', call_id: 'v1', arguments: '{"path":"/repo/a/b.png"}' }),
+      r('response_item', { type: 'function_call_output', call_id: 'v1', output: [{ type: 'input_text', text: 'viewed' }, { type: 'input_image', image_url: 'data:image/png;base64,iVBORAAA' }, { type: 'input_image', image_url: 'https://x/y.png' }] }),
+      r('response_item', { type: 'function_call', name: 'mcp__figma__get_code', call_id: 'f1', arguments: '{"nodeId":"1:2"}' }),
+      r('response_item', { type: 'function_call_output', call_id: 'f1', output: [{ type: 'text', text: 'a' }, { type: 'text', text: 'b' }, { text: 3 }] }),
+      r('response_item', { type: 'function_call', call_id: 'f2', arguments: '{}' }),
+      r('response_item', { type: 'function_call_output', call_id: 'f2', output: 3 }),
+      r('response_item', { type: 'function_call', name: 'x' }),
+      r('response_item', { type: 'image_generation_call', id: 'g1', status: 'completed', revised_prompt: ' a red\n fox ', result: '/9j/4AAQSkZJRg' }),
+      r('response_item', { type: 'image_generation_call', status: 'failed', result: 'R0lGODlh' }),
+      r('response_item', { type: 'image_generation_call', id: 'g3', status: 'completed', result: 'not-an-image' }),
+      r('response_item', { type: 'image_generation_call', id: 'g4' }),
+      r('response_item', { type: 'reasoning', summary: [], encrypted_content: 'gAAA' }),
+      r('response_item', { type: 'reasoning', summary: [{ type: 'summary_text', text: '**Checking tests**' }, 'x', { text: 4 }, { text: 'second' }] }),
+      r('response_item', { type: 'reasoning', summary: 'x' }),
+      r('response_item', { type: 'web_search_call' })
+    ]
+  },
+  {
+    name: 'a reply and a tool output clipped inside a surrogate pair',
+    agent: 'claude',
+    lines: [
+      line({ type: 'assistant', message: { id: 'm', content: [{ type: 'text', text: `${x(19_999)}😀tail` }] } }),
+      line({ type: 'assistant', message: { id: 'm', content: [{ type: 'tool_use', id: 'b', name: 'Bash', input: { command: 'x' } }] } }),
+      line({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'b', content: `😀${x(1999)}` }] } })
+    ]
+  }
+]
+
 const REL: Array<[string, string | undefined]> = [
   [`${CWD}/src/a.ts`, CWD],
   [`${CWD}/src/a.ts`, `${CWD}/`],
@@ -54,7 +337,11 @@ const REL: Array<[string, string | undefined]> = [
   ['/other/a.ts', CWD],
   ['/a/b', undefined],
   ['/a/b', ''],
-  ['relative/x', 'relative']
+  ['relative/x', 'relative'],
+  ['/a/b/c', '/a/b'],
+  ['/a/b/c', '/a/b/'],
+  ['/a/bc', '/a/b'],
+  ['/a/b/', '/a/b']
 ]
 
 const TOOL_ARGS: Array<[string, unknown, string?]> = [
@@ -85,7 +372,22 @@ const TOOL_ARGS: Array<[string, unknown, string?]> = [
   ['Unknown', ['a', 'b']],
   ['Unknown', { '2': 'two', '1': 'one', z: 'z' }],
   ['Bash', { command: `${'😀'.repeat(149)}ab` }],
-  ['Bash', { command: `${'a'.repeat(299)}😀` }]
+  ['Bash', { command: `${'a'.repeat(299)}😀` }],
+  ['TodoWrite', { todos: [1] }],
+  ['TodoWrite', { todos: {} }],
+  ['Bash', { command: 'a\n  b　c d' }],
+  ['Edit', { file_path: '/a/b/c.ts' }, '/a/b'],
+  ['Edit', { file_path: '/a/b/c.ts' }, '/a/b/'],
+  ['Edit', { file_path: '/a/bc.ts' }, '/a/b'],
+  ['Edit', { file_path: '/a/b' }, '/a/b'],
+  ['Edit', { file_path: '/a/b/c.ts' }, ''],
+  ['Read', { path: 'x', notebook_path: 'n', file_path: 'f' }],
+  ['Read', { notebook_path: 'n' }],
+  ['Read', {}],
+  ['Other', { a: 1, b: '', c: '  ', d: 'here' }],
+  ['Other', { path: '/a/b/x' }, '/a/b'],
+  ['Other', []],
+  ['WebSearch', { query: x(400, 'q') }]
 ]
 
 const TODOS: unknown[] = [
@@ -102,12 +404,13 @@ const TODOS: unknown[] = [
     null,
     'text'
   ],
+  [{ content: 'a', status: 'completed' }, { step: 'b', status: 'inProgress' }, { content: 'c', step: 'd', status: 'done' }, { content: '', step: 'e' }, { step: x(301, 's') }, 'x', null],
   'not a list',
   null,
   []
 ]
 
-const LABELS = ['mcp__599cb545__use_figma', 'mcp__figma__get_screenshot', 'Bash', 'mcp__a__', 'mcp____x', 'mcp_____x', 'mcp__a___', 'mcp__a__b__c', 'mcp__a\n__b', 'mcp__a__b\nc', 'MCP__a__b', 'mcp__']
+const LABELS = ['mcp__599cb545__use_figma', 'mcp__figma__get_screenshot', 'Bash', 'mcp__a__', 'mcp____x', 'mcp_____x', 'mcp__a___', 'mcp__a__b__c', 'mcp__a\n__b', 'mcp__a__b\nc', 'MCP__a__b', 'mcp__', 'mcp__x', '']
 
 const BIG = { oldStart: 1, newStart: 1, lines: Array.from({ length: 399 }, (_, i) => `+${i}`) }
 const FILE_DIFFS: Array<{ files: { path: string; hunks: { oldStart: number; newStart: number; lines: string[] }[] }[]; budget?: number }> = [
@@ -120,6 +423,7 @@ const FILE_DIFFS: Array<{ files: { path: string; hunks: { oldStart: number; newS
   },
   { files: [{ path: 'a', hunks: [{ oldStart: 1, newStart: 1, lines: ['+a', '+b', '-c', ' d'] }, { oldStart: 9, newStart: 9, lines: ['+e'] }] }], budget: 2 },
   { files: [{ path: 'none', hunks: [] }], budget: 0 },
+  { files: [{ path: 'd.ts', hunks: [{ oldStart: 1.5, newStart: 2, lines: ['+a', '++b', '--c', ' d', 'e'] }] }], budget: 2 },
   { files: [] }
 ]
 
@@ -129,10 +433,13 @@ const UNIFIED = [
   'no hunk\n+orphan',
   '@@ -1,x +2 @@\n+bad count',
   '@@ -5 +6,2 @@\n\n+after empty\n?odd',
+  '@@ -1,3 +1,4 @@\n a\n-b\n+c\n+d\n\\ No newline at end of file\n@@ -10 +11 @@ fn\n x\nignored\n',
+  'before\n+no hunk yet\n@@ -0,0 +1 @@\n+new',
+  '@@ -a +b @@\n+x',
   ''
 ]
 
-const ADDED = ['x\ny\n', 'x\ny', '', '\n', 'a\n\n']
+const ADDED = ['x\ny\n', 'x\ny', '', '\n', 'a\n\n', 'x\n\n', 'one']
 
 const LINE_DIFFS: Array<[string, string]> = [
   [Array.from({ length: 20 }, (_, i) => `l${i + 1}`).join('\n'), Array.from({ length: 20 }, (_, i) => `l${i + 1}`).join('\n').replace('l2', 'L2').replace('l18', 'L18')],
@@ -142,7 +449,12 @@ const LINE_DIFFS: Array<[string, string]> = [
   ['a\nb\nc', 'a\nc\nd'],
   ['one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten', 'one\nTWO\nthree\nfour\nfive\nsix\nseven\neight\nNINE\nten'],
   ['x\ny\nx\ny', 'y\nx\ny\nx'],
-  ['café', 'café']
+  ['café', 'café'],
+  [before, before.replace('l2', 'L2').replace('l9', 'L9')],
+  ['a\nb', 'a\nb\n'],
+  ['x\ny\nz', 'y\nz\nw'],
+  ['same', 'same'],
+  [Array.from({ length: 2001 }, (_, i) => `o${i}`).join('\n'), Array.from({ length: 2000 }, (_, i) => `n${i}`).join('\n')]
 ]
 
 const DIFF_RESULTS: Array<[unknown, string?]> = [
@@ -167,6 +479,13 @@ const BLOCKS: unknown[] = [
   { type: 'input_image', image_url: 'data:image/png;base64,iVBORw0' },
   { type: 'input_image', image_url: 'https://x/y.png' },
   { type: 'inputImage', imageUrl: 'data:image/webp;base64,UklGR' },
+  { type: 'image', source: 'x', mimeType: 'image/png', data: 'B' },
+  { type: 'image', mimeType: 'image/png' },
+  { type: 'input_image', image_url: 'data:image/svg+xml;base64,PHN2Zz4=' },
+  { type: 'input_image', image_url: 'data:image/png,abc' },
+  { type: 'input_image', image_url: 'data:image/my_type.v-1;base64,' },
+  { type: 'inputImage', imageUrl: 'data:image/jpeg;base64,/9j/' },
+  { type: 'inputImage', imageUrl: 7 },
   { type: 'text', text: 'x' },
   ['image'],
   null
@@ -174,7 +493,7 @@ const BLOCKS: unknown[] = [
 
 const CONTENTS: unknown[] = [[{ type: 'text', text: 'ok' }, png('AAAA'), { type: 'image', source: { type: 'base64', media_type: 'image/heic', data: 'B' } }, png('CCCC')], Array.from({ length: 11 }, (_, i) => png(`P${i}`)), [{ type: 'text', text: 'none' }], 'not a list']
 
-const IMAGE_FILES: unknown[] = ['/a/b.PNG', '/a/b.jpeg', '/a/b.JPG', '/a/c.gif', '/a/d.webp', 'b.png', '/a/b.svg', '/a/b.png.txt', `/${'a'.repeat(4092)}.png`, `/${'a'.repeat(4091)}.png`, 3]
+const IMAGE_FILES: unknown[] = ['/a/b.PNG', '/a/b.jpeg', '/a/b.JPG', '/a/c.gif', '/a/d.webp', 'b.png', '/a/b.svg', '/a/b.png.txt', `/${'a'.repeat(4092)}.png`, `/${'a'.repeat(4091)}.png`, 3, '/a/b.JpG', null]
 
 const BASE64 = ['iVBORw0KGgo', '/9j/4AAQ', 'R0lGODlh', 'UklGRabc', 'zzz', '']
 
@@ -585,7 +904,7 @@ function compute() {
       keptImagesOfContent: CONTENTS.flatMap((content) => [true, false].map((keep) => ({ json: JSON.stringify(content), keep, out: orNull(keptImagesOfContent(content, keep ? KEEP : undefined)) }))),
       imageFileOf: IMAGE_FILES.map((path) => ({ json: JSON.stringify(path), out: orNull(imageFileOf(path)) })),
       mediaTypeOfBase64: BASE64.map((data) => ({ data, out: orNull(mediaTypeOfBase64(data)) })),
-      parse: PARSES.map(([name, agent, keep, lines]) => {
+      parse: [...PARSES, ...SESSIONS.map((c): [string, 'claude' | 'codex', boolean, string[]] => [c.name, c.agent, c.keep === true, c.lines])].map(([name, agent, keep, lines]) => {
         const zh = inLang('zh', () => parse(agent, keep, lines))
         const en = inLang('en', () => parse(agent, keep, lines))
         return { name, agent, keep, lines, changed: zh.changed, zh: zh.items, ...(JSON.stringify(en.items) !== JSON.stringify(zh.items) ? { en: en.items } : {}) }

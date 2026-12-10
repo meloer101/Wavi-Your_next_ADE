@@ -1,10 +1,11 @@
 // The main window (Figma 138A / 138B / 138G / 138H): NavigationSplitView with the floating glass sidebar, the session
 // screen (a transcript, or a terminal for a CLI session) or the overview in the detail column, and the right panel
-// floating in the session screen.
+// floating in the session screen. What it shows comes from the WorkspaceStore (PreviewData with `-WaviPreview`).
 import SwiftUI
+import WaviKit
 
 struct MainWindow: View {
-  let state: ShellState
+  let store: WorkspaceStore
   @State private var selection: SidebarSelection?
   @State private var selectedTab: String
   @State private var inspector: InspectorView?
@@ -12,16 +13,35 @@ struct MainWindow: View {
   @State private var lastInspector: InspectorView
   @State private var panelWidth: CGFloat = 320
   @State private var columns = NavigationSplitViewVisibility.all
+  @State private var overview = OverviewModel()
+  @State private var status: StatusStore
+  @State private var sessionTabs: SessionTabs
+  /// 设置 · 外观's 字重, handed down to the chat (ChatWeight).
+  @AppStorage(ChatWeight.key) private var chatWeight = 400
+  /// The saved session has been put on screen once the workspace was read.
+  @State private var restored = false
+  private let launchScreen: ShellScreen
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(Terminals.self) private var terminals
+  @Environment(\.openWindow) private var openWindow
+  @Environment(Overlays.self) private var overlays
 
-  init(state: ShellState, launch: LaunchPreview) {
-    self.state = state
-    let session = launch.session ?? state.worktrees[0].tabs[0].id
-    _selection = State(initialValue: launch.screen == .overview ? .overview : .session(session))
-    _selectedTab = State(initialValue: session)
+  init(store: WorkspaceStore, launch: LaunchPreview) {
+    self.store = store
+    launchScreen = launch.screen
+    let session = launch.session ?? store.shell.worktrees.first?.tabs.first?.id
+    let first: SidebarSelection = session.map { .session($0) } ?? .overview
+    _selection = State(initialValue: launch.screen == .overview ? .overview : first)
+    _selectedTab = State(initialValue: session ?? "")
     _inspector = State(initialValue: launch.inspector)
     _lastInspector = State(initialValue: launch.inspector ?? .files)
+    let status = store.makeStatus()
+    _status = State(initialValue: status)
+    _sessionTabs = State(
+      initialValue: SessionTabs(state: { store.shell }, status: status, onClose: { store.remove($0) }))
   }
+
+  private var state: ShellState { store.shell }
 
   var body: some View {
     NavigationSplitView(columnVisibility: $columns) {
@@ -32,7 +52,7 @@ struct MainWindow: View {
     } detail: {
       Group {
         if selection == .overview {
-          OverviewBoard(tiles: state.board)
+          OverviewBoard(tiles: tiles, model: overview, selection: $selection, selectedTab: $selectedTab)
         } else {
           session
         }
@@ -52,19 +72,78 @@ struct MainWindow: View {
     }
     .toolbar(removing: .title)
     .frame(minWidth: 960, minHeight: 600)
+    .overlay(alignment: .top) {
+      if overlays.palette {
+        CommandPalette(
+          state: state, closed: sessionTabs.closed, selection: $selection, selectedTab: $selectedTab,
+          inspector: $inspector,
+          columns: $columns)
+      }
+    }
+    .sheet(isPresented: Bindable(overlays).newSession) {
+      if store.isPreview {
+        NewSessionSheet(state: state, project: state.group(of: selectedTab)?.id)
+      } else {
+        NewSessionSheet(source: store.newSessionSource(), project: store.project(of: selectedTab)?.id) { request in
+          guard let id = store.create(request) else { return }
+          selectedTab = id
+          selection = .session(id)
+        }
+      }
+    }
+    // Once the workspace is read, the session it was showing comes back (unless the overview was asked for).
+    .onChange(of: store.loaded, initial: true) { _, loaded in
+      guard loaded, !store.isPreview, !restored else { return }
+      restored = true
+      guard launchScreen != .overview, let id = store.activeSession ?? state.groups.lazy.flatMap(\.rows).first?.id
+      else { return }
+      selectedTab = id
+      selection = .session(id)
+    }
+    .opensSettingsWindow()
+    .modifier(SessionKeys(selection: $selection, selectedTab: $selectedTab))
+    .environment(status)
+    .environment(sessionTabs)
+    .environment(\.chatWeight, chatWeight)
+    .onAppear {
+      sessionTabs.endTerminal = { [terminals] in terminals.close($0) }
+      // The preview's statuses are drawn data: no process or hook changes them.
+      if !store.isPreview { terminals.hooks.status = status }
+      NotificationClicks.shared.openMain = { [openWindow] in openWindow(id: "main") }
+    }
   }
 
   /// The project of the session shown.
-  private var project: String? { state.group(of: selectedTab)?.name }
+  private var project: String? {
+    store.isPreview ? state.group(of: selectedTab)?.name : store.project(of: selectedTab)?.name
+  }
+
+  /// The overview's cards; a workspace's carry each session's live status.
+  private var tiles: [BoardTileState] {
+    let open = sessionTabs.open(state.board)
+    return store.isPreview ? open : open.map { $0.live(status.live($0.id)) }
+  }
+
+  /// The agent mark of the session shown.
+  private var agent: AgentMarkKind {
+    store.isPreview
+      ? state.row(selectedTab)?.agent ?? .claude : store.session(selectedTab).map { AgentMarkKind($0.kind) } ?? .claude
+  }
 
   /// The session screen with the right panel floating 8 pt inside the window's trailing and bottom edges (138H).
   private var session: some View {
     HStack(spacing: 0) {
-      if let row = state.row(selectedTab), row.cli {
-        TerminalPane(session: row.id, folder: state.group(of: row.id)?.folder)
+      if store.isCLI(selectedTab) {
+        if let request = store.spawnRequest(selectedTab) {
+          TerminalPane(session: selectedTab, request: request)
+        } else {
+          Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
+            .task(id: selectedTab) { await store.prepare(selectedTab) }
+        }
+      } else if store.isPreview || store.session(selectedTab) != nil {
+        SessionDetail(sessionID: selectedTab, agent: agent, inspectorOpen: inspector != nil)
       } else {
-        SessionDetail(
-          sessionID: selectedTab, agent: state.row(selectedTab)?.agent ?? .claude, inspectorOpen: inspector != nil)
+        Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
       }
       if inspector != nil {
         InspectorPanel(view: $inspector, width: $panelWidth, project: project)
@@ -82,6 +161,8 @@ struct MainWindow: View {
       if case .session(let id) = row, id != selectedTab { selectedTab = id }
     }
     .onChange(of: selectedTab) { _, id in
+      // A workspace's row stands for its worktree's tab shown last: it follows the tab.
+      store.noteShown(id)
       if state.row(id) != nil, selection != .session(id) { selection = .session(id) }
     }
     .background {
@@ -104,13 +185,15 @@ struct MainWindow: View {
 
 /// Preview state from launch arguments, so screenshots need no clicks (Debug builds only): `-WaviScreen overview`
 /// opens the overview, `-WaviSession tabs` shows that session, `-WaviInspector git` (any InspectorView raw value) opens the right panel on that view,
-/// `-WaviAppearance light|dark` overrides the system appearance. Release builds read none of them (mac/check.sh).
+/// `-WaviAppearance light|dark` overrides the system appearance, `-WaviOverlay palette|newSession|settings` opens one. Release builds read none of them (mac/check.sh).
 struct LaunchPreview {
   var screen = ShellScreen.session
   /// `-WaviSession <row id>`: the session shown first.
   var session: String?
   var inspector: InspectorView?
   var appearance: NSAppearance.Name?
+  /// `-WaviOverlay palette|newSession|settings`: that overlay open at launch.
+  var overlay: OverlayName?
 
   static func fromDefaults() -> LaunchPreview {
     #if DEBUG
@@ -125,7 +208,8 @@ struct LaunchPreview {
           case "dark": .darkAqua
           default: nil
           }
-        })
+        },
+        overlay: defaults.string(forKey: "WaviOverlay").flatMap(OverlayName.init(rawValue:)))
     #else
       // The session screen, no panel, the system appearance: what a user sees.
       return LaunchPreview()
@@ -134,10 +218,8 @@ struct LaunchPreview {
 }
 
 extension NSColor {
-  /// The background of the column right of the sidebar (Figma 138A / 138B / 138G): white, and in dark a 43 grey,
-  /// lighter than the system's window background (Figma wins where the system differs, PRD v1.314).
-  static let sessionColumn = NSColor(name: "sessionColumn") { appearance in
-    appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-      ? NSColor(srgbRed: 43 / 255, green: 43 / 255, blue: 43 / 255, alpha: 1) : .white
-  }
+  /// The background of the column right of the sidebar (Figma 138A2 / 138B / 138G2): white, and in dark #1E1E1E, the
+  /// system's dark window background, so the sidebar's panel reads apart from it.
+  static let sessionColumn = NSColor.dynamic(
+    light: .white, dark: NSColor(srgbRed: 30 / 255, green: 30 / 255, blue: 30 / 255, alpha: 1))
 }

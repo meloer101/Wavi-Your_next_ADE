@@ -5,7 +5,9 @@
 import SwiftUI
 
 struct TranscriptView: View {
+  let sessionID: String
   let session: ChatSession
+  @Environment(PromptStore.self) private var prompts
   #if DEBUG
     /// How often a transcript was drawn, for `-WaviKeyCheck` (typing must not redraw it).
     static var drawn = 0
@@ -20,12 +22,14 @@ struct TranscriptView: View {
     #if DEBUG
       let _ = Self.noteDrawn()
     #endif
-    VStack(alignment: .leading, spacing: 14) {
-      ForEach(TranscriptBlock.blocks(of: session.items, busy: session.busy)) { block in
+    // Scans back to the last call only while a permission waits in this session.
+    let waiting = prompts.waitingToolID(sessionID, session.items)
+    LazyVStack(alignment: .leading, spacing: 14) {
+      ForEach(session.blocks) { block in
         switch block {
         case .steps(_, let calls, let open):
           if open {
-            OpenSteps(calls: calls)
+            OpenSteps(calls: calls, waiting: waiting)
           } else {
             StepSummaryView(calls: calls)
           }
@@ -84,7 +88,7 @@ private struct ItemView: View {
     case .text(_, let text):
       AgentTextView(text: text)
     case .system(_, let text):
-      Text(verbatim: text).font(ChatFont.body).foregroundStyle(.secondary)
+      Text(verbatim: text).chatBodyFont().foregroundStyle(.secondary)
     case .tool, .thinking:
       EmptyView()
     }
@@ -97,7 +101,7 @@ struct AgentTextView: View {
 
   var body: some View {
     Text(text.attributed)
-      .font(ChatFont.body)
+      .chatBodyFont()
       .lineSpacing(ChatFont.bodySpacing)
       .textSelection(.enabled)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -109,13 +113,15 @@ struct AgentTextView: View {
 /// The run of the turn in progress: each call as its row, 4 apart; an edit's diff and the task list below their call.
 private struct OpenSteps: View {
   let calls: [ChatItemState]
+  /// The call waiting on your permission (`PromptStore.waitingToolID`).
+  let waiting: String?
 
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       ForEach(sections, id: \.first?.id) { section in
         VStack(alignment: .leading, spacing: 4) {
           ForEach(section) { call in
-            CallView(call: call)
+            CallView(call: call, waiting: call.id == waiting)
           }
         }
       }
@@ -136,6 +142,7 @@ private struct OpenSteps: View {
 /// A call in an open run: its row, and below it its diff or, for a task list, the card in its place.
 private struct CallView: View {
   let call: ChatItemState
+  let waiting: Bool
   @State private var open = true
 
   var body: some View {
@@ -144,20 +151,23 @@ private struct CallView: View {
       TaskListView(todos: todos)
     case .tool(_, _, _, _, let diff?, _):
       VStack(alignment: .leading, spacing: 14) {
-        ToolRowView(call: call, open: $open)
+        ToolRowView(call: call, open: $open, waiting: waiting)
         if open { DiffBlockView(diff: diff) }
       }
     default:
-      ToolRowView(call: call, open: nil)
+      ToolRowView(call: call, open: nil, waiting: waiting)
     }
   }
 }
 
-/// One call: its icon (or its status glyph while it runs or after it failed), the verb, its argument in code type.
+/// One call: its icon (or its status glyph while it runs, waits on your permission or after it failed), the verb, its
+/// argument in code type.
 struct ToolRowView: View {
   let call: ChatItemState
   /// Bound when the row opens to more (its diff); clicking it toggles.
   let open: Binding<Bool>?
+  /// The agent waits on you to allow this call (138C): the waiting glyph, named 等你处理, in place of the running one.
+  var waiting = false
 
   var body: some View {
     if let open {
@@ -175,7 +185,7 @@ struct ToolRowView: View {
   private var label: some View {
     HStack(spacing: 8) {
       mark.frame(width: 16, height: 16)
-      Text(call.verb).font(ChatFont.body).help(Text(verbatim: call.toolName))
+      Text(call.verb).chatBodyFont().help(Text(verbatim: call.toolName))
       if !call.argument.isEmpty {
         Text(verbatim: call.argument).font(ChatFont.code).lineLimit(1).truncationMode(.middle)
       }
@@ -186,6 +196,8 @@ struct ToolRowView: View {
 
   @ViewBuilder private var mark: some View {
     switch call {
+    case .tool(_, _, _, .running, _, _) where waiting:
+      StatusGlyph(status: .waiting)
     case .tool(_, _, _, .running, _, _):
       StatusGlyph(status: .running)
     case .tool(_, _, _, .error, _, _):
@@ -218,7 +230,7 @@ private struct StepSummaryView: View {
             .font(.system(size: 10, weight: .semibold))
             .rotationEffect(.degrees(open ? 90 : 0))
         }
-        .font(ChatFont.body)
+        .chatBodyFont()
         .foregroundStyle(.secondary)
         .frame(minHeight: 18)
         .contentShape(.rect)

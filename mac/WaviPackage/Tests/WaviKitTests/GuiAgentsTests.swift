@@ -15,7 +15,7 @@ private let found: [AgentAvailability?] = (vectors["found"]?.array ?? []).map { 
   var agents: [CliAgent: Bool] = [:]
   for (key, value) in o { if let agent = CliAgent(rawValue: key), let b = value.bool { agents[agent] = b } }
   let adapters = o["adapters"]?.object?.compactMapValues(\.bool)
-  return AgentAvailability(agents: agents, adapters: adapters)
+  return AgentAvailability(agents: agents, adapters: adapters ?? [:])
 }
 
 private func env(_ vars: [EnvVar]) -> JSONValue {

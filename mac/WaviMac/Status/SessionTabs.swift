@@ -1,0 +1,220 @@
+// What the user did to the sessions in this window (PRD v1.296 ④): closed ones, folded projects, a close waiting for
+// confirmation; and the window's session keys (⌘W, ⌃Tab / ⌃⇧Tab, ⇧⌘] / ⇧⌘[, ⌘1–⌘9, as the Electron app's
+// menu-commands.ts and sidebar/shortcuts.ts). The sessions come from the WorkspaceStore, read each time; a close
+// removes them from it.
+import Observation
+import SwiftUI
+
+@MainActor
+@Observable
+final class SessionTabs {
+  /// Closed sessions: gone from the tabs, the sidebar and the badge.
+  private(set) var closed: Set<String> = []
+  /// Projects folded in the sidebar; their sessions are not counted by ⌘1–⌘9.
+  var collapsed: Set<String> = []
+  /// Sessions whose close waits for the user to confirm it.
+  var pendingClose: [String] = []
+  /// Ends a closed session's process and drops its terminal view (Terminals.close); set by the main window.
+  @ObservationIgnored var endTerminal: (String) -> Void = { _ in }
+
+  @ObservationIgnored private let shell: @MainActor () -> ShellState
+  @ObservationIgnored private let status: StatusStore
+  /// Told the sessions a close removes (the workspace forgets them).
+  @ObservationIgnored private let onClose: @MainActor ([String]) -> Void
+
+  init(
+    state: @escaping @MainActor () -> ShellState, status: StatusStore,
+    onClose: @escaping @MainActor ([String]) -> Void = { _ in }
+  ) {
+    shell = state
+    self.status = status
+    self.onClose = onClose
+  }
+
+  private var state: ShellState { shell() }
+
+  /// Every session in list order: the sidebar's rows, then tabs no row lists.
+  var all: [String] {
+    let rows = state.groups.flatMap { $0.rows.map(\.id) }
+    let extra = state.worktrees.flatMap { $0.tabs.map(\.id) }.filter { !rows.contains($0) }
+    return (rows + extra).filter { !closed.contains($0) }
+  }
+
+  func open(_ tabs: [SessionTabState]) -> [SessionTabState] { tabs.filter { !closed.contains($0.id) } }
+
+  func open(_ groups: [ProjectGroupState]) -> [ProjectGroupState] {
+    groups.map { ProjectGroupState(id: $0.id, name: $0.name, folder: $0.folder, rows: open($0.rows)) }
+  }
+
+  private func open(_ rows: [SessionRowState]) -> [SessionRowState] { rows.filter { !closed.contains($0.id) } }
+
+  /// The overview's cards without the closed sessions.
+  func open(_ tiles: [BoardTileState]) -> [BoardTileState] { tiles.filter { !closed.contains($0.id) } }
+
+  /// The sessions the sidebar shows, top to bottom.
+  var visible: [String] {
+    state.groups.filter { !collapsed.contains($0.id) }.flatMap { open($0.rows).map(\.id) }
+  }
+
+  /// The open tabs of the worktree `id` is a tab of; empty when it is no tab.
+  func tabs(of id: String) -> [String] {
+    guard let worktree = state.worktrees.first(where: { $0.tabs.contains { $0.id == id } }) else { return [] }
+    return open(worktree.tabs).map(\.id)
+  }
+
+  func title(_ id: String) -> String {
+    state.row(id)?.title ?? state.worktrees.lazy.flatMap(\.tabs).first { $0.id == id }?.title ?? id
+  }
+
+  /// Closes `ids`, asking first when the close interrupts an agent (lifecycle.ts) or closes several at once
+  /// (batch-actions.ts). Returns the session to show afterwards: `selected` itself when it stays open.
+  func request(_ ids: [String], selected: String) -> String? {
+    let ids = ids.filter { !closed.contains($0) }
+    guard !ids.isEmpty else { return selected }
+    let asks = ids.count > 1 || ids.contains { status.state($0).map { StatusRules.isActive($0.status) } ?? false }
+    if asks {
+      pendingClose = ids
+      return selected
+    }
+    return close(ids, selected: selected)
+  }
+
+  /// Closes without asking. Returns the session to show: `selected`, or its neighbour when it was closed.
+  func close(_ ids: [String], selected: String) -> String? {
+    var shown: String? = selected
+    var closing: [String] = []
+    for id in ids where !closed.contains(id) {
+      if id == shown { shown = TabRules.neighbour(closing: id, tabs: tabs(of: id), all: all) }
+      closed.insert(id)
+      status.forget(id)
+      closing.append(id)
+      endTerminal(id)
+    }
+    pendingClose = []
+    if !closing.isEmpty { onClose(closing) }
+    return shown
+  }
+}
+
+/// The session keys and the close confirmation, on the main window; it also tells the status store which session is
+/// being looked at.
+struct SessionKeys: ViewModifier {
+  @Binding var selection: SidebarSelection?
+  @Binding var selectedTab: String
+  @Environment(SessionTabs.self) private var tabs
+  @Environment(StatusStore.self) private var status
+  @Environment(Overlays.self) private var overlays
+  @Environment(\.appearsActive) private var active
+
+  func body(content: Content) -> some View {
+    content
+      .background {
+        Group {
+          key("w", .command) { closeShown() }
+          key(.tab, .control) { step(1) }
+          // ⇧ turns Tab into back-tab and ] [ into } { (a key event's characters ignore every modifier but ⇧).
+          key(KeyEquivalent("\u{19}"), [.control, .shift]) { step(-1) }
+          key("}", [.command, .shift]) { step(1) }
+          key("{", [.command, .shift]) { step(-1) }
+          ForEach(1...9, id: \.self) { n in
+            key(KeyEquivalent(Character("\(n)")), .command) { show(TabRules.nth(n, visible: tabs.visible)) }
+          }
+        }
+        .opacity(0)
+        .accessibilityHidden(true)
+        // Behind an open ⌘K palette the session keys are off: ⌘W there must not close the session underneath.
+        .disabled(overlays.palette)
+      }
+      .alert(
+        Text(confirmTitle), isPresented: confirming,
+        actions: {
+          Button(role: .destructive) {
+            show(tabs.close(tabs.pendingClose, selected: selectedTab))
+          } label: {
+            Text(tabs.pendingClose.count > 1 ? "关闭 \(tabs.pendingClose.count) 个会话" : "关闭会话")
+          }
+          Button("取消", role: .cancel) { tabs.pendingClose = [] }
+        },
+        message: {
+          Text(confirmMessage)
+        }
+      )
+      .onChange(of: Viewing(shown: selection == .overview ? [] : [selectedTab], focused: active), initial: true) {
+        _, viewing in
+        status.setViewing(shown: viewing.shown, focused: viewing.focused)
+      }
+      // A badge set while the app was still launching does not show: set it again once the window is up.
+      .onAppear { status.showBadge() }
+      .onChange(of: overlays.notice, initial: true) { _, tag in
+        guard let tag else { return }
+        overlays.notice = nil
+        openNotice(tag)
+      }
+      #if DEBUG
+        .onAppear {
+          StatusPreview.attach(
+            .init(status: status, tabs: tabs, selection: $selection, selectedTab: $selectedTab))
+        }
+      #endif
+  }
+
+  private struct Viewing: Equatable {
+    let shown: Set<String>
+    let focused: Bool
+  }
+
+  private var confirming: Binding<Bool> {
+    Binding(get: { !tabs.pendingClose.isEmpty }, set: { if !$0 { tabs.pendingClose = [] } })
+  }
+
+  private var confirmTitle: String {
+    let ids = tabs.pendingClose
+    if ids.count == 1 { return String(localized: "「\(tabs.title(ids[0]))」正在运行或等你处理，关闭会中断它。") }
+    return String(localized: "关闭 \(ids.count) 个会话？")
+  }
+
+  private var confirmMessage: String {
+    let ids = tabs.pendingClose
+    guard ids.count > 1 else { return "" }
+    let active = ids.count { status.state($0).map { StatusRules.isActive($0.status) } ?? false }
+    let keeps = String(localized: "worktree 和分支都留着。")
+    return active > 0 ? String(localized: "其中 \(active) 个正在运行或等你处理，关闭会中断它们。") + "\n" + keeps : keeps
+  }
+
+  private func key(_ key: KeyEquivalent, _ modifiers: EventModifiers, _ action: @escaping () -> Void) -> some View {
+    Button(action: action) { EmptyView() }.keyboardShortcut(key, modifiers: modifiers)
+  }
+
+  /// ⌘W: the session shown (the Electron app's closeActiveSession).
+  private func closeShown() {
+    show(tabs.request([selectedTab], selected: selectedTab))
+  }
+
+  private func step(_ delta: Int) {
+    show(TabRules.step(tabs.tabs(of: selectedTab), from: selectedTab, by: delta))
+  }
+
+  /// A clicked notification: its session (when still open) or, for a merged one, the overview; the window comes to the
+  /// front, out of the Dock when minimised.
+  private func openNotice(_ tag: String) {
+    if tag == StatusRules.overviewTag {
+      selection = .overview
+    } else if tabs.all.contains(tag) {
+      show(tag)
+    }
+    NSApp.activate()
+    guard let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }) else { return }
+    if window.isMiniaturized { window.deminiaturize(nil) }
+    window.makeKeyAndOrderFront(nil)
+  }
+
+  /// Shows a session in the session screen; with none left, the overview.
+  private func show(_ id: String?) {
+    guard let id else {
+      if tabs.all.isEmpty { selection = .overview }
+      return
+    }
+    selectedTab = id
+    selection = .session(id)
+  }
+}

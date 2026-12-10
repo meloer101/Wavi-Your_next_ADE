@@ -1,0 +1,2900 @@
+{
+  "note": "Each scenario: run `prelude + setup` with /bin/sh in a fresh folder (env applied), then each call (`before` first, in the folder, outside the log) with the shim first on PATH. `args` hold `<root>` for the folder and `@branch` for that branch commit right before the call; `result` is the summary lines of GitScenarioTests.swift; `git` lists every git run of the call, sorted: cwd, then \\x1f + each argument, then \\x1e + GIT_OPTIONAL_LOCKS|GIT_LITERAL_PATHSPECS|GIT_EDITOR|GIT_SEQUENCE_EDITOR (~ for unset); `git --version` (a cached probe) is left out",
+  "env": {
+    "GIT_CONFIG_GLOBAL": "/dev/null",
+    "GIT_CONFIG_NOSYSTEM": "1",
+    "GIT_AUTHOR_NAME": "Wavi Test",
+    "GIT_AUTHOR_EMAIL": "test@wavi.invalid",
+    "GIT_COMMITTER_NAME": "Wavi Test",
+    "GIT_COMMITTER_EMAIL": "test@wavi.invalid",
+    "GIT_AUTHOR_DATE": "2026-01-01T00:00:00Z",
+    "GIT_COMMITTER_DATE": "2026-01-01T00:00:00Z"
+  },
+  "prelude": "set -e\nc() { s=$1; shift; GIT_AUTHOR_DATE=\"2026-01-01T00:00:${s}Z\" GIT_COMMITTER_DATE=\"2026-01-01T00:00:${s}Z\" git commit -q \"$@\"; }\n",
+  "shim": "#!/bin/sh\nrec=$(printf '%s' \"$(pwd -P)\"; for a in \"$@\"; do printf '\\037%s' \"$a\"; done; printf '\\036%s|%s|%s|%s' \"${GIT_OPTIONAL_LOCKS-~}\" \"${GIT_LITERAL_PATHSPECS-~}\" \"${GIT_EDITOR-~}\" \"${GIT_SEQUENCE_EDITOR-~}\")\nprintf '%s\\035' \"$rec\" >> \"$WAVI_GIT_LOG\"\nexec \"$WAVI_REAL_GIT\" \"$@\"\n",
+  "scenarios": [
+    {
+      "name": "graph",
+      "setup": "git init -q -b main repo && cd repo\nprintf 'one\\ntwo\\n' > a.txt && printf 'keep\\n' > old.txt && printf '\\000\\001\\002' > bin.dat\ngit add -A && c 10 -m first\ngit branch feat\nprintf 'one\\nTWO\\nthree\\n' > a.txt && git add a.txt && c 11 -m 'second: 中文' -m 'Body line.'\ngit tag v1\ngit checkout -q feat && printf 'feature\\n' > f.txt && git add f.txt && c 12 -m feature && git checkout -q main\ngit config branch.feat.base main\ngit init -q --bare ../remote.git && git remote add origin ../remote.git && git push -q origin main feat 2>/dev/null\ngit branch -q -u origin/feat feat && git branch -q -u origin/main main\nprintf 'one\\nTWO\\nthree\\nfour\\n' > a.txt && git add a.txt && c 13 -m third\ngit worktree add -q ../wt feat\ngit mv old.txt renamed.txt\nprintf 'one\\nTWO\\nthree\\nfour\\nfive\\n' > a.txt\nprintf '\\000\\003' > bin.dat\nprintf 'x\\ny\\n' > '中文 名.txt'\nmkdir sub && printf 'deep\\n' > 'sub/with space.md'\ngit init -q nested && (cd nested && printf 'n\\n' > n.txt && git add n.txt && c 14 -m n)\ncd ../wt && printf 'more\\n' >> f.txt\n",
+      "calls": [
+        {
+          "fn": "logPage",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "skip": 0,
+              "limit": 50,
+              "scope": "all",
+              "remotes": true,
+              "known": [
+                "<root>/wt"
+              ]
+            }
+          ],
+          "result": [
+            "commit 38b6f6cca08aec5a8e5f60dfe3701277b23ede2f 67c51db0d92cd9edd4feb104b8056c98332a1d36 1767225613 Wavi Test|third",
+            "commit 67c51db0d92cd9edd4feb104b8056c98332a1d36 c3f956c8aad36808b3c8128896eaae1d14b5ef14 1767225611 Wavi Test|second: 中文",
+            "commit 1c04059f428ec107616a15ff3db4a680e86c7a69 c3f956c8aad36808b3c8128896eaae1d14b5ef14 1767225612 Wavi Test|feature",
+            "commit c3f956c8aad36808b3c8128896eaae1d14b5ef14  1767225610 Wavi Test|first",
+            "hasMore false",
+            "head 38b6f6cca08aec5a8e5f60dfe3701277b23ede2f",
+            "trunk main 38b6f6cca08aec5a8e5f60dfe3701277b23ede2f",
+            "ref local feat 1c04059f428ec107616a15ff3db4a680e86c7a69",
+            "ref local main 38b6f6cca08aec5a8e5f60dfe3701277b23ede2f",
+            "ref remote origin/feat 1c04059f428ec107616a15ff3db4a680e86c7a69",
+            "ref remote origin/main 67c51db0d92cd9edd4feb104b8056c98332a1d36",
+            "ref tag v1 67c51db0d92cd9edd4feb104b8056c98332a1d36",
+            "worktree <root>/repo 38b6f6cca08aec5a8e5f60dfe3701277b23ede2f main",
+            "worktree <root>/wt 1c04059f428ec107616a15ff3db4a680e86c7a69 feat",
+            "realPath <root>/wt <root>/wt"
+          ],
+          "git": [
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(objectname)%00%(*objectname)%00%(refname)\u001frefs/heads\u001frefs/remotes\u001frefs/tags\u001e0|1|~|~",
+            "<root>/repo\u001flog\u001f--no-show-signature\u001f--topo-order\u001f--format=%H%x1f%P%x1f%ct%x1f%an%x1f%s%x1e\u001f--skip=0\u001f--max-count=51\u001f--branches\u001f--tags\u001f--remotes\u001f38b6f6cca08aec5a8e5f60dfe3701277b23ede2f\u001f1c04059f428ec107616a15ff3db4a680e86c7a69\u001f--\u001e0|1|~|~",
+            "<root>/repo\u001frev-parse\u001f--show-toplevel\u001e0|1|~|~",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001fHEAD\u001e0|1|~|~",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001frefs/remotes/origin/HEAD\u001e0|1|~|~",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001f-z\u001e0|1|~|~"
+          ]
+        },
+        {
+          "fn": "logPage",
+          "args": [
+            {
+              "root": "<root>/wt",
+              "skip": 1,
+              "limit": 2,
+              "scope": "worktrees",
+              "remotes": false,
+              "known": []
+            }
+          ],
+          "result": [
+            "commit 67c51db0d92cd9edd4feb104b8056c98332a1d36 c3f956c8aad36808b3c8128896eaae1d14b5ef14 1767225611 Wavi Test|second: 中文",
+            "commit 1c04059f428ec107616a15ff3db4a680e86c7a69 c3f956c8aad36808b3c8128896eaae1d14b5ef14 1767225612 Wavi Test|feature",
+            "hasMore true",
+            "head 1c04059f428ec107616a15ff3db4a680e86c7a69",
+            "trunk main 38b6f6cca08aec5a8e5f60dfe3701277b23ede2f",
+            "ref local feat 1c04059f428ec107616a15ff3db4a680e86c7a69",
+            "ref local main 38b6f6cca08aec5a8e5f60dfe3701277b23ede2f",
+            "ref remote origin/feat 1c04059f428ec107616a15ff3db4a680e86c7a69",
+            "ref remote origin/main 67c51db0d92cd9edd4feb104b8056c98332a1d36",
+            "ref tag v1 67c51db0d92cd9edd4feb104b8056c98332a1d36",
+            "worktree <root>/repo 38b6f6cca08aec5a8e5f60dfe3701277b23ede2f main",
+            "worktree <root>/wt 1c04059f428ec107616a15ff3db4a680e86c7a69 feat"
+          ],
+          "git": [
+            "<root>/wt\u001ffor-each-ref\u001f--format=%(objectname)%00%(*objectname)%00%(refname)\u001frefs/heads\u001frefs/remotes\u001frefs/tags\u001e0|1|~|~",
+            "<root>/wt\u001flog\u001f--no-show-signature\u001f--topo-order\u001f--format=%H%x1f%P%x1f%ct%x1f%an%x1f%s%x1e\u001f--skip=1\u001f--max-count=3\u001f38b6f6cca08aec5a8e5f60dfe3701277b23ede2f\u001f1c04059f428ec107616a15ff3db4a680e86c7a69\u001f--\u001e0|1|~|~",
+            "<root>/wt\u001frev-parse\u001f--show-toplevel\u001e0|1|~|~",
+            "<root>/wt\u001frev-parse\u001f--verify\u001f--quiet\u001fHEAD\u001e0|1|~|~",
+            "<root>/wt\u001fsymbolic-ref\u001f--quiet\u001frefs/remotes/origin/HEAD\u001e0|1|~|~",
+            "<root>/wt\u001fworktree\u001flist\u001f--porcelain\u001f-z\u001e0|1|~|~"
+          ]
+        },
+        {
+          "fn": "logPage",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "skip": -1,
+              "limit": 2,
+              "scope": "all",
+              "remotes": true,
+              "known": []
+            }
+          ],
+          "result": [
+            "throws invalid skip"
+          ],
+          "git": []
+        },
+        {
+          "fn": "changes",
+          "args": [
+            "<root>/repo",
+            null
+          ],
+          "result": [
+            "branch main",
+            "base origin/main",
+            "baseRef refs/remotes/origin/main",
+            "ahead 1",
+            "behind 0",
+            "head 38b6f6cca08aec5a8e5f60dfe3701277b23ede2f",
+            "untrackedOmitted 0",
+            "u M a.txt +1 -0",
+            "u M bin.dat +- --",
+            "u A nested +- -- untracked nested",
+            "u R renamed.txt <- old.txt +0 -0",
+            "u A sub/with space.md +1 -0 untracked",
+            "u A 中文 名.txt +2 -0 untracked",
+            "c M a.txt +1 -0"
+          ],
+          "git": [
+            "<root>/repo\u001fdiff\u001f--no-color\u001f--no-ext-diff\u001f--ignore-submodules=dirty\u001f-M\u001f--raw\u001f--numstat\u001f-z\u001fHEAD\u001f--\u001e0|1|~|~",
+            "<root>/repo\u001fdiff\u001f--no-color\u001f--no-ext-diff\u001f-M\u001f--raw\u001f--numstat\u001f-z\u001frefs/remotes/origin/main...HEAD\u001f--\u001e0|1|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(objectname)%00%(*objectname)%00%(refname)\u001frefs/heads\u001frefs/remotes\u001e0|1|~|~",
+            "<root>/repo\u001fls-files\u001f--others\u001f--exclude-standard\u001f-z\u001f--\u001e0|1|~|~",
+            "<root>/repo\u001fmerge-base\u001frefs/remotes/origin/main\u001fHEAD\u001e0|1|~|~",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001frefs/remotes/origin/main...HEAD\u001f--\u001e0|1|~|~",
+            "<root>/repo\u001frev-parse\u001f--abbrev-ref\u001f--symbolic-full-name\u001f@{upstream}\u001e0|1|~|~",
+            "<root>/repo\u001frev-parse\u001f--show-toplevel\u001e0|1|~|~",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001fHEAD\u001e0|1|~|~",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001fHEAD\u001e0|1|~|~",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001frefs/remotes/origin/HEAD\u001e0|1|~|~"
+          ]
+        },
+        {
+          "fn": "changes",
+          "args": [
+            "<root>/wt",
+            "main"
+          ],
+          "result": [
+            "branch feat",
+            "base main",
+            "baseRef refs/heads/main",
+            "ahead 1",
+            "behind 2",
+            "head 1c04059f428ec107616a15ff3db4a680e86c7a69",
+            "untrackedOmitted 0",
+            "u M f.txt +1 -0",
+            "c A f.txt +1 -0"
+          ],
+          "git": [
+            "<root>/wt\u001fdiff\u001f--no-color\u001f--no-ext-diff\u001f--ignore-submodules=dirty\u001f-M\u001f--raw\u001f--numstat\u001f-z\u001fHEAD\u001f--\u001e0|1|~|~",
+            "<root>/wt\u001fdiff\u001f--no-color\u001f--no-ext-diff\u001f-M\u001f--raw\u001f--numstat\u001f-z\u001frefs/heads/main...HEAD\u001f--\u001e0|1|~|~",
+            "<root>/wt\u001ffor-each-ref\u001f--format=%(objectname)%00%(*objectname)%00%(refname)\u001frefs/heads\u001frefs/remotes\u001e0|1|~|~",
+            "<root>/wt\u001fls-files\u001f--others\u001f--exclude-standard\u001f-z\u001f--\u001e0|1|~|~",
+            "<root>/wt\u001fmerge-base\u001f--is-ancestor\u001frefs/heads/main\u001frefs/remotes/origin/main\u001e0|1|~|~",
+            "<root>/wt\u001fmerge-base\u001frefs/heads/main\u001fHEAD\u001e0|1|~|~",
+            "<root>/wt\u001frev-list\u001f--left-right\u001f--count\u001frefs/heads/main...HEAD\u001f--\u001e0|1|~|~",
+            "<root>/wt\u001frev-parse\u001f--abbrev-ref\u001f--symbolic-full-name\u001f@{upstream}\u001e0|1|~|~",
+            "<root>/wt\u001frev-parse\u001f--show-toplevel\u001e0|1|~|~",
+            "<root>/wt\u001frev-parse\u001f--verify\u001f--quiet\u001fHEAD\u001e0|1|~|~",
+            "<root>/wt\u001fsymbolic-ref\u001f--quiet\u001f--short\u001fHEAD\u001e0|1|~|~",
+            "<root>/wt\u001fsymbolic-ref\u001f--quiet\u001frefs/remotes/origin/HEAD\u001e0|1|~|~"
+          ]
+        },
+        {
+          "fn": "changes",
+          "args": [
+            "<root>/wt",
+            null
+          ],
+          "result": [
+            "branch feat",
+            "base main",
+            "baseRef refs/heads/main",
+            "ahead 1",
+            "behind 2",
+            "head 1c04059f428ec107616a15ff3db4a680e86c7a69",
+            "untrackedOmitted 0",
+            "u M f.txt +1 -0",
+            "c A f.txt +1 -0"
+          ],
+          "git": [
+            "<root>/wt\u001fdiff\u001f--no-color\u001f--no-ext-diff\u001f--ignore-submodules=dirty\u001f-M\u001f--raw\u001f--numstat\u001f-z\u001fHEAD\u001f--\u001e0|1|~|~",
+            "<root>/wt\u001fdiff\u001f--no-color\u001f--no-ext-diff\u001f-M\u001f--raw\u001f--numstat\u001f-z\u001frefs/heads/main...HEAD\u001f--\u001e0|1|~|~",
+            "<root>/wt\u001ffor-each-ref\u001f--format=%(objectname)%00%(*objectname)%00%(refname)\u001frefs/heads\u001frefs/remotes\u001e0|1|~|~",
+            "<root>/wt\u001fls-files\u001f--others\u001f--exclude-standard\u001f-z\u001f--\u001e0|1|~|~",
+            "<root>/wt\u001fmerge-base\u001f--is-ancestor\u001frefs/heads/main\u001frefs/remotes/origin/main\u001e0|1|~|~",
+            "<root>/wt\u001fmerge-base\u001frefs/heads/main\u001fHEAD\u001e0|1|~|~",
+            "<root>/wt\u001frev-list\u001f--left-right\u001f--count\u001frefs/heads/main...HEAD\u001f--\u001e0|1|~|~",
+            "<root>/wt\u001frev-parse\u001f--abbrev-ref\u001f--symbolic-full-name\u001f@{upstream}\u001e0|1|~|~",
+            "<root>/wt\u001frev-parse\u001f--show-toplevel\u001e0|1|~|~",
+            "<root>/wt\u001frev-parse\u001f--verify\u001f--quiet\u001fHEAD\u001e0|1|~|~",
+            "<root>/wt\u001fsymbolic-ref\u001f--quiet\u001f--short\u001fHEAD\u001e0|1|~|~",
+            "<root>/wt\u001fsymbolic-ref\u001f--quiet\u001frefs/remotes/origin/HEAD\u001e0|1|~|~"
+          ]
+        },
+        {
+          "fn": "fileDiff",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "path": "a.txt",
+              "scope": "uncommitted"
+            }
+          ],
+          "result": [
+            "diff --git a/a.txt b/a.txt\nindex 6addb9b..02b5054 100644\n--- a/a.txt\n+++ b/a.txt\n@@ -2,3 +2,4 @@ one\n TWO\n three\n four\n+five\n"
+          ],
+          "git": [
+            "<root>/repo\u001fdiff\u001f--no-color\u001f--no-ext-diff\u001f-M\u001fHEAD\u001f--\u001fa.txt\u001e0|1|~|~",
+            "<root>/repo\u001frev-parse\u001f--show-toplevel\u001e0|1|~|~",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001fHEAD\u001e0|1|~|~"
+          ]
+        },
+        {
+          "fn": "fileDiff",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "path": "renamed.txt",
+              "oldPath": "old.txt",
+              "scope": "uncommitted"
+            }
+          ],
+          "result": [
+            "diff --git a/old.txt b/renamed.txt\nsimilarity index 100%\nrename from old.txt\nrename to renamed.txt\n"
+          ],
+          "git": [
+            "<root>/repo\u001fdiff\u001f--no-color\u001f--no-ext-diff\u001f-M\u001fHEAD\u001f--\u001fold.txt\u001frenamed.txt\u001e0|1|~|~",
+            "<root>/repo\u001frev-parse\u001f--show-toplevel\u001e0|1|~|~",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001fHEAD\u001e0|1|~|~"
+          ]
+        },
+        {
+          "fn": "fileDiff",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "path": "中文 名.txt",
+              "scope": "uncommitted",
+              "untracked": true
+            }
+          ],
+          "result": [
+            "diff --git \"a/\\344\\270\\255\\346\\226\\207 \\345\\220\\215.txt\" \"b/\\344\\270\\255\\346\\226\\207 \\345\\220\\215.txt\"\nnew file mode 100644\nindex 0000000..b77b4eb\n--- /dev/null\n+++ \"b/\\344\\270\\255\\346\\226\\207 \\345\\220\\215.txt\"\t\n@@ -0,0 +1,2 @@\n+x\n+y\n"
+          ],
+          "git": [
+            "<root>/repo\u001fdiff\u001f--no-color\u001f--no-ext-diff\u001f--no-index\u001f--\u001f/dev/null\u001f中文 名.txt\u001e0|1|~|~",
+            "<root>/repo\u001fls-files\u001f--others\u001f--exclude-standard\u001f-z\u001f--\u001f中文 名.txt\u001e0|1|~|~",
+            "<root>/repo\u001frev-parse\u001f--show-toplevel\u001e0|1|~|~"
+          ]
+        },
+        {
+          "fn": "fileDiff",
+          "args": [
+            {
+              "root": "<root>/wt",
+              "path": "f.txt",
+              "scope": "committed",
+              "baseRef": "refs/heads/main"
+            }
+          ],
+          "result": [
+            "diff --git a/f.txt b/f.txt\nnew file mode 100644\nindex 0000000..a7453f0\n--- /dev/null\n+++ b/f.txt\n@@ -0,0 +1 @@\n+feature\n"
+          ],
+          "git": [
+            "<root>/wt\u001fdiff\u001f--no-color\u001f--no-ext-diff\u001f-M\u001frefs/heads/main...HEAD\u001f--\u001ff.txt\u001e0|1|~|~",
+            "<root>/wt\u001frev-parse\u001f--show-toplevel\u001e0|1|~|~"
+          ]
+        },
+        {
+          "fn": "fileDiff",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "path": "../x",
+              "scope": "uncommitted"
+            }
+          ],
+          "result": [
+            "throws invalid path"
+          ],
+          "git": []
+        },
+        {
+          "fn": "commitDetail",
+          "args": [
+            "<root>/repo",
+            "@main~1"
+          ],
+          "result": [
+            "body Body line.",
+            "parents c3f956c8aad36808b3c8128896eaae1d14b5ef14",
+            "fileCount 1",
+            "file a.txt +2 -1 false"
+          ],
+          "git": [
+            "<root>/repo\u001frev-parse\u001f--show-toplevel\u001e0|1|~|~",
+            "<root>/repo\u001fshow\u001f--no-show-signature\u001f-m\u001f--first-parent\u001f-M\u001f--numstat\u001f-z\u001f--format=%x1e%B%x1e%P%x1e%(trailers:only,unfold)%x1e%(trailers:key=Co-authored-by,valueonly,unfold)%x1e\u001f67c51db0d92cd9edd4feb104b8056c98332a1d36\u001f--\u001e0|1|~|~"
+          ]
+        },
+        {
+          "fn": "commitDetail",
+          "args": [
+            "<root>/repo",
+            "nope"
+          ],
+          "result": [
+            "throws invalid commit"
+          ],
+          "git": []
+        },
+        {
+          "fn": "branchDetail",
+          "args": [
+            "<root>/repo",
+            "feat"
+          ],
+          "result": [
+            "base main",
+            "ahead 1",
+            "behind 2",
+            "upstream origin/feat 0 0 false"
+          ],
+          "git": [
+            "<root>/repo\u001fconfig\u001f--get-regexp\u001f^branch\\..*\\.base$\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)%00%(ahead-behind:38b6f6cca08aec5a8e5f60dfe3701277b23ede2f)\u001frefs/heads\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)%00%(objectname)\u001frefs/heads\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(upstream:short)%00%(upstream:track)\u001frefs/heads/feat\u001e0|1|~|~",
+            "<root>/repo\u001frev-parse\u001f--show-toplevel\u001e0|1|~|~",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e0|~|~|~",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "branchDetail",
+          "args": [
+            "<root>/repo",
+            "main"
+          ],
+          "result": [
+            "base -",
+            "ahead -",
+            "behind -",
+            "upstream origin/main 1 0 false"
+          ],
+          "git": [
+            "<root>/repo\u001fconfig\u001f--get-regexp\u001f^branch\\..*\\.base$\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)%00%(objectname)\u001frefs/heads\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(upstream:short)%00%(upstream:track)\u001frefs/heads/main\u001e0|1|~|~",
+            "<root>/repo\u001frev-parse\u001f--show-toplevel\u001e0|1|~|~",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e0|~|~|~",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "baseCompareRef",
+          "args": [
+            "<root>/wt",
+            "main",
+            "feat"
+          ],
+          "result": [
+            "refs/heads/main"
+          ],
+          "git": [
+            "<root>/wt\u001fmerge-base\u001f--is-ancestor\u001frefs/heads/main\u001frefs/remotes/origin/main\u001e0|1|~|~",
+            "<root>/wt\u001frev-parse\u001f--verify\u001f--quiet\u001frefs/heads/main^{commit}\u001e0|1|~|~",
+            "<root>/wt\u001frev-parse\u001f--verify\u001f--quiet\u001frefs/remotes/origin/main^{commit}\u001e0|1|~|~"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "merge",
+      "setup": "git init -q -b main repo && cd repo\nprintf 'one\\ntwo\\nthree\\n' > a.txt && git add -A && c 10 -m init\ngit worktree add -q -b feat ../wt && git config branch.feat.base main\ncd ../wt && printf 'feat\\n' > f.txt && printf 'one\\ntwo\\nthree\\nfour\\n' > a.txt && git add -A && c 11 -m 'feat one'\nprintf 'feat2\\n' >> f.txt && git add -A && c 12 -m 'feat two'\ncd ../repo && printf 'main\\n' > m.txt && git add -A && c 13 -m 'main moves'\ngit init -q --bare ../remote.git && git remote add origin ../remote.git && git push -q -u origin main 2>/dev/null\n",
+      "calls": [
+        {
+          "fn": "mergePrecheck",
+          "args": [
+            "<root>/repo",
+            "<root>/wt"
+          ],
+          "result": [
+            "branch feat",
+            "base main",
+            "head cafc531225f61074301beef9cc4f6235ad3dd2c0",
+            "baseHead 406594de5b72aa0571229c389ef1a2c39a12d6cf",
+            "ahead 2",
+            "behind 1",
+            "uncommitted 0",
+            "baseCheckout <root>/repo",
+            "upstream origin/main",
+            "upstreamAhead 0",
+            "pushRemote origin",
+            "blocker -"
+          ],
+          "git": [
+            "<root>/repo\u001f-c\u001fcore.quotePath=false\u001fmerge-tree\u001f--write-tree\u001f--name-only\u001f406594de5b72aa0571229c389ef1a2c39a12d6cf\u001fcafc531225f61074301beef9cc4f6235ad3dd2c0\u001e~|~|true|true",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.merge\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.remote\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get-regexp\u001f^branch\\..*\\.base$\u001e~|~|true|true",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)\u001frefs/heads\u001e~|~|true|true",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(upstream:short)\u001frefs/heads/main\u001e~|~|true|true",
+            "<root>/repo\u001fremote\u001e0|~|~|~",
+            "<root>/repo\u001fremote\u001e~|~|true|true",
+            "<root>/repo\u001frev-list\u001f--count\u001f406594de5b72aa0571229c389ef1a2c39a12d6cf..refs/remotes/origin/main\u001e~|~|true|true",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001f406594de5b72aa0571229c389ef1a2c39a12d6cf...cafc531225f61074301beef9cc4f6235ad3dd2c0\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--absolute-git-dir\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--end-of-options\u001f406594de5b72aa0571229c389ef1a2c39a12d6cf^{tree}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/heads/feat^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/heads/main^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/remotes/origin/main^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001fstatus\u001f--porcelain=v1\u001f-z\u001f--untracked-files=no\u001e~|~|true|true",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e~|~|true|true",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|true|true",
+            "<root>/wt\u001frev-parse\u001f--absolute-git-dir\u001e~|~|true|true",
+            "<root>/wt\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001e~|~|true|true"
+          ]
+        },
+        {
+          "fn": "mergePrecheck",
+          "args": [
+            "<root>/repo",
+            "<root>/wt"
+          ],
+          "before": "cd repo && printf 'dirty\\n' >> a.txt",
+          "result": [
+            "branch feat",
+            "base main",
+            "head cafc531225f61074301beef9cc4f6235ad3dd2c0",
+            "baseHead 406594de5b72aa0571229c389ef1a2c39a12d6cf",
+            "ahead 2",
+            "behind 1",
+            "uncommitted 0",
+            "baseCheckout <root>/repo",
+            "upstream origin/main",
+            "upstreamAhead 0",
+            "pushRemote origin",
+            "blocker base-dirty a.txt"
+          ],
+          "git": [
+            "<root>/repo\u001f-c\u001fcore.quotePath=false\u001fmerge-tree\u001f--write-tree\u001f--name-only\u001f406594de5b72aa0571229c389ef1a2c39a12d6cf\u001fcafc531225f61074301beef9cc4f6235ad3dd2c0\u001e~|~|true|true",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.merge\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.remote\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get-regexp\u001f^branch\\..*\\.base$\u001e~|~|true|true",
+            "<root>/repo\u001fdiff-tree\u001f-r\u001f--name-only\u001f-z\u001f406594de5b72aa0571229c389ef1a2c39a12d6cf\u001fb0d50658652d40da0c0bb25660beef623af3b727\u001e~|~|true|true",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)\u001frefs/heads\u001e~|~|true|true",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(upstream:short)\u001frefs/heads/main\u001e~|~|true|true",
+            "<root>/repo\u001fremote\u001e0|~|~|~",
+            "<root>/repo\u001fremote\u001e~|~|true|true",
+            "<root>/repo\u001frev-list\u001f--count\u001f406594de5b72aa0571229c389ef1a2c39a12d6cf..refs/remotes/origin/main\u001e~|~|true|true",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001f406594de5b72aa0571229c389ef1a2c39a12d6cf...cafc531225f61074301beef9cc4f6235ad3dd2c0\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--absolute-git-dir\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--end-of-options\u001f406594de5b72aa0571229c389ef1a2c39a12d6cf^{tree}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/heads/feat^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/heads/main^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/remotes/origin/main^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001fstatus\u001f--porcelain=v1\u001f-z\u001f--untracked-files=no\u001e~|~|true|true",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e~|~|true|true",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|true|true",
+            "<root>/wt\u001frev-parse\u001f--absolute-git-dir\u001e~|~|true|true",
+            "<root>/wt\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001e~|~|true|true"
+          ]
+        },
+        {
+          "fn": "mergeWorktree",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "worktree": "<root>/wt",
+              "method": "merge",
+              "head": "@feat",
+              "baseHead": "@main",
+              "push": true
+            }
+          ],
+          "before": "cd repo && git checkout -q -- a.txt",
+          "result": [
+            "ok 638b51e38dc1c32dedec52d1b790b0a58ace7701 "
+          ],
+          "git": [
+            "<root>/repo\u001f-c\u001fcore.quotePath=false\u001fmerge-tree\u001f--write-tree\u001f--name-only\u001f406594de5b72aa0571229c389ef1a2c39a12d6cf\u001fcafc531225f61074301beef9cc4f6235ad3dd2c0\u001e~|~|true|true",
+            "<root>/repo\u001f-c\u001fmerge.autoStash=false\u001fmerge\u001f--no-squash\u001f--commit\u001f--no-log\u001f--ff-only\u001f--no-edit\u001f--quiet\u001f638b51e38dc1c32dedec52d1b790b0a58ace7701\u001e~|~|true|true",
+            "<root>/repo\u001f-c\u001fpush.pushOption=\u001fpush\u001f--no-follow-tags\u001f--quiet\u001f--\u001forigin\u001frefs/heads/main:refs/heads/main\u001e~|~|true|~",
+            "<root>/repo\u001fcommit-tree\u001fb0d50658652d40da0c0bb25660beef623af3b727\u001f-p\u001f406594de5b72aa0571229c389ef1a2c39a12d6cf\u001f-p\u001fcafc531225f61074301beef9cc4f6235ad3dd2c0\u001f-F\u001f-\u001e~|~|true|true",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.merge\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.merge\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.remote\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.remote\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fcore.sshCommand\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get-regexp\u001f^branch\\..*\\.base$\u001e~|~|true|true",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)\u001frefs/heads\u001e~|~|true|true",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(upstream:short)\u001frefs/heads/main\u001e~|~|true|true",
+            "<root>/repo\u001fremote\u001e0|~|~|~",
+            "<root>/repo\u001fremote\u001e~|~|true|true",
+            "<root>/repo\u001frev-list\u001f--count\u001f406594de5b72aa0571229c389ef1a2c39a12d6cf..refs/remotes/origin/main\u001e~|~|true|true",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001f406594de5b72aa0571229c389ef1a2c39a12d6cf...cafc531225f61074301beef9cc4f6235ad3dd2c0\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--absolute-git-dir\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--end-of-options\u001f406594de5b72aa0571229c389ef1a2c39a12d6cf^{tree}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001fHEAD^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/heads/feat^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/heads/main^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/remotes/origin/main^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001fstatus\u001f--porcelain=v1\u001f-z\u001f--untracked-files=no\u001e~|~|true|true",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e~|~|true|true",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001fHEAD\u001e~|~|true|true",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|true|true",
+            "<root>/wt\u001frev-parse\u001f--absolute-git-dir\u001e~|~|true|true",
+            "<root>/wt\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001e~|~|true|true"
+          ]
+        },
+        {
+          "fn": "pushBase",
+          "args": [
+            "<root>/repo",
+            "main",
+            "origin"
+          ],
+          "result": [
+            ""
+          ],
+          "git": [
+            "<root>/repo\u001f-c\u001fpush.pushOption=\u001fpush\u001f--no-follow-tags\u001f--quiet\u001f--\u001forigin\u001frefs/heads/main:refs/heads/main\u001e~|~|true|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.merge\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.remote\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fcore.sshCommand\u001e0|~|~|~"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "squash",
+      "setup": "git init -q -b main repo && cd repo\nprintf 'one\\ntwo\\nthree\\n' > a.txt && git add -A && c 10 -m init\ngit worktree add -q -b feat ../wt && git config branch.feat.base main\ncd ../wt && printf 'feat\\n' > f.txt && printf 'one\\ntwo\\nthree\\nfour\\n' > a.txt && git add -A && c 11 -m 'feat one'\nprintf 'feat2\\n' >> f.txt && git add -A && c 12 -m 'feat two'\ncd ../repo && printf 'main\\n' > m.txt && git add -A && c 13 -m 'main moves'\ngit init -q --bare ../remote.git && git remote add origin ../remote.git && git push -q -u origin main 2>/dev/null\n",
+      "calls": [
+        {
+          "fn": "mergeWorktree",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "worktree": "<root>/wt",
+              "method": "squash",
+              "head": "@feat",
+              "baseHead": "@main",
+              "push": false,
+              "title": "Squashed",
+              "closes": 7
+            }
+          ],
+          "result": [
+            "ok 82840f1f0c6ad71d301017004abc603fbae097f1 -"
+          ],
+          "git": [
+            "<root>/repo\u001f-c\u001fcore.quotePath=false\u001fmerge-tree\u001f--write-tree\u001f--name-only\u001f406594de5b72aa0571229c389ef1a2c39a12d6cf\u001fcafc531225f61074301beef9cc4f6235ad3dd2c0\u001e~|~|true|true",
+            "<root>/repo\u001f-c\u001fmerge.autoStash=false\u001fmerge\u001f--no-squash\u001f--commit\u001f--no-log\u001f--ff-only\u001f--no-edit\u001f--quiet\u001f82840f1f0c6ad71d301017004abc603fbae097f1\u001e~|~|true|true",
+            "<root>/repo\u001fcommit-tree\u001fb0d50658652d40da0c0bb25660beef623af3b727\u001f-p\u001f406594de5b72aa0571229c389ef1a2c39a12d6cf\u001f-F\u001f-\u001e~|~|true|true",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.merge\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.remote\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get-regexp\u001f^branch\\..*\\.base$\u001e~|~|true|true",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)\u001frefs/heads\u001e~|~|true|true",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(upstream:short)\u001frefs/heads/main\u001e~|~|true|true",
+            "<root>/repo\u001flog\u001f--reverse\u001f--max-count=100\u001f--format=%x1e%s%x1f%B\u001f406594de5b72aa0571229c389ef1a2c39a12d6cf..cafc531225f61074301beef9cc4f6235ad3dd2c0\u001e~|~|true|true",
+            "<root>/repo\u001fremote\u001e0|~|~|~",
+            "<root>/repo\u001fremote\u001e~|~|true|true",
+            "<root>/repo\u001frev-list\u001f--count\u001f406594de5b72aa0571229c389ef1a2c39a12d6cf..refs/remotes/origin/main\u001e~|~|true|true",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001f406594de5b72aa0571229c389ef1a2c39a12d6cf...cafc531225f61074301beef9cc4f6235ad3dd2c0\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--absolute-git-dir\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--end-of-options\u001f406594de5b72aa0571229c389ef1a2c39a12d6cf^{tree}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001fHEAD^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/heads/feat^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/heads/main^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/remotes/origin/main^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001fstatus\u001f--porcelain=v1\u001f-z\u001f--untracked-files=no\u001e~|~|true|true",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e~|~|true|true",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001fHEAD\u001e~|~|true|true",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|true|true",
+            "<root>/wt\u001ffor-each-ref\u001f--format=%(refname)\u001frefs/remotes/*/feat\u001e~|~|true|true",
+            "<root>/wt\u001ffor-each-ref\u001f--format=%(upstream)\u001frefs/heads/feat\u001e~|~|true|true",
+            "<root>/wt\u001freset\u001f--keep\u001f--quiet\u001f82840f1f0c6ad71d301017004abc603fbae097f1\u001e~|~|true|true",
+            "<root>/wt\u001frev-parse\u001f--absolute-git-dir\u001e~|~|true|true",
+            "<root>/wt\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001fHEAD^{commit}\u001e~|~|true|true",
+            "<root>/wt\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001e~|~|true|true",
+            "<root>/wt\u001fsymbolic-ref\u001f--quiet\u001fHEAD\u001e~|~|true|true"
+          ]
+        },
+        {
+          "fn": "mergePrecheck",
+          "args": [
+            "<root>/repo",
+            "<root>/wt"
+          ],
+          "result": [
+            "branch feat",
+            "base main",
+            "head 82840f1f0c6ad71d301017004abc603fbae097f1",
+            "baseHead 82840f1f0c6ad71d301017004abc603fbae097f1",
+            "ahead 0",
+            "behind 0",
+            "uncommitted 0",
+            "baseCheckout <root>/repo",
+            "upstream origin/main",
+            "upstreamAhead 0",
+            "pushRemote origin",
+            "blocker nothing true"
+          ],
+          "git": [
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.merge\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.remote\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get-regexp\u001f^branch\\..*\\.base$\u001e~|~|true|true",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)\u001frefs/heads\u001e~|~|true|true",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(upstream:short)\u001frefs/heads/main\u001e~|~|true|true",
+            "<root>/repo\u001freflog\u001fshow\u001f--format=%gs\u001frefs/heads/feat\u001f--\u001e~|~|true|true",
+            "<root>/repo\u001fremote\u001e0|~|~|~",
+            "<root>/repo\u001fremote\u001e~|~|true|true",
+            "<root>/repo\u001frev-list\u001f--count\u001f82840f1f0c6ad71d301017004abc603fbae097f1..refs/remotes/origin/main\u001e~|~|true|true",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001f82840f1f0c6ad71d301017004abc603fbae097f1...82840f1f0c6ad71d301017004abc603fbae097f1\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--absolute-git-dir\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/heads/feat^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/heads/main^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/remotes/origin/main^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e~|~|true|true",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|true|true",
+            "<root>/wt\u001frev-parse\u001f--absolute-git-dir\u001e~|~|true|true",
+            "<root>/wt\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001e~|~|true|true"
+          ]
+        },
+        {
+          "fn": "pushBase",
+          "args": [
+            "<root>/repo",
+            "main",
+            "origin"
+          ],
+          "result": [
+            ""
+          ],
+          "git": [
+            "<root>/repo\u001f-c\u001fpush.pushOption=\u001fpush\u001f--no-follow-tags\u001f--quiet\u001f--\u001forigin\u001frefs/heads/main:refs/heads/main\u001e~|~|true|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.merge\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.remote\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fcore.sshCommand\u001e0|~|~|~"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rebase",
+      "setup": "git init -q -b main repo && cd repo\nprintf 'one\\ntwo\\nthree\\n' > a.txt && git add -A && c 10 -m init\ngit worktree add -q -b feat ../wt && git config branch.feat.base main\ncd ../wt && printf 'feat\\n' > f.txt && printf 'one\\ntwo\\nthree\\nfour\\n' > a.txt && git add -A && c 11 -m 'feat one'\nprintf 'feat2\\n' >> f.txt && git add -A && c 12 -m 'feat two'\ncd ../repo && printf 'main\\n' > m.txt && git add -A && c 13 -m 'main moves'\ngit init -q --bare ../remote.git && git remote add origin ../remote.git && git push -q -u origin main 2>/dev/null\n",
+      "calls": [
+        {
+          "fn": "mergeWorktree",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "worktree": "<root>/wt",
+              "method": "rebase",
+              "head": "@feat",
+              "baseHead": "@main",
+              "push": false
+            }
+          ],
+          "result": [
+            "ok d36f66e0d40a141d7089159253fd7857e1df7255 -"
+          ],
+          "git": [
+            "<root>/repo\u001f-c\u001fcore.quotePath=false\u001fmerge-tree\u001f--write-tree\u001f--name-only\u001f406594de5b72aa0571229c389ef1a2c39a12d6cf\u001fcafc531225f61074301beef9cc4f6235ad3dd2c0\u001e~|~|true|true",
+            "<root>/repo\u001f-c\u001fmerge.autoStash=false\u001fmerge\u001f--no-squash\u001f--commit\u001f--no-log\u001f--ff-only\u001f--no-edit\u001f--quiet\u001fd36f66e0d40a141d7089159253fd7857e1df7255\u001e~|~|true|true",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.merge\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.remote\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get-regexp\u001f^branch\\..*\\.base$\u001e~|~|true|true",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)\u001frefs/heads\u001e~|~|true|true",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(upstream:short)\u001frefs/heads/main\u001e~|~|true|true",
+            "<root>/repo\u001fremote\u001e0|~|~|~",
+            "<root>/repo\u001fremote\u001e~|~|true|true",
+            "<root>/repo\u001frev-list\u001f--count\u001f406594de5b72aa0571229c389ef1a2c39a12d6cf..refs/remotes/origin/main\u001e~|~|true|true",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001f406594de5b72aa0571229c389ef1a2c39a12d6cf...cafc531225f61074301beef9cc4f6235ad3dd2c0\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--absolute-git-dir\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--end-of-options\u001f406594de5b72aa0571229c389ef1a2c39a12d6cf^{tree}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001fHEAD^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/heads/feat^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/heads/main^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/remotes/origin/main^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001fstatus\u001f--porcelain=v1\u001f-z\u001f--untracked-files=no\u001e~|~|true|true",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e~|~|true|true",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001fHEAD\u001e~|~|true|true",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|true|true",
+            "<root>/wt\u001f-c\u001frebase.autoStash=false\u001f-c\u001frebase.updateRefs=false\u001f-c\u001frebase.rebaseMerges=false\u001f-c\u001frebase.backend=merge\u001frebase\u001f--no-autosquash\u001f--no-autostash\u001f--quiet\u001f406594de5b72aa0571229c389ef1a2c39a12d6cf\u001e~|~|true|true",
+            "<root>/wt\u001frev-parse\u001f--absolute-git-dir\u001e~|~|true|true",
+            "<root>/wt\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001fHEAD^{commit}\u001e~|~|true|true",
+            "<root>/wt\u001fstatus\u001f--porcelain=v1\u001f-z\u001f--untracked-files=no\u001e~|~|true|true",
+            "<root>/wt\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001e~|~|true|true",
+            "<root>/wt\u001fsymbolic-ref\u001f--quiet\u001fHEAD\u001e~|~|true|true"
+          ]
+        },
+        {
+          "fn": "mergeWorktree",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "worktree": "<root>/wt",
+              "method": "merge",
+              "head": "@feat",
+              "baseHead": "@main",
+              "push": true
+            }
+          ],
+          "result": [
+            "failed blocked",
+            "message -",
+            "blocker nothing true",
+            "rebased -"
+          ],
+          "git": [
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.merge\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.remote\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get-regexp\u001f^branch\\..*\\.base$\u001e~|~|true|true",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)\u001frefs/heads\u001e~|~|true|true",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(upstream:short)\u001frefs/heads/main\u001e~|~|true|true",
+            "<root>/repo\u001freflog\u001fshow\u001f--format=%gs\u001frefs/heads/feat\u001f--\u001e~|~|true|true",
+            "<root>/repo\u001fremote\u001e0|~|~|~",
+            "<root>/repo\u001fremote\u001e~|~|true|true",
+            "<root>/repo\u001frev-list\u001f--count\u001fd36f66e0d40a141d7089159253fd7857e1df7255..refs/remotes/origin/main\u001e~|~|true|true",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001fd36f66e0d40a141d7089159253fd7857e1df7255...d36f66e0d40a141d7089159253fd7857e1df7255\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--absolute-git-dir\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/heads/feat^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/heads/main^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/remotes/origin/main^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e~|~|true|true",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|true|true",
+            "<root>/wt\u001frev-parse\u001f--absolute-git-dir\u001e~|~|true|true",
+            "<root>/wt\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001e~|~|true|true"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "precheck blockers",
+      "setup": "git init -q -b main repo && cd repo\nprintf 'one\\ntwo\\nthree\\n' > a.txt && git add -A && c 10 -m init\ngit worktree add -q -b feat ../wt && git config branch.feat.base main\ncd ../wt && printf 'feat\\n' > f.txt && printf 'one\\ntwo\\nthree\\nfour\\n' > a.txt && git add -A && c 11 -m 'feat one'\nprintf 'feat2\\n' >> f.txt && git add -A && c 12 -m 'feat two'\ncd ../repo && printf 'main\\n' > m.txt && git add -A && c 13 -m 'main moves'\ngit init -q --bare ../remote.git && git remote add origin ../remote.git && git push -q -u origin main 2>/dev/null\ncd ../wt && printf 'theirs\\n' > a.txt && git add -A && c 14 -m 'feat edits a'\ncd ../repo && printf 'ours\\n' > a.txt && git add -A && c 15 -m 'main edits a'\n",
+      "calls": [
+        {
+          "fn": "mergePrecheck",
+          "args": [
+            "<root>/repo",
+            "<root>/wt"
+          ],
+          "result": [
+            "branch feat",
+            "base main",
+            "head 0a48ed6b6f5d7846655e7c3458fed2ea50a186f1",
+            "baseHead 5a24ab166417ef306f9399aa22b461a0a005d4e5",
+            "ahead 3",
+            "behind 2",
+            "uncommitted 0",
+            "baseCheckout <root>/repo",
+            "upstream origin/main",
+            "upstreamAhead 0",
+            "pushRemote origin",
+            "blocker -",
+            "conflict content a.txt"
+          ],
+          "git": [
+            "<root>/repo\u001f-c\u001fcore.quotePath=false\u001fmerge-tree\u001f--write-tree\u001f--name-only\u001f5a24ab166417ef306f9399aa22b461a0a005d4e5\u001f0a48ed6b6f5d7846655e7c3458fed2ea50a186f1\u001e~|~|true|true",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.merge\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.remote\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get-regexp\u001f^branch\\..*\\.base$\u001e~|~|true|true",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)\u001frefs/heads\u001e~|~|true|true",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(upstream:short)\u001frefs/heads/main\u001e~|~|true|true",
+            "<root>/repo\u001fremote\u001e0|~|~|~",
+            "<root>/repo\u001fremote\u001e~|~|true|true",
+            "<root>/repo\u001frev-list\u001f--count\u001f5a24ab166417ef306f9399aa22b461a0a005d4e5..refs/remotes/origin/main\u001e~|~|true|true",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001f5a24ab166417ef306f9399aa22b461a0a005d4e5...0a48ed6b6f5d7846655e7c3458fed2ea50a186f1\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--absolute-git-dir\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/heads/feat^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/heads/main^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/remotes/origin/main^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e~|~|true|true",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|true|true",
+            "<root>/wt\u001frev-parse\u001f--absolute-git-dir\u001e~|~|true|true",
+            "<root>/wt\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001e~|~|true|true"
+          ]
+        },
+        {
+          "fn": "mergeWorktree",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "worktree": "<root>/wt",
+              "method": "merge",
+              "head": "@feat",
+              "baseHead": "@main",
+              "push": true
+            }
+          ],
+          "result": [
+            "failed conflict",
+            "message -",
+            "blocker -",
+            "conflict content a.txt",
+            "rebased -"
+          ],
+          "git": [
+            "<root>/repo\u001f-c\u001fcore.quotePath=false\u001fmerge-tree\u001f--write-tree\u001f--name-only\u001f5a24ab166417ef306f9399aa22b461a0a005d4e5\u001f0a48ed6b6f5d7846655e7c3458fed2ea50a186f1\u001e~|~|true|true",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.merge\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.remote\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get-regexp\u001f^branch\\..*\\.base$\u001e~|~|true|true",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)\u001frefs/heads\u001e~|~|true|true",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(upstream:short)\u001frefs/heads/main\u001e~|~|true|true",
+            "<root>/repo\u001fremote\u001e0|~|~|~",
+            "<root>/repo\u001fremote\u001e~|~|true|true",
+            "<root>/repo\u001frev-list\u001f--count\u001f5a24ab166417ef306f9399aa22b461a0a005d4e5..refs/remotes/origin/main\u001e~|~|true|true",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001f5a24ab166417ef306f9399aa22b461a0a005d4e5...0a48ed6b6f5d7846655e7c3458fed2ea50a186f1\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--absolute-git-dir\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/heads/feat^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/heads/main^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/remotes/origin/main^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e~|~|true|true",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|true|true",
+            "<root>/wt\u001frev-parse\u001f--absolute-git-dir\u001e~|~|true|true",
+            "<root>/wt\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001e~|~|true|true"
+          ]
+        },
+        {
+          "fn": "mergeWorktree",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "worktree": "<root>/wt",
+              "method": "merge",
+              "head": "@main",
+              "baseHead": "@main",
+              "push": false
+            }
+          ],
+          "result": [
+            "failed stale",
+            "message -",
+            "blocker -",
+            "rebased -"
+          ],
+          "git": [
+            "<root>/repo\u001f-c\u001fcore.quotePath=false\u001fmerge-tree\u001f--write-tree\u001f--name-only\u001f5a24ab166417ef306f9399aa22b461a0a005d4e5\u001f0a48ed6b6f5d7846655e7c3458fed2ea50a186f1\u001e~|~|true|true",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.merge\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.remote\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get-regexp\u001f^branch\\..*\\.base$\u001e~|~|true|true",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)\u001frefs/heads\u001e~|~|true|true",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(upstream:short)\u001frefs/heads/main\u001e~|~|true|true",
+            "<root>/repo\u001fremote\u001e0|~|~|~",
+            "<root>/repo\u001fremote\u001e~|~|true|true",
+            "<root>/repo\u001frev-list\u001f--count\u001f5a24ab166417ef306f9399aa22b461a0a005d4e5..refs/remotes/origin/main\u001e~|~|true|true",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001f5a24ab166417ef306f9399aa22b461a0a005d4e5...0a48ed6b6f5d7846655e7c3458fed2ea50a186f1\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--absolute-git-dir\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/heads/feat^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/heads/main^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/remotes/origin/main^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e~|~|true|true",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|true|true",
+            "<root>/wt\u001frev-parse\u001f--absolute-git-dir\u001e~|~|true|true",
+            "<root>/wt\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001e~|~|true|true"
+          ]
+        },
+        {
+          "fn": "mergePrecheck",
+          "args": [
+            "<root>/repo",
+            "<root>/wt"
+          ],
+          "before": "cd repo && printf 'dirty\\n' > m.txt",
+          "result": [
+            "branch feat",
+            "base main",
+            "head 0a48ed6b6f5d7846655e7c3458fed2ea50a186f1",
+            "baseHead 5a24ab166417ef306f9399aa22b461a0a005d4e5",
+            "ahead 3",
+            "behind 2",
+            "uncommitted 0",
+            "baseCheckout <root>/repo",
+            "upstream origin/main",
+            "upstreamAhead 0",
+            "pushRemote origin",
+            "blocker -",
+            "conflict content a.txt"
+          ],
+          "git": [
+            "<root>/repo\u001f-c\u001fcore.quotePath=false\u001fmerge-tree\u001f--write-tree\u001f--name-only\u001f5a24ab166417ef306f9399aa22b461a0a005d4e5\u001f0a48ed6b6f5d7846655e7c3458fed2ea50a186f1\u001e~|~|true|true",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.merge\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.remote\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get-regexp\u001f^branch\\..*\\.base$\u001e~|~|true|true",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)\u001frefs/heads\u001e~|~|true|true",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(upstream:short)\u001frefs/heads/main\u001e~|~|true|true",
+            "<root>/repo\u001fremote\u001e0|~|~|~",
+            "<root>/repo\u001fremote\u001e~|~|true|true",
+            "<root>/repo\u001frev-list\u001f--count\u001f5a24ab166417ef306f9399aa22b461a0a005d4e5..refs/remotes/origin/main\u001e~|~|true|true",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001f5a24ab166417ef306f9399aa22b461a0a005d4e5...0a48ed6b6f5d7846655e7c3458fed2ea50a186f1\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--absolute-git-dir\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/heads/feat^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/heads/main^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/remotes/origin/main^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e~|~|true|true",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|true|true",
+            "<root>/wt\u001frev-parse\u001f--absolute-git-dir\u001e~|~|true|true",
+            "<root>/wt\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001e~|~|true|true"
+          ]
+        },
+        {
+          "fn": "mergePrecheck",
+          "args": [
+            "<root>/repo",
+            "<root>/wt"
+          ],
+          "before": "cd wt && git merge -q main >/dev/null 2>&1 || true",
+          "result": [
+            "branch feat",
+            "base main",
+            "head 0a48ed6b6f5d7846655e7c3458fed2ea50a186f1",
+            "baseHead 5a24ab166417ef306f9399aa22b461a0a005d4e5",
+            "ahead 0",
+            "behind 0",
+            "uncommitted -",
+            "baseCheckout -",
+            "upstream -",
+            "upstreamAhead 0",
+            "pushRemote origin",
+            "blocker busy worktree merge"
+          ],
+          "git": [
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.merge\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.main.remote\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get-regexp\u001f^branch\\..*\\.base$\u001e~|~|true|true",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)\u001frefs/heads\u001e~|~|true|true",
+            "<root>/repo\u001fremote\u001e0|~|~|~",
+            "<root>/repo\u001fremote\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/heads/feat^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001f--end-of-options\u001frefs/heads/main^{commit}\u001e~|~|true|true",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e~|~|true|true",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|true|true",
+            "<root>/wt\u001frev-parse\u001f--absolute-git-dir\u001e~|~|true|true"
+          ]
+        },
+        {
+          "fn": "mergePrecheck",
+          "args": [
+            "<root>/repo",
+            "<root>/repo"
+          ],
+          "result": [
+            "branch main",
+            "base ",
+            "head ",
+            "baseHead ",
+            "ahead 0",
+            "behind 0",
+            "uncommitted -",
+            "baseCheckout -",
+            "upstream -",
+            "upstreamAhead 0",
+            "pushRemote origin",
+            "blocker main"
+          ],
+          "git": [
+            "<root>/repo\u001fconfig\u001f--get-regexp\u001f^branch\\..*\\.base$\u001e~|~|true|true",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)\u001frefs/heads\u001e~|~|true|true",
+            "<root>/repo\u001fremote\u001e~|~|true|true",
+            "<root>/repo\u001frev-parse\u001f--absolute-git-dir\u001e~|~|true|true",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e~|~|true|true",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|true|true"
+          ]
+        },
+        {
+          "fn": "mergeWorktree",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "worktree": "<root>/wt",
+              "method": "fast",
+              "head": "x",
+              "baseHead": "y",
+              "push": false
+            }
+          ],
+          "result": [
+            "failed invalid",
+            "message -",
+            "blocker -",
+            "rebased -"
+          ],
+          "git": []
+        }
+      ]
+    },
+    {
+      "name": "worktrees",
+      "setup": "git init -q -b main repo && cd repo\nprintf 'base\\n' > a.txt && git add -A && c 10 -m init\ngit worktree add -q -b merged ../wt-merged\ngit worktree add -q -b work ../wt-work && git config branch.work.base main\n(cd ../wt-work && printf 'w\\n' > w.txt && git add -A && c 11 -m work && printf 'x\\n' >> a.txt && printf 'u\\n' > untracked.txt)\ngit worktree add -q --detach ../wt-detached && (cd ../wt-detached && printf 'o\\n' > o.txt && git add -A && c 13 -m orphan)\ngit worktree add -q -b locked ../wt-locked && git worktree lock --reason 'on a stick' ../wt-locked\ngit worktree add -q -b gone ../wt-gone && rm -rf ../wt-gone\nprintf 'main\\n' >> a.txt && git add -A && c 12 -m 'main moves'\n",
+      "calls": [
+        {
+          "fn": "listWorktrees",
+          "args": [
+            "<root>/repo",
+            [],
+            null
+          ],
+          "result": [
+            "wt <root>/repo real=<root>/repo head=d7b00e618e7fea0df05c2823c8e7ec3f2e4bc6f3 branch=main main=true locked=false prunable=- rebasing=- unreachable=0 snapshot=false base=- ahead=- behind=- merged=false +0 -0 dirty= dirtyCount=0 detailed=true",
+            "wt <root>/wt-detached real=<root>/wt-detached head=528d5b3868c1a1090c735382e0704096d7c55da2 branch=- main=false locked=false prunable=- rebasing=- unreachable=1 snapshot=false base=main ahead=1 behind=1 merged=false +0 -0 dirty= dirtyCount=0 detailed=true",
+            "wt <root>/wt-gone real=<root>/wt-gone head=8897184fb937dcb901f52182067f0bbae6785134 branch=gone main=false locked=false prunable=gitdir file points to non-existent location rebasing=- unreachable=0 snapshot=false base=main ahead=0 behind=1 merged=false +0 -0 dirty= dirtyCount=0 detailed=true",
+            "wt <root>/wt-locked real=<root>/wt-locked head=8897184fb937dcb901f52182067f0bbae6785134 branch=locked main=false locked=true prunable=- rebasing=- unreachable=0 snapshot=false base=main ahead=0 behind=1 merged=false +0 -0 dirty= dirtyCount=0 detailed=true",
+            "wt <root>/wt-merged real=<root>/wt-merged head=8897184fb937dcb901f52182067f0bbae6785134 branch=merged main=false locked=false prunable=- rebasing=- unreachable=0 snapshot=false base=main ahead=0 behind=1 merged=false +0 -0 dirty= dirtyCount=0 detailed=true",
+            "wt <root>/wt-work real=<root>/wt-work head=e1f46908e0a101d95c334d710e4ea7ce4ef236aa branch=work main=false locked=false prunable=- rebasing=- unreachable=0 snapshot=false base=main ahead=1 behind=1 merged=false +1 -0 dirty=a.txt,untracked.txt dirtyCount=2 detailed=true"
+          ],
+          "git": [
+            "<root>/repo\u001f-c\u001flog.showSignature=false\u001flog\u001f--format=%an%x00%ae%x00%cn%x00%ce%x00%s\u001f528d5b3868c1a1090c735382e0704096d7c55da2\u001f--not\u001f--branches\u001f--tags\u001f--remotes\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get-regexp\u001f^branch\\..*\\.base$\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)%00%(ahead-behind:d7b00e618e7fea0df05c2823c8e7ec3f2e4bc6f3)\u001frefs/heads\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)%00%(objectname)\u001frefs/heads\u001e0|~|~|~",
+            "<root>/repo\u001freflog\u001fshow\u001f--format=%gs\u001frefs/heads/gone\u001f--\u001e0|~|~|~",
+            "<root>/repo\u001freflog\u001fshow\u001f--format=%gs\u001frefs/heads/locked\u001f--\u001e0|~|~|~",
+            "<root>/repo\u001freflog\u001fshow\u001f--format=%gs\u001frefs/heads/merged\u001f--\u001e0|~|~|~",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001fd7b00e618e7fea0df05c2823c8e7ec3f2e4bc6f3...528d5b3868c1a1090c735382e0704096d7c55da2\u001e0|~|~|~",
+            "<root>/repo\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001e0|~|~|~",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e0|~|~|~",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e0|~|~|~",
+            "<root>/wt-detached\u001frev-parse\u001f--absolute-git-dir\u001e0|~|~|~",
+            "<root>/wt-detached\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001e0|~|~|~",
+            "<root>/wt-locked\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001e0|~|~|~",
+            "<root>/wt-merged\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001e0|~|~|~",
+            "<root>/wt-work\u001fdiff\u001f--no-ext-diff\u001f--numstat\u001fHEAD\u001e0|~|~|~",
+            "<root>/wt-work\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "listWorktrees",
+          "args": [
+            "<root>/repo",
+            [
+              "<root>/wt-work"
+            ],
+            [
+              "<root>/wt-work"
+            ]
+          ],
+          "result": [
+            "wt <root>/repo real=<root>/repo head=d7b00e618e7fea0df05c2823c8e7ec3f2e4bc6f3 branch=main main=true locked=false prunable=- rebasing=- unreachable=- snapshot=false base=- ahead=- behind=- merged=false +0 -0 dirty= dirtyCount=- detailed=false",
+            "wt <root>/wt-detached real=<root>/wt-detached head=528d5b3868c1a1090c735382e0704096d7c55da2 branch=- main=false locked=false prunable=- rebasing=- unreachable=- snapshot=false base=- ahead=- behind=- merged=false +0 -0 dirty= dirtyCount=- detailed=false",
+            "wt <root>/wt-gone real=<root>/wt-gone head=8897184fb937dcb901f52182067f0bbae6785134 branch=gone main=false locked=false prunable=gitdir file points to non-existent location rebasing=- unreachable=- snapshot=false base=- ahead=- behind=- merged=false +0 -0 dirty= dirtyCount=- detailed=false",
+            "wt <root>/wt-locked real=<root>/wt-locked head=8897184fb937dcb901f52182067f0bbae6785134 branch=locked main=false locked=true prunable=- rebasing=- unreachable=- snapshot=false base=- ahead=- behind=- merged=false +0 -0 dirty= dirtyCount=- detailed=false",
+            "wt <root>/wt-merged real=<root>/wt-merged head=8897184fb937dcb901f52182067f0bbae6785134 branch=merged main=false locked=false prunable=- rebasing=- unreachable=- snapshot=false base=- ahead=- behind=- merged=false +0 -0 dirty= dirtyCount=- detailed=false",
+            "wt <root>/wt-work real=<root>/wt-work head=e1f46908e0a101d95c334d710e4ea7ce4ef236aa branch=work main=false locked=false prunable=- rebasing=- unreachable=0 snapshot=false base=main ahead=1 behind=1 merged=false +1 -0 dirty=a.txt,untracked.txt dirtyCount=2 detailed=true",
+            "realPath <root>/wt-work <root>/wt-work"
+          ],
+          "git": [
+            "<root>/repo\u001fconfig\u001f--get-regexp\u001f^branch\\..*\\.base$\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)%00%(ahead-behind:d7b00e618e7fea0df05c2823c8e7ec3f2e4bc6f3)\u001frefs/heads\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)%00%(objectname)\u001frefs/heads\u001e0|~|~|~",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e0|~|~|~",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e0|~|~|~",
+            "<root>/wt-work\u001fdiff\u001f--no-ext-diff\u001f--numstat\u001fHEAD\u001e0|~|~|~",
+            "<root>/wt-work\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "branchBase",
+          "args": [
+            "<root>/repo",
+            "work"
+          ],
+          "result": [
+            "base main",
+            "ahead 1",
+            "behind 1"
+          ],
+          "git": [
+            "<root>/repo\u001fconfig\u001f--get-regexp\u001f^branch\\..*\\.base$\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)%00%(ahead-behind:d7b00e618e7fea0df05c2823c8e7ec3f2e4bc6f3)\u001frefs/heads\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)%00%(objectname)\u001frefs/heads\u001e0|~|~|~",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e0|~|~|~",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "removeWorktree",
+          "args": [
+            "<root>/repo",
+            "<root>/wt-work",
+            false,
+            null
+          ],
+          "result": [
+            "refused dirty -"
+          ],
+          "git": [
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e0|~|~|~",
+            "<root>/wt-work\u001fdiff\u001f--no-ext-diff\u001f--numstat\u001fHEAD\u001e0|~|~|~",
+            "<root>/wt-work\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "removeWorktree",
+          "args": [
+            "<root>/repo",
+            "<root>/wt-work",
+            true,
+            {
+              "count": 1,
+              "files": [
+                "a.txt"
+              ]
+            }
+          ],
+          "result": [
+            "refused changed -"
+          ],
+          "git": [
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e0|~|~|~",
+            "<root>/wt-work\u001fdiff\u001f--no-ext-diff\u001f--numstat\u001fHEAD\u001e0|~|~|~",
+            "<root>/wt-work\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "removeWorktree",
+          "args": [
+            "<root>/repo",
+            "<root>/wt-work",
+            true,
+            {
+              "count": 2,
+              "files": [
+                "a.txt",
+                "untracked.txt"
+              ]
+            }
+          ],
+          "result": [
+            "refused git force is only used for worktrees with submodules"
+          ],
+          "git": [
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e0|~|~|~",
+            "<root>/wt-work\u001fdiff\u001f--no-ext-diff\u001f--numstat\u001fHEAD\u001e0|~|~|~",
+            "<root>/wt-work\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "removeWorktree",
+          "args": [
+            "<root>/repo",
+            "<root>/wt-locked",
+            false,
+            null
+          ],
+          "result": [
+            "refused locked -"
+          ],
+          "git": [
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "removeWorktree",
+          "args": [
+            "<root>/repo",
+            "<root>/wt-detached",
+            false,
+            null
+          ],
+          "result": [
+            "refused unreachable-commits 1"
+          ],
+          "git": [
+            "<root>/repo\u001f-c\u001flog.showSignature=false\u001flog\u001f--format=%an%x00%ae%x00%cn%x00%ce%x00%s\u001f528d5b3868c1a1090c735382e0704096d7c55da2\u001f--not\u001f--branches\u001f--tags\u001f--remotes\u001e0|~|~|~",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "removeWorktree",
+          "args": [
+            "<root>/repo",
+            "<root>/wt-work",
+            false,
+            {
+              "count": 2,
+              "files": [
+                "a.txt",
+                "untracked.txt"
+              ]
+            }
+          ],
+          "result": [
+            "ok"
+          ],
+          "git": [
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e0|~|~|~",
+            "<root>/repo\u001fworktree\u001fremove\u001f--force\u001f--\u001f<root>/wt-work\u001e0|~|~|~",
+            "<root>/wt-work\u001fdiff\u001f--no-ext-diff\u001f--numstat\u001fHEAD\u001e0|~|~|~",
+            "<root>/wt-work\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "removeWorktree",
+          "args": [
+            "<root>/repo",
+            "<root>/wt-gone",
+            false,
+            null
+          ],
+          "result": [
+            "ok"
+          ],
+          "git": [
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e0|~|~|~",
+            "<root>/repo\u001fworktree\u001fremove\u001f--\u001f<root>/wt-gone\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "removeWorktree",
+          "args": [
+            "<root>/repo",
+            "<root>/wt-merged",
+            false,
+            null
+          ],
+          "result": [
+            "ok"
+          ],
+          "git": [
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e0|~|~|~",
+            "<root>/repo\u001fworktree\u001fremove\u001f--\u001f<root>/wt-merged\u001e0|~|~|~",
+            "<root>/wt-merged\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "removeWorktree",
+          "args": [
+            "<root>/repo",
+            "<root>/repo",
+            false,
+            null
+          ],
+          "result": [
+            "refused main -"
+          ],
+          "git": [
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "listWorktrees",
+          "args": [
+            "<root>/repo",
+            [],
+            null
+          ],
+          "result": [
+            "wt <root>/repo real=<root>/repo head=d7b00e618e7fea0df05c2823c8e7ec3f2e4bc6f3 branch=main main=true locked=false prunable=- rebasing=- unreachable=0 snapshot=false base=- ahead=- behind=- merged=false +0 -0 dirty= dirtyCount=0 detailed=true",
+            "wt <root>/wt-detached real=<root>/wt-detached head=528d5b3868c1a1090c735382e0704096d7c55da2 branch=- main=false locked=false prunable=- rebasing=- unreachable=1 snapshot=false base=main ahead=1 behind=1 merged=false +0 -0 dirty= dirtyCount=0 detailed=true",
+            "wt <root>/wt-locked real=<root>/wt-locked head=8897184fb937dcb901f52182067f0bbae6785134 branch=locked main=false locked=true prunable=- rebasing=- unreachable=0 snapshot=false base=main ahead=0 behind=1 merged=false +0 -0 dirty= dirtyCount=0 detailed=true"
+          ],
+          "git": [
+            "<root>/repo\u001f-c\u001flog.showSignature=false\u001flog\u001f--format=%an%x00%ae%x00%cn%x00%ce%x00%s\u001f528d5b3868c1a1090c735382e0704096d7c55da2\u001f--not\u001f--branches\u001f--tags\u001f--remotes\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get-regexp\u001f^branch\\..*\\.base$\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)%00%(ahead-behind:d7b00e618e7fea0df05c2823c8e7ec3f2e4bc6f3)\u001frefs/heads\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)%00%(objectname)\u001frefs/heads\u001e0|~|~|~",
+            "<root>/repo\u001freflog\u001fshow\u001f--format=%gs\u001frefs/heads/locked\u001f--\u001e0|~|~|~",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001fd7b00e618e7fea0df05c2823c8e7ec3f2e4bc6f3...528d5b3868c1a1090c735382e0704096d7c55da2\u001e0|~|~|~",
+            "<root>/repo\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001e0|~|~|~",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e0|~|~|~",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e0|~|~|~",
+            "<root>/wt-detached\u001frev-parse\u001f--absolute-git-dir\u001e0|~|~|~",
+            "<root>/wt-detached\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001e0|~|~|~",
+            "<root>/wt-locked\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001e0|~|~|~"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "files",
+      "setup": "git init -q -b main repo && cd repo\nprintf 'a\\nb\\nc\\nd\\n' > code.ts && printf 'x\\n' > 'with space.md' && mkdir -p src/deep node_modules/pkg\nprintf 'gone\\n' > gone.txt && printf 'node_modules\\n' > .gitignore && printf 'i\\n' > node_modules/pkg/index.js\nprintf 'export {}\\n' > src/deep/中文.ts && git add -A && c 10 -m init\nprintf 'a\\nB\\nc\\nd\\ne\\n' > code.ts && rm gone.txt && printf 'n\\n' > src/new.ts && printf '\\000bin' > blob.bin\n",
+      "calls": [
+        {
+          "fn": "listFiles",
+          "args": [
+            "<root>/repo"
+          ],
+          "result": [
+            "blob.bin",
+            "src/new.ts",
+            ".gitignore",
+            "code.ts",
+            "gone.txt",
+            "src/deep/中文.ts",
+            "with space.md"
+          ],
+          "git": [
+            "<root>/repo\u001fls-files\u001f--cached\u001f--others\u001f--exclude-standard\u001f-z\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "gitStatus",
+          "args": [
+            "<root>/repo"
+          ],
+          "result": [
+            "blob.bin U",
+            "code.ts M",
+            "gone.txt D",
+            "src/new.ts U",
+            "ignored node_modules/"
+          ],
+          "git": [
+            "<root>/repo\u001frev-parse\u001f--show-prefix\u001e0|~|~|~",
+            "<root>/repo\u001fstatus\u001f--porcelain=v2\u001f-z\u001f--untracked-files=normal\u001f--ignored=traditional\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "lineMarks",
+          "args": [
+            "<root>/repo",
+            "code.ts"
+          ],
+          "result": [
+            "2-2 mod",
+            "5-5 add"
+          ],
+          "git": [
+            "<root>/repo\u001fdiff\u001f--no-color\u001f--no-ext-diff\u001f-U0\u001fHEAD\u001f--\u001fcode.ts\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "lineMarks",
+          "args": [
+            "<root>/repo",
+            "src/new.ts"
+          ],
+          "result": [],
+          "git": [
+            "<root>/repo\u001fdiff\u001f--no-color\u001f--no-ext-diff\u001f-U0\u001fHEAD\u001f--\u001fsrc/new.ts\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "listDir",
+          "args": [
+            "<root>/repo",
+            ""
+          ],
+          "result": [
+            "node_modules/",
+            "src/",
+            ".gitignore",
+            "blob.bin",
+            "code.ts",
+            "with space.md"
+          ],
+          "git": []
+        },
+        {
+          "fn": "listDir",
+          "args": [
+            "<root>/repo",
+            "src"
+          ],
+          "result": [
+            "deep/",
+            "new.ts"
+          ],
+          "git": []
+        },
+        {
+          "fn": "readPreview",
+          "args": [
+            "<root>/repo",
+            "code.ts"
+          ],
+          "result": [
+            "text",
+            "a\nB\nc\nd\ne\n"
+          ],
+          "git": []
+        },
+        {
+          "fn": "readPreview",
+          "args": [
+            "<root>/repo",
+            "blob.bin"
+          ],
+          "result": [
+            "binary"
+          ],
+          "git": []
+        },
+        {
+          "fn": "listFiles",
+          "args": [
+            "<root>"
+          ],
+          "result": [
+            "repo/.gitignore",
+            "repo/blob.bin",
+            "repo/code.ts",
+            "repo/with space.md",
+            "repo/src/new.ts",
+            "repo/src/deep/中文.ts"
+          ],
+          "git": [
+            "<root>\u001fls-files\u001f--cached\u001f--others\u001f--exclude-standard\u001f-z\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "gitStatus",
+          "args": [
+            "<root>"
+          ],
+          "result": [
+            "null"
+          ],
+          "git": [
+            "<root>\u001frev-parse\u001f--show-prefix\u001e0|~|~|~"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "new session info",
+      "setup": "git init -q -b main repo && cd repo && git config user.name 'Jacob Yu'\nprintf 'r\\n' > README.md && printf '.env*\\nnode_modules/\\nbuild/\\n' > .gitignore && git add -A && c 10 -m init\ngit branch release/1.4 && git worktree add -q -b jacob/busy ../busy\nprintf '.env.local\\nnode_modules/\\n# comment\\n../outside\\n' > .worktreeinclude\nprintf 'S=1\\n' > .env.local && printf 'N=1\\n' > .env.other && mkdir -p node_modules/pkg build && printf 'x\\n' > node_modules/pkg/index.js\nmkdir -p .tr && printf '[scripts]\\nsetup = \"npm ci\"\\n' > .tr/settings.toml\ngit init -q --bare ../remote.git && git remote add origin ../remote.git && git push -q origin main release/1.4 2>/dev/null\ngit fetch -q origin && git remote set-head origin main\nmkdir -p ../home/.tr/worktrees/repo/taken-one ../home/.tr/worktrees/repo/b-two ../plain\n",
+      "calls": [
+        {
+          "fn": "newSessionInfo",
+          "args": [
+            "<root>/repo"
+          ],
+          "result": [
+            "repo true",
+            "currentBranch main",
+            "defaultBranch main",
+            "branch jacob/busy remote=false worktree=<root>/busy main=false",
+            "branch main remote=false worktree=<root>/repo main=true",
+            "branch release/1.4 remote=false worktree=- main=false",
+            "branch origin/main remote=true worktree=- main=false",
+            "branch origin/release/1.4 remote=true worktree=- main=false",
+            "prefix jacob",
+            "worktreesDir <root>/home/.tr/worktrees/repo",
+            "taken b-two,taken-one",
+            "include .env.local,node_modules/",
+            "includeCount 2",
+            "hasSetup true"
+          ],
+          "git": [
+            "<root>/repo\u001fcheck-ignore\u001f-z\u001f--stdin\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fuser.name\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname)\u001frefs/heads/\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname)\u001frefs/remotes/\u001e0|~|~|~",
+            "<root>/repo\u001fls-files\u001f-z\u001f--others\u001f--ignored\u001f--directory\u001f--exclude-from=<root>/repo/.worktreeinclude\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--show-toplevel\u001e0|~|~|~",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e0|~|~|~",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "newSessionInfo",
+          "args": [
+            "<root>/busy"
+          ],
+          "result": [
+            "repo true",
+            "currentBranch main",
+            "defaultBranch main",
+            "branch jacob/busy remote=false worktree=<root>/busy main=false",
+            "branch main remote=false worktree=<root>/repo main=true",
+            "branch release/1.4 remote=false worktree=- main=false",
+            "branch origin/main remote=true worktree=- main=false",
+            "branch origin/release/1.4 remote=true worktree=- main=false",
+            "prefix jacob",
+            "worktreesDir <root>/home/.tr/worktrees/busy",
+            "taken ",
+            "include ",
+            "includeCount 0",
+            "hasSetup false"
+          ],
+          "git": [
+            "<root>/busy\u001fconfig\u001f--get\u001fuser.name\u001e0|~|~|~",
+            "<root>/busy\u001ffor-each-ref\u001f--format=%(refname)\u001frefs/heads/\u001e0|~|~|~",
+            "<root>/busy\u001ffor-each-ref\u001f--format=%(refname)\u001frefs/remotes/\u001e0|~|~|~",
+            "<root>/busy\u001frev-parse\u001f--show-toplevel\u001e0|~|~|~",
+            "<root>/busy\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e0|~|~|~",
+            "<root>/busy\u001fworktree\u001flist\u001f--porcelain\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "newSessionInfo",
+          "args": [
+            "<root>/plain"
+          ],
+          "result": [
+            "repo false",
+            "currentBranch -",
+            "defaultBranch -",
+            "prefix ",
+            "worktreesDir ",
+            "taken ",
+            "include ",
+            "includeCount 0",
+            "hasSetup false"
+          ],
+          "git": [
+            "<root>/plain\u001frev-parse\u001f--show-toplevel\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "newSessionInfo",
+          "args": [
+            "<root>/missing"
+          ],
+          "result": [
+            "throws ENOENT: no such file or directory, realpath '<root>/missing'"
+          ],
+          "git": []
+        },
+        {
+          "fn": "newSessionInfo",
+          "args": [
+            "relative"
+          ],
+          "result": [
+            "throws not a project root"
+          ],
+          "git": []
+        },
+        {
+          "fn": "newSessionInfo",
+          "args": [
+            7
+          ],
+          "result": [
+            "throws not a project root"
+          ],
+          "git": []
+        },
+        {
+          "fn": "newSessionInfo",
+          "args": [
+            "<root>/repo"
+          ],
+          "before": "cd repo && git config user.name 余 && rm .worktreeinclude && rm -r .tr",
+          "result": [
+            "repo true",
+            "currentBranch main",
+            "defaultBranch main",
+            "branch jacob/busy remote=false worktree=<root>/busy main=false",
+            "branch main remote=false worktree=<root>/repo main=true",
+            "branch release/1.4 remote=false worktree=- main=false",
+            "branch origin/main remote=true worktree=- main=false",
+            "branch origin/release/1.4 remote=true worktree=- main=false",
+            "prefix tester",
+            "worktreesDir <root>/home/.tr/worktrees/repo",
+            "taken b-two,taken-one",
+            "include ",
+            "includeCount 0",
+            "hasSetup false"
+          ],
+          "git": [
+            "<root>/repo\u001fconfig\u001f--get\u001fuser.name\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname)\u001frefs/heads/\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname)\u001frefs/remotes/\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--show-toplevel\u001e0|~|~|~",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e0|~|~|~",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e0|~|~|~"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "create worktree",
+      "setup": "git init -q -b main origin && cd origin\nprintf 'r\\n' > README.md && printf '.env*\\nnode_modules/\\n' > .gitignore && printf '.env.local\\nnode_modules/\\n' > .worktreeinclude\ngit add -A && c 10 -m init\ngit branch feat/remote-only && git checkout -q -b feat/pr && printf 'pr\\n' > pr.txt && git add -A && c 11 -m pr && git checkout -q main\ncd .. && git clone -q origin repo\ncd origin && printf 'new\\n' > new.txt && git add -A && c 12 -m newer\ncd ../repo && printf 'S=1\\n' > .env.local && printf 'N=1\\n' > .env.other && mkdir -p node_modules/pkg && printf 'x\\n' > node_modules/pkg/index.js\ngit branch taken && git branch a && git checkout -q -b dev && printf 'd\\n' > d.txt && git add -A && c 13 -m dev && git checkout -q main\nmkdir -p ../home/.tr/worktrees/repo/occupied ../plain\n",
+      "calls": [
+        {
+          "fn": "createWorktree",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "branch": "jacob/swift-otter",
+              "base": "main",
+              "folder": "swift-otter",
+              "prepare": true
+            }
+          ],
+          "result": [
+            "ok <root>/home/.tr/worktrees/repo/swift-otter"
+          ],
+          "git": [
+            "<root>/repo\u001fcheck-ignore\u001f-z\u001f--stdin\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fcore.sshCommand\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001fbranch.jacob/swift-otter.base\u001fmain\u001e0|~|~|~",
+            "<root>/repo\u001ffetch\u001f--all\u001f--prune\u001f--quiet\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(upstream:short)\u001frefs/heads/main\u001e0|~|~|~",
+            "<root>/repo\u001fls-files\u001f-z\u001f--others\u001f--ignored\u001f--directory\u001f--exclude-from=<root>/repo/.worktreeinclude\u001e0|~|~|~",
+            "<root>/repo\u001fmerge-base\u001f--is-ancestor\u001frefs/heads/main\u001frefs/remotes/origin/main\u001e0|~|~|~",
+            "<root>/repo\u001fremote\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--show-toplevel\u001e0|~|~|~",
+            "<root>/repo\u001fshow-ref\u001f--verify\u001f--quiet\u001frefs/heads/jacob/swift-otter\u001e0|~|~|~",
+            "<root>/repo\u001fshow-ref\u001f--verify\u001f--quiet\u001frefs/heads/main\u001e0|~|~|~",
+            "<root>/repo\u001fshow-ref\u001f--verify\u001f--quiet\u001frefs/remotes/origin/main\u001e0|~|~|~",
+            "<root>/repo\u001fworktree\u001fadd\u001f--no-track\u001f-b\u001fjacob/swift-otter\u001f<root>/home/.tr/worktrees/repo/swift-otter\u001frefs/remotes/origin/main\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "sh",
+          "args": [
+            "cd home/.tr/worktrees/repo/swift-otter && git branch --show-current && ls -A | LC_ALL=C sort && cat .env.local && git config --get branch.jacob/swift-otter.base"
+          ],
+          "result": [
+            "jacob/swift-otter",
+            ".env.local",
+            ".git",
+            ".gitignore",
+            ".worktreeinclude",
+            "README.md",
+            "new.txt",
+            "node_modules",
+            "S=1",
+            "main"
+          ],
+          "git": [
+            "<root>/home/.tr/worktrees/repo/swift-otter\u001fbranch\u001f--show-current\u001e~|~|~|~",
+            "<root>/home/.tr/worktrees/repo/swift-otter\u001fconfig\u001f--get\u001fbranch.jacob/swift-otter.base\u001e~|~|~|~"
+          ]
+        },
+        {
+          "fn": "createWorktree",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "branch": "jacob/bare",
+              "base": "dev",
+              "folder": "bare",
+              "prepare": false
+            }
+          ],
+          "result": [
+            "ok <root>/home/.tr/worktrees/repo/bare"
+          ],
+          "git": [
+            "<root>/repo\u001fconfig\u001f--get\u001fcore.sshCommand\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001fbranch.jacob/bare.base\u001fdev\u001e0|~|~|~",
+            "<root>/repo\u001ffetch\u001f--all\u001f--prune\u001f--quiet\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(upstream:short)\u001frefs/heads/dev\u001e0|~|~|~",
+            "<root>/repo\u001fremote\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--show-toplevel\u001e0|~|~|~",
+            "<root>/repo\u001fshow-ref\u001f--verify\u001f--quiet\u001frefs/heads/dev\u001e0|~|~|~",
+            "<root>/repo\u001fshow-ref\u001f--verify\u001f--quiet\u001frefs/heads/jacob/bare\u001e0|~|~|~",
+            "<root>/repo\u001fworktree\u001fadd\u001f--no-track\u001f-b\u001fjacob/bare\u001f<root>/home/.tr/worktrees/repo/bare\u001frefs/heads/dev\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "sh",
+          "args": [
+            "cd home/.tr/worktrees/repo/bare && git log -1 --format=%s && ls -A | LC_ALL=C sort"
+          ],
+          "result": [
+            "dev",
+            ".git",
+            ".gitignore",
+            ".worktreeinclude",
+            "README.md",
+            "d.txt"
+          ],
+          "git": [
+            "<root>/home/.tr/worktrees/repo/bare\u001flog\u001f-1\u001f--format=%s\u001e~|~|~|~"
+          ]
+        },
+        {
+          "fn": "createWorktree",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "branch": "jacob/from-remote",
+              "base": "origin/feat/remote-only",
+              "folder": "from-remote",
+              "prepare": false
+            }
+          ],
+          "result": [
+            "ok <root>/home/.tr/worktrees/repo/from-remote"
+          ],
+          "git": [
+            "<root>/repo\u001fconfig\u001f--get\u001fcore.sshCommand\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001fbranch.jacob/from-remote.base\u001forigin/feat/remote-only\u001e0|~|~|~",
+            "<root>/repo\u001ffetch\u001f--all\u001f--prune\u001f--quiet\u001e0|~|~|~",
+            "<root>/repo\u001fremote\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--show-toplevel\u001e0|~|~|~",
+            "<root>/repo\u001fshow-ref\u001f--verify\u001f--quiet\u001frefs/heads/jacob/from-remote\u001e0|~|~|~",
+            "<root>/repo\u001fshow-ref\u001f--verify\u001f--quiet\u001frefs/heads/origin/feat/remote-only\u001e0|~|~|~",
+            "<root>/repo\u001fshow-ref\u001f--verify\u001f--quiet\u001frefs/remotes/origin/feat/remote-only\u001e0|~|~|~",
+            "<root>/repo\u001fworktree\u001fadd\u001f--no-track\u001f-b\u001fjacob/from-remote\u001f<root>/home/.tr/worktrees/repo/from-remote\u001frefs/remotes/origin/feat/remote-only\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "createWorktree",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "branch": "pr-branch",
+              "base": "main",
+              "folder": "pr",
+              "prepare": false,
+              "startAt": "refs/remotes/origin/feat/pr"
+            }
+          ],
+          "result": [
+            "ok <root>/home/.tr/worktrees/repo/pr"
+          ],
+          "git": [
+            "<root>/repo\u001fbranch\u001f--set-upstream-to=origin/feat/pr\u001f--\u001fpr-branch\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fcore.sshCommand\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001fbranch.pr-branch.base\u001fmain\u001e0|~|~|~",
+            "<root>/repo\u001ffetch\u001f--all\u001f--prune\u001f--quiet\u001e0|~|~|~",
+            "<root>/repo\u001fremote\u001e0|~|~|~",
+            "<root>/repo\u001fremote\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--show-toplevel\u001e0|~|~|~",
+            "<root>/repo\u001fshow-ref\u001f--verify\u001f--quiet\u001frefs/heads/pr-branch\u001e0|~|~|~",
+            "<root>/repo\u001fshow-ref\u001f--verify\u001f--quiet\u001frefs/remotes/origin/feat/pr\u001e0|~|~|~",
+            "<root>/repo\u001fworktree\u001fadd\u001f--no-track\u001f-b\u001fpr-branch\u001f<root>/home/.tr/worktrees/repo/pr\u001frefs/remotes/origin/feat/pr\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "sh",
+          "args": [
+            "cd repo && git config --get branch.pr-branch.remote && git config --get branch.pr-branch.merge && git config --get branch.pr-branch.base"
+          ],
+          "result": [
+            "origin",
+            "refs/heads/feat/pr",
+            "main"
+          ],
+          "git": [
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.pr-branch.base\u001e~|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.pr-branch.merge\u001e~|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get\u001fbranch.pr-branch.remote\u001e~|~|~|~"
+          ]
+        },
+        {
+          "fn": "createWorktree",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "branch": "taken",
+              "base": "main",
+              "folder": "taken",
+              "prepare": false
+            }
+          ],
+          "result": [
+            "refused branch-exists -"
+          ],
+          "git": [
+            "<root>/repo\u001frev-parse\u001f--show-toplevel\u001e0|~|~|~",
+            "<root>/repo\u001fshow-ref\u001f--verify\u001f--quiet\u001frefs/heads/taken\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "createWorktree",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "branch": "jacob/new",
+              "base": "main",
+              "folder": "occupied",
+              "prepare": false
+            }
+          ],
+          "result": [
+            "refused folder-exists -"
+          ],
+          "git": [
+            "<root>/repo\u001frev-parse\u001f--show-toplevel\u001e0|~|~|~",
+            "<root>/repo\u001fshow-ref\u001f--verify\u001f--quiet\u001frefs/heads/jacob/new\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "createWorktree",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "branch": "jacob/new",
+              "base": "nope",
+              "folder": "new",
+              "prepare": false
+            }
+          ],
+          "result": [
+            "refused base-missing -"
+          ],
+          "git": [
+            "<root>/repo\u001fconfig\u001f--get\u001fcore.sshCommand\u001e0|~|~|~",
+            "<root>/repo\u001ffetch\u001f--all\u001f--prune\u001f--quiet\u001e0|~|~|~",
+            "<root>/repo\u001fremote\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--show-toplevel\u001e0|~|~|~",
+            "<root>/repo\u001fshow-ref\u001f--verify\u001f--quiet\u001frefs/heads/jacob/new\u001e0|~|~|~",
+            "<root>/repo\u001fshow-ref\u001f--verify\u001f--quiet\u001frefs/heads/nope\u001e0|~|~|~",
+            "<root>/repo\u001fshow-ref\u001f--verify\u001f--quiet\u001frefs/remotes/nope\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "createWorktree",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "branch": "jacob/new",
+              "base": "main",
+              "folder": "new",
+              "prepare": false,
+              "startAt": "refs/remotes/origin/gone"
+            }
+          ],
+          "result": [
+            "refused base-missing -"
+          ],
+          "git": [
+            "<root>/repo\u001fconfig\u001f--get\u001fcore.sshCommand\u001e0|~|~|~",
+            "<root>/repo\u001ffetch\u001f--all\u001f--prune\u001f--quiet\u001e0|~|~|~",
+            "<root>/repo\u001fremote\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--show-toplevel\u001e0|~|~|~",
+            "<root>/repo\u001fshow-ref\u001f--verify\u001f--quiet\u001frefs/heads/jacob/new\u001e0|~|~|~",
+            "<root>/repo\u001fshow-ref\u001f--verify\u001f--quiet\u001frefs/remotes/origin/gone\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "createWorktree",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "branch": "a/b",
+              "base": "main",
+              "folder": "ab",
+              "prepare": false
+            }
+          ],
+          "result": [
+            "refused git Preparing worktree (new branch 'a/b')\nfatal: cannot lock ref 'refs/heads/a/b': 'refs/heads/a' exists; cannot create 'refs/heads/a/b'"
+          ],
+          "git": [
+            "<root>/repo\u001fconfig\u001f--get\u001fcore.sshCommand\u001e0|~|~|~",
+            "<root>/repo\u001ffetch\u001f--all\u001f--prune\u001f--quiet\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(upstream:short)\u001frefs/heads/main\u001e0|~|~|~",
+            "<root>/repo\u001fmerge-base\u001f--is-ancestor\u001frefs/heads/main\u001frefs/remotes/origin/main\u001e0|~|~|~",
+            "<root>/repo\u001fremote\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--show-toplevel\u001e0|~|~|~",
+            "<root>/repo\u001fshow-ref\u001f--verify\u001f--quiet\u001frefs/heads/a/b\u001e0|~|~|~",
+            "<root>/repo\u001fshow-ref\u001f--verify\u001f--quiet\u001frefs/heads/main\u001e0|~|~|~",
+            "<root>/repo\u001fshow-ref\u001f--verify\u001f--quiet\u001frefs/remotes/origin/main\u001e0|~|~|~",
+            "<root>/repo\u001fworktree\u001fadd\u001f--no-track\u001f-b\u001fa/b\u001f<root>/home/.tr/worktrees/repo/ab\u001frefs/remotes/origin/main\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "createWorktree",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "branch": "--force",
+              "base": "main",
+              "folder": "x",
+              "prepare": false
+            }
+          ],
+          "result": [
+            "refused invalid -"
+          ],
+          "git": []
+        },
+        {
+          "fn": "createWorktree",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "branch": "",
+              "base": "main",
+              "folder": "snap",
+              "prepare": true,
+              "snapshotOf": "<root>/repo"
+            }
+          ],
+          "before": "cd repo && printf 'dirty\\n' >> README.md && printf 'u\\n' > untracked.txt",
+          "result": [
+            "ok <root>/home/.tr/worktrees/repo/snap"
+          ],
+          "git": [
+            "<root>/repo\u001fadd\u001f-A\u001e0|~|~|~",
+            "<root>/repo\u001fcheck-ignore\u001f-z\u001f--stdin\u001e0|~|~|~",
+            "<root>/repo\u001fcommit-tree\u001f3b3bc8489aa3db71ee2b2a702e215dc3eaba1dea\u001f-p\u001f0f2665e5e94fe9cdaa237a75e299f112a2d4c338\u001f-m\u001fWavi snapshot\u001e0|~|~|~",
+            "<root>/repo\u001fls-files\u001f-z\u001f--others\u001f--ignored\u001f--directory\u001f--exclude-from=<root>/repo/.worktreeinclude\u001e0|~|~|~",
+            "<root>/repo\u001fread-tree\u001f0f2665e5e94fe9cdaa237a75e299f112a2d4c338\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--path-format=absolute\u001f--git-common-dir\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--path-format=absolute\u001f--git-common-dir\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--path-format=absolute\u001f--git-common-dir\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--show-toplevel\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001fHEAD\u001e0|~|~|~",
+            "<root>/repo\u001fworktree\u001fadd\u001f--detach\u001f<root>/home/.tr/worktrees/repo/snap\u001f88e6c7bad4f84ca3cb2c9d0bfafc6b13be9350ac\u001e0|~|~|~",
+            "<root>/repo\u001fwrite-tree\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "sh",
+          "args": [
+            "cd home/.tr/worktrees/repo/snap && git log -1 --format=\"%s|%an|%P\" && cat README.md && ls -A | LC_ALL=C sort"
+          ],
+          "result": [
+            "Wavi snapshot|Wavi|0f2665e5e94fe9cdaa237a75e299f112a2d4c338",
+            "r",
+            "dirty",
+            ".env.local",
+            ".git",
+            ".gitignore",
+            ".worktreeinclude",
+            "README.md",
+            "node_modules",
+            "untracked.txt"
+          ],
+          "git": [
+            "<root>/home/.tr/worktrees/repo/snap\u001flog\u001f-1\u001f--format=%s|%an|%P\u001e~|~|~|~"
+          ]
+        },
+        {
+          "fn": "createWorktree",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "branch": "",
+              "base": "main",
+              "folder": "snap2",
+              "prepare": false,
+              "snapshotOf": "<root>/origin"
+            }
+          ],
+          "result": [
+            "refused invalid -"
+          ],
+          "git": [
+            "<root>/origin\u001frev-parse\u001f--path-format=absolute\u001f--git-common-dir\u001e0|~|~|~",
+            "<root>/origin\u001frev-parse\u001f--path-format=absolute\u001f--git-common-dir\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--path-format=absolute\u001f--git-common-dir\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--show-toplevel\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "createWorktree",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "branch": "",
+              "base": "main",
+              "folder": "snap3",
+              "prepare": false,
+              "snapshotOf": "<root>/missing"
+            }
+          ],
+          "result": [
+            "refused invalid -"
+          ],
+          "git": [
+            "<root>/repo\u001frev-parse\u001f--show-toplevel\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "createWorktree",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "branch": "",
+              "base": "main",
+              "folder": "occupied",
+              "prepare": false,
+              "snapshotOf": "<root>/repo"
+            }
+          ],
+          "result": [
+            "refused folder-exists -"
+          ],
+          "git": [
+            "<root>/repo\u001frev-parse\u001f--show-toplevel\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "createWorktree",
+          "args": [
+            {
+              "root": "<root>/plain",
+              "branch": "x",
+              "base": "main",
+              "folder": "x",
+              "prepare": false
+            }
+          ],
+          "result": [
+            "refused not-a-repo -"
+          ],
+          "git": [
+            "<root>/plain\u001frev-parse\u001f--show-toplevel\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "createWorktree",
+          "args": [
+            {
+              "root": "<root>/missing",
+              "branch": "x",
+              "base": "main",
+              "folder": "x",
+              "prepare": false
+            }
+          ],
+          "result": [
+            "throws ENOENT: no such file or directory, realpath '<root>/missing'"
+          ],
+          "git": []
+        },
+        {
+          "fn": "createWorktree",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "branch": "jacob/offline",
+              "base": "main",
+              "folder": "offline",
+              "prepare": false
+            }
+          ],
+          "before": "rm -rf origin",
+          "result": [
+            "ok <root>/home/.tr/worktrees/repo/offline"
+          ],
+          "git": [
+            "<root>/repo\u001fconfig\u001f--get\u001fcore.sshCommand\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001fbranch.jacob/offline.base\u001fmain\u001e0|~|~|~",
+            "<root>/repo\u001ffetch\u001f--all\u001f--prune\u001f--quiet\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(upstream:short)\u001frefs/heads/main\u001e0|~|~|~",
+            "<root>/repo\u001fmerge-base\u001f--is-ancestor\u001frefs/heads/main\u001frefs/remotes/origin/main\u001e0|~|~|~",
+            "<root>/repo\u001fremote\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--show-toplevel\u001e0|~|~|~",
+            "<root>/repo\u001fshow-ref\u001f--verify\u001f--quiet\u001frefs/heads/jacob/offline\u001e0|~|~|~",
+            "<root>/repo\u001fshow-ref\u001f--verify\u001f--quiet\u001frefs/heads/main\u001e0|~|~|~",
+            "<root>/repo\u001fshow-ref\u001f--verify\u001f--quiet\u001frefs/remotes/origin/main\u001e0|~|~|~",
+            "<root>/repo\u001fworktree\u001fadd\u001f--no-track\u001f-b\u001fjacob/offline\u001f<root>/home/.tr/worktrees/repo/offline\u001frefs/remotes/origin/main\u001e0|~|~|~"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "archive",
+      "setup": "git init -q -b main repo && cd repo && printf 'one\\n' > a.txt && git add -A && c 10 -m init\ngit worktree add -q -b jacob/nav ../wt && (cd ../wt && printf 'nav 1\\n' > nav.ts && git add -A && c 11 -m nav)\ngit worktree add -q -b jacob/gone ../gone && (cd ../gone && printf 'g\\n' > g.txt && git add -A && c 12 -m gone)\n",
+      "calls": [
+        {
+          "fn": "captureArchive",
+          "args": [
+            "/nope",
+            "<root>/wt",
+            "a1"
+          ],
+          "result": [
+            "failed ENOENT: no such file or directory, realpath '/nope'"
+          ],
+          "git": []
+        },
+        {
+          "fn": "captureArchive",
+          "args": [
+            "<root>/repo",
+            "<root>/repo",
+            "a1"
+          ],
+          "result": [
+            "failed 项目主目录不能归档"
+          ],
+          "git": [
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|~|~"
+          ]
+        },
+        {
+          "fn": "captureArchive",
+          "args": [
+            "<root>/repo",
+            "<root>/elsewhere",
+            "a1"
+          ],
+          "result": [
+            "failed 它已经不在 git worktree 列表里"
+          ],
+          "git": [
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|~|~"
+          ]
+        },
+        {
+          "fn": "captureArchive",
+          "args": [
+            "<root>/repo",
+            "<root>/wt",
+            "../heads/main"
+          ],
+          "result": [
+            "failed invalid archive id"
+          ],
+          "git": []
+        },
+        {
+          "fn": "captureArchive",
+          "args": [
+            "<root>/repo",
+            "wt",
+            "a1"
+          ],
+          "result": [
+            "failed invalid worktree path"
+          ],
+          "git": []
+        },
+        {
+          "fn": "captureArchive",
+          "args": [
+            "<root>/repo/",
+            "<root>/wt",
+            "a1"
+          ],
+          "result": [
+            "ok 48a29f55eeea464e188602a43077e7ecede18ed0"
+          ],
+          "git": [
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|~|~",
+            "<root>/wt\u001frev-parse\u001fHEAD\u001e~|~|true|~",
+            "<root>/wt\u001fstatus\u001f--porcelain\u001e~|~|true|~",
+            "<root>/wt\u001fupdate-ref\u001frefs/wavi/archive/a1\u001f48a29f55eeea464e188602a43077e7ecede18ed0\u001e~|~|true|~"
+          ]
+        },
+        {
+          "fn": "captureArchive",
+          "args": [
+            "<root>/repo",
+            "<root>/wt",
+            "clean"
+          ],
+          "result": [
+            "ok 48a29f55eeea464e188602a43077e7ecede18ed0"
+          ],
+          "git": [
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|~|~",
+            "<root>/wt\u001frev-parse\u001fHEAD\u001e~|~|true|~",
+            "<root>/wt\u001fstatus\u001f--porcelain\u001e~|~|true|~",
+            "<root>/wt\u001fupdate-ref\u001frefs/wavi/archive/clean\u001f48a29f55eeea464e188602a43077e7ecede18ed0\u001e~|~|true|~"
+          ]
+        },
+        {
+          "fn": "captureArchive",
+          "args": [
+            "<root>/repo",
+            "<root>/wt",
+            "dirty"
+          ],
+          "before": "cd wt && printf 'nav 2\\n' > nav.ts && printf 's\\n' > staged.txt && git add staged.txt && printf 'todo\\n' > notes.md",
+          "result": [
+            "ok 569f9a0f2658d3ad089bd38dc257a7d3c6ae4593"
+          ],
+          "git": [
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|~|~",
+            "<root>/wt\u001f-c\u001fuser.name=Wavi\u001f-c\u001fuser.email=wavi@localhost\u001f-c\u001fcommit.gpgsign=false\u001fcommit-tree\u001f0f33e9f3f59a26b2ce472c91053ffc9246948ad8\u001f-m\u001funtracked\u001e~|~|true|~",
+            "<root>/wt\u001f-c\u001fuser.name=Wavi\u001f-c\u001fuser.email=wavi@localhost\u001f-c\u001fcommit.gpgsign=false\u001fcommit-tree\u001f3076f31cd8cf08345dfdb152247866862f68e1af\u001f-p\u001f48a29f55eeea464e188602a43077e7ecede18ed0\u001f-p\u001f4b217ab7797128f5c1407dd81989146eaebb3278\u001f-p\u001ff50d214911eedecb33897accffc002d0622fd6fa\u001f-m\u001fwavi-archive\u001e~|~|true|~",
+            "<root>/wt\u001f-c\u001fuser.name=Wavi\u001f-c\u001fuser.email=wavi@localhost\u001f-c\u001fcommit.gpgsign=false\u001fcommit-tree\u001f894267019796fc83d9cb70ce9fd96455525be6ac\u001f-p\u001f48a29f55eeea464e188602a43077e7ecede18ed0\u001f-m\u001findex\u001e~|~|true|~",
+            "<root>/wt\u001fadd\u001f-u\u001e~|~|true|~",
+            "<root>/wt\u001fls-files\u001f-o\u001f--exclude-standard\u001f-z\u001e~|~|true|~",
+            "<root>/wt\u001fread-tree\u001f--empty\u001e~|~|true|~",
+            "<root>/wt\u001frev-parse\u001f--git-path\u001findex\u001e~|~|true|~",
+            "<root>/wt\u001frev-parse\u001fHEAD\u001e~|~|true|~",
+            "<root>/wt\u001fstatus\u001f--porcelain\u001e~|~|true|~",
+            "<root>/wt\u001fupdate-index\u001f--add\u001f-z\u001f--stdin\u001e~|~|true|~",
+            "<root>/wt\u001fupdate-ref\u001frefs/wavi/archive/dirty\u001f569f9a0f2658d3ad089bd38dc257a7d3c6ae4593\u001e~|~|true|~",
+            "<root>/wt\u001fwrite-tree\u001e~|~|true|~",
+            "<root>/wt\u001fwrite-tree\u001e~|~|true|~",
+            "<root>/wt\u001fwrite-tree\u001e~|~|true|~"
+          ]
+        },
+        {
+          "fn": "sh",
+          "args": [
+            "cd wt && git status --porcelain && cat nav.ts && cd ../repo && git for-each-ref --format='%(refname) %(objectname)' refs/wavi/archive"
+          ],
+          "result": [
+            " M nav.ts",
+            "A  staged.txt",
+            "?? notes.md",
+            "nav 2",
+            "refs/wavi/archive/a1 48a29f55eeea464e188602a43077e7ecede18ed0",
+            "refs/wavi/archive/clean 48a29f55eeea464e188602a43077e7ecede18ed0",
+            "refs/wavi/archive/dirty 569f9a0f2658d3ad089bd38dc257a7d3c6ae4593"
+          ],
+          "git": [
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname) %(objectname)\u001frefs/wavi/archive\u001e~|~|~|~",
+            "<root>/wt\u001fstatus\u001f--porcelain\u001e~|~|~|~"
+          ]
+        },
+        {
+          "fn": "restoreArchive",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "worktree": "<root>/wt",
+              "branch": "jacob/nav",
+              "id": "clean"
+            }
+          ],
+          "before": "cd wt && printf 'later\\n' > later.txt",
+          "result": [
+            "ok"
+          ],
+          "git": [
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001frefs/wavi/archive/clean^{commit}\u001e~|~|true|~",
+            "<root>/repo\u001fupdate-ref\u001f-d\u001frefs/wavi/archive/clean\u001e~|~|true|~",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|~|~"
+          ]
+        },
+        {
+          "fn": "sh",
+          "args": [
+            "cd wt && git status --porcelain && cd ../repo && git for-each-ref refs/wavi/archive"
+          ],
+          "result": [
+            " M nav.ts",
+            "A  staged.txt",
+            "?? later.txt",
+            "?? notes.md",
+            "48a29f55eeea464e188602a43077e7ecede18ed0 commit\trefs/wavi/archive/a1",
+            "569f9a0f2658d3ad089bd38dc257a7d3c6ae4593 commit\trefs/wavi/archive/dirty"
+          ],
+          "git": [
+            "<root>/repo\u001ffor-each-ref\u001frefs/wavi/archive\u001e~|~|~|~",
+            "<root>/wt\u001fstatus\u001f--porcelain\u001e~|~|~|~"
+          ]
+        },
+        {
+          "fn": "restoreArchive",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "worktree": "<root>/wt",
+              "branch": "jacob/nav",
+              "id": "dirty"
+            }
+          ],
+          "before": "cd repo && git worktree remove --force ../wt",
+          "result": [
+            "ok"
+          ],
+          "git": [
+            "<root>/repo\u001fcheck-ref-format\u001f--branch\u001fjacob/nav\u001e~|~|~|~",
+            "<root>/repo\u001flog\u001f-1\u001f--format=%s%x00%P\u001f569f9a0f2658d3ad089bd38dc257a7d3c6ae4593\u001e~|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001frefs/wavi/archive/dirty^{commit}\u001e~|~|true|~",
+            "<root>/repo\u001fshow-ref\u001f--verify\u001f--quiet\u001frefs/heads/jacob/nav\u001e~|~|~|~",
+            "<root>/repo\u001fupdate-ref\u001f-d\u001frefs/wavi/archive/dirty\u001e~|~|true|~",
+            "<root>/repo\u001fworktree\u001fadd\u001f--\u001f<root>/wt\u001fjacob/nav\u001e~|~|~|~",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|~|~",
+            "<root>/repo\u001fworktree\u001fprune\u001e~|~|~|~",
+            "<root>/wt\u001fcheckout-index\u001f-a\u001f-f\u001e~|~|true|~",
+            "<root>/wt\u001fclean\u001f-fd\u001e~|~|true|~",
+            "<root>/wt\u001fread-tree\u001ff50d214911eedecb33897accffc002d0622fd6fa\u001e~|~|true|~",
+            "<root>/wt\u001freset\u001f--hard\u001fHEAD\u001e~|~|true|~",
+            "<root>/wt\u001frev-parse\u001f--verify\u001f--quiet\u001f569f9a0f2658d3ad089bd38dc257a7d3c6ae4593^3\u001e~|~|true|~",
+            "<root>/wt\u001frev-parse\u001f--verify\u001frefs/wavi/archive/dirty\u001e~|~|true|~",
+            "<root>/wt\u001frev-parse\u001fHEAD\u001e~|~|true|~",
+            "<root>/wt\u001fstash\u001fapply\u001f--index\u001f569f9a0f2658d3ad089bd38dc257a7d3c6ae4593\u001e~|~|true|~"
+          ]
+        },
+        {
+          "fn": "sh",
+          "args": [
+            "cd wt && git branch --show-current && git status --porcelain && cat nav.ts notes.md staged.txt && cd ../repo && git for-each-ref refs/wavi/archive"
+          ],
+          "result": [
+            "jacob/nav",
+            " M nav.ts",
+            "A  staged.txt",
+            "?? notes.md",
+            "nav 2",
+            "todo",
+            "s",
+            "48a29f55eeea464e188602a43077e7ecede18ed0 commit\trefs/wavi/archive/a1"
+          ],
+          "git": [
+            "<root>/repo\u001ffor-each-ref\u001frefs/wavi/archive\u001e~|~|~|~",
+            "<root>/wt\u001fbranch\u001f--show-current\u001e~|~|~|~",
+            "<root>/wt\u001fstatus\u001f--porcelain\u001e~|~|~|~"
+          ]
+        },
+        {
+          "fn": "captureArchive",
+          "args": [
+            "<root>/repo",
+            "<root>/gone",
+            "g1"
+          ],
+          "result": [
+            "ok f56cb32ac85e0d558003c7f66c79228f65a46534"
+          ],
+          "git": [
+            "<root>/gone\u001frev-parse\u001fHEAD\u001e~|~|true|~",
+            "<root>/gone\u001fstatus\u001f--porcelain\u001e~|~|true|~",
+            "<root>/gone\u001fupdate-ref\u001frefs/wavi/archive/g1\u001ff56cb32ac85e0d558003c7f66c79228f65a46534\u001e~|~|true|~",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|~|~"
+          ]
+        },
+        {
+          "fn": "restoreArchive",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "worktree": "<root>/gone",
+              "branch": "jacob/gone",
+              "id": "g1"
+            }
+          ],
+          "before": "cd repo && git worktree remove --force ../gone && git branch -D jacob/gone",
+          "result": [
+            "ok"
+          ],
+          "git": [
+            "<root>/repo\u001fcheck-ref-format\u001f--branch\u001fjacob/gone\u001e~|~|~|~",
+            "<root>/repo\u001flog\u001f-1\u001f--format=%s%x00%P\u001ff56cb32ac85e0d558003c7f66c79228f65a46534\u001e~|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001frefs/wavi/archive/g1^{commit}\u001e~|~|true|~",
+            "<root>/repo\u001fshow-ref\u001f--verify\u001f--quiet\u001frefs/heads/jacob/gone\u001e~|~|~|~",
+            "<root>/repo\u001fupdate-ref\u001f-d\u001frefs/wavi/archive/g1\u001e~|~|true|~",
+            "<root>/repo\u001fworktree\u001fadd\u001f-b\u001fjacob/gone\u001f--\u001f<root>/gone\u001ff56cb32ac85e0d558003c7f66c79228f65a46534\u001e~|~|~|~",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|~|~",
+            "<root>/repo\u001fworktree\u001fprune\u001e~|~|~|~"
+          ]
+        },
+        {
+          "fn": "sh",
+          "args": [
+            "cd gone && git rev-parse --abbrev-ref HEAD && git log -1 --format=%s && cat g.txt"
+          ],
+          "result": [
+            "jacob/gone",
+            "gone",
+            "g"
+          ],
+          "git": [
+            "<root>/gone\u001flog\u001f-1\u001f--format=%s\u001e~|~|~|~",
+            "<root>/gone\u001frev-parse\u001f--abbrev-ref\u001fHEAD\u001e~|~|~|~"
+          ]
+        },
+        {
+          "fn": "restoreArchive",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "worktree": "<root>/gone",
+              "branch": "jacob/gone",
+              "id": "none"
+            }
+          ],
+          "before": "cd repo && git worktree remove --force ../gone",
+          "result": [
+            "failed 文件夹已经不在了，归档时的记录也找不到"
+          ],
+          "git": [
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001frefs/wavi/archive/none^{commit}\u001e~|~|true|~",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|~|~"
+          ]
+        },
+        {
+          "fn": "captureArchive",
+          "args": [
+            "<root>/repo",
+            "<root>/wt",
+            "occ"
+          ],
+          "result": [
+            "ok 569f9a0f2658d3ad089bd38dc257a7d3c6ae4593"
+          ],
+          "git": [
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|~|~",
+            "<root>/wt\u001f-c\u001fuser.name=Wavi\u001f-c\u001fuser.email=wavi@localhost\u001f-c\u001fcommit.gpgsign=false\u001fcommit-tree\u001f0f33e9f3f59a26b2ce472c91053ffc9246948ad8\u001f-m\u001funtracked\u001e~|~|true|~",
+            "<root>/wt\u001f-c\u001fuser.name=Wavi\u001f-c\u001fuser.email=wavi@localhost\u001f-c\u001fcommit.gpgsign=false\u001fcommit-tree\u001f3076f31cd8cf08345dfdb152247866862f68e1af\u001f-p\u001f48a29f55eeea464e188602a43077e7ecede18ed0\u001f-p\u001f4b217ab7797128f5c1407dd81989146eaebb3278\u001f-p\u001ff50d214911eedecb33897accffc002d0622fd6fa\u001f-m\u001fwavi-archive\u001e~|~|true|~",
+            "<root>/wt\u001f-c\u001fuser.name=Wavi\u001f-c\u001fuser.email=wavi@localhost\u001f-c\u001fcommit.gpgsign=false\u001fcommit-tree\u001f894267019796fc83d9cb70ce9fd96455525be6ac\u001f-p\u001f48a29f55eeea464e188602a43077e7ecede18ed0\u001f-m\u001findex\u001e~|~|true|~",
+            "<root>/wt\u001fadd\u001f-u\u001e~|~|true|~",
+            "<root>/wt\u001fls-files\u001f-o\u001f--exclude-standard\u001f-z\u001e~|~|true|~",
+            "<root>/wt\u001fread-tree\u001f--empty\u001e~|~|true|~",
+            "<root>/wt\u001frev-parse\u001f--git-path\u001findex\u001e~|~|true|~",
+            "<root>/wt\u001frev-parse\u001fHEAD\u001e~|~|true|~",
+            "<root>/wt\u001fstatus\u001f--porcelain\u001e~|~|true|~",
+            "<root>/wt\u001fupdate-index\u001f--add\u001f-z\u001f--stdin\u001e~|~|true|~",
+            "<root>/wt\u001fupdate-ref\u001frefs/wavi/archive/occ\u001f569f9a0f2658d3ad089bd38dc257a7d3c6ae4593\u001e~|~|true|~",
+            "<root>/wt\u001fwrite-tree\u001e~|~|true|~",
+            "<root>/wt\u001fwrite-tree\u001e~|~|true|~",
+            "<root>/wt\u001fwrite-tree\u001e~|~|true|~"
+          ]
+        },
+        {
+          "fn": "restoreArchive",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "worktree": "<root>/wt",
+              "branch": "jacob/nav",
+              "id": "occ"
+            }
+          ],
+          "before": "cd repo && git worktree remove --force ../wt && mkdir ../wt && touch ../wt/x",
+          "result": [
+            "failed <root>/wt 已经被别的文件占用"
+          ],
+          "git": [
+            "<root>/repo\u001fcheck-ref-format\u001f--branch\u001fjacob/nav\u001e~|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001frefs/wavi/archive/occ^{commit}\u001e~|~|true|~",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|~|~"
+          ]
+        },
+        {
+          "fn": "restoreArchive",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "worktree": "<root>/wt",
+              "branch": "a..b",
+              "id": "occ"
+            }
+          ],
+          "result": [
+            "failed fatal: 'a..b' is not a valid branch name"
+          ],
+          "git": [
+            "<root>/repo\u001fcheck-ref-format\u001f--branch\u001fa..b\u001e~|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001frefs/wavi/archive/occ^{commit}\u001e~|~|true|~",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|~|~"
+          ]
+        },
+        {
+          "fn": "restoreArchive",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "worktree": "<root>/wt/x",
+              "branch": "jacob/nav",
+              "id": "occ"
+            }
+          ],
+          "result": [
+            "failed ENOTDIR: not a directory, scandir '<root>/wt/x'"
+          ],
+          "git": [
+            "<root>/repo\u001fcheck-ref-format\u001f--branch\u001fjacob/nav\u001e~|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--verify\u001f--quiet\u001frefs/wavi/archive/occ^{commit}\u001e~|~|true|~",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e~|~|~|~"
+          ]
+        },
+        {
+          "fn": "restoreArchive",
+          "args": [
+            null
+          ],
+          "result": [
+            "failed invalid request"
+          ],
+          "git": []
+        },
+        {
+          "fn": "restoreArchive",
+          "args": [
+            []
+          ],
+          "result": [
+            "failed invalid path"
+          ],
+          "git": []
+        },
+        {
+          "fn": "restoreArchive",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "worktree": "relative",
+              "branch": "x",
+              "id": "occ"
+            }
+          ],
+          "result": [
+            "failed invalid path"
+          ],
+          "git": []
+        },
+        {
+          "fn": "restoreArchive",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "worktree": "<root>/wt/../wt",
+              "branch": "x",
+              "id": "occ"
+            }
+          ],
+          "result": [
+            "failed invalid path"
+          ],
+          "git": []
+        },
+        {
+          "fn": "restoreArchive",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "worktree": "<root>/wt",
+              "branch": "-x",
+              "id": "occ"
+            }
+          ],
+          "result": [
+            "failed invalid branch"
+          ],
+          "git": []
+        },
+        {
+          "fn": "restoreArchive",
+          "args": [
+            {
+              "root": "<root>/repo",
+              "worktree": "<root>/wt",
+              "branch": "x",
+              "id": "../x"
+            }
+          ],
+          "result": [
+            "failed invalid archive id"
+          ],
+          "git": []
+        },
+        {
+          "fn": "restoreArchive",
+          "args": [
+            {
+              "root": "<root>/missing",
+              "worktree": "<root>/wt",
+              "branch": "x",
+              "id": "occ"
+            }
+          ],
+          "result": [
+            "failed ENOENT: no such file or directory, realpath '<root>/missing'"
+          ],
+          "git": []
+        }
+      ]
+    },
+    {
+      "name": "conflict radar",
+      "setup": "git init -q -b main repo && cd repo && printf '1\\n2\\n3\\n' > a.txt && printf 'b\\n' > b.txt && git add -A && c 10 -m init\ngit worktree add -q -b wa ../wa && git config branch.wa.base main\ngit worktree add -q -b wb ../wb && git config branch.wb.base main\ngit worktree add -q -b wc ../wc\ngit worktree add -q -b idle ../idle && git config branch.idle.base main\ncd ../wa && printf '1\\nA\\n3\\n' > a.txt && git add -A && c 11 -m 'wa edits a'\ncd ../wb && printf '1\\nB\\n3\\n' > a.txt && git add -A && c 12 -m 'wb edits a'\ncd ../wc && printf 'c\\n' > c.txt && git add -A && c 13 -m 'wc adds c'\nmkdir ../plain\n",
+      "calls": [
+        {
+          "fn": "radar",
+          "args": [
+            [
+              {
+                "root": "<root>/repo",
+                "worktree": "<root>/repo",
+                "stamp": 0
+              },
+              {
+                "root": "<root>/repo",
+                "worktree": "<root>/wa",
+                "stamp": 0
+              },
+              {
+                "root": "<root>/repo",
+                "worktree": "<root>/wb",
+                "stamp": 0
+              },
+              {
+                "root": "<root>/repo",
+                "worktree": "<root>/idle",
+                "stamp": 0
+              },
+              {
+                "root": "<root>/repo",
+                "worktree": "<root>/wc",
+                "stamp": 0
+              }
+            ]
+          ],
+          "result": [
+            "state ok",
+            "radar <root>/wa branch=wa base=main behind=0 uncommitted=false moved=false conflicts=",
+            "radar <root>/wb branch=wb base=main behind=0 uncommitted=false moved=false conflicts=",
+            "radar <root>/wc branch=wc base=main behind=0 uncommitted=false moved=false conflicts=",
+            "pair <root>/wa <root>/wb content:a.txt",
+            "reports 1 sent 1"
+          ],
+          "git": [
+            "<root>/idle\u001fstatus\u001f--porcelain=v1\u001f-z\u001f--untracked-files=normal\u001e0|~|~|~",
+            "<root>/repo\u001f-c\u001fcore.quotePath=false\u001fmerge-tree\u001f--write-tree\u001f--name-only\u001f1bd0a8be84d780fea563c2dd1e138eb321c5ddb2\u001f9890dc99ee8ddb3c4b13a55f9565aa1320615dd1\u001e~|~|true|true",
+            "<root>/repo\u001f-c\u001fcore.quotePath=false\u001fmerge-tree\u001f--write-tree\u001f--name-only\u001f1bd0a8be84d780fea563c2dd1e138eb321c5ddb2\u001fa573ee92acef959aa70cf1cae7c703fe147f6aaa\u001e~|~|true|true",
+            "<root>/repo\u001f-c\u001fcore.quotePath=false\u001fmerge-tree\u001f--write-tree\u001f--name-only\u001f9890dc99ee8ddb3c4b13a55f9565aa1320615dd1\u001fa573ee92acef959aa70cf1cae7c703fe147f6aaa\u001e~|~|true|true",
+            "<root>/repo\u001f-c\u001fcore.quotePath=false\u001fmerge-tree\u001f--write-tree\u001f--name-only\u001ff6b84e4ef72e5e95ffb3527d0e17386d5901fb21\u001f1bd0a8be84d780fea563c2dd1e138eb321c5ddb2\u001e~|~|true|true",
+            "<root>/repo\u001f-c\u001fcore.quotePath=false\u001fmerge-tree\u001f--write-tree\u001f--name-only\u001ff6b84e4ef72e5e95ffb3527d0e17386d5901fb21\u001f9890dc99ee8ddb3c4b13a55f9565aa1320615dd1\u001e~|~|true|true",
+            "<root>/repo\u001f-c\u001fcore.quotePath=false\u001fmerge-tree\u001f--write-tree\u001f--name-only\u001ff6b84e4ef72e5e95ffb3527d0e17386d5901fb21\u001fa573ee92acef959aa70cf1cae7c703fe147f6aaa\u001e~|~|true|true",
+            "<root>/repo\u001fconfig\u001f--get-regexp\u001f^branch\\..*\\.base$\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)%00%(objectname)\u001frefs/heads\u001e0|~|~|~",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001ff6b84e4ef72e5e95ffb3527d0e17386d5901fb21...1bd0a8be84d780fea563c2dd1e138eb321c5ddb2\u001e0|~|~|~",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001ff6b84e4ef72e5e95ffb3527d0e17386d5901fb21...9890dc99ee8ddb3c4b13a55f9565aa1320615dd1\u001e0|~|~|~",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001ff6b84e4ef72e5e95ffb3527d0e17386d5901fb21...a573ee92acef959aa70cf1cae7c703fe147f6aaa\u001e0|~|~|~",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001ff6b84e4ef72e5e95ffb3527d0e17386d5901fb21...f6b84e4ef72e5e95ffb3527d0e17386d5901fb21\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--git-common-dir\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001ff6b84e4ef72e5e95ffb3527d0e17386d5901fb21^{tree}\u001e0|~|~|~",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e0|~|~|~",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e0|~|~|~",
+            "<root>/wa\u001fstatus\u001f--porcelain=v1\u001f-z\u001f--untracked-files=normal\u001e0|~|~|~",
+            "<root>/wb\u001fstatus\u001f--porcelain=v1\u001f-z\u001f--untracked-files=normal\u001e0|~|~|~",
+            "<root>/wc\u001fstatus\u001f--porcelain=v1\u001f-z\u001f--untracked-files=normal\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "radar",
+          "args": [
+            [
+              {
+                "root": "<root>/repo",
+                "worktree": "<root>/repo",
+                "stamp": 0
+              },
+              {
+                "root": "<root>/repo",
+                "worktree": "<root>/wa",
+                "stamp": 0
+              },
+              {
+                "root": "<root>/repo",
+                "worktree": "<root>/wb",
+                "stamp": 0
+              },
+              {
+                "root": "<root>/repo",
+                "worktree": "<root>/idle",
+                "stamp": 0
+              },
+              {
+                "root": "<root>/repo",
+                "worktree": "<root>/wc",
+                "stamp": 1
+              }
+            ]
+          ],
+          "before": "cd wc && printf '1\\nCC\\n3\\n' > a.txt && printf 'u\\n' > u.txt",
+          "result": [
+            "state ok",
+            "radar <root>/wa branch=wa base=main behind=0 uncommitted=false moved=false conflicts=",
+            "radar <root>/wb branch=wb base=main behind=0 uncommitted=false moved=false conflicts=",
+            "radar <root>/wc branch=wc base=main behind=0 uncommitted=true moved=false conflicts=",
+            "pair <root>/wa <root>/wb content:a.txt",
+            "pair <root>/wa <root>/wc content:a.txt",
+            "pair <root>/wb <root>/wc content:a.txt",
+            "reports 1 sent 1"
+          ],
+          "git": [
+            "<root>/repo\u001f-c\u001fcore.quotePath=false\u001fmerge-tree\u001f--write-tree\u001f--name-only\u001f1bd0a8be84d780fea563c2dd1e138eb321c5ddb2\u001fd5129d52f4bf662f8db393db89c3b42f0f8f37d5\u001e~|~|true|true",
+            "<root>/repo\u001f-c\u001fcore.quotePath=false\u001fmerge-tree\u001f--write-tree\u001f--name-only\u001f9890dc99ee8ddb3c4b13a55f9565aa1320615dd1\u001fd5129d52f4bf662f8db393db89c3b42f0f8f37d5\u001e~|~|true|true",
+            "<root>/repo\u001f-c\u001fcore.quotePath=false\u001fmerge-tree\u001f--write-tree\u001f--name-only\u001ff6b84e4ef72e5e95ffb3527d0e17386d5901fb21\u001fd5129d52f4bf662f8db393db89c3b42f0f8f37d5\u001e~|~|true|true",
+            "<root>/repo\u001fconfig\u001f--get-regexp\u001f^branch\\..*\\.base$\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)%00%(objectname)\u001frefs/heads\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001ff6b84e4ef72e5e95ffb3527d0e17386d5901fb21^{tree}\u001e0|~|~|~",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e0|~|~|~",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e0|~|~|~",
+            "<root>/wc\u001fadd\u001f-u\u001e0|~|~|~",
+            "<root>/wc\u001fcommit-tree\u001f051ec103f41f703635867707358aed9e9d0355da\u001f-p\u001fa573ee92acef959aa70cf1cae7c703fe147f6aaa\u001f-m\u001fwavi conflict radar snapshot\u001e0|~|~|~",
+            "<root>/wc\u001fls-files\u001f-o\u001f--exclude-standard\u001f-z\u001e0|~|~|~",
+            "<root>/wc\u001frev-parse\u001f--git-path\u001findex\u001e0|~|~|~",
+            "<root>/wc\u001frev-parse\u001fa573ee92acef959aa70cf1cae7c703fe147f6aaa^{tree}\u001e0|~|~|~",
+            "<root>/wc\u001fstatus\u001f--porcelain=v1\u001f-z\u001f--untracked-files=normal\u001e0|~|~|~",
+            "<root>/wc\u001fupdate-index\u001f--add\u001f-z\u001f--stdin\u001e0|~|~|~",
+            "<root>/wc\u001fwrite-tree\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "radar",
+          "args": [
+            [
+              {
+                "root": "<root>/repo",
+                "worktree": "<root>/repo",
+                "stamp": 0
+              },
+              {
+                "root": "<root>/repo",
+                "worktree": "<root>/wa",
+                "stamp": 0
+              },
+              {
+                "root": "<root>/repo",
+                "worktree": "<root>/wb",
+                "stamp": 0
+              },
+              {
+                "root": "<root>/repo",
+                "worktree": "<root>/idle",
+                "stamp": 0
+              },
+              {
+                "root": "<root>/repo",
+                "worktree": "<root>/wc",
+                "stamp": 1
+              }
+            ]
+          ],
+          "before": "cd repo && printf 'b2\\n' > b.txt && git add -A && c 14 -m 'main moves'",
+          "result": [
+            "state ok",
+            "radar <root>/wa branch=wa base=main behind=1 uncommitted=false moved=true conflicts=",
+            "radar <root>/wb branch=wb base=main behind=1 uncommitted=false moved=true conflicts=",
+            "radar <root>/wc branch=wc base=main behind=1 uncommitted=true moved=true conflicts=",
+            "pair <root>/wa <root>/wb content:a.txt",
+            "pair <root>/wa <root>/wc content:a.txt",
+            "pair <root>/wb <root>/wc content:a.txt",
+            "reports 1 sent 1"
+          ],
+          "git": [
+            "<root>/repo\u001f-c\u001fcore.quotePath=false\u001fmerge-tree\u001f--write-tree\u001f--name-only\u001f45c6e10389e024e4e400d63ebae3d0cdeb0e89e5\u001f1bd0a8be84d780fea563c2dd1e138eb321c5ddb2\u001e~|~|true|true",
+            "<root>/repo\u001f-c\u001fcore.quotePath=false\u001fmerge-tree\u001f--write-tree\u001f--name-only\u001f45c6e10389e024e4e400d63ebae3d0cdeb0e89e5\u001f9890dc99ee8ddb3c4b13a55f9565aa1320615dd1\u001e~|~|true|true",
+            "<root>/repo\u001f-c\u001fcore.quotePath=false\u001fmerge-tree\u001f--write-tree\u001f--name-only\u001f45c6e10389e024e4e400d63ebae3d0cdeb0e89e5\u001fd5129d52f4bf662f8db393db89c3b42f0f8f37d5\u001e~|~|true|true",
+            "<root>/repo\u001fconfig\u001f--get-regexp\u001f^branch\\..*\\.base$\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)%00%(objectname)\u001frefs/heads\u001e0|~|~|~",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001f45c6e10389e024e4e400d63ebae3d0cdeb0e89e5...1bd0a8be84d780fea563c2dd1e138eb321c5ddb2\u001e0|~|~|~",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001f45c6e10389e024e4e400d63ebae3d0cdeb0e89e5...9890dc99ee8ddb3c4b13a55f9565aa1320615dd1\u001e0|~|~|~",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001f45c6e10389e024e4e400d63ebae3d0cdeb0e89e5...a573ee92acef959aa70cf1cae7c703fe147f6aaa\u001e0|~|~|~",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001f45c6e10389e024e4e400d63ebae3d0cdeb0e89e5...f6b84e4ef72e5e95ffb3527d0e17386d5901fb21\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f45c6e10389e024e4e400d63ebae3d0cdeb0e89e5^{tree}\u001e0|~|~|~",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e0|~|~|~",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "radar",
+          "args": [
+            [
+              {
+                "root": "<root>/repo",
+                "worktree": "<root>/repo",
+                "stamp": 0
+              },
+              {
+                "root": "<root>/repo",
+                "worktree": "<root>/wa",
+                "stamp": 0
+              },
+              {
+                "root": "<root>/repo",
+                "worktree": "<root>/wb",
+                "stamp": 0
+              },
+              {
+                "root": "<root>/repo",
+                "worktree": "<root>/idle",
+                "stamp": 0
+              },
+              {
+                "root": "<root>/repo",
+                "worktree": "<root>/wc",
+                "stamp": 1
+              }
+            ]
+          ],
+          "before": "cd repo && git merge -q --squash wa && c 15 -m 'squash wa'",
+          "result": [
+            "state ok",
+            "radar <root>/wb branch=wb base=main behind=2 uncommitted=false moved=true conflicts=content:a.txt",
+            "radar <root>/wc branch=wc base=main behind=2 uncommitted=true moved=true conflicts=content:a.txt",
+            "pair <root>/wb <root>/wc content:a.txt",
+            "reports 1 sent 1"
+          ],
+          "git": [
+            "<root>/repo\u001f-c\u001fcore.quotePath=false\u001fmerge-tree\u001f--write-tree\u001f--name-only\u001fca66307916455f78220adccf5cc7b8f885995673\u001f1bd0a8be84d780fea563c2dd1e138eb321c5ddb2\u001e~|~|true|true",
+            "<root>/repo\u001f-c\u001fcore.quotePath=false\u001fmerge-tree\u001f--write-tree\u001f--name-only\u001fca66307916455f78220adccf5cc7b8f885995673\u001f9890dc99ee8ddb3c4b13a55f9565aa1320615dd1\u001e~|~|true|true",
+            "<root>/repo\u001f-c\u001fcore.quotePath=false\u001fmerge-tree\u001f--write-tree\u001f--name-only\u001fca66307916455f78220adccf5cc7b8f885995673\u001fd5129d52f4bf662f8db393db89c3b42f0f8f37d5\u001e~|~|true|true",
+            "<root>/repo\u001fconfig\u001f--get-regexp\u001f^branch\\..*\\.base$\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)%00%(objectname)\u001frefs/heads\u001e0|~|~|~",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001fca66307916455f78220adccf5cc7b8f885995673...1bd0a8be84d780fea563c2dd1e138eb321c5ddb2\u001e0|~|~|~",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001fca66307916455f78220adccf5cc7b8f885995673...9890dc99ee8ddb3c4b13a55f9565aa1320615dd1\u001e0|~|~|~",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001fca66307916455f78220adccf5cc7b8f885995673...a573ee92acef959aa70cf1cae7c703fe147f6aaa\u001e0|~|~|~",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001fca66307916455f78220adccf5cc7b8f885995673...f6b84e4ef72e5e95ffb3527d0e17386d5901fb21\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001fca66307916455f78220adccf5cc7b8f885995673^{tree}\u001e0|~|~|~",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e0|~|~|~",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "radarUnwatch",
+          "args": [],
+          "result": [
+            "ok"
+          ],
+          "git": []
+        },
+        {
+          "fn": "radar",
+          "args": [
+            [
+              {
+                "root": "<root>/repo",
+                "worktree": "<root>/repo",
+                "stamp": 0
+              },
+              {
+                "root": "<root>/repo",
+                "worktree": "<root>/wa",
+                "stamp": 0
+              },
+              {
+                "root": "<root>/repo",
+                "worktree": "<root>/wb",
+                "stamp": 0
+              },
+              {
+                "root": "<root>/repo",
+                "worktree": "<root>/idle",
+                "stamp": 0
+              },
+              {
+                "root": "<root>/repo",
+                "worktree": "<root>/wc",
+                "stamp": 1
+              }
+            ]
+          ],
+          "result": [
+            "state ok",
+            "radar <root>/wb branch=wb base=main behind=2 uncommitted=false moved=false conflicts=content:a.txt",
+            "radar <root>/wc branch=wc base=main behind=2 uncommitted=true moved=false conflicts=content:a.txt",
+            "pair <root>/wb <root>/wc content:a.txt",
+            "reports 1 sent 1"
+          ],
+          "git": [
+            "<root>/idle\u001fstatus\u001f--porcelain=v1\u001f-z\u001f--untracked-files=normal\u001e0|~|~|~",
+            "<root>/repo\u001fconfig\u001f--get-regexp\u001f^branch\\..*\\.base$\u001e0|~|~|~",
+            "<root>/repo\u001ffor-each-ref\u001f--format=%(refname:short)%00%(objectname)\u001frefs/heads\u001e0|~|~|~",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001fca66307916455f78220adccf5cc7b8f885995673...1bd0a8be84d780fea563c2dd1e138eb321c5ddb2\u001e0|~|~|~",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001fca66307916455f78220adccf5cc7b8f885995673...9890dc99ee8ddb3c4b13a55f9565aa1320615dd1\u001e0|~|~|~",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001fca66307916455f78220adccf5cc7b8f885995673...a573ee92acef959aa70cf1cae7c703fe147f6aaa\u001e0|~|~|~",
+            "<root>/repo\u001frev-list\u001f--left-right\u001f--count\u001fca66307916455f78220adccf5cc7b8f885995673...f6b84e4ef72e5e95ffb3527d0e17386d5901fb21\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001f--git-common-dir\u001e0|~|~|~",
+            "<root>/repo\u001frev-parse\u001fca66307916455f78220adccf5cc7b8f885995673^{tree}\u001e0|~|~|~",
+            "<root>/repo\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e0|~|~|~",
+            "<root>/repo\u001fworktree\u001flist\u001f--porcelain\u001e0|~|~|~",
+            "<root>/wa\u001fstatus\u001f--porcelain=v1\u001f-z\u001f--untracked-files=normal\u001e0|~|~|~",
+            "<root>/wb\u001fstatus\u001f--porcelain=v1\u001f-z\u001f--untracked-files=normal\u001e0|~|~|~",
+            "<root>/wc\u001fadd\u001f-u\u001e0|~|~|~",
+            "<root>/wc\u001fcommit-tree\u001f051ec103f41f703635867707358aed9e9d0355da\u001f-p\u001fa573ee92acef959aa70cf1cae7c703fe147f6aaa\u001f-m\u001fwavi conflict radar snapshot\u001e0|~|~|~",
+            "<root>/wc\u001fls-files\u001f-o\u001f--exclude-standard\u001f-z\u001e0|~|~|~",
+            "<root>/wc\u001frev-parse\u001f--git-path\u001findex\u001e0|~|~|~",
+            "<root>/wc\u001frev-parse\u001fa573ee92acef959aa70cf1cae7c703fe147f6aaa^{tree}\u001e0|~|~|~",
+            "<root>/wc\u001fstatus\u001f--porcelain=v1\u001f-z\u001f--untracked-files=normal\u001e0|~|~|~",
+            "<root>/wc\u001fupdate-index\u001f--add\u001f-z\u001f--stdin\u001e0|~|~|~",
+            "<root>/wc\u001fwrite-tree\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "radar",
+          "args": [
+            [
+              {
+                "root": "<root>/plain",
+                "worktree": "<root>/plain",
+                "stamp": 0
+              }
+            ]
+          ],
+          "result": [
+            "state ok",
+            "reports 1 sent 1"
+          ],
+          "git": [
+            "<root>/plain\u001fconfig\u001f--get-regexp\u001f^branch\\..*\\.base$\u001e0|~|~|~",
+            "<root>/plain\u001ffor-each-ref\u001f--format=%(refname:short)%00%(objectname)\u001frefs/heads\u001e0|~|~|~",
+            "<root>/plain\u001frev-parse\u001f--git-common-dir\u001e0|~|~|~",
+            "<root>/plain\u001fsymbolic-ref\u001f--quiet\u001f--short\u001frefs/remotes/origin/HEAD\u001e0|~|~|~",
+            "<root>/plain\u001fworktree\u001flist\u001f--porcelain\u001e0|~|~|~"
+          ]
+        },
+        {
+          "fn": "radarUnwatch",
+          "args": [],
+          "result": [
+            "ok"
+          ],
+          "git": []
+        }
+      ]
+    }
+  ]
+}

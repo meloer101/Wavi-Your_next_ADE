@@ -23,9 +23,6 @@ extension JSONValue {
   /// A vector's JSON text input (`json`), parsed with JavaScript's semantics.
   var parsedText: OrderedJSON? { string.flatMap(OrderedJSON.parse) }
 
-  /// Nil for JSON null.
-  var orNil: JSONValue? { self == .null ? nil : self }
-
   /// A vector's value as OrderedJSON (keys sorted: for inputs whose key order does not matter).
   var ordered: OrderedJSON {
     switch self {
@@ -37,8 +34,6 @@ extension JSONValue {
     case .object(let o): .object(JSONObject(o.sorted { $0.key < $1.key }.map { ($0.key, $0.value.ordered) }))
     }
   }
-
-  var strings: [String]? { array?.compactMap(\.string) }
 }
 
 /// The `keep` of the vectors that keep pictures (transcript-chat.vectors.test.ts `KEEP`).
@@ -54,7 +49,7 @@ let vectorKeep: KeepImage = { image in
 extension DiffHunk {
   init?(vector j: JSONValue) {
     guard let lines = j["lines"]?.strings else { return nil }
-    self.init(oldStart: j["oldStart"]?.int ?? 0, newStart: j["newStart"]?.int ?? 0, lines: lines)
+    self.init(oldStart: j["oldStart"]?.number ?? 0, newStart: j["newStart"]?.number ?? 0, lines: lines)
   }
 }
 

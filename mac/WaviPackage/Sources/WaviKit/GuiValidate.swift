@@ -108,7 +108,7 @@ public enum GuiValidate {
       guard let optionId = id(r["optionId"]) else { return nil }
       return .permission(id: answerId, optionId: optionId, message: message)
     case "plan":
-      guard let decision = r["decision"]?.string.flatMap(GuiPlanDecision.init(rawValue:)) else { return nil }
+      guard let decision = r["decision"]?.string.flatMap(PlanDecision.init(rawValue:)) else { return nil }
       return .plan(id: answerId, decision: decision, message: message)
     case "question":
       guard let entries = r["answers"]?.object?.entries, entries.count <= GuiLimits.answers else { return nil }

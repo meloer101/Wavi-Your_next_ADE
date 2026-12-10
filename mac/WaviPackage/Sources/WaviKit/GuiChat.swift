@@ -122,17 +122,11 @@ public enum GuiPrompt: Hashable, Sendable {
   }
 }
 
-public enum GuiPlanDecision: String, Hashable, Sendable {
-  case keepPlanning = "keep-planning"
-  case approveAsk = "approve-ask"
-  case approveAuto = "approve-auto"
-}
-
 public enum GuiAnswer: Hashable, Sendable {
   case permission(id: String, optionId: String, message: String?)
   /// Question → answer, in the order they came.
   case question(id: String, answers: JSRecord<String>)
-  case plan(id: String, decision: GuiPlanDecision, message: String?)
+  case plan(id: String, decision: PlanDecision, message: String?)
 
   public var id: String {
     switch self {

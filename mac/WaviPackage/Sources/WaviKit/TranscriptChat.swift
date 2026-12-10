@@ -4,12 +4,13 @@
 import Foundation
 
 public struct DiffHunk: Hashable, Sendable {
-  public var oldStart: Int
-  public var newStart: Int
+  /// A JSON number, as the TS keeps it (a structuredPatch's value is passed through).
+  public var oldStart: Double
+  public var newStart: Double
   /// ` ` / `+` / `-` prefixed, as git prints them.
   public var lines: [String]
 
-  public init(oldStart: Int, newStart: Int, lines: [String]) {
+  public init(oldStart: Double, newStart: Double, lines: [String]) {
     self.oldStart = oldStart
     self.newStart = newStart
     self.lines = lines
@@ -361,7 +362,7 @@ public enum TranscriptChat {
     (raw?.array ?? []).compactMap { h in
       guard let o = h.object, let lines = o["lines"]?.array else { return nil }
       return DiffHunk(
-        oldStart: o["oldStart"]?.number.map(jsInt) ?? 0, newStart: o["newStart"]?.number.map(jsInt) ?? 0,
+        oldStart: o["oldStart"]?.number ?? 0, newStart: o["newStart"]?.number ?? 0,
         lines: lines.compactMap(\.string))
     }
   }
@@ -418,7 +419,7 @@ public enum TranscriptChat {
   }
 
   /// `/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/`.
-  private static func hunkHead(_ line: String) -> (old: Int, new: Int)? {
+  private static func hunkHead(_ line: String) -> (old: Double, new: Double)? {
     let u = Array(line.utf16)
     var i = 0
     func take(_ s: String) -> Bool {
@@ -427,11 +428,11 @@ public enum TranscriptChat {
       i += p.count
       return true
     }
-    func digits() -> Int? {
+    func digits() -> Double? {
       let from = i
       while i < u.count, JSCheck.isDigit(u[i]) { i += 1 }
       guard i > from else { return nil }
-      return jsInt(Double(JSText.string(u[from..<i])) ?? 0)
+      return Double(JSText.string(u[from..<i])) ?? 0
     }
     func optionalCount() {
       let at = i
@@ -531,7 +532,9 @@ public enum TranscriptChat {
       let end = Swift.min(ops.count, to - Swift.max(0, quiet - diffContext))
       let slice = ops[from..<end]
       hunks.append(
-        DiffHunk(oldStart: slice.first!.oldNo, newStart: slice.first!.newNo, lines: slice.map { $0.op + $0.line }))
+        DiffHunk(
+          oldStart: Double(slice.first!.oldNo), newStart: Double(slice.first!.newNo),
+          lines: slice.map { $0.op + $0.line }))
       k = end
     }
     return hunks
@@ -624,7 +627,7 @@ public enum TranscriptChat {
 extension DiffHunk {
   public var json: OrderedJSON {
     .fields([
-      ("oldStart", .number(Double(oldStart))), ("newStart", .number(Double(newStart))), ("lines", .strings(lines)),
+      ("oldStart", .number(oldStart)), ("newStart", .number(newStart)), ("lines", .strings(lines)),
     ])
   }
 }

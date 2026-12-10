@@ -39,3 +39,24 @@ export function swiftStrings(value: unknown): unknown {
   if (typeof value === 'object' && value !== null) return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, swiftStrings(v)]))
   return value
 }
+
+/** JSON with every object's keys sorted: two cases that differ only in key order give the same text. */
+function sortedJson(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) =>
+    typeof v === 'object' && v !== null && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v
+  )
+}
+
+/** `value` with repeated cases (the same JSON, key order aside) dropped from each top-level array, first one kept. */
+export function withoutRepeatedCases<T extends Record<string, unknown>>(value: T): T {
+  const unique = (cases: unknown[]) => {
+    const seen = new Set<string>()
+    return cases.filter((item) => {
+      const key = sortedJson(item)
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+  }
+  return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, Array.isArray(v) ? unique(v) : v])) as T
+}
