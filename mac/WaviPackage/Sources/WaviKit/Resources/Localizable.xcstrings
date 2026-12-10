@@ -12,6 +12,28 @@
         }
       }
     },
+    "GUI 会话还不能当 leader" : {
+      "comment" : "dispatch: why an agent cannot be the project's leader (new-session panel, PRD F21 v1.198)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GUI sessions can't be the leader yet"
+          }
+        }
+      }
+    },
+    "config.toml 设了 sandbox_mode" : {
+      "comment" : "dispatch: why an agent cannot be the project's leader (new-session panel, PRD F21 v1.198)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "config.toml sets sandbox_mode"
+          }
+        }
+      }
+    },
     "normalize.confirmPlan" : {
       "comment" : "hook normalize: the summary of a plan approval (current-action's 确认计划 has another English text)",
       "localizations" : {
@@ -69,6 +91,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Something went wrong"
+          }
+        }
+      }
+    },
+    "只有终端里的 Claude Code 和 Codex 能当 leader" : {
+      "comment" : "dispatch: why an agent cannot be the project's leader (new-session panel, PRD F21 v1.198)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only Claude Code and Codex in a terminal can be the leader"
           }
         }
       }
