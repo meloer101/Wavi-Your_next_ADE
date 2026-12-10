@@ -63,7 +63,7 @@ struct MainWindow: View {
     .sheet(isPresented: Bindable(overlays).newSession) {
       NewSessionSheet(state: state, project: state.group(of: selectedTab)?.id)
     }
-    .sheet(isPresented: Bindable(overlays).settings) { SettingsSheet() }
+    .opensSettingsWindow()
   }
 
   /// The project of the session shown.

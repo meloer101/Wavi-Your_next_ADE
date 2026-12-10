@@ -17,10 +17,9 @@ struct WaviMacApp: App {
     _chats = State(initialValue: chats)
     let prompts = PromptStore.preview(chats)
     _prompts = State(initialValue: prompts)
-    _overlays = State(initialValue: Overlays(launch: launch))
-    if let appearance = launch.appearance {
-      NSApplication.shared.appearance = NSAppearance(named: appearance)
-    }
+    let overlays = Overlays(launch: launch)
+    _overlays = State(initialValue: overlays)
+    NSApplication.shared.appearance = AppTheme.atLaunch(override: launch.appearance)
     Task.detached(priority: .background) { PastedImages.sweep() }
     #if DEBUG
       WindowSnapshot.scheduleIfRequested()
@@ -29,6 +28,7 @@ struct WaviMacApp: App {
       PaletteCheck.scheduleIfRequested(chats, overlays)
       NewSessionCheck.scheduleIfRequested()
       OverviewCheck.scheduleIfRequested(chats)
+      SettingsCheck.scheduleIfRequested(overlays, launch: launch)
     #endif
   }
 
@@ -44,5 +44,6 @@ struct WaviMacApp: App {
     .defaultSize(width: 1440, height: 900)
     .windowToolbarStyle(.unified)
     .commands { OverlayCommands(overlays: overlays) }
+    SettingsScene()
   }
 }
