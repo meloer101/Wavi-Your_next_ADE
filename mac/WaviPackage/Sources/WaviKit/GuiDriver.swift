@@ -87,11 +87,13 @@ public struct DriverOptions: Sendable {
   public var launchPermission: GuiLaunchPermissionSupport?
   /// Keeps the pictures a message carries inline as files, for the chat to draw them (Figma 71A).
   public var keepImage: KeepImage?
+  /// The language of the text a driver writes into the chat (the TS `pick(M)` reads it globally).
+  public var lang: Lang
 
   public init(
     cwd: String, resume: String? = nil, model: String? = nil, clientVersion: String, answered: Set<String>? = nil,
     permission: GuiPermission? = nil, plan: Bool? = nil, launchPermission: GuiLaunchPermissionSupport? = nil,
-    keepImage: KeepImage? = nil
+    keepImage: KeepImage? = nil, lang: Lang
   ) {
     self.cwd = cwd
     self.resume = resume
@@ -102,6 +104,7 @@ public struct DriverOptions: Sendable {
     self.plan = plan
     self.launchPermission = launchPermission
     self.keepImage = keepImage
+    self.lang = lang
   }
 }
 
