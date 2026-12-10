@@ -43,7 +43,7 @@ public actor InstructionFileService {
 
   /// `owner` in every call is the window asking: each has its own watch and its own shown paths.
   public init(
-    home: @escaping @Sendable () -> String = { AgentsInstalled.home(ProcessInfo.processInfo.environment) },
+    home: @escaping @Sendable () -> String = { AgentsInstalled.home(AppEnvironment.current()) },
     detect: @escaping @Sendable () async -> AgentAvailability
   ) {
     self.home = home

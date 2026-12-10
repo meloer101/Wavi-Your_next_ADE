@@ -22,6 +22,8 @@ public enum RemoteFiles {
     guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
     do {
       let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+      // The mode before the rename, so once the file is in place nothing more can fail (disk and memory never part).
+      guard fchmod(fd, 0o600) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
       try handle.write(contentsOf: Data(content.utf8))
       try handle.close()
       guard Darwin.rename(tmp, file) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
@@ -29,7 +31,6 @@ public enum RemoteFiles {
       unlink(tmp)
       throw error
     }
-    guard chmod(file, 0o600) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
   }
 
   /// The Mac's X25519 key, made once per profile (an unreadable or foreign file is replaced).

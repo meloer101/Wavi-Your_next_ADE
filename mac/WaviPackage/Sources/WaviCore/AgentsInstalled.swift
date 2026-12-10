@@ -41,7 +41,7 @@ public actor AgentDetection {
 
   /// `loginPath`: the login shell's PATH (nil: none printed), by default a fresh `$SHELL -l -i -c env` each time.
   public init(
-    environment: [String: String] = ProcessInfo.processInfo.environment,
+    environment: [String: String] = AppEnvironment.current(),
     loginPath: (@Sendable () async -> String?)? = nil,
     now: @escaping @Sendable () -> Double = { Date().timeIntervalSince1970 * 1000 }
   ) {

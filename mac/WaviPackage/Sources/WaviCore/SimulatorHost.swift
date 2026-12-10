@@ -105,6 +105,9 @@ private struct StartError: Error {
   private var stream: (any SimFrameSource)?
   private var lastFrame: Data?
   private var starting = false
+  /// The helpers being stopped, one after another: a new helper for this device starts only once they are gone (a
+  /// repair or a stop suspends while the old one dies, and an attach in that window must not start a second one).
+  private var stopping: Task<Void, Never>?
   /// Bumped by every teardown: async work started before it is ignored when it lands.
   private var generation = 0
   private var streamRetries = 0
@@ -165,7 +168,7 @@ private struct StartError: Error {
     if ok {
       let helper = self.helper
       teardown()
-      await helper?.stop()
+      await retire(helper).value
       update {
         $0.phase = .connecting
         $0.error = nil
@@ -182,7 +185,7 @@ private struct StartError: Error {
     idleTimer = nil
     let helper = self.helper
     teardown()
-    await helper?.stop()
+    await retire(helper).value
   }
 
   private func update(_ patch: (inout SimulatorScreen) -> Void) {
@@ -197,6 +200,18 @@ private struct StartError: Error {
       $0.phase = .failed
       $0.error = text
     }
+  }
+
+  /// Stops `helper` after the ones already stopping; the task ends once all of them are gone.
+  @discardableResult
+  private func retire(_ helper: (any SimHelperHandle)?) -> Task<Void, Never> {
+    let previous = stopping
+    let task = Task { @SimulatorActor in
+      await previous?.value
+      await helper?.stop()
+    }
+    stopping = task
+    return task
   }
 
   /// Drops the connections (not the helper process: callers stop it when they mean to).
@@ -256,10 +271,13 @@ private struct StartError: Error {
       if generation != self.generation { return }
       update { $0.phase = .connecting }
     }
+    // Not while an earlier helper of this device is still dying.
+    // (A start that went stale meanwhile still goes on: the check after `startHelper` stops what it started.)
+    await stopping?.value
     let log = deps.log
     let helper = try await deps.startHelper(udid) { line in log("[serve-sim] \(line)") }
     if generation != self.generation {
-      Task { await helper.stop() }
+      retire(helper)
       return
     }
     self.helper = helper
@@ -331,7 +349,7 @@ private struct StartError: Error {
       deps.log("[simulator] \(udid): stream ended\(reason.map { ": \($0)" } ?? "")")
       let stale = helper
       fail(.stopped)
-      if let stale { Task { await stale.stop() } }
+      retire(stale)
       return
     }
     _ = after(deps.reconnectMs) { [weak self] in

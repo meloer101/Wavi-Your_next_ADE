@@ -1,6 +1,6 @@
 // Terminal snapshots on real files (src/main/terminal-snapshot-file.test.ts): the file texts and saves of
 // Vectors/terminal-snapshots.json (src/main/terminal-snapshot-file.vectors.test.ts) on disk, a burst of saves, removal,
-// pruning by age, the file modes and a failed write. Everything in temp folders.
+// pruning by age, the file modes, a failed write and the temp file's guards. Everything in temp folders.
 import Foundation
 import Testing
 
@@ -125,6 +125,20 @@ private func mode(_ path: String) throws -> Int {
   try FileManager.default.removeItem(atPath: dir)
   try await files.save("s", TerminalSnapshot(cols: 1, rows: 1, data: "b"))
   #expect(await files.load("s")?.data == "b")
+}
+
+@Test func theTempFileIsNeverFollowedAndNeverLeftBehind() async throws {
+  let dir = try tempDir()
+  defer { try? FileManager.default.removeItem(atPath: dir) }
+  let files = TerminalSnapshotFiles(dir: dir)
+  // A link where the temp file goes is not written through.
+  try FileManager.default.createSymbolicLink(atPath: "\(dir)/s.json.tmp", withDestinationPath: "\(dir)/target")
+  await #expect(throws: (any Error).self) { try await files.save("s", TerminalSnapshot(cols: 1, rows: 1, data: "a")) }
+  #expect(!FileManager.default.fileExists(atPath: "\(dir)/target"))
+  // A write that fails after the temp file exists (the rename onto a folder) deletes it.
+  try FileManager.default.createDirectory(atPath: "\(dir)/t.json/x", withIntermediateDirectories: true)
+  await #expect(throws: (any Error).self) { try await files.save("t", TerminalSnapshot(cols: 1, rows: 1, data: "a")) }
+  #expect(!FileManager.default.fileExists(atPath: "\(dir)/t.json.tmp"))
 }
 
 @Test func pruneDeletesOnlyOldEntries() async throws {

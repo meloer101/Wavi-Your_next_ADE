@@ -77,8 +77,22 @@ final class FakeHelper: SimHelperHandle, @unchecked Sendable {
   private var exited = false
   private var waiters: [CheckedContinuation<Void, Never>] = []
   private var stops = 0
+  /// Set: `stop` waits for `release()` (a helper that takes its time to die).
+  private var held: [CheckedContinuation<Void, Never>]? = nil
 
-  init(owned: Bool = true) { self.owned = owned }
+  init(owned: Bool = true, holdStop: Bool = false) {
+    self.owned = owned
+    if holdStop { held = [] }
+  }
+
+  /// Lets every waiting `stop` finish, and later ones at once.
+  func release() {
+    let waiting = lock.withLock { () -> [CheckedContinuation<Void, Never>] in
+      defer { held = nil }
+      return held ?? []
+    }
+    for continuation in waiting { continuation.resume() }
+  }
 
   var stopCount: Int { lock.withLock { stops } }
 
@@ -106,6 +120,16 @@ final class FakeHelper: SimHelperHandle, @unchecked Sendable {
 
   func stop() async {
     lock.withLock { stops += 1 }
+    await withCheckedContinuation { continuation in
+      lock.lock()
+      if held != nil {
+        held!.append(continuation)
+        lock.unlock()
+      } else {
+        lock.unlock()
+        continuation.resume()
+      }
+    }
     exit()
   }
 }
@@ -162,6 +186,8 @@ final class Fakes: @unchecked Sendable {
   private var logged: [String] = []
   private var booted: [String] = []
   var repairOk = true
+  /// Helpers made from now on wait for `release()` in `stop`.
+  var holdStops = false
   let clock = ManualClock()
 
   var helpers: [FakeHelper] { lock.withLock { madeHelpers } }
@@ -178,7 +204,7 @@ final class Fakes: @unchecked Sendable {
       boot: { [self] udid in lock.withLock { booted.append(udid) } },
       deviceHubHoldsInput: { _ in false },
       startHelper: { [self] _, _ in
-        let helper = FakeHelper()
+        let helper = lock.withLock { FakeHelper(holdStop: holdStops) }
         lock.withLock { madeHelpers.append(helper) }
         return helper
       },
@@ -377,6 +403,27 @@ private func reconnect(_ fakes: Fakes) async {
     #expect(await session?.repairInput() == true)
     #expect(fakes.helpers[0].stopCount > 0)
     await eventually("a new helper and stream") { fakes.helpers.count == 2 && fakes.streams.count == 2 }
+  }
+
+  @Test func aRepairStartsNoSecondHelperWhileTheOldOneIsStillDying() async {
+    let fakes = Fakes()
+    fakes.holdStops = true
+    let host = await SimulatorHost(deps: fakes.deps())
+    let a = TestViewer()
+    await host.show(a, udid: udid)
+    await eventually("a stream") { fakes.streams.count == 1 }
+    let session = await host.of(a)
+    let repaired = Task { await session?.repairInput() }
+    await eventually("the old helper is stopping") { fakes.helpers[0].stopCount == 1 }
+    // Another view of the same device while the old helper has not exited yet.
+    await host.show(TestViewer(), udid: udid)
+    await settle()
+    #expect(fakes.helpers.count == 1)
+    fakes.helpers[0].release()
+    #expect(await repaired.value == true)
+    await eventually("one new helper and stream") { fakes.helpers.count == 2 && fakes.streams.count == 2 }
+    await settle()
+    #expect(fakes.helpers.count == 2)
   }
 
   @Test func sendsInputToTheHelperOfTheShownDevice() async {

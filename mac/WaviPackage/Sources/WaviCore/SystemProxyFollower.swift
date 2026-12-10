@@ -1,13 +1,29 @@
-// Keeps the process environment on the macOS system proxy while the app runs (src/main/system-proxy.ts
+// Keeps the environment the app hands its children on the macOS system proxy while the app runs (src/main/system-proxy.ts
 // `followSystemProxy`, PRD §6.18; PRD §6.21): when the app started with none of the proxy variables, the system proxy
-// goes into this process's environment, which every terminal, agent and helper started from
-// `ProcessInfo.processInfo.environment` inherits. Read at launch, then every minute; a proxy the user set themselves
-// is never touched. The reads are injected; the parsing is WaviKit's `SystemProxy`.
+// goes into `AppEnvironment.current()`, the base every terminal, agent and helper environment is built from. Read at
+// launch, then every minute; a proxy the user set themselves is never touched. The reads are injected; the parsing is
+// WaviKit's `SystemProxy`. Unlike the TS (which writes `process.env`), the process environment itself is never changed:
+// libc's setenv is not safe while other threads read `environ` (spawns, getenv), and the follower runs on a background
+// task, so the proxy lives in a locked overlay that `AppEnvironment.current()` applies to a copy.
 import Foundation
 import Synchronization
 import WaviKit
 
-/// Where the proxy variables live: by default this process's environment (`getenv` / `setenv` / `unsetenv`).
+/// The app's environment for its children: this process's environment with the followed proxy over it. Use it, not
+/// `ProcessInfo.processInfo.environment`, as the base of a child's environment.
+public enum AppEnvironment {
+  /// Variables set (a value) or taken out (nil) over the process environment; only the follower writes it.
+  static let overlay = Mutex<[String: String?]>([:])
+
+  public static func current() -> [String: String] {
+    var env = ProcessInfo.processInfo.environment
+    for (key, value) in overlay.withLock({ $0 }) { env[key] = value }
+    return env
+  }
+}
+
+/// Where the proxy variables live: by default `AppEnvironment`'s overlay over this process's environment (read with
+/// `getenv`, never written: see the file header).
 public struct ProcessEnvironment: Sendable {
   public var get: @Sendable (String) -> String?
   /// Sets a variable, or takes it out for nil.
@@ -19,10 +35,11 @@ public struct ProcessEnvironment: Sendable {
   }
 
   public static let current = ProcessEnvironment(
-    get: { key in getenv(key).map { String(cString: $0) } },
-    set: { key, value in
-      if let value { setenv(key, value, 1) } else { unsetenv(key) }
-    })
+    get: { key in
+      if let set = AppEnvironment.overlay.withLock({ $0[key] }) { return set }
+      return getenv(key).map { String(cString: $0) }
+    },
+    set: { key, value in AppEnvironment.overlay.withLock { $0[key] = .some(value) } })
 }
 
 /// `SystemProxyDeps`: `scutil --proxy` now (blocking, at launch) and later, and the proxy a URL would use per the

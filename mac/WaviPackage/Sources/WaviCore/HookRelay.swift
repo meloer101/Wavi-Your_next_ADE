@@ -163,7 +163,7 @@ public final class HookRelay {
   /// of the environment agents launch with.
   public init(
     endpoint: HookEndpointInfo?, lang: Lang,
-    rule: AutoCompactRule = SessionMeta.autoCompactRuleFromEnv(ProcessInfo.processInfo.environment),
+    rule: AutoCompactRule = SessionMeta.autoCompactRuleFromEnv(AppEnvironment.current()),
     timeoutMs: Int = HookRelay.permissionTimeoutMs, scheduler: any HookScheduler = TaskHookScheduler(),
     now: @escaping () -> Double = { Date().timeIntervalSince1970 * 1000 },
     newId: @escaping () -> String = { UUID().uuidString.lowercased() }

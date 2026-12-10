@@ -68,7 +68,7 @@ public final class HookLauncher {
   /// (tests).
   public init(
     endpoint: HookEndpointInfo, profileDir: String, hooksDir: String, relay: HookRelay?,
-    environment: [String: String] = ProcessInfo.processInfo.environment, home: String = NSHomeDirectory(),
+    environment: [String: String] = AppEnvironment.current(), home: String = NSHomeDirectory(),
     socketAnswers: @escaping (String) -> Bool = HookLauncher.socketAnswers,
     codexProbe: CodexHashProbe? = nil,
     now: @escaping () -> Double = { Date().timeIntervalSince1970 * 1000 }

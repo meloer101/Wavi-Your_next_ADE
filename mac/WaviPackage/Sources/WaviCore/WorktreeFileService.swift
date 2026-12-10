@@ -17,7 +17,7 @@ public struct WorktreeFileService: Sendable {
   /// protected-folders.ts `protectedFolders()`: Desktop, Documents and Downloads under the home directory (`$HOME`,
   /// else the account's), also under its real path.
   public static func protectedFolders(
-    environment: [String: String] = ProcessInfo.processInfo.environment
+    environment: [String: String] = AppEnvironment.current()
   ) -> [String] {
     let home = environment["HOME"].flatMap { $0.isEmpty ? nil : $0 } ?? NSHomeDirectory()
     return WorktreeFiles.protectedFolders(home: home, realHome: FileSystem.realPath)

@@ -69,7 +69,7 @@ public actor RepoScriptsService {
   static let gitTimeoutMs = 5_000
 
   public init(
-    path: String, lang: Lang, environment: [String: String] = ProcessInfo.processInfo.environment,
+    path: String, lang: Lang, environment: [String: String] = AppEnvironment.current(),
     exists: @escaping @Sendable (String) -> Bool = { FileManager.default.fileExists(atPath: $0) },
     log: @escaping @Sendable (String, (any Error)?) -> Void = { message, error in
       print("[repo-scripts] \(message)", error.map { "\($0)" } ?? "")

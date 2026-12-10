@@ -69,17 +69,23 @@ public actor TerminalSnapshotFiles {
     if let failure { throw failure }
   }
 
-  /// `mkdir(dir, 0o700)`, `writeFile(tmp, mode 0o600)`, `rename(tmp, path)`.
+  /// `mkdir(dir, 0o700)`, `writeFile(tmp, mode 0o600)`, `rename(tmp, path)`. The temp file is never followed through a
+  /// symlink and is deleted when the write fails.
   @concurrent private static func write(_ snapshot: TerminalSnapshot, dir: String, path: String) async throws {
     try FileManager.default.createDirectory(
       atPath: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
     let tmp = path + ".tmp"
-    let fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0o600)
+    let fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0o600)
     guard fd >= 0 else { throw FileSystem.fail("open", tmp) }
-    let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
-    try handle.write(contentsOf: Data(snapshot.fileText.utf8))
-    try handle.close()
-    try AtomicFile.rename(from: tmp, to: path)
+    do {
+      let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+      try handle.write(contentsOf: Data(snapshot.fileText.utf8))
+      try handle.close()
+      try AtomicFile.rename(from: tmp, to: path)
+    } catch {
+      unlink(tmp)
+      throw error
+    }
   }
 
   /// Drops queued writes, waits for the one in flight, then deletes the file.

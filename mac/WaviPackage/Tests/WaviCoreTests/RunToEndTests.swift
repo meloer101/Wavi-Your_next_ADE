@@ -238,10 +238,10 @@ private func inRebase(_ worktree: String) async throws -> Bool {
     #expect(try String(contentsOfFile: worktree + "/u", encoding: .utf8) == "new\n")
   }
 
-  @Test func aRollbackThatCannotRemoveTheWorktreeIsReportedAndKeepsTheRef() async throws {
+  @Test func aRollbackThatCannotRemoveTheWorktreeIsReportedAndTheRetryStillRestores() async throws {
     let dir = try tempDir()
     defer { try? FileManager.default.removeItem(atPath: dir) }
-    let (root, _, request) = try await archived(dir)
+    let (root, worktree, request) = try await archived(dir)
     let failing = ArchiveService(
       runner: try wrappedRunner(dir, match: "stash apply", fail: true, alsoFail: "remove"), lang: .en,
       isProjectRoot: { _ in true })
@@ -251,6 +251,13 @@ private func inRebase(_ worktree: String) async throws -> Bool {
     }
     #expect(message.contains("cannot: remove"))
     #expect(await refExists(root))
+    // The retry takes the folder for the failed restore's, not the user's: it goes, and the snapshot comes back.
+    let archive = ArchiveService(runner: GitRunner(lang: .en), lang: .en, isProjectRoot: { _ in true })
+    #expect(await archive.restoreArchive(request) == .restored)
+    #expect(try String(contentsOfFile: worktree + "/u", encoding: .utf8) == "new\n")
+    #expect(try String(contentsOfFile: worktree + "/f", encoding: .utf8) == "edited\n")
+    #expect(await refExists(root) == false)
+    #expect(await GitRunner(lang: .en).refExists(root, "refs/wavi/archive-restoring/a1") == false)
   }
 
   @Test func aCancelledRestoreStillBringsTheSnapshotBack() async throws {
