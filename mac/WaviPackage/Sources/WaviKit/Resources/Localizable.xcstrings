@@ -1,6 +1,50 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "%@ 及另外 %lld 个文件" : {
+      "comment" : "codex app-server: a file change's row target, several files: the first one and how many more (English only; Chinese uses 「%@ 等 %lld 个文件」)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ and %#@more@"
+          },
+          "substitutions" : {
+            "more" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg more file"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg more files"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%@ 等 %lld 个文件" : {
+      "comment" : "codex app-server: a file change's row target, several files (Chinese only; English uses 「%@ 及另外 %lld 个文件」)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ among %2$lld files"
+          }
+        }
+      }
+    },
     "%@（共 %lld 项）" : {
       "comment" : "session-state-machine: a session's status line (PRD §3.1)",
       "localizations" : {
@@ -57,6 +101,39 @@
         }
       }
     },
+    "Codex 出错" : {
+      "comment" : "codex app-server: a line of a conversation Wavi writes itself (PRD F23 / §6.17)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex hit an error"
+          }
+        }
+      }
+    },
+    "Codex 没有完成初始化：%@" : {
+      "comment" : "codex driver: why a Codex GUI session could not start, shown above the composer (PRD F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex didn't finish starting up: %@"
+          }
+        }
+      }
+    },
+    "Codex 没能开始对话：%@" : {
+      "comment" : "codex driver: why a Codex GUI session could not start, shown above the composer (PRD F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex couldn't start a conversation: %@"
+          }
+        }
+      }
+    },
     "Crush 没有 ACP，只能用 CLI" : {
       "comment" : "gui-agents: why an agent has no GUI (Figma 49″B)",
       "localizations" : {
@@ -64,6 +141,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Crush has no ACP, so it only works as a CLI"
+          }
+        }
+      }
+    },
+    "codex.runCommand" : {
+      "comment" : "codex app-server: an approval card (PRD F23 / §6.17, Figma 49″D): a command approval without the command (hook normalize's 运行命令 has another English text)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run a command"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行命令"
           }
         }
       }
@@ -114,6 +208,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Using %@"
+          }
+        }
+      }
+    },
+    "修改文件" : {
+      "comment" : "codex app-server: an approval card (PRD F23 / §6.17, Figma 49″D): a file approval without a file",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit files"
+          }
+        }
+      }
+    },
+    "允许" : {
+      "comment" : "codex app-server: an approval card (PRD F23 / §6.17, Figma 49″D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow"
           }
         }
       }
@@ -316,6 +432,17 @@
         }
       }
     },
+    "总是允许" : {
+      "comment" : "codex app-server: an approval card (PRD F23 / §6.17, Figma 49″D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always allow"
+          }
+        }
+      }
+    },
     "抓取 %@" : {
       "comment" : "current-action: what an agent is doing (PRD §3.2)",
       "localizations" : {
@@ -338,6 +465,17 @@
         }
       }
     },
+    "拒绝" : {
+      "comment" : "codex app-server: an approval card (PRD F23 / §6.17, Figma 49″D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deny"
+          }
+        }
+      }
+    },
     "接受编辑" : {
       "comment" : "gui-chat: the composer's pickers (Figma 56, 65)",
       "localizations" : {
@@ -345,6 +483,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accept edits"
+          }
+        }
+      }
+    },
+    "推理强度" : {
+      "comment" : "codex app-server: the composer's pickers (Figma 56)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effort"
           }
         }
       }
@@ -448,6 +597,17 @@
         }
       }
     },
+    "模型" : {
+      "comment" : "codex app-server: the composer's pickers (Figma 56)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model"
+          }
+        }
+      }
+    },
     "每 %@ 分钟" : {
       "comment" : "agent-events: a session timer's schedule (PRD F24)",
       "localizations" : {
@@ -499,6 +659,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "every hour"
+          }
+        }
+      }
+    },
+    "没有返回 thread" : {
+      "comment" : "codex driver: why a Codex GUI session could not start, shown above the composer (PRD F23): the reason when thread/start answered without a thread",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no thread returned"
           }
         }
       }
