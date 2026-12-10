@@ -92,6 +92,7 @@ private struct PaneHeader: View {
       Spacer(minLength: 0)
       if view == .git { GitPaneActions(root: gitRoot) }
       if view == .terminal { PanelTerminalNew(context: context) }
+      if view == .worktree && !context.preview { WorktreePaneActions(context: context) }
       PaneAction(title: "关闭右侧栏", symbol: "xmark", action: close)
     }
     .frame(height: 24)

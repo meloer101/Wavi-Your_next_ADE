@@ -41,6 +41,24 @@ final class WorktreePanelModel {
   private(set) var changes: Changes?
   /// The merge sheet, while it is open.
   var merge: MergeSheetModel?
+  /// The one-line notice over the rows: refusals and results (store.ts `notice`).
+  var notice: String?
+  /// A delete or cleanup is running.
+  var busy = false
+  /// Rows picked with ⇧ / ⌘ click (resolved paths, in drawn order) for deleting several at once (PRD v1.216).
+  var selection: [String] = []
+  /// Where a ⇧ click starts: the row last clicked in this view.
+  @ObservationIgnored var anchor: String?
+  /// The confirmation waiting for an answer.
+  var confirmation: WorktreeConfirm?
+  @ObservationIgnored var pendingAnswer: CheckedContinuation<Bool, Never>?
+  /// The selected worktree's whole change list as read last (the git button's input).
+  private(set) var gitChanges: (path: String, changes: GitChanges)?
+  /// The selected worktree's ship preflight as read last.
+  var preflight: (path: String, value: ShipPreflight)?
+  @ObservationIgnored var preflightKey = ""
+  /// A push / PR step is running.
+  var stepRunning = false
 
   /// The project's workspace worktree paths (the listing resolves them).
   @ObservationIgnored var knownPaths: [String] = []
@@ -48,6 +66,8 @@ final class WorktreePanelModel {
   @ObservationIgnored var drawn = WorktreeGroups()
   /// The session the window shows (its title names a merge of its worktree).
   @ObservationIgnored var shownSession: String?
+  /// What the view's actions reach: the app's services and the window (set by the view).
+  @ObservationIgnored var host: WorktreeHost?
 
   private struct Pending {
     var only: Set<String>?
@@ -61,11 +81,12 @@ final class WorktreePanelModel {
   @ObservationIgnored private var sessionTimer: Task<Void, Never>?
   @ObservationIgnored private var watches: WorktreeWatches?
   @ObservationIgnored private var changeToken: WorktreeWatches.Token?
-  @ObservationIgnored private var changesPath: String?
+  @ObservationIgnored private(set) var changesPath: String?
   @ObservationIgnored private var changesBase: String?
   @ObservationIgnored private var changesTimer: Task<Void, Never>?
   @ObservationIgnored private var changesRunning = false
   @ObservationIgnored private var changesAgain = false
+  @ObservationIgnored private var forcePreflight = false
 
   init(root: String) {
     self.root = root
@@ -198,6 +219,12 @@ final class WorktreePanelModel {
     }
   }
 
+  /// Reads the selected worktree's change list and preflight again now (after a git step).
+  func reloadGit() {
+    forcePreflight = true
+    loadChanges()
+  }
+
   /// One run at a time; a request while one runs schedules one more.
   private func loadChanges() {
     if changesRunning {
@@ -217,6 +244,9 @@ final class WorktreePanelModel {
         guard changesPath == path, changesBase == base else { continue }
         if let read, let read {
           changes = Changes(path: path, files: read.uncommitted, omitted: read.untrackedOmitted, failed: false)
+          gitChanges = (path, read)
+          loadPreflight(path, changes: read, force: forcePreflight)
+          forcePreflight = false
         } else {
           changes = Changes(path: path, files: [], omitted: 0, failed: true)
         }
@@ -227,21 +257,20 @@ final class WorktreePanelModel {
 
   // MARK: - actions
 
-  /// Click on a row: show it expanded; clicking the expanded one collapses it (actions.ts `selectRow`, without
-  /// switching sessions).
-  func select(_ row: WorktreeRow, expanded: Bool) {
-    picked = expanded ? WorktreeRows.collapsed : row.key
-  }
-
   /// 合并到 <base>…: opens the sheet; nothing is merged until its 合并 is pressed. The squash commit is titled after
   /// the worktree's agent session: the shown one when it is there, else its first (merge/model.ts `agentSessionFor`).
   func openMerge(_ row: WorktreeRow) {
-    guard merge == nil else { return }
-    let agents = row.sessions.filter { $0.kind != .shell }
-    let title = (agents.first { $0.id == shownSession } ?? agents.first)?.title ?? row.sessions.first?.title
-    let sheet = MergeSheetModel(root: root, worktreePath: row.info.path, title: title)
+    guard merge == nil, let ship = host?.services.ship else { return }
+    let sheet = MergeSheetModel(root: root, worktreePath: row.info.path, title: agentTitle(row), ship: ship)
     merge = sheet
     sheet.check()
+  }
+
+  /// The worktree's agent session's title: the shown one when it is there, else its first (merge/model.ts
+  /// `agentSessionFor`); nil without one.
+  func agentTitle(_ row: WorktreeRow) -> String? {
+    let agents = row.sessions.filter { $0.kind != .shell }
+    return (agents.first { $0.id == shownSession } ?? agents.first)?.title ?? row.sessions.first?.title
   }
 
   func closeMerge() {
