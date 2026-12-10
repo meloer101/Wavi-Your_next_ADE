@@ -62,16 +62,24 @@ public final class HookLauncher {
   private let home: String
   private let socketAnswers: (String) -> Bool
   private let codex: CodexConfigCache
+  private let scheduler: any HookScheduler
   private var shims: ShimDirs?
+  /// The hooks' health (`DaemonHookEndpoint`): `health.start()` checks now and every 30 s; every launch checks too.
+  public private(set) lazy var health = HookHealthMonitor(
+    intervalMs: HookHealthMonitor.intervalMs(environment: environment), scheduler: scheduler
+  ) { [unowned self] in self.problem() }
+  /// Armed for every launch prepared with hooks, unless deferred (`armStartWatchdog`); the app sets it.
+  public var startWatchdog: StartWatchdog?
 
-  /// `relay` attaches every session launched with hooks. `codexProbe` replaces the real `codex app-server` probe
-  /// (tests).
+  /// `relay` attaches every session launched with hooks. `codexProbe` replaces the real `codex app-server` probe and
+  /// `scheduler` the health checks' clock (tests).
   public init(
     endpoint: HookEndpointInfo, profileDir: String, hooksDir: String, relay: HookRelay?,
     environment: [String: String] = ProcessInfo.processInfo.environment, home: String = NSHomeDirectory(),
     socketAnswers: @escaping (String) -> Bool = HookLauncher.socketAnswers,
     codexProbe: CodexHashProbe? = nil,
-    now: @escaping () -> Double = { Date().timeIntervalSince1970 * 1000 }
+    now: @escaping () -> Double = { Date().timeIntervalSince1970 * 1000 },
+    scheduler: any HookScheduler = TaskHookScheduler()
   ) {
     self.endpoint = endpoint
     self.hooksDir = hooksDir
@@ -81,6 +89,7 @@ public final class HookLauncher {
     self.environment = environment
     self.home = home
     self.socketAnswers = socketAnswers
+    self.scheduler = scheduler
     let script = (hooksDir as NSString).appendingPathComponent("tr-hook.sh")
     let shell = environment["SHELL"].flatMap { $0.isEmpty ? nil : $0 } ?? "/bin/zsh"
     let probe = codexProbe ?? { try await CodexHookProbe.probeHashes($0, shell: $1) }
@@ -98,8 +107,10 @@ public final class HookLauncher {
   }
 
   /// The daemon's socket answers and the settings file is intact (rewritten if it went missing or changed); nil when
-  /// healthy, else why not (`DaemonHookEndpoint.check`).
-  public func check() -> String? {
+  /// healthy, else why not (`DaemonHookEndpoint.check`). Updates `health`.
+  public func check() -> String? { health.check().detail }
+
+  private func problem() -> String? {
     do {
       try ensureSettingsFile()
     } catch {
@@ -122,8 +133,11 @@ public final class HookLauncher {
   }
 
   /// Before spawning an agent (`prepareAgentLaunch`). `cwd` is the session's real folder (the user's own statusLine is
-  /// resolved for it). On `.ready` the session is attached to the relay.
-  public func prepareAgent(_ kind: AgentKind, sessionId: String, cwd: String?) async -> AgentHookLaunch {
+  /// resolved for it). On `.ready` the session is attached to the relay and its start watchdog armed, unless
+  /// `deferStartWatchdog` (the agent starts after the repository's setup script: `armStartWatchdog` then).
+  public func prepareAgent(_ kind: AgentKind, sessionId: String, cwd: String?, deferStartWatchdog: Bool = false) async
+    -> AgentHookLaunch
+  {
     guard case .agent(let agent) = kind, agent.hasHooks else { return .none }
     // A cheap self-check per launch: an agent must not inherit a socket that is already gone.
     if let problem = check() { return .unavailable(detail: problem) }
@@ -160,7 +174,13 @@ public final class HookLauncher {
         env: env.merging([paths.defaults: file]) { $1 }, extraArgs: agent == .gemini ? ["--skip-trust"] : nil)
     }
     relay?.attach(sessionId)
+    if !deferStartWatchdog { startWatchdog?.arm(sessionId) }
     return .ready(hooks)
+  }
+
+  /// Starts the SessionStart countdown of a launch prepared with `deferStartWatchdog` (its setup script finished).
+  public func armStartWatchdog(_ sessionId: String) {
+    if relay?.isAttached(sessionId) == true { startWatchdog?.arm(sessionId) }
   }
 
   /// A plain terminal (`prepareShellLaunch`): an agent the user starts in it by hand reports to this session (PRD F11).
