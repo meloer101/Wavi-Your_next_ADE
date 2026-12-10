@@ -13,13 +13,18 @@ struct Sidebar: View {
   let groups: [ProjectGroupState]
   @Binding var selection: SidebarSelection?
   @Binding var columns: NavigationSplitViewVisibility
-  @State private var collapsed: Set<String> = []
   @FocusState private var focused: Bool
+  @Environment(Overlays.self) private var overlays
+  @Environment(SessionTabs.self) private var sessions
 
-  /// The rows ↑ / ↓ step through: 总览, then every session of the expanded projects.
-  private var order: [SidebarSelection] {
-    [.overview] + groups.flatMap { collapsed.contains($0.id) ? [] : $0.rows.map { .session($0.id) } }
+  /// Folded projects live in SessionTabs, so ⌘1–⌘9 count the rows shown here.
+  private var collapsed: Set<String> {
+    get { sessions.collapsed }
+    nonmutating set { sessions.collapsed = newValue }
   }
+
+  /// The rows ↑ / ↓ step through: 总览, then every session the sidebar shows.
+  private var order: [SidebarSelection] { [.overview] + sessions.visible.map { .session($0) } }
 
   var body: some View {
     ScrollViewReader { scroll in
@@ -39,7 +44,7 @@ struct Sidebar: View {
           .font(.system(size: 13, weight: .medium))
           .padding(.vertical, 8)
       }
-      ForEach(groups) { group in
+      ForEach(sessions.open(groups)) { group in
         Section {
           if !collapsed.contains(group.id) {
             ForEach(group.rows) { row in
@@ -59,6 +64,7 @@ struct Sidebar: View {
       }
     }
     .listStyle(.sidebar)
+    .background { SidebarPanel().ignoresSafeArea() }
     // The rows are buttons so the selection can be the grey pill; the list keeps the keyboard focus and moves it.
     .focusable()
     .focused($focused)
@@ -71,6 +77,7 @@ struct Sidebar: View {
     .onAppear { focused = true }
     .safeAreaInset(edge: .bottom) {
       Button {
+        overlays.settings = true
       } label: {
         Label("设置", systemImage: "gearshape")
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -87,7 +94,7 @@ struct Sidebar: View {
       ToolbarItem(placement: .primaryAction) {
         HStack(spacing: 4) {
           SidebarToggle(columns: $columns)
-          WindowButton(title: "新建会话", symbol: "square.and.pencil") {}
+          WindowButton(title: "新建会话", symbol: "square.and.pencil") { overlays.newSession = true }
         }
       }
       .sharedBackgroundVisibility(.hidden)
@@ -186,14 +193,20 @@ private struct SectionHeader: View {
   }
 }
 
-/// One session: status, title, agent mark; below, the current action and the time since it changed.
+/// One session: status, title, agent mark; below, the current action and the time since it changed. Status, action
+/// and time are the session's live status, so a change redraws this row only.
 struct SessionRow: View {
   let row: SessionRowState
+  @Environment(StatusStore.self) private var status
 
   var body: some View {
+    #if DEBUG
+      let _ = StatusPreview.noteDrawn("row:\(row.id)")
+    #endif
+    let live = status.live(row.id)
     VStack(alignment: .leading, spacing: 2) {
       HStack(spacing: 6) {
-        StatusGlyph(status: row.status)
+        StatusGlyph(status: live.glyph)
         Text(verbatim: row.title)
           .font(.system(size: 13, weight: .medium))
           .lineLimit(1)
@@ -201,14 +214,16 @@ struct SessionRow: View {
         AgentMark(agent: row.agent, size: 14)
       }
       HStack(spacing: 6) {
-        Text(verbatim: row.action)
+        Text(verbatim: live.action)
           .foregroundStyle(
-            row.status == .waiting ? AnyShapeStyle(SessionStatus.waiting.tint) : AnyShapeStyle(.secondary)
+            live.glyph == .waiting ? AnyShapeStyle(SessionStatus.waiting.tint) : AnyShapeStyle(.secondary)
           )
           .lineLimit(1)
           .frame(maxWidth: .infinity, alignment: .leading)
-        Text(verbatim: row.time)
-          .foregroundStyle(.tertiary)
+        if let since = live.since {
+          ElapsedText(since: since)
+            .foregroundStyle(.tertiary)
+        }
       }
       .font(.system(size: 11))
       .padding(.leading, 22)

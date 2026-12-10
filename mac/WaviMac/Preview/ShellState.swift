@@ -2,12 +2,20 @@
 // until then PreviewData does.
 import SwiftUI
 
-/// A session's live status (PRD §3.2). Every status has its own shape, never only a colour.
-enum SessionStatus: CaseIterable {
+/// A session's live status as drawn (PRD §3.2). Every status has its own shape, never only a colour.
+enum SessionStatus {
   case waiting
   case running
   case done
   case idle
+  /// The agent failed (crash, API error); counted as waiting on you.
+  case error
+  /// The session's process ended.
+  case exited
+
+  /// The overview's columns: 138G's four, with 出错 and 已退出 from the Electron board's GROUP_ORDER (出错 next to
+  /// 等你处理, both need you; 已退出 last, drawn only while it has sessions).
+  static let boardOrder: [SessionStatus] = [.waiting, .error, .running, .done, .idle, .exited]
 
   var symbol: String {
     switch self {
@@ -15,6 +23,8 @@ enum SessionStatus: CaseIterable {
     case .running: "progress.indicator"
     case .done: "checkmark.circle.fill"
     case .idle: "circle"
+    case .error: "exclamationmark.triangle.fill"
+    case .exited: "minus.circle"
     }
   }
 
@@ -23,17 +33,23 @@ enum SessionStatus: CaseIterable {
     case .waiting: .pink
     case .running: .blue
     case .done: .green
-    case .idle: Color(nsColor: .tertiaryLabelColor)
+    case .idle, .exited: Color(nsColor: .tertiaryLabelColor)
+    case .error: .red
     }
   }
 
-  /// The overview column title.
-  var title: LocalizedStringKey {
+  /// The overview column title, and the glyph's accessibility label.
+  var title: LocalizedStringKey { LocalizedStringKey(word) }
+
+  /// The status in words, in the interface language (what ⌘K and the overview filter match).
+  var word: String {
     switch self {
-    case .waiting: "等你处理"
-    case .running: "运行中"
-    case .done: "已完成"
-    case .idle: "空闲"
+    case .waiting: String(localized: "等你处理")
+    case .running: String(localized: "运行中")
+    case .done: String(localized: "已完成")
+    case .idle: String(localized: "空闲")
+    case .error: String(localized: "出错")
+    case .exited: String(localized: "已退出")
     }
   }
 }
@@ -93,6 +109,9 @@ struct BoardTileState: Identifiable {
   let action: String
   /// Project · branch · time.
   let meta: String
+
+  /// The project, the first part of `meta`: what the overview filter's `p:` matches.
+  var project: String { meta.components(separatedBy: " · ").first ?? "" }
 }
 
 /// The usage meter in the toolbar: how much of the plan window is used and when it resets.

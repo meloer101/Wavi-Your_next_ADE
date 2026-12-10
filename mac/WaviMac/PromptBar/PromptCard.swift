@@ -1,0 +1,376 @@
+// The prompt bar (Figma 138C permission, 138D question; src/renderer/gui/Cards.tsx): while the agent waits on you, a
+// glass card in the composer's place, the status glyph its only colour. Permission: the command, 拒绝 · 总是允许 · 允许.
+// Question: numbered options, 其他…, 跳过 · 下一题 / 提交. Keys as model.ts `cardKey`: ⏎ the primary button, Esc 拒绝 /
+// 跳过, 1–9 pick and ↑↓ move on a question; in 其他… keys are text, ⏎ submits, Esc clears it, then skips; a key an
+// input method composes with is the input method's.
+import AppKit
+import SwiftUI
+import WaviKit
+
+struct PromptCard: View {
+  let sessionID: String
+  let prompt: PromptState
+  let agent: AgentMarkKind
+  @Environment(PromptStore.self) private var prompts
+
+  var body: some View {
+    card.background(SessionMarker(id: "\(Self.markerPrefix)\(sessionID)"))
+  }
+
+  /// The identifier prefix of the view that names the card's session (for the checks: which session's card shows).
+  static let markerPrefix = "prompt-card "
+
+  @ViewBuilder private var card: some View {
+    switch prompt {
+    case .permission(let id, let tool, let detail, let options):
+      PermissionCard(
+        title: Self.title(agent: agent, tool: tool), detail: detail, buttons: PermissionButtons(options)
+      ) { option in
+        prompts.answer(sessionID, .permission(id: id, optionID: option.id))
+      }
+    case .question(let id, let questions):
+      QuestionCard(flow: prompts.flow(id, questions)) { answers in
+        prompts.answer(sessionID, .question(id: id, answers: answers))
+      }
+    }
+  }
+
+  /// The card's title (model.ts `permissionTitle`), naming the agent as the card does: its name without 「Code」 / 「CLI」.
+  private static func title(agent: AgentMarkKind, tool: String) -> Text {
+    let name = Self.name(agent)
+    switch tool {
+    case "Bash", "commandExecution", "execute": return Text("\(name) 要运行一条命令")
+    case "Edit", "MultiEdit", "Write", "NotebookEdit", "fileChange", "edit": return Text("\(name) 要修改文件")
+    case "Read", "read": return Text("\(name) 要读取文件")
+    case "WebFetch", "WebSearch", "fetch": return Text("\(name) 要访问网络")
+    case "": return Text("\(name) 要你确认")
+    default: return Text("\(name) 要使用 \(tool)")
+    }
+  }
+
+  private static func name(_ agent: AgentMarkKind) -> String {
+    let cli: CliAgent? =
+      switch agent {
+      case .claude: .claude
+      case .codex: .codex
+      case .gemini: .gemini
+      case .shell: nil
+      }
+    guard let label = cli?.spec.label else { return "" }
+    return label.replacing(/\s+(Code|CLI)$/.ignoresCase(), with: "")
+  }
+}
+
+/// Figma 138C: the command, then 拒绝 · 总是允许 · 允许; a button shows only when the agent offers its option.
+private struct PermissionCard: View {
+  let title: Text
+  let detail: String
+  let buttons: PermissionButtons
+  let choose: (PermissionOption) -> Void
+
+  var body: some View {
+    PromptFrame(title: title, label: "等你确认") {
+      if !detail.isEmpty {
+        // A long command scrolls inside the block, 160 high at most (Chat.module.css `.cardDetail`).
+        ViewThatFits(in: .vertical) {
+          command
+          ScrollView { command }
+        }
+        .frame(maxHeight: 160)
+        .background(.fill.quinary, in: .rect(cornerRadius: 8))
+      }
+      HStack(spacing: 8) {
+        Spacer(minLength: 0)
+        if let reject = buttons.reject {
+          Button("拒绝") { choose(reject) }
+        }
+        if let always = buttons.always, always != buttons.primary {
+          Button("总是允许") { choose(always) }
+            .help(Text(verbatim: always.label))
+        }
+        if let primary = buttons.primary {
+          Button(primary == buttons.always ? "总是允许" : "允许") { choose(primary) }
+            .buttonStyle(.borderedProminent)
+        }
+      }
+    }
+    .background(PromptKeys(handle: key))
+  }
+
+  private var command: some View {
+    Text(verbatim: detail)
+      .font(ChatFont.code)
+      .lineSpacing(2)
+      .fixedSize(horizontal: false, vertical: true)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(.horizontal, 10)
+      .padding(.vertical, 8)
+  }
+
+  /// ⏎ 允许 (`permissionPrimary`), Esc 拒绝; numbers and arrows are a question's only.
+  private func key(_ key: PromptKey) -> Bool {
+    let option =
+      switch key {
+      case .primary: buttons.primary
+      case .dismiss: buttons.reject
+      case .pick, .move: PermissionOption?.none
+      }
+    guard let option else { return false }
+    choose(option)
+    return true
+  }
+}
+
+/// Figma 138D: the question as the title, its numbered options (the highlighted one on a fill), 其他…, 跳过 · 下一题.
+private struct QuestionCard: View {
+  let flow: QuestionFlow
+  let answer: ([String: String]) -> Void
+
+  var body: some View {
+    if let question = flow.question {
+      PromptFrame(title: Text(verbatim: question.question), label: "等你回答") {
+        VStack(spacing: 2) {
+          ForEach(Array(question.options.enumerated()), id: \.offset) { index, option in
+            OptionRow(
+              number: index + 1, option: option, highlighted: flow.focused == index, picked: flow.picked(index)
+            )
+            .onTapGesture { flow.choose(index) }
+          }
+        }
+        OtherField(
+          text: flow.otherText, focusRequest: flow.otherFocus, typed: flow.type, submit: { finish(flow.submit()) },
+          escape: { if !flow.clearOther() { answer([:]) } }
+        )
+        .background {
+          if flow.focused == question.options.count {
+            RoundedRectangle(cornerRadius: 8).fill(Color(nsColor: .promptHighlight)).padding(-4)
+          }
+        }
+        HStack(spacing: 8) {
+          Spacer(minLength: 0)
+          Button("跳过") { answer([:]) }
+          Button(flow.isLast ? "提交回答" : "下一题") { finish(flow.primary()) }
+            .buttonStyle(.borderedProminent)
+        }
+      }
+      .background(PromptKeys(handle: key))
+    }
+  }
+
+  private func finish(_ outcome: QuestionFlow.Outcome) {
+    if case .answered(let answers) = outcome { answer(answers) }
+  }
+
+  private func key(_ key: PromptKey) -> Bool {
+    switch key {
+    case .primary:
+      let outcome = flow.primary()
+      finish(outcome)
+      return outcome != .none
+    case .dismiss:
+      answer([:])
+      return true
+    case .pick(let index):
+      guard index < flow.count else { return false }
+      flow.choose(index)
+      return true
+    case .move(let delta):
+      flow.move(delta)
+      return true
+    }
+  }
+}
+
+/// One option: its number, label and description on one line; a check when it is picked.
+private struct OptionRow: View {
+  let number: Int
+  let option: QuestionItem.Option
+  let highlighted: Bool
+  let picked: Bool
+
+  var body: some View {
+    HStack(alignment: .firstTextBaseline, spacing: 8) {
+      Text(verbatim: "\(number)")
+        .fontWeight(.medium)
+        .foregroundStyle(.secondary)
+        .frame(width: 12, alignment: .leading)
+      Text(verbatim: option.label)
+      if let description = option.description {
+        Text(verbatim: description).foregroundStyle(.secondary)
+      }
+      Spacer(minLength: 0)
+      if picked {
+        Image(systemName: "checkmark").fontWeight(.medium)
+      }
+    }
+    .chatBodyFont()
+    .lineSpacing(2)
+    .padding(.horizontal, 8)
+    .padding(.vertical, 6)
+    .background(highlighted ? Color(nsColor: .promptHighlight) : .clear, in: .rect(cornerRadius: 8))
+    .contentShape(.rect)
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(picked ? [.isButton, .isSelected] : .isButton)
+  }
+}
+
+/// The card: the waiting glyph and title, the content, on one glass panel like the composer's.
+private struct PromptFrame<Content: View>: View {
+  let title: Text
+  let label: LocalizedStringKey
+  @ViewBuilder let content: Content
+  @Environment(\.colorScheme) private var colorScheme
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      HStack(spacing: 8) {
+        StatusGlyph(status: .waiting)
+        title
+          .font(.system(size: 13, weight: .semibold))
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      content
+    }
+    .padding(.horizontal, 14)
+    .padding(.top, 14)
+    .padding(.bottom, 12)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    // The composer's glass (Composer.swift): the system glass, with black at 50 % under it in dark for Figma's darker
+    // kit glass.
+    .background(Color.black.opacity(colorScheme == .dark ? 0.5 : 0), in: .rect(cornerRadius: 20))
+    .glassEffect(.regular, in: .rect(cornerRadius: 20))
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(Text(label))
+  }
+}
+
+/// 其他…: a system text field. Typing picks it; ⏎ submits, Esc clears it (then skips); while an input method composes,
+/// ⏎ only ends the composition.
+private struct OtherField: NSViewRepresentable {
+  let text: String
+  /// Changes when 其他… should take the keyboard.
+  let focusRequest: Int
+  let typed: (String) -> Void
+  let submit: () -> Void
+  let escape: () -> Void
+
+  func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+  func makeNSView(context: Context) -> OtherTextField {
+    let field = OtherTextField()
+    field.placeholderString = String(localized: "其他…")
+    field.bezelStyle = .roundedBezel
+    field.font = .systemFont(ofSize: 13)
+    field.lineBreakMode = .byTruncatingTail
+    field.cell?.isScrollable = true
+    field.usesSingleLineMode = true
+    field.delegate = context.coordinator
+    field.stringValue = text
+    context.coordinator.focusRequest = focusRequest
+    return field
+  }
+
+  func updateNSView(_ field: OtherTextField, context: Context) {
+    context.coordinator.parent = self
+    let editor = field.currentEditor() as? NSTextView
+    if field.stringValue != text, editor?.hasMarkedText() != true { field.stringValue = text }
+    if context.coordinator.focusRequest != focusRequest {
+      context.coordinator.focusRequest = focusRequest
+      DispatchQueue.main.async { field.window?.makeFirstResponder(field) }
+    }
+  }
+
+  @MainActor
+  final class Coordinator: NSObject, NSTextFieldDelegate {
+    var parent: OtherField
+    var focusRequest = 0
+
+    init(_ parent: OtherField) { self.parent = parent }
+
+    func controlTextDidChange(_ notification: Notification) {
+      guard let field = notification.object as? NSTextField else { return }
+      parent.typed(field.stringValue)
+    }
+
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+      switch selector {
+      case #selector(NSResponder.insertNewline(_:)):
+        // A ⏎ that reaches here with text still marked was not taken by an input method: it ends the composition.
+        if textView.hasMarkedText() {
+          textView.unmarkText()
+        } else {
+          parent.submit()
+        }
+        return true
+      case #selector(NSResponder.cancelOperation(_:)):
+        guard !textView.hasMarkedText() else { return false }
+        parent.escape()
+        return true
+      default:
+        return false
+      }
+    }
+  }
+}
+
+final class OtherTextField: NSTextField {}
+
+/// Takes the card's keys: a view behind the card that holds the keyboard while the card is shown, unless something
+/// else (the sidebar, a field) has it. A key it does not use goes on up the responder chain.
+/// An empty view carrying an identifier, so an AppKit walk of the window can tell which session's card is shown.
+private struct SessionMarker: NSViewRepresentable {
+  let id: String
+
+  func makeNSView(context: Context) -> NSView {
+    let view = NSView()
+    view.identifier = NSUserInterfaceItemIdentifier(id)
+    return view
+  }
+
+  func updateNSView(_ view: NSView, context: Context) { view.identifier = NSUserInterfaceItemIdentifier(id) }
+}
+
+private struct PromptKeys: NSViewRepresentable {
+  let handle: (PromptKey) -> Bool
+
+  func makeNSView(context: Context) -> PromptKeyView {
+    let view = PromptKeyView()
+    view.handle = handle
+    return view
+  }
+
+  func updateNSView(_ view: PromptKeyView, context: Context) { view.handle = handle }
+}
+
+final class PromptKeyView: NSView {
+  var handle: (PromptKey) -> Bool = { _ in false }
+
+  override var acceptsFirstResponder: Bool { true }
+
+  override func keyDown(with event: NSEvent) {
+    if let key = PromptKey(event), handle(key) { return }
+    super.keyDown(with: event)
+  }
+
+  override func mouseDown(with event: NSEvent) {
+    window?.makeFirstResponder(self)
+  }
+
+  /// A card that appears takes the keyboard when nothing holds it, as when the composer it replaces had it.
+  override func viewDidMoveToWindow() {
+    super.viewDidMoveToWindow()
+    DispatchQueue.main.async { [weak self] in
+      guard let self, let window, window.firstResponder === window || window.firstResponder == nil else { return }
+      window.makeFirstResponder(self)
+    }
+  }
+}
+
+extension NSColor {
+  /// The highlighted row of a question (Figma 138D 「Option 1」: vibrant secondary fill, #e6e6e6 on the light card,
+  /// #141414 on the dark one).
+  static let promptHighlight = NSColor(name: "promptHighlight") { appearance in
+    appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+      ? NSColor(white: 1, alpha: 0.05) : NSColor(white: 0, alpha: 0.06)
+  }
+}

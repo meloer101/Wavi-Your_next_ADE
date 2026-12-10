@@ -12,7 +12,13 @@ struct MainWindow: View {
   @State private var lastInspector: InspectorView
   @State private var panelWidth: CGFloat = 320
   @State private var columns = NavigationSplitViewVisibility.all
+  @State private var overview = OverviewModel()
+  @State private var status: StatusStore
+  @State private var sessionTabs: SessionTabs
+  /// 设置 · 外观's 字重, handed down to the chat (ChatWeight).
+  @AppStorage(ChatWeight.key) private var chatWeight = 400
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(Overlays.self) private var overlays
 
   init(state: ShellState, launch: LaunchPreview) {
     self.state = state
@@ -21,6 +27,9 @@ struct MainWindow: View {
     _selectedTab = State(initialValue: session)
     _inspector = State(initialValue: launch.inspector)
     _lastInspector = State(initialValue: launch.inspector ?? .files)
+    let status = StatusStore.preview(state)
+    _status = State(initialValue: status)
+    _sessionTabs = State(initialValue: SessionTabs(state: state, status: status))
   }
 
   var body: some View {
@@ -32,7 +41,8 @@ struct MainWindow: View {
     } detail: {
       Group {
         if selection == .overview {
-          OverviewBoard(tiles: state.board)
+          OverviewBoard(
+            tiles: sessionTabs.open(state.board), model: overview, selection: $selection, selectedTab: $selectedTab)
         } else {
           session
         }
@@ -52,6 +62,22 @@ struct MainWindow: View {
     }
     .toolbar(removing: .title)
     .frame(minWidth: 960, minHeight: 600)
+    .overlay(alignment: .top) {
+      if overlays.palette {
+        CommandPalette(
+          state: state, closed: sessionTabs.closed, selection: $selection, selectedTab: $selectedTab,
+          inspector: $inspector,
+          columns: $columns)
+      }
+    }
+    .sheet(isPresented: Bindable(overlays).newSession) {
+      NewSessionSheet(state: state, project: state.group(of: selectedTab)?.id)
+    }
+    .opensSettingsWindow()
+    .modifier(SessionKeys(selection: $selection, selectedTab: $selectedTab))
+    .environment(status)
+    .environment(sessionTabs)
+    .environment(\.chatWeight, chatWeight)
   }
 
   /// The project of the session shown.
@@ -104,13 +130,15 @@ struct MainWindow: View {
 
 /// Preview state from launch arguments, so screenshots need no clicks (Debug builds only): `-WaviScreen overview`
 /// opens the overview, `-WaviSession tabs` shows that session, `-WaviInspector git` (any InspectorView raw value) opens the right panel on that view,
-/// `-WaviAppearance light|dark` overrides the system appearance. Release builds read none of them (mac/check.sh).
+/// `-WaviAppearance light|dark` overrides the system appearance, `-WaviOverlay palette|newSession|settings` opens one. Release builds read none of them (mac/check.sh).
 struct LaunchPreview {
   var screen = ShellScreen.session
   /// `-WaviSession <row id>`: the session shown first.
   var session: String?
   var inspector: InspectorView?
   var appearance: NSAppearance.Name?
+  /// `-WaviOverlay palette|newSession|settings`: that overlay open at launch.
+  var overlay: OverlayName?
 
   static func fromDefaults() -> LaunchPreview {
     #if DEBUG
@@ -125,7 +153,8 @@ struct LaunchPreview {
           case "dark": .darkAqua
           default: nil
           }
-        })
+        },
+        overlay: defaults.string(forKey: "WaviOverlay").flatMap(OverlayName.init(rawValue:)))
     #else
       // The session screen, no panel, the system appearance: what a user sees.
       return LaunchPreview()
@@ -134,10 +163,8 @@ struct LaunchPreview {
 }
 
 extension NSColor {
-  /// The background of the column right of the sidebar (Figma 138A / 138B / 138G): white, and in dark a 43 grey,
-  /// lighter than the system's window background (Figma wins where the system differs, PRD v1.314).
-  static let sessionColumn = NSColor(name: "sessionColumn") { appearance in
-    appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-      ? NSColor(srgbRed: 43 / 255, green: 43 / 255, blue: 43 / 255, alpha: 1) : .white
-  }
+  /// The background of the column right of the sidebar (Figma 138A2 / 138B / 138G2): white, and in dark #1E1E1E, the
+  /// system's dark window background, so the sidebar's panel reads apart from it.
+  static let sessionColumn = NSColor.dynamic(
+    light: .white, dark: NSColor(srgbRed: 30 / 255, green: 30 / 255, blue: 30 / 255, alpha: 1))
 }
