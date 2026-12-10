@@ -282,17 +282,21 @@ final class PipeTransport: GuiTransport {
   private let onGone: @MainActor (GuiProcessExit) -> Void
   private let schedule: RpcScheduler
   private var killed = false
+  /// Polls left before the process counts as gone anyway.
+  private var pollsLeft: Int
 
   static let pollMs = 50
 
+  /// `capMs`: how long a killed process is looked for at most (one that ignores SIGTERM, or a reused pid).
   init(
     link: PipeLink, id: String, pid: Int?, schedule: @escaping RpcScheduler,
-    onGone: @escaping @MainActor (GuiProcessExit) -> Void
+    capMs: Int = GuiSession.processGoneCapMs, onGone: @escaping @MainActor (GuiProcessExit) -> Void
   ) {
     self.link = link
     self.id = id
     self.pid = pid.map { pid_t($0) }
     self.schedule = schedule
+    pollsLeft = max(0, capMs / Self.pollMs)
     self.onGone = onGone
   }
 
@@ -307,10 +311,11 @@ final class PipeTransport: GuiTransport {
 
   private func poll() {
     // The daemon's process runs as this user, so `kill(pid, 0)` can see it.
-    guard let pid, pid > 0, Darwin.kill(pid, 0) == 0 || errno != ESRCH else {
+    guard let pid, pid > 0, Darwin.kill(pid, 0) == 0 || errno != ESRCH, pollsLeft > 0 else {
       onGone(GuiProcessExit(exitCode: -1, signal: Int(SIGTERM), stderr: ""))
       return
     }
+    pollsLeft -= 1
     // Held until the process is gone, even when its session let go of it.
     _ = schedule(Self.pollMs) { self.poll() }
   }

@@ -210,8 +210,10 @@ public final class GuiSession {
   @ObservationIgnored private var reportedPrompts: [GuiPrompt] = []
   /// A wake in progress, so two actions on one released session start one agent.
   @ObservationIgnored private var wakeTask: Task<Wake, Never>?
+  /// A `start` in progress, so two calls reattach or start one agent.
+  @ObservationIgnored private var startTask: Task<GuiOpenResult, Never>?
   /// Status is not sent while a reattached session's kept lines are folded in (`resumeStatus` sends it afterwards).
-  @ObservationIgnored private var muted = false
+  private var muted: Bool { run?.muted == true }
 
   public init(launch: GuiLaunch, deps: GuiSessionDeps) {
     self.launch = launch
@@ -227,6 +229,18 @@ public final class GuiSession {
   /// conversation). A session whose process ended starts a new one that continues the same conversation; a running or
   /// released one answers its state.
   public func start() async -> GuiOpenResult {
+    if let startTask { return await startTask.value }
+    let task = Task { [weak self] () -> GuiOpenResult in
+      guard let self else { return .failed(reason: "") }
+      let result = await self.startNow()
+      self.startTask = nil
+      return result
+    }
+    startTask = task
+    return await task.value
+  }
+
+  private func startNow() async -> GuiOpenResult {
     if let run, !run.exited { return .ok(snapshot(), exited: false) }
     closed = false
     if let id = agentSessionId { launch.resumeAgentSessionId = id }
@@ -378,7 +392,16 @@ public final class GuiSession {
   public func end() async {
     let run = self.run
     stop()
-    if let run { await processGone(run) }
+    if let run {
+      await processGone(run)
+      return
+    }
+    // Never started in this app run: the daemon may still hold its agent from an earlier one (the pipe host lists it;
+    // a `kill` of a terminal's id would end the terminal).
+    guard let link = deps.link?() else { return }
+    let id = launch.sessionId
+    let listed = await link.list()
+    if self.run == nil, closed, listed.contains(where: { $0.id == id }) { link.kill(id) }
   }
 
   /// Publishes what is waiting for the next batch now.
@@ -470,7 +493,8 @@ public final class GuiSession {
     let run = Run(binary: launch.agent.rawValue)
     self.run = run
     phase = .starting
-    // Live lines that arrive before the kept ones are read wait here.
+    // Live lines that arrive before the kept ones are read wait here: what the agent writes during one attach and one
+    // transcript read (at most `GuiHistory.readBytes`), not a wait on anything that can last.
     run.early = []
     guard let attach = await link.attach(id, handlers: pipeHandlers(run)) else {
       if self.run === run { self.run = nil }
@@ -484,7 +508,8 @@ public final class GuiSession {
     run.driver = makeDriver(run, resume: agentSessionId, answered: Set(attach.answered))
     if attach.exit == nil { deps.adopted?(attach.hooks) }
     run.reattached = true
-    muted = true
+    run.muted = true
+    defer { run.muted = false }
     run.replay = []
     for line in attach.lines {
       if let message = Self.message(line) { run.driver?.line(message, replay: true) }
@@ -497,6 +522,8 @@ public final class GuiSession {
     if attach.truncated || launch.resumeAgentSessionId != nil, proto != .acp, let conversation, let read = deps.history
     {
       history = await read(launch.agent, launch.cwd, conversation)
+      // Stopped (or started anew) while the transcript was read.
+      if run.stopped || self.run !== run { return .failed(reason: GuiHostText.closed(deps.lang)) }
     }
     let top = replayed.map(\.index).max() ?? -1
     if let history, history.count > top {
@@ -511,7 +538,7 @@ public final class GuiSession {
     let early = run.early ?? []
     run.early = nil
     for (line, seq) in early { take(line, seq: seq, run) }
-    muted = false
+    run.muted = false
     resumeStatus(run)
     if let exit = attach.exit { onExit(exit, run) } else { run.driver?.replayed() }
     return .ok(snapshot(), exited: run.exited)
@@ -1117,6 +1144,8 @@ private final class Run {
   var replays = true
   /// A Claude process whose hooks do not reach the app (PreparedLaunch.synthStatus).
   var hookless = false
+  /// Status waits while this run's kept lines are folded in.
+  var muted = false
   /// Reattached to a process that kept running: its first message went long ago, its picks are applied.
   var reattached = false
   /// While the kept lines of a reattach are read back: the driver's item changes wait here.
