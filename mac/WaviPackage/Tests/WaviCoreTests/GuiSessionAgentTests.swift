@@ -48,13 +48,18 @@ private final class AgentHarness {
   var released = 0
   var prepared: [(launch: GuiLaunch, resume: String?, args: [String])] = []
   var pids: [pid_t] = []
+  /// What each reattach handed `adopted`.
+  var adopted: [[HookJournalEntry]] = []
   var session: GuiSession?
+  /// The pty daemon's pipe sessions, when the agent runs there.
+  private let link: (@MainActor () -> PipeLink)?
 
   init(
     _ agent: CliAgent, home: String? = nil, idleReleaseMs: Int = GuiSession.idleReleaseMs,
-    _ extra: (inout GuiLaunch) -> Void = { _ in }
+    _ extra: (inout GuiLaunch) -> Void = { _ in }, link: (@MainActor () -> PipeLink)? = nil
   ) throws {
     self.agent = agent
+    self.link = link
     node = try requireNode()
     ownsHome = home == nil
     if let home {
@@ -73,8 +78,8 @@ private final class AgentHarness {
   deinit { if ownsHome { try? FileManager.default.removeItem(atPath: home) } }
 
   /// A second session on this one's folder (the same transcripts), e.g. resuming its conversation.
-  func next(_ extra: (inout GuiLaunch) -> Void) throws -> AgentHarness {
-    try AgentHarness(agent, home: home, extra)
+  func next(_ extra: (inout GuiLaunch) -> Void, link: (@MainActor () -> PipeLink)? = nil) throws -> AgentHarness {
+    try AgentHarness(agent, home: home, extra, link: link)
   }
 
   private func deps(_ idleReleaseMs: Int) -> GuiSessionDeps {
@@ -102,6 +107,7 @@ private final class AgentHarness {
         if let process = transport as? AgentProcess { self.pids.append(process.pid) }
         return transport
       },
+      link: link, adopted: { [unowned self] in self.adopted.append($0) },
       ended: { [unowned self] in self.ended += 1 },
       released: { [unowned self] in self.released += 1 },
       idleReleaseMs: idleReleaseMs, batchMs: 5)
@@ -472,5 +478,162 @@ extension AgentEvent {
     case .sessionEnd: "sessionEnd"
     default: "other"
     }
+  }
+}
+
+// MARK: - In the pty daemon
+
+private final class DaemonMarker {}
+
+/// A WaviDaemon (built next to this test bundle) in a temporary profile, never the user's.
+@MainActor
+private final class PipeDaemon {
+  let root: String
+  let location: DaemonLocation
+  let executable: String
+  private(set) var terminals: DaemonTerminals?
+
+  init() {
+    root =
+      FileManager.default.temporaryDirectory.appendingPathComponent("wavi-ptyd-\(UUID().uuidString.prefix(8))").path
+    location = DaemonLocation(profile: root)
+    executable =
+      Bundle(for: DaemonMarker.self).bundleURL.deletingLastPathComponent().appendingPathComponent(
+        "WaviDaemon"
+      ).path
+  }
+
+  /// A new app-side connection (the app starting).
+  func connect() async throws -> DaemonTerminals {
+    let connection = try await DaemonLauncher.open(location, executable: executable, log: { _ in })
+    let terminals = DaemonTerminals(connection: connection)
+    self.terminals = terminals
+    return terminals
+  }
+
+  /// Hangs up as the app does when it quits; the sessions keep running.
+  func disconnect() {
+    terminals?.connection.close()
+    terminals = nil
+  }
+
+  func stop() async {
+    if terminals == nil { _ = try? await connect() }
+    await terminals?.connection.shutdown(killSessions: true)
+    try? FileManager.default.removeItem(atPath: root)
+    let socketDir = (location.socketPath as NSString).deletingLastPathComponent
+    if socketDir != location.dir { try? FileManager.default.removeItem(atPath: socketDir) }
+  }
+}
+
+@MainActor
+@Suite(.timeLimit(.minutes(1)))
+struct GuiSessionDaemonTests {
+  /// The app quits in the middle of a turn: the agent goes on in the daemon, and the next app's session reattaches,
+  /// replays the conversation (without the prompt answered before) and finishes the turn.
+  @Test func aTurnOutlivesTheAppAndTheNextAppFinishesIt() async throws {
+    let daemon = PipeDaemon()
+    do {
+      try await turnOutlivesTheApp(daemon)
+    } catch {
+      await daemon.stop()
+      throw error
+    }
+    await daemon.stop()
+  }
+
+  private func turnOutlivesTheApp(_ daemon: PipeDaemon) async throws {
+    let first = try await daemon.connect()
+    #expect(first.pipes.durable)
+    let h = try AgentHarness(.claude, link: { first.pipes })
+    try await h.ready()
+    #expect(await h.s.send("ask me") == .ok(queued: false))
+    try await until { h.state.prompts.count == 1 }
+    guard case .question(let askId, _) = h.state.prompts[0] else {
+      Issue.record("not a question: \(h.state.prompts[0])")
+      return
+    }
+    var answers = JSRecord<String>()
+    answers["用哪个数据库"] = "Postgres"
+    #expect(h.s.answer(.question(id: askId, answers: answers)))
+    try await until { h.state.prompts.isEmpty && !h.state.busy }
+    #expect(await h.s.send("please write") == .ok(queued: false))
+    _ = try await h.permission()
+    let before = h.texts
+    daemon.disconnect()
+
+    let second = try await daemon.connect()
+    #expect(second.held.contains { $0.id == "s-claude" && $0.pipe == true && $0.exit == nil })
+    let h2 = try h.next({ $0.resumeAgentSessionId = h.s.agentSessionId }, link: { second.pipes })
+    guard case .ok(_, exited: false) = await h2.s.start() else {
+      Issue.record("reattach failed: \(String(describing: h2.s.failure))")
+      return
+    }
+    // Nothing was spawned: the daemon's process took the session back.
+    #expect(h2.prepared.isEmpty)
+    #expect(h2.adopted.count == 1)
+    #expect(h2.texts == before)
+    #expect(h2.state.busy)
+    // The question answered before the app quit is not asked again; the open Write is.
+    let prompt = try await h2.permission()
+    #expect(prompt.tool == "Write")
+    try await until { h2.s.phase == .ready }
+    h2.allow(prompt)
+    try await until { h2.texts.contains("text:Wrote it") && !h2.state.busy }
+    try await h2.turn("after", reply: "text:Hello: after")
+    await h2.s.end()
+    #expect(h2.s.phase == .ended)
+    #expect(await second.pipes.list().isEmpty)
+    withExtendedLifetime(h) {}
+  }
+
+  /// Every protocol: a streaming turn goes on while no app is attached; the next app reattaches mid-turn, interrupts
+  /// it and runs another.
+  @Test(arguments: [CliAgent.claude, .codex, .grok, .pi])
+  func aStreamingTurnIsTakenBackMidway(_ agent: CliAgent) async throws {
+    let daemon = PipeDaemon()
+    do {
+      try await streamingTurnTakenBack(agent, daemon)
+    } catch {
+      await daemon.stop()
+      throw error
+    }
+    await daemon.stop()
+  }
+
+  private func streamingTurnTakenBack(_ agent: CliAgent, _ daemon: PipeDaemon) async throws {
+    let first = try await daemon.connect()
+    let h = try AgentHarness(agent, link: { first.pipes })
+    try await h.ready()
+    #expect(await h.s.send("slow") == .ok(queued: false))
+    try await until { h.state.busy && h.state.live != nil }
+    let before = h.texts
+    daemon.disconnect()
+
+    let second = try await daemon.connect()
+    let h2 = try h.next({ $0.resumeAgentSessionId = h.s.agentSessionId }, link: { second.pipes })
+    guard case .ok(_, exited: false) = await h2.s.start() else {
+      Issue.record("reattach failed: \(String(describing: h2.s.failure))")
+      return
+    }
+    #expect(h2.prepared.isEmpty)
+    #expect(h2.adopted.count == 1)
+    // An ACP agent's stdout carries no row for the prompt the app sent (and its history is not read from a
+    // transcript, as in the TS): its user row is not drawn again.
+    #expect(h2.texts == (agent == .grok ? [] : before))
+    #expect(h2.state.busy)
+    try await until { h2.s.phase == .ready && h2.state.live != nil }
+    #expect(h2.s.interrupt())
+    try await until { !h2.state.busy }
+    #expect(await h2.s.send("after") == .ok(queued: false))
+    // Codex and ACP ask before the command every turn runs.
+    var allowed: Set<String> = []
+    try await until {
+      if case .permission(let prompt)? = h2.state.prompts.first, allowed.insert(prompt.id).inserted { h2.allow(prompt) }
+      return !h2.state.busy && h2.texts.last?.hasPrefix("text:") == true && h2.texts.contains("user:after")
+    }
+    await h2.s.end()
+    #expect(await second.pipes.list().isEmpty)
+    withExtendedLifetime(h) {}
   }
 }
