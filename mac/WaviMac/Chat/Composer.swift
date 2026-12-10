@@ -34,20 +34,31 @@ struct ComposerView: View {
         }
         .buttonStyle(.plain)
         .help(Text("添加附件"))
-        ComposerPicker(
-          title: "模型", selection: pick(\.picks.model), options: session.models.map { ($0.value, $0.label) }
-        ) {
-          AgentMark(agent: agent)
-          Text(verbatim: session.models.first { $0.value == session.picks.model }?.label ?? session.picks.model)
+        if session.models.isEmpty {
+          // Before the agent lists its models (or one that lists none): its mark alone.
+          AgentMark(agent: agent).padding(.horizontal, 8)
+        } else {
+          ComposerPicker(
+            title: "模型", selection: pick(\.picks.model, session.choose(model:)),
+            options: session.models.map { ($0.value, $0.label) }
+          ) {
+            AgentMark(agent: agent)
+            Text(verbatim: session.models.first { $0.value == session.picks.model }?.label ?? session.picks.model)
+          }
         }
-        ComposerPicker(
-          title: "推理强度", selection: pick(\.picks.effort),
-          options: session.efforts.map { ($0, String(localized: Effort.title($0))) }
-        ) {
-          Image(systemName: "gauge.with.needle")
-          Text(Effort.title(session.picks.effort))
+        // Only a picker with a choice to make (gui-chat.ts `composerPickers`).
+        if session.efforts.count > 1 {
+          ComposerPicker(
+            title: "推理强度", selection: pick(\.picks.effort, session.choose(effort:)),
+            options: session.efforts.map { ($0, String(localized: Effort.title($0))) }
+          ) {
+            Image(systemName: "gauge.with.needle")
+            Text(Effort.title(session.picks.effort))
+          }
         }
-        ModePicker(selection: pick(\.picks.mode))
+        if session.modes.count > 1 {
+          ModePicker(selection: pick(\.picks.mode, session.choose(mode:)), modes: session.modes)
+        }
         Spacer(minLength: 0)
         ContextRing(used: session.contextUsed)
           .padding(.trailing, 8)
@@ -75,12 +86,13 @@ struct ComposerView: View {
     }
   }
 
-  private func pick<Value>(_ key: ReferenceWritableKeyPath<ChatSession, Value>) -> Binding<Value> {
+  /// A picker's value; a choice goes through `choose` (shown at once, then set on the agent).
+  private func pick<Value>(_ key: KeyPath<ChatSession, Value>, _ choose: @escaping (Value) -> Void) -> Binding<Value> {
     let session = session
     return Binding {
       session[keyPath: key]
     } set: {
-      session[keyPath: key] = $0
+      choose($0)
     }
   }
 
@@ -150,11 +162,12 @@ private struct ComposerPicker<Label: View>: View {
 /// 模式: the permission levels and plan, each with its mark.
 private struct ModePicker: View {
   @Binding var selection: ModeChoice
+  let modes: [ModeChoice]
 
   var body: some View {
     Menu {
       Picker(selection: $selection) {
-        ForEach(ModeChoice.allCases) { mode in
+        ForEach(modes) { mode in
           Label {
             Text(mode.title)
           } icon: {

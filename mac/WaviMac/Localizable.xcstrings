@@ -3903,6 +3903,60 @@
         }
       }
     },
+    "批准并自动接受编辑" : {
+      "comment" : "Plan card: approve and accept edits",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approve and auto-accept edits"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "批准并自动接受编辑"
+          }
+        }
+      }
+    },
+    "批准，编辑时问我" : {
+      "comment" : "Plan card: approve, ask before edits",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approve, ask before edits"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "批准，编辑时问我"
+          }
+        }
+      }
+    },
+    "找不到 %@" : {
+      "comment" : "A GUI session's agent binary is not on PATH",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't find %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到 %@"
+          }
+        }
+      }
+    },
     "找不到「基于」的分支" : {
       "comment" : "New session: why the worktree could not be created",
       "localizations" : {
@@ -4282,6 +4336,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "文件夹"
+          }
+        }
+      }
+    },
+    "文件夹 %@ 不存在" : {
+      "comment" : "A GUI session's folder is gone",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The folder %@ doesn't exist"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件夹 %@ 不存在"
           }
         }
       }
@@ -6148,6 +6220,24 @@
         }
       }
     },
+    "等你确认计划" : {
+      "comment" : "The plan card's label (Cards.tsx confirmPlan)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm plan"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等你确认计划"
+          }
+        }
+      }
+    },
     "筛选文件名" : {
       "comment" : "The Files view's filter field.",
       "extractionState" : "manual",
@@ -6248,6 +6338,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "终端连不上"
+          }
+        }
+      }
+    },
+    "继续规划" : {
+      "comment" : "Plan card: keep planning",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep planning"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续规划"
           }
         }
       }
@@ -7101,6 +7209,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这个文件夹不是 git 仓库，只能在当前目录里开"
+          }
+        }
+      }
+    },
+    "这个智能体只能用 CLI" : {
+      "comment" : "A GUI session's agent has no GUI protocol",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This agent only works as a CLI"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个智能体只能用 CLI"
           }
         }
       }

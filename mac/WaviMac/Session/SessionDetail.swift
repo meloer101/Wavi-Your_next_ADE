@@ -1,5 +1,6 @@
 // The GUI session screen (Figma 138A): the transcript column, 680 wide and centred (600 with the right panel open), and
-// the composer floating over its bottom, or the prompt bar while the agent waits on you (138C / 138D).
+// the composer floating over its bottom, or the prompt bar while the agent waits on you (138C / 138D). A workspace
+// session's chat comes from its agent (GuiSessions).
 import SwiftUI
 
 struct SessionDetail: View {
@@ -8,6 +9,7 @@ struct SessionDetail: View {
   let inspectorOpen: Bool
   @Environment(ChatStore.self) private var chats
   @Environment(PromptStore.self) private var prompts
+  @Environment(GuiSessions.self) private var guis
 
   private var columnWidth: CGFloat { inspectorOpen ? 600 : 680 }
 
@@ -39,6 +41,8 @@ struct SessionDetail: View {
       .padding(.bottom, 16)
       .frame(maxWidth: .infinity)
     }
+    // A workspace session's agent starts (or is reattached) when the session is shown, as GuiPane opens it.
+    .task(id: sessionID) { await guis.open(sessionID) }
     // The transcript scrolls under the toolbar's glass with the soft edge a macOS 26 window gives a scroll view, which
     // the hidden toolbar background would otherwise leave hard.
     .scrollEdgeEffectStyle(.soft, for: .top)

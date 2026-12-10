@@ -1,6 +1,7 @@
 // What a GUI session's agent waits on (PRD F23, Figma 138C / 138D): plain values shaped after src/shared/gui-chat.ts
-// (`GuiPrompt`, `GuiAnswer`) and the answering rules of src/renderer/gui/model.ts and Cards.tsx, so the GUI drivers of a
-// later unit map onto them one to one. Until then the preview fills the store and an answer only takes the prompt away.
+// (`GuiPrompt`, `GuiAnswer`) and the answering rules of src/renderer/gui/model.ts and Cards.tsx. A workspace's GUI
+// sessions fill the store from their GuiSession and answer through it (GuiSessions); the preview fills it with drawn
+// prompts. CLI sessions never come here: their agent asks in its TUI (PRD F3).
 import AppKit
 import Observation
 
@@ -30,23 +31,33 @@ struct QuestionItem: Hashable {
   var multiSelect = false
 }
 
-/// Something the agent waits on (`GuiPrompt`, the kinds Figma 138 draws: a permission and a question).
+/// Something the agent waits on (`GuiPrompt`: a permission, a question, a plan to confirm).
 enum PromptState: Identifiable {
   /// `tool` is the agent's tool name (`Bash`, `Edit`); `detail` what it wants to do (a command, a path).
   case permission(id: String, tool: String, detail: String, options: [PermissionOption])
   case question(id: String, questions: [QuestionItem])
+  /// The plan the agent wants to carry out (Cards.tsx `PlanCard`).
+  case plan(id: String, plan: String)
 
   var id: String {
     switch self {
-    case .permission(let id, _, _, _), .question(let id, _): id
+    case .permission(let id, _, _, _), .question(let id, _), .plan(let id, _): id
     }
   }
 }
 
-/// An answer (`GuiAnswer`): the option chosen, or each question's answer by its text (empty when skipped).
+/// An answer (`GuiAnswer`): the option chosen, each question's answer by its text (empty when skipped), or what
+/// becomes of a plan.
 enum PromptAnswer: Equatable {
+  enum PlanDecision: String {
+    case keepPlanning = "keep-planning"
+    case approveAsk = "approve-ask"
+    case approveAuto = "approve-auto"
+  }
+
   case permission(id: String, optionID: String)
   case question(id: String, answers: [String: String])
+  case plan(id: String, decision: PlanDecision)
 }
 
 /// The prompts waiting in each session, first come first shown (`GuiState.prompts`). Observed per read, so a prompt in
@@ -57,8 +68,10 @@ final class PromptStore {
   private var waiting: [String: [PromptState]] = [:]
   /// Each question prompt's answer in progress, kept while you switch sessions.
   @ObservationIgnored private var flows: [String: QuestionFlow] = [:]
-  /// The answers given, in order: what the GUI drivers will send to the agent.
+  /// The answers given, in order.
   @ObservationIgnored private(set) var answered: [(session: String, answer: PromptAnswer)] = []
+  /// Sends an answer to the session's agent (GuiSessions); unset for the preview.
+  @ObservationIgnored var respond: ((String, PromptAnswer) -> Void)?
 
   /// The prompt shown in a session's composer slot.
   func prompt(_ session: String) -> PromptState? { waiting[session]?.first }
@@ -84,12 +97,20 @@ final class PromptStore {
     waiting[session, default: []].append(prompt)
   }
 
+  /// What the session's agent waits on now, its whole open set (GuiSession's `prompts`).
+  func set(_ session: String, _ prompts: [PromptState]) {
+    let open = Set(prompts.map(\.id))
+    for gone in waiting[session] ?? [] where !open.contains(gone.id) { flows[gone.id] = nil }
+    waiting[session] = prompts.isEmpty ? nil : prompts
+  }
+
   /// Answers the prompt shown; nothing when it is no longer the one shown (answered already).
   func answer(_ session: String, _ answer: PromptAnswer) {
     guard let shown = prompt(session), shown.id == answer.id else { return }
     waiting[session]?.removeFirst()
     flows[shown.id] = nil
     answered.append((session, answer))
+    respond?(session, answer)
   }
 
   func flow(_ id: String, _ questions: [QuestionItem]) -> QuestionFlow {
@@ -103,7 +124,7 @@ final class PromptStore {
 extension PromptAnswer {
   var id: String {
     switch self {
-    case .permission(let id, _), .question(let id, _): id
+    case .permission(let id, _), .question(let id, _), .plan(let id, _): id
     }
   }
 }

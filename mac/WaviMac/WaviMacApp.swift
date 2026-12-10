@@ -11,6 +11,7 @@ struct WaviMacApp: App {
   @State private var chats: ChatStore
   @State private var overlays: Overlays
   @State private var prompts: PromptStore
+  @State private var guis: GuiSessions
   @State private var watches = WorktreeWatches()
   @State private var gitGraphs: GitGraphStore
   @State private var worktreeServices = WorktreeServices.atLaunch()
@@ -38,11 +39,13 @@ struct WaviMacApp: App {
     }
     terminals.panel.workspace = store
     store.launchIssues = terminals.issues
-    // GUI sessions stay preview data until their unit: a workspace starts with no chats and no prompts.
+    // A workspace's GUI sessions get their chats and prompts from their agents (GuiSessions); the preview's are drawn.
     let chats = store.isPreview ? ChatStore() : ChatStore(sessions: [:])
     _chats = State(initialValue: chats)
     let prompts = store.isPreview ? PromptStore.preview(chats) : PromptStore()
     _prompts = State(initialValue: prompts)
+    let guis = GuiSessions(store: store, terminals: terminals, chats: chats, prompts: prompts)
+    _guis = State(initialValue: guis)
     let gitGraphs = GitGraphStore()
     _gitGraphs = State(initialValue: gitGraphs)
     var simulators = store.isPreview ? Simulators.preview() : Simulators.live(userData: AppProfile.dir)
@@ -73,6 +76,7 @@ struct WaviMacApp: App {
       PanelTerminalCheck.scheduleIfRequested(store, terminals)
       WorktreeCheck.scheduleIfRequested(store, terminals, overlays)
       SimulatorPanelCheck.scheduleIfRequested(terminals)
+      GuiCheck.scheduleIfRequested(store, terminals, guis, chats, prompts)
     #endif
   }
 
@@ -83,12 +87,16 @@ struct WaviMacApp: App {
         .environment(chats)
         .environment(overlays)
         .environment(prompts)
+        .environment(guis)
         .environment(watches)
         .environment(gitGraphs)
         .environment(worktreeServices)
         .environment(\.simulators, simulators)
         .environment(store)
-        .task { await terminals.connect() }
+        .task {
+          await terminals.connect()
+          await guis.connected()
+        }
         .task { await store.load() }
         .task { await worktreeServices.follow(store) }
     }
