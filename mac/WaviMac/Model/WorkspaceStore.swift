@@ -126,6 +126,8 @@ final class WorkspaceStore {
     let notify = NotificationCenter.default
     notify.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
       MainActor.assumeIsolated {
+        // The setup and capture scripts stop with the app (repo-scripts.ts `cancelAllCapturedScripts` on before-quit).
+        self?.repoScripts?.runs.cancelAll()
         // The quit waits (a second at most) for the last save, still in its debounce.
         let pending = self?.saving
         let done = DispatchSemaphore(value: 0)

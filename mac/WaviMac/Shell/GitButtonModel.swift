@@ -7,6 +7,7 @@
 // preflight when what it depends on changed (git/changes-model.ts `preflightKey`).
 import AppKit
 import Observation
+import Synchronization
 import WaviCore
 import WaviKit
 
@@ -113,12 +114,33 @@ final class GitButtons {
     self.guis = guis
     self.chats = chats
     writer = PrWriter(
-      prs: services.prs, settings: { GitButtons.prSettings }, isQuitting: { false },
+      prs: services.prs, settings: { GitButtons.prSettings }, isQuitting: { GitButtons.quitting.withLock { $0 } },
       searchPath: GitButtons.writerSearchPath)
+    stopWritersAtQuit()
     #if DEBUG
       if store.isPreview { preview = GitButtonPreview.fromDefaults() }
     #endif
     if !store.isPreview { autoArchiver = AutoArchiver(buttons: self) }
+  }
+
+  /// Set at quit: a write asked for after that starts nothing (pr-writer.ts `isQuitting`).
+  private static let quitting = Mutex(false)
+
+  /// At quit the commit-message / PR writers' agents are stopped (pr-writer.ts `cancelAllShipText` on before-quit):
+  /// each is its own process group and would outlive the app. The quit waits a second at most.
+  private func stopWritersAtQuit() {
+    let writer = writer
+    NotificationCenter.default.addObserver(
+      forName: NSApplication.willTerminateNotification, object: nil, queue: .main
+    ) { _ in
+      GitButtons.quitting.withLock { $0 = true }
+      let done = DispatchSemaphore(value: 0)
+      Task.detached {
+        await writer.cancelAll()
+        done.signal()
+      }
+      _ = done.wait(timeout: .now() + 1)
+    }
   }
 
   /// 设置 · 自动化 · PR as stored (`pr.*`), the defaults until a pane sets them.
