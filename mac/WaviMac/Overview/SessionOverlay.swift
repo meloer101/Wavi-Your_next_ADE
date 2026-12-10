@@ -102,7 +102,7 @@ struct SessionOverlay: View {
   private var content: some View {
     if store.isCLI(sessionId) {
       if let request = store.spawnRequest(sessionId) {
-        TerminalPane(session: sessionId, request: request)
+        TerminalPane(session: sessionId, request: request, takesFocus: false)
       } else {
         Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
           .task(id: sessionId) { await store.prepare(sessionId) }

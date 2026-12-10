@@ -104,9 +104,15 @@ struct OverviewBoard: View {
     .focusable()
     .focusEffectDisabled()
     .focused($boardFocused)
-    .onKeyPress(keys: [.upArrow, .downArrow, .return, .space, .escape, "/", "n", "!", .delete, .deleteForward, .tab]) {
-      press in
+    .onKeyPress(keys: [.upArrow, .downArrow, .return, .space, .escape, "/", "n", "!", .tab]) { press in
       handle(press, order: order)
+    }
+    // ⌫ comes as the delete command, not as a key press.
+    .onDeleteCommand {
+      let tasks = model.tasks
+      guard model.page == .tasks, tasks.compose == nil, !tasks.selected.isEmpty else { return }
+      let ids = Array(tasks.selected)
+      Task { await tasks.remove(ids) }
     }
     .onKeyPress(.space, phases: .up) { _ in
       model.tasks.spacePans = false
@@ -238,10 +244,12 @@ struct OverviewBoard: View {
     return .handled
   }
 
-  /// The 任务 board's keys (TaskBoard.tsx onKey): N 贴一张, ⇧1 适应窗口, ⌫ 删除, ⇥ 加子任务, ⏎ 打开, Esc drops the
-  /// selection, then leaves the board; Space held pans.
+  /// The 任务 board's keys (TaskBoard.tsx onKey): N 贴一张, ⇧1 适应窗口, ⇥ 加子任务, ⏎ 打开, Esc drops the
+  /// selection, then leaves the board; Space held pans. While the new-card box is open its field has the keys (the
+  /// board sees them first and lets them through).
   private func handleTasks(_ press: KeyPress) -> KeyPress.Result {
     let tasks = model.tasks
+    guard tasks.compose == nil else { return .ignored }
     let only = tasks.selected.count == 1 ? tasks.selected.first : nil
     switch press.key {
     case .escape:
@@ -259,10 +267,6 @@ struct OverviewBoard: View {
       guard !press.modifiers.contains(.shift) else { return .ignored }
       tasks.startCompose()
     case "!": tasks.fit()
-    case .delete, .deleteForward:
-      guard !tasks.selected.isEmpty else { return .ignored }
-      let ids = Array(tasks.selected)
-      Task { await tasks.remove(ids) }
     case .tab:
       guard let only, tasks.canAddChild(only) else { return .ignored }
       tasks.addChild(only)

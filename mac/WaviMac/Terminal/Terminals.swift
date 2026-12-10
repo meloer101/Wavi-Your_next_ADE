@@ -92,6 +92,9 @@ struct TerminalPane: View {
   let session: String
   /// What starts the session when the daemon does not hold it.
   let request: HostSpawnRequest
+  /// Whether the terminal takes the keyboard when it comes on screen (not over the overview, where the keys stay the
+  /// board's until the terminal is clicked).
+  var takesFocus = true
   @Environment(Terminals.self) private var terminals
 
   var body: some View {
@@ -101,7 +104,8 @@ struct TerminalPane: View {
         TerminalSurface(
           terminal: daemon.terminal(session),
           request: request,
-          held: terminals.isHeld(session)
+          held: terminals.isHeld(session),
+          takesFocus: takesFocus
         )
         .id(session)
       case .connecting:

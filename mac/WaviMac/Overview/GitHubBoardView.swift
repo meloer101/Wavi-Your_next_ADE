@@ -35,6 +35,8 @@ final class GitHubBoardModel {
 
   let isPreview: Bool
   @ObservationIgnored private var service: GitHubBoardService?
+  /// The app's gh the page asks through (a row's click opens an item with it).
+  @ObservationIgnored private(set) var gh: GhClient?
   @ObservationIgnored private let roots = Roots()
 
   /// The workspace's project roots, the only ones the service accepts.
@@ -52,6 +54,7 @@ final class GitHubBoardModel {
   /// The service on the app's gh (its PATH, concurrency and rate-limit pause), made once.
   private func service(_ gh: GhClient) -> GitHubBoardService {
     if let service { return service }
+    self.gh = gh
     let roots = roots
     let made = GitHubBoardService(
       gh: gh, runner: WorktreeGit.runner, lang: Self.lang,
@@ -110,6 +113,20 @@ final class GitHubBoardModel {
     return nil
   }
 
+  /// The session handling each item, keyed `host/owner/name#kind#number` in lower case: the latest one started on it
+  /// whose worktree is not archived (`linkedSessions`).
+  static func linkedSessions(_ file: WorkspaceFile) -> [String: PersistedSession] {
+    let archived = Set(file.worktrees.filter { $0.archived != nil }.map(\.id))
+    var out: [String: PersistedSession] = [:]
+    for session in file.sessions {
+      guard let link = session.github, !archived.contains(session.worktreeId) else { continue }
+      let key = "\(link.repo.lowercased())#\(link.kind.rawValue)#\(link.number)"
+      if let best = out[key], best.startedAt >= session.startedAt { continue }
+      out[key] = session
+    }
+    return out
+  }
+
   func offGitHub(_ root: String) -> Bool {
     if case .ready(.notGitHub)? = byRoot[root]?.list { return true }
     return false
@@ -151,8 +168,8 @@ struct GitHubBoardPage: View {
         VStack(spacing: 12) {
           (problem == .missing
             ? Text("看 GitHub 需要 GitHub CLI：装好 gh 后在终端运行 gh auth login") : Text("gh 还没有登录：在终端运行 gh auth login"))
-          .font(.system(size: 13))
-          .multilineTextAlignment(.center)
+            .font(.system(size: 13))
+            .multilineTextAlignment(.center)
           Button("重新检查") { refresh(force: true) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -256,7 +273,7 @@ struct GitHubBoardPage: View {
       } else {
         let shownIssues = issues.filter { GitHubFilter.matches($0, filter) }
         let shownPrs = prs.filter { GitHubFilter.matches($0.item, filter) }
-        let linked = linkedSessions()
+        let linked = GitHubBoardModel.linkedSessions(store.file)
         HStack(alignment: .top, spacing: BoardTileStyle.columnGap) {
           if !prsOnly {
             column("Issue", project: project, repo: repo, items: shownIssues.map { ($0, nil) }, linked: linked)
@@ -306,19 +323,6 @@ struct GitHubBoardPage: View {
     .accessibilityLabel(Text(verbatim: "\(project.name) · \(label)"))
   }
 
-  /// The session handling each item: the latest one started on it whose worktree is not archived (`linkedSessions`).
-  private func linkedSessions() -> [String: PersistedSession] {
-    guard !model.isPreview else { return [:] }
-    let archived = Set(store.file.worktrees.filter { $0.archived != nil }.map(\.id))
-    var out: [String: PersistedSession] = [:]
-    for session in store.file.sessions {
-      guard let link = session.github, !archived.contains(session.worktreeId) else { continue }
-      let key = "\(link.repo.lowercased())#\(link.kind.rawValue)#\(link.number)"
-      if let best = out[key], best.startedAt >= session.startedAt { continue }
-      out[key] = session
-    }
-    return out
-  }
 }
 
 /// One issue or PR (77′B): icon · #号 · 标题 · labels and tags, then the fixed columns.
