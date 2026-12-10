@@ -3,6 +3,7 @@
 // variables), recorded by the same `git` shim at the front of PATH. Real git in temp folders; nothing outside them
 // (worktree-create's home is the scenario's `home` folder).
 import Foundation
+import Synchronization
 import Testing
 
 @testable import WaviCore
@@ -82,13 +83,45 @@ private func newSessionLines(_ r: NewSessionInfo) -> [String] {
     ]
 }
 
+/// The scenario's conflict radar (its merge cache lasts the scenario, as the TS module's does) and the reports it sent
+/// to its one window.
+private final class Counter: Sendable {
+  let value = Mutex(0)
+}
+
+private final class Radar: Sendable {
+  let radar: ConflictRadar
+  let counter = Counter()
+
+  init(runner: GitRunner) {
+    let counter = counter
+    radar = ConflictRadar(
+      runner: runner, isProjectRoot: { _ in true }, onReport: { _, _ in counter.value.withLock { $0 += 1 } },
+      // The TS stubs fs.watch: nothing changes behind the calls' back.
+      watch: { _, _ in {} })
+  }
+}
+
+private func radarLines(_ report: RadarReport?, reports: Int, sent: Int) -> [String] {
+  func files(_ list: [MergeConflict]) -> String { list.map { "\($0.type):\($0.path)" }.joined(separator: ",") }
+  var lines = [report.map { "state \($0.state.rawValue)" } ?? "report -"]
+  for w in report?.worktrees ?? [] {
+    var line = "radar \(w.worktree) branch=\(w.branch) base=\(w.base) behind=\(w.behind)"
+    line += " uncommitted=\(w.uncommitted) moved=\(w.baseMoved) conflicts=\(files(w.baseConflicts))"
+    lines.append(line)
+  }
+  for p in report?.pairs ?? [] { lines.append("pair \(p.a) \(p.b) \(files(p.conflicts))") }
+  lines.append("reports \(reports) sent \(sent)")
+  return lines
+}
+
 /// One call of a scenario: the Swift port's result as the TS summary lines. `root`: the scenario's folder (its `home`
 /// is worktree-create's `~`; `sh` runs there).
-private func call(_ fn: String, _ args: [JSONValue], runner: GitRunner, root: String) async throws -> [String] {
+private func call(_ fn: String, _ args: [JSONValue], runner: GitRunner, root: String, radar: Radar) async throws
+  -> [String]
+{
   let create = WorktreeCreateService(
     runner: runner, isProjectRoot: { _ in true },
-    // The TS reads `.tr/settings.toml`; the fixtures that have one name a setup script.
-    hasSetupScript: { FileSystem.isFile(NodePath.join($0, ".tr", "settings.toml")) },
     home: NodePath.join(root, "home"), loginName: { "tester" })
   let archive = ArchiveService(runner: runner, lang: .zh, isProjectRoot: { _ in true })
   let graph = GitGraphService(runner: runner)
@@ -203,6 +236,17 @@ private func call(_ fn: String, _ args: [JSONValue], runner: GitRunner, root: St
     case .restored: return ["ok"]
     case .failed(let message): return ["failed \(message)"]
     }
+  case "radar":
+    // Watching a new repository schedules its first check; checking now (before any timer) takes its place.
+    radar.counter.value.withLock { $0 = 0 }
+    let report = await radar.radar.watchAndCheck(
+      watcher: "w", raw: args[0], root: args[0].array?.first?["root"]?.string ?? "")
+    await radar.radar.settled()
+    let reports = await radar.radar.reportsFor(watcher: "w").count
+    return radarLines(report, reports: reports, sent: radar.counter.value.withLock { $0 })
+  case "radarUnwatch":
+    await radar.radar.unwatch(watcher: "w")
+    return ["ok"]
   case "sh":
     let ran = await ProcessRunner.run(
       "/bin/sh", ["-c", s(0)], RunOptions(cwd: root, env: runner.environment, timeoutMs: 60_000, lang: .en))
@@ -275,6 +319,8 @@ private struct Scenario: Sendable, CustomTestStringConvertible {
     callEnv["WAVI_REAL_GIT"] = realGit
     // The TS runs in its default language, Chinese.
     let runner = GitRunner(lang: .zh, environment: callEnv)
+    let radar = Radar(runner: runner)
+    defer { Task { await radar.radar.stop() } }
 
     for item in scenario.value["calls"]?.array ?? [] {
       let fn = item["fn"]?.string ?? ""
@@ -283,7 +329,7 @@ private struct Scenario: Sendable, CustomTestStringConvertible {
       try "".write(toFile: log, atomically: false, encoding: .utf8)
       var lines: [String]
       do {
-        lines = try await call(fn, args, runner: runner, root: root)
+        lines = try await call(fn, args, runner: runner, root: root, radar: radar)
       } catch {
         lines = ["throws \(error)"]
       }

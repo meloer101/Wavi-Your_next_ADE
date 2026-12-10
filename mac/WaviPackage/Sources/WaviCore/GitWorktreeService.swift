@@ -332,6 +332,13 @@ public struct GitWorktreeService: Sendable {
   public func removeWorktree(_ root: String, path: String, force: Bool, discard: WorktreeDiscard? = nil) async throws
     -> WorktreeRemoveResult
   {
+    try await runToEnd { [self] in try await removeWorktreeSteps(root, path: path, force: force, discard: discard) }
+  }
+
+  /// The steps of `removeWorktree`, which runs them to their end.
+  func removeWorktreeSteps(_ root: String, path: String, force: Bool, discard: WorktreeDiscard? = nil) async throws
+    -> WorktreeRemoveResult
+  {
     let realRoot = try projectRoot(root)
     if !GitWorktrees.isPath(path) { throw GitRequestError("invalid worktree path") }
     if let discard { try GitWorktrees.validate(discard) }

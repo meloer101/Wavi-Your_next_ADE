@@ -302,6 +302,11 @@ public actor ShipService {
   /// 合并 (exit A): bring the base up to its upstream, merge the branch into it — and only when `push` asks (自动修复
   /// of the base), push it. The merge stays local otherwise: 推送 of the base is the chain's next move (pushBaseAgain).
   public func shipToMain(_ raw: JSONValue?) async -> ShipMainResult {
+    await runToEnd { [self] in await shipToMainSteps(raw) }
+  }
+
+  /// The steps of `shipToMain`, which runs them to their end.
+  func shipToMainSteps(_ raw: JSONValue?) async -> ShipMainResult {
     guard let request = ShipRequests.parseShipMainRequest(raw), isProjectRoot(request.root) else {
       return .refused(reason: .failed, message: text.invalid)
     }
@@ -380,6 +385,11 @@ public actor ShipService {
   /// the push (nothing is fetched or rebased first, never a force-push); a push the remote refused because it moved
   /// fetches the base's upstream, so the app can offer 拉取. Holds the base.
   public func pushBaseAgain(_ raw: JSONValue?) async -> ShipMainResult {
+    await runToEnd { [self] in await pushBaseAgainSteps(raw) }
+  }
+
+  /// The steps of `pushBaseAgain`, which runs them to their end.
+  func pushBaseAgainSteps(_ raw: JSONValue?) async -> ShipMainResult {
     guard let target = PullRequests.parsePrTarget(raw), isProjectRoot(target.root) else {
       return .refused(reason: .failed, message: text.invalid)
     }

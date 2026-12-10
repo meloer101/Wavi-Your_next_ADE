@@ -6,8 +6,8 @@
 // and nothing from the window reaches git as an option. Every git call keeps the TS arguments, environment (no optional
 // locks), timeouts and stdout limit.
 //
-// Not ported here: reading `.tr/settings.toml` (repo-scripts, a TOML parser) — `hasSetupScript` answers it; the TS's
-// console lines (a failed fetch, upstream or base config, a skipped copy) — the native app has no log for them yet.
+// Not ported here: the TS's console lines (a failed fetch, upstream or base config, a skipped copy) — the native app has
+// no log for them yet.
 import Darwin
 import Foundation
 import WaviKit
@@ -20,11 +20,12 @@ public struct WorktreeCreateService: Sendable {
   let loginName: @Sendable () -> String
 
   /// `isProjectRoot`: the workspace's project roots; `hasSetupScript`: whether `.tr/settings.toml` at the main checkout
-  /// names a setup script (a failing read is no script); `home`: where `.tr/worktrees` lives (default: `HOME` of the
+  /// names a setup script (a failing read is no script; default: `RepoScriptsService.hasSetupScript`); `home`: where `.tr/worktrees` lives (default: `HOME` of the
   /// runner's environment, as Node's homedir reads it); `loginName`: the OS user name (`os.userInfo().username`).
   public init(
     runner: GitRunner, isProjectRoot: @escaping @Sendable (String) -> Bool,
-    hasSetupScript: @escaping @Sendable (_ top: String) async -> Bool, home: String? = nil,
+    hasSetupScript: @escaping @Sendable (_ top: String) async -> Bool = { await RepoScriptsService.hasSetupScript($0) },
+    home: String? = nil,
     loginName: @escaping @Sendable () -> String = { NSUserName() }
   ) {
     self.runner = runner
@@ -173,17 +174,21 @@ public struct WorktreeCreateService: Sendable {
   /// Copies the `.worktreeinclude` files into the new worktree (copy-on-write clones on APFS); one that fails is
   /// skipped.
   func copyIncluded(_ top: String, into target: String) async {
-    for entry in await includedFiles(top) {
-      let rel = entry.jsEnds(with: "/") ? entry.jsSlice(0, -1) : entry
-      let from = NodePath.join(top, rel)
-      let to = NodePath.join(target, rel)
-      if !WorktreeFiles.isInside(top, from) || !WorktreeFiles.isInside(target, to) { continue }
-      if Self.exists(to) { continue }
-      // Skipped when it fails: the worktree is usable without it.
-      do {
-        try Folders.make(NodePath.join(to, ".."))
-        try FileManager.default.copyItem(atPath: from, toPath: to)
-      } catch {}
+    let entries = await includedFiles(top)
+    // A folder like node_modules can take long: copied on the file queue, never on the cooperative pool.
+    await Folders.offPool {
+      for entry in entries {
+        let rel = entry.jsEnds(with: "/") ? entry.jsSlice(0, -1) : entry
+        let from = NodePath.join(top, rel)
+        let to = NodePath.join(target, rel)
+        if !WorktreeFiles.isInside(top, from) || !WorktreeFiles.isInside(target, to) { continue }
+        if Self.exists(to) { continue }
+        // Skipped when it fails: the worktree is usable without it.
+        do {
+          try Folders.make(NodePath.join(to, ".."))
+          try FileManager.default.copyItem(atPath: from, toPath: to)
+        } catch {}
+      }
     }
   }
 
@@ -235,6 +240,11 @@ public struct WorktreeCreateService: Sendable {
   /// Creates the worktree the sheet asked for (`raw`: as the window sent it). Throws on a root that is not a workspace
   /// project or not a folder, or a worktrees folder that cannot be made, as the TS rejects.
   public func createWorktree(_ raw: JSONValue?) async throws -> WorktreeCreateResult {
+    try await runToEnd { [self] in try await createWorktreeSteps(raw) }
+  }
+
+  /// The steps of `createWorktree`, which runs them to their end.
+  func createWorktreeSteps(_ raw: JSONValue?) async throws -> WorktreeCreateResult {
     guard let request = NewSession.parseCreateRequest(raw) else { return .refused(reason: .invalid, message: nil) }
     guard let top = try await repoTop(.string(request.root)) else { return .refused(reason: .notARepo, message: nil) }
     let dir = NewSession.worktreesDirFor(top, home: home)
@@ -289,6 +299,20 @@ enum Folders {
   static func copyFile(_ from: String, _ to: String) throws {
     if Darwin.copyfile(from, to, nil, copyfile_flags_t(COPYFILE_ALL)) != 0 {
       throw FileSystemError(errno: errno, syscall: "copyfile", path: "\(from)' -> '\(to)")
+    }
+  }
+
+  private static let queue = DispatchQueue(label: "app.wavi.files", attributes: .concurrent)
+
+  /// `work` on a queue of its own: blocking file work (a large copy) must not hold a thread of the cooperative pool.
+  static func offPool<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
+    await withCheckedContinuation { continuation in queue.async { continuation.resume(returning: work()) } }
+  }
+
+  /// `work` on a queue of its own, as `offPool`; its result or its error.
+  static func offPool<T: Sendable>(_ work: @escaping @Sendable () throws -> T) async throws -> T {
+    try await withCheckedThrowingContinuation { continuation in
+      queue.async { continuation.resume(with: Result(catching: work)) }
     }
   }
 

@@ -54,6 +54,11 @@ public struct ArchiveService: Sendable {
 
   /// Points `refs/wavi/archive/<id>` at the worktree's state. Never touches the branch, HEAD, index or files.
   public func captureArchive(root: JSONValue?, worktree: JSONValue?, id: JSONValue?) async -> ArchiveCaptureResult {
+    await runToEnd { [self] in await captureArchiveSteps(root: root, worktree: worktree, id: id) }
+  }
+
+  /// The steps of `captureArchive`, which runs them to their end.
+  func captureArchiveSteps(root: JSONValue?, worktree: JSONValue?, id: JSONValue?) async -> ArchiveCaptureResult {
     do {
       let realRoot = try projectRoot(root)
       guard let worktree = Archive.isPath(worktree) else { throw GitRequestError("invalid worktree path") }
@@ -70,6 +75,11 @@ public struct ArchiveService: Sendable {
 
   /// Brings the folder back when it is gone (from the ref), then drops the ref. An existing folder is left alone.
   public func restoreArchive(_ raw: JSONValue?) async -> ArchiveRestoreResult {
+    await runToEnd { [self] in await restoreArchiveSteps(raw) }
+  }
+
+  /// The steps of `restoreArchive`, which runs them to their end.
+  func restoreArchiveSteps(_ raw: JSONValue?) async -> ArchiveRestoreResult {
     do {
       let request = try Archive.parseRestoreRequest(raw)
       let realRoot = try projectRoot(.string(request.root))
@@ -94,7 +104,17 @@ public struct ArchiveService: Sendable {
       } else {
         _ = try await git(realRoot, ["worktree", "add", "-b", request.branch, "--", request.worktree, start.startAt])
       }
-      if start.dirty { try await ref.restore(request.worktree, id: request.id) }
+      if start.dirty {
+        do {
+          try await ref.restore(request.worktree, id: request.id)
+        } catch {
+          // The snapshot did not come back whole. The ref stays, and the new worktree goes again: a retry would find the
+          // folder, leave it as it is and drop the ref, losing the snapshot.
+          _ = try? await git(realRoot, ["worktree", "remove", "--force", request.worktree])
+          _ = try? await git(realRoot, ["worktree", "prune"])
+          throw error
+        }
+      }
       try await ref.drop(realRoot, id: request.id)
       return .restored
     } catch {

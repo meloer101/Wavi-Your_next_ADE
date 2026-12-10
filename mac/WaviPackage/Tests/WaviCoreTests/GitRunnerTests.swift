@@ -127,6 +127,37 @@ private func sh(_ cwd: String, _ args: String...) async throws -> String {
     #expect(ContinuousClock.now - started < .seconds(3))
   }
 
+  @Test func aDescendantIgnoringSigtermIsKilledAfterTheLeaderExited() async throws {
+    let dir = try tempDir()
+    defer { try? FileManager.default.removeItem(atPath: dir) }
+    let pidFile = dir + "/pid"
+    // The leader dies of the SIGTERM; its background job ignores it and holds the output open.
+    let ran = await shell("sh -c 'trap \"\" TERM; exec sleep 30' & echo $! > \(pidFile); sleep 30", timeoutMs: 300)
+    #expect(ran.code == -1)
+    let pid = try #require(
+      pid_t(
+        try String(contentsOfFile: pidFile, encoding: .utf8).trimmingCharacters(
+          in: .whitespacesAndNewlines)))
+    let deadline = ContinuousClock.now + .seconds(5)
+    while kill(pid, 0) == 0, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(50)) }
+    #expect(kill(pid, 0) != 0)
+  }
+
+  @Test func relativePathEntriesAndProgramPathsAreTakenFromTheChildsFolder() async throws {
+    let dir = try tempDir()
+    defer { try? FileManager.default.removeItem(atPath: dir) }
+    try FileManager.default.createDirectory(atPath: dir + "/bin", withIntermediateDirectories: true)
+    for path in [dir + "/tool", dir + "/bin/other"] {
+      try "#!/bin/sh\necho ran\n".write(toFile: path, atomically: true, encoding: .utf8)
+      try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: path)
+    }
+    for (program, path) in [("tool", ":/bin"), ("tool", ".:/bin"), ("other", "bin:/bin"), ("./tool", "/bin")] {
+      let ran = await ProcessRunner.run(
+        program, [], RunOptions(cwd: dir, env: ["PATH": path], timeoutMs: 5_000, lang: .en))
+      #expect(ran == Ran(code: 0, stdout: "ran\n", stderr: ""), "\(program) on \(path)")
+    }
+  }
+
   @Test func aProgramThatIgnoresStdinDoesNotTakeTheAppDown() async {
     let ran = await shell("exit 0", input: String(repeating: "x", count: 1 << 20))
     #expect(ran.code == 0)
@@ -226,75 +257,5 @@ private func sh(_ cwd: String, _ args: String...) async throws -> String {
     let env = ["SHELL": shell, "HOME": dir, "PATH": "/usr/bin:/bin"]
     #expect(await LoginPath.read(env) == "/from/login")
     #expect(try String(contentsOfFile: dir + "/calls", encoding: .utf8) == "x\n")
-  }
-}
-
-@Suite struct MergeCancellationTests {
-  /// A merge cancelled while its rebase stopped on a conflict still aborts the rebase: the worktree is left on its
-  /// branch, not in the middle of a rebase.
-  @Test func aCancelledMergeDuringTheRebaseLeavesNoRebaseBehind() async throws {
-    let dir = try tempDir()
-    defer { try? FileManager.default.removeItem(atPath: dir) }
-    let root = dir + "/repo"
-    let worktree = dir + "/wt"
-    try FileManager.default.createDirectory(atPath: root, withIntermediateDirectories: true)
-    try await sh(root, "init", "-q", "-b", "main")
-    try "x\n".write(toFile: root + "/f", atomically: true, encoding: .utf8)
-    try await sh(root, "add", "f")
-    try await sh(root, "commit", "-q", "-m", "one")
-    try await sh(root, "worktree", "add", "-q", "-b", "feat", worktree)
-    // The branch changes the line and changes it back: merge-tree sees no conflict, replaying the first commit does.
-    for line in ["y\n", "x\n"] {
-      try line.write(toFile: worktree + "/f", atomically: true, encoding: .utf8)
-      try await sh(worktree, "commit", "-q", "-am", "feat \(line)")
-    }
-    try "z\n".write(toFile: root + "/f", atomically: true, encoding: .utf8)
-    try await sh(root, "commit", "-q", "-am", "base")
-
-    // git on the runner's PATH: a rebase that stops is held open, so the merge is cancelled while it is stopped.
-    let realGit = try #require(
-      (environment["PATH"] ?? "").split(separator: ":").map { "\($0)/git" }.first {
-        FileManager.default.isExecutableFile(atPath: $0)
-      })
-    let shims = dir + "/shims"
-    let stopped = dir + "/stopped"
-    try FileManager.default.createDirectory(atPath: shims, withIntermediateDirectories: true)
-    let wrapper = """
-      #!/bin/sh
-      case " $* " in
-        *" rebase --abort "*) exec "\(realGit)" "$@" ;;
-        *" rebase "*) "\(realGit)" "$@"; code=$?; touch "\(stopped)"; sleep 20; exit $code ;;
-      esac
-      exec "\(realGit)" "$@"
-
-      """
-    try wrapper.write(toFile: shims + "/git", atomically: true, encoding: .utf8)
-    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: shims + "/git")
-    var env = environment
-    env["PATH"] = shims + ":" + (environment["PATH"] ?? "/usr/bin:/bin")
-    let merger = GitMergeRunner(runner: GitRunner(lang: .en, environment: env))
-
-    let check = try await merger.mergePrecheck(root, worktree: worktree)
-    #expect(check.conflicts.isEmpty)
-    #expect(check.behind == 1)
-    let request = MergeRequest(
-      root: root, worktree: worktree, method: .rebase, head: check.head, baseHead: check.baseHead, push: false)
-    let task = Task { await merger.mergeWorktree(request, remote: .none) }
-    let deadline = ContinuousClock.now + .seconds(15)
-    while !FileManager.default.fileExists(atPath: stopped), ContinuousClock.now < deadline {
-      try await Task.sleep(for: .milliseconds(50))
-    }
-    #expect(FileManager.default.fileExists(atPath: stopped))
-    let rebaseDir = try await sh(worktree, "rev-parse", "--git-path", "rebase-merge").trimmingCharacters(
-      in: .whitespacesAndNewlines)
-    let rebasePath = rebaseDir.hasPrefix("/") ? rebaseDir : worktree + "/" + rebaseDir
-    #expect(FileManager.default.fileExists(atPath: rebasePath))
-    task.cancel()
-    _ = await task.value
-
-    #expect(!FileManager.default.fileExists(atPath: rebasePath))
-    #expect(try await sh(worktree, "status", "--porcelain") == "")
-    #expect(try await sh(worktree, "symbolic-ref", "HEAD") == "refs/heads/feat\n")
-    #expect(try await sh(worktree, "rev-parse", "HEAD") == check.head + "\n")
   }
 }

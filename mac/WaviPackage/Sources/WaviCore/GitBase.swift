@@ -37,6 +37,11 @@ public struct GitBase: Sendable {
   /// fast-forward changes. That checkout moves with `merge --ff-only` while its HEAD is still the base's old tip; with
   /// none, the ref moves by compare-and-swap. A base already at or past `to`, or a missing ref, does not move.
   public func fastForwardBase(_ cwd: String, base: String, to: String, name: String) async -> FastForward {
+    await runToEnd { [self] in await fastForwardBaseSteps(cwd, base: base, to: to, name: name) }
+  }
+
+  /// The steps of `fastForwardBase`, which runs them to their end.
+  func fastForwardBaseSteps(_ cwd: String, base: String, to: String, name: String) async -> FastForward {
     let baseRef = "refs/heads/\(base)"
     async let oldTip = commitOf(cwd, baseRef)
     async let targetTip = commitOf(cwd, to)

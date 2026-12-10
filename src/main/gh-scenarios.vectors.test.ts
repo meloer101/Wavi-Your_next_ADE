@@ -1,4 +1,4 @@
-// gh and git scenarios of pull-requests.ts, github-board.ts and ship.ts (main) for the native app's Swift port to
+// gh and git scenarios of pull-requests.ts, github-board.ts, ship.ts and pr-writer.ts (main) for the native app's Swift port to
 // replay (PRD §6.21). gh is never real: a `gh` shim first on the login PATH answers from files in the scenario's `gh` folder and
 // records every call; no call reaches GitHub or the network. The project's origin is `git@github.com:acme/widget.git`
 // (what gh is asked about) with `core.sshCommand` set to a script that runs git's ssh command in a local folder, so
@@ -6,7 +6,10 @@
 // repos and the gh answers in a fresh temp folder with fixed identity and dates, then a list of calls (each with fresh
 // module state per scenario): the arguments, a line summary of the result, and every gh and git run of the call, as
 // the shims recorded them (working directory, argv, and the variables the modules set). Paths under the temp folder
-// are stored as `<root>`, the random part of a base rebase's temp folder as `XXXXXX`. Recomputed by this test, so the file cannot drift;
+// are stored as `<root>`, the random part of a base rebase's or a writer run's temp folder as `XXXXXX`. The agents
+// pr-writer runs are never real either: `claude` and `codex` in the scenario's `login` folder are an agent shim that records
+// its run and answers from files in the scenario's `agent` folder, and that folder alone is the writer's search PATH (Swift:
+// `searchPath:`), so a real agent elsewhere on the machine is never found. Recomputed by this test, so the file cannot drift;
 // `WAVI_WRITE_VECTORS=1 npx vitest run src/main/gh-scenarios.vectors.test.ts` writes it after a deliberate change.
 // Replayed by mac/WaviPackage/Tests/WaviCoreTests/GhScenarioTests.swift.
 import { execFileSync } from 'node:child_process'
@@ -18,9 +21,14 @@ import type { BoardDetailResult, BoardList, BoardPrStart } from '@shared/github-
 import type { GitFailure } from '@shared/git-failures'
 import type { PrCloseResult, PrCommitResult, PrCreateResult, PrDraft, PrStatus, PrWriteResult, ShipFile } from '@shared/pull-requests'
 import type { ShipMainResult, ShipOperationResult, ShipPreflight, ShipPullBaseResult, ShipPullResult, ShipSyncResult, ShipUncommitResult } from '@shared/ship'
+import type { WriteResult } from '@shared/ship-writer'
 
-/** The scenario folder of the running scenario (the login PATH and the push question read it). */
-const state = vi.hoisted(() => ({ root: '', confirm: true, asked: [] as string[] }))
+/**
+ * The scenario folder of the running scenario (the login PATH and the push question read it); `writer` while a
+ * writeShipText call runs, `escaped` every folder or agent binary the writer looked at outside the scenario folder;
+ * `writerPath` replaces the writer's search PATH (the guard's own test only).
+ */
+const state = vi.hoisted(() => ({ root: '', confirm: true, asked: [] as string[], writer: false, escaped: [] as string[], writerPath: '' }))
 vi.mock('./workspace-store', () => ({ isProjectRoot: () => true }))
 vi.mock('./confirm', () => ({
   confirm: async (options: { message: string; detail: string; confirmLabel: string }) => {
@@ -28,10 +36,30 @@ vi.mock('./confirm', () => ({
     return state.confirm
   }
 }))
-vi.mock('./agents-installed', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./agents-installed')>()),
-  userLoginPath: async () => `${state.root}/.bin:${state.root}/login:/usr/bin:/bin`
-}))
+vi.mock('./agents-installed', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./agents-installed')>()
+  return {
+    ...actual,
+    userLoginPath: async () => `${state.root}/.bin:${state.root}/login:/usr/bin:/bin`,
+    executableOnPath: (path: string, name: string) => {
+      const found = actual.executableOnPath(path, name)
+      const inRoot = (p: string): boolean => p.startsWith(`${state.root}/`)
+      if (state.writer) {
+        for (const dir of path.split(':')) if (!inRoot(dir)) state.escaped.push(`folder ${dir}`)
+        if (found && !inRoot(found)) state.escaped.push(`binary ${found}`)
+      }
+      return found
+    }
+  }
+})
+// The writer's search PATH: the scenario's login folder only (the real one ends in Homebrew's folders).
+vi.mock('./git/run', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./git/run')>()
+  return { ...actual, searchPath: async () => (state.writer ? state.writerPath || `${state.root}/login` : actual.searchPath()) }
+})
+// pr-writer's settings (Swift: `settings:`) and quit state (Swift: `isQuitting:`).
+vi.mock('./settings', () => ({ getSettings: () => ({ pr: { writerClaudeModel: 'haiku', writerCodexModel: 'gpt-5-mini' } }) }))
+vi.mock('./quit', () => ({ isQuitting: () => false }))
 vi.mock('electron', () => ({
   app: { on: () => {} },
   ipcMain: { handle: () => {}, on: () => {} },
@@ -128,6 +156,26 @@ exit 1
 `
 
 /**
+ * The fake agent (`claude` / `codex` by its file name): records its run in <root>/agent.log — cwd, \x1f + its name and
+ * each argument, \x1e + PATH|TERM_PROGRAM|CLAUDECODE| (~ unset), \x1e + the file after `--output-schema` (~ none),
+ * \x1e + its stdin, \x1d — then copies <root>/agent/<name>-o.json to the path after `-o` and prints
+ * <root>/agent/<name>.out, when they exist.
+ */
+const AGENT_SHIM = `#!/bin/sh
+d="<root>/agent"; n=\${0##*/}; schema='~'; out=''; prev=''
+for a in "$@"; do
+  if [ "$prev" = --output-schema ]; then schema=$(/bin/cat "$a"); fi
+  if [ "$prev" = -o ]; then out=$a; fi
+  prev=$a
+done
+rec=$(printf '%s' "$(pwd -P)"; printf '\\037%s' "$n"; for a in "$@"; do printf '\\037%s' "$a"; done; printf '\\036%s|%s|%s|' "\${PATH-~}" "\${TERM_PROGRAM-~}" "\${CLAUDECODE-~}"; printf '\\036%s\\036' "$schema"; /bin/cat)
+printf '%s\\035' "$rec" >> "<root>/agent.log"
+if [ -n "$out" ] && [ -f "$d/$n-o.json" ]; then /bin/cp "$d/$n-o.json" "$out"; fi
+if [ -f "$d/$n.out" ]; then /bin/cat "$d/$n.out"; fi
+exit 0
+`
+
+/**
  * `c <second> <commit args>`: a commit at 2026-01-01T00:00:<second>Z. `prlist <state> <conclusion> [file]`: gh's PR #7
  * list with the local feat as its head. `details <autoMergeAllowed> <inMergeQueue> <required conclusion>`: the PR's
  * GraphQL details with the local feat as its head.
@@ -193,6 +241,48 @@ const otherMain = (file: string, text: string, second: number): string =>
   `cd other && git pull -q --ff-only origin main 2>/dev/null && printf '${text}\\n' > ${file} && git add -A && c ${second} -m 'main ${file}' && git push -q origin main 2>/dev/null && cd "$WAVI_ROOT"`
 
 const MAIN = { root: '<root>/repo', worktree: '<root>/repo' }
+
+/** The agent shim as claude and codex on the login PATH, wt's AGENTS.md, and each agent's answer. */
+const WRITER = `cp .agent login/claude && cp .agent login/codex && mkdir agent
+printf 'Commit subjects: imperative mood, no trailing period.\\nUse tabs.\\n' > wt/AGENTS.md
+printf '{"type":"result","subtype":"success","is_error":false,"result":"","structured_output":{"message":"Make nav sticky\\\\n\\\\nAlso tests it."}}' > agent/claude.out
+printf '{"type":"thread.started"}\\n{"type":"turn.completed"}\\n' > agent/codex.out
+printf '{"title":"Sticky nav","body":"- Make nav sticky\\\\n- Test nav"}' > agent/codex-o.json
+`
+/** Claude's answer on one line, and `mib` MiB of filler with no line break. */
+const BIG = `printf '\\n{"type":"result","structured_output":{"message":"Big"}}\\n'`
+const FILLER = (mib: number): string => `head -c ${mib * 1024 * 1024} /dev/zero | tr '\\000' x`
+/** A write request on wt. */
+const WRITE = (extra: Record<string, unknown>) => ({ ...WT, agent: 'claude', paths: [] as string[], ...extra })
+
+/**
+ * pr-writer.ts: AI 写 (PRD F16 v1.68). The search PATH is <root>/login only (the agent shim runs with no other folder, so
+ * it calls /bin/cat and /bin/cp). An agent printing more than the 2 MiB pr-writer keeps: the JSON on its first line is
+ * still read, JSON after the first 2 MiB is not, and so with 9 MiB (the Swift run stops the agent past 8 MiB).
+ */
+const WRITER_SCENARIOS: Scenario[] = [
+  {
+    name: 'writer',
+    setup: `${BASE}${PUSHED}${WRITER}`,
+    calls: [
+      {
+        fn: 'writeShipText',
+        args: [WRITE({ kind: 'commit', paths: ['b.txt', 'new.txt', 'bin.dat'] })],
+        before: `cd wt && printf 'b2\\n' >> b.txt && printf 'n\\n' > new.txt && printf 'x\\000y' > bin.dat`
+      },
+      { fn: 'writeShipText', args: [WRITE({ kind: 'pr', agent: 'codex', paths: ['b.txt'], pendingMessage: 'Tidy b\n\nMore.' })] },
+      { fn: 'writeShipText', args: [WRITE({ kind: 'commit' })] },
+      { fn: 'writeShipText', args: [{ ...MAIN, kind: 'pr', agent: 'claude', paths: [] }] },
+      { fn: 'writeShipText', args: [{ ...MAIN, kind: 'commit', agent: 'gemini', paths: [] }] },
+      { fn: 'writeShipText', args: [WRITE({ kind: 'commit', paths: ['b.txt'] })], before: `printf 'not json' > agent/claude.out` },
+      { fn: 'writeShipText', args: [WRITE({ kind: 'commit', paths: ['b.txt'] })], before: `${BIG} > agent/claude.out && ${FILLER(3)} >> agent/claude.out` },
+      { fn: 'writeShipText', args: [WRITE({ kind: 'commit', paths: ['b.txt'] })], before: `${FILLER(3)} > agent/claude.out && ${BIG} >> agent/claude.out` },
+      { fn: 'writeShipText', args: [WRITE({ kind: 'commit', paths: ['b.txt'] })], before: `${BIG} > agent/claude.out && ${FILLER(9)} >> agent/claude.out` },
+      { fn: 'writeShipText', args: [WRITE({ kind: 'commit', paths: ['b.txt'] })], before: `rm login/claude && printf '{"message":"Update b"}' > agent/codex-o.json` },
+      { fn: 'writeShipText', args: [WRITE({ kind: 'commit', paths: ['b.txt'] })], before: `rm login/codex` }
+    ]
+  }
+]
 
 /** ship.ts: the merge chain's steps (PRD F16). */
 const SHIP_SCENARIOS: Scenario[] = [
@@ -566,6 +656,7 @@ cd ../wt && printf 'l\\n' > l.txt && git add -A && c 31 -m local2`
     ]
   },
   ...SHIP_SCENARIOS,
+  ...WRITER_SCENARIOS,
   {
     name: 'board-not-github',
     setup: `${BASE}${LAB}`,
@@ -754,6 +845,10 @@ function summary(fn: string, result: unknown): string[] {
       }
       throw new Error('unknown shipOperation result')
     }
+    case 'writeShipText': {
+      const r = result as WriteResult
+      return [!r.ok ? 'failed' : r.kind === 'commit' ? `ok commit ${r.message}` : `ok pr ${r.title}|${r.body}`]
+    }
     default:
       throw new Error(`no summary for ${fn}`)
   }
@@ -764,8 +859,9 @@ function summary(fn: string, result: unknown): string[] {
 type PR = typeof import('./pull-requests')
 type Board = typeof import('./github-board')
 type Ship = typeof import('./ship')
+type Writer = typeof import('./pr-writer')
 
-async function call(pr: PR, board: Board, ship: Ship, watcher: { send: (c: string, p: unknown) => void; isDestroyed: () => boolean }, fn: string, args: unknown[]): Promise<unknown> {
+async function call(pr: PR, board: Board, ship: Ship, writer: Writer, watcher: { send: (c: string, p: unknown) => void; isDestroyed: () => boolean }, fn: string, args: unknown[]): Promise<unknown> {
   const str = (i: number): string => args[i] as string
   switch (fn) {
     case 'detectGh': {
@@ -809,6 +905,14 @@ async function call(pr: PR, board: Board, ship: Ship, watcher: { send: (c: strin
     case 'pullBaseWorktree': return ship.pullBaseWorktree(args[0])
     case 'uncommit': return ship.uncommit(args[0])
     case 'shipOperation': return ship.shipOperation(args[0])
+    case 'writeShipText': {
+      state.writer = true
+      try {
+        return await writer.writeShipText(args[0])
+      } finally {
+        state.writer = false
+      }
+    }
     default: throw new Error(`unknown call ${fn}`)
   }
 }
@@ -838,7 +942,11 @@ const records = (path: string, root: string): string[] =>
   readFileSync(path, 'utf8')
     .split('\x1d')
     .filter((r) => r !== '' && !r.includes('\x1f--version'))
-    .map((r) => placeholder(r, root).replace(/wavi-base-rebase-[A-Za-z0-9]{6}/g, 'wavi-base-rebase-XXXXXX'))
+    .map((r) =>
+      placeholder(r, root)
+        .replace(/wavi-base-rebase-[A-Za-z0-9]{6}/g, 'wavi-base-rebase-XXXXXX')
+        .replace(/wavi-writer-[A-Za-z0-9]{6}/g, 'wavi-writer-XXXXXX')
+    )
     .sort()
 
 async function run(scenario: Scenario, index: number) {
@@ -849,6 +957,8 @@ async function run(scenario: Scenario, index: number) {
   writeFileSync(join(root, '.bin', 'gh'), GH_SHIM.split('<root>').join(root))
   chmodSync(join(root, '.bin', 'git'), 0o755)
   chmodSync(join(root, '.bin', 'gh'), 0o755)
+  writeFileSync(join(root, '.agent'), AGENT_SHIM.split('<root>').join(root))
+  chmodSync(join(root, '.agent'), 0o755)
   const scriptEnv = { ...process.env, ...ENV, WAVI_ROOT: root }
   execFileSync('/bin/sh', ['-c', PRELUDE + scenario.setup], { cwd: root, env: scriptEnv, stdio: 'pipe' })
 
@@ -857,6 +967,7 @@ async function run(scenario: Scenario, index: number) {
   const pr = await import('./pull-requests')
   const board = await import('./github-board')
   const ship = await import('./ship')
+  const writer = await import('./pr-writer')
   const sent: unknown[] = []
   const watcher = { send: (_channel: string, payload: unknown) => sent.push(payload), isDestroyed: () => false }
 
@@ -870,16 +981,18 @@ async function run(scenario: Scenario, index: number) {
       const args = resolveHeads(rooted(c.args, root), join(root, 'repo')) as unknown[]
       writeFileSync(join(root, 'git.log'), '')
       writeFileSync(join(root, 'gh.log'), '')
+      writeFileSync(join(root, 'agent.log'), '')
       state.confirm = c.confirm ?? true
       state.asked = []
       sent.length = 0
       let lines: string[]
       try {
-        lines = summary(c.fn, await call(pr, board, ship, watcher, c.fn, args))
+        lines = summary(c.fn, await call(pr, board, ship, writer, watcher, c.fn, args))
       } catch (error) {
         lines = [`throws ${(error as Error).message}`]
       }
       lines = [...state.asked, ...lines, ...(sent.length ? [`sent ${sent.length}`] : [])]
+      const agent = records(join(root, 'agent.log'), root)
       calls.push({
         fn: c.fn,
         args: c.args,
@@ -887,7 +1000,8 @@ async function run(scenario: Scenario, index: number) {
         ...(c.confirm !== undefined ? { confirm: c.confirm } : {}),
         result: lines.map((line) => placeholder(line, root)),
         gh: records(join(root, 'gh.log'), root),
-        git: records(join(root, 'git.log'), root)
+        git: records(join(root, 'git.log'), root),
+        ...(agent.length > 0 ? { agent } : {})
       })
     }
   } finally {
@@ -902,11 +1016,11 @@ async function compute() {
   const scenarios = []
   for (const [index, scenario] of SCENARIOS.entries()) scenarios.push(await run(scenario, index))
   return {
-    note: 'Each scenario: write the shims to <root>/.bin (git and gh, `<root>` and `<git>` (the real git) filled in) and make <root>/tmp, run `prelude + setup` with /bin/sh in a fresh folder <root> (env applied, WAVI_ROOT=<root>), then each call with fresh module state per scenario (`before` first, the same way, outside the logs) while the environment is env + PATH=<root>/.bin:/usr/bin:/bin + HOME=<root>/home + TMPDIR=<root>/tmp and the login shell PATH is <root>/.bin:<root>/login:/usr/bin:/bin. `args` hold `<root>` for the folder and `@branch` for that branch commit (in repo) right before the call; `confirm` answers the push question (default yes). `result` is the summary lines of GhScenarioTests.swift (`asked …` first: the push question; `sent N` last: statuses sent to the watcher); `gh` and `git` list every run of the call, sorted: cwd, then \\x1f + each argument, then \\x1e + the variables of ghVars / gitVars each followed by | (~ for unset), with `wavi-base-rebase-XXXXXX` for the random name of a base rebase\'s temp folder; `git --version` is left out',
+    note: 'Each scenario: write the shims to <root>/.bin (git and gh, `<root>` and `<git>` (the real git) filled in) and the agent shim to <root>/.agent (`<root>` filled in, mode 755) and make <root>/tmp, run `prelude + setup` with /bin/sh in a fresh folder <root> (env applied, WAVI_ROOT=<root>), then each call with fresh module state per scenario (`before` first, the same way, outside the logs) while the environment is env + PATH=<root>/.bin:/usr/bin:/bin + HOME=<root>/home + TMPDIR=<root>/tmp and the login shell PATH is <root>/.bin:<root>/login:/usr/bin:/bin; pr-writer\'s search PATH is <root>/login (fails when it finds an agent elsewhere). `args` hold `<root>` for the folder and `@branch` for that branch commit (in repo) right before the call; `confirm` answers the push question (default yes). `result` is the summary lines of GhScenarioTests.swift (`asked …` first: the push question; `sent N` last: statuses sent to the watcher); `gh` and `git` list every run of the call, sorted: cwd, then \\x1f + each argument, then \\x1e + the variables of ghVars / gitVars each followed by | (~ for unset), with `wavi-base-rebase-XXXXXX` / `wavi-writer-XXXXXX` for the random name of a base rebase\'s / writer run\'s temp folder; `agent` (only when the agent shim ran) lists its runs the same way; `git --version` is left out',
     env: ENV,
     ghVars: GH_VARS,
     gitVars: GIT_VARS,
-    shims: { git: GIT_SHIM, gh: GH_SHIM },
+    shims: { git: GIT_SHIM, gh: GH_SHIM, agent: AGENT_SHIM },
     prelude: PRELUDE,
     scenarios
   }
@@ -915,7 +1029,31 @@ async function compute() {
 describe('gh scenario vectors', () => {
   it('match the file the Swift tests replay', async () => {
     const json = `${JSON.stringify(await compute(), null, 2)}\n`
+    expect(state.escaped).toEqual([])
     if (process.env.WAVI_WRITE_VECTORS === '1') writeFileSync(FILE, json)
     expect(readFileSync(FILE, 'utf8')).toBe(json)
   }, 180_000)
+
+  it('fail when the writer finds an agent outside the scenario folder', async () => {
+    // A fake codex in a second temp folder, outside the scenario folder: the guard has to report it.
+    const root = join(temp, 'escape')
+    const outside = realpathSync(mkdtempSync(join(tmpdir(), 'tr-gh-escape-')))
+    try {
+      mkdirSync(join(root, 'login'), { recursive: true })
+      execFileSync('/bin/sh', ['-c', 'git init -q -b main repo && git -C repo commit -q --allow-empty -m init'], { cwd: root, env: { ...process.env, ...ENV }, stdio: 'pipe' })
+      writeFileSync(join(outside, 'codex'), '#!/bin/sh\nexit 1\n')
+      chmodSync(join(outside, 'codex'), 0o755)
+      Object.assign(state, { root, writer: true, writerPath: `${root}/login:${outside}`, escaped: [] })
+      vi.resetModules()
+      const writer = await import('./pr-writer')
+      const repo = join(root, 'repo')
+      // A.txt does not exist: no diff, so the writer stops after looking for the agent and the fake never runs.
+      expect(await writer.writeShipText({ root: repo, worktree: repo, kind: 'commit', agent: 'claude', paths: ['a.txt'] })).toMatchObject({ ok: false })
+      expect(state.escaped).toContain(`folder ${outside}`)
+      expect(state.escaped).toContain(`binary ${outside}/codex`)
+    } finally {
+      Object.assign(state, { writer: false, writerPath: '', escaped: [] })
+      rmSync(outside, { recursive: true, force: true })
+    }
+  })
 })

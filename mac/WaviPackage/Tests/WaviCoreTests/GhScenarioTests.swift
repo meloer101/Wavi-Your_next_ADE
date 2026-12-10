@@ -1,8 +1,8 @@
 // Replays Vectors/gh-scenarios.json (src/main/gh-scenarios.vectors.test.ts): the same repos and gh answers built by the
-// same shell scripts, the same calls on GhClient, PullRequestService, GitHubBoardService and ShipService, the same
-// result lines, and
-// the same gh and git runs (argv, working directory, the variables the modules set), recorded by the same shims at the
-// front of PATH. gh is the shim; nothing reaches GitHub or the network, and nothing outside the temp folders is touched.
+// same shell scripts, the same calls on GhClient, PullRequestService, GitHubBoardService, ShipService and PrWriter, the
+// same result lines, and the same gh, git and agent runs (argv, working directory, the variables the modules set),
+// recorded by the same shims at the front of PATH. gh, claude and codex are shims; nothing reaches GitHub, an agent or
+// the network, and nothing outside the temp folders is touched.
 import Foundation
 import Synchronization
 import Testing
@@ -80,6 +80,7 @@ private struct Services {
   let prs: PullRequestService
   let board: GitHubBoardService
   let ship: ShipService
+  let writer: PrWriter
 }
 
 private func mainResult(_ r: ShipMainResult) -> [String] {
@@ -115,6 +116,18 @@ private final class Box: Sendable {
   let confirm = Mutex(true)
   let asked = Mutex<[String]>([])
   let sent = Mutex(0)
+  /// Agent binaries the writer was about to run outside the scenario folder.
+  let escaped = Mutex<[String]>([])
+}
+
+/// The writer's escape guard: records every agent binary it is about to run outside the scenario folder `root`.
+private func escapeGuard(root: String, _ box: Box) -> @Sendable (String) -> Void {
+  { binary in if !binary.hasPrefix("\(root)/") { box.escaped.withLock { $0.append(binary) } } }
+}
+
+private func writerSettings() -> AppSettings.Pr {
+  AppSettings.Pr(
+    evidence: true, writer: .auto, writerClaudeModel: "haiku", writerCodexModel: "gpt-5-mini", writeOnOpen: false)
 }
 
 /// One call of a scenario: the Swift port's result as the TS summary lines.
@@ -220,6 +233,12 @@ private func call(_ fn: String, _ args: [JSONValue], _ s: Services) async -> [St
     case .ok(let startAt, let baseRef, let headRef): return ["ok \(startAt) base=\(baseRef) head=\(v(headRef))"]
     case .failed(let message): return ["failed \(message)"]
     }
+  case "writeShipText":
+    switch await s.writer.write(args[0]) {
+    case .commit(let message): return ["ok commit \(message)"]
+    case .pr(let title, let body): return ["ok pr \(title)|\(body)"]
+    case .failed: return ["failed"]
+    }
   case "shipPreflight": return preflight(await s.ship.shipPreflight(args[0]))
   case "shipToMain": return mainResult(await s.ship.shipToMain(args[0]))
   case "pushBaseAgain": return mainResult(await s.ship.pushBaseAgain(args[0]))
@@ -294,8 +313,8 @@ private func removing(_ other: [String], from list: [String]) -> [String] {
   return rest
 }
 
-/// A shim log's records, `<root>` for the folder and `XXXXXX` for a base rebase's random folder name, sorted as the TS
-/// sorts (UTF-16 order).
+/// A shim log's records, `<root>` for the folder and `XXXXXX` for a base rebase's or a writer run's random folder name,
+/// sorted as the TS sorts (UTF-16 order).
 private func records(_ path: String, root: String) -> [String] {
   ((try? String(contentsOfFile: path, encoding: .utf8)) ?? "").split(
     separator: "\u{1D}", omittingEmptySubsequences: true
@@ -303,6 +322,7 @@ private func records(_ path: String, root: String) -> [String] {
   .map {
     $0.replacingOccurrences(of: root, with: "<root>")
       .replacing(/wavi-base-rebase-[A-Za-z0-9]{6}/, with: "wavi-base-rebase-XXXXXX")
+      .replacing(/wavi-writer-[A-Za-z0-9]{6}/, with: "wavi-writer-XXXXXX")
   }
   .filter { !$0.contains("\u{1F}--version") }
   .sorted { $0.jsPrecedes($1) }
@@ -334,6 +354,10 @@ private struct Scenario: Sendable, CustomTestStringConvertible {
       try text.write(toFile: path, atomically: true, encoding: .utf8)
       try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: path)
     }
+    let agentShim = (root as NSString).appendingPathComponent(".agent")
+    try (vectors["shims"]?["agent"]?.string ?? "").replacingOccurrences(of: "<root>", with: root)
+      .write(toFile: agentShim, atomically: true, encoding: .utf8)
+    try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: agentShim)
     var scriptEnv = env
     scriptEnv["WAVI_ROOT"] = root
     let prelude = vectors["prelude"]?.string ?? ""
@@ -344,6 +368,9 @@ private struct Scenario: Sendable, CustomTestStringConvertible {
     callEnv["HOME"] = "\(root)/home"
     callEnv["TMPDIR"] = "\(root)/tmp"
     let loginPath = "\(root)/.bin:\(root)/login:/usr/bin:/bin"
+    // The writer's search PATH: the scenario's login folder only, as in the TS (the real one ends in Homebrew's folders).
+    let writerPath = "\(root)/login"
+    #expect(writerPath.split(separator: ":").allSatisfy { $0.hasPrefix("\(root)/") })
     let box = Box()
     // The TS runs in its default language, Chinese.
     let gh = GhClient(environment: callEnv, lang: .zh, loginPath: { loginPath })
@@ -359,17 +386,23 @@ private struct Scenario: Sendable, CustomTestStringConvertible {
       staggerMs: 600_000)
     let services = Services(
       gh: gh, prs: prs, board: GitHubBoardService(gh: gh, runner: runner, lang: .zh, isProjectRoot: { _ in true }),
-      ship: ShipService(prs: prs, lang: .zh, isProjectRoot: { _ in true }))
+      ship: ShipService(prs: prs, lang: .zh, isProjectRoot: { _ in true }),
+      writer: PrWriter(
+        prs: prs,
+        settings: writerSettings, isQuitting: { false }, searchPath: { writerPath },
+        willRun: escapeGuard(root: root, box)))
     defer { Task { await prs.stop() } }
 
     let gitLog = (root as NSString).appendingPathComponent("git.log")
     let ghLog = (root as NSString).appendingPathComponent("gh.log")
+    let agentLog = (root as NSString).appendingPathComponent("agent.log")
     for item in scenario.value["calls"]?.array ?? [] {
       let fn = item["fn"]?.string ?? ""
       if let before = item["before"]?.string { _ = try await shell(prelude + before, cwd: root, env: scriptEnv) }
       let args = try await resolved(item["args"] ?? .array([]), root: root, env: scriptEnv).array ?? []
       try "".write(toFile: gitLog, atomically: false, encoding: .utf8)
       try "".write(toFile: ghLog, atomically: false, encoding: .utf8)
+      try "".write(toFile: agentLog, atomically: false, encoding: .utf8)
       box.confirm.withLock { $0 = item["confirm"]?.bool ?? true }
       box.asked.withLock { $0 = [] }
       box.sent.withLock { $0 = 0 }
@@ -379,7 +412,7 @@ private struct Scenario: Sendable, CustomTestStringConvertible {
 
       let label = "\(scenario.testDescription) · \(fn)"
       #expect(lines.map { $0.replacingOccurrences(of: root, with: "<root>") } == strings(item["result"]), "\(label)")
-      for (log, key) in [(ghLog, "gh"), (gitLog, "git")] {
+      for (log, key) in [(ghLog, "gh"), (gitLog, "git"), (agentLog, "agent")] {
         let got = records(log, root: root)
         let expected = strings(item[key])
         #expect(
@@ -387,5 +420,45 @@ private struct Scenario: Sendable, CustomTestStringConvertible {
           "\(label) \(key): extra \(removing(expected, from: got)), missing \(removing(got, from: expected))")
       }
     }
+    #expect(box.escaped.withLock { $0 } == [])
+  }
+
+  /// The guard itself: a fake codex in a second temp folder, outside the scenario folder, on the writer's search PATH.
+  @Test func theWriterGuardReportsAnAgentOutsideTheScenarioFolder() async throws {
+    let fm = FileManager.default
+    let temp = fm.temporaryDirectory.appendingPathComponent("tr-gh-escape-\(UUID().uuidString)")
+    let outside = fm.temporaryDirectory.appendingPathComponent("tr-gh-escape-outside-\(UUID().uuidString)")
+    try fm.createDirectory(at: temp, withIntermediateDirectories: true)
+    try fm.createDirectory(at: outside, withIntermediateDirectories: true)
+    defer {
+      try? fm.removeItem(at: temp)
+      try? fm.removeItem(at: outside)
+    }
+    let root = try FileSystem.realPath(temp.path)
+    let outsidePath = try FileSystem.realPath(outside.path)
+    try fm.createDirectory(atPath: "\(root)/login", withIntermediateDirectories: false)
+    let env = baseEnvironment()
+    _ = try await shell(
+      "git init -q -b main repo && git -C repo commit -q --allow-empty -m init", cwd: root, env: env)
+    try "#!/bin/sh\nexit 1\n".write(toFile: "\(outsidePath)/codex", atomically: true, encoding: .utf8)
+    try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: "\(outsidePath)/codex")
+
+    let box = Box()
+    let gh = GhClient(environment: env, lang: .zh, loginPath: { "\(root)/login:/usr/bin:/bin" })
+    let prs = PullRequestService(
+      gh: gh, runner: GitRunner(lang: .zh, environment: env), lang: .zh, isProjectRoot: { _ in true },
+      confirm: { _ in true }, onStatus: { _, _ in }, staggerMs: 600_000)
+    defer { Task { await prs.stop() } }
+    let writer = PrWriter(
+      prs: prs, settings: writerSettings, isQuitting: { false }, searchPath: { "\(root)/login:\(outsidePath)" },
+      willRun: escapeGuard(root: root, box))
+    // a.txt does not exist: no diff, so the writer stops after picking the agent and the fake never runs.
+    let repo = "\(root)/repo"
+    let request: JSONValue = .object([
+      "root": .string(repo), "worktree": .string(repo), "kind": .string("commit"), "agent": .string("claude"),
+      "paths": .array([.string("a.txt")]),
+    ])
+    #expect(await writer.write(request) == .failed)
+    #expect(box.escaped.withLock { $0 } == ["\(outsidePath)/codex"])
   }
 }

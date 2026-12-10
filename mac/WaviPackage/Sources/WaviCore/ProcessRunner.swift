@@ -35,13 +35,10 @@ public struct RunOptions: Sendable {
   public var input: String?
   /// The language of the reasons the runner adds to stderr.
   public var lang: Lang
-  /// Whether cancelling the calling task stops the program. False for clean-up commands (`rebase --abort`, `reset
-  /// --keep`) that must finish even when the work that needed them was cancelled; the timeout still applies.
-  public var cancellable: Bool
 
   public init(
     cwd: String, env: [String: String], timeoutMs: Int, tail: Int? = nil, maxStdout: Int? = nil, input: String? = nil,
-    lang: Lang, cancellable: Bool = true
+    lang: Lang
   ) {
     self.cwd = cwd
     self.env = env
@@ -50,7 +47,6 @@ public struct RunOptions: Sendable {
     self.maxStdout = maxStdout
     self.input = input
     self.lang = lang
-    self.cancellable = cancellable
   }
 }
 
@@ -62,28 +58,26 @@ public enum ProcessRunner {
   static let drainAfterExit: DispatchTimeInterval = .seconds(1)
 
   /// Runs `program` with `args` in a process group of its own; a cancelled task stops it (SIGTERM to the group, code
-  /// -1) unless `options.cancellable` is false.
+  /// -1). State-changing work that must not stop halfway runs in a task of its own (`runToEnd`).
   public static func run(_ program: String, _ args: [String], _ options: RunOptions) async -> Ran {
     let child = RunningChild(options)
-    let started = {
+    return await withTaskCancellationHandler {
       await withCheckedContinuation { continuation in
         child.start(program, args) { continuation.resume(returning: $0) }
       }
-    }
-    guard options.cancellable else { return await started() }
-    return await withTaskCancellationHandler {
-      await started()
     } onCancel: {
       child.stop()
     }
   }
 
   /// The executable a bare `program` name stands for on `path` (Node's spawn and execvp: the child's PATH), or the
-  /// program itself when it names a path.
-  static func resolve(_ program: String, path: String?) -> String? {
-    if program.contains("/") { return program }
+  /// program itself when it names a path. Relative entries (an empty one is ".") and a relative program path are taken
+  /// from `cwd`, where the child runs, as Node's spawn does.
+  static func resolve(_ program: String, path: String?, cwd: String) -> String? {
+    func inCwd(_ path: String) -> String { path.hasPrefix("/") ? path : NodePath.join(cwd, path) }
+    if program.contains("/") { return inCwd(program) }
     for dir in (path ?? "/usr/bin:/bin").split(separator: ":", omittingEmptySubsequences: false) {
-      let candidate = (dir.isEmpty ? "." : String(dir)) + "/" + program
+      let candidate = inCwd(dir.isEmpty ? "." : String(dir)) + "/" + program
       var info = stat()
       if stat(candidate, &info) == 0, info.st_mode & S_IFMT == S_IFREG, access(candidate, X_OK) == 0 {
         return candidate
@@ -111,6 +105,9 @@ private final class RunningChild: @unchecked Sendable {
   private var openOutputs = 2
   private var readers: [DispatchSourceRead] = []
   private var timer: DispatchSourceTimer?
+  /// Feeds stdin; cancelled (closing the pipe) once everything is written, on a stop and at the end, so a descendant
+  /// that holds stdin without reading never keeps a write blocked.
+  private var writer: DispatchSourceWrite?
   private var stopRequested = false
   private var done: ((Ran) -> Void)?
   private var outDecoder = UTF8Chunks()
@@ -122,7 +119,7 @@ private final class RunningChild: @unchecked Sendable {
     lock.lock()
     self.done = done
     lock.unlock()
-    guard let path = ProcessRunner.resolve(program, path: options.env["PATH"]) else {
+    guard let path = ProcessRunner.resolve(program, path: options.env["PATH"], cwd: options.cwd) else {
       return fail("spawn \(program) ENOENT")
     }
     var outPipe: [Int32] = [-1, -1]
@@ -185,22 +182,7 @@ private final class RunningChild: @unchecked Sendable {
     lock.unlock()
     if stopNow { stop() }
 
-    if let input = options.input {
-      let fd = inPipe[1]
-      // A program that exits without reading must not take the app down with SIGPIPE.
-      _ = fcntl(fd, F_SETNOSIGPIPE, 1)
-      Thread.detachNewThread {
-        var bytes = Array(input.utf8)
-        var offset = 0
-        while offset < bytes.count {
-          let wrote = bytes.withUnsafeMutableBytes { write(fd, $0.baseAddress! + offset, $0.count - offset) }
-          if wrote < 0 && errno == EINTR { continue }
-          if wrote <= 0 { break }
-          offset += wrote
-        }
-        close(fd)
-      }
-    }
+    let writer = options.input.map { write(Array($0.utf8), to: inPipe[1]) }
     let sources = [read(outPipe[0], isStdout: true), read(errPipe[0], isStdout: false)]
 
     let timer = DispatchSource.makeTimerSource(queue: queue)
@@ -216,9 +198,13 @@ private final class RunningChild: @unchecked Sendable {
     lock.lock()
     self.timer = timer
     readers = sources
+    self.writer = writer
+    let stopped = stopRequested
     lock.unlock()
     timer.resume()
     for source in sources { source.resume() }
+    writer?.resume()
+    if stopped { writer?.cancel() }
 
     Thread.detachNewThread { [self] in
       var status: Int32 = 0
@@ -240,21 +226,50 @@ private final class RunningChild: @unchecked Sendable {
     }
   }
 
-  /// Stops the program and its process group: SIGTERM, then SIGKILL after `killAfter` while it has not exited. Before
-  /// it started, as soon as it has; never after it was reaped.
+  /// Stops the program and its process group: SIGTERM, then SIGKILL after `killAfter` to whatever of the group is
+  /// left — also after the program itself exited, since what it started (a job ignoring SIGTERM) is what is still to
+  /// stop (`killGroup` of run.ts). Before it started, as soon as it has. Once the program is reaped its id is signalled
+  /// only while the group still has members, which keeps the id from being handed out again.
   func stop() {
     lock.lock()
     stopRequested = true
     let group = pid
-    let live = group > 0 && !reaped
-    if live { killpg(group, SIGTERM) }
+    let started = group > 0
+    if started && (!reaped || killpg(group, 0) == 0) { killpg(group, SIGTERM) }
+    let writer = self.writer
     lock.unlock()
-    guard live else { return }
+    writer?.cancel()
+    guard started else { return }
     queue.asyncAfter(deadline: .now() + ProcessRunner.killAfter) { [self] in
       lock.lock()
-      if !reaped { killpg(group, SIGKILL) }
+      if !reaped || killpg(group, 0) == 0 { killpg(group, SIGKILL) }
       lock.unlock()
     }
+  }
+
+  /// A write source on the queue writing `bytes` to `fd` (made non-blocking); cancelled when done or when the program
+  /// stops reading, closing `fd`.
+  private func write(_ bytes: [UInt8], to fd: Int32) -> DispatchSourceWrite {
+    // A program that exits without reading must not take the app down with SIGPIPE.
+    _ = fcntl(fd, F_SETNOSIGPIPE, 1)
+    _ = fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK)
+    let source = DispatchSource.makeWriteSource(fileDescriptor: fd, queue: queue)
+    var offset = 0
+    source.setEventHandler {
+      while offset < bytes.count {
+        let wrote = bytes.withUnsafeBytes { Darwin.write(fd, $0.baseAddress! + offset, $0.count - offset) }
+        if wrote > 0 {
+          offset += wrote
+          continue
+        }
+        if wrote < 0 && errno == EINTR { continue }
+        if wrote < 0 && errno == EAGAIN { return }
+        break
+      }
+      source.cancel()
+    }
+    source.setCancelHandler { close(fd) }
+    return source
   }
 
   /// A read source on the queue for `fd` (made non-blocking); cancelled at end of file, closing `fd`.
@@ -318,6 +333,7 @@ private final class RunningChild: @unchecked Sendable {
     guard !finished, openOutputs == 0, let code = exitCode else { return lock.unlock() }
     finished = true
     timer?.cancel()
+    writer?.cancel()
     stdout += outDecoder.end()
     let ran = Ran(
       code: overflow ? -1 : code, stdout: stdout, stderr: (stderr + errDecoder.end()).jsSliceFromEnd(maxStderrUnits))

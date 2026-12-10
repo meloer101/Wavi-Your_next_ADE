@@ -61,7 +61,7 @@ public struct ArchiveRef: Sendable {
     let source = NodePath.isAbsolute(raw) ? raw : NodePath.resolve([dir, raw])
     return try await Folders.withTemporary("tr-archive-idx-") { indexDir in
       let index = NodePath.join(indexDir, "index")
-      try Folders.copyFile(source, index)
+      try await Folders.offPool { try Folders.copyFile(source, index) }
       let env = ["GIT_INDEX_FILE": index]
       _ = try await git(dir, ["add", "-u"], env: env)
       return try await git(dir, ["write-tree"], env: env).jsTrimmed
@@ -84,6 +84,11 @@ public struct ArchiveRef: Sendable {
   /// Points `refs/wavi/archive/<id>` at a commit that holds staged, unstaged and untracked files; returns it. Ignored
   /// files stay out. The branch, HEAD and the working tree are left as they were.
   public func capture(_ dir: String, id: String) async throws -> String {
+    try await runToEnd { [self] in try await captureSteps(dir, id: id) }
+  }
+
+  /// The steps of `capture`, which runs them to their end.
+  func captureSteps(_ dir: String, id: String) async throws -> String {
     let ref = try Self.refFor(id)
     let commit = try await snapshotCommit(dir)
     _ = try await git(dir, ["update-ref", ref, commit])
@@ -104,6 +109,11 @@ public struct ArchiveRef: Sendable {
   /// Puts the worktree back to the snapshot: tracked edits, the index and untracked files. Anything added since
   /// (including extra untracked files) is removed. The branch does not move.
   public func restore(_ dir: String, id: String) async throws {
+    try await runToEnd { [self] in try await restoreSteps(dir, id: id) }
+  }
+
+  /// The steps of `restore`, which runs them to their end.
+  func restoreSteps(_ dir: String, id: String) async throws {
     let ref = try Self.refFor(id)
     let commit = try await git(dir, ["rev-parse", "--verify", ref]).jsTrimmed
     let head = try await git(dir, ["rev-parse", "HEAD"]).jsTrimmed
@@ -123,6 +133,11 @@ public struct ArchiveRef: Sendable {
 
   /// Deletes the private ref once the worktree is back.
   public func drop(_ dir: String, id: String) async throws {
+    try await runToEnd { [self] in try await dropSteps(dir, id: id) }
+  }
+
+  /// The steps of `drop`, which runs them to their end.
+  func dropSteps(_ dir: String, id: String) async throws {
     _ = try await git(dir, ["update-ref", "-d", try Self.refFor(id)])
   }
 }
