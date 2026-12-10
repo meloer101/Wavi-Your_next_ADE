@@ -393,9 +393,6 @@ extension Dispatch {
     case error(String)
   }
 
-  private static let taskTitleMax = 120
-  private static let taskBodyMax = 8_000
-  private static let taskNoteMax = 500
   private static let noCard = "Pass the number of a card (wavi task ls shows them)."
   private static let noSession = "Pass the id of a session you started (wavi ls shows them)."
   private static let agentIds = CliAgent.allCases.map(\.rawValue).joined(separator: ", ")
@@ -509,14 +506,14 @@ extension Dispatch {
         ?? .error("Pass the id of a scheduled task you made (wavi schedules shows them).")
     case "task-add":
       let title = v["title"]?.string.map { JSText.string(JSText.collapseWhitespace($0.utf16)) } ?? ""
-      if title.isEmpty || title.utf16.count > taskTitleMax || title.utf16.contains(0) {
+      if title.isEmpty || title.utf16.count > TaskLimits.title || title.utf16.contains(0) {
         return .error(
-          "The title is empty or longer than \(taskTitleMax) characters; the longer text goes in --body.")
+          "The title is empty or longer than \(TaskLimits.title) characters; the longer text goes in --body.")
       }
       if let body = v["body"],
-        body.string.map({ $0.utf16.count > taskBodyMax || $0.utf16.contains(0) }) != false
+        body.string.map({ $0.utf16.count > TaskLimits.body || $0.utf16.contains(0) }) != false
       {
-        return .error("--body is text of at most \(taskBodyMax) characters.")
+        return .error("--body is text of at most \(TaskLimits.body) characters.")
       }
       if v["parent"] != nil, seqOf(v["parent"]) == nil { return .error("--parent: \(noCard)") }
       let body = v["body"]?.string.flatMap { JSText.trim($0).isEmpty ? nil : JSText.trim($0) }
@@ -524,12 +521,12 @@ extension Dispatch {
     case "task-update":
       guard let seq = seqOf(v["seq"]) else { return .error(noCard) }
       if let title = v["title"],
-        title.string.map({ JSText.trim($0).isEmpty || $0.utf16.count > taskTitleMax }) != false
+        title.string.map({ JSText.trim($0).isEmpty || $0.utf16.count > TaskLimits.title }) != false
       {
-        return .error("--title is text of at most \(taskTitleMax) characters.")
+        return .error("--title is text of at most \(TaskLimits.title) characters.")
       }
-      if let note = v["note"], note.string.map({ $0.utf16.count > taskNoteMax }) != false {
-        return .error("--note is one sentence of at most \(taskNoteMax) characters.")
+      if let note = v["note"], note.string.map({ $0.utf16.count > TaskLimits.note }) != false {
+        return .error("--note is one sentence of at most \(TaskLimits.note) characters.")
       }
       let done = v["done"] == .bool(true)
       let cancel = v["cancel"] == .bool(true)
