@@ -497,6 +497,8 @@ struct ScheduleForm: View {
     }
     #if DEBUG
       .onAppear { AutomationProbe.form = model }
+      // The draft of the latest body: the closure is made again whenever the draft changes.
+      .onChange(of: draft, initial: true) { AutomationProbe.save = { save(draft) } }
       .onDisappear { if AutomationProbe.form === model { AutomationProbe.form = nil } }
     #endif
   }

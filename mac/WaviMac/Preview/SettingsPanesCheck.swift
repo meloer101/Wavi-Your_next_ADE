@@ -140,8 +140,7 @@
       let original = await stored()
 
       for (typed, expected) in [("4200", 4200.0), ("99999", 65000.0)] {
-        await type(window, into: field, typed)
-        press(window, code: 36, "\r")
+        let via = await submit(window, field, typed)
         _ = await until(2000) { SettingsFile.shared.settings.portBase == expected }
         // Editing ends, so the field shows what was stored rather than what was typed.
         window.makeFirstResponder(nil)
@@ -149,7 +148,8 @@
         let now = await stored()
         check(
           "起始端口 \(typed) + Return stores ports.base \(Int(expected)) and shows it",
-          now.portBase == expected && shown, "settings.json ports.base \(now.portBase), field \(field.stringValue)")
+          now.portBase == expected && shown,
+          "via \(via), settings.json ports.base \(now.portBase), field \(field.stringValue)")
       }
       // From whatever the field held: a block of 10 down.
       let before = SettingsFile.shared.settings.portBase
@@ -185,8 +185,7 @@
       // Put back: the switch, then the port through the field.
       _ = flip(to: original.archiveAfterMerge)
       _ = await until(2000) { SettingsFile.shared.settings.archiveAfterMerge == original.archiveAfterMerge }
-      await type(window, into: field, OrderedJSON.number(original.portBase).stringify())
-      press(window, code: 36, "\r")
+      await submit(window, field, OrderedJSON.number(original.portBase).stringify())
       _ = await until(2000) { SettingsFile.shared.settings.portBase == original.portBase }
       window.makeFirstResponder(nil)
       let restored = await stored()
@@ -305,6 +304,20 @@
       return ((view as? T).map { [$0] } ?? []) + view.subviews.flatMap { all(type, in: $0) }
     }
 
+    /// 起始端口 typed and Return: by the field editor when the window is key; otherwise (a check launched in the
+    /// background or under a locked screen) SwiftUI takes no typing, and the field's binding and submit are called.
+    @discardableResult
+    private static func submit(_ window: NSWindow, _ field: NSTextField, _ text: String) async -> String {
+      guard window.isKeyWindow else {
+        SettingsPanesProbe.submitPort?(text)
+        await settle(200)
+        return "the field's binding and submit (window not key)"
+      }
+      await type(window, into: field, text)
+      (field.currentEditor() as? NSTextView)?.insertNewline(nil)
+      return "typing and Return"
+    }
+
     /// Replaces the field's text as typing would: focus (and let the focus change settle), select all, insert.
     private static func type(_ window: NSWindow, into field: NSTextField, _ text: String) async {
       window.makeFirstResponder(field)
@@ -315,19 +328,6 @@
       await settle(200)
     }
 
-    /// One key, down and up, as NSApplication routes it: the window's key equivalents, then the focused view.
-    private static func press(_ window: NSWindow, code: UInt16, _ characters: String) {
-      for type in [NSEvent.EventType.keyDown, .keyUp] {
-        guard
-          let event = NSEvent.keyEvent(
-            with: type, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
-            context: nil, characters: characters, charactersIgnoringModifiers: characters, isARepeat: false,
-            keyCode: code)
-        else { continue }
-        if type == .keyDown, window.performKeyEquivalent(with: event) { continue }
-        window.sendEvent(event)
-      }
-    }
   }
 
   /// What the four panes draw and the actions of their plain-style buttons, for SettingsPanesCheck.
@@ -340,6 +340,8 @@
     static var copy: ((CliAgent) -> Void)?
     /// Worktree: 合并后自动归档's binding.
     static var setArchive: ((Bool) -> Void)?
+    /// Worktree: 起始端口's text binding then Return, for a window that is not key (SwiftUI takes no typing there).
+    static var submitPort: ((String) -> Void)?
     /// 指令: `path | 未创建` per row, the editor's path, and a row's tap.
     static var instructionRows: [String] = []
     static var instructionPath = ""

@@ -96,7 +96,7 @@
       form.hasUntil = true
       form.until = ScheduleFormModel.day("2031-01-31") ?? Date()
       let branches = await waitFor { form.git != nil }
-      await saveForm()
+      let createdVia = await saveForm()
       let created = await waitFor { automation.schedules.count == 1 && AutomationProbe.form == nil }
       let made = automation.schedules.first
       let openSheets = NSApp.windows.filter { $0.isVisible && $0.isSheet }.count
@@ -107,7 +107,7 @@
       }()
       check(
         "⌘⏎ saves a new daily task with its end date", created && madeOk,
-        "git read \(branches), sheets open \(openSheets), tasks \(automation.schedules.count), saved \(made.map { $0.json.stringify() } ?? "none")"
+        "via \(createdVia), git read \(branches), sheets open \(openSheets), tasks \(automation.schedules.count), saved \(made.map { $0.json.stringify() } ?? "none")"
       )
       guard let made else { return results }
 
@@ -117,7 +117,7 @@
       let hadUntil = AutomationProbe.form?.hasUntil == true
       AutomationProbe.form?.name = "Nightly check 2"
       AutomationProbe.form?.hasUntil = false
-      await saveForm()
+      let editedVia = await saveForm()
       let edited = await waitFor {
         automation.schedules.first?.name == "Nightly check 2" && AutomationProbe.form == nil
       }
@@ -126,7 +126,8 @@
         automation.schedules.first?.until == nil && !file.contains("\"until\"") && file.contains("Nightly check 2")
       check(
         "编辑… opens with 到某天为止 on; unticking it and ⌘⏎ clears the end date", editShown && hadUntil && edited && cleared,
-        "form \(editShown), had until \(hadUntil), renamed \(edited), until gone from schedules.json \(cleared)")
+        "via \(editedVia), form \(editShown), had until \(hadUntil), renamed \(edited), until gone from schedules.json \(cleared)"
+      )
 
       // 删除 (the ⋯ menu's call).
       try? await automation.scheduleService.remove(made.id)
@@ -198,7 +199,10 @@
 
     /// ⌘⏎ in the form's window (its 保存): the sheet with no sheet over it, once it has finished sliding in and is the
     /// key window (SwiftUI's shortcuts answer only there).
-    private static func saveForm() async {
+    /// When the sheet never becomes key (a check launched in the background or under a locked screen), 保存's action is
+    /// called instead; the returned word says which one ran.
+    @discardableResult
+    private static func saveForm() async -> String {
       var window: NSWindow?
       for _ in 0..<30 {
         try? await Task.sleep(for: .milliseconds(100))
@@ -206,8 +210,12 @@
         if window?.isKeyWindow == true { break }
       }
       try? await Task.sleep(for: .milliseconds(300))
-      guard let window else { return }
+      guard let window, window.isKeyWindow else {
+        AutomationProbe.save?()
+        return "保存's action (no key sheet)"
+      }
       press(window, code: 36, "\r", [.command])
+      return "⌘⏎"
     }
 
     private static var settingsWindow: NSWindow? {

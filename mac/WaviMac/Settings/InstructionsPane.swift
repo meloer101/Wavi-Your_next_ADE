@@ -203,11 +203,12 @@ final class InstructionEditorModel {
     self.onExists = onExists
     autosave = InstructionAutosave(agent: agent) { [weak self] failed in
       self?.error = failed ? .saveFailed : nil
-    } write: { [weak self] text in
+    } write: { text in
       let result = try? await InstructionsService.shared.write(
         owner: InstructionsService.owner, agent: agent.rawValue, text: text)
       guard case .written(let exists) = result else { return false }
-      self?.onExists(exists)
+      // Not through self: the write sent on leaving answers after this editor is gone, and the list still shows the row.
+      onExists(exists)
       return true
     }
   }

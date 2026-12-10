@@ -67,6 +67,15 @@ private struct PortField: View {
           return .handled
         }
         .onChange(of: focused) { _, now in if !now { save() } }
+        #if DEBUG
+          // Made again with each stored value: save() compares with the value of the body it came from.
+          .onChange(of: value, initial: true) {
+            SettingsPanesProbe.submitPort = { typed in
+              text.wrappedValue = typed
+              save()
+            }
+          }
+        #endif
       Stepper(
         "起始端口",
         onIncrement: { step(10) },

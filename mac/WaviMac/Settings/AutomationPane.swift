@@ -108,7 +108,9 @@ private struct ModelField: View {
 
   static func valid(_ text: String) -> Bool {
     text.utf16.count <= 64
-      && text.unicodeScalars.allSatisfy { $0.isASCII && (CharacterSet.alphanumerics.contains($0) || "._:@/-".unicodeScalars.contains($0)) }
+      && text.unicodeScalars.allSatisfy {
+        $0.isASCII && (CharacterSet.alphanumerics.contains($0) || "._:@/-".unicodeScalars.contains($0))
+      }
   }
 }
 
@@ -237,7 +239,8 @@ private struct IssueProjectRows: View {
     }
     if let watch = automation.issueWatch,
       IssueWatch.dailyCapReached(
-        watch.issues, settings: watch.settings, projectId: project.id, now: WallClock.milliseconds(), timeZone: .current)
+        watch.issues, settings: watch.settings, projectId: project.id, now: WallClock.milliseconds(), timeZone: .current
+      )
     {
       let count = IssueWatch.claimsToday(
         watch.issues, projectId: project.id, now: WallClock.milliseconds(), timeZone: .current)
@@ -308,7 +311,8 @@ private struct IssueProjectRows: View {
   /// The installed CLIs; the ones that cannot report a turn's end in this 界面 are listed, off (看不出一轮结束).
   private var agentEntries: [PopUpEntry] {
     let found = automation.installed
-    return CliAgent.allCases.filter { found == nil || found?.agents.contains($0) == true || $0 == settings.agent }.map { agent in
+    return CliAgent.allCases.filter { found == nil || found?.agents.contains($0) == true || $0 == settings.agent }.map {
+      agent in
       let eligible = IssueWatch.agentCanReportTurn(agent, ui: settings.ui)
       let title = eligible ? agent.spec.label : "\(agent.spec.label) · \(String(localized: "看不出一轮结束"))"
       return .item(id: agent.rawValue, title: title, image: .agent(agent), enabled: eligible)
@@ -354,6 +358,8 @@ private struct IssueProjectRows: View {
     static var schedulesShown = false
     /// The schedule form's draft, its save and its 到某天为止 switch.
     static var form: ScheduleFormModel?
+    /// 保存's action, for a check whose form window is not key (a key equivalent answers only there).
+    static var save: (() -> Void)?
     static var qrShown = false
   }
 #endif
