@@ -2522,6 +2522,17 @@
         }
       }
     },
+    "找不到这台模拟器" : {
+      "comment" : "simulator: failure",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't find this simulator"
+          }
+        }
+      }
+    },
     "找到原因并修复，跑相关测试，提交到当前分支。提交说明另起一行写「Closes #%@」，之后写 PR 正文时也写上：改动合进默认分支时 GitHub 会关掉这个 issue。" : {
       "comment" : "GitHubBoard: task prompt of an issue; its number",
       "localizations" : {
@@ -3039,6 +3050,28 @@
         }
       }
     },
+    "模拟器已关闭" : {
+      "comment" : "simulator: failure",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The simulator was closed"
+          }
+        }
+      }
+    },
+    "模拟器没能启动" : {
+      "comment" : "simulator: failure",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The simulator didn't start"
+          }
+        }
+      }
+    },
     "正在创建 PR" : {
       "comment" : "PullRequestRules: busy",
       "localizations" : {
@@ -3442,6 +3475,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't read the PR's merge state; try again later"
+          }
+        }
+      }
+    },
+    "没能连接到模拟器" : {
+      "comment" : "simulator: failure",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't connect to the simulator"
           }
         }
       }
