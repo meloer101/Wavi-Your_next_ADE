@@ -19,6 +19,8 @@
   enum SplitCheck {
     /// The main window's panes (set by MainWindow).
     static weak var layout: PaneLayout?
+    /// The check is running: the split's menu commands act on the main window without a key window (SplitCommands).
+    private(set) static var running = false
     /// The picker's rows as last drawn.
     private(set) static var pickerRows: [String] = []
 
@@ -37,6 +39,7 @@
       _ store: WorkspaceStore, _ terminals: Terminals, _ defaults: UserDefaults = .standard
     ) {
       guard let path = defaults.string(forKey: "WaviSplitCheck") else { return }
+      running = true
       let agent = defaults.string(forKey: "WaviSplitAgent")
       let node = defaults.string(forKey: "WaviSplitNode")
       DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
@@ -113,8 +116,15 @@
         layout.split == nil && layout.panes(s1).map(\.id) == [s1] && view1?.window === window,
         "split \(String(describing: layout.split)), panes \(layout.panes(s1).map(\.id)), view \(view1 != nil)")
 
+      let (mine, clashes) = shortcuts()
+      check(
+        "the 显示 menu has the split's items, ⌘D ⇧⌘D and ⌥⌘ arrows taken by no other item",
+        mine == ["向右拆分 ⌘D", "向下拆分 ⇧⌘D", "移到左边的格 ⌥⌘←", "移到右边的格 ⌥⌘→", "移到上面的格 ⌥⌘↑", "移到下面的格 ⌥⌘↓"]
+          && clashes.isEmpty && items().contains { $0.title == String(localized: "关掉这一格") },
+        "items \(mine), clashes \(clashes)")
+
       // ⌘D: a picker beside the focused pane.
-      menu(window, code: 2, "d", [.command])
+      menu("向右拆分")
       await settle()
       check(
         "⌘D opens a pane that picks its session, beside the focused one",
@@ -142,7 +152,7 @@
         window.firstResponder === terminalView(s3), "first responder \(String(describing: window.firstResponder))")
 
       // ⇧⌘D on charlie, then a sidebar click on bravo fills the picker.
-      menu(window, code: 2, "D", [.command, .shift])
+      menu("向下拆分")
       await settle()
       let picker = layout.split?.paneIds ?? []
       layout.setActive(s2)
@@ -155,12 +165,12 @@
       // A fourth pane under alpha, then the cap.
       layout.setActive(s1)
       await settle()
-      menu(window, code: 2, "D", [.command, .shift])
+      menu("向下拆分")
       await settle()
       layout.setActive(layout.pick(s4) ?? s4)
       await settle(3)
       let four = layout.split
-      menu(window, code: 2, "d", [.command])
+      menu("向右拆分")
       await settle()
       check(
         "four panes at most: ⌘D does nothing then",
@@ -168,10 +178,10 @@
         "\(describe(four)) then \(describe(layout.split))")
 
       // ⌥⌘ arrows from delta (bottom left): up to alpha, right to charlie.
-      menu(window, code: 126, "\u{F700}", [.command, .option])
+      menu("移到上面的格")
       await settle()
       let up = layout.active()
-      menu(window, code: 124, "\u{F703}", [.command, .option])
+      menu("移到右边的格")
       await settle()
       check(
         "⌥⌘ arrows move the keyboard to the neighbouring pane",
@@ -234,14 +244,14 @@
         "every terminal kept its view through the moves", zip(views, panes.map(terminalView)).allSatisfy { $0 === $1 },
         "\(views.map { $0 != nil })")
 
-      // ⌥⌘W closes the focused pane; its session runs on, its view is kept.
+      // 关掉这一格 closes the focused pane; its session runs on, its view is kept.
       layout.setActive(s4)
       await settle()
-      menu(window, code: 13, "w", [.command, .option])
+      menu("关掉这一格")
       await settle(2)
       let running = isRunning(terminals, s4)
       check(
-        "⌥⌘W closes the pane, the session keeps running",
+        "关掉这一格 closes the pane, the session keeps running",
         layout.split?.paneIds == [s2, s3, s1] && store.session(s4) != nil && running && terminalView(s4) === views[3],
         "\(describe(layout.split)), running \(running), active \(layout.active() ?? "nil")")
 
@@ -407,12 +417,35 @@
         charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code)
     }
 
-    /// A menu shortcut, as the main menu takes it.
-    private static func menu(_ window: NSWindow, code: UInt16, _ characters: String, _ modifiers: NSEvent.ModifierFlags)
-    {
-      if let event = event(window, code: code, characters, modifiers, type: .keyDown) {
-        _ = NSApp.mainMenu?.performKeyEquivalent(with: event)
+    /// Every item of the main menu, submenus included.
+    private static func items(_ menu: NSMenu? = NSApp.mainMenu) -> [NSMenuItem] {
+      (menu?.items ?? []).flatMap { [$0] + items($0.submenu) }
+    }
+
+    /// A menu item chosen, as a click on it does.
+    private static func menu(_ title: String) {
+      let title = String(localized: String.LocalizationValue(title))
+      guard let item = items().first(where: { $0.title == title }), let menu = item.menu else { return }
+      menu.performActionForItem(at: menu.index(of: item))
+    }
+
+    /// The split's items with their shortcuts, and any other item with the same shortcut.
+    private static func shortcuts() -> (mine: [String], clashes: [String]) {
+      let titles = ["向右拆分", "向下拆分", "关掉这一格", "移到左边的格", "移到右边的格", "移到上面的格", "移到下面的格"]
+        .map { String(localized: String.LocalizationValue($0)) }
+      func key(_ item: NSMenuItem) -> String {
+        let mask = item.keyEquivalentModifierMask
+        let arrows: [String: String] = ["\u{F702}": "←", "\u{F703}": "→", "\u{F700}": "↑", "\u{F701}": "↓"]
+        return (mask.contains(.option) ? "⌥" : "") + (mask.contains(.shift) ? "⇧" : "")
+          + (mask.contains(.command) ? "⌘" : "") + (arrows[item.keyEquivalent] ?? item.keyEquivalent.uppercased())
       }
+      let all = items().filter { !$0.keyEquivalent.isEmpty }
+      let mine = all.filter { titles.contains($0.title) }
+      let keys: Set = ["⌘D", "⇧⌘D", "⌥⌘←", "⌥⌘→", "⌥⌘↑", "⌥⌘↓"]
+      return (
+        mine.map { "\($0.title) \(key($0))" },
+        all.filter { !titles.contains($0.title) && keys.contains(key($0)) }.map { "\($0.title) \(key($0))" }
+      )
     }
 
     private static func press(_ window: NSWindow, code: UInt16, _ characters: String) {
