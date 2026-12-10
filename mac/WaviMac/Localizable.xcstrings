@@ -1950,6 +1950,23 @@
         }
       }
     },
+    "没有匹配“%@”的会话。" : {
+      "comment" : "overview: the filter matches no card; the filter text",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No sessions match “%@”."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配“%@”的会话。"
+          }
+        }
+      }
+    },
     "没有匹配项" : {
       "comment" : "The ⌘K palette: no entry matches the query",
       "localizations" : {
@@ -2590,6 +2607,23 @@
         }
       }
     },
+    "过滤 #编号 标签" : {
+      "comment" : "overview filter field placeholder on the GitHub page",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter #number label"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过滤 #编号 标签"
+          }
+        }
+      }
+    },
     "过滤 p:项目 s:状态" : {
       "comment" : "overview filter field placeholder",
       "localizations" : {
@@ -2603,6 +2637,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "过滤 p:项目 s:状态"
+          }
+        }
+      }
+    },
+    "过滤 标题 #编号 p:项目" : {
+      "comment" : "overview filter field placeholder on the 任务 page",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter title #number p:project"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过滤 标题 #编号 p:项目"
           }
         }
       }
@@ -2729,6 +2780,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这个文件夹不是 git 仓库，只能在当前目录里开"
+          }
+        }
+      }
+    },
+    "进入会话" : {
+      "comment" : "overview card's accessibility action: show this session",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进入会话"
           }
         }
       }
