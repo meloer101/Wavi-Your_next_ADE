@@ -6,8 +6,8 @@
 // and nothing from the window reaches git as an option. Every git call keeps the TS arguments, environment (no optional
 // locks), timeouts and stdout limit.
 //
-// Not ported here: reading `.tr/settings.toml` (repo-scripts, a TOML parser) — `hasSetupScript` answers it; the TS's
-// console lines (a failed fetch, upstream or base config, a skipped copy) — the native app has no log for them yet.
+// Not ported here: the TS's console lines (a failed fetch, upstream or base config, a skipped copy) — the native app has
+// no log for them yet.
 import Darwin
 import Foundation
 import WaviKit
@@ -20,11 +20,12 @@ public struct WorktreeCreateService: Sendable {
   let loginName: @Sendable () -> String
 
   /// `isProjectRoot`: the workspace's project roots; `hasSetupScript`: whether `.tr/settings.toml` at the main checkout
-  /// names a setup script (a failing read is no script); `home`: where `.tr/worktrees` lives (default: `HOME` of the
+  /// names a setup script (a failing read is no script; default: `RepoScriptsService.hasSetupScript`); `home`: where `.tr/worktrees` lives (default: `HOME` of the
   /// runner's environment, as Node's homedir reads it); `loginName`: the OS user name (`os.userInfo().username`).
   public init(
     runner: GitRunner, isProjectRoot: @escaping @Sendable (String) -> Bool,
-    hasSetupScript: @escaping @Sendable (_ top: String) async -> Bool, home: String? = nil,
+    hasSetupScript: @escaping @Sendable (_ top: String) async -> Bool = { await RepoScriptsService.hasSetupScript($0) },
+    home: String? = nil,
     loginName: @escaping @Sendable () -> String = { NSUserName() }
   ) {
     self.runner = runner

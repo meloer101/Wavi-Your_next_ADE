@@ -122,8 +122,6 @@ private func call(_ fn: String, _ args: [JSONValue], runner: GitRunner, root: St
 {
   let create = WorktreeCreateService(
     runner: runner, isProjectRoot: { _ in true },
-    // The TS reads `.tr/settings.toml`; the fixtures that have one name a setup script.
-    hasSetupScript: { FileSystem.isFile(NodePath.join($0, ".tr", "settings.toml")) },
     home: NodePath.join(root, "home"), loginName: { "tester" })
   let archive = ArchiveService(runner: runner, lang: .zh, isProjectRoot: { _ in true })
   let graph = GitGraphService(runner: runner)
