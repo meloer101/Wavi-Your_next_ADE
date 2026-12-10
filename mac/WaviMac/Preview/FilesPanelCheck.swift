@@ -4,7 +4,8 @@
 // has `src/app.ts` committed and changed (line 2 changed, line 4 added), `notes.txt` untracked, `drafts/` an untracked
 // folder, `staged.txt` added to the index, `gone.txt` deleted, `build/` ignored, `logo.bin` binary and `big.txt` over
 // 1 MB. The check compares what the view draws with the file system and with `git status --porcelain`, opens folders
-// and previews through the store the rows and keys drive, then creates and changes files while the view shows them.
+// and previews through the store the rows and keys drive, filters the tree by name, by path and to the changed files
+// against `git ls-files` / `git status`, then creates and changes files while the view shows them.
 #if DEBUG
   import AppKit
   import WaviCore
@@ -99,6 +100,8 @@
         "porcelain \(porcelain.map { "\($0.xy) \($0.path)" }), drawn \(marked), wrong \(wrong), build ignored \(ignored)"
       )
 
+      await filterChecks(files, root, porcelain, check)
+
       // 3. Previewing a file (double-click, ⏎) shows its content exactly, with the changed lines marked.
       let app = "src/app.ts"
       let appText = (try? String(contentsOfFile: root + "/" + app, encoding: .utf8)) ?? ""
@@ -147,7 +150,81 @@
       return results
     }
 
+    // MARK: Filter (FilesView.tsx's filter row)
+
+    /// The filter narrows the tree to the files whose name (or path, with a "/") contains the query, with their folders
+    /// open above them; 有改动 shows only what `git status` lists; clearing either brings the tree back as it was.
+    private static func filterChecks(
+      _ files: FilesStore, _ root: String, _ porcelain: [(xy: String, path: String)],
+      _ check: (String, Bool, String) -> Void
+    ) async {
+      let tree = drawnRows.map(\.path)
+      let listed = gitLines(root, ["ls-files", "--cached", "--others", "--exclude-standard"])
+      /// The drawn leaves (files, or folders drawn without children) and whether every drawn folder sits above one.
+      func shape() -> (leaves: Set<String>, foldersAbove: Bool) {
+        let leaves = drawnRows.filter { row in !row.dir || !drawnRows.contains { $0.path.hasPrefix(row.path + "/") } }
+        let paths = Set(leaves.map(\.path))
+        // A folder drawn empty is a listed path itself ("drafts/", an untracked folder).
+        let above = drawnRows.filter(\.dir).allSatisfy { dir in
+          paths.contains(dir.path) || paths.contains { $0.hasPrefix(dir.path + "/") }
+        }
+        return (paths, above)
+      }
+
+      for query in ["UTIL", "src/l", "app"] {
+        files.setFilter(root, query)
+        let needle = query.lowercased()
+        let expected = Set(
+          listed.filter { path in
+            (needle.contains("/") ? path : FileTreeModel.baseName(path)).lowercased().contains(needle)
+          })
+        _ = await wait(ms: 5000) { Set(shape().leaves) == expected }
+        let drawn = shape()
+        check(
+          "the filter \"\(query)\" narrows the tree to the matching files, their folders open above them",
+          drawn.leaves == expected && drawn.foldersAbove && !expected.isEmpty,
+          "drawn \(drawn.leaves.sorted()), expected \(expected.sorted()), folders above \(drawn.foldersAbove)")
+      }
+
+      // A folder closes inside the filtered tree, and the filter's text survives it.
+      files.setFilter(root, "app")
+      _ = await wait(ms: 3000) { drawnRows.contains { $0.path == "src/app.ts" } }
+      files.toggle(root, "src")
+      let closed = await wait(ms: 3000) { !drawnRows.contains { $0.path.hasPrefix("src/") } }
+      let srcClosed = drawnRows.first { $0.path == "src" }?.expanded == false
+      files.setFilter(root, "")
+      let cleared = await wait(ms: 3000) { drawnRows.map(\.path) == tree }
+      check(
+        "a folder closes in the filtered tree; clearing the filter brings back the tree as it was",
+        closed && srcClosed && cleared,
+        "src closed \(closed && srcClosed), cleared \(cleared): \(drawnRows.count) rows, before \(tree.count)")
+
+      files.setChangedOnly(root, true)
+      let changed = Set(porcelain.map(\.path).map { $0.hasSuffix("/") ? String($0.dropLast()) : $0 })
+      _ = await wait(ms: 5000) { shape().leaves == changed }
+      let onlyChanged = shape()
+      let lettersMatch = drawnRows.allSatisfy { row in row.mark?.rawValue == expectedMark(row, porcelain) }
+      files.setChangedOnly(root, false)
+      let back = await wait(ms: 3000) { drawnRows.map(\.path) == tree }
+      check(
+        "有改动 shows only the paths git status lists, with their letters; turning it off restores the tree",
+        onlyChanged.leaves == changed && onlyChanged.foldersAbove && lettersMatch && back,
+        "drawn \(onlyChanged.leaves.sorted()), git status \(changed.sorted()), letters \(lettersMatch), back \(back)")
+    }
+
     // MARK: Helpers
+
+    private static func gitLines(_ root: String, _ args: [String]) -> [String] {
+      let process = Process()
+      process.executableURL = URL(fileURLWithPath: "/usr/bin/git")
+      process.arguments = ["-C", root] + args
+      let pipe = Pipe()
+      process.standardOutput = pipe
+      try? process.run()
+      let data = pipe.fileHandleForReading.readDataToEndOfFile()
+      process.waitUntilExit()
+      return String(decoding: data, as: UTF8.self).split(separator: "\n").map(String.init)
+    }
 
     private static func preview(_ files: FilesStore, _ root: String, _ path: String, kind: String) async -> Bool {
       files.select(root, path)

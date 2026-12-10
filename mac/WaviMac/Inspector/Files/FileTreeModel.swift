@@ -95,6 +95,84 @@ enum FileTreeModel {
     return rows
   }
 
+  /// The filter lists at most this many matches (FilesView.tsx MAX_MATCHES).
+  static let maxMatches = 500
+
+  /// A tree built from a flat list of file paths (the filter's matches, or the changed files), every folder open unless
+  /// it is in `collapsed`. A path ending in "/" is a folder with nothing listed under it (tree-model.ts `pathRows`).
+  static func pathRows(_ paths: [String], status: StatusIndex, collapsed: Set<String> = []) -> [FileTreeRow] {
+    // Each folder's names in first-seen order, with whether the name is a folder.
+    var children: [String: [(name: String, dir: Bool)]] = [:]
+    func add(_ dir: String, _ name: String, _ isDir: Bool) {
+      var names = children[dir] ?? []
+      if let at = names.firstIndex(where: { $0.name == name }) {
+        if isDir { names[at].dir = true }
+      } else {
+        names.append((name, isDir))
+      }
+      children[dir] = names
+    }
+    for raw in paths {
+      let dirLeaf = raw.hasSuffix("/")
+      let path = dirLeaf ? String(raw.dropLast()) : raw
+      if path.isEmpty { continue }
+      let parts = path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+      for i in parts.indices {
+        add(parts[..<i].joined(separator: "/"), parts[i], i < parts.count - 1 || dirLeaf)
+      }
+    }
+    var rows: [FileTreeRow] = []
+    func walk(_ dir: String, _ depth: Int) {
+      let entries = (children[dir] ?? []).map { DirEntry(name: $0.name, dir: $0.dir) }
+        .sorted { WorktreeFiles.compareEntries($0, $1) < 0 }
+      for entry in entries {
+        let path = join(dir, entry.name)
+        let open = entry.dir && children[path] != nil && !collapsed.contains(path)
+        rows.append(
+          FileTreeRow(
+            path: path, name: entry.name, depth: depth, dir: entry.dir, expanded: open, loading: false,
+            mark: mark(path, dir: entry.dir, status), ignored: status.ignored(path)))
+        if open { walk(path, depth + 1) }
+      }
+    }
+    walk("", 0)
+    return rows
+  }
+
+  /// Files whose name (or, when the query has a "/", whose path) contains the query, case-insensitively
+  /// (tree-model.ts `filterPaths`).
+  static func filterPaths(_ paths: [String], _ query: String, limit: Int) -> [String] {
+    let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    if needle.isEmpty { return [] }
+    let byPath = needle.contains("/")
+    var out: [String] = []
+    for path in paths {
+      let haystack = byPath ? path : baseName(path.hasSuffix("/") ? String(path.dropLast()) : path)
+      if haystack.lowercased().contains(needle) {
+        out.append(path)
+        if out.count >= limit { break }
+      }
+    }
+    return out
+  }
+
+  /// What the tree shows (FilesView.tsx `rows`): the changed files (filtered by the query), the filter's matches, or
+  /// the lazily loaded tree.
+  static func rows(_ files: RootFiles, status: StatusIndex) -> [FileTreeRow] {
+    let query = files.filter.trimmingCharacters(in: .whitespacesAndNewlines)
+    if files.changedOnly {
+      let changed = files.status?.changes.keys.sorted() ?? []
+      return pathRows(
+        query.isEmpty ? changed : filterPaths(changed, query, limit: maxMatches), status: status,
+        collapsed: files.collapsed)
+    }
+    if !query.isEmpty {
+      return pathRows(
+        filterPaths(files.allFiles ?? [], query, limit: maxMatches), status: status, collapsed: files.collapsed)
+    }
+    return rows(children: files.children, expanded: files.expanded, status: status)
+  }
+
   enum Step { case up, down, left, right }
 
   /// Row to move to from `index` with ↑ / ↓ / ← / → (nil = stay). `→` on a closed folder and `←` on an open one are
