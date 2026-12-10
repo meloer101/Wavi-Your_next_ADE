@@ -7028,6 +7028,72 @@
           }
         }
       }
+    },
+    "输入地址或端口号" : {
+      "comment" : "built-in browser (src/shared/browser.ts, view-model.ts)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter an address or port"
+          }
+        }
+      }
+    },
+    "地址太长" : {
+      "comment" : "built-in browser (src/shared/browser.ts, view-model.ts)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Address is too long"
+          }
+        }
+      }
+    },
+    "端口号要在 1–65535 之间" : {
+      "comment" : "built-in browser (src/shared/browser.ts, view-model.ts)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Port must be between 1 and 65535"
+          }
+        }
+      }
+    },
+    "地址里不能有空格" : {
+      "comment" : "built-in browser (src/shared/browser.ts, view-model.ts)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Addresses cannot contain spaces"
+          }
+        }
+      }
+    },
+    "只能打开 http 或 https 地址" : {
+      "comment" : "built-in browser (src/shared/browser.ts, view-model.ts)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only http or https addresses can be opened"
+          }
+        }
+      }
+    },
+    "不是有效的地址" : {
+      "comment" : "built-in browser (src/shared/browser.ts, view-model.ts)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not a valid address"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

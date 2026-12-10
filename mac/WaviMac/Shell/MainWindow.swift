@@ -135,6 +135,7 @@ struct MainWindow: View {
     }
     .opensSettingsWindow()
     .modifier(SessionKeys(selection: $selection, selectedTab: $selectedTab, panes: panes.split?.sessions ?? []))
+    .modifier(BrowserRequests(inspector: $inspector, selectedTab: $selectedTab, selection: $selection))
     .environment(status)
     .environment(sessionTabs)
     .environment(\.chatWeight, chatWeight)
