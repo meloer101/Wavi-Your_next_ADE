@@ -31,6 +31,11 @@ extension PullRequestService {
   /// Pushes the worktree's branch — after `confirm` says yes when it has no upstream yet — and opens a PR into its base
   /// with the session title and the commit subjects. An open PR the branch already has is returned.
   public func createPullRequest(_ raw: JSONValue?) async -> PrCreateResult {
+    await runToEnd { [self] in await createPullRequestSteps(raw) }
+  }
+
+  /// The steps of `createPullRequest`, which runs them to their end.
+  func createPullRequestSteps(_ raw: JSONValue?) async -> PrCreateResult {
     func blocked(_ message: String) -> PrCreateResult { .failed(message: message, failure: nil) }
     guard let request = PullRequests.parsePrCreateRequest(raw), isProjectRoot(request.root) else {
       return blocked(text.invalid)
@@ -136,6 +141,11 @@ extension PullRequestService {
   /// 撤销 of 创建 PR (PRD F16 v1.272): `gh pr close`, then — for a branch that creation put on the remote — the remote
   /// branch and the local upstream config. Not `gh pr close --delete-branch`, which deletes the local branch too.
   public func closePullRequest(_ raw: JSONValue?) async -> PrCloseResult {
+    await runToEnd { [self] in await closePullRequestSteps(raw) }
+  }
+
+  /// The steps of `closePullRequest`, which runs them to their end.
+  func closePullRequestSteps(_ raw: JSONValue?) async -> PrCloseResult {
     guard let request = PullRequests.parsePrCloseRequest(raw), isProjectRoot(request.root) else {
       return .failed(message: text.invalid)
     }
@@ -254,6 +264,11 @@ extension PullRequestService {
   /// `git commit --only` on exactly those paths, hooks and all, with the login shell's PATH so hooks find their tools.
   /// The base branch too (held as 合并 and 推送 of the base hold it); never a detached HEAD, never with conflicts.
   public func commitWorktree(_ raw: JSONValue?) async -> PrCommitResult {
+    await runToEnd { [self] in await commitWorktreeSteps(raw) }
+  }
+
+  /// The steps of `commitWorktree`, which runs them to their end.
+  func commitWorktreeSteps(_ raw: JSONValue?) async -> PrCommitResult {
     func blocked(_ message: String) -> PrCommitResult {
       .refused(blocked: true, message: message, output: nil, failure: nil)
     }
@@ -324,6 +339,11 @@ extension PullRequestService {
   /// it; one never pushed is published to the chain's remote with an upstream. Never the base. Refuses when the remote
   /// branch has commits the local one has not.
   public func pushBranch(_ raw: JSONValue?) async -> PrWriteResult {
+    await runToEnd { [self] in await pushBranchSteps(raw) }
+  }
+
+  /// The steps of `pushBranch`, which runs them to their end.
+  func pushBranchSteps(_ raw: JSONValue?) async -> PrWriteResult {
     func refused(_ message: String) -> PrWriteResult {
       .refused(reason: .blocked, message: message, failure: nil, behind: nil)
     }
@@ -449,6 +469,11 @@ extension PullRequestService {
   /// pushes local commits first, then `gh pr merge` pinned to that head. With `when-ready` (also after pushing local
   /// commits, whose checks start over) turns on GitHub auto-merge.
   public func mergePullRequest(_ raw: JSONValue?) async -> PrWriteResult {
+    await runToEnd { [self] in await mergePullRequestSteps(raw) }
+  }
+
+  /// The steps of `mergePullRequest`, which runs them to their end.
+  func mergePullRequestSteps(_ raw: JSONValue?) async -> PrWriteResult {
     guard let request = PullRequests.parsePrMergeRequest(raw) else { return writeBlocked(text.invalid) }
     if writing.contains(request.worktree) { return writeBlocked(text.handlingPr) }
     writing.insert(request.worktree)

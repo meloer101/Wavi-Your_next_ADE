@@ -27,11 +27,11 @@ public struct GitMergeRunner: Sendable {
   @discardableResult
   func run(
     _ cwd: String, _ args: [String], timeoutMs: Int = GitMerge.gitTimeoutMs, env: [String: String] = [:],
-    input: String? = nil, ok: [Int32] = [0], cancellable: Bool = true
+    input: String? = nil, ok: [Int32] = [0]
   ) async throws -> Ran {
     let ran = await runner.runGit(
       cwd, args, timeoutMs: timeoutMs, env: GitMerge.noEditor.merging(env) { _, new in new }, input: input,
-      maxStdout: GitMerge.maxBuffer, cancellable: cancellable)
+      maxStdout: GitMerge.maxBuffer)
     if ok.contains(ran.code) { return ran }
     throw GitMerge.runFailure(stderr: ran.stderr, stdout: ran.stdout)
   }
@@ -43,11 +43,9 @@ public struct GitMergeRunner: Sendable {
     try await run(cwd, args, timeoutMs: timeoutMs, input: input).stdout
   }
 
-  /// stdout, '' when git failed. `cancellable: false` for a clean-up that must finish in a cancelled task.
-  func orEmpty(_ cwd: String, _ args: [String], timeoutMs: Int = GitMerge.gitTimeoutMs, cancellable: Bool = true)
-    async -> String
-  {
-    (try? await run(cwd, args, timeoutMs: timeoutMs, cancellable: cancellable).stdout) ?? ""
+  /// stdout, '' when git failed.
+  func orEmpty(_ cwd: String, _ args: [String], timeoutMs: Int = GitMerge.gitTimeoutMs) async -> String {
+    (try? await run(cwd, args, timeoutMs: timeoutMs).stdout) ?? ""
   }
 
   static func errorText(_ error: Error) -> String {
@@ -312,6 +310,11 @@ public struct GitMergeRunner: Sendable {
   /// Pushes the local base to `remote`; '' when it went through, else what git printed. A base that tracks another
   /// branch name there is not pushed.
   public func pushBase(_ realRoot: String, base: String, remote: String = "origin") async -> String {
+    await runToEnd { [self] in await pushBaseSteps(realRoot, base: base, remote: remote) }
+  }
+
+  /// The steps of `pushBase`, which runs them to their end.
+  func pushBaseSteps(_ realRoot: String, base: String, remote: String = "origin") async -> String {
     if let renamed = await GitRemote(runner: runner).renamedUpstream(realRoot, base: base, remote: remote) {
       return GitMerge.renamedUpstreamText(base: base, renamed: renamed, lang: lang)
     }
@@ -349,7 +352,7 @@ public struct GitMergeRunner: Sendable {
     let (ref, current) = await (refRead, currentRead)
     if !ref.jsTrimmed.jsEquals("refs/heads/\(branch)") || current != head || published { return }
     _ = await orEmpty(
-      path, ["reset", "--keep", "--quiet", squash], timeoutMs: GitMerge.checkoutTimeoutMs, cancellable: false)
+      path, ["reset", "--keep", "--quiet", squash], timeoutMs: GitMerge.checkoutTimeoutMs)
   }
 
   /// Merges the worktree's branch from a raw request (`parseMergeRequest`); `invalid` when it is malformed.
@@ -361,6 +364,11 @@ public struct GitMergeRunner: Sendable {
   /// Merges the worktree's branch into its base with the chosen method (PRD F4). Never leaves a half-done merge.
   /// `remote` says where `push` sends the base: by default the precheck's `pushRemote`.
   public func mergeWorktree(_ request: MergeRequest, remote: MergePushTarget = .precheck) async -> MergeResult {
+    await runToEnd { [self] in await mergeWorktreeSteps(request, remote: remote) }
+  }
+
+  /// The steps of `mergeWorktree`, which runs them to their end.
+  func mergeWorktreeSteps(_ request: MergeRequest, remote: MergePushTarget = .precheck) async -> MergeResult {
     let inspection: Inspection
     do {
       inspection = try await inspect(request.root, worktree: request.worktree)
@@ -390,8 +398,7 @@ public struct GitMergeRunner: Sendable {
             try await git(
               worktreePath, PinnedGit.rebase("--quiet", check.baseHead), timeoutMs: GitMerge.checkoutTimeoutMs)
           } catch {
-            // Even when the merge was cancelled: a rebase left half done breaks the worktree.
-            _ = await orEmpty(worktreePath, ["rebase", "--abort"], cancellable: false)
+            _ = await orEmpty(worktreePath, ["rebase", "--abort"])
             return Self.failed(error, reason: .conflict)
           }
           rebased = true

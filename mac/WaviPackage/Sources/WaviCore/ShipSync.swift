@@ -32,8 +32,7 @@ extension ShipService {
     guard let stopped = await operationOf(cwd) else { return }
     // A failed abort is left as it is (the TS logs it).
     _ = await runner.git(
-      cwd, [stopped.kind.rawValue, "--abort"], timeoutMs: ShipRules.checkoutTimeoutMs, env: ShipRules.noEditor,
-      cancellable: false)
+      cwd, [stopped.kind.rawValue, "--abort"], timeoutMs: ShipRules.checkoutTimeoutMs, env: ShipRules.noEditor)
   }
 
   /// 同步 <base>: fetch the base (a failure is returned at the fetch step, nothing else runs) and the branch's own
@@ -43,6 +42,11 @@ extension ShipService {
   /// block → a branch never pushed is rebased onto the base, a pushed one merges it. Never pushes. A rebase or merge
   /// that stops on conflicts anyway is aborted and answered as conflicts.
   public func syncWorktree(_ raw: JSONValue?) async -> ShipSyncResult {
+    await runToEnd { [self] in await syncWorktreeSteps(raw) }
+  }
+
+  /// The steps of `syncWorktree`, which runs them to their end.
+  func syncWorktreeSteps(_ raw: JSONValue?) async -> ShipSyncResult {
     guard let target = PullRequests.parsePrTarget(raw), isProjectRoot(target.root) else {
       return .blocked(message: text.invalid)
     }
@@ -146,6 +150,11 @@ extension ShipService {
 
   /// 拉取: fetch the branch it was pushed to (only that ref), then fast-forward to it.
   public func pullWorktree(_ raw: JSONValue?) async -> ShipPullResult {
+    await runToEnd { [self] in await pullWorktreeSteps(raw) }
+  }
+
+  /// The steps of `pullWorktree`, which runs them to their end.
+  func pullWorktreeSteps(_ raw: JSONValue?) async -> ShipPullResult {
     guard let target = PullRequests.parsePrTarget(raw), isProjectRoot(target.root) else {
       return .blocked(message: text.invalid)
     }
@@ -210,8 +219,7 @@ extension ShipService {
     if let stopped {
       // A failed abort is left as it is (the TS logs it).
       _ = await runner.git(
-        checkout, [stopped.kind.rawValue, "--abort"], timeoutMs: ShipRules.checkoutTimeoutMs, env: ShipRules.noEditor,
-        cancellable: false)
+        checkout, [stopped.kind.rawValue, "--abort"], timeoutMs: ShipRules.checkoutTimeoutMs, env: ShipRules.noEditor)
     }
     return .failed(classify(.rebase, printed(ran), base: base))
   }
@@ -263,7 +271,7 @@ extension ShipService {
       if ran.code != 0 {
         let files = await unresolvedPaths(tree)
         _ = await runner.git(
-          tree, ["rebase", "--abort"], timeoutMs: checkout, env: ShipRules.noEditor, cancellable: false)
+          tree, ["rebase", "--abort"], timeoutMs: checkout, env: ShipRules.noEditor)
         result = .blocked(message: text.rebaseConflict(base, from, files, GitRun.lastLines(printed(ran))))
       } else {
         let tip = (await runner.gitOut(tree, ["rev-parse", "--verify", "--quiet", "HEAD"])).jsTrimmed
@@ -275,16 +283,21 @@ extension ShipService {
     }
     if added {
       // A worktree that could not be removed is left (the TS logs it); prune forgets it once its folder is gone.
-      _ = await runner.git(root, ["worktree", "remove", "--force", tree], timeoutMs: checkout, cancellable: false)
+      _ = await runner.git(root, ["worktree", "remove", "--force", tree], timeoutMs: checkout)
     }
     try? FileManager.default.removeItem(atPath: dir)
-    if added { _ = await runner.git(root, ["worktree", "prune"], cancellable: false) }
+    if added { _ = await runner.git(root, ["worktree", "prune"]) }
     return result
   }
 
   /// 拉取 <base> (the git button after the remote moved under the base): the upstream's commits come in, the unpushed
   /// ones rebased onto them. Never pushes. Holds the base.
   public func pullBaseWorktree(_ raw: JSONValue?) async -> ShipPullBaseResult {
+    await runToEnd { [self] in await pullBaseWorktreeSteps(raw) }
+  }
+
+  /// The steps of `pullBaseWorktree`, which runs them to their end.
+  func pullBaseWorktreeSteps(_ raw: JSONValue?) async -> ShipPullBaseResult {
     guard let target = PullRequests.parsePrTarget(raw), isProjectRoot(target.root) else {
       return .blocked(message: text.invalid)
     }
@@ -304,6 +317,11 @@ extension ShipService {
   /// 撤销 of a commit the git button just made: `git reset --soft HEAD~1`, only while HEAD is still that commit and no
   /// remote-tracking ref contains it. The changes come back as uncommitted.
   public func uncommit(_ raw: JSONValue?) async -> ShipUncommitResult {
+    await runToEnd { [self] in await uncommitSteps(raw) }
+  }
+
+  /// The steps of `uncommit`, which runs them to their end.
+  func uncommitSteps(_ raw: JSONValue?) async -> ShipUncommitResult {
     guard let request = ShipRequests.parseUncommitRequest(raw), isProjectRoot(request.root) else {
       return .refused(message: text.invalid)
     }
@@ -361,6 +379,11 @@ extension ShipService {
   /// 继续 / 中止 the merge, rebase or cherry-pick stopped in the worktree. 继续 with unresolved files answers them; 中止
   /// that would lose resolutions or other changes asks first (`confirm`, then the request again with `force`).
   public func shipOperation(_ raw: JSONValue?) async -> ShipOperationResult {
+    await runToEnd { [self] in await shipOperationSteps(raw) }
+  }
+
+  /// The steps of `shipOperation`, which runs them to their end.
+  func shipOperationSteps(_ raw: JSONValue?) async -> ShipOperationResult {
     guard let request = ShipRequests.parseShipOperationRequest(raw), isProjectRoot(request.root) else {
       return .blocked(message: text.invalid)
     }

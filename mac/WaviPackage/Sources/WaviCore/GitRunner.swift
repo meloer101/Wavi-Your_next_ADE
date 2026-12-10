@@ -21,28 +21,25 @@ public struct GitRunner: Sendable {
     self.environment = environment
   }
 
-  /// Runs git in `cwd`; never throws. `cancellable: false` for a clean-up that must run to its end even in a cancelled
-  /// task (`rebase --abort`).
+  /// Runs git in `cwd`; never throws.
   public func runGit(
     _ cwd: String, _ args: [String], timeoutMs: Int = gitTimeoutMs, env: [String: String] = [:], input: String? = nil,
-    maxStdout: Int? = nil, cancellable: Bool = true
+    maxStdout: Int? = nil
   ) async -> Ran {
     await ProcessRunner.run(
       "git", args,
       RunOptions(
         cwd: cwd, env: GitRun.gitEnv(base: environment, extra: env), timeoutMs: timeoutMs, maxStdout: maxStdout,
-        input: input, lang: lang, cancellable: cancellable))
+        input: input, lang: lang))
   }
 
   /// stdout of git, or a `GitCommandError` when its exit code is not in `ok`. `message` words the error (default: the
   /// last lines git printed).
   public func gitText(
     _ cwd: String, _ args: [String], ok: [Int32] = [0], message: ((Ran) -> String)? = nil,
-    timeoutMs: Int = gitTimeoutMs, env: [String: String] = [:], input: String? = nil, maxStdout: Int? = nil,
-    cancellable: Bool = true
+    timeoutMs: Int = gitTimeoutMs, env: [String: String] = [:], input: String? = nil, maxStdout: Int? = nil
   ) async throws -> String {
-    let ran = await runGit(
-      cwd, args, timeoutMs: timeoutMs, env: env, input: input, maxStdout: maxStdout, cancellable: cancellable)
+    let ran = await runGit(cwd, args, timeoutMs: timeoutMs, env: env, input: input, maxStdout: maxStdout)
     if ok.contains(ran.code) { return ran.stdout }
     let text = message?(ran) ?? GitRun.lastLines(ran.stderr.isEmpty ? ran.stdout : ran.stderr)
     throw GitCommandError(message: text.isEmpty ? "git exited with \(ran.code)" : text)
@@ -52,11 +49,11 @@ public struct GitRunner: Sendable {
   /// throws. `env` wins over the lock setting.
   public func git(
     _ cwd: String, _ args: [String], timeoutMs: Int = gitTimeoutMs, env: [String: String] = [:], input: String? = nil,
-    maxStdout: Int? = nil, cancellable: Bool = true
+    maxStdout: Int? = nil
   ) async -> Ran {
     await runGit(
       cwd, args, timeoutMs: timeoutMs, env: noOptionalLocks.merging(env) { _, new in new }, input: input,
-      maxStdout: maxStdout, cancellable: cancellable)
+      maxStdout: maxStdout)
   }
 
   /// stdout of `git` (no optional locks), "" when it failed.
