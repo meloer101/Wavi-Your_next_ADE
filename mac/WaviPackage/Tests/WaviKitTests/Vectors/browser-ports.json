@@ -1,0 +1,3414 @@
+{
+  "agentBinaries": [
+    "claude",
+    "codex",
+    "opencode",
+    "gemini",
+    "qwen",
+    "pi",
+    "copilot",
+    "cursor-agent",
+    "grok",
+    "kimi",
+    "droid",
+    "amp",
+    "kiro-cli",
+    "crush",
+    "goose",
+    "cline",
+    "agy",
+    "auggie",
+    "codebuddy",
+    "dsh",
+    "dsh-tui"
+  ],
+  "parsePs": [
+    {
+      "input": "  100     1 -zsh\n  200   100 node /x/node_modules/.bin/vite --port 5173\n  300   200 esbuild --service\n  400     1 other\n",
+      "out": [
+        {
+          "pid": 100,
+          "ppid": 1,
+          "args": "-zsh"
+        },
+        {
+          "pid": 200,
+          "ppid": 100,
+          "args": "node /x/node_modules/.bin/vite --port 5173"
+        },
+        {
+          "pid": 300,
+          "ppid": 200,
+          "args": "esbuild --service"
+        },
+        {
+          "pid": 400,
+          "ppid": 1,
+          "args": "other"
+        }
+      ]
+    },
+    {
+      "input": "",
+      "out": []
+    },
+    {
+      "input": "\n\n",
+      "out": []
+    },
+    {
+      "input": "1 0 /sbin/launchd",
+      "out": [
+        {
+          "pid": 1,
+          "ppid": 0,
+          "args": "/sbin/launchd"
+        }
+      ]
+    },
+    {
+      "input": "1 0",
+      "out": []
+    },
+    {
+      "input": "1 0 ",
+      "out": [
+        {
+          "pid": 1,
+          "ppid": 0,
+          "args": ""
+        }
+      ]
+    },
+    {
+      "input": "12 34",
+      "out": []
+    },
+    {
+      "input": "\t7\t8\targs  with   spaces  \t",
+      "out": [
+        {
+          "pid": 7,
+          "ppid": 8,
+          "args": "args  with   spaces"
+        }
+      ]
+    },
+    {
+      "input": "x 1 2 bad pid",
+      "out": []
+    },
+    {
+      "input": "-1 2 negative",
+      "out": []
+    },
+    {
+      "input": "1.5 2 fraction",
+      "out": []
+    },
+    {
+      "input": "5 6 line with a carriage return\r",
+      "out": []
+    },
+    {
+      "input": "5 6 trailing CR is fine here\r\n6 7 next",
+      "out": [
+        {
+          "pid": 6,
+          "ppid": 7,
+          "args": "next"
+        }
+      ]
+    },
+    {
+      "input": "  9 10  nbsp-padded args ",
+      "out": [
+        {
+          "pid": 9,
+          "ppid": 10,
+          "args": "nbsp-padded args"
+        }
+      ]
+    },
+    {
+      "input": " 11 12 nbsp before the pid",
+      "out": [
+        {
+          "pid": 11,
+          "ppid": 12,
+          "args": "nbsp before the pid"
+        }
+      ]
+    },
+    {
+      "input": "13　14　ideographic space",
+      "out": [
+        {
+          "pid": 13,
+          "ppid": 14,
+          "args": "ideographic space"
+        }
+      ]
+    },
+    {
+      "input": "15 16 line separator",
+      "out": []
+    },
+    {
+      "input": "０1 2 full-width digit",
+      "out": []
+    },
+    {
+      "input": "00017 00018 leading zeros",
+      "out": [
+        {
+          "pid": 17,
+          "ppid": 18,
+          "args": "leading zeros"
+        }
+      ]
+    },
+    {
+      "input": "19 20 中文 参数 🚀",
+      "out": [
+        {
+          "pid": 19,
+          "ppid": 20,
+          "args": "中文 参数 🚀"
+        }
+      ]
+    },
+    {
+      "input": "21 21 own parent",
+      "out": [
+        {
+          "pid": 21,
+          "ppid": 21,
+          "args": "own parent"
+        }
+      ]
+    }
+  ],
+  "processTree": [
+    {
+      "processes": [
+        {
+          "pid": 100,
+          "ppid": 1,
+          "args": "-zsh"
+        },
+        {
+          "pid": 200,
+          "ppid": 100,
+          "args": "node /x/node_modules/.bin/vite --port 5173"
+        },
+        {
+          "pid": 300,
+          "ppid": 200,
+          "args": "esbuild --service"
+        },
+        {
+          "pid": 400,
+          "ppid": 1,
+          "args": "other"
+        }
+      ],
+      "root": 100,
+      "out": [
+        {
+          "pid": 100,
+          "ppid": 1,
+          "args": "-zsh"
+        },
+        {
+          "pid": 200,
+          "ppid": 100,
+          "args": "node /x/node_modules/.bin/vite --port 5173"
+        },
+        {
+          "pid": 300,
+          "ppid": 200,
+          "args": "esbuild --service"
+        }
+      ]
+    },
+    {
+      "processes": [
+        {
+          "pid": 100,
+          "ppid": 1,
+          "args": "-zsh"
+        },
+        {
+          "pid": 200,
+          "ppid": 100,
+          "args": "node /x/node_modules/.bin/vite --port 5173"
+        },
+        {
+          "pid": 300,
+          "ppid": 200,
+          "args": "esbuild --service"
+        },
+        {
+          "pid": 400,
+          "ppid": 1,
+          "args": "other"
+        }
+      ],
+      "root": 200,
+      "out": [
+        {
+          "pid": 200,
+          "ppid": 100,
+          "args": "node /x/node_modules/.bin/vite --port 5173"
+        },
+        {
+          "pid": 300,
+          "ppid": 200,
+          "args": "esbuild --service"
+        }
+      ]
+    },
+    {
+      "processes": [
+        {
+          "pid": 100,
+          "ppid": 1,
+          "args": "-zsh"
+        },
+        {
+          "pid": 200,
+          "ppid": 100,
+          "args": "node /x/node_modules/.bin/vite --port 5173"
+        },
+        {
+          "pid": 300,
+          "ppid": 200,
+          "args": "esbuild --service"
+        },
+        {
+          "pid": 400,
+          "ppid": 1,
+          "args": "other"
+        }
+      ],
+      "root": 999,
+      "out": [
+        {
+          "pid": 999,
+          "ppid": 0,
+          "args": ""
+        }
+      ]
+    },
+    {
+      "processes": [
+        {
+          "pid": 100,
+          "ppid": 1,
+          "args": "-zsh"
+        },
+        {
+          "pid": 200,
+          "ppid": 100,
+          "args": "node /x/node_modules/.bin/vite --port 5173"
+        },
+        {
+          "pid": 300,
+          "ppid": 200,
+          "args": "esbuild --service"
+        },
+        {
+          "pid": 400,
+          "ppid": 1,
+          "args": "other"
+        }
+      ],
+      "root": 1,
+      "out": [
+        {
+          "pid": 1,
+          "ppid": 0,
+          "args": ""
+        },
+        {
+          "pid": 100,
+          "ppid": 1,
+          "args": "-zsh"
+        },
+        {
+          "pid": 400,
+          "ppid": 1,
+          "args": "other"
+        },
+        {
+          "pid": 200,
+          "ppid": 100,
+          "args": "node /x/node_modules/.bin/vite --port 5173"
+        },
+        {
+          "pid": 300,
+          "ppid": 200,
+          "args": "esbuild --service"
+        }
+      ]
+    },
+    {
+      "processes": [],
+      "root": 5,
+      "out": [
+        {
+          "pid": 5,
+          "ppid": 0,
+          "args": ""
+        }
+      ]
+    },
+    {
+      "processes": [
+        {
+          "pid": 1,
+          "ppid": 2,
+          "args": "a"
+        },
+        {
+          "pid": 2,
+          "ppid": 1,
+          "args": "b"
+        }
+      ],
+      "root": 1,
+      "out": [
+        {
+          "pid": 1,
+          "ppid": 2,
+          "args": "a"
+        },
+        {
+          "pid": 2,
+          "ppid": 1,
+          "args": "b"
+        }
+      ]
+    },
+    {
+      "processes": [
+        {
+          "pid": 1,
+          "ppid": 2,
+          "args": "a"
+        },
+        {
+          "pid": 2,
+          "ppid": 3,
+          "args": "b"
+        },
+        {
+          "pid": 3,
+          "ppid": 1,
+          "args": "c"
+        },
+        {
+          "pid": 4,
+          "ppid": 3,
+          "args": "d"
+        }
+      ],
+      "root": 2,
+      "out": [
+        {
+          "pid": 2,
+          "ppid": 3,
+          "args": "b"
+        },
+        {
+          "pid": 1,
+          "ppid": 2,
+          "args": "a"
+        },
+        {
+          "pid": 3,
+          "ppid": 1,
+          "args": "c"
+        },
+        {
+          "pid": 4,
+          "ppid": 3,
+          "args": "d"
+        }
+      ]
+    },
+    {
+      "processes": [
+        {
+          "pid": 7,
+          "ppid": 7,
+          "args": "self parent"
+        },
+        {
+          "pid": 8,
+          "ppid": 7,
+          "args": "child"
+        }
+      ],
+      "root": 7,
+      "out": [
+        {
+          "pid": 7,
+          "ppid": 7,
+          "args": "self parent"
+        },
+        {
+          "pid": 8,
+          "ppid": 7,
+          "args": "child"
+        }
+      ]
+    },
+    {
+      "processes": [
+        {
+          "pid": 5,
+          "ppid": 1,
+          "args": "first"
+        },
+        {
+          "pid": 5,
+          "ppid": 1,
+          "args": "second"
+        },
+        {
+          "pid": 6,
+          "ppid": 5,
+          "args": "child"
+        }
+      ],
+      "root": 5,
+      "out": [
+        {
+          "pid": 5,
+          "ppid": 1,
+          "args": "first"
+        },
+        {
+          "pid": 6,
+          "ppid": 5,
+          "args": "child"
+        }
+      ]
+    },
+    {
+      "processes": [
+        {
+          "pid": 10,
+          "ppid": 1,
+          "args": "root"
+        },
+        {
+          "pid": 11,
+          "ppid": 10,
+          "args": "a"
+        },
+        {
+          "pid": 12,
+          "ppid": 10,
+          "args": "b"
+        },
+        {
+          "pid": 13,
+          "ppid": 11,
+          "args": "aa"
+        },
+        {
+          "pid": 14,
+          "ppid": 12,
+          "args": "ba"
+        },
+        {
+          "pid": 15,
+          "ppid": 13,
+          "args": "aaa"
+        },
+        {
+          "pid": 11,
+          "ppid": 12,
+          "args": "dup pid"
+        }
+      ],
+      "root": 10,
+      "out": [
+        {
+          "pid": 10,
+          "ppid": 1,
+          "args": "root"
+        },
+        {
+          "pid": 11,
+          "ppid": 10,
+          "args": "a"
+        },
+        {
+          "pid": 12,
+          "ppid": 10,
+          "args": "b"
+        },
+        {
+          "pid": 13,
+          "ppid": 11,
+          "args": "aa"
+        },
+        {
+          "pid": 14,
+          "ppid": 12,
+          "args": "ba"
+        },
+        {
+          "pid": 15,
+          "ppid": 13,
+          "args": "aaa"
+        }
+      ]
+    },
+    {
+      "processes": [
+        {
+          "pid": 0,
+          "ppid": 0,
+          "args": "kernel"
+        },
+        {
+          "pid": 1,
+          "ppid": 0,
+          "args": "launchd"
+        },
+        {
+          "pid": 2,
+          "ppid": 1,
+          "args": "x"
+        }
+      ],
+      "root": 0,
+      "out": [
+        {
+          "pid": 0,
+          "ppid": 0,
+          "args": "kernel"
+        },
+        {
+          "pid": 1,
+          "ppid": 0,
+          "args": "launchd"
+        },
+        {
+          "pid": 2,
+          "ppid": 1,
+          "args": "x"
+        }
+      ]
+    },
+    {
+      "processes": [
+        {
+          "pid": 20,
+          "ppid": 1,
+          "args": "x"
+        },
+        {
+          "pid": 21,
+          "ppid": 20,
+          "args": "y"
+        }
+      ],
+      "root": 21,
+      "out": [
+        {
+          "pid": 21,
+          "ppid": 20,
+          "args": "y"
+        }
+      ]
+    }
+  ],
+  "parseLsofListen": [
+    {
+      "input": "p200\nf21\nn127.0.0.1:5173\nf22\nn[::1]:5173\np300\nf9\nn*:6006\n",
+      "out": [
+        {
+          "pid": 200,
+          "port": 5173,
+          "host": "localhost"
+        },
+        {
+          "pid": 300,
+          "port": 6006,
+          "host": "localhost"
+        }
+      ]
+    },
+    {
+      "input": "",
+      "out": []
+    },
+    {
+      "input": "p1\nn192.168.1.5:3000\nn[fe80::1]:4000",
+      "out": [
+        {
+          "pid": 1,
+          "port": 3000,
+          "host": "192.168.1.5"
+        },
+        {
+          "pid": 1,
+          "port": 4000,
+          "host": "[fe80::1]"
+        }
+      ]
+    },
+    {
+      "input": "p1\nn192.168.1.5:3000\nn[::]:3000",
+      "out": [
+        {
+          "pid": 1,
+          "port": 3000,
+          "host": "localhost"
+        }
+      ]
+    },
+    {
+      "input": "p1\nn[::]:3000\np2\nn192.168.1.5:3000",
+      "out": [
+        {
+          "pid": 1,
+          "port": 3000,
+          "host": "localhost"
+        }
+      ]
+    },
+    {
+      "input": "p1\nn10.0.0.2:3000\np2\nn10.0.0.3:3000\np3\nn0.0.0.0:3000\np4\nn*:3000",
+      "out": [
+        {
+          "pid": 3,
+          "port": 3000,
+          "host": "localhost"
+        }
+      ]
+    },
+    {
+      "input": "p1\nn*:0\nn*:65535\nn*:65536\nn*:99999999999999999999\nn*:-1\nn*:\nn*:80a\nn*:0080",
+      "out": [
+        {
+          "pid": 1,
+          "port": 80,
+          "host": "localhost"
+        },
+        {
+          "pid": 1,
+          "port": 65535,
+          "host": "localhost"
+        }
+      ]
+    },
+    {
+      "input": "n*:3000\np0\nn*:3001\np-4\nn*:3002\np\nn*:3003\np 12 \nn*:3004",
+      "out": [
+        {
+          "pid": 12,
+          "port": 3004,
+          "host": "localhost"
+        }
+      ]
+    },
+    {
+      "input": "pabc\nn*:4000\np5\nn*:4000\nn*:4001",
+      "out": [
+        {
+          "pid": "NaN",
+          "port": 4000,
+          "host": "localhost"
+        },
+        {
+          "pid": 5,
+          "port": 4001,
+          "host": "localhost"
+        }
+      ]
+    },
+    {
+      "input": "p1.5\nn*:4100\np0x10\nn*:4101\np1e3\nn*:4102\npInfinity\nn*:4103\np+7\nn*:4104",
+      "out": [
+        {
+          "pid": 1.5,
+          "port": 4100,
+          "host": "localhost"
+        },
+        {
+          "pid": 16,
+          "port": 4101,
+          "host": "localhost"
+        },
+        {
+          "pid": 1000,
+          "port": 4102,
+          "host": "localhost"
+        },
+        {
+          "pid": "Infinity",
+          "port": 4103,
+          "host": "localhost"
+        },
+        {
+          "pid": 7,
+          "port": 4104,
+          "host": "localhost"
+        }
+      ]
+    },
+    {
+      "input": "p9\nn127.0.0.1:1\nn127.1.2.3:2\nn::1:3\nn[::ffff:127.0.0.1]:4\nn::ffff:127.0.0.1:5\nnlocalhost:6\nn[localhost]:7\nn128.0.0.1:8\nn127:9\nn[127.0.0.1]:10",
+      "out": [
+        {
+          "pid": 9,
+          "port": 1,
+          "host": "localhost"
+        },
+        {
+          "pid": 9,
+          "port": 2,
+          "host": "localhost"
+        },
+        {
+          "pid": 9,
+          "port": 3,
+          "host": "localhost"
+        },
+        {
+          "pid": 9,
+          "port": 4,
+          "host": "localhost"
+        },
+        {
+          "pid": 9,
+          "port": 5,
+          "host": "localhost"
+        },
+        {
+          "pid": 9,
+          "port": 6,
+          "host": "localhost"
+        },
+        {
+          "pid": 9,
+          "port": 7,
+          "host": "localhost"
+        },
+        {
+          "pid": 9,
+          "port": 8,
+          "host": "128.0.0.1"
+        },
+        {
+          "pid": 9,
+          "port": 9,
+          "host": "127"
+        },
+        {
+          "pid": 9,
+          "port": 10,
+          "host": "localhost"
+        }
+      ]
+    },
+    {
+      "input": "p9\nn[2001:db8::1]:443\nn2001:db8::2:8443\nnfe80::1%en0:4000\nn[fe80::1%lo0]:4001\nnhost.local:4002\nn:4003\nn[]:4004\nn[:4005\nn]:4006\nn[[::]]:4007",
+      "out": [
+        {
+          "pid": 9,
+          "port": 443,
+          "host": "[2001:db8::1]"
+        },
+        {
+          "pid": 9,
+          "port": 4000,
+          "host": "[fe80::1%en0]"
+        },
+        {
+          "pid": 9,
+          "port": 4001,
+          "host": "[fe80::1%lo0]"
+        },
+        {
+          "pid": 9,
+          "port": 4002,
+          "host": "host.local"
+        },
+        {
+          "pid": 9,
+          "port": 4003,
+          "host": ""
+        },
+        {
+          "pid": 9,
+          "port": 4004,
+          "host": ""
+        },
+        {
+          "pid": 9,
+          "port": 4005,
+          "host": ""
+        },
+        {
+          "pid": 9,
+          "port": 4006,
+          "host": ""
+        },
+        {
+          "pid": 9,
+          "port": 4007,
+          "host": "[[::]]"
+        },
+        {
+          "pid": 9,
+          "port": 8443,
+          "host": "[2001:db8::2]"
+        }
+      ]
+    },
+    {
+      "input": "p9\nn*:3000\r\nn*:3001 \nn *:3002\nn*:3003 \nN*:3004\nnx:3005->y:80\nn*:3006:3007",
+      "out": [
+        {
+          "pid": 9,
+          "port": 80,
+          "host": "[x:3005->y]"
+        },
+        {
+          "pid": 9,
+          "port": 3002,
+          "host": " *"
+        },
+        {
+          "pid": 9,
+          "port": 3007,
+          "host": "[*:3006]"
+        }
+      ]
+    },
+    {
+      "input": "p9\nn*:９０\nn*:٣٠٠٠\nnhost:30",
+      "out": [
+        {
+          "pid": 9,
+          "port": 30,
+          "host": "host"
+        }
+      ]
+    },
+    {
+      "input": "p9\nfcwd\ntIPv4\nn*:8080\np10\nf3\nn127.0.0.1:8080\np11\nn[::1]:8080",
+      "out": [
+        {
+          "pid": 9,
+          "port": 8080,
+          "host": "localhost"
+        }
+      ]
+    },
+    {
+      "input": "p3\nn*:3000\np2\nn*:2000\np1\nn*:1000\np4\nn*:2500",
+      "out": [
+        {
+          "pid": 1,
+          "port": 1000,
+          "host": "localhost"
+        },
+        {
+          "pid": 2,
+          "port": 2000,
+          "host": "localhost"
+        },
+        {
+          "pid": 4,
+          "port": 2500,
+          "host": "localhost"
+        },
+        {
+          "pid": 3,
+          "port": 3000,
+          "host": "localhost"
+        }
+      ]
+    },
+    {
+      "input": "p1\r\nn*:3000\r\n",
+      "out": []
+    }
+  ],
+  "portUrl": [
+    {
+      "port": {
+        "port": 5173,
+        "pid": 200,
+        "host": "localhost",
+        "label": "vite"
+      },
+      "out": "http://localhost:5173/"
+    },
+    {
+      "port": {
+        "port": 3000,
+        "pid": 201,
+        "host": "192.168.1.5",
+        "label": ""
+      },
+      "out": "http://192.168.1.5:3000/"
+    },
+    {
+      "port": {
+        "port": 4000,
+        "pid": 202,
+        "host": "[fe80::1]",
+        "label": "next"
+      },
+      "out": "http://[fe80::1]:4000/"
+    },
+    {
+      "port": {
+        "port": 1,
+        "pid": 1,
+        "host": "localhost",
+        "label": ""
+      },
+      "out": "http://localhost:1/"
+    },
+    {
+      "port": {
+        "port": 65535,
+        "pid": 9,
+        "host": "host.local",
+        "label": "x"
+      },
+      "out": "http://host.local:65535/"
+    }
+  ],
+  "mergePorts": [
+    {
+      "lists": [],
+      "out": []
+    },
+    {
+      "lists": [
+        []
+      ],
+      "out": []
+    },
+    {
+      "lists": [
+        [
+          {
+            "port": 5173,
+            "pid": 200,
+            "host": "localhost",
+            "label": "vite"
+          },
+          {
+            "port": 3000,
+            "pid": 201,
+            "host": "192.168.1.5",
+            "label": ""
+          }
+        ],
+        [
+          {
+            "port": 4000,
+            "pid": 202,
+            "host": "[fe80::1]",
+            "label": "next"
+          }
+        ]
+      ],
+      "out": [
+        {
+          "port": 3000,
+          "pid": 201,
+          "host": "192.168.1.5",
+          "label": ""
+        },
+        {
+          "port": 4000,
+          "pid": 202,
+          "host": "[fe80::1]",
+          "label": "next"
+        },
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        }
+      ]
+    },
+    {
+      "lists": [
+        [
+          {
+            "port": 5173,
+            "pid": 200,
+            "host": "localhost",
+            "label": "vite"
+          }
+        ],
+        [
+          {
+            "port": 5173,
+            "pid": 999,
+            "host": "10.0.0.1",
+            "label": "other"
+          }
+        ]
+      ],
+      "out": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        }
+      ]
+    },
+    {
+      "lists": [
+        [
+          {
+            "port": 5173,
+            "pid": 999,
+            "host": "10.0.0.1",
+            "label": "other"
+          }
+        ],
+        [
+          {
+            "port": 5173,
+            "pid": 200,
+            "host": "localhost",
+            "label": "vite"
+          }
+        ]
+      ],
+      "out": [
+        {
+          "port": 5173,
+          "pid": 999,
+          "host": "10.0.0.1",
+          "label": "other"
+        }
+      ]
+    },
+    {
+      "lists": [
+        [
+          {
+            "port": 4000,
+            "pid": 202,
+            "host": "[fe80::1]",
+            "label": "next"
+          },
+          {
+            "port": 5173,
+            "pid": 200,
+            "host": "localhost",
+            "label": "vite"
+          },
+          {
+            "port": 3000,
+            "pid": 201,
+            "host": "192.168.1.5",
+            "label": ""
+          }
+        ],
+        [],
+        [
+          {
+            "port": 3000,
+            "pid": 201,
+            "host": "192.168.1.5",
+            "label": ""
+          },
+          {
+            "port": 80,
+            "pid": 5,
+            "host": "localhost",
+            "label": ""
+          }
+        ]
+      ],
+      "out": [
+        {
+          "port": 80,
+          "pid": 5,
+          "host": "localhost",
+          "label": ""
+        },
+        {
+          "port": 3000,
+          "pid": 201,
+          "host": "192.168.1.5",
+          "label": ""
+        },
+        {
+          "port": 4000,
+          "pid": 202,
+          "host": "[fe80::1]",
+          "label": "next"
+        },
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        }
+      ]
+    },
+    {
+      "lists": [
+        [
+          {
+            "port": 3000,
+            "pid": 1,
+            "host": "localhost",
+            "label": ""
+          },
+          {
+            "port": 3000,
+            "pid": 2,
+            "host": "localhost",
+            "label": ""
+          }
+        ]
+      ],
+      "out": [
+        {
+          "port": 3000,
+          "pid": 1,
+          "host": "localhost",
+          "label": ""
+        }
+      ]
+    }
+  ],
+  "serverLabel": [
+    {
+      "args": "node /x/node_modules/.bin/vite --port 5173",
+      "out": "vite"
+    },
+    {
+      "args": "node /x/node_modules/next/dist/server/lib/start-server.js",
+      "out": "next"
+    },
+    {
+      "args": "node /x/node_modules/@storybook/cli/bin/index.js dev -p 6006",
+      "out": "storybook"
+    },
+    {
+      "args": "/usr/local/bin/caddy run",
+      "out": "caddy"
+    },
+    {
+      "args": "node server.js",
+      "out": ""
+    },
+    {
+      "args": "python3 -m http.server 8000",
+      "out": ""
+    },
+    {
+      "args": "vite",
+      "out": "vite"
+    },
+    {
+      "args": "VITE --host",
+      "out": "vite"
+    },
+    {
+      "args": "Node /X/Node_Modules/.Bin/Vite",
+      "out": "vite"
+    },
+    {
+      "args": "node /x/vitest/run.js",
+      "out": ""
+    },
+    {
+      "args": "node /x/my-vite/run.js",
+      "out": ""
+    },
+    {
+      "args": "node /x/vite-plugin/run.js",
+      "out": "vite"
+    },
+    {
+      "args": "node /x/@vite/cli.js",
+      "out": "vite"
+    },
+    {
+      "args": "node /x/vite.config.js",
+      "out": "vite"
+    },
+    {
+      "args": "node /x/viteapp",
+      "out": ""
+    },
+    {
+      "args": "npx next dev",
+      "out": "next"
+    },
+    {
+      "args": "node nextjs",
+      "out": ""
+    },
+    {
+      "args": "node /x/.next/server.js",
+      "out": ""
+    },
+    {
+      "args": "bunx astro dev",
+      "out": "astro"
+    },
+    {
+      "args": "deno run -A npm:astro",
+      "out": ""
+    },
+    {
+      "args": "npm exec remix-serve",
+      "out": "remix"
+    },
+    {
+      "args": "webpack-dev-server --port 8080",
+      "out": "webpack"
+    },
+    {
+      "args": "node webpack serve",
+      "out": "webpack"
+    },
+    {
+      "args": "parcel index.html",
+      "out": "parcel"
+    },
+    {
+      "args": "node expo start",
+      "out": "expo"
+    },
+    {
+      "args": "wrangler dev",
+      "out": "wrangler"
+    },
+    {
+      "args": "jupyter-lab --no-browser",
+      "out": "jupyter"
+    },
+    {
+      "args": "/usr/bin/python3 /usr/local/bin/jupyter lab",
+      "out": "jupyter"
+    },
+    {
+      "args": "ruby bin/rails server",
+      "out": "rails"
+    },
+    {
+      "args": "python manage.py runserver # django",
+      "out": "django"
+    },
+    {
+      "args": "python -m django runserver",
+      "out": "django"
+    },
+    {
+      "args": "flask run",
+      "out": "flask"
+    },
+    {
+      "args": "uvicorn app:app",
+      "out": "uvicorn"
+    },
+    {
+      "args": "gunicorn -w 4 app:app",
+      "out": "gunicorn"
+    },
+    {
+      "args": "hugo server",
+      "out": "hugo"
+    },
+    {
+      "args": "jekyll serve",
+      "out": "jekyll"
+    },
+    {
+      "args": "storybook dev",
+      "out": "storybook"
+    },
+    {
+      "args": "node x storybook\tdev",
+      "out": "storybook"
+    },
+    {
+      "args": "node /x/storybook/bin.js",
+      "out": "storybook"
+    },
+    {
+      "args": "storybook@1.0.0",
+      "out": "storybook"
+    },
+    {
+      "args": "@scope/storybook",
+      "out": "storybook"
+    },
+    {
+      "args": "node storybook-cli",
+      "out": "storybook"
+    },
+    {
+      "args": "node xstorybook",
+      "out": ""
+    },
+    {
+      "args": "node storybookx",
+      "out": ""
+    },
+    {
+      "args": "node /x/vite/bin.js",
+      "out": "vite"
+    },
+    {
+      "args": "vite@1.0.0",
+      "out": "vite"
+    },
+    {
+      "args": "@scope/vite",
+      "out": "vite"
+    },
+    {
+      "args": "node vite-cli",
+      "out": "vite"
+    },
+    {
+      "args": "node xvite",
+      "out": ""
+    },
+    {
+      "args": "node vitex",
+      "out": ""
+    },
+    {
+      "args": "node /x/next/bin.js",
+      "out": "next"
+    },
+    {
+      "args": "next@1.0.0",
+      "out": "next"
+    },
+    {
+      "args": "@scope/next",
+      "out": "next"
+    },
+    {
+      "args": "node next-cli",
+      "out": "next"
+    },
+    {
+      "args": "node xnext",
+      "out": ""
+    },
+    {
+      "args": "node nextx",
+      "out": ""
+    },
+    {
+      "args": "node /x/nuxt/bin.js",
+      "out": "nuxt"
+    },
+    {
+      "args": "nuxt@1.0.0",
+      "out": "nuxt"
+    },
+    {
+      "args": "@scope/nuxt",
+      "out": "nuxt"
+    },
+    {
+      "args": "node nuxt-cli",
+      "out": "nuxt"
+    },
+    {
+      "args": "node xnuxt",
+      "out": ""
+    },
+    {
+      "args": "node nuxtx",
+      "out": ""
+    },
+    {
+      "args": "node /x/astro/bin.js",
+      "out": "astro"
+    },
+    {
+      "args": "astro@1.0.0",
+      "out": "astro"
+    },
+    {
+      "args": "@scope/astro",
+      "out": "astro"
+    },
+    {
+      "args": "node astro-cli",
+      "out": "astro"
+    },
+    {
+      "args": "node xastro",
+      "out": ""
+    },
+    {
+      "args": "node astrox",
+      "out": ""
+    },
+    {
+      "args": "node /x/remix/bin.js",
+      "out": "remix"
+    },
+    {
+      "args": "remix@1.0.0",
+      "out": "remix"
+    },
+    {
+      "args": "@scope/remix",
+      "out": "remix"
+    },
+    {
+      "args": "node remix-cli",
+      "out": "remix"
+    },
+    {
+      "args": "node xremix",
+      "out": ""
+    },
+    {
+      "args": "node remixx",
+      "out": ""
+    },
+    {
+      "args": "node /x/webpack/bin.js",
+      "out": "webpack"
+    },
+    {
+      "args": "webpack@1.0.0",
+      "out": "webpack"
+    },
+    {
+      "args": "@scope/webpack",
+      "out": "webpack"
+    },
+    {
+      "args": "node webpack-cli",
+      "out": "webpack"
+    },
+    {
+      "args": "node xwebpack",
+      "out": ""
+    },
+    {
+      "args": "node webpackx",
+      "out": ""
+    },
+    {
+      "args": "node /x/parcel/bin.js",
+      "out": "parcel"
+    },
+    {
+      "args": "parcel@1.0.0",
+      "out": "parcel"
+    },
+    {
+      "args": "@scope/parcel",
+      "out": "parcel"
+    },
+    {
+      "args": "node parcel-cli",
+      "out": "parcel"
+    },
+    {
+      "args": "node xparcel",
+      "out": ""
+    },
+    {
+      "args": "node parcelx",
+      "out": ""
+    },
+    {
+      "args": "node /x/expo/bin.js",
+      "out": "expo"
+    },
+    {
+      "args": "expo@1.0.0",
+      "out": "expo"
+    },
+    {
+      "args": "@scope/expo",
+      "out": "expo"
+    },
+    {
+      "args": "node expo-cli",
+      "out": "expo"
+    },
+    {
+      "args": "node xexpo",
+      "out": ""
+    },
+    {
+      "args": "node expox",
+      "out": ""
+    },
+    {
+      "args": "node /x/wrangler/bin.js",
+      "out": "wrangler"
+    },
+    {
+      "args": "wrangler@1.0.0",
+      "out": "wrangler"
+    },
+    {
+      "args": "@scope/wrangler",
+      "out": "wrangler"
+    },
+    {
+      "args": "node wrangler-cli",
+      "out": "wrangler"
+    },
+    {
+      "args": "node xwrangler",
+      "out": ""
+    },
+    {
+      "args": "node wranglerx",
+      "out": ""
+    },
+    {
+      "args": "node /x/jupyter/bin.js",
+      "out": "jupyter"
+    },
+    {
+      "args": "jupyter@1.0.0",
+      "out": "jupyter"
+    },
+    {
+      "args": "@scope/jupyter",
+      "out": "jupyter"
+    },
+    {
+      "args": "node jupyter-cli",
+      "out": "jupyter"
+    },
+    {
+      "args": "node xjupyter",
+      "out": ""
+    },
+    {
+      "args": "node jupyterx",
+      "out": ""
+    },
+    {
+      "args": "node /x/rails/bin.js",
+      "out": "rails"
+    },
+    {
+      "args": "rails@1.0.0",
+      "out": "rails"
+    },
+    {
+      "args": "@scope/rails",
+      "out": "rails"
+    },
+    {
+      "args": "node rails-cli",
+      "out": "rails"
+    },
+    {
+      "args": "node xrails",
+      "out": ""
+    },
+    {
+      "args": "node railsx",
+      "out": ""
+    },
+    {
+      "args": "node /x/django/bin.js",
+      "out": "django"
+    },
+    {
+      "args": "django@1.0.0",
+      "out": "django"
+    },
+    {
+      "args": "@scope/django",
+      "out": "django"
+    },
+    {
+      "args": "node django-cli",
+      "out": "django"
+    },
+    {
+      "args": "node xdjango",
+      "out": ""
+    },
+    {
+      "args": "node djangox",
+      "out": ""
+    },
+    {
+      "args": "node /x/flask/bin.js",
+      "out": "flask"
+    },
+    {
+      "args": "flask@1.0.0",
+      "out": "flask"
+    },
+    {
+      "args": "@scope/flask",
+      "out": "flask"
+    },
+    {
+      "args": "node flask-cli",
+      "out": "flask"
+    },
+    {
+      "args": "node xflask",
+      "out": ""
+    },
+    {
+      "args": "node flaskx",
+      "out": ""
+    },
+    {
+      "args": "node /x/uvicorn/bin.js",
+      "out": "uvicorn"
+    },
+    {
+      "args": "uvicorn@1.0.0",
+      "out": "uvicorn"
+    },
+    {
+      "args": "@scope/uvicorn",
+      "out": "uvicorn"
+    },
+    {
+      "args": "node uvicorn-cli",
+      "out": "uvicorn"
+    },
+    {
+      "args": "node xuvicorn",
+      "out": ""
+    },
+    {
+      "args": "node uvicornx",
+      "out": ""
+    },
+    {
+      "args": "node /x/gunicorn/bin.js",
+      "out": "gunicorn"
+    },
+    {
+      "args": "gunicorn@1.0.0",
+      "out": "gunicorn"
+    },
+    {
+      "args": "@scope/gunicorn",
+      "out": "gunicorn"
+    },
+    {
+      "args": "node gunicorn-cli",
+      "out": "gunicorn"
+    },
+    {
+      "args": "node xgunicorn",
+      "out": ""
+    },
+    {
+      "args": "node gunicornx",
+      "out": ""
+    },
+    {
+      "args": "node /x/hugo/bin.js",
+      "out": "hugo"
+    },
+    {
+      "args": "hugo@1.0.0",
+      "out": "hugo"
+    },
+    {
+      "args": "@scope/hugo",
+      "out": "hugo"
+    },
+    {
+      "args": "node hugo-cli",
+      "out": "hugo"
+    },
+    {
+      "args": "node xhugo",
+      "out": ""
+    },
+    {
+      "args": "node hugox",
+      "out": ""
+    },
+    {
+      "args": "node /x/jekyll/bin.js",
+      "out": "jekyll"
+    },
+    {
+      "args": "jekyll@1.0.0",
+      "out": "jekyll"
+    },
+    {
+      "args": "@scope/jekyll",
+      "out": "jekyll"
+    },
+    {
+      "args": "node jekyll-cli",
+      "out": "jekyll"
+    },
+    {
+      "args": "node xjekyll",
+      "out": ""
+    },
+    {
+      "args": "node jekyllx",
+      "out": ""
+    },
+    {
+      "args": "node",
+      "out": ""
+    },
+    {
+      "args": "bun run dev",
+      "out": ""
+    },
+    {
+      "args": "deno task dev",
+      "out": ""
+    },
+    {
+      "args": "python",
+      "out": ""
+    },
+    {
+      "args": "python3",
+      "out": ""
+    },
+    {
+      "args": "python3.12 -m http.server",
+      "out": ""
+    },
+    {
+      "args": "/opt/homebrew/bin/python3.12 app.py",
+      "out": ""
+    },
+    {
+      "args": "python2 -m SimpleHTTPServer",
+      "out": ""
+    },
+    {
+      "args": "pythonw app.py",
+      "out": "pythonw"
+    },
+    {
+      "args": "python-dev app.py",
+      "out": "python-dev"
+    },
+    {
+      "args": "ruby -run -e httpd",
+      "out": ""
+    },
+    {
+      "args": "java -jar app.jar",
+      "out": ""
+    },
+    {
+      "args": "php -S localhost:8000",
+      "out": ""
+    },
+    {
+      "args": "sh -c serve",
+      "out": ""
+    },
+    {
+      "args": "bash run.sh",
+      "out": ""
+    },
+    {
+      "args": "zsh -c x",
+      "out": ""
+    },
+    {
+      "args": "fish -c x",
+      "out": "fish"
+    },
+    {
+      "args": "/usr/sbin/httpd -D FOREGROUND",
+      "out": "httpd"
+    },
+    {
+      "args": "Postgres -D /usr/local/var/postgres",
+      "out": "postgres"
+    },
+    {
+      "args": "/Applications/Some App.app/Contents/MacOS/Some App",
+      "out": "some"
+    },
+    {
+      "args": "averyveryverylongbinarynamethatgoeson --flag",
+      "out": "averyveryverylon"
+    },
+    {
+      "args": "ÄÖÜ-server",
+      "out": "äöü-server"
+    },
+    {
+      "args": "İstanbul-server",
+      "out": "i̇stanbul-server"
+    },
+    {
+      "args": "ΣΊΣΥΦΟΣ",
+      "out": "σίσυφος"
+    },
+    {
+      "args": "服务器 --port 1",
+      "out": "服务器"
+    },
+    {
+      "args": "🚀🚀🚀🚀🚀🚀🚀🚀🚀 x",
+      "out": "🚀🚀🚀🚀🚀🚀🚀🚀"
+    },
+    {
+      "args": "",
+      "out": ""
+    },
+    {
+      "args": " ",
+      "out": ""
+    },
+    {
+      "args": "  node vite",
+      "out": "vite"
+    },
+    {
+      "args": "\tleading-tab",
+      "out": ""
+    },
+    {
+      "args": "/",
+      "out": ""
+    },
+    {
+      "args": "a/",
+      "out": ""
+    },
+    {
+      "args": "/usr/bin/",
+      "out": ""
+    },
+    {
+      "args": "x y",
+      "out": "x"
+    },
+    {
+      "args": "trailing/vite",
+      "out": "vite"
+    }
+  ],
+  "isAgentCli": [
+    {
+      "args": "claude",
+      "out": true
+    },
+    {
+      "args": "/usr/local/bin/claude --flag",
+      "out": true
+    },
+    {
+      "args": "  claude\t-x",
+      "out": true
+    },
+    {
+      "args": "claudex",
+      "out": false
+    },
+    {
+      "args": "xclaude",
+      "out": false
+    },
+    {
+      "args": "node /x/claude",
+      "out": false
+    },
+    {
+      "args": "CLAUDE",
+      "out": false
+    },
+    {
+      "args": "codex",
+      "out": true
+    },
+    {
+      "args": "/usr/local/bin/codex --flag",
+      "out": true
+    },
+    {
+      "args": "  codex\t-x",
+      "out": true
+    },
+    {
+      "args": "codexx",
+      "out": false
+    },
+    {
+      "args": "xcodex",
+      "out": false
+    },
+    {
+      "args": "node /x/codex",
+      "out": false
+    },
+    {
+      "args": "CODEX",
+      "out": false
+    },
+    {
+      "args": "opencode",
+      "out": true
+    },
+    {
+      "args": "/usr/local/bin/opencode --flag",
+      "out": true
+    },
+    {
+      "args": "  opencode\t-x",
+      "out": true
+    },
+    {
+      "args": "opencodex",
+      "out": false
+    },
+    {
+      "args": "xopencode",
+      "out": false
+    },
+    {
+      "args": "node /x/opencode",
+      "out": false
+    },
+    {
+      "args": "OPENCODE",
+      "out": false
+    },
+    {
+      "args": "gemini",
+      "out": true
+    },
+    {
+      "args": "/usr/local/bin/gemini --flag",
+      "out": true
+    },
+    {
+      "args": "  gemini\t-x",
+      "out": true
+    },
+    {
+      "args": "geminix",
+      "out": false
+    },
+    {
+      "args": "xgemini",
+      "out": false
+    },
+    {
+      "args": "node /x/gemini",
+      "out": false
+    },
+    {
+      "args": "GEMINI",
+      "out": false
+    },
+    {
+      "args": "qwen",
+      "out": true
+    },
+    {
+      "args": "/usr/local/bin/qwen --flag",
+      "out": true
+    },
+    {
+      "args": "  qwen\t-x",
+      "out": true
+    },
+    {
+      "args": "qwenx",
+      "out": false
+    },
+    {
+      "args": "xqwen",
+      "out": false
+    },
+    {
+      "args": "node /x/qwen",
+      "out": false
+    },
+    {
+      "args": "QWEN",
+      "out": false
+    },
+    {
+      "args": "pi",
+      "out": true
+    },
+    {
+      "args": "/usr/local/bin/pi --flag",
+      "out": true
+    },
+    {
+      "args": "  pi\t-x",
+      "out": true
+    },
+    {
+      "args": "pix",
+      "out": false
+    },
+    {
+      "args": "xpi",
+      "out": false
+    },
+    {
+      "args": "node /x/pi",
+      "out": false
+    },
+    {
+      "args": "PI",
+      "out": false
+    },
+    {
+      "args": "copilot",
+      "out": true
+    },
+    {
+      "args": "/usr/local/bin/copilot --flag",
+      "out": true
+    },
+    {
+      "args": "  copilot\t-x",
+      "out": true
+    },
+    {
+      "args": "copilotx",
+      "out": false
+    },
+    {
+      "args": "xcopilot",
+      "out": false
+    },
+    {
+      "args": "node /x/copilot",
+      "out": false
+    },
+    {
+      "args": "COPILOT",
+      "out": false
+    },
+    {
+      "args": "cursor-agent",
+      "out": true
+    },
+    {
+      "args": "/usr/local/bin/cursor-agent --flag",
+      "out": true
+    },
+    {
+      "args": "  cursor-agent\t-x",
+      "out": true
+    },
+    {
+      "args": "cursor-agentx",
+      "out": false
+    },
+    {
+      "args": "xcursor-agent",
+      "out": false
+    },
+    {
+      "args": "node /x/cursor-agent",
+      "out": false
+    },
+    {
+      "args": "CURSOR-AGENT",
+      "out": false
+    },
+    {
+      "args": "grok",
+      "out": true
+    },
+    {
+      "args": "/usr/local/bin/grok --flag",
+      "out": true
+    },
+    {
+      "args": "  grok\t-x",
+      "out": true
+    },
+    {
+      "args": "grokx",
+      "out": false
+    },
+    {
+      "args": "xgrok",
+      "out": false
+    },
+    {
+      "args": "node /x/grok",
+      "out": false
+    },
+    {
+      "args": "GROK",
+      "out": false
+    },
+    {
+      "args": "kimi",
+      "out": true
+    },
+    {
+      "args": "/usr/local/bin/kimi --flag",
+      "out": true
+    },
+    {
+      "args": "  kimi\t-x",
+      "out": true
+    },
+    {
+      "args": "kimix",
+      "out": false
+    },
+    {
+      "args": "xkimi",
+      "out": false
+    },
+    {
+      "args": "node /x/kimi",
+      "out": false
+    },
+    {
+      "args": "KIMI",
+      "out": false
+    },
+    {
+      "args": "droid",
+      "out": true
+    },
+    {
+      "args": "/usr/local/bin/droid --flag",
+      "out": true
+    },
+    {
+      "args": "  droid\t-x",
+      "out": true
+    },
+    {
+      "args": "droidx",
+      "out": false
+    },
+    {
+      "args": "xdroid",
+      "out": false
+    },
+    {
+      "args": "node /x/droid",
+      "out": false
+    },
+    {
+      "args": "DROID",
+      "out": false
+    },
+    {
+      "args": "amp",
+      "out": true
+    },
+    {
+      "args": "/usr/local/bin/amp --flag",
+      "out": true
+    },
+    {
+      "args": "  amp\t-x",
+      "out": true
+    },
+    {
+      "args": "ampx",
+      "out": false
+    },
+    {
+      "args": "xamp",
+      "out": false
+    },
+    {
+      "args": "node /x/amp",
+      "out": false
+    },
+    {
+      "args": "AMP",
+      "out": false
+    },
+    {
+      "args": "kiro-cli",
+      "out": true
+    },
+    {
+      "args": "/usr/local/bin/kiro-cli --flag",
+      "out": true
+    },
+    {
+      "args": "  kiro-cli\t-x",
+      "out": true
+    },
+    {
+      "args": "kiro-clix",
+      "out": false
+    },
+    {
+      "args": "xkiro-cli",
+      "out": false
+    },
+    {
+      "args": "node /x/kiro-cli",
+      "out": false
+    },
+    {
+      "args": "KIRO-CLI",
+      "out": false
+    },
+    {
+      "args": "crush",
+      "out": true
+    },
+    {
+      "args": "/usr/local/bin/crush --flag",
+      "out": true
+    },
+    {
+      "args": "  crush\t-x",
+      "out": true
+    },
+    {
+      "args": "crushx",
+      "out": false
+    },
+    {
+      "args": "xcrush",
+      "out": false
+    },
+    {
+      "args": "node /x/crush",
+      "out": false
+    },
+    {
+      "args": "CRUSH",
+      "out": false
+    },
+    {
+      "args": "goose",
+      "out": true
+    },
+    {
+      "args": "/usr/local/bin/goose --flag",
+      "out": true
+    },
+    {
+      "args": "  goose\t-x",
+      "out": true
+    },
+    {
+      "args": "goosex",
+      "out": false
+    },
+    {
+      "args": "xgoose",
+      "out": false
+    },
+    {
+      "args": "node /x/goose",
+      "out": false
+    },
+    {
+      "args": "GOOSE",
+      "out": false
+    },
+    {
+      "args": "cline",
+      "out": true
+    },
+    {
+      "args": "/usr/local/bin/cline --flag",
+      "out": true
+    },
+    {
+      "args": "  cline\t-x",
+      "out": true
+    },
+    {
+      "args": "clinex",
+      "out": false
+    },
+    {
+      "args": "xcline",
+      "out": false
+    },
+    {
+      "args": "node /x/cline",
+      "out": false
+    },
+    {
+      "args": "CLINE",
+      "out": false
+    },
+    {
+      "args": "agy",
+      "out": true
+    },
+    {
+      "args": "/usr/local/bin/agy --flag",
+      "out": true
+    },
+    {
+      "args": "  agy\t-x",
+      "out": true
+    },
+    {
+      "args": "agyx",
+      "out": false
+    },
+    {
+      "args": "xagy",
+      "out": false
+    },
+    {
+      "args": "node /x/agy",
+      "out": false
+    },
+    {
+      "args": "AGY",
+      "out": false
+    },
+    {
+      "args": "auggie",
+      "out": true
+    },
+    {
+      "args": "/usr/local/bin/auggie --flag",
+      "out": true
+    },
+    {
+      "args": "  auggie\t-x",
+      "out": true
+    },
+    {
+      "args": "auggiex",
+      "out": false
+    },
+    {
+      "args": "xauggie",
+      "out": false
+    },
+    {
+      "args": "node /x/auggie",
+      "out": false
+    },
+    {
+      "args": "AUGGIE",
+      "out": false
+    },
+    {
+      "args": "codebuddy",
+      "out": true
+    },
+    {
+      "args": "/usr/local/bin/codebuddy --flag",
+      "out": true
+    },
+    {
+      "args": "  codebuddy\t-x",
+      "out": true
+    },
+    {
+      "args": "codebuddyx",
+      "out": false
+    },
+    {
+      "args": "xcodebuddy",
+      "out": false
+    },
+    {
+      "args": "node /x/codebuddy",
+      "out": false
+    },
+    {
+      "args": "CODEBUDDY",
+      "out": false
+    },
+    {
+      "args": "dsh",
+      "out": true
+    },
+    {
+      "args": "/usr/local/bin/dsh --flag",
+      "out": true
+    },
+    {
+      "args": "  dsh\t-x",
+      "out": true
+    },
+    {
+      "args": "dshx",
+      "out": false
+    },
+    {
+      "args": "xdsh",
+      "out": false
+    },
+    {
+      "args": "node /x/dsh",
+      "out": false
+    },
+    {
+      "args": "DSH",
+      "out": false
+    },
+    {
+      "args": "dsh-tui",
+      "out": true
+    },
+    {
+      "args": "/usr/local/bin/dsh-tui --flag",
+      "out": true
+    },
+    {
+      "args": "  dsh-tui\t-x",
+      "out": true
+    },
+    {
+      "args": "dsh-tuix",
+      "out": false
+    },
+    {
+      "args": "xdsh-tui",
+      "out": false
+    },
+    {
+      "args": "node /x/dsh-tui",
+      "out": false
+    },
+    {
+      "args": "DSH-TUI",
+      "out": false
+    },
+    {
+      "args": "/Users/m/.local/share/claude/versions/2.1.310",
+      "out": true
+    },
+    {
+      "args": "/Users/m/.local/share/claude/versions/2.1.310 --resume abc",
+      "out": true
+    },
+    {
+      "args": "claude/versions/2.1",
+      "out": true
+    },
+    {
+      "args": "claude/2.1",
+      "out": true
+    },
+    {
+      "args": "claude/2",
+      "out": false
+    },
+    {
+      "args": "/x/claude/versions/2.1.",
+      "out": false
+    },
+    {
+      "args": "/x/claude/versions/2..1",
+      "out": false
+    },
+    {
+      "args": "/x/claude/versions/v2.1",
+      "out": false
+    },
+    {
+      "args": "/x/claude/versions/２.1",
+      "out": false
+    },
+    {
+      "args": "/x/claude-code/versions/2.1.3",
+      "out": false
+    },
+    {
+      "args": "/x/Claude/versions/2.1.3",
+      "out": false
+    },
+    {
+      "args": "/x/versions/2.1.3",
+      "out": false
+    },
+    {
+      "args": "2.1.3",
+      "out": false
+    },
+    {
+      "args": "claude --resume",
+      "out": true
+    },
+    {
+      "args": "claude",
+      "out": true
+    },
+    {
+      "args": "codex",
+      "out": true
+    },
+    {
+      "args": "node /x/node_modules/.bin/vite --port 5173",
+      "out": false
+    },
+    {
+      "args": "node server.js",
+      "out": false
+    },
+    {
+      "args": "/usr/local/bin/caddy run",
+      "out": false
+    },
+    {
+      "args": "",
+      "out": false
+    },
+    {
+      "args": "   ",
+      "out": false
+    },
+    {
+      "args": "/",
+      "out": false
+    },
+    {
+      "args": "/usr/local/bin/",
+      "out": false
+    },
+    {
+      "args": "claude --resume",
+      "out": true
+    },
+    {
+      "args": "　codex",
+      "out": true
+    }
+  ],
+  "sessionListener": [
+    {
+      "ports": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        },
+        {
+          "port": 3000,
+          "pid": 201,
+          "host": "192.168.1.5",
+          "label": ""
+        },
+        {
+          "port": 4000,
+          "pid": 202,
+          "host": "[fe80::1]",
+          "label": "next"
+        },
+        {
+          "port": 8080,
+          "pid": 200,
+          "host": "localhost",
+          "label": "second of pid 200"
+        }
+      ],
+      "pid": 201,
+      "kind": "number",
+      "out": {
+        "port": 3000,
+        "pid": 201,
+        "host": "192.168.1.5",
+        "label": ""
+      }
+    },
+    {
+      "ports": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        },
+        {
+          "port": 3000,
+          "pid": 201,
+          "host": "192.168.1.5",
+          "label": ""
+        },
+        {
+          "port": 4000,
+          "pid": 202,
+          "host": "[fe80::1]",
+          "label": "next"
+        },
+        {
+          "port": 8080,
+          "pid": 200,
+          "host": "localhost",
+          "label": "second of pid 200"
+        }
+      ],
+      "pid": 200,
+      "kind": "number",
+      "out": {
+        "port": 5173,
+        "pid": 200,
+        "host": "localhost",
+        "label": "vite"
+      }
+    },
+    {
+      "ports": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        },
+        {
+          "port": 3000,
+          "pid": 201,
+          "host": "192.168.1.5",
+          "label": ""
+        },
+        {
+          "port": 4000,
+          "pid": 202,
+          "host": "[fe80::1]",
+          "label": "next"
+        },
+        {
+          "port": 8080,
+          "pid": 200,
+          "host": "localhost",
+          "label": "second of pid 200"
+        }
+      ],
+      "pid": 202,
+      "kind": "number",
+      "out": {
+        "port": 4000,
+        "pid": 202,
+        "host": "[fe80::1]",
+        "label": "next"
+      }
+    },
+    {
+      "ports": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        },
+        {
+          "port": 3000,
+          "pid": 201,
+          "host": "192.168.1.5",
+          "label": ""
+        },
+        {
+          "port": 4000,
+          "pid": 202,
+          "host": "[fe80::1]",
+          "label": "next"
+        },
+        {
+          "port": 8080,
+          "pid": 200,
+          "host": "localhost",
+          "label": "second of pid 200"
+        }
+      ],
+      "pid": 999,
+      "kind": "number",
+      "out": null
+    },
+    {
+      "ports": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        },
+        {
+          "port": 3000,
+          "pid": 201,
+          "host": "192.168.1.5",
+          "label": ""
+        },
+        {
+          "port": 4000,
+          "pid": 202,
+          "host": "[fe80::1]",
+          "label": "next"
+        },
+        {
+          "port": 8080,
+          "pid": 200,
+          "host": "localhost",
+          "label": "second of pid 200"
+        }
+      ],
+      "pid": 0,
+      "kind": "number",
+      "out": null
+    },
+    {
+      "ports": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        },
+        {
+          "port": 3000,
+          "pid": 201,
+          "host": "192.168.1.5",
+          "label": ""
+        },
+        {
+          "port": 4000,
+          "pid": 202,
+          "host": "[fe80::1]",
+          "label": "next"
+        },
+        {
+          "port": 8080,
+          "pid": 200,
+          "host": "localhost",
+          "label": "second of pid 200"
+        }
+      ],
+      "pid": -1,
+      "kind": "number",
+      "out": null
+    },
+    {
+      "ports": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        },
+        {
+          "port": 3000,
+          "pid": 201,
+          "host": "192.168.1.5",
+          "label": ""
+        },
+        {
+          "port": 4000,
+          "pid": 202,
+          "host": "[fe80::1]",
+          "label": "next"
+        },
+        {
+          "port": 8080,
+          "pid": 200,
+          "host": "localhost",
+          "label": "second of pid 200"
+        }
+      ],
+      "pid": -201,
+      "kind": "number",
+      "out": null
+    },
+    {
+      "ports": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        },
+        {
+          "port": 3000,
+          "pid": 201,
+          "host": "192.168.1.5",
+          "label": ""
+        },
+        {
+          "port": 4000,
+          "pid": 202,
+          "host": "[fe80::1]",
+          "label": "next"
+        },
+        {
+          "port": 8080,
+          "pid": 200,
+          "host": "localhost",
+          "label": "second of pid 200"
+        }
+      ],
+      "pid": 1.5,
+      "kind": "number",
+      "out": null
+    },
+    {
+      "ports": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        },
+        {
+          "port": 3000,
+          "pid": 201,
+          "host": "192.168.1.5",
+          "label": ""
+        },
+        {
+          "port": 4000,
+          "pid": 202,
+          "host": "[fe80::1]",
+          "label": "next"
+        },
+        {
+          "port": 8080,
+          "pid": 200,
+          "host": "localhost",
+          "label": "second of pid 200"
+        }
+      ],
+      "pid": 200,
+      "kind": "number",
+      "out": {
+        "port": 5173,
+        "pid": 200,
+        "host": "localhost",
+        "label": "vite"
+      }
+    },
+    {
+      "ports": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        },
+        {
+          "port": 3000,
+          "pid": 201,
+          "host": "192.168.1.5",
+          "label": ""
+        },
+        {
+          "port": 4000,
+          "pid": 202,
+          "host": "[fe80::1]",
+          "label": "next"
+        },
+        {
+          "port": 8080,
+          "pid": 200,
+          "host": "localhost",
+          "label": "second of pid 200"
+        }
+      ],
+      "pid": "NaN",
+      "kind": "number",
+      "out": null
+    },
+    {
+      "ports": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        },
+        {
+          "port": 3000,
+          "pid": 201,
+          "host": "192.168.1.5",
+          "label": ""
+        },
+        {
+          "port": 4000,
+          "pid": 202,
+          "host": "[fe80::1]",
+          "label": "next"
+        },
+        {
+          "port": 8080,
+          "pid": 200,
+          "host": "localhost",
+          "label": "second of pid 200"
+        }
+      ],
+      "pid": "Infinity",
+      "kind": "number",
+      "out": null
+    },
+    {
+      "ports": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        },
+        {
+          "port": 3000,
+          "pid": 201,
+          "host": "192.168.1.5",
+          "label": ""
+        },
+        {
+          "port": 4000,
+          "pid": 202,
+          "host": "[fe80::1]",
+          "label": "next"
+        },
+        {
+          "port": 8080,
+          "pid": 200,
+          "host": "localhost",
+          "label": "second of pid 200"
+        }
+      ],
+      "pid": "201",
+      "kind": "string",
+      "out": null
+    },
+    {
+      "ports": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        },
+        {
+          "port": 3000,
+          "pid": 201,
+          "host": "192.168.1.5",
+          "label": ""
+        },
+        {
+          "port": 4000,
+          "pid": 202,
+          "host": "[fe80::1]",
+          "label": "next"
+        },
+        {
+          "port": 8080,
+          "pid": 200,
+          "host": "localhost",
+          "label": "second of pid 200"
+        }
+      ],
+      "pid": null,
+      "kind": "object",
+      "out": null
+    },
+    {
+      "ports": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        },
+        {
+          "port": 3000,
+          "pid": 201,
+          "host": "192.168.1.5",
+          "label": ""
+        },
+        {
+          "port": 4000,
+          "pid": 202,
+          "host": "[fe80::1]",
+          "label": "next"
+        },
+        {
+          "port": 8080,
+          "pid": 200,
+          "host": "localhost",
+          "label": "second of pid 200"
+        }
+      ],
+      "pid": "undefined",
+      "kind": "undefined",
+      "out": null
+    },
+    {
+      "ports": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        },
+        {
+          "port": 3000,
+          "pid": 201,
+          "host": "192.168.1.5",
+          "label": ""
+        },
+        {
+          "port": 4000,
+          "pid": 202,
+          "host": "[fe80::1]",
+          "label": "next"
+        },
+        {
+          "port": 8080,
+          "pid": 200,
+          "host": "localhost",
+          "label": "second of pid 200"
+        }
+      ],
+      "pid": true,
+      "kind": "boolean",
+      "out": null
+    },
+    {
+      "ports": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        },
+        {
+          "port": 3000,
+          "pid": 201,
+          "host": "192.168.1.5",
+          "label": ""
+        },
+        {
+          "port": 4000,
+          "pid": 202,
+          "host": "[fe80::1]",
+          "label": "next"
+        },
+        {
+          "port": 8080,
+          "pid": 200,
+          "host": "localhost",
+          "label": "second of pid 200"
+        }
+      ],
+      "pid": 9007199254740992,
+      "kind": "number",
+      "out": null
+    }
+  ],
+  "portsChanged": [
+    {
+      "a": [],
+      "b": [],
+      "out": false
+    },
+    {
+      "a": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        }
+      ],
+      "b": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        }
+      ],
+      "out": false
+    },
+    {
+      "a": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        },
+        {
+          "port": 3000,
+          "pid": 201,
+          "host": "192.168.1.5",
+          "label": ""
+        }
+      ],
+      "b": [
+        {
+          "port": 3000,
+          "pid": 201,
+          "host": "192.168.1.5",
+          "label": ""
+        },
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        }
+      ],
+      "out": false
+    },
+    {
+      "a": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        }
+      ],
+      "b": [],
+      "out": true
+    },
+    {
+      "a": [],
+      "b": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        }
+      ],
+      "out": true
+    },
+    {
+      "a": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        }
+      ],
+      "b": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "other"
+        }
+      ],
+      "out": true
+    },
+    {
+      "a": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        }
+      ],
+      "b": [
+        {
+          "port": 5173,
+          "pid": 201,
+          "host": "localhost",
+          "label": "vite"
+        }
+      ],
+      "out": true
+    },
+    {
+      "a": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        }
+      ],
+      "b": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "127.0.0.1",
+          "label": "vite"
+        }
+      ],
+      "out": true
+    },
+    {
+      "a": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        }
+      ],
+      "b": [
+        {
+          "port": 5174,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        }
+      ],
+      "out": true
+    },
+    {
+      "a": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        },
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        }
+      ],
+      "b": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        },
+        {
+          "port": 3000,
+          "pid": 201,
+          "host": "192.168.1.5",
+          "label": ""
+        }
+      ],
+      "out": true
+    },
+    {
+      "a": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        },
+        {
+          "port": 3000,
+          "pid": 201,
+          "host": "192.168.1.5",
+          "label": ""
+        }
+      ],
+      "b": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        },
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        }
+      ],
+      "out": false
+    },
+    {
+      "a": [
+        {
+          "port": 1,
+          "pid": 2,
+          "host": "a",
+          "label": "b:c"
+        }
+      ],
+      "b": [
+        {
+          "port": 1,
+          "pid": 2,
+          "host": "a:b",
+          "label": "c"
+        }
+      ],
+      "out": false
+    },
+    {
+      "a": [
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        },
+        {
+          "port": 3000,
+          "pid": 201,
+          "host": "192.168.1.5",
+          "label": ""
+        },
+        {
+          "port": 4000,
+          "pid": 202,
+          "host": "[fe80::1]",
+          "label": "next"
+        }
+      ],
+      "b": [
+        {
+          "port": 4000,
+          "pid": 202,
+          "host": "[fe80::1]",
+          "label": "next"
+        },
+        {
+          "port": 3000,
+          "pid": 201,
+          "host": "192.168.1.5",
+          "label": ""
+        },
+        {
+          "port": 5173,
+          "pid": 200,
+          "host": "localhost",
+          "label": "vite"
+        }
+      ],
+      "out": false
+    }
+  ]
+}
