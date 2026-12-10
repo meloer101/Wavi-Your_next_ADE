@@ -55,7 +55,7 @@
         ]
       }
       let root = (repo as NSString).deletingLastPathComponent
-      let home = ProcessInfo.processInfo.environment["HOME"] ?? ""
+      let home = AppEnvironment.current()["HOME"] ?? ""
       guard home.hasPrefix(root + "/") else {
         return [Result(check: "HOME is the check's own", pass: false, detail: "HOME \(home), repository \(repo)")]
       }
@@ -92,7 +92,7 @@
           return "no launch for \(session)"
         }
         // Never an inbox the app inherited (from a Claude session that started it): only the check's own.
-        var env = ProcessInfo.processInfo.environment.filter { !$0.key.hasPrefix("CLAUDE_CODE_MESSAGING_") }
+        var env = AppEnvironment.current().filter { !$0.key.hasPrefix("CLAUDE_CODE_MESSAGING_") }
           .merging(launch.env) { $1 }
         env["PATH"] = launch.pathPrefix + ":" + (node as NSString).deletingLastPathComponent + ":/usr/bin:/bin"
         if withInbox {
