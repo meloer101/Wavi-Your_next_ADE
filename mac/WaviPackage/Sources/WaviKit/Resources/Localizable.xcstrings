@@ -57,6 +57,17 @@
         }
       }
     },
+    "Claude 没有完成初始化：%@" : {
+      "comment" : "claude-driver: shown above the composer when Claude's handshake fails (PRD F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude didn't finish starting up: %@"
+          }
+        }
+      }
+    },
     "Crush 没有 ACP，只能用 CLI" : {
       "comment" : "gui-agents: why an agent has no GUI (Figma 49″B)",
       "localizations" : {
@@ -118,6 +129,28 @@
         }
       }
     },
+    "允许" : {
+      "comment" : "claude-stream: the GUI session's pickers and permission card (PRD F23, Figma 56, 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow"
+          }
+        }
+      }
+    },
+    "免费账户不能用" : {
+      "comment" : "claude-stream: why 快速 is on but not taking effect, the button's tooltip (Figma 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not available on a free account"
+          }
+        }
+      }
+    },
     "关" : {
       "comment" : "gui-chat: the composer's pickers (Figma 56, 65)",
       "localizations" : {
@@ -158,6 +191,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Something went wrong"
+          }
+        }
+      }
+    },
+    "只在直接连 Anthropic API 时可用" : {
+      "comment" : "claude-stream: why 快速 is on but not taking effect, the button's tooltip (Figma 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only available when connected directly to the Anthropic API"
           }
         }
       }
@@ -316,6 +360,28 @@
         }
       }
     },
+    "快速没有生效：%@" : {
+      "comment" : "claude-stream: why 快速 is on but not taking effect, the button's tooltip (Figma 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast mode is not on: %@"
+          }
+        }
+      }
+    },
+    "总是允许" : {
+      "comment" : "claude-stream: the GUI session's pickers and permission card (PRD F23, Figma 56, 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always allow"
+          }
+        }
+      }
+    },
     "抓取 %@" : {
       "comment" : "current-action: what an agent is doing (PRD §3.2)",
       "localizations" : {
@@ -338,6 +404,17 @@
         }
       }
     },
+    "拒绝" : {
+      "comment" : "claude-stream: the GUI session's pickers and permission card (PRD F23, Figma 56, 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deny"
+          }
+        }
+      }
+    },
     "接受编辑" : {
       "comment" : "gui-chat: the composer's pickers (Figma 56, 65)",
       "localizations" : {
@@ -345,6 +422,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accept edits"
+          }
+        }
+      }
+    },
+    "推理强度" : {
+      "comment" : "claude-stream: the GUI session's pickers and permission card (PRD F23, Figma 56, 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effort"
           }
         }
       }
@@ -448,6 +536,28 @@
         }
       }
     },
+    "查不到是否可用（网络错误）" : {
+      "comment" : "claude-stream: why 快速 is on but not taking effect, the button's tooltip (Figma 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't check whether it's available (network error)"
+          }
+        }
+      }
+    },
+    "模型" : {
+      "comment" : "claude-stream: the GUI session's pickers and permission card (PRD F23, Figma 56, 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model"
+          }
+        }
+      }
+    },
     "每 %@ 分钟" : {
       "comment" : "agent-events: a session timer's schedule (PRD F24)",
       "localizations" : {
@@ -499,6 +609,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "every hour"
+          }
+        }
+      }
+    },
+    "环境变量关掉了快速模式" : {
+      "comment" : "claude-stream: why 快速 is on but not taking effect, the button's tooltip (Figma 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast mode is turned off by an environment variable"
           }
         }
       }
@@ -587,6 +708,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Confirm: update notice"
+          }
+        }
+      }
+    },
+    "组织不允许这个模型" : {
+      "comment" : "claude-stream: why 快速 is on but not taking effect, the button's tooltip (Figma 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The organization doesn't allow this model"
+          }
+        }
+      }
+    },
+    "组织设置关掉了快速模式" : {
+      "comment" : "claude-stream: why 快速 is on but not taking effect, the button's tooltip (Figma 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast mode is turned off in the organization settings"
           }
         }
       }
@@ -697,6 +840,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Calling %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "账户没有开启额外用量" : {
+      "comment" : "claude-stream: why 快速 is on but not taking effect, the button's tooltip (Figma 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extra usage isn't turned on for the account"
           }
         }
       }
