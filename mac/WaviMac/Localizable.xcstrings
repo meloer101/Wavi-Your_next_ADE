@@ -120,6 +120,23 @@
         }
       }
     },
+    "%@ 预览" : {
+      "comment" : "VoiceOver name of a file preview; the argument is the file’s path.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ preview"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 预览"
+          }
+        }
+      }
+    },
     "%@（当前分支）" : {
       "comment" : "New-session sheet (Figma 138F): a branch name: the one checked out in the project folder",
       "localizations" : {
@@ -599,6 +616,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "主题"
+          }
+        }
+      }
+    },
+    "二进制文件，无法预览" : {
+      "comment" : "File preview of a binary file.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Binary file, can't preview"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "二进制文件，无法预览"
           }
         }
       }
@@ -1219,6 +1253,23 @@
         }
       }
     },
+    "包含改动" : {
+      "comment" : "A folder’s • mark: files below it changed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contains changes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "包含改动"
+          }
+        }
+      }
+    },
     "发送" : {
       "comment" : "The GUI composer.",
       "localizations" : {
@@ -1266,6 +1317,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "取消"
+          }
+        }
+      }
+    },
+    "只显示前 %lld 行，用默认编辑器打开查看全部（⌘↩）" : {
+      "comment" : "Under a file preview cut at its line limit.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Showing the first %lld lines. Open in the default editor to see all (⌘↩)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只显示前 %lld 行，用默认编辑器打开查看全部（⌘↩）"
           }
         }
       }
@@ -1414,6 +1482,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "复制安装命令"
+          }
+        }
+      }
+    },
+    "复制相对路径" : {
+      "comment" : "File tree right-click menu.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy relative path"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制相对路径"
           }
         }
       }
@@ -1601,6 +1686,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "工具"
+          }
+        }
+      }
+    },
+    "已修改" : {
+      "comment" : "A file’s git letter M, said in words (tooltip, VoiceOver).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modified"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已修改"
+          }
+        }
+      }
+    },
+    "已删除" : {
+      "comment" : "A file’s git letter D, said in words.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已删除"
           }
         }
       }
@@ -2168,6 +2287,23 @@
         }
       }
     },
+    "改动的行" : {
+      "comment" : "VoiceOver value of a preview line that differs from git.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changed line"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改动的行"
+          }
+        }
+      }
+    },
     "文件" : {
       "comment" : "right panel view",
       "localizations" : {
@@ -2202,6 +2338,57 @@
         }
       }
     },
+    "文件夹是空的" : {
+      "comment" : "The 文件 view on an empty worktree folder.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder is empty"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件夹是空的"
+          }
+        }
+      }
+    },
+    "文件已删除" : {
+      "comment" : "File preview of a file that is gone.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File deleted"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件已删除"
+          }
+        }
+      }
+    },
+    "文件超过 1 MB，用默认编辑器打开（⌘↩）" : {
+      "comment" : "File preview of a file over 1 MB.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File is over 1 MB. Open it in the default editor (⌘↩)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件超过 1 MB，用默认编辑器打开（⌘↩）"
+          }
+        }
+      }
+    },
     "新 worktree" : {
       "comment" : "New-session sheet (Figma 138F): segment",
       "localizations" : {
@@ -2219,6 +2406,40 @@
         }
       }
     },
+    "新增" : {
+      "comment" : "A file’s git letter A, said in words.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增"
+          }
+        }
+      }
+    },
+    "新增的行" : {
+      "comment" : "VoiceOver value of a preview line git does not have yet.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added line"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增的行"
+          }
+        }
+      }
+    },
     "新建会话" : {
       "comment" : "sidebar and tab bar button",
       "localizations" : {
@@ -2232,6 +2453,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新建会话"
+          }
+        }
+      }
+    },
+    "无法读取这个文件" : {
+      "comment" : "File preview of a file that cannot be read.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't read this file"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取这个文件"
+          }
+        }
+      }
+    },
+    "无法读取这个文件夹" : {
+      "comment" : "The 文件 view when the worktree folder cannot be listed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't read this folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取这个文件夹"
           }
         }
       }
@@ -2402,6 +2657,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最高"
+          }
+        }
+      }
+    },
+    "未跟踪" : {
+      "comment" : "A file’s git letter U, said in words.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untracked"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未跟踪"
           }
         }
       }
@@ -2744,6 +3016,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "用了 Skill %@"
+          }
+        }
+      }
+    },
+    "用默认编辑器打开" : {
+      "comment" : "File tree menu and preview button.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in default editor"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用默认编辑器打开"
+          }
+        }
+      }
+    },
+    "用默认编辑器打开 · ⌘↩" : {
+      "comment" : "The file preview’s open button tooltip.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in default editor · ⌘↩"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用默认编辑器打开 · ⌘↩"
           }
         }
       }
@@ -3500,6 +3806,40 @@
         }
       }
     },
+    "返回目录树" : {
+      "comment" : "The file preview’s back button (VoiceOver).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to file tree"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返回目录树"
+          }
+        }
+      }
+    },
+    "返回目录树 · Esc" : {
+      "comment" : "The file preview’s back button tooltip.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to file tree · Esc"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返回目录树 · Esc"
+          }
+        }
+      }
+    },
     "还有 %lld 家没装：在设置 · 智能体里看怎么装" : {
       "comment" : "New-session sheet (Figma 138F): last line of the agent menu",
       "localizations" : {
@@ -3695,6 +4035,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "项目"
+          }
+        }
+      }
+    },
+    "预览" : {
+      "comment" : "File tree right-click menu: preview the file.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预览"
           }
         }
       }

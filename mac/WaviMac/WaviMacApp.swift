@@ -46,6 +46,7 @@ struct WaviMacApp: App {
       StatusCheck.scheduleIfRequested()
       ModelCheck.scheduleIfRequested(store, terminals)
       HookCheck.scheduleIfRequested(store, terminals)
+      FilesPanelCheck.scheduleIfRequested(store, terminals)
     #endif
   }
 
