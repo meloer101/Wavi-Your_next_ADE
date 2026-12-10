@@ -1,6 +1,9 @@
 // `<userData>/workspace.json`, as src/main/workspace-file-store.ts keeps it: sanitized on read and on every save,
 // saves debounced (300 ms) and written atomically, an unreadable file or one from an unknown version copied to
-// `workspace.json.bad-<ms>` before the next save can replace it.
+// `workspace.json.bad-<ms>` before the next save can replace it. From src/main/workspace-store.ts: what
+// `isProjectRoot` / `projectRootOf` / `isWorkspaceDir` read (`projectRoots`, `projectRoot(of:)`, `workspaceDirs`) and
+// the flush before quitting; its IPC, the extra folder sources (`addWorkspaceDirSource`: git's worktrees) and
+// `workspaceQuitting` (each later save flushed at once) are the app's.
 import Foundation
 import WaviKit
 
