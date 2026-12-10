@@ -67,8 +67,6 @@ struct WaviMacApp: App {
     _dispatch = State(initialValue: dispatch)
     let gitGraphs = GitGraphStore()
     _gitGraphs = State(initialValue: gitGraphs)
-    let worktreeServices = WorktreeServices.atLaunch()
-    _worktreeServices = State(initialValue: worktreeServices)
     let gitButtons = GitButtons(
       services: worktreeServices, store: store, terminals: terminals, guis: guis, chats: chats)
     _gitButtons = State(initialValue: gitButtons)
