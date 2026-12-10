@@ -979,6 +979,23 @@
         }
       }
     },
+    "关闭终端" : {
+      "comment" : "Right panel, Terminal view: a tab’s × that ends its shell.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close terminal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭终端"
+          }
+        }
+      }
+    },
     "关闭设置" : {
       "comment" : "Hidden button behind Esc in the settings window.",
       "localizations" : {
@@ -2572,6 +2589,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新建会话"
+          }
+        }
+      }
+    },
+    "新建终端" : {
+      "comment" : "Right panel, Terminal view: the pane header button that opens another shell in the worktree.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New terminal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建终端"
           }
         }
       }
