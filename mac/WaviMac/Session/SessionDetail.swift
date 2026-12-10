@@ -1,5 +1,5 @@
 // The GUI session screen (Figma 138A): the transcript column, 680 wide and centred (600 with the right panel open), and
-// the composer floating over its bottom.
+// the composer floating over its bottom, or the prompt bar while the agent waits on you (138C / 138D).
 import SwiftUI
 
 struct SessionDetail: View {
@@ -7,6 +7,7 @@ struct SessionDetail: View {
   let agent: AgentMarkKind
   let inspectorOpen: Bool
   @Environment(ChatStore.self) private var chats
+  @Environment(PromptStore.self) private var prompts
 
   private var columnWidth: CGFloat { inspectorOpen ? 600 : 680 }
 
@@ -22,12 +23,20 @@ struct SessionDetail: View {
     }
     .defaultScrollAnchor(.bottom, for: .sizeChanges)
     .safeAreaInset(edge: .bottom) {
-      // One editor per session (`id`): its undo history and an input method's composition never cross to another.
-      ComposerView(sessionID: sessionID, agent: agent)
-        .id(sessionID)
-        .frame(maxWidth: columnWidth)
-        .padding(.bottom, 8)
-        .frame(maxWidth: .infinity)
+      Group {
+        // Figma 138C / 138D: while the agent waits on you, its card takes the composer's place (PromptBar/).
+        if let prompt = prompts.prompt(sessionID) {
+          PromptCard(sessionID: sessionID, prompt: prompt, agent: agent)
+            .id("\(sessionID) \(prompt.id)")
+        } else {
+          // One editor per session (`id`): its undo history and an input method's composition never cross to another.
+          ComposerView(sessionID: sessionID, agent: agent)
+            .id(sessionID)
+        }
+      }
+      .frame(maxWidth: columnWidth)
+      .padding(.bottom, 8)
+      .frame(maxWidth: .infinity)
     }
     // Without an explicit zero minimum the split view sized this column past the window once a panel took part of it,
     // clipping the sidebar by about 17 pt (measured with the system inspector; a List-backed detail did not do it).

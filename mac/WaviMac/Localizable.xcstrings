@@ -18,6 +18,108 @@
         }
       }
     },
+    "%@ 要你确认" : {
+      "comment" : "A permission prompt's title when the agent names no tool.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ needs your confirmation"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 要你确认"
+          }
+        }
+      }
+    },
+    "%@ 要使用 %@" : {
+      "comment" : "A permission prompt's title; the agent's name, then the tool's.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ wants to use %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 要使用 %2$@"
+          }
+        }
+      }
+    },
+    "%@ 要修改文件" : {
+      "comment" : "A permission prompt's title; the argument is the agent's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wants to edit files"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 要修改文件"
+          }
+        }
+      }
+    },
+    "%@ 要访问网络" : {
+      "comment" : "A permission prompt's title; the argument is the agent's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wants to access the network"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 要访问网络"
+          }
+        }
+      }
+    },
+    "%@ 要读取文件" : {
+      "comment" : "A permission prompt's title; the argument is the agent's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wants to read files"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 要读取文件"
+          }
+        }
+      }
+    },
+    "%@ 要运行一条命令" : {
+      "comment" : "A permission prompt's title; the argument is the agent's name (Claude).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wants to run a command"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 要运行一条命令"
+          }
+        }
+      }
+    },
     "%lld 项" : {
       "comment" : "A task-list tool row's target: how many tasks.",
       "localizations" : {
@@ -128,6 +230,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "context 已用 %lld%%"
+          }
+        }
+      }
+    },
+    "下一题" : {
+      "comment" : "A question prompt's primary button while more questions follow.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一题"
           }
         }
       }
@@ -263,6 +382,23 @@
         }
       }
     },
+    "允许" : {
+      "comment" : "A permission prompt's primary button: allow this once (Return).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许"
+          }
+        }
+      }
+    },
     "全部分支" : {
       "comment" : "Git graph scope pop-up",
       "localizations" : {
@@ -293,6 +429,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关闭右侧栏"
+          }
+        }
+      }
+    },
+    "其他…" : {
+      "comment" : "A question prompt's text field: an answer of your own instead of the options.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他…"
           }
         }
       }
@@ -690,6 +843,23 @@
         }
       }
     },
+    "总是允许" : {
+      "comment" : "A permission prompt's button: allow this and stop asking for it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always allow"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "总是允许"
+          }
+        }
+      }
+    },
     "总览" : {
       "comment" : "sidebar item",
       "localizations" : {
@@ -720,6 +890,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拉取"
+          }
+        }
+      }
+    },
+    "拒绝" : {
+      "comment" : "A permission prompt's button: refuse what the agent asks (Esc).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deny"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拒绝"
           }
         }
       }
@@ -782,6 +969,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commit"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提交"
+          }
+        }
+      }
+    },
+    "提交回答" : {
+      "comment" : "A question prompt's primary button on its last question. Its own key because 「提交」 is git's Commit.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Submit"
           }
         },
         "zh-Hans" : {
@@ -1357,6 +1561,23 @@
         }
       }
     },
+    "等你回答" : {
+      "comment" : "Accessibility label of a question prompt.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等你回答"
+          }
+        }
+      }
+    },
     "等你处理" : {
       "comment" : "overview column, status (PRD §3.2)",
       "localizations" : {
@@ -1370,6 +1591,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "等你处理"
+          }
+        }
+      }
+    },
+    "等你确认" : {
+      "comment" : "Accessibility label of a permission prompt.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等你确认"
           }
         }
       }
@@ -1656,6 +1894,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "读取输出"
+          }
+        }
+      }
+    },
+    "跳过" : {
+      "comment" : "A question prompt's button: answer nothing (Esc).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳过"
           }
         }
       }
