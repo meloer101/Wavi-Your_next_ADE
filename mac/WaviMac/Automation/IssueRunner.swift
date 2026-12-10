@@ -44,8 +44,6 @@ final class IssueRunner {
 
   private func text(_ reason: ScheduleWindow.Reason) -> String { ScheduleWindow.text(reason, lang: lang) }
 
-  private func status(_ id: String) -> WaviKit.SessionStatus? { terminals.hooks.status?.state(id)?.status }
-
   /// The notification when a session reaches 待批准 (PRD F26 / F10's path).
   private func notifyAwaiting(_ record: IssueRecord, _ acceptance: IssueAcceptance? = nil) {
     var shown = record
