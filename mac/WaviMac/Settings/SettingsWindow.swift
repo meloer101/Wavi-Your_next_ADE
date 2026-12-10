@@ -95,6 +95,7 @@ struct SettingsWindow: View {
           case .shortcuts: ShortcutsPane()
           case .automation: AutomationPane()
           case .phone: PhonePane()
+          case .usage: UsagePane()
           default: SettingsPane(title: section.title) {}
           }
         }

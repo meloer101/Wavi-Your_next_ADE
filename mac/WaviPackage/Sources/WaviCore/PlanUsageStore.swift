@@ -113,8 +113,9 @@ public final class PlanUsageService: Sendable {
     self.init(directory: directory, events: events, now: now, shell: shell, fetch: nil)
   }
 
-  /// `fetch` replaces each vendor's ask of the account (tests); nil asks through `shell`.
-  init(
+  /// `fetch` replaces each vendor's ask of the account (tests and the app's debug check, which ask no real account);
+  /// nil asks through `shell`.
+  public init(
     directory: String, events: PlanUsageEvents, now: @escaping @Sendable () -> Double, shell: AccountShell?,
     fetch: [CliAgent: @Sendable () async -> PollOutcome]?,
     setTimer: @escaping @Sendable (Double, @escaping @Sendable () -> Void) -> @Sendable () -> Void =

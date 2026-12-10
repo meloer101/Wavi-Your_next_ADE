@@ -44,6 +44,11 @@ struct MainWindow: View {
 
   private var state: ShellState { store.shell }
 
+  /// The shown session's agent for the usage meter; the preview draws its meter for Claude (Figma 139J).
+  private var meterKind: AgentKind? {
+    store.isPreview ? .agent(.claude) : store.session(selectedTab)?.kind
+  }
+
   var body: some View {
     NavigationSplitView(columnVisibility: $columns) {
       // The width has to sit on the column's own view: set inside Sidebar it was ignored and a fresh window opened
@@ -115,6 +120,13 @@ struct MainWindow: View {
       if !store.isPreview {
         terminals.hooks.status = status
         guis.status = status
+        UsageModel.shared.status = status
+        UsageModel.shared.write = { [terminals] id, data in
+          if case .ready(let daemon) = terminals.phase { daemon.terminal(id).write(data) }
+        }
+        UsageModel.shared.start()
+      } else {
+        UsageModel.shared.showPreview()
       }
       NotificationClicks.shared.openMain = { [openWindow] in openWindow(id: "main") }
     }
@@ -225,7 +237,8 @@ struct MainWindow: View {
     }
     .toolbar {
       SessionToolbar(
-        worktree: state.worktree(of: selectedTab), selectedTab: $selectedTab, usage: state.usage, inspector: $inspector)
+        worktree: state.worktree(of: selectedTab), selectedTab: $selectedTab, kind: meterKind,
+        live: status.live(selectedTab), inspector: $inspector)
     }
   }
 }

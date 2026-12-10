@@ -535,7 +535,7 @@ final class WorkspaceStore {
       }
       groups.append(ProjectGroupState(id: project.id, name: project.name, folder: project.rootPath, rows: rows))
     }
-    return ShellState(groups: groups, worktrees: worktreeStates, board: board, usage: nil)
+    return ShellState(groups: groups, worktrees: worktreeStates, board: board)
   }
 }
 

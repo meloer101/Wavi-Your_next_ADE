@@ -1,13 +1,16 @@
 // The session screen's toolbar (Figma 138A): the worktree's session tabs on the leading side; on the trailing side
-// the usage meter, the git split button, the four panel buttons and … for 终端 / 模拟器. Toolbar items, so the
-// system draws the glass and its shadows.
+// 恢复后发送“继续” and the usage meter (Usage/, Figma 139J), the git split button, the four panel buttons and … for
+// 终端 / 模拟器. Toolbar items, so the system draws the glass and its shadows.
 import SwiftUI
+import WaviKit
 
 struct SessionToolbar: ToolbarContent {
   let worktree: WorktreeState
   @Binding var selectedTab: String
-  /// Nil hides the meter.
-  let usage: UsageState?
+  /// The shown session's agent: the meter speaks for its vendor.
+  let kind: AgentKind?
+  /// The shown session's live status: a change redraws 恢复后发送“继续”.
+  let live: SessionLive
   @Binding var inspector: InspectorView?
 
   var body: some ToolbarContent {
@@ -15,20 +18,16 @@ struct SessionToolbar: ToolbarContent {
       SessionTabBar(tabs: worktree.tabs, selection: $selectedTab)
     }
     ToolbarSpacer(.flexible)
-    if let usage {
+    let now = Date().timeIntervalSince1970 * 1000
+    let _ = live.glyph
+    if UsageModel.shared.armed[selectedTab] != nil || UsageModel.shared.limitStop(selectedTab, now: now) != nil {
       ToolbarItem(placement: .primaryAction) {
-        Button {
-        } label: {
-          Label {
-            HStack(spacing: 5) {
-              Text(verbatim: "\(usage.percent)%")
-              Text(verbatim: usage.resetsIn).foregroundStyle(.secondary)
-            }
-          } icon: {
-            Image(systemName: "gauge.with.needle")
-          }
-        }
-        .labelStyle(.titleAndIcon)
+        LimitResumeButton(session: selectedTab)
+      }
+    }
+    if UsageMeter.face(session: selectedTab, kind: kind, now: now) != nil {
+      ToolbarItem(placement: .primaryAction) {
+        UsageMeter(session: selectedTab, kind: kind)
       }
       ToolbarSpacer(.fixed, placement: .primaryAction)
     }

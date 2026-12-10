@@ -1,0 +1,253 @@
+// Debug builds only: `-WaviUsageCheck <out.json>` drives plan usage (PRD F11) inside the app on the preview workspace
+// (`-WaviPreview`, a temp `-WaviProfile`) and quits (0 when every step passes). No account, vendor endpoint or real agent
+// folder is read: the accounts answer from closures, the transcripts, the Codex rollout and the stats logs are samples
+// in `<profile>/usage-check/`. Steps: the accounts' figures reach the model; a reading crossing 75 % posts the
+// reminder; the toolbar meter shows the shown session's window; a Codex rollout and a Claude transcript named by hooks give the
+// context, the plan usage and the token spend; a usage notification's click opens the 139J popover with both vendors;
+// 恢复后发送“继续” is called off by typing, then types 继续 and Enter once the limit resets; 设置 · 额度 lists both vendors
+// with the logs' tokens; the 提醒 switch's value is written to settings.json. The settings section is put back.
+#if DEBUG
+  import AppKit
+  import WaviCore
+  import WaviKit
+
+  @MainActor
+  enum UsageCheck {
+    private struct Result: Encodable {
+      let check: String
+      let pass: Bool
+      let detail: String
+    }
+
+    private static let hour = 3_600_000.0
+    private static func now() -> Double { Date().timeIntervalSince1970 * 1000 }
+
+    /// The accounts' answers (the pollers' fetch): Claude at 80 % of its 5-hour window, Codex at 12 %.
+    private static func account(_ vendor: CliAgent) -> PollOutcome {
+      let at = now()
+      let windows =
+        vendor == .claude
+        ? [
+          UsageWindow(minutes: 300, percent: 80, resetsAt: at + 2 * hour),
+          UsageWindow(minutes: 10080, percent: 31, resetsAt: at + 50 * hour),
+        ]
+        : [
+          UsageWindow(minutes: 300, percent: 12, resetsAt: at + 3 * hour),
+          UsageWindow(minutes: 10080, percent: 44, resetsAt: at + 98 * hour),
+        ]
+      return .ok(usage: VendorUsage(vendor: vendor, windows: windows, at: at), plan: vendor == .claude ? "max" : "plus")
+    }
+
+    static func scheduleIfRequested(_ overlays: Overlays, _ defaults: UserDefaults = .standard) {
+      guard let path = defaults.string(forKey: "WaviUsageCheck") else { return }
+      let dir = NodePath.join(AppProfile.dir, "usage-check")
+      try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+      let model = UsageModel.shared
+      var posted: [StatusNotification] = []
+      model.post = { posted.append($0) }
+      model.statsService = UsageStatsService(
+        dirs: StatsDirs.defaults(environment: ["TR_USAGE_STATS_HOME": dir], realHome: dir))
+      // Before the window appears, so the preview's drawn figures are not used.
+      let service = PlanUsageService(
+        directory: AppProfile.dir, events: UsageModel.events(), now: { Date().timeIntervalSince1970 * 1000 },
+        shell: nil,
+        fetch: [
+          .claude: { await MainActor.run { account(.claude) } }, .codex: { await MainActor.run { account(.codex) } },
+        ])
+      model.start(service)
+      DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+        Task { @MainActor in
+          let results = await run(overlays, service: service, dir: dir, posted: { posted })
+          let encoder = JSONEncoder()
+          encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
+          try? encoder.encode(results).write(to: URL(fileURLWithPath: path))
+          exit(results.allSatisfy(\.pass) ? 0 : 1)
+        }
+      }
+    }
+
+    /// Waits up to `seconds` for `done`.
+    private static func until(_ seconds: Double, _ done: () -> Bool) async -> Bool {
+      let deadline = Date().addingTimeInterval(seconds)
+      while !done() {
+        if Date() > deadline { return false }
+        try? await Task.sleep(for: .milliseconds(100))
+      }
+      return true
+    }
+
+    private static func write(_ lines: [String], to path: String) {
+      try? FileManager.default.createDirectory(
+        atPath: (path as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
+      try? (lines.joined(separator: "\n") + "\n").write(toFile: path, atomically: true, encoding: .utf8)
+    }
+
+    private static func iso(_ ms: Double) -> String {
+      let formatter = ISO8601DateFormatter()
+      formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+      return formatter.string(from: Date(timeIntervalSince1970: ms / 1000))
+    }
+
+    private static func run(
+      _ overlays: Overlays, service: PlanUsageService, dir: String, posted: () -> [StatusNotification]
+    ) async -> [Result] {
+      var results: [Result] = []
+      func check(_ name: String, _ pass: Bool, _ detail: String) {
+        results.append(Result(check: name, pass: pass, detail: detail))
+      }
+      let model = UsageModel.shared
+      let lang = model.lang
+      let store = UserDefaults.standard
+      let savedSection = store.object(forKey: SettingsWindow.sectionKey)
+      defer { store.set(savedSection, forKey: SettingsWindow.sectionKey) }
+
+      // 1. The accounts answer.
+      service.refresh(all: true)
+      let answered = await until(5) {
+        model.usage[.claude]?.windows.first?.percent == 80 && model.usage[.codex] != nil
+          && model.accounts[.claude]?.plan == "max"
+      }
+      check(
+        "accounts", answered,
+        "claude \(model.usage[.claude]?.windows.map(\.percent) ?? []) plan \(model.accounts[.claude]?.plan ?? "-"), codex \(model.usage[.codex]?.windows.map(\.percent) ?? [])"
+      )
+
+      // 2. A session's reading at 80 % is kept and crosses 75 %: the reminder is posted (settings.json alerts.usage
+      // defaults to on). The accounts' own answers above are only shown, as for vendors not in use yet.
+      let start = now()
+      service.reading(
+        VendorUsage(
+          vendor: .claude,
+          windows: [
+            UsageWindow(minutes: 300, percent: 80, resetsAt: start + 2 * hour),
+            UsageWindow(minutes: 10080, percent: 31, resetsAt: start + 50 * hour),
+          ], at: start))
+      let reminded = await until(3) { posted().contains { $0.tag == UsageModel.noticeTag } }
+      let reminder = posted().first { $0.tag == UsageModel.noticeTag }
+      let expectedTitle = lang == .en ? "Claude usage (5 hours) at 80%" : "Claude 5 小时额度已用 80%"
+      check(
+        "reminder", reminded && reminder?.title == expectedTitle,
+        "\(reminder.map { "\($0.title) — \($0.body)" } ?? "none")")
+
+      // 3. The toolbar meter shows the shown session's (Claude's) most used window.
+      let face = "80% " + (lang == .en ? "5 hours" : "5 小时")
+      let shown = await until(5) { UsageProbe.face == face }
+      check("meter", shown, "face \(UsageProbe.face ?? "none")")
+
+      // 4. Hooks name a Codex rollout and a Claude transcript: context, plan usage and token spend come from them.
+      let at = now()
+      let rollout = NodePath.join(dir, ".codex", "sessions", "2026", "12", "10", "rollout-check.jsonl")
+      write(
+        [
+          #"{"type":"session_meta","payload":{"id":"t","model_provider":"openai","cwd":"/w"}}"#,
+          #"{"timestamp":"\#(iso(at))","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"total_tokens":120000},"last_token_usage":{"input_tokens":120000,"cached_input_tokens":0,"output_tokens":10,"total_tokens":120000},"model_context_window":258400},"rate_limits":{"primary":{"used_percent":30,"window_minutes":300,"resets_at":\#(Int((at + 3 * hour) / 1000))},"secondary":{"used_percent":44,"window_minutes":10080,"resets_at":\#(Int((at + 98 * hour) / 1000))}}}}"#,
+        ], to: rollout)
+      let transcript = NodePath.join(dir, ".claude", "projects", "-w", "check.jsonl")
+      write(
+        [
+          #"{"type":"assistant","timestamp":"\#(iso(at))","message":{"id":"m1","model":"claude-opus-5-5","usage":{"input_tokens":1000,"output_tokens":200}}}"#
+        ], to: transcript)
+      let relay = HookRelay(
+        endpoint: nil, lang: lang, rule: AutoCompactRule(enabled: true),
+        dataDirs: AgentDataDirs(
+          claudeProjects: [NodePath.join(dir, ".claude", "projects")], codexHome: NodePath.join(dir, ".codex")))
+      relay.onSignal = { model.receive($0) }
+      relay.attach("cookie")
+      relay.attach("check-claude")
+      func hook(_ session: String, _ agent: String, _ path: String) {
+        let payload = JSONValue.object([
+          "hook_event_name": .string("Stop"), "transcript_path": .string(path), "session_id": .string("t"),
+        ])
+        relay.handle(RelayedHook(sessionId: session, event: "Stop", agent: agent, payload: payload)) { _, _ in }
+      }
+      hook("cookie", "codex", rollout)
+      hook("check-claude", "claude", transcript)
+      let read = await until(4) {
+        model.contexts["cookie"]?.usedTokens == 120_000
+          && model.usage[.codex]?.windows.first { $0.minutes == 300 }?.percent == 30
+      }
+      let spend = await relay.spend(.claude, since: at - hour)
+      check(
+        "transcripts", read && spend.first?.tokens == 2000,
+        "context \(model.contexts["cookie"].map { "\($0.usedTokens ?? -1)/\($0.windowTokens ?? -1)" } ?? "none"), codex 5h \(model.usage[.codex]?.windows.first?.percent ?? -1), claude spend \(spend.map(\.tokens))"
+      )
+
+      // 5. A usage notification's click opens the popover: the session's context over both vendors.
+      overlays.notice = UsageModel.noticeTag
+      let opened = await until(3) { UsageProbe.popover && !UsageProbe.popoverVendors.isEmpty }
+      check(
+        "popover", opened && UsageProbe.popoverVendors == ["claude", "codex"],
+        "open \(UsageProbe.popover) vendors \(UsageProbe.popoverVendors)")
+
+      // 6. 恢复后发送“继续”: a Claude session stopped by its rate limit, a weekly Opus limit used up for a second (a
+      // window of its own: the 5-hour one above is held for its later period).
+      let status = StatusStore()
+      status.setBadge = { _ in }
+      status.post = { _ in }
+      status.track(
+        "limit", state: SessionState(kind: .agent(.claude), now: now(), options: .init(status: .error, phase: .ready)),
+        fallback: "")
+      let savedScreen = model.screen
+      let savedTiming = model.timing
+      var writes: [String] = []
+      model.status = status
+      model.timing = ResumeTiming(marginMs: 300, freshWaitMs: 3000, pollMs: 200)
+      model.write = { _, data in writes.append(data) }
+      model.screen = { _ in "❯ " + (writes.isEmpty ? "" : LimitResume.prompt(lang)) }
+      model.receive(
+        "limit", agent: .claude, .stopFailure(message: "You've hit your limit", reason: "rate_limit"))
+      let resetsAt = now() + 1000
+      service.reading(
+        VendorUsage(
+          vendor: .claude, windows: [UsageWindow(minutes: 10080, scope: "Opus", percent: 100, resetsAt: resetsAt)],
+          at: now()))
+      let stopped = await until(2) { model.limitStop("limit", now: now()) != nil }
+      model.toggle("limit")
+      let armed = model.armed["limit"] != nil
+      TerminalInput.typed?("limit", "x")
+      let calledOff = model.armed["limit"] == nil
+      model.toggle("limit")
+      // After the reset a fresh reading confirms the window is open again.
+      _ = await until(2) { now() > resetsAt + 50 }
+      service.reading(
+        VendorUsage(
+          vendor: .claude,
+          windows: [UsageWindow(minutes: 10080, scope: "Opus", percent: 2, resetsAt: now() + 168 * hour)],
+          at: now()))
+      let sent = await until(5) { writes.count == 2 }
+      let expected = ["\u{1b}[200~\(LimitResume.prompt(lang))\u{1b}[201~", "\r"]
+      check(
+        "limit resume", stopped && armed && calledOff && sent && writes == expected,
+        "stopped \(stopped) armed \(armed) typing cancels \(calledOff) writes \(writes.map { $0.debugDescription })")
+      model.status = nil
+      model.write = nil
+      model.screen = savedScreen
+      model.timing = savedTiming
+
+      // 7. 设置 · 额度: both plan vendors with the tokens of this period from the sample logs.
+      store.set(SettingsSection.usage.rawValue, forKey: SettingsWindow.sectionKey)
+      overlays.settings = true
+      let listed = await until(10) {
+        UsageProbe.pane.count == 2 && UsageProbe.pane.allSatisfy { !$0.hasSuffix("…") && !$0.hasSuffix(": ") }
+      }
+      let claudeRow = UsageProbe.pane.first { $0.hasPrefix("claude:") }
+      check(
+        "usage pane",
+        listed && claudeRow != nil && claudeRow?.hasSuffix(": 0 token") == false
+          && UsageProbe.pane.contains { $0.hasPrefix("codex:") },
+        "rows \(UsageProbe.pane)")
+
+      // 8. The 提醒 switch's value goes to settings.json.
+      let file = NodePath.join(AppProfile.dir, "settings.json")
+      let off = OrderedJSON.object(JSONObject([("alerts", .object(JSONObject([("usage", .bool(false))])))]))
+      await SettingsFile.shared.update(off)
+      let written = (try? String(contentsOfFile: file, encoding: .utf8)) ?? ""
+      let on = OrderedJSON.object(JSONObject([("alerts", .object(JSONObject([("usage", .bool(true))])))]))
+      await SettingsFile.shared.update(on)
+      check(
+        "alerts setting", written.contains("\"usage\": false") && SettingsFile.shared.settings.usageAlerts,
+        "settings.json alerts after off: \(written.contains("\"usage\": false"))")
+      return results
+    }
+  }
+#endif

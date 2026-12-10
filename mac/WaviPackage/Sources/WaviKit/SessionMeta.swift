@@ -37,6 +37,14 @@ public struct UsageWindow: Hashable, Sendable {
   public var resetsAt: Double?
   /// Percent per hour over the last readings of this period; nil until there are enough.
   public var rate: Double?
+
+  public init(minutes: Double, scope: String? = nil, percent: Double, resetsAt: Double? = nil, rate: Double? = nil) {
+    self.minutes = minutes
+    self.scope = scope
+    self.percent = percent
+    self.resetsAt = resetsAt
+    self.rate = rate
+  }
 }
 
 /// The account's plan usage as one vendor last reported it.
@@ -47,6 +55,13 @@ public struct VendorUsage: Hashable, Sendable {
   public var at: Double
   /// Every window the account has (the polled account answer).
   public var complete: Bool?
+
+  public init(vendor: CliAgent, windows: [UsageWindow], at: Double, complete: Bool? = nil) {
+    self.vendor = vendor
+    self.windows = windows
+    self.at = at
+    self.complete = complete
+  }
 }
 
 /// What the agent does by itself as the window fills; resolved from the launch environment (§6.6).
@@ -69,6 +84,14 @@ public struct MetaReading: Hashable, Sendable {
   /// `.some(nil)`: the agent says it does not know right now (Claude after /compact); nil: this reading says nothing.
   public var context: ContextUsage??
   public var usage: VendorUsage?
+  /// False when the session is off the vendor's plan (a Codex rollout's provider); nil when this reading does not say.
+  public var plan: Bool?
+
+  public init(context: ContextUsage?? = nil, usage: VendorUsage? = nil, plan: Bool? = nil) {
+    self.context = context
+    self.usage = usage
+    self.plan = plan
+  }
 }
 
 public enum SessionMeta {

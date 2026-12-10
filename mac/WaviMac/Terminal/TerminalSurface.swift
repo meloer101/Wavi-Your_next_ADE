@@ -69,11 +69,16 @@ enum TerminalTitles {
   static var changed: ((_ id: String, _ title: String) -> Void)?
 }
 
-#if DEBUG
-  /// The text of a terminal's buffer (scrollback and screen), for the debug checks; nil when it has no view.
-  @MainActor
-  func terminalText(_ id: String) -> String? { EngineView.text(id) }
-#endif
+/// The text of a terminal's buffer (scrollback and screen); nil when it has no view. 恢复后发送“继续” reads the bottom of
+/// the screen before it types (Usage/UsageModel), and the debug checks read it.
+@MainActor
+func terminalText(_ id: String) -> String? { EngineView.text(id) }
+
+/// The user's keys in a session's terminal, by terminal id: 恢复后发送“继续” calls its send off when the user types.
+@MainActor
+enum TerminalInput {
+  static var typed: ((_ id: String, _ text: String) -> Void)?
+}
 
 /// SwiftTerm's view bound to one daemon session.
 @MainActor
@@ -87,11 +92,9 @@ private final class EngineView: TerminalView {
     return view
   }
 
-  #if DEBUG
-    static func text(_ id: String) -> String? {
-      views[id].map { String(decoding: $0.getTerminal().getBufferAsData(), as: UTF8.self) }
-    }
-  #endif
+  static func text(_ id: String) -> String? {
+    views[id].map { String(decoding: $0.getTerminal().getBufferAsData(), as: UTF8.self) }
+  }
 
   /// Drops a closed session's view and its scrollback.
   static func drop(_ id: String) {
@@ -276,6 +279,7 @@ extension EngineView: @preconcurrency TerminalViewDelegate {
     // The wire carries text. Bytes that are not UTF-8 (legacy mouse reports past column or row 95) are dropped, as the
     // Electron app drops them (it reads xterm's onData, not onBinary).
     guard let text = String(bytes: data, encoding: .utf8) else { return }
+    TerminalInput.typed?(session.id, text)
     session.write(text)
   }
 
