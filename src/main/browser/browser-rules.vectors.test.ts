@@ -21,7 +21,7 @@ import {
   type ListeningPort
 } from '@shared/browser'
 import { withLang, type Lang } from '@shared/i18n'
-import { emptyHint, isOpenPort, portText } from '../../renderer/panels/browser/view-model'
+import { isOpenPort, portText } from '../../renderer/panels/browser/view-model'
 import { openableUrl } from '../../renderer/terminal/links'
 import { fileRequestAllowed, isInside, mimeOf, parseFileAddress, parseRange } from './file-scheme'
 import { worktreeKey } from './partition'
@@ -230,8 +230,7 @@ const WORKTREES = ['/Users/me/code/app', '/Users/me/code/app/', '/tmp/wavi check
 
 function compute(lang: Lang): unknown {
   return withLang(lang, () => ({
-    parseAddress: ADDRESSES.map((input) => ({ input, out: parseAddress(input) })),
-    emptyHint: [true, false].map((hasPorts) => ({ hasPorts, out: emptyHint(hasPorts ? PORTS : []) }))
+    parseAddress: ADDRESSES.map((input) => ({ input, out: parseAddress(input) }))
   }))
 }
 

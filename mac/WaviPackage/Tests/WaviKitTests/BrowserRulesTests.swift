@@ -44,10 +44,6 @@ private func int(_ value: JSONValue?) -> Int? { value?.number.map { Int($0) } }
           ? .url(out?["url"]?.string ?? "") : .error(out?["error"]?.string ?? "")
         #expect(BrowserRules.parseAddress(input, lang: lang) == expected, "\(key) \(input.prefix(40))")
       }
-      for item in list("emptyHint", in: v[key]) {
-        #expect(
-          BrowserRules.emptyHint(hasPorts: item["hasPorts"] == .bool(true), lang: lang) == item["out"]?.string)
-      }
     }
   }
 

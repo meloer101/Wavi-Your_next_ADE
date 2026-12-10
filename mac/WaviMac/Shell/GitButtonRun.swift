@@ -44,7 +44,7 @@ extension GitButtons {
       return
     }
     if id == .openPr {
-      if let url = services.prStatus(place.path)?.pr?.url { PrPage.open(url) }
+      if let url = services.prStatus(place.path)?.pr?.url { PrPage.open(url, worktree: place.path) }
       return
     }
     guard start(place.path, id) else { return }
@@ -318,8 +318,8 @@ extension GitButtons {
       Self.rememberUndonePr(path, nil)
       let n = number ?? 0
       if existed { return .done(String(localized: "分支已有 PR #\(String(n))")) }
-      // The new PR's page, in the default browser until the built-in one comes (run.ts opens it there).
-      PrPage.open(url)
+      // The new PR's page, in the worktree's page of the built-in browser (run.ts).
+      PrPage.open(url, worktree: c.place.path)
       let outcome = Outcome.done(
         String(localized: "已创建 PR #\(String(n))"), PullRequests.prTitle(finalTitle, branch: branch))
       guard let number else { return outcome }
@@ -465,7 +465,7 @@ extension GitButtons {
   }
 }
 
-/// A PR's page in the default browser.
+/// A PR's page in the worktree's page of the built-in browser, with the right panel on it (`openPullRequest`).
 @MainActor
 enum PrPage {
   #if DEBUG
@@ -473,14 +473,15 @@ enum PrPage {
     static var opened: [String]?
   #endif
 
-  static func open(_ url: String) {
+  static func open(_ url: String, worktree: String) {
     #if DEBUG
       if opened != nil {
         opened?.append(url)
         return
       }
     #endif
-    if let link = URL(string: url), link.scheme == "https" { NSWorkspace.shared.open(link) }
+    guard WebURL.parse(url)?.scheme == "https" else { return }
+    BrowserPages.shared.open(url, worktree: worktree)
   }
 }
 

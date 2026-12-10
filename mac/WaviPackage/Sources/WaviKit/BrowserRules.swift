@@ -173,13 +173,6 @@ public enum BrowserRules {
     port.label.isEmpty ? ":\(port.port)" : ":\(port.port) \(port.label)"
   }
 
-  /// The empty state's second line (`emptyHint`).
-  public static func emptyHint(hasPorts: Bool, lang: Lang) -> String {
-    hasPorts
-      ? localized("点一下上面的端口就能打开，或在地址栏输入地址。", lang)
-      : localized("运行 dev server 后，检测到的端口会出现在这里，点一下就能打开。", lang)
-  }
-
   // MARK: - Worktree files (partition.ts, file-scheme.ts)
 
   /// The worktree's id: the hash in its data store and in its `wavi-file:` addresses (`worktreeKey`).

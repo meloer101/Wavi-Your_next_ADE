@@ -109,6 +109,7 @@ struct WaviMacApp: App {
       DispatchCheck.scheduleIfRequested(store, terminals, chats, dispatch)
       SplitCheck.scheduleIfRequested(store, terminals)
       WelcomeCheck.scheduleIfRequested(store)
+      BrowserCheck.scheduleIfRequested(store, terminals)
     #endif
   }
 
@@ -128,6 +129,7 @@ struct WaviMacApp: App {
         .environment(store)
         .environment(dispatch)
         .environment(automation)
+        .environment(BrowserPages.shared)
         .task { await automation.run(store, terminals) }
         .task {
           await terminals.connect()

@@ -7094,28 +7094,6 @@
           }
         }
       }
-    },
-    "点一下上面的端口就能打开，或在地址栏输入地址。" : {
-      "comment" : "built-in browser (src/shared/browser.ts, view-model.ts)",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Click a port above to open it, or type an address in the address bar."
-          }
-        }
-      }
-    },
-    "运行 dev server 后，检测到的端口会出现在这里，点一下就能打开。" : {
-      "comment" : "built-in browser (src/shared/browser.ts, view-model.ts)",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Once a dev server runs, the ports it opens show up here. Click one to open it."
-          }
-        }
-      }
     }
   },
   "version" : "1.0"

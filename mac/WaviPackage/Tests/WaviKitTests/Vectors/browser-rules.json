@@ -3833,16 +3833,6 @@
           "error": "只能打开 http 或 https 地址"
         }
       }
-    ],
-    "emptyHint": [
-      {
-        "hasPorts": true,
-        "out": "点一下上面的端口就能打开，或在地址栏输入地址。"
-      },
-      {
-        "hasPorts": false,
-        "out": "运行 dev server 后，检测到的端口会出现在这里，点一下就能打开。"
-      }
     ]
   },
   "en": {
@@ -4105,16 +4095,6 @@
           "ok": false,
           "error": "Only http or https addresses can be opened"
         }
-      }
-    ],
-    "emptyHint": [
-      {
-        "hasPorts": true,
-        "out": "Click a port above to open it, or type an address in the address bar."
-      },
-      {
-        "hasPorts": false,
-        "out": "Once a dev server runs, the ports it opens show up here. Click one to open it."
       }
     ]
   }

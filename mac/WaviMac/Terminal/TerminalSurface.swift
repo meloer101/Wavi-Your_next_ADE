@@ -329,9 +329,11 @@ extension EngineView: @preconcurrency TerminalViewDelegate {
 
   func scrolled(source: TerminalView, position: Double) {}
 
+  /// A link click (PRD F17 终端里的链接): an http(s) address or a worktree `.html` file opens in the session's page of
+  /// the built-in browser, anything else in the system. SwiftTerm 1.11.2 reports only ⌘-click on an OSC 8 link, so
+  /// that click is the one that reaches the built-in browser here.
   func requestOpenLink(source: TerminalView, link: String, params: [String: String]) {
-    guard let url = URL(string: link), ["http", "https", "file"].contains(url.scheme ?? "") else { return }
-    NSWorkspace.shared.open(url)
+    BrowserPages.shared.terminalLink(session: session.id, link: link, external: false)
   }
 
   func bell(source: TerminalView) { NSSound.beep() }
