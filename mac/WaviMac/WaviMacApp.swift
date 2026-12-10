@@ -25,6 +25,7 @@ struct WaviMacApp: App {
     let terminals = Terminals()
     _terminals = State(initialValue: terminals)
     store.prepareLaunch = { [hooks = terminals.hooks] in await hooks.prepare($0, $1, $2) }
+    terminals.panel.workspace = store
     // GUI sessions stay preview data until their unit: a workspace starts with no chats and no prompts.
     let chats = store.isPreview ? ChatStore() : ChatStore(sessions: [:])
     _chats = State(initialValue: chats)
@@ -46,6 +47,7 @@ struct WaviMacApp: App {
       StatusCheck.scheduleIfRequested()
       ModelCheck.scheduleIfRequested(store, terminals)
       HookCheck.scheduleIfRequested(store, terminals)
+      PanelTerminalCheck.scheduleIfRequested(store, terminals)
     #endif
   }
 
