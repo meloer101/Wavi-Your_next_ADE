@@ -386,7 +386,9 @@ public final class GuiSession {
   // MARK: - Driver IO
 
   fileprivate func write(_ message: JSONObject, _ run: Run) -> Bool {
-    guard !run.exited, let transport = run.transport else { return false }
+    // `stopped`: a driver's `closed()` fails its pending requests inline, and their callbacks must not reach a run being
+    // stopped (in the TS they resume a microtask later, once it is marked exited).
+    guard !run.exited, !run.stopped, let transport = run.transport else { return false }
     return transport.write(OrderedJSON.object(message).stringify())
   }
 
@@ -434,7 +436,7 @@ public final class GuiSession {
   }
 
   fileprivate func becomeReady(_ run: Run) {
-    if run.ready || run.exited { return }
+    if run.ready || run.exited || run.stopped { return }
     run.ready = true
     settleReady(run)
     phase = .ready
@@ -739,7 +741,8 @@ public final class GuiSession {
   }
 
   fileprivate func fail(_ reason: String, _ run: Run) {
-    if run.exited { return }
+    // A stopped run's driver fails its pending handshake on `closed()`: that is the stop, not a failed start.
+    if run.exited || run.stopped { return }
     run.stopped = true
     run.transport?.kill()
     finish(reason, run)

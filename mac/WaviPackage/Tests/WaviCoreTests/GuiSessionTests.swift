@@ -122,7 +122,13 @@ private final class FakeDriver: GuiDriver {
 
   func backgroundWork() -> Bool { background }
 
-  func closed() { closedCount += 1 }
+  /// Runs inside `closed()`, as a real driver's failed pending requests do.
+  var onClosed: (() -> Void)?
+
+  func closed() {
+    closedCount += 1
+    onClosed?()
+  }
 }
 
 @MainActor
@@ -405,6 +411,22 @@ struct GuiSessionTests {
     h.session = nil
     h.drivers = []
     try await until { weakSession == nil && weakDriver == nil }
+  }
+
+  @Test func aDriverFailingItsRequestsOnStopIsNoFailedStart() async throws {
+    let h = try Harness(launch())
+    try await h.ready()
+    var wrote: Bool?
+    h.driver.onClosed = { [weak io = h.driver.io] in
+      io?.fail("Claude 没有完成初始化：the agent is not running")
+      wrote = io?.write(JSONObject([("type", .string("thread/start"))]))
+    }
+    h.s.stop()
+    #expect(wrote == false)
+    #expect(h.state.failure == nil)
+    #expect(h.ended == 1)
+    #expect(h.s.phase == .ended)
+    await h.s.end()
   }
 
   @Test func stopEndsTheProcessOnce() async throws {

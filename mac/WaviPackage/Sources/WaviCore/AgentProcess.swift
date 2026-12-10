@@ -88,6 +88,9 @@ public final class AgentProcess: GuiTransport {
       for fd in input + output + errors where fd >= 0 { close(fd) }
       throw AgentProcessError(description: String(cString: strerror(code)))
     }
+    // Close-on-exec from the start: a process another thread forks meanwhile must not hold these pipes (the agent
+    // would never see its stdin end). The spawn's dup2 hands the child its stdio without the flag.
+    for fd in input + output + errors { _ = fcntl(fd, F_SETFD, FD_CLOEXEC) }
 
     var actions: posix_spawn_file_actions_t?
     posix_spawn_file_actions_init(&actions)
@@ -130,10 +133,7 @@ public final class AgentProcess: GuiTransport {
 
     self.pid = pid
     stdinFd = input[1]
-    for fd in [input[1], output[0], errors[0]] {
-      _ = fcntl(fd, F_SETFD, FD_CLOEXEC)
-      _ = fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK)
-    }
+    for fd in [input[1], output[0], errors[0]] { _ = fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK) }
     // A write to a child that closed its stdin fails with EPIPE instead of raising SIGPIPE in the app.
     _ = fcntl(stdinFd, F_SETNOSIGPIPE, 1)
     stdinSource = DispatchSource.makeWriteSource(fileDescriptor: stdinFd, queue: .main)
@@ -319,9 +319,13 @@ public final class AgentProcess: GuiTransport {
   private func schedule(_ ms: Int, _ work: @escaping @MainActor () -> Void) {
     let timer = DispatchSource.makeTimerSource(queue: .main)
     timer.schedule(deadline: .now() + .milliseconds(ms))
-    timer.setEventHandler { [weak timer] in
+    let id = ObjectIdentifier(timer)
+    timer.setEventHandler { [weak self, weak timer] in
       timer?.cancel()
-      MainActor.assumeIsolated { work() }
+      MainActor.assumeIsolated {
+        self?.timers.removeAll { ObjectIdentifier($0) == id }
+        work()
+      }
     }
     timers.append(timer)
     timer.resume()
@@ -336,6 +340,8 @@ private final class Output {
   private let onData: (Data) -> Void
   private var onClosed: (() -> Void)?
   private static let chunk = 64 * 1024
+  /// What `close` reads at most before it stops: a child left behind that keeps writing must not hold the main thread.
+  private static let drainChunks = 128
 
   init(fd: Int32, data: @escaping (Data) -> Void, closed: @escaping () -> Void) {
     self.fd = fd
@@ -359,12 +365,12 @@ private final class Output {
     }
   }
 
-  /// Reads what is already in the pipe, then stops reading and closes it; reports the end once.
+  /// Reads what is already in the pipe (up to `drainChunks`), then stops reading and closes it; reports the end once.
   func close() {
     guard let closed = onClosed else { return }
     onClosed = nil
     var buffer = Data(count: Self.chunk)
-    while true {
+    for _ in 0..<Self.drainChunks {
       let n = buffer.withUnsafeMutableBytes { Darwin.read(fd, $0.baseAddress, Self.chunk) }
       guard n > 0 else { break }
       onData(buffer.prefix(n))
