@@ -124,7 +124,7 @@ final class GitButtons {
   }
 
   /// Set at quit: a write asked for after that starts nothing (pr-writer.ts `isQuitting`).
-  private static let quitting = Mutex(false)
+  nonisolated private static let quitting = Mutex(false)
 
   /// At quit the commit-message / PR writers' agents are stopped (pr-writer.ts `cancelAllShipText` on before-quit):
   /// each is its own process group and would outlive the app. The quit waits a second at most.
