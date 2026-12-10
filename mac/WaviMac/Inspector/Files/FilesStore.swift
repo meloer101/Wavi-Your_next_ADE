@@ -25,6 +25,9 @@ struct RootFiles: Equatable {
   var preview: String?
   /// Bumped when the previewed file may have changed on disk, so the preview reloads.
   var previewRevision = 0
+  /// A Markdown preview shows its source instead of the rendered file (FilePreview.tsx's toggle); each preview opens
+  /// rendered.
+  var previewSource = false
 }
 
 extension RootFiles {
@@ -201,7 +204,23 @@ final class FilesStore {
   func showPreview(_ root: String, _ path: String?) {
     patch(root) {
       $0.preview = path
+      $0.previewSource = false
       if let path { $0.selected = path }
+    }
+  }
+
+  func setPreviewSource(_ root: String, _ source: Bool) { patch(root) { $0.previewSource = source } }
+
+  /// `path` as a file of the worktree (MarkdownView.tsx's `resolveLinks` before following a link), or nil.
+  func existing(_ root: String, _ path: String) async -> String? {
+    switch source {
+    case .disk(let service):
+      await Task.detached { () -> String? in
+        let found = try? service.resolveFileLinks(root, paths: [path], protectedFolders: ProtectedFolders.list)
+        return found?.first ?? nil
+      }.value
+    case .preview:
+      FilesPreviewData.allFiles.contains(path) ? path : nil
     }
   }
 

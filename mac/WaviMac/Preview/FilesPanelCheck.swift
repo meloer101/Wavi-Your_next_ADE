@@ -23,6 +23,8 @@
     static var drawnRows: [FileTreeRow] = []
     /// The preview as last drawn: its file, its lines and its kind (text, binary, too-large, missing, error).
     static var drawnPreview: (path: String, lines: [PreviewLine], kind: String) = ("", [], "")
+    /// The rendered Markdown file as last drawn, or ("", []) while none is.
+    static var drawnMarkdown: (path: String, blocks: [MarkdownBlock]) = ("", [])
 
     /// How long a change on disk may take to show: the watch's 250 ms debounce (WorktreeFiles.watchDebounceMs, the
     /// Electron app's WATCH_DEBOUNCE_MS), FSEvents' 50 ms and the reads after it, with room for a loaded machine.
@@ -102,6 +104,7 @@
 
       await filterChecks(files, root, porcelain, check)
       await highlightChecks(files, root, check)
+      await markdownChecks(files, root, check)
 
       // 3. Previewing a file (double-click, ⏎) shows its content exactly, with the changed lines marked.
       let app = "src/app.ts"
@@ -254,6 +257,60 @@
       check(
         "a file over \(Highlight.maxPreviewChars) characters previews plain", plain && uncoloured,
         "shown \(plain), lines \(drawnPreview.lines.count), all plain \(uncoloured)")
+      files.showPreview(root, nil)
+    }
+
+    // MARK: Markdown (MarkdownView.tsx)
+
+    /// README.md opens rendered: headings with their anchors, list items with their markers, the quote, the code block
+    /// exactly, the table, the rule, an underlined link; the toggle shows the source, line for line.
+    private static func markdownChecks(
+      _ files: FilesStore, _ root: String, _ check: (String, Bool, String) -> Void
+    ) async {
+      let path = "README.md"
+      let text = (try? String(contentsOfFile: root + "/" + path, encoding: .utf8)) ?? ""
+      files.select(root, path)
+      files.showPreview(root, path)
+      let rendered = await wait(ms: 5000) { drawnMarkdown.path == path }
+      let blocks = drawnMarkdown.blocks
+      let headings = blocks.compactMap { block -> String? in
+        guard case .heading(let level, let slug) = block.kind else { return nil }
+        return "h\(level) \(slug)"
+      }
+      let markers = blocks.filter { $0.listDepth > 0 }.map {
+        "\($0.listDepth)\($0.marker ?? "") \(String($0.text.characters))"
+      }
+      let code = blocks.compactMap { block -> String? in
+        guard case .code(let language, let text) = block.kind else { return nil }
+        return "\(language ?? "-"):\(text)"
+      }
+      let tables = blocks.compactMap { block -> String? in
+        guard case .table(let rows, let header) = block.kind else { return nil }
+        return "\(rows.count)x\(rows.first?.count ?? 0) header \(header) "
+          + rows.map { $0.map { String($0.characters) }.joined(separator: "|") }.joined(separator: "/")
+      }
+      let quoted = blocks.filter { $0.quote > 0 }.map { String($0.text.characters) }
+      let rules = blocks.filter { $0.kind == .rule }.count
+      let link = blocks.contains { block in block.text.runs.contains { $0.link != nil && $0.underlineStyle != nil } }
+      let expectedMarkers = ["1• first", "2• nested", "1• second", "11. one", "12. two"]
+      check(
+        "README.md renders as Markdown: headings, list items, quote, code block, table, rule and link",
+        rendered && headings == ["h1 readme", "h2 usage"] && markers == expectedMarkers
+          && code == ["swift:let x = 1\nprint(x)"] && tables == ["3x2 header 1 Name|Value/a|1/b|2"]
+          && quoted == ["quoted line"] && rules == 1 && link,
+        "rendered \(rendered); headings \(headings); list \(markers); code \(code); tables \(tables); "
+          + "quote \(quoted); rules \(rules); link \(link)")
+
+      files.setPreviewSource(root, true)
+      let source = await wait(ms: 3000) {
+        drawnMarkdown.path.isEmpty && drawnPreview.path == path
+          && drawnPreview.lines.map(\.text).joined(separator: "\n") + "\n" == text
+      }
+      files.setPreviewSource(root, false)
+      let back = await wait(ms: 3000) { drawnMarkdown.path == path }
+      check(
+        "the toggle shows README.md's source line for line, and the rendered file again", source && back,
+        "source \(source) (\(drawnPreview.lines.count) lines), rendered again \(back)")
       files.showPreview(root, nil)
     }
 

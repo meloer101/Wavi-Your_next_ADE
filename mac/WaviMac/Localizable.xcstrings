@@ -3547,6 +3547,42 @@
         }
       }
     },
+    "显示渲染结果" : {
+      "comment" : "Markdown preview toggle while the source shows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show rendered"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示渲染结果"
+          }
+        }
+      }
+    },
+    "显示源码" : {
+      "comment" : "Markdown preview toggle while the rendered file shows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show source"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示源码"
+          }
+        }
+      }
+    },
     "显示远程分支" : {
       "comment" : "Git pane header 更多 menu: show the remote-tracking branches in 全部分支",
       "localizations" : {
