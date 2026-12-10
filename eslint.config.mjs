@@ -7,7 +7,9 @@ export default tseslint.config(
   {
     ignores: ['.claude/', 'out/', 'dist/', 'release/', 'node_modules/', 'coverage/', 'test-results/', 'site/dist/', 'site/.astro/',
       // iPhone app (PRD F22): Swift, tested with `xcodebuild test` inside ios/ (its build folder holds package sources).
-      'ios/']
+      'ios/',
+      // The native app's build output (check:mac): its bundle copies serve-sim's built JavaScript into Resources.
+      'mac/DerivedData/']
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
