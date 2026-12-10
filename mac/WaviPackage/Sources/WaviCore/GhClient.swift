@@ -27,10 +27,10 @@ public actor GhClient {
   private var slots = PullRequestRules.ghConcurrency
   private var queue: [CheckedContinuation<Void, Never>] = []
 
-  /// `loginPath`: the login shell's PATH (nil: none); `onState`: a changed GhState (the windows' gh-changed message).
+  /// `loginPath`: the login shell's PATH (nil: none), by default read once per process (`LoginPath.once`); `onState`: a changed GhState (the windows' gh-changed message).
   public init(
     environment: [String: String] = ProcessInfo.processInfo.environment, ptyEnvironment: [String: String]? = nil,
-    lang: Lang, loginPath: @escaping @Sendable () async -> String?,
+    lang: Lang, loginPath: @escaping @Sendable () async -> String? = { await LoginPath.once() },
     now: @escaping @Sendable () -> Double = { Date().timeIntervalSince1970 * 1000 },
     onState: @escaping @Sendable (GhState) -> Void = { _ in }
   ) {

@@ -35,10 +35,13 @@ public struct RunOptions: Sendable {
   public var input: String?
   /// The language of the reasons the runner adds to stderr.
   public var lang: Lang
+  /// Whether cancelling the calling task stops the program. False for clean-up commands (`rebase --abort`, `reset
+  /// --keep`) that must finish even when the work that needed them was cancelled; the timeout still applies.
+  public var cancellable: Bool
 
   public init(
     cwd: String, env: [String: String], timeoutMs: Int, tail: Int? = nil, maxStdout: Int? = nil, input: String? = nil,
-    lang: Lang
+    lang: Lang, cancellable: Bool = true
   ) {
     self.cwd = cwd
     self.env = env
@@ -47,19 +50,31 @@ public struct RunOptions: Sendable {
     self.maxStdout = maxStdout
     self.input = input
     self.lang = lang
+    self.cancellable = cancellable
   }
 }
 
 public enum ProcessRunner {
-  /// Runs `program` with `args`; a cancelled task stops it (SIGTERM, code -1).
+  /// After SIGTERM, how long the program's process group has before SIGKILL.
+  static let killAfter: DispatchTimeInterval = .seconds(2)
+  /// After the program exited, how long whatever it left holding its output (a hook's background job) may keep
+  /// writing before the run finishes without it.
+  static let drainAfterExit: DispatchTimeInterval = .seconds(1)
+
+  /// Runs `program` with `args` in a process group of its own; a cancelled task stops it (SIGTERM to the group, code
+  /// -1) unless `options.cancellable` is false.
   public static func run(_ program: String, _ args: [String], _ options: RunOptions) async -> Ran {
     let child = RunningChild(options)
-    return await withTaskCancellationHandler {
+    let started = {
       await withCheckedContinuation { continuation in
         child.start(program, args) { continuation.resume(returning: $0) }
       }
+    }
+    guard options.cancellable else { return await started() }
+    return await withTaskCancellationHandler {
+      await started()
     } onCancel: {
-      child.terminate()
+      child.stop()
     }
   }
 
@@ -78,12 +93,15 @@ public enum ProcessRunner {
   }
 }
 
-/// One started program: its output collected on background threads, finished once it exited and closed both outputs
-/// (Node's `close`).
+/// One started program: its output read on a serial queue, finished once it exited and closed both outputs (Node's
+/// `close`), or `drainAfterExit` after it exited when something it left behind still holds them.
 private final class RunningChild: @unchecked Sendable {
   private let options: RunOptions
   private let lock = NSLock()
+  private let queue = DispatchQueue(label: "app.wavi.process-runner")
   private var pid: pid_t = 0
+  /// waitpid returned: the pid (and its group id) may belong to another process now, so nothing is signalled after.
+  private var reaped = false
   private var stdout = ""
   private var stdoutUnits = 0
   private var stderr = ""
@@ -91,6 +109,7 @@ private final class RunningChild: @unchecked Sendable {
   private var finished = false
   private var exitCode: Int32?
   private var openOutputs = 2
+  private var readers: [DispatchSourceRead] = []
   private var timer: DispatchSourceTimer?
   private var stopRequested = false
   private var done: ((Ran) -> Void)?
@@ -124,27 +143,30 @@ private final class RunningChild: @unchecked Sendable {
     }
     posix_spawn_file_actions_adddup2(&actions, outPipe[1], 1)
     posix_spawn_file_actions_adddup2(&actions, errPipe[1], 2)
-    posix_spawn_file_actions_addchdir_np(&actions, options.cwd)
+    posix_spawn_file_actions_addchdir(&actions, options.cwd)
     var attributes: posix_spawnattr_t?
     posix_spawnattr_init(&attributes)
     defer { posix_spawnattr_destroy(&attributes) }
-    // Only 0, 1 and 2 reach the program; signal handling and the mask as a fresh process has them.
+    // Only 0, 1 and 2 reach the program; signal handling and the mask as a fresh process has them; a process group of
+    // its own, so a stop reaches what it started (a hook and its children) too.
     var defaults = sigset_t()
     sigfillset(&defaults)
     var empty = sigset_t()
     sigemptyset(&empty)
     posix_spawnattr_setsigdefault(&attributes, &defaults)
     posix_spawnattr_setsigmask(&attributes, &empty)
+    posix_spawnattr_setpgroup(&attributes, 0)
     posix_spawnattr_setflags(
-      &attributes, Int16(POSIX_SPAWN_CLOEXEC_DEFAULT | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK))
+      &attributes,
+      Int16(POSIX_SPAWN_CLOEXEC_DEFAULT | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETPGROUP))
 
     let argv = ([program] + args).map { strdup($0) } + [nil]
     let envp = options.env.map { strdup("\($0.key)=\($0.value)") } + [nil]
     defer {
       for pointer in argv + envp { free(pointer) }
     }
-    var child: pid_t = 0
-    let status = posix_spawn(&child, path, &actions, &attributes, argv, envp)
+    var spawned: pid_t = 0
+    let status = posix_spawn(&spawned, path, &actions, &attributes, argv, envp)
     close(outPipe[1])
     close(errPipe[1])
     if options.input != nil { close(inPipe[0]) }
@@ -155,12 +177,13 @@ private final class RunningChild: @unchecked Sendable {
       let code = status == ENOENT || status == ENOTDIR ? "ENOENT" : String(cString: strerror(status))
       return fail("spawn \(program) \(code)")
     }
+    let child = spawned
 
     lock.lock()
     pid = child
     let stopNow = stopRequested
     lock.unlock()
-    if stopNow { kill(child, SIGTERM) }
+    if stopNow { stop() }
 
     if let input = options.input {
       let fd = inPipe[1]
@@ -178,23 +201,24 @@ private final class RunningChild: @unchecked Sendable {
         close(fd)
       }
     }
-    read(outPipe[0], isStdout: true)
-    read(errPipe[0], isStdout: false)
+    let sources = [read(outPipe[0], isStdout: true), read(errPipe[0], isStdout: false)]
 
-    let timer = DispatchSource.makeTimerSource(queue: .global())
+    let timer = DispatchSource.makeTimerSource(queue: queue)
     timer.schedule(deadline: .now() + .milliseconds(options.timeoutMs))
     timer.setEventHandler { [self] in
       let seconds = Int((Double(options.timeoutMs) / 1000).rounded(.toNearestOrAwayFromZero))
       lock.lock()
-      defer { lock.unlock() }
-      guard !finished else { return }
-      stderr += "\n" + GitRun.timedOut(seconds: seconds, lang: options.lang)
-      kill(child, SIGTERM)
+      let over = finished
+      if !over { stderr += "\n" + GitRun.timedOut(seconds: seconds, lang: options.lang) }
+      lock.unlock()
+      if !over { stop() }
     }
     lock.lock()
     self.timer = timer
+    readers = sources
     lock.unlock()
     timer.resume()
+    for source in sources { source.resume() }
 
     Thread.detachNewThread { [self] in
       var status: Int32 = 0
@@ -202,42 +226,68 @@ private final class RunningChild: @unchecked Sendable {
       // WIFEXITED / WEXITSTATUS: a program stopped by a signal has no exit code (Node's null, here -1).
       let code: Int32 = status & 0x7F == 0 ? (status >> 8) & 0xFF : -1
       lock.lock()
+      reaped = true
       exitCode = code
       lock.unlock()
       finishIfDone()
+      // Something the program left running may hold its output open for good: stop waiting for it.
+      queue.asyncAfter(deadline: .now() + ProcessRunner.drainAfterExit) { [self] in
+        lock.lock()
+        let open = finished ? [] : readers
+        lock.unlock()
+        for source in open { source.cancel() }
+      }
     }
   }
 
-  /// Stops the program (a cancelled task); before it started, as soon as it has.
-  func terminate() {
+  /// Stops the program and its process group: SIGTERM, then SIGKILL after `killAfter` while it has not exited. Before
+  /// it started, as soon as it has; never after it was reaped.
+  func stop() {
     lock.lock()
     stopRequested = true
-    let child = pid
-    let over = finished
+    let group = pid
+    let live = group > 0 && !reaped
+    if live { killpg(group, SIGTERM) }
     lock.unlock()
-    if child > 0 && !over { kill(child, SIGTERM) }
+    guard live else { return }
+    queue.asyncAfter(deadline: .now() + ProcessRunner.killAfter) { [self] in
+      lock.lock()
+      if !reaped { killpg(group, SIGKILL) }
+      lock.unlock()
+    }
   }
 
-  private func read(_ fd: Int32, isStdout: Bool) {
-    Thread.detachNewThread { [self] in
-      var buffer = [UInt8](repeating: 0, count: 64 * 1024)
+  /// A read source on the queue for `fd` (made non-blocking); cancelled at end of file, closing `fd`.
+  private func read(_ fd: Int32, isStdout: Bool) -> DispatchSourceRead {
+    _ = fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK)
+    let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: queue)
+    var buffer = [UInt8](repeating: 0, count: 64 * 1024)
+    source.setEventHandler { [self] in
       while true {
         let count = buffer.withUnsafeMutableBytes { Darwin.read(fd, $0.baseAddress, $0.count) }
+        if count > 0 {
+          received(buffer[0..<count], isStdout: isStdout)
+          continue
+        }
         if count < 0 && errno == EINTR { continue }
-        if count <= 0 { break }
-        received(buffer[0..<count], isStdout: isStdout)
+        if count < 0 && errno == EAGAIN { return }
+        source.cancel()
+        return
       }
+    }
+    source.setCancelHandler { [self] in
       close(fd)
       lock.lock()
       openOutputs -= 1
       lock.unlock()
       finishIfDone()
     }
+    return source
   }
 
   private func received(_ bytes: ArraySlice<UInt8>, isStdout: Bool) {
     lock.lock()
-    defer { lock.unlock() }
+    var stopNow = false
     if isStdout {
       let text = outDecoder.decode(bytes)
       stdout += text
@@ -253,12 +303,14 @@ private final class RunningChild: @unchecked Sendable {
           overflow = true
           let mib = Int((Double(max) / 1024 / 1024).rounded(.toNearestOrAwayFromZero))
           stderr += "\n" + GitRun.tooMuchOutput(mib: mib, lang: options.lang)
-          kill(pid, SIGTERM)
+          stopNow = true
         }
       }
     } else {
       stderr = (stderr + errDecoder.decode(bytes)).jsSliceFromEnd(maxStderrUnits)
     }
+    lock.unlock()
+    if stopNow { stop() }
   }
 
   private func finishIfDone() {

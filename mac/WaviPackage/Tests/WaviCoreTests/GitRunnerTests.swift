@@ -104,6 +104,29 @@ private func sh(_ cwd: String, _ args: String...) async throws -> String {
     #expect(ContinuousClock.now - started < .seconds(5))
   }
 
+  @Test func aTimeoutStopsTheWholeProcessGroupEvenWhenAGrandchildHoldsTheOutput() async {
+    let started = ContinuousClock.now
+    let ran = await shell("sleep 30 & sleep 30", timeoutMs: 300)
+    #expect(ran.code == -1)
+    #expect(ContinuousClock.now - started < .milliseconds(300) + .seconds(3))
+  }
+
+  @Test func aProgramIgnoringSigtermIsKilledAfterTheGrace() async {
+    let started = ContinuousClock.now
+    let ran = await shell("trap '' TERM; sleep 30 & sleep 30", timeoutMs: 300)
+    #expect(ran.code == -1)
+    let took = ContinuousClock.now - started
+    #expect(took >= .seconds(2))
+    #expect(took < .milliseconds(300) + .seconds(3))
+  }
+
+  @Test func aBackgroundJobLeftHoldingTheOutputEndsTheRunShortlyAfterTheExit() async {
+    let started = ContinuousClock.now
+    let ran = await shell("echo out; sleep 4 & exit 0", timeoutMs: 20_000)
+    #expect(ran == Ran(code: 0, stdout: "out\n", stderr: ""))
+    #expect(ContinuousClock.now - started < .seconds(3))
+  }
+
   @Test func aProgramThatIgnoresStdinDoesNotTakeTheAppDown() async {
     let ran = await shell("exit 0", input: String(repeating: "x", count: 1 << 20))
     #expect(ran.code == 0)
@@ -183,5 +206,95 @@ private func sh(_ cwd: String, _ args: String...) async throws -> String {
     #expect(ran.code != 0)
     #expect(ran.stderr.lowercased().contains("submodule"))
     #expect(try await sh(top, "rev-parse", "origin/main") == (try await sh(top, "rev-parse", "HEAD~1")))
+  }
+}
+
+@Suite struct LoginPathTests {
+  @Test func readsTheLastPathLineOfEnvOutput() {
+    #expect(LoginPath.pathFromEnvOutput("motd\nPATH=/a:/b\nHOME=/h\nPATH= /c:/d \n") == "/c:/d")
+    #expect(LoginPath.pathFromEnvOutput("HOME=/h\nMYPATH=/x\n") == nil)
+    #expect(LoginPath.pathFromEnvOutput("PATH=\n") == nil)
+  }
+
+  @Test func readsTheLoginShellsPathOnce() async throws {
+    let dir = try tempDir()
+    defer { try? FileManager.default.removeItem(atPath: dir) }
+    let shell = dir + "/fake-shell"
+    try "#!/bin/sh\necho x >> \"\(dir)/calls\"\necho PATH=/from/login\n".write(
+      toFile: shell, atomically: true, encoding: .utf8)
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: shell)
+    let env = ["SHELL": shell, "HOME": dir, "PATH": "/usr/bin:/bin"]
+    #expect(await LoginPath.read(env) == "/from/login")
+    #expect(try String(contentsOfFile: dir + "/calls", encoding: .utf8) == "x\n")
+  }
+}
+
+@Suite struct MergeCancellationTests {
+  /// A merge cancelled while its rebase stopped on a conflict still aborts the rebase: the worktree is left on its
+  /// branch, not in the middle of a rebase.
+  @Test func aCancelledMergeDuringTheRebaseLeavesNoRebaseBehind() async throws {
+    let dir = try tempDir()
+    defer { try? FileManager.default.removeItem(atPath: dir) }
+    let root = dir + "/repo"
+    let worktree = dir + "/wt"
+    try FileManager.default.createDirectory(atPath: root, withIntermediateDirectories: true)
+    try await sh(root, "init", "-q", "-b", "main")
+    try "x\n".write(toFile: root + "/f", atomically: true, encoding: .utf8)
+    try await sh(root, "add", "f")
+    try await sh(root, "commit", "-q", "-m", "one")
+    try await sh(root, "worktree", "add", "-q", "-b", "feat", worktree)
+    // The branch changes the line and changes it back: merge-tree sees no conflict, replaying the first commit does.
+    for line in ["y\n", "x\n"] {
+      try line.write(toFile: worktree + "/f", atomically: true, encoding: .utf8)
+      try await sh(worktree, "commit", "-q", "-am", "feat \(line)")
+    }
+    try "z\n".write(toFile: root + "/f", atomically: true, encoding: .utf8)
+    try await sh(root, "commit", "-q", "-am", "base")
+
+    // git on the runner's PATH: a rebase that stops is held open, so the merge is cancelled while it is stopped.
+    let realGit = try #require(
+      (environment["PATH"] ?? "").split(separator: ":").map { "\($0)/git" }.first {
+        FileManager.default.isExecutableFile(atPath: $0)
+      })
+    let shims = dir + "/shims"
+    let stopped = dir + "/stopped"
+    try FileManager.default.createDirectory(atPath: shims, withIntermediateDirectories: true)
+    let wrapper = """
+      #!/bin/sh
+      case " $* " in
+        *" rebase --abort "*) exec "\(realGit)" "$@" ;;
+        *" rebase "*) "\(realGit)" "$@"; code=$?; touch "\(stopped)"; sleep 20; exit $code ;;
+      esac
+      exec "\(realGit)" "$@"
+
+      """
+    try wrapper.write(toFile: shims + "/git", atomically: true, encoding: .utf8)
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: shims + "/git")
+    var env = environment
+    env["PATH"] = shims + ":" + (environment["PATH"] ?? "/usr/bin:/bin")
+    let merger = GitMergeRunner(runner: GitRunner(lang: .en, environment: env))
+
+    let check = try await merger.mergePrecheck(root, worktree: worktree)
+    #expect(check.conflicts.isEmpty)
+    #expect(check.behind == 1)
+    let request = MergeRequest(
+      root: root, worktree: worktree, method: .rebase, head: check.head, baseHead: check.baseHead, push: false)
+    let task = Task { await merger.mergeWorktree(request, remote: .none) }
+    let deadline = ContinuousClock.now + .seconds(15)
+    while !FileManager.default.fileExists(atPath: stopped), ContinuousClock.now < deadline {
+      try await Task.sleep(for: .milliseconds(50))
+    }
+    #expect(FileManager.default.fileExists(atPath: stopped))
+    let rebaseDir = try await sh(worktree, "rev-parse", "--git-path", "rebase-merge").trimmingCharacters(
+      in: .whitespacesAndNewlines)
+    let rebasePath = rebaseDir.hasPrefix("/") ? rebaseDir : worktree + "/" + rebaseDir
+    #expect(FileManager.default.fileExists(atPath: rebasePath))
+    task.cancel()
+    _ = await task.value
+
+    #expect(!FileManager.default.fileExists(atPath: rebasePath))
+    #expect(try await sh(worktree, "status", "--porcelain") == "")
+    #expect(try await sh(worktree, "symbolic-ref", "HEAD") == "refs/heads/feat\n")
+    #expect(try await sh(worktree, "rev-parse", "HEAD") == check.head + "\n")
   }
 }
