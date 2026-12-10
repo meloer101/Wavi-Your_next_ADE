@@ -99,7 +99,9 @@ final class DispatchHub {
   /// TS CLI, built by `npx electron-vite build`); Node from the user's login shell.
   static func cliCommand() async -> [String]? {
     var scripts: [String] = []
-    if let given = UserDefaults.standard.string(forKey: "WaviCliScript") { scripts.append(given) }
+    #if DEBUG
+      if let given = UserDefaults.standard.string(forKey: "WaviCliScript") { scripts.append(given) }
+    #endif
     let checkout = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
       .deletingLastPathComponent().deletingLastPathComponent()
     scripts.append(checkout.appendingPathComponent("out/main/wavi-cli.js").path)
