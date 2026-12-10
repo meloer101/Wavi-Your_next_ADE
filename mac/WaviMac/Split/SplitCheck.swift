@@ -356,7 +356,7 @@
     }
 
     /// 40 `k`s at 120 ms into the pane; the agent answers each with `@@key n@@`. Key-down → the display update that
-    /// shows the answer; answers up to 4 s after the last key count (e2e waits 500 ms: the max shows the difference).
+    /// shows the answer; answers up to 500 ms after the last key count (e2e/split-latency.spec.ts).
     private static func latency(_ window: NSWindow, _ id: String, typed: inout Int) async -> Latency {
       let base = typed
       typed += 40
@@ -391,7 +391,7 @@
         press(window, code: 40, "k")
         try? await Task.sleep(for: .milliseconds(120))
       }
-      for _ in 0..<40 where last < base + 40 { try? await Task.sleep(for: .milliseconds(100)) }
+      for _ in 0..<5 where last < base + 40 { try? await Task.sleep(for: .milliseconds(100)) }
       TerminalChanges.changed = nil
       let samples = down.enumerated().compactMap { index, t in seen[base + index + 1].map { ($0 - t) * 1000 } }.sorted()
       let stalled = Int((stall * 1000).rounded())
