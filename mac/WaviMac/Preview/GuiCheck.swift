@@ -75,7 +75,8 @@
       var notes: [StatusNotification] = []
       status.post = { notes.append($0) }
       let stageFile = (profile as NSString).appendingPathComponent("guicheck-stage")
-      let stage = (try? String(contentsOfFile: stageFile, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
+      let stage = (try? String(contentsOfFile: stageFile, encoding: .utf8))?.trimmingCharacters(
+        in: .whitespacesAndNewlines)
       let context = Context(
         store: store, guis: guis, chats: chats, prompts: prompts, status: status, daemon: daemon, profile: profile,
         check: check)
@@ -99,7 +100,6 @@
       let profile: String
       let check: (String, Bool, String) -> Void
 
-      var argsFile: String? { ProcessInfo.processInfo.environment["FAKE_ARGS_FILE"] }
       var promptFile: String { (profile as NSString).appendingPathComponent("guicheck-prompt") }
     }
 
@@ -109,36 +109,44 @@
       let id = session
       let started = await wait(seconds: 30) { c.guis.session(id)?.phase == .ready }
       let held = await c.daemon.pipes.list().contains { $0.id == id }
-      let args = c.argsFile.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) } ?? ""
+      let args = agents(c.profile).first?.command ?? ""
       c.check(
-        "the window shows the GUI session and starts claude -p in the daemon, labelled wavi",
-        started && held && args.contains("\"-p\"") && args.contains("\"--permission-prompt-tool\",\"stdio\"")
-          && args.contains("\"entrypoint\":\"wavi\""),
+        "the window shows the GUI session and starts claude -p in the daemon",
+        started && held && args.contains(" -p ") && args.contains(" --permission-prompt-tool stdio "),
         "phase \(c.guis.session(id).map { "\($0.phase)" } ?? "none"), held \(held), args \(args.prefix(300))")
+      // PRD F23 / §6.17: mandatory. The daemon strips it from the base environment, so it must come as the spawn's env.
+      c.check(
+        "claude runs with CLAUDE_CODE_ENTRYPOINT=wavi", args.contains(" CLAUDE_CODE_ENTRYPOINT=wavi"),
+        "entrypoint \(args.contains("CLAUDE_CODE_ENTRYPOINT=") ? "other" : "unset")")
       guard started else { return }
       let chat = c.chats.session(id)
 
       chat.draft.text = "hello there"
       chat.send()
-      let turn = await wait(seconds: 20) { !chat.busy && hasUser(chat, "hello there") && reply(after: "hello there", chat) }
+      let turn = await wait(seconds: 20) {
+        !chat.busy && hasUser(chat, "hello there") && reply(after: "hello there", chat)
+      }
       c.check(
         "a message sent from the composer and the agent's reply show in the transcript", turn, describe(chat))
 
-      chat.draft.text = "write a file"
+      // An Edit: fake-claude gives every Write one request id, so the Write left open below is this process's first.
+      chat.draft.text = "patch file"
       chat.send()
       let asked = await wait(seconds: 20) { if case .permission = c.prompts.prompt(id) { true } else { false } }
       let waitingCall = c.prompts.waitingToolID(id, chat.items)
       c.check(
         "the agent's permission request shows in the prompt bar, its call marked waiting",
-        asked && waitingCall != nil, "prompt \(c.prompts.prompt(id)?.id ?? "none"), waiting call \(waitingCall ?? "none")")
+        asked && waitingCall != nil,
+        "prompt \(c.prompts.prompt(id)?.id ?? "none"), waiting call \(waitingCall ?? "none")")
       if asked, case .permission(let promptId, _, _, let options)? = c.prompts.prompt(id),
         let allow = PermissionButtons(options).primary
       {
         c.prompts.answer(id, .permission(id: promptId, optionID: allow.id))
         let went = await wait(seconds: 20) {
-          c.prompts.prompt(id) == nil && !chat.busy && chat.items.contains { item in
-            if case .tool(_, "Write", _, .ok, _, _) = item { true } else { false }
-          }
+          c.prompts.prompt(id) == nil && !chat.busy
+            && chat.items.contains { item in
+              if case .tool(_, "Edit", _, .ok, _, _) = item { true } else { false }
+            }
         }
         c.check("allowed in the prompt bar, the call runs and the turn ends", went, describe(chat))
       }
@@ -175,8 +183,9 @@
       let open = await wait(seconds: 20) { if case .permission = c.prompts.prompt(id) { true } else { false } }
       let promptId = c.prompts.prompt(id)?.id ?? ""
       try? promptId.write(toFile: c.promptFile, atomically: true, encoding: .utf8)
-      let mtime = c.argsFile.flatMap { modified($0) } ?? 0
-      try? String(mtime).write(toFile: c.promptFile + ".args", atomically: true, encoding: .utf8)
+      let pids = agents(c.profile).map(\.pid)
+      try? pids.map(String.init).joined(separator: ",").write(
+        toFile: c.promptFile + ".pid", atomically: true, encoding: .utf8)
       c.check("a permission is left open for the next run", open && !promptId.isEmpty, "prompt \(promptId)")
     }
 
@@ -207,7 +216,8 @@
           c.prompts.answer(id, .permission(id: promptId, optionID: allow.id))
         }
         let ended = await wait(seconds: 30) {
-          c.prompts.prompt(id) == nil && !chat.busy && chat.items.contains { if case .text = $0 { true } else { false } }
+          c.prompts.prompt(id) == nil && !chat.busy
+            && chat.items.contains { if case .text = $0 { true } else { false } }
         }
         detail += ", " + describe(chat)
         if c.guis.session(id)?.failure != nil { detail += ", failure \(c.guis.session(id)?.failure ?? "")" }
@@ -251,14 +261,13 @@
       }
       let went = await wait(seconds: 20) { c.prompts.prompt(id) == nil && !chat.busy }
       c.check("answered after the relaunch, the turn goes on and ends", went, describe(chat))
-      let before = Double((try? String(contentsOfFile: c.promptFile + ".args", encoding: .utf8)) ?? "") ?? -1
-      let now = c.argsFile.flatMap { modified($0) } ?? -2
+      let before = (try? String(contentsOfFile: c.promptFile + ".pid", encoding: .utf8)) ?? "none"
+      let now = agents(c.profile).map { String($0.pid) }.joined(separator: ",")
       c.check(
-        "the agent was not started again; its conversation and 权限 are saved on the session",
-        before == now && c.store.session(id)?.agentSessionId == "fake-claude-session"
-          && c.store.session(id)?.guiPermission == .acceptEdits,
-        "args written \(before) → \(now), saved \(c.store.session(id)?.agentSessionId ?? "none") "
-          + "\(c.store.session(id)?.guiPermission?.rawValue ?? "none")")
+        // 权限 is checked in the first run: fake-claude's every turn starts in `default`, the real CLI's in its mode.
+        "the agent was not started again; its conversation is saved on the session",
+        !now.isEmpty && before == now && c.store.session(id)?.agentSessionId == "fake-claude-session",
+        "agent pid \(before) → \(now), saved \(c.store.session(id)?.agentSessionId ?? "none")")
       await c.store.flush()
       // The agent is gone for the third run.
       await c.daemon.connection.shutdown(killSessions: true)
@@ -270,11 +279,11 @@
       let id = session
       let started = await wait(seconds: 30) { c.guis.session(id)?.phase == .ready }
       let chat = c.chats.session(id)
-      let args = c.argsFile.flatMap { try? String(contentsOfFile: $0, encoding: .utf8) } ?? ""
+      let args = agents(c.profile).first?.command ?? ""
       let history = await wait(seconds: 10) { hasUser(chat, "hello there") }
       c.check(
         "with its agent gone, the session starts it again on its conversation, whose transcript comes back",
-        started && args.contains("\"--resume\",\"fake-claude-session\"") && history,
+        started && args.contains(" --resume fake-claude-session ") && history,
         "args \(args.prefix(400)), " + describe(chat))
       c.guis.close(id)
       c.store.remove([id])
@@ -296,7 +305,8 @@
 
     /// The agent's words after your message `text`.
     private static func reply(after text: String, _ chat: ChatSession) -> Bool {
-      guard let at = chat.items.firstIndex(where: { if case .user(_, let said, _) = $0 { said == text } else { false } })
+      guard
+        let at = chat.items.firstIndex(where: { if case .user(_, let said, _) = $0 { said == text } else { false } })
       else { return false }
       return chat.items[(at + 1)...].contains { if case .text = $0 { true } else { false } }
     }
@@ -314,8 +324,23 @@
       return "busy \(chat.busy), items \(items)"
     }
 
-    private static func modified(_ path: String) -> Double? {
-      (try? FileManager.default.attributesOfItem(atPath: path)[.modificationDate] as? Date)?.timeIntervalSince1970
+    /// The fake Claude sessions of this profile (its hook settings are in the profile; the model probe asks no
+    /// permission tool), each with its command line and environment.
+    private static func agents(_ profile: String) -> [(pid: Int, command: String)] {
+      let ps = Process()
+      ps.executableURL = URL(fileURLWithPath: "/bin/ps")
+      ps.arguments = ["-axEww", "-o", "pid=,command="]
+      let pipe = Pipe()
+      ps.standardOutput = pipe
+      guard (try? ps.run()) != nil else { return [] }
+      let data = pipe.fileHandleForReading.readDataToEndOfFile()
+      ps.waitUntilExit()
+      return String(decoding: data, as: UTF8.self).split(separator: "\n").compactMap { row in
+        guard row.contains("fake-claude.mjs"), row.contains("--permission-prompt-tool"), row.contains(profile) else {
+          return nil
+        }
+        return row.split(separator: " ").first.flatMap { Int($0) }.map { ($0, String(row)) }
+      }
     }
 
     private static func wait(seconds: Int, _ done: () async -> Bool) async -> Bool {

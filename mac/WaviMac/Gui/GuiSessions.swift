@@ -110,7 +110,12 @@ final class GuiSessions {
     }
     let fresh = created.remove(id) != nil
     if fresh { status?.signal(id, .launch) }
-    switch await session.start() {
+    let held = await durableLink()?.list().contains { $0.id == id } == true
+    let opened = await session.start()
+    // A reattach's replayed options are no choice (store.ts saves on `config` events, which its snapshot is not).
+    entry.config = held ? session.state.config : []
+    apply(entry)
+    switch opened {
     case .ok(_, let exited):
       // Up: no screen or title says so for a GUI session (controller.ts `opened`); a saved one counts as reattached.
       status?.signal(id, fresh ? .opened : .reattached(exited: exited))
@@ -176,7 +181,14 @@ final class GuiSessions {
         if claude { hooks.closed(id) }
       },
       history: { agent, cwd, agentSessionId in
-        await GuiLaunchPrep.history(agent, cwd: cwd, agentSessionId: agentSessionId)
+        await GuiLaunchPrep.transcripts.history(agent, cwd: cwd, agentSessionId: agentSessionId)
+      },
+      resumePoint: { agent, cwd, agentSessionId, messageId in
+        await GuiLaunchPrep.transcripts.resumePoint(
+          agent, cwd: cwd, agentSessionId: agentSessionId, messageId: messageId)
+      },
+      branches: { agent, cwd, agentSessionId in
+        await GuiLaunchPrep.transcripts.branches(agent, cwd: cwd, agentSessionId: agentSessionId)
       },
       image: { await GuiLaunchPrep.image($0) },
       idleReleaseMs: idle ?? GuiSession.idleReleaseMs)
@@ -208,6 +220,11 @@ final class GuiSessions {
     let state = session.state
     entry.map.apply(state, context: session.context, failure: entry.failure, catalog: entry.catalog, to: chat)
     // Saved on the session, so a restarted agent resumes its conversation with them (store.ts `rememberPicks`).
+    guard let seen = entry.config, seen != state.config else {
+      store.noteGui(entry.id, agentSessionId: session.agentSessionId, permission: nil, plan: nil)
+      return
+    }
+    entry.config = state.config
     let picks = GuiChat.picksOf(state.config)
     store.noteGui(entry.id, agentSessionId: session.agentSessionId, permission: picks.permission, plan: picks.plan)
     // Figma 65: what the user just chose is what the agent's next new session starts with.
@@ -273,7 +290,8 @@ final class GuiSessions {
     if let entry = entries.removeValue(forKey: id), let session = entry.session {
       Task { await session.end() }
     } else if let link = durableLink() {
-      link.kill(id)
+      // Never opened in this run: the daemon may still host its agent from an earlier one (GuiSession.end).
+      Task { if await link.list().contains(where: { $0.id == id }) { link.kill(id) } }
     }
     terminals.hooks.closed(id)
   }
@@ -306,6 +324,8 @@ final class GuiEntry: ChatBackend {
   var catalog: GuiModelCatalog?
   /// When the user last changed a picker.
   var pickedAt: Date?
+  /// The agent's options last saved on the session; nil until it has opened.
+  var config: [GuiConfigOption]?
   private weak var owner: GuiSessions?
 
   init(id: String, agent: CliAgent, owner: GuiSessions) {

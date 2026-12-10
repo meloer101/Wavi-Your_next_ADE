@@ -33,7 +33,8 @@ enum GuiLaunchPrep {
     let version = claude ? await claudeVersion(loginPath, env: base) : nil
     let hookSet = claude ? await hooks.prepareGui(launch.sessionId, cwd: realCwd) : nil
     let piExtension =
-      driver == .piRpc ? HookResources.directory().map { ($0 as NSString).appendingPathComponent("wavi-pi-gui.js") } : nil
+      driver == .piRpc
+      ? HookResources.directory().map { ($0 as NSString).appendingPathComponent("wavi-pi-gui.js") } : nil
     guard
       var argv = GuiLaunchCommand.argv(
         GuiArgvInput(
@@ -70,29 +71,13 @@ enum GuiLaunchPrep {
     return PreparedLaunch(command: command, args: args, env: env, binary: argv[0], synthStatus: synthStatus)
   }
 
-  /// The earlier conversation `agentSessionId` names, from the agent's own transcript (Claude, Codex, Pi).
-  static func history(_ agent: CliAgent, cwd: String, agentSessionId: String) async -> [ChatItem]? {
+  /// Where the sessions read their agents' own transcripts (history, an edit's resume point, branches).
+  static var transcripts: GuiTranscripts {
     let env = ProcessInfo.processInfo.environment
     let home = AgentsInstalled.home(env)
-    let dirs = GuiHistoryPaths.defaultAgentDataDirs(env: env, home: home)
-    switch agent {
-    case .claude:
-      guard let path = GuiHistory.claudeTranscriptFor(cwd, agentSessionId: agentSessionId, dirs: dirs) else {
-        return nil
-      }
-      return await GuiHistory.readTranscript(TranscriptSource(agent: .claude, path: path), lang: lang)
-    case .codex:
-      guard let path = await GuiHistory.codexRolloutFor(agentSessionId, codexHome: dirs.codexHome) else { return nil }
-      return await GuiHistory.readTranscript(TranscriptSource(agent: .codex, path: path), lang: lang)
-    case .pi:
-      let sessions = GuiHistoryPaths.piSessionsDir(env: env, home: home)
-      guard let path = await GuiHistory.piSessionFileFor(agentSessionId, sessionsDir: sessions, cwd: cwd) else {
-        return nil
-      }
-      return await GuiHistory.readPiHistory(path, cwd: cwd, lang: lang)
-    default:
-      return nil
-    }
+    return GuiTranscripts(
+      dirs: GuiHistoryPaths.defaultAgentDataDirs(env: env, home: home),
+      piSessionsDir: GuiHistoryPaths.piSessionsDir(env: env, home: home), lang: lang)
   }
 
   /// A picture sent with a message, inline; nil for one too big or of a type the agents do not take (it then goes as
