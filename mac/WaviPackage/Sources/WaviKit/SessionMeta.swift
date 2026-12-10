@@ -69,6 +69,14 @@ public struct MetaReading: Hashable, Sendable {
   /// `.some(nil)`: the agent says it does not know right now (Claude after /compact); nil: this reading says nothing.
   public var context: ContextUsage??
   public var usage: VendorUsage?
+  /// False when the session is off the vendor's plan (a Codex rollout's provider); nil when this reading does not say.
+  public var plan: Bool?
+
+  public init(context: ContextUsage?? = nil, usage: VendorUsage? = nil, plan: Bool? = nil) {
+    self.context = context
+    self.usage = usage
+    self.plan = plan
+  }
 }
 
 public enum SessionMeta {

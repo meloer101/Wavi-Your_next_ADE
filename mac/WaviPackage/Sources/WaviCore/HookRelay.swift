@@ -5,15 +5,15 @@
 // holds Claude's); everything else is answered at once.
 //
 // After each hook the watchers of the agents' own files and of Claude's team look again (bridge.ts `options`): agent
-// titles (AgentTitleWatcher), subagents (SubagentWatcher), workflow runs (WorkflowWatcher) and the agent team
-// (WaviKit TeamWatcher); what they find comes out as AgentEvents like a hook's.
+// titles (AgentTitleWatcher), subagents (SubagentWatcher), workflow runs (WorkflowWatcher), the agent team (WaviKit
+// TeamWatcher), Codex's rollout (CodexUsageWatcher: its context, plan usage and whether it is on the plan, applied as
+// bridge.ts `applyReading`) and every Claude and Codex transcript's token spend (TranscriptMeter: `spend`,
+// `sourceOf`); what they find comes out as AgentEvents like a hook's.
 //
 // The todo list follows the todo tools (todo-progress.ts `applyTodoTool`, WaviKit `Todos`) and a permission prompt
 // carries what "allow always" would allow (permission-scope.ts, WaviKit `AllowAlwaysScope`).
 //
-// Not ported yet (their WaviKit logic is not either): the turn's checks (turn-checks.ts, check-commands.ts, N2b), and
-// the watchers of transcripts and Codex rollouts (transcript-meter.ts, codex-usage.ts `CodexUsageWatcher`): they need
-// N2b's UsageRecords (src/shared/usage-records.ts) and a port of codex-usage.ts `codexRolloutPath`.
+// Not ported yet (their WaviKit logic is not either): the turn's checks (turn-checks.ts, check-commands.ts, N2b).
 import Foundation
 import WaviKit
 
@@ -166,6 +166,8 @@ public final class HookRelay {
   private var subagents: SubagentWatcher!
   private var workflows: WorkflowWatcher!
   private var teams: TeamWatcher!
+  private var rollouts: CodexUsageWatcher!
+  private var meter: TranscriptMeter!
   private let scheduler: any HookScheduler
   private let timeoutMs: Int
   /// False behind a daemon that answers a relayed PermissionRequest before the hold ends (`relayOutlastsHold`).
@@ -205,6 +207,10 @@ public final class HookRelay {
     workflows = WorkflowWatcher(
       dirs: dataDirs, scheduler: scheduler, now: now, skip: { [weak self] in self?.isGuiSession($0) ?? false },
       emit: { [weak self] sessionId, agent, runs in self?.emit(sessionId, agent, .workflows(runs)) })
+    rollouts = CodexUsageWatcher(dirs: dataDirs, scheduler: scheduler, now: now) { [weak self] sessionId, reading in
+      self?.applyReading(sessionId, .codex, reading)
+    }
+    meter = TranscriptMeter(dirs: dataDirs, scheduler: scheduler, now: now)
   }
 
   /// Claude's projects folders and Codex's home from the app's environment ($CLAUDE_CONFIG_DIR, $CODEX_HOME, $HOME).
@@ -220,6 +226,7 @@ public final class HookRelay {
     await titles.settled()
     await subagents.settled()
     await workflows.settled()
+    await rollouts.settled()
   }
 
   private func emit(_ signal: HookSignal) { onSignal?(signal) }
@@ -247,6 +254,8 @@ public final class HookRelay {
     meta[sessionId] = kept
     let agent = adoptedAgent ?? .claude
     if let adoptedAgent { agents[sessionId] = adoptedAgent }
+    // The replayed `billing` reaches the meter too (index.ts trackBilling sees every emitted event).
+    if !kept.plan { meter.setPlan(sessionId, false) }
     if let context = kept.context { emit(sessionId, agent, .context(context)) }
     if !kept.todos.isEmpty { emit(sessionId, agent, .todos(kept.todos)) }
     if !kept.plan { emit(sessionId, agent, .billing(plan: false)) }
@@ -285,6 +294,8 @@ public final class HookRelay {
 
   private func forget(_ sessionId: String) {
     titles.forget(sessionId)
+    rollouts.forget(sessionId)
+    meter.forget(sessionId)
     subagents.forget(sessionId)
     workflows.forget(sessionId)
     teams.forget(sessionId)
@@ -362,6 +373,7 @@ public final class HookRelay {
   }
 
   private func setPlan(_ sessionId: String, _ agent: HookAgent, _ plan: Bool) {
+    meter.setPlan(sessionId, plan)
     var current = metaOf(sessionId)
     if current.plan == plan { return }
     current.plan = plan
@@ -382,6 +394,26 @@ public final class HookRelay {
     current.permission = permission ?? current.permission
     meta[sessionId] = current
     emit(sessionId, agent, .agentSettings(model: model, effort: effort, permission: permission))
+  }
+
+  /// A reading taken outside a hook call (Codex's rollout, read after its hooks; bridge.ts `applyReading`).
+  func applyReading(_ sessionId: String, _ agent: HookAgent, _ reading: MetaReading) {
+    guard sessions.contains(sessionId) else { return }
+    if let plan = reading.plan { setPlan(sessionId, agent, plan) }
+    if let context = reading.context { setContext(sessionId, agent, context) }
+    if let usage = reading.usage, metaOf(sessionId).plan { emit(.usage(usage)) }
+  }
+
+  /// Every session of `vendor` on its plan that spent tokens since `since`, read from its transcript (closed ones
+  /// too; the TS IPC `agentUsageShares`).
+  public func spend(_ vendor: CliAgent, since: Double) async -> [SessionSpend] {
+    await meter.spend(vendor, since: since)
+  }
+
+  /// Where the session's conversation is written while it runs, once a hook has named it (index.ts
+  /// `transcriptSource`, the phone's chat view).
+  public func transcriptSource(_ sessionId: String) -> (agent: CliAgent, path: String)? {
+    meter.sourceOf(sessionId)
   }
 
   // MARK: Hooks
@@ -413,6 +445,8 @@ public final class HookRelay {
   private func route(_ hook: RelayedHook, agent: HookAgent, release: @escaping (String) -> Void) {
     let sessionId = hook.sessionId
     titles.observe(sessionId, agent: agent, event: hook.event, payload: hook.payload)
+    rollouts.observe(sessionId, agent: agent, event: hook.event, payload: hook.payload)
+    meter.observe(sessionId, agent: agent, event: hook.event, payload: hook.payload)
     subagents.observe(sessionId, agent: agent, event: hook.event, payload: hook.payload)
     workflows.observe(sessionId, agent: agent, event: hook.event, payload: hook.payload)
     agents[sessionId] = agent
@@ -425,6 +459,7 @@ public final class HookRelay {
       var current = metaOf(sessionId)
       current.plan = true
       meta[sessionId] = current
+      meter.setPlan(sessionId, true)
       emit(sessionId, agent, .agentExit)
       return release("")
     }

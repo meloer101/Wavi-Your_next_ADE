@@ -6709,6 +6709,325 @@
           }
         }
       }
+    },
+    "每周" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekly"
+          }
+        }
+      }
+    },
+    "1 天" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 day"
+          }
+        }
+      }
+    },
+    "%@ 天" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ days"
+          }
+        }
+      }
+    },
+    "1 小时" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 hour"
+          }
+        }
+      }
+    },
+    "%@ 小时" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hours"
+          }
+        }
+      }
+    },
+    "%@ 分钟" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ min"
+          }
+        }
+      }
+    },
+    "%@ 重置" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "resets %@"
+          }
+        }
+      }
+    },
+    "%@重置" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "resets %@"
+          }
+        }
+      }
+    },
+    "没登录" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not signed in"
+          }
+        }
+      }
+    },
+    "API key 登录" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signed in with an API key"
+          }
+        }
+      }
+    },
+    "没有套餐额度" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No plan usage"
+          }
+        }
+      }
+    },
+    "CLI 版本太旧" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CLI too old"
+          }
+        }
+      }
+    },
+    "没装" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not installed"
+          }
+        }
+      }
+    },
+    "读取失败" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not read"
+          }
+        }
+      }
+    },
+    "读取中…" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading…"
+          }
+        }
+      }
+    },
+    "%@ 用完 · %@ 恢复" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ used up · resets %2$@"
+          }
+        }
+      }
+    },
+    "%@ 用完" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ used up"
+          }
+        }
+      }
+    },
+    "%@ 恢复" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "resets %@"
+          }
+        }
+      }
+    },
+    "等它重置后再继续" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue once it resets"
+          }
+        }
+      }
+    },
+    "%@已用完" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ used up"
+          }
+        }
+      }
+    },
+    "按这个速度约 %@ 用完" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "at this pace it runs out around %@"
+          }
+        }
+      }
+    },
+    "%@已用 %@" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ at %2$@"
+          }
+        }
+      }
+    },
+    "恢复后发送“%@”" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send “%@” once usage resets"
+          }
+        }
+      }
+    },
+    "%@ 发送“%@”" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sends “%2$@” at %1$@"
+          }
+        }
+      }
+    },
+    "%@ 额度用完 · %@ 恢复" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ out of usage · resets %2$@"
+          }
+        }
+      }
+    },
+    "额度 %@ 恢复；约 %@ 在终端里输入“%@”并回车。你在终端里打字、会话自己继续了，或再点一次，就取消" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usage resets at %1$@; around %2$@ Wavi types “%3$@” in the terminal and presses Return. Typing in the terminal, the session carrying on by itself, or another click cancels it"
+          }
+        }
+      }
+    },
+    "额度已恢复，%@ 会自己继续，Wavi 没有发送“%@”" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usage has reset and %1$@ carries on by itself, so Wavi did not send “%2$@”"
+          }
+        }
+      }
+    },
+    "额度还没有恢复，没有发送“%@”" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usage has not reset yet; “%@” was not sent"
+          }
+        }
+      }
+    },
+    "额度已恢复，但终端里有选择框，没有发送“%@”，请在终端里处理" : {
+      "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usage has reset, but the terminal shows a choice, so “%@” was not sent; please handle it in the terminal"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
