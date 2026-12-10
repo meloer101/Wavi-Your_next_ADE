@@ -213,11 +213,16 @@ final class WorkspaceStore {
   }
 
   /// What 新建会话 is opened with: the projects, whose git state the sheet reads when it shows one (`newSessionGit`),
-  /// and the agents found.
-  func newSessionSource() -> NewSessionSource {
+  /// the agents found, and the worktree folder it opens on (`Overlays.newSessionWorktree`) when that is the
+  /// workspace's.
+  func newSessionSource(worktree path: String? = nil) -> NewSessionSource {
     var source = NewSessionSource(
       projects: file.projects.map { NewSessionSource.Project(id: $0.id, name: $0.name, git: nil) }, agents: agents,
       guiSessions: false, firstMessage: false)
+    if let path, let worktree = file.worktrees.first(where: { $0.path == path && $0.archived == nil }) {
+      source.worktree = PresetWorktree(
+        projectID: worktree.projectId, path: worktree.path, branch: worktree.branch, isMain: worktree.isMain)
+    }
     source.readGit = { [weak self] id in await self?.newSessionGit(id) ?? .unreadableState }
     return source
   }
@@ -238,10 +243,8 @@ final class WorkspaceStore {
   /// WaviCore's worktree creation, accepting only the workspace's project roots as they are now.
   private func worktreeService() -> WorktreeCreateService {
     let roots = Set(file.projects.map(\.rootPath))
-    return WorktreeCreateService(
-      runner: GitRunner(lang: status?.lang ?? .zh), isProjectRoot: { roots.contains($0) },
-      // `.tr/settings.toml`'s setup script is not read yet: 准备 only copies the `.worktreeinclude` files.
-      hasSetupScript: { _ in false })
+    // `hasSetupScript` is RepoScriptsService's: the sheet's 准备 names the setup script when the main checkout has one.
+    return WorktreeCreateService(runner: GitRunner(lang: status?.lang ?? .zh), isProjectRoot: { roots.contains($0) })
   }
 
   // MARK: - Changes

@@ -7,7 +7,10 @@
 // controls and ⌘⏎ (keys sent to the window, nothing system-wide): the repository offers 新 worktree and preselects it,
 // the other folder has it off with the reason; ⌘⏎ makes the worktree (`git worktree list`, `branch.<b>.base`), the
 // workspace saves it with the session, which is shown and whose terminal runs in it; 当前目录 is then remembered for
-// the project on the next opening and in workspace.json. The sessions are ended and the daemon shut down at the end.
+// the project on the next opening and in workspace.json. The repository's `.tr/settings.toml` has a setup script, so
+// 准备 names it (RepoScriptsService.hasSetupScript). The right panel's + 新建会话 (`Overlays.newSessionWorktree` on the
+// new worktree) opens the sheet on that worktree: 当前目录 there, and 创建 adds the session to it; the preset is cleared
+// when the sheet closes. The sessions are ended and the daemon shut down at the end.
 #if DEBUG
   import AppKit
   import SwiftTerm
@@ -23,12 +26,13 @@
     }
 
     static func scheduleIfRequested(
-      _ store: WorkspaceStore, _ terminals: Terminals, _ defaults: UserDefaults = .standard
+      _ store: WorkspaceStore, _ terminals: Terminals, _ overlays: Overlays, _ defaults: UserDefaults = .standard
     ) {
       guard let path = defaults.string(forKey: "WaviWorktreeCheck") else { return }
       DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
         Task { @MainActor in
-          let results = await run(store, terminals, profiled: defaults.string(forKey: "WaviProfile") != nil)
+          let results = await run(
+            store, terminals, overlays, profiled: defaults.string(forKey: "WaviProfile") != nil)
           let encoder = JSONEncoder()
           encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
           try? encoder.encode(results).write(to: URL(fileURLWithPath: path))
@@ -37,7 +41,9 @@
       }
     }
 
-    private static func run(_ store: WorkspaceStore, _ terminals: Terminals, profiled: Bool) async -> [Result] {
+    private static func run(_ store: WorkspaceStore, _ terminals: Terminals, _ overlays: Overlays, profiled: Bool)
+      async -> [Result]
+    {
       guard profiled, !store.isPreview else {
         return [Result(check: "worktrees", pass: false, detail: "launch with -WaviProfile")]
       }
@@ -85,6 +91,11 @@
         "project \(form.projectID ?? "nil"), 工作目录 \(form.workdir) segment \(workdir?.selectedSegment ?? -1) "
           + "enabled \(workdir?.isEnabled(forSegment: 0) ?? false), 基于 \(base?.titleOfSelectedItem ?? "nil"), "
           + "branch \(form.branch), plan \(String(describing: form.plan))")
+
+      check(
+        "the main checkout's .tr/settings.toml setup script is read: 准备 names it",
+        form.git?.hasSetup == true && form.prepareText?.contains("运行 setup 脚本") == true,
+        "hasSetup \(form.git?.hasSetup ?? false), 准备 \(form.prepareText ?? "nil")")
 
       pick(popUp(sheet, "newSession.project"), plain.id)
       _ = await wait(seconds: 15) { form.projectID == plain.id && form.git != nil }
@@ -179,9 +190,47 @@
         "project \(again.projectID ?? "nil"), 工作目录 \(again.workdir), saved \(remembered ?? "nil"), "
           + "second session in main checkout \(store.worktree(of: inMain ?? "")?.isMain ?? false)")
       press(third, code: 53, "\u{1b}")
+      _ = await wait(seconds: 5) { window.attachedSheet == nil }
+
+      // (5) The right panel's + 新建会话 on the new worktree: the sheet opens on it, 当前目录 is its folder.
+      NewSessionCheck.form = nil
+      overlays.newSessionWorktree = path
+      overlays.newSession = true
+      _ = await wait(seconds: 5) { window.attachedSheet != nil && NewSessionCheck.form != nil }
+      guard let fourth = window.attachedSheet, let preset = NewSessionCheck.form else {
+        check("+ 新建会话 opens 新建会话 on the worktree", false, "no sheet")
+        return results
+      }
+      _ = await wait(seconds: 15) { preset.git != nil }
+      await settle()
+      let presetBase = popUp(fourth, "newSession.base")?.title ?? ""
+      check(
+        "+ 新建会话 on a worktree preselects its project and 当前目录 in that worktree",
+        preset.projectID == repo.id && preset.workdir == .current
+          && preset.plan == .existing(path: path, branch: branch)
+          && segments(fourth, "newSession.workdir")?.selectedSegment == 1 && presetBase == "\(branch)（当前分支）",
+        "project \(preset.projectID ?? "nil"), 工作目录 \(preset.workdir), plan \(String(describing: preset.plan)), "
+          + "基于 \(presetBase)")
+      pick(popUp(fourth, "newSession.agent"), AgentKind.shell.rawValue)
+      await settle()
+      press(fourth, code: 36, "\r", [.command])
+      _ = await wait(seconds: 5) { window.attachedSheet == nil }
+      let inWorktree = store.activeSession
+      let cleared = overlays.newSessionWorktree == nil
+      guard let fifth = await open(window), let plainOpen = NewSessionCheck.form else {
+        check("⌘N opens 新建会话 after + 新建会话", false, "no sheet")
+        return results
+      }
+      check(
+        "创建 adds the session to that worktree; closing clears the preset, so ⌘N opens without it",
+        inWorktree != inMain && store.worktree(of: inWorktree ?? "")?.path == path && cleared
+          && plainOpen.source.worktree == nil && plainOpen.presetWorktree == nil,
+        "session in \(store.worktree(of: inWorktree ?? "")?.path ?? "none"), cleared \(cleared), "
+          + "next opening's preset \(plainOpen.source.worktree?.path ?? "none")")
+      press(fifth, code: 53, "\u{1b}")
       await settle()
 
-      let ids = [id, inMain].compactMap { $0 }
+      let ids = [id, inMain, inWorktree].compactMap { $0 }
       for id in ids { daemon.terminal(id).kill() }
       _ = await wait(seconds: 10) {
         ids.allSatisfy { if case .running = daemon.terminal($0).state { false } else { true } }
