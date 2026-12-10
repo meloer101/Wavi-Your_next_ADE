@@ -121,6 +121,8 @@ private final class HelperChild: @unchecked Sendable {
   private var pid: pid_t = 0
   /// waitpid returned: the pid (and its group id) may belong to another process now, so nothing is signalled after.
   private var reaped = false
+  /// It exited (seen before the reap): `signal` sends nothing from then on.
+  private var exited = false
   private var exitCode: Int32?
   private var exitWaiters: [CheckedContinuation<Void, Never>] = []
   /// The app's end of the helper's stdin, held open for the helper's life.
@@ -172,7 +174,7 @@ private final class HelperChild: @unchecked Sendable {
   func signal(_ signal: Int32) {
     lock.lock()
     defer { lock.unlock() }
-    guard pid > 0, !reaped else { return }
+    guard pid > 0, !exited else { return }
     if kill(-pid, signal) != 0 { kill(pid, signal) }
   }
 
@@ -242,6 +244,12 @@ private final class HelperChild: @unchecked Sendable {
     for source in sources { source.resume() }
     let child = spawned
     Thread.detachNewThread { [self] in
+      // Marked before the reap: `signal` holds the lock while it signals, so it never reaches a reused pid.
+      var info = siginfo_t()
+      while waitid(P_PID, id_t(child), &info, WEXITED | WNOWAIT) < 0 && errno == EINTR {}
+      lock.lock()
+      exited = true
+      lock.unlock()
       var status: Int32 = 0
       while waitpid(child, &status, 0) < 0 && errno == EINTR {}
       lock.lock()
