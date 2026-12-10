@@ -61,6 +61,24 @@ public struct ChildReport: Hashable, Sendable {
   public var message: String?
   public var turn: Double?
 
+  public init(
+    childId: String, title: String, agent: CliAgent, event: Event, branch: String, model: String? = nil,
+    changes: String? = nil, checks: String? = nil, conflicts: String? = nil, message: String? = nil,
+    turn: Double? = nil
+  ) {
+    self.childId = childId
+    self.title = title
+    self.agent = agent
+    self.event = event
+    self.branch = branch
+    self.model = model
+    self.changes = changes
+    self.checks = checks
+    self.conflicts = conflicts
+    self.message = message
+    self.turn = turn
+  }
+
   static func sanitize(_ raw: OrderedJSON?) -> ChildReport? {
     let text = SavedDispatch.text
     guard let o = raw?.object, let childId = text(o["childId"], 256), let title = text(o["title"], 1024),
@@ -154,6 +172,12 @@ public enum PendingStart: Hashable, Sendable {
     public var callId: String
     public var parentId: String
     public var childId: String
+
+    public init(callId: String, parentId: String, childId: String) {
+      self.callId = callId
+      self.parentId = parentId
+      self.childId = childId
+    }
   }
 
   public struct Item: Hashable, Sendable {
