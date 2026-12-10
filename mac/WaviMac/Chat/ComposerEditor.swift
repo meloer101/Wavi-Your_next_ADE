@@ -114,6 +114,8 @@ final class ComposerTextView: NSTextView {
   static let maxLines: CGFloat = 10
 
   var actions = ComposerActions()
+  /// ⏎ without ⌘ makes a new line instead of sending (the new-session sheet's task field, a textarea in Electron).
+  var returnMakesNewLine = false
   var placeholder = "" {
     didSet { if placeholder != oldValue { needsDisplay = true } }
   }
@@ -149,6 +151,8 @@ final class ComposerTextView: NSTextView {
       let key = Self.key(code: event.keyCode, modifiers: event.modifierFlags, busy: actions.busy())
     else { return super.keyDown(with: event) }
     switch key {
+    case .send where returnMakesNewLine && !event.modifierFlags.contains(.command):
+      insertNewlineIgnoringFieldEditor(nil)
     case .send: actions.send()
     case .newline: insertNewlineIgnoringFieldEditor(nil)
     case .stop: actions.stop()

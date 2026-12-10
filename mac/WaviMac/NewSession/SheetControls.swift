@@ -1,6 +1,6 @@
 // The sheet's AppKit controls (Figma 138F, macOS 26 kit): the pop-up button whose menu has section headers and agent
 // marks, the segmented control whose selected segment is the accent colour, and the task field, which is the
-// composer's text view (IME-safe, ⏎ / ⇧⏎ as in the composer) at a fixed height.
+// composer's text view (IME-safe; ⏎ makes a new line, ⌘⏎ creates) at a fixed height.
 import AppKit
 import SwiftUI
 import WaviKit
@@ -169,8 +169,8 @@ struct SegmentedChoice: NSViewRepresentable {
   }
 }
 
-/// 任务: the composer's text view (ComposerTextView: input methods own their keys; ⏎ and ⌘⏎ create, ⇧⏎ makes a new
-/// line, Esc cancels) in a field of fixed height that scrolls. It takes the keyboard when the sheet opens. The
+/// 任务: the composer's text view (ComposerTextView: input methods own their keys; ⌘⏎ creates, ⏎ and ⇧⏎ make a new
+/// line as in the Electron sheet's textarea, Esc cancels) in a field of fixed height that scrolls. It takes the keyboard when the sheet opens. The
 /// composer's ComposerEditor sizes itself to its text, so this hosts the same text view at the kit field's height.
 struct TaskField: NSViewRepresentable {
   @Binding var text: String
@@ -206,6 +206,7 @@ struct TaskField: NSViewRepresentable {
     view.isAutomaticDashSubstitutionEnabled = false
     view.string = text
     view.actions = actions
+    view.returnMakesNewLine = true
     scroll.documentView = view
     context.coordinator.view = view
     // The sheet opens with the task to write (138F draws the field focused).

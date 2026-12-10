@@ -1,9 +1,9 @@
 // Debug builds only: `-WaviNewSessionCheck <out.json>` drives the new-session sheet (Figma 138F) from inside the app
 // (keys sent to the sheet's window, menu picks through the controls' own actions; no system-wide input, the window
 // need not be in front), writes what each step did, then quits (0 when all pass): ⌘N opens it on the shown session's
-// project with 138F's defaults and the task field taking the keyboard; ⇧⏎ makes a new line; ⏎ while an input method
+// project with 138F's defaults and the task field taking the keyboard; ⏎ and ⇧⏎ make a new line; ⏎ while an input method
 // composes does not create; the agent menu and the 界面 row per agent; 当前目录; a branch in another worktree; a taken
-// branch name blocks 创建; Esc cancels from the field and from a control; ⏎ and ⌘⏎ create, close and record the
+// branch name blocks 创建; Esc cancels from the field and from a control; ⌘⏎ creates, closes and records the
 // request; reopening starts empty and remembers the project's agent and 界面.
 #if DEBUG
   import AppKit
@@ -92,6 +92,12 @@
       check(
         "⇧⏎ makes a new line", form.task == "修一下登录\n" && sheet != nil && NewSessionRequests.count == made,
         "task \(quoted(form.task)), open \(sheet != nil), requests \(NewSessionRequests.count - made)")
+      press(first, code: 36, "\r")
+      await settle()
+      check(
+        "⏎ in the task makes a new line, as the Electron textarea",
+        form.task == "修一下登录\n\n" && sheet != nil && NewSessionRequests.count == made,
+        "task \(quoted(form.task)), open \(sheet != nil), requests \(NewSessionRequests.count - made)")
 
       editor.setMarkedText(
         "zhong", selectedRange: NSRange(location: 5, length: 0),
@@ -116,7 +122,7 @@
         "Esc in the task field cancels", sheet == nil && NewSessionRequests.count == made,
         "open \(sheet != nil), requests \(NewSessionRequests.count - made)")
 
-      // ⏎ creates: Codex as a CLI with a task, in a new worktree from main.
+      // ⌘⏎ creates: Codex as a CLI with a task, in a new worktree from main.
       guard let second = await open(), let fresh = Self.form, let editor = task(second) else {
         check("⌘N opens the sheet again", false, "no sheet")
         return results
@@ -127,7 +133,7 @@
       choose(segments(second, "newSession.ui"), 1)
       editor.insertText("跑一遍测试", replacementRange: NSRange(location: NSNotFound, length: 0))
       await settle()
-      press(second, code: 36, "\r")
+      press(second, code: 36, "\r", [.command])
       await settle()
       let home = NSHomeDirectory()
       let expected = NewSessionRequest(
@@ -137,7 +143,7 @@
           folder: "swift-otter", prepare: true),
         agent: .agent(.codex), ui: .cli, task: "跑一遍测试")
       check(
-        "⏎ creates, closes the sheet and records the request",
+        "⌘⏎ in the task creates, closes the sheet and records the request",
         sheet == nil && NewSessionRequests.count == made + 1 && NewSessionRequests.last == expected,
         "open \(sheet != nil), last \(String(describing: NewSessionRequests.last))")
 
@@ -265,7 +271,7 @@
       await settle()
       let made = NewSessionRequests.count
       if let editor = task(sheet) { sheet.makeFirstResponder(editor) }
-      press(sheet, code: 36, "\r")
+      press(sheet, code: 36, "\r", [.command])
       await settle()
       results.append(
         Result(

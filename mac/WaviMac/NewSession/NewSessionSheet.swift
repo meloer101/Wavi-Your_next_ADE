@@ -1,5 +1,6 @@
 // 新建会话 (PRD F4 / F23, Figma 138F light `2318:14915`, dark `2327:21912`; src/renderer/new-session/NewSessionSheet.tsx):
-// a system sheet with one row per choice, each with a default, so ⏎ alone creates. 项目 · 工作目录 (新 worktree /
+// a system sheet with one row per choice, each with a default, so ⌘⏎ alone creates (as in Electron; ⏎ in the task is a
+// new line). 项目 · 工作目录 (新 worktree /
 // 当前目录) · 基于 · 智能体 · 界面 (GUI / CLI) · 任务 (the first message, sent once the agent is up) · 高级 (分支名 ·
 // 文件夹 · 准备). Text appears only when something is limited or wrong. No agent starts yet: 创建 records the request
 // (NewSessionRequests) and closes the sheet.
@@ -122,8 +123,10 @@ struct NewSessionSheet: View {
         Spacer()
         Button("取消", action: cancel)
           .keyboardShortcut(.cancelAction)
+        // ⌘⏎ from any control, as in the Electron sheet; prominent as the sheet's default.
         Button(form.sends ? LocalizedStringKey("创建并发送") : LocalizedStringKey("创建"), action: create)
-          .keyboardShortcut(.defaultAction)
+          .keyboardShortcut(.return, modifiers: .command)
+          .buttonStyle(.borderedProminent)
           .disabled(!form.canCreate)
       }
     }
@@ -131,14 +134,6 @@ struct NewSessionSheet: View {
     .padding(24)
     .frame(width: 536, alignment: .leading)
     .fixedSize(horizontal: false, vertical: true)
-    .background {
-      // ⌘⏎ creates from any control, as in the Electron sheet.
-      Button("创建", action: create)
-        .keyboardShortcut(.return, modifiers: .command)
-        .disabled(!form.canCreate)
-        .opacity(0)
-        .accessibilityHidden(true)
-    }
     #if DEBUG
       .onAppear { NewSessionCheck.form = form }
     #endif
