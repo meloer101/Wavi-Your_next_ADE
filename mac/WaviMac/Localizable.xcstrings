@@ -183,6 +183,23 @@
         }
       }
     },
+    "%lld 个月" : {
+      "comment" : "Git graph row: the commit's age in months",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldmo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个月"
+          }
+        }
+      }
+    },
     "%lld 分钟" : {
       "comment" : "Sidebar row time column: minutes since the status changed.",
       "localizations" : {
@@ -196,6 +213,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 分钟"
+          }
+        }
+      }
+    },
+    "%lld 周" : {
+      "comment" : "Git graph row: the commit's age in weeks",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldw"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 周"
           }
         }
       }
@@ -230,6 +264,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 小时"
+          }
+        }
+      }
+    },
+    "%lld 年" : {
+      "comment" : "Git graph row: the commit's age in years",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 年"
           }
         }
       }
@@ -531,6 +582,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下一题"
+          }
+        }
+      }
+    },
+    "不是 git 仓库" : {
+      "comment" : "Git graph: the session's folder is not a git repository",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not a git repository"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不是 git 仓库"
           }
         }
       }
@@ -1401,6 +1469,23 @@
         }
       }
     },
+    "复制 SHA" : {
+      "comment" : "Git graph row context menu: copy the commit's hash",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy SHA"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制 SHA"
+          }
+        }
+      }
+    },
     "复制安装命令" : {
       "comment" : "New-session sheet (Figma 138F): button",
       "localizations" : {
@@ -1414,6 +1499,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "复制安装命令"
+          }
+        }
+      }
+    },
+    "复制提交说明" : {
+      "comment" : "Git graph row context menu: copy the commit's subject",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy commit message"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制提交说明"
           }
         }
       }
@@ -1923,6 +2025,23 @@
         }
       }
     },
+    "拉取失败：%@" : {
+      "comment" : "Git graph bar: 拉取 (git fetch) failed; the argument is git's first line",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetch failed: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拉取失败：%@"
+          }
+        }
+      }
+    },
     "拒绝" : {
       "comment" : "A permission prompt's button: refuse what the agent asks (Esc).",
       "localizations" : {
@@ -2236,6 +2355,40 @@
         }
       }
     },
+    "无法读取 git 历史：%@" : {
+      "comment" : "Git graph: git log failed; the argument is git's message",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't read the git history: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取 git 历史：%@"
+          }
+        }
+      }
+    },
+    "昨天" : {
+      "comment" : "Git graph row: the commit is one day old",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1d"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨天"
+          }
+        }
+      }
+    },
     "显示侧栏" : {
       "comment" : "Sidebar toggle while the sidebar is hidden",
       "localizations" : {
@@ -2266,6 +2419,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示或隐藏侧栏"
+          }
+        }
+      }
+    },
+    "显示远程分支" : {
+      "comment" : "Git pane header 更多 menu: show the remote-tracking branches in 全部分支",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show remote branches"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示远程分支"
           }
         }
       }
@@ -2406,6 +2576,23 @@
         }
       }
     },
+    "未找到 git。安装 Xcode 命令行工具（xcode-select --install）或 Homebrew 的 git 后重新打开。" : {
+      "comment" : "Git graph: git is not installed",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git not found. Install the Xcode command line tools (xcode-select --install) or git from Homebrew, then reopen."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到 git。安装 Xcode 命令行工具（xcode-select --install）或 Homebrew 的 git 后重新打开。"
+          }
+        }
+      }
+    },
     "本地分支" : {
       "comment" : "New-session sheet (Figma 138F): menu section",
       "localizations" : {
@@ -2504,6 +2691,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "模拟器"
+          }
+        }
+      }
+    },
+    "正在拉取…" : {
+      "comment" : "Git pane header: 拉取 (git fetch) is running",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetching…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在拉取…"
+          }
+        }
+      }
+    },
+    "正在读取提交…" : {
+      "comment" : "Git graph: the first page of commits is loading",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading commits…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取提交…"
+          }
+        }
+      }
+    },
+    "正在读取更多提交…" : {
+      "comment" : "Git graph: the next page of commits is loading",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading more commits…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取更多提交…"
           }
         }
       }
@@ -3525,6 +3763,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "还有 %lld 家没装：在设置 · 智能体里看怎么装"
+          }
+        }
+      }
+    },
+    "还没有提交" : {
+      "comment" : "Git graph: the repository has no commits",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No commits yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有提交"
           }
         }
       }
