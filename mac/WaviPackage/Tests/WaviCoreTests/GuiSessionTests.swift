@@ -149,14 +149,21 @@ private final class Harness {
   var synthStatus = false
   var command: String?
   var adopted: [[HookJournalEntry]] = []
+  /// With `history`: what the transcript holds, and what happens while it is read.
+  var historyItems: [ChatItem]?
+  var duringHistory: (() -> Void)?
   var session: GuiSession?
 
   init(
     _ launch: GuiLaunch, idleReleaseMs: Int = GuiSession.idleReleaseMs, batchMs: Int = 5,
-    link: (@MainActor () -> PipeLink)? = nil
+    link: (@MainActor () -> PipeLink)? = nil, history: Bool = false
   ) throws {
     scripts = try Scripts()
     agent = try scripts.write("agent.sh", agentScript)
+    let read: @MainActor (CliAgent, String, String) async -> [ChatItem]? = { [unowned self] _, _, _ in
+      self.duringHistory?()
+      return self.historyItems
+    }
     let deps = GuiSessionDeps(
       prepare: { [unowned self] launch, resume in
         self.prepared.append((launch, resume, .now))
@@ -178,6 +185,7 @@ private final class Harness {
       prompts: { [unowned self] in self.reported.append($0) },
       ended: { [unowned self] in self.ended += 1 },
       released: { [unowned self] in self.released.append(.now) },
+      history: history ? read : nil,
       idleReleaseMs: idleReleaseMs, batchMs: batchMs, now: { 1234 })
     session = GuiSession(launch: launch, deps: deps)
   }
@@ -253,7 +261,11 @@ private final class MemoryLink: PipeLink {
 
   func kill(_ id: String) { killed.append(id) }
 
-  func list() async -> [PipeSessionInfo] { held.map { PipeSessionInfo(id: $0) } }
+  /// Answers after a turn of the main actor, as the daemon's reply comes later.
+  func list() async -> [PipeSessionInfo] {
+    await Task.yield()
+    return held.map { PipeSessionInfo(id: $0) }
+  }
 }
 
 private func launch(_ agent: CliAgent = .claude, _ extra: (inout GuiLaunch) -> Void = { _ in }) -> GuiLaunch {
@@ -689,6 +701,73 @@ struct GuiSessionReattachTests {
     h.s.stop()
     #expect(link.killed == ["s1"])
     #expect(h.ended == 1)
+  }
+
+  @Test func twoStartsAtOnceReattachOnce() async throws {
+    let link = MemoryLink()
+    link.held = ["s1"]
+    link.attach = PipeAttach(pid: 0, seq: 1, lines: [#"{"type":"init"}"#], truncated: false, hooks: [], answered: [])
+    let h = try Harness(launch(), link: { link })
+    async let first = h.s.start()
+    async let second = h.s.start()
+    let results = await [first, second]
+    #expect(results.allSatisfy { if case .ok = $0 { true } else { false } })
+    // The second start found the first one's reattach: no second agent for the id the daemon holds.
+    #expect(link.spawned.isEmpty)
+    #expect(h.drivers.count == 1)
+  }
+
+  @Test func aStopWhileTheTranscriptIsReadEndsTheReattach() async throws {
+    let link = MemoryLink()
+    link.held = ["s1"]
+    link.attach = PipeAttach(
+      pid: 0, seq: 2, lines: [#"{"type":"init"}"#, #"{"type":"user","text":"kept"}"#], truncated: true, hooks: [],
+      answered: [])
+    let h = try Harness(launch(), link: { link }, history: true)
+    // More than the kept lines hold: the transcript goes first.
+    h.historyItems = ["earlier", "kept", "Hello: kept"].enumerated().map {
+      .user(ChatUser(id: "u\($0.offset)", at: 1, text: $0.element, images: 0))
+    }
+    h.duringHistory = { h.s.stop() }
+    #expect(await h.s.start() == .failed(reason: GuiHostText.closed(.zh)))
+    #expect(h.s.phase == .ended)
+    #expect(h.status.isEmpty)
+    #expect(!h.texts.contains("user:earlier"))
+    #expect(link.killed == ["s1"])
+    // The next start reattaches with its status flowing.
+    h.duringHistory = nil
+    guard case .ok(_, exited: false) = await h.s.start() else {
+      Issue.record("reattach failed: \(String(describing: h.s.failure))")
+      return
+    }
+    try await until { h.s.phase == .ready }
+    #expect(h.texts.first == "user:earlier")
+    #expect(h.status == [.sessionStart(agentSessionId: "fake-session")])
+  }
+
+  @Test func endKillsTheAgentTheDaemonHoldsForASessionNeverStarted() async throws {
+    let link = MemoryLink()
+    link.held = ["other"]
+    let quiet = try Harness(launch(), link: { link })
+    await quiet.s.end()
+    #expect(link.killed.isEmpty)
+    link.held = ["s1"]
+    let h = try Harness(launch(), link: { link })
+    await h.s.end()
+    #expect(link.killed == ["s1"])
+    #expect(h.s.phase == .ended)
+  }
+
+  @Test func aKilledProcessThatNeverGoesCountsAsGoneAfterTheCap() async throws {
+    var gone: [GuiProcessExit] = []
+    // This test's own process: alive for as long as the poll looks.
+    let transport = PipeTransport(
+      link: MemoryLink(), id: "x", pid: Int(getpid()), schedule: GuiSessionDeps.mainScheduler, capMs: 200
+    ) { gone.append($0) }
+    transport.kill()
+    try await until { gone.count == 1 }
+    try await Task.sleep(for: .milliseconds(150))
+    #expect(gone.count == 1)
   }
 
   @Test func startsTheAgentInThePipeHostWhenItHoldsNoProcess() async throws {
