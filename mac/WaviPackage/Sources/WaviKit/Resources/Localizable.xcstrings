@@ -51,6 +51,516 @@
         }
       }
     },
+    "turnChecks.agentEditedNoChecks" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ edited files %2$@ and ran no checks"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@改了文件，没跑检查"
+          }
+        }
+      }
+    },
+    "turnChecks.agentFailed" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@'s %3$@ failed %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@的%3$@没过"
+          }
+        }
+      }
+    },
+    "turnChecks.agentMissing" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ didn't run %3$@ %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@没跑%3$@"
+          }
+        }
+      }
+    },
+    "turnChecks.agentPassed" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every check %1$@ ran %2$@ passed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@跑过的检查都通过了"
+          }
+        }
+      }
+    },
+    "turnChecks.agentUnknown" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ran %3$@ %2$@; the result is unclear"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@跑了%3$@，看不出结果"
+          }
+        }
+      }
+    },
+    "turnChecks.byOutput" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Judged from the output"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按输出判断"
+          }
+        }
+      }
+    },
+    "turnChecks.current" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "this turn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这一轮"
+          }
+        }
+      }
+    },
+    "turnChecks.currentStart" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This turn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这一轮"
+          }
+        }
+      }
+    },
+    "turnChecks.description" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@：%2$@"
+          }
+        }
+      }
+    },
+    "turnChecks.editedNoChecks" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edited files %@, ran no checks"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@改了文件，没跑检查"
+          }
+        }
+      }
+    },
+    "turnChecks.itemsSep" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ", "
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "，"
+          }
+        }
+      }
+    },
+    "turnChecks.kindSaid" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@%2$@"
+          }
+        }
+      }
+    },
+    "turnChecks.label.build" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "构建"
+          }
+        }
+      }
+    },
+    "turnChecks.label.lint" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lint"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lint"
+          }
+        }
+      }
+    },
+    "turnChecks.label.test" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tests"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "测试"
+          }
+        }
+      }
+    },
+    "turnChecks.label.typecheck" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Types"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "类型"
+          }
+        }
+      }
+    },
+    "turnChecks.name.build" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "build"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "构建"
+          }
+        }
+      }
+    },
+    "turnChecks.name.lint" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lint"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lint"
+          }
+        }
+      }
+    },
+    "turnChecks.name.test" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tests"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "测试"
+          }
+        }
+      }
+    },
+    "turnChecks.name.typecheck" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "typecheck"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "类型检查"
+          }
+        }
+      }
+    },
+    "turnChecks.namesSep" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ", "
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "、"
+          }
+        }
+      }
+    },
+    "turnChecks.noChecks" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No checks run"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没跑检查"
+          }
+        }
+      }
+    },
+    "turnChecks.notRunMark" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not run"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未跑"
+          }
+        }
+      }
+    },
+    "turnChecks.previous" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "last turn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一轮"
+          }
+        }
+      }
+    },
+    "turnChecks.previousStart" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last turn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一轮"
+          }
+        }
+      }
+    },
+    "turnChecks.said.fail" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "failed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没过"
+          }
+        }
+      }
+    },
+    "turnChecks.said.notRun" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not run"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没跑"
+          }
+        }
+      }
+    },
+    "turnChecks.said.pass" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "passed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过"
+          }
+        }
+      }
+    },
+    "turnChecks.said.unknown" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unclear"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结果不明"
+          }
+        }
+      }
+    },
+    "turnChecks.unclear" : {
+      "comment" : "turn-checks: what the agent ran this turn (PRD F9 / F4)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Result unclear"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看不出结果"
+          }
+        }
+      }
+    },
     "使用 %@" : {
       "comment" : "hook normalize: one-line summary of a tool call in the permission prompt (PRD F3)",
       "localizations" : {
