@@ -27,16 +27,57 @@ struct BranchState: Hashable {
 /// A project's git state as the sheet needs it (src/shared/new-session.ts `NewSessionInfo`).
 struct ProjectGitState {
   var repo = true
+  /// Its git state could not be read at all (NewSessionSheet.tsx's `'error'`): only 当前目录, with its own reason.
+  var unreadable = false
   var defaultBranch: String?
   var currentBranch: String?
   var branches: [BranchState] = []
   /// Where new worktrees go (`~/.tr/worktrees/<repo>`).
   var worktreesDir = ""
   var takenFolders: [String] = []
+  /// The first `.worktreeinclude` matches; `includeCount` is all of them.
   var includeFiles: [String] = []
+  var includeCount = 0
   var hasSetup = false
   /// The generated `<prefix>/<two words>` name, until the user types one.
   var suggestedBranch = ""
+
+  init(
+    repo: Bool = true, unreadable: Bool = false, defaultBranch: String? = nil, currentBranch: String? = nil,
+    branches: [BranchState] = [], worktreesDir: String = "", takenFolders: [String] = [], includeFiles: [String] = [],
+    hasSetup: Bool = false, suggestedBranch: String = ""
+  ) {
+    self.repo = repo
+    self.unreadable = unreadable
+    self.defaultBranch = defaultBranch
+    self.currentBranch = currentBranch
+    self.branches = branches
+    self.worktreesDir = worktreesDir
+    self.takenFolders = takenFolders
+    self.includeFiles = includeFiles
+    includeCount = includeFiles.count
+    self.hasSetup = hasSetup
+    self.suggestedBranch = suggestedBranch
+  }
+
+  /// What WaviCore read (`WorktreeCreateService.newSessionInfo`), with a generated branch name no local branch has
+  /// (NewSessionSheet.tsx `generated`).
+  init(_ info: NewSessionInfo) {
+    self.init(
+      repo: info.repo, defaultBranch: info.defaultBranch, currentBranch: info.currentBranch,
+      branches: info.branches.map {
+        BranchState(name: $0.name, remote: $0.remote, worktreePath: $0.worktreePath, inMainCheckout: $0.inMainCheckout)
+      },
+      worktreesDir: info.worktreesDir, takenFolders: info.takenFolders, includeFiles: info.includeFiles,
+      hasSetup: info.hasSetup,
+      suggestedBranch: info.repo
+        ? NewSession.generateBranchName(
+          prefix: info.prefix, taken: Set(info.branches.filter { !$0.remote }.map(\.name))) : "")
+    includeCount = info.includeCount
+  }
+
+  /// A folder whose git state could not be read.
+  static let unreadableState = ProjectGitState(repo: false, unreadable: true)
 
   /// The project's default branch, else the checked-out one, else the first local one (`defaultBase`).
   var defaultBase: String? {
@@ -188,12 +229,33 @@ enum NewSessionRequests {
 }
 
 /// Per-project choices 新建会话 remembers (workspace.json `newSessionWorkdir` / `newSessionAgent` / `newSessionUi`):
-/// WorkspaceStore reads and writes the agent; the others are kept for this run.
+/// WorkspaceStore reads and writes the 工作目录 and the agent; the 界面 is kept for this run.
 @MainActor
 enum NewSessionMemory {
   static var workdir: [String: Workdir] = [:]
   static var agent: [String: AgentKind] = [:]
   static var ui: [String: SessionUi] = [:]
+}
+
+/// The line a session shows when its worktree could not be created (model.ts `createFailureText` inside creation.ts's
+/// `failed`): git's own first line for a git failure, without `fatal: `.
+func worktreeFailureText(_ reason: WorktreeCreateRefusal?, message: String?) -> String {
+  let why: String
+  switch reason {
+  case .branchExists: why = String(localized: "分支已经存在")
+  case .folderExists: why = String(localized: "文件夹已经存在")
+  case .baseMissing: why = String(localized: "找不到「基于」的分支")
+  case .notARepo: why = String(localized: "项目文件夹不是 git 仓库")
+  case .invalid: why = String(localized: "参数无效")
+  case .git:
+    let line = message?.split(separator: "\n", omittingEmptySubsequences: false)
+      .first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    why =
+      line.map { String($0).replacingOccurrences(of: "^fatal:\\s*", with: "", options: .regularExpression) }
+      ?? String(localized: "git 出错了")
+  case nil: why = message ?? ""
+  }
+  return String(localized: "没能创建 worktree：\(why)")
 }
 
 /// The worktree folder for a branch: its last segment made safe, numbered when taken (`folderNameFor`).
@@ -220,9 +282,8 @@ struct NewSessionSource {
   var projects: [Project]
   var agents: AgentAvailability
   var home = NSHomeDirectory()
-  /// 新 worktree can be made. Without it 工作目录 offers 当前目录 and the project's existing worktrees (their branches
-  /// are 基于's entries) until worktree creation arrives.
-  var newWorktrees = true
+  /// Reads the git state of a project (by id) whose `git` is nil; the sheet asks once per project it shows.
+  var readGit: (@MainActor (String) async -> ProjectGitState)?
   /// 界面 is offered (GUI sessions); without it every session is a terminal.
   var guiSessions = true
   /// 任务 is offered (the first message).
@@ -244,6 +305,8 @@ final class NewSessionForm {
   var prepareChoice = true
   var advancedOpen = false
   var task = ""
+  /// Git states read while the sheet is open, by project id.
+  private(set) var read: [String: ProjectGitState] = [:]
 
   init(source: NewSessionSource, project: String?, task: String = "") {
     self.source = source
@@ -252,8 +315,15 @@ final class NewSessionForm {
   }
 
   var project: NewSessionSource.Project? { source.projects.first { $0.id == projectID } }
-  var git: ProjectGitState? { project?.git }
+  var git: ProjectGitState? { project.flatMap { $0.git ?? read[$0.id] } }
   var notRepo: Bool { git?.repo == false }
+
+  /// Reads the chosen project's git state when the source has none (NewSessionSheet.tsx's `newSessionInfo` effect).
+  func loadGit() async {
+    guard let project, project.git == nil, read[project.id] == nil, let readGit = source.readGit else { return }
+    let state = await readGit(project.id)
+    read[project.id] = state
+  }
 
   func chooseProject(_ id: String) {
     guard id != projectID else { return }
@@ -264,12 +334,8 @@ final class NewSessionForm {
 
   var workdir: Workdir {
     if notRepo { return .current }
-    guard source.newWorktrees else { return existingWorktrees ? workdirChoice ?? .current : .current }
     return workdirChoice ?? projectID.flatMap { NewSessionMemory.workdir[$0] } ?? .worktree
   }
-
-  /// The project has linked worktrees a session can open in.
-  var existingWorktrees: Bool { git?.branches.contains { $0.elsewhere } == true }
 
   var agent: AgentKind {
     agentChoice ?? projectID.flatMap { NewSessionMemory.agent[$0] } ?? .agent(.claude)
@@ -279,9 +345,7 @@ final class NewSessionForm {
     UiRow.of(agent, choice: uiChoice ?? projectID.flatMap { NewSessionMemory.ui[$0] } ?? .gui, source.agents)
   }
 
-  var base: String? {
-    baseChoice ?? (source.newWorktrees ? git?.defaultBase : git?.branches.first { $0.elsewhere }?.name)
-  }
+  var base: String? { baseChoice ?? git?.defaultBase }
   var baseBranch: BranchState? { git?.branches.first { $0.name == base } }
   var branch: String { branchInput ?? git?.suggestedBranch ?? "" }
 
@@ -290,16 +354,16 @@ final class NewSessionForm {
   var prepareText: String? {
     guard let git else { return nil }
     let setup = git.hasSetup ? String(localized: "运行 setup 脚本") : nil
-    guard !git.includeFiles.isEmpty else { return setup }
+    guard git.includeCount > 0 else { return setup }
     let shown = git.includeFiles.prefix(2).joined(separator: String(localized: "、"))
     let copy =
-      git.includeFiles.count > 2
-      ? String(localized: "复制 \(shown) 等 \(git.includeFiles.count) 项") : String(localized: "复制 \(shown)")
+      git.includeCount > 2
+      ? String(localized: "复制 \(shown) 等 \(git.includeCount) 项") : String(localized: "复制 \(shown)")
     return setup.map { String(localized: "\(copy)，\($0)") } ?? copy
   }
 
   var prepare: Bool { prepareChoice && prepareText != nil }
-  var showsAdvanced: Bool { source.newWorktrees && git?.repo == true && workdir == .worktree && elsewhere == nil }
+  var showsAdvanced: Bool { git?.repo == true && workdir == .worktree && elsewhere == nil }
   var folder: String { worktreeFolder(for: branch, taken: Set(git?.takenFolders ?? [])) }
   var folderPath: String { tilde("\(git?.worktreesDir ?? "")/\(folder)") }
 
@@ -308,7 +372,7 @@ final class NewSessionForm {
     if workdir == .current || notRepo { return .current }
     guard let git, let base = baseBranch else { return nil }
     if base.elsewhere, let path = base.worktreePath { return .existing(path: path, branch: base.name) }
-    if !source.newWorktrees || branchProblem != nil { return nil }
+    if branchProblem != nil { return nil }
     return .worktree(
       path: "\(git.worktreesDir)/\(folder)", branch: branch, base: base.name, folder: folder, prepare: prepare)
   }
@@ -327,7 +391,7 @@ final class NewSessionForm {
   /// The request 创建 makes, remembering the project's choices as the Electron app does (a forced value is not one).
   func create() -> NewSessionRequest? {
     guard let project, let plan, canCreate else { return nil }
-    if !notRepo, source.newWorktrees { NewSessionMemory.workdir[project.id] = workdir }
+    if !notRepo { NewSessionMemory.workdir[project.id] = workdir }
     NewSessionMemory.agent[project.id] = agent
     if source.guiSessions, let ui, !ui.forced { NewSessionMemory.ui[project.id] = ui.value }
     let request = NewSessionRequest(
