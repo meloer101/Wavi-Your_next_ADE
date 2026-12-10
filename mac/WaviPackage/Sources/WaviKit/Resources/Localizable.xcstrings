@@ -1,6 +1,50 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "%@ 及另外 %lld 个文件" : {
+      "comment" : "codex app-server: a file change's row target, several files: the first one and how many more (English only; Chinese uses 「%@ 等 %lld 个文件」)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ and %#@more@"
+          },
+          "substitutions" : {
+            "more" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg more file"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg more files"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%@ 等 %lld 个文件" : {
+      "comment" : "codex app-server: a file change's row target, several files (Chinese only; English uses 「%@ 及另外 %lld 个文件」)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ among %2$lld files"
+          }
+        }
+      }
+    },
     "%@（共 %lld 项）" : {
       "comment" : "session-state-machine: a session's status line (PRD §3.1)",
       "localizations" : {
@@ -53,6 +97,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Antigravity's ACP server is a separate download that Wavi does not support yet"
+          }
+        }
+      }
+    },
+    "Codex 出错" : {
+      "comment" : "codex app-server: a line of a conversation Wavi writes itself (PRD F23 / §6.17)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex hit an error"
+          }
+        }
+      }
+    },
+    "Codex 没有完成初始化：%@" : {
+      "comment" : "codex driver: why a Codex GUI session could not start, shown above the composer (PRD F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex didn't finish starting up: %@"
+          }
+        }
+      }
+    },
+    "Codex 没能开始对话：%@" : {
+      "comment" : "codex driver: why a Codex GUI session could not start, shown above the composer (PRD F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex couldn't start a conversation: %@"
           }
         }
       }
@@ -112,6 +189,23 @@
         }
       }
     },
+    "codex.runCommand" : {
+      "comment" : "codex app-server: an approval card (PRD F23 / §6.17, Figma 49″D): a command approval without the command (hook normalize's 运行命令 has another English text)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run a command"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行命令"
+          }
+        }
+      }
+    },
     "normalize.confirmPlan" : {
       "comment" : "hook normalize: the summary of a plan approval (current-action's 确认计划 has another English text)",
       "localizations" : {
@@ -158,6 +252,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Using %@"
+          }
+        }
+      }
+    },
+    "修改文件" : {
+      "comment" : "codex app-server: an approval card (PRD F23 / §6.17, Figma 49″D): a file approval without a file",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit files"
           }
         }
       }
@@ -620,6 +725,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "every hour"
+          }
+        }
+      }
+    },
+    "没有返回 thread" : {
+      "comment" : "codex driver: why a Codex GUI session could not start, shown above the composer (PRD F23): the reason when thread/start answered without a thread",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no thread returned"
           }
         }
       }
