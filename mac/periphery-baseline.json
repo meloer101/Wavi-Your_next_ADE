@@ -36,6 +36,7 @@
       "s:8WaviCore12IssueWatcherC8checkNowyySSF",
       "s:8WaviCore13RemoteServiceC10promptHeldyyF",
       "s:8WaviCore13RemoteServiceC8activityyySSYaF",
+      "s:8WaviCore15DispatchServiceC02isC5EventySbSSFZ",
       "s:8WaviCore15RepoScriptsInfoV",
       "s:8WaviCore15ScheduleServiceC11windowReadyyyYaF",
       "s:8WaviCore16CodexConfigCacheC10invalidateyyF",
@@ -57,8 +58,7 @@
       "s:8WaviCore3Run33_2FCBF72BEA16E99BFADC033970525A5DLLC2ioAA0C2IOACLLCSgvp",
       "s:8WaviCore7ProfileO5inUseySbSSFZ",
       "s:8WaviCore7ProfileO6select4name8packagedS2S_SbtFZ",
-      "s:8WaviCore8PipeLinkP7durableSbvp",
-      "s:8WaviCore9ScriptRunC9cancelAllyyF"
+      "s:8WaviCore8PipeLinkP7durableSbvp"
     ]
   }
 }

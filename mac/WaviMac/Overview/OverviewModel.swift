@@ -17,6 +17,34 @@ final class OverviewModel {
   var selected: String?
   /// Whether the selection is drawn: only once a key or a click has moved it, so the board opens as 138G draws it.
   var showsSelection = false
+  /// The session open over the board (会话浮层, PRD F9 进度 and v1.312), from a 进度 or a 任务 card.
+  var overlay: String?
+  /// 进度's batch (⌘ / ⇧ click): the cards picked, and the one the last plain or ⌘ click was on.
+  var picked: Set<String> = []
+  var pickAnchor: String?
+  let tasks = TaskBoardModel(preview: AppProfile.preview)
+  let github = GitHubBoardModel(preview: AppProfile.preview)
+
+  init() {
+    #if DEBUG
+      // `-WaviOverviewPage tasks|github` and `-WaviOverlaySession <id>`: the page and the overlay a launch shows.
+      let defaults = UserDefaults.standard
+      if let page = defaults.string(forKey: "WaviOverviewPage").flatMap(OverviewPage.init(rawValue:)) {
+        self.page = page
+      }
+      overlay = defaults.string(forKey: "WaviOverlaySession")
+    #endif
+  }
+
+  /// ⌘ click picks or drops one card, ⇧ click the run from the last click to this one (in `order`).
+  func pick(_ id: String, range: Bool, in order: [String]) {
+    if range, let anchor = pickAnchor, let a = order.firstIndex(of: anchor), let b = order.firstIndex(of: id) {
+      picked.formUnion(order[min(a, b)...max(a, b)])
+    } else {
+      if picked.contains(id) { picked.remove(id) } else { picked.insert(id) }
+      pickAnchor = id
+    }
+  }
 
   /// The board's columns (SessionStatus.boardOrder), each with the cards the filter keeps; empty columns stay except
   /// 已退出 (buildOverview).

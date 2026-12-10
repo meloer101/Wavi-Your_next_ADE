@@ -131,13 +131,16 @@ final class GuiSessions {
   /// model, effort, 快速, 权限 and 计划 its agent last ran with (Figma 65).
   private func launch(_ saved: PersistedSession, agent: CliAgent, cwd: String) -> GuiLaunch {
     let resume = saved.agentSessionId.flatMap { $0.isEmpty ? nil : $0 }
-    let fresh = resume == nil && saved.dispatchedBy == nil
+    // What `create(_:launch:)` was given (a dispatched child's brief and model, launch.ts `dispatch`).
+    let given = resume == nil ? store.launchOptions[saved.id] : nil
+    let fresh = resume == nil && given == nil && saved.dispatchedBy == nil
     let picks: GuiPicks? = fresh ? store.file.guiPicks[agent.rawValue] : nil
     let own = saved.guiPermission != nil
     let plan = own ? saved.guiPlan == true : picks?.plan == true
     return GuiLaunch(
-      sessionId: saved.id, cwd: cwd, agent: agent, resumeAgentSessionId: resume, model: picks?.model,
-      initialPrompt: fresh ? firstMessages[saved.id] : nil, dispatched: saved.dispatchedBy != nil ? true : nil,
+      sessionId: saved.id, cwd: cwd, agent: agent, resumeAgentSessionId: resume, model: given?.model ?? picks?.model,
+      initialPrompt: given?.initialPrompt ?? (fresh ? firstMessages[saved.id] : nil),
+      dispatched: saved.dispatchedBy != nil ? true : nil,
       permission: saved.guiPermission ?? picks?.permission, plan: plan ? true : nil,
       effort: picks?.effort, fast: picks?.fast)
   }
@@ -294,6 +297,16 @@ final class GuiSessions {
       Task { if await link.list().contains(where: { $0.id == id }) { link.kill(id) } }
     }
     terminals.hooks.closed(id)
+  }
+
+  /// A message into a GUI session as a user message (src/main/gui `setGuiDelivery`: queued while a turn runs), its agent
+  /// opened first when it is not; nil when `id` is not a GUI session.
+  func deliver(_ id: String, _ text: String) async -> Bool? {
+    guard isGui(id) else { return nil }
+    if entries[id] == nil { await open(id) }
+    guard let session = entries[id]?.session else { return false }
+    if case .failed = await session.send(text, attachments: []) { return false }
+    return true
   }
 
   /// Whether `id` is a GUI session (open or saved).

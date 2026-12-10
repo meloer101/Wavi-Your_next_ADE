@@ -8,6 +8,12 @@ public struct SavedDispatch: Hashable, Sendable {
   public var queues: JSRecord<ReportQueue>
   public var held: JSRecord<[HeldItem]>
 
+  public init(confirms: [PendingStart], queues: JSRecord<ReportQueue>, held: JSRecord<[HeldItem]>) {
+    self.confirms = confirms
+    self.queues = queues
+    self.held = held
+  }
+
   static let maxRuns = 100
   static let maxText = 100_000
   static let maxList = 200
@@ -60,6 +66,24 @@ public struct ChildReport: Hashable, Sendable {
   public var conflicts: String?
   public var message: String?
   public var turn: Double?
+
+  public init(
+    childId: String, title: String, agent: CliAgent, event: Event, branch: String, model: String? = nil,
+    changes: String? = nil, checks: String? = nil, conflicts: String? = nil, message: String? = nil,
+    turn: Double? = nil
+  ) {
+    self.childId = childId
+    self.title = title
+    self.agent = agent
+    self.event = event
+    self.branch = branch
+    self.model = model
+    self.changes = changes
+    self.checks = checks
+    self.conflicts = conflicts
+    self.message = message
+    self.turn = turn
+  }
 
   static func sanitize(_ raw: OrderedJSON?) -> ChildReport? {
     let text = SavedDispatch.text
@@ -154,6 +178,12 @@ public enum PendingStart: Hashable, Sendable {
     public var callId: String
     public var parentId: String
     public var childId: String
+
+    public init(callId: String, parentId: String, childId: String) {
+      self.callId = callId
+      self.parentId = parentId
+      self.childId = childId
+    }
   }
 
   public struct Item: Hashable, Sendable {

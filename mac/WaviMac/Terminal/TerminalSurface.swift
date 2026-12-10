@@ -63,6 +63,10 @@ private final class Container: NSView {
 @MainActor
 func dropTerminalView(_ id: String) { EngineView.drop(id) }
 
+/// Puts the keyboard in a session's terminal, when it is on screen (a split pane got the keyboard).
+@MainActor
+func focusTerminalView(_ id: String) { EngineView.focus(id) }
+
 /// A terminal's own title (OSC 0 / 2), by terminal id: the right panel's 终端 tabs show it.
 @MainActor
 enum TerminalTitles {
@@ -80,6 +84,29 @@ enum TerminalInput {
   static var typed: ((_ id: String, _ text: String) -> Void)?
 }
 
+#if DEBUG
+  /// A terminal's view, for the debug checks (whether it is the same view after a split moved it).
+  @MainActor
+  func terminalView(_ id: String) -> NSView? { EngineView.existing(id) }
+
+  /// The rows on a terminal's screen, for the debug checks (cheaper than the whole buffer while text streams).
+  @MainActor
+  func terminalScreen(_ id: String) -> String? {
+    guard let terminal = EngineView.existing(id)?.getTerminal() else { return nil }
+    return (0..<terminal.rows).compactMap { terminal.getLine(row: $0)?.translateToString(trimRight: true) }
+      .joined(separator: "\n")
+  }
+
+  /// Told the terminal id each time a terminal's screen changed (the split check's input latency).
+  @MainActor
+  enum TerminalChanges {
+    static var changed: ((String) -> Void)?
+
+    /// Makes a terminal report its display updates to `changed`.
+    static func watch(_ id: String) { EngineView.existing(id)?.notifyUpdateChanges = true }
+  }
+#endif
+
 /// SwiftTerm's view bound to one daemon session.
 @MainActor
 private final class EngineView: TerminalView {
@@ -95,6 +122,15 @@ private final class EngineView: TerminalView {
   static func text(_ id: String) -> String? {
     views[id].map { String(decoding: $0.getTerminal().getBufferAsData(), as: UTF8.self) }
   }
+
+  static func focus(_ id: String) {
+    guard let view = views[id], let window = view.window else { return }
+    window.makeFirstResponder(view)
+  }
+
+  #if DEBUG
+    static func existing(_ id: String) -> EngineView? { views[id] }
+  #endif
 
   /// Drops a closed session's view and its scrollback.
   static func drop(_ id: String) {
@@ -308,5 +344,9 @@ extension EngineView: @preconcurrency TerminalViewDelegate {
 
   func iTermContent(source: TerminalView, content: ArraySlice<UInt8>) {}
 
-  func rangeChanged(source: TerminalView, startY: Int, endY: Int) {}
+  func rangeChanged(source: TerminalView, startY: Int, endY: Int) {
+    #if DEBUG
+      TerminalChanges.changed?(session.id)
+    #endif
+  }
 }

@@ -118,8 +118,7 @@ extension ShellState {
     }
     state.worktrees = worktrees.map { worktree in
       WorktreeState(
-        tabs: worktree.tabs.map { $0.id == id ? SessionTabState(id: $0.id, title: $0.title, status: .waiting) : $0 },
-        gitStep: worktree.gitStep)
+        tabs: worktree.tabs.map { $0.id == id ? SessionTabState(id: $0.id, title: $0.title, status: .waiting) : $0 })
     }
     state.board = board.map { tile in
       guard tile.id == id else { return tile }
