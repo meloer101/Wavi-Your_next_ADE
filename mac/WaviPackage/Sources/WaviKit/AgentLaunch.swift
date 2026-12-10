@@ -128,7 +128,16 @@ public enum AgentLaunch {
 
   /// TOML basic string.
   public static func tomlString(_ value: String) -> String {
-    "\"" + value.replacing("\\", with: "\\\\").replacing("\"", with: "\\\"") + "\""
+    // Per Unicode scalar: a `"` or `\` followed by a combining mark is one Character, which Character-wise
+    // replacing would leave unescaped.
+    var out = String.UnicodeScalarView()
+    out.append("\"")
+    for scalar in value.unicodeScalars {
+      if scalar == "\\" || scalar == "\"" { out.append("\\") }
+      out.append(scalar)
+    }
+    out.append("\"")
+    return String(out)
   }
 
   /// Agent conversation ids are UUID-like; this also keeps them safe as a shell word and as a CLI argument.
