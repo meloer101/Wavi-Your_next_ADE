@@ -70,11 +70,11 @@ enum JSCheck {
 // JavaScript's `startsWith` / `endsWith` / `includes` / `split` compare UTF-16 units; Swift's String methods compare
 // grapheme clusters (a combining mark joins the character before it), so the checks go through these.
 extension String {
-  func jsStarts(with prefix: String) -> Bool { utf16.starts(with: prefix.utf16) }
+  public func jsStarts(with prefix: String) -> Bool { utf16.starts(with: prefix.utf16) }
 
-  func jsEnds(with suffix: String) -> Bool { utf16.reversed().starts(with: suffix.utf16.reversed()) }
+  public func jsEnds(with suffix: String) -> Bool { utf16.reversed().starts(with: suffix.utf16.reversed()) }
 
-  func jsIncludes(_ part: String) -> Bool {
+  public func jsIncludes(_ part: String) -> Bool {
     let units = Array(utf16)
     let needle = Array(part.utf16)
     guard !needle.isEmpty else { return true }
@@ -83,22 +83,22 @@ extension String {
   }
 
   /// `split(separator)` for a one-unit separator, empty pieces kept.
-  func jsSplit(_ separator: Character) -> [String] {
+  public func jsSplit(_ separator: Character) -> [String] {
     let unit = separator.utf16.first!
     return utf16.split(separator: unit, omittingEmptySubsequences: false).map { JSText.string($0) }
   }
 
   /// The UTF-16 units after the first `count`.
-  func jsDropFirst(_ count: Int) -> String { JSText.string(utf16.dropFirst(count)) }
+  public func jsDropFirst(_ count: Int) -> String { JSText.string(utf16.dropFirst(count)) }
 }
 
 // The git parsers' string reads (GitLog, WorktreeFiles, GitMerge, GitWorktrees), in UTF-16 units like JavaScript's.
 extension String {
   /// `a === b`: the same UTF-16 units. Swift's `==` is canonical equivalence (an NFC and an NFD spelling are equal).
-  func jsEquals(_ other: String) -> Bool { utf16.elementsEqual(other.utf16) }
+  public func jsEquals(_ other: String) -> Bool { utf16.elementsEqual(other.utf16) }
 
   /// A dictionary or set key that compares like `jsEquals` (a JavaScript Map / Set / object key).
-  var jsKey: [UInt16] { Array(utf16) }
+  public var jsKey: [UInt16] { Array(utf16) }
 
   /// `s[0]`: the first UTF-16 unit.
   var jsFirstUnit: UInt16? { utf16.first }
@@ -126,10 +126,10 @@ extension String {
   }
 
   /// `a < b` on strings: UTF-16 units compared in order. Swift's `<` compares normalized scalars instead.
-  func jsPrecedes(_ other: String) -> Bool { utf16.lexicographicallyPrecedes(other.utf16) }
+  public func jsPrecedes(_ other: String) -> Bool { utf16.lexicographicallyPrecedes(other.utf16) }
 
   /// `replace(/^prefix/, '')`.
-  func jsDroppingPrefix(_ prefix: String) -> String {
+  public func jsDroppingPrefix(_ prefix: String) -> String {
     jsStarts(with: prefix) ? jsDropFirst(prefix.utf16.count) : self
   }
 }

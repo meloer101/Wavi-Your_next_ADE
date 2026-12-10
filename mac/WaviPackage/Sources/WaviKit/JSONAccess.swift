@@ -51,10 +51,10 @@ extension Optional where Wrapped == JSONValue {
 }
 
 extension String {
-  var jsLength: Int { utf16.count }
+  public var jsLength: Int { utf16.count }
 
   /// `slice(start, end)`: UTF-16 units, a negative index counts from the end.
-  func jsSlice(_ start: Int, _ end: Int? = nil) -> String {
+  public func jsSlice(_ start: Int, _ end: Int? = nil) -> String {
     let count = utf16.count
     func clamp(_ i: Int) -> Int { i < 0 ? Swift.max(0, count + i) : Swift.min(i, count) }
     let from = clamp(start)
