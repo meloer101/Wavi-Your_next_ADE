@@ -1,8 +1,10 @@
 // The read-only preview of one file in place of the tree (PRD F17; src/renderer/panels/files/FilePreview.tsx): a row
 // with ← back, the path and the git letter, then the text in SF Mono with line numbers and change marks, long lines
 // wrapped. Binary, over 1 MB, deleted and unreadable files say so. Esc or ← goes back to the tree; the file actions'
-// keys (FileAction) work here too. Markdown shows as its source and code is not coloured yet.
+// keys (FileAction) work here too. Code in a known language is coloured as the Electron app colours it (WaviCore's
+// CodeHighlighter, CodeColors' table); over 200 000 characters it stays plain. Markdown shows as its source.
 import SwiftUI
+import WaviCore
 import WaviKit
 
 struct FilePreviewView: View {
@@ -141,8 +143,16 @@ struct FilePreviewView: View {
         guard case .text(let text) = loaded.preview else {
           return Shown(path: loaded.path, preview: loaded.preview, lines: [], truncated: false)
         }
-        let lines = PreviewModel.lines(text, marks: loaded.marks, allAdded: request.2 == .untracked)
-        return Shown(path: loaded.path, preview: loaded.preview, lines: lines.rows, truncated: lines.truncated)
+        let split = PreviewModel.split(text)
+        let highlighter = CodeHighlighter.shared
+        var colored: [[HighlightToken]]?
+        if let language = await highlighter.language(ofPath: loaded.path) {
+          colored = await highlighter.lines(
+            split.kept.joined(separator: "\n"), language: language, max: Highlight.maxPreviewChars)
+        }
+        let rows = PreviewModel.rows(
+          split.kept, marks: loaded.marks, allAdded: request.2 == .untracked, colored: colored)
+        return Shown(path: loaded.path, preview: loaded.preview, lines: rows, truncated: split.truncated)
       }.value
       guard !Task.isCancelled else { return }
       self.shown = shown
@@ -186,13 +196,15 @@ private struct PreviewLineView: View {
         .foregroundStyle(.tertiary)
         .frame(width: 34, alignment: .trailing)
         .padding(.leading, 2)
-      Text(verbatim: line.text)
-        .foregroundStyle(.primary)
-        .lineSpacing(5)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.leading, 16)
-        .padding(.trailing, 12)
-        .textSelection(.enabled)
+      // The text's colour is the primary label colour; a coloured run's own colour wins over it.
+      Group {
+        if let colored = line.colored { Text(colored) } else { Text(verbatim: line.text) }
+      }
+      .lineSpacing(5)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(.leading, 16)
+      .padding(.trailing, 12)
+      .textSelection(.enabled)
     }
     .font(.system(size: 12, design: .monospaced))
     .frame(minHeight: 20)

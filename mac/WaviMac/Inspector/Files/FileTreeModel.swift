@@ -220,11 +220,16 @@ enum FileAction {
   }
 }
 
-/// One line of the preview (Figma 13F in the Electron app): number, text and change mark.
+/// One line of the preview (Figma 13F in the Electron app): number, text, change mark and, for a known language, its
+/// coloured tokens.
 struct PreviewLine: Hashable, Identifiable {
   var number: Int
   var text: String
   var mark: LineMark?
+  /// The line coloured by its language; nil when the language is unknown or the file too long.
+  var tokens: [HighlightToken]?
+  /// `tokens` as drawn (CodeColors), made once with the rows.
+  var colored: AttributedString?
 
   var id: Int { number }
 }
@@ -233,20 +238,32 @@ enum PreviewModel {
   /// Longer files show this many lines; the rest is one ⌘⏎ away in the default editor.
   static let maxLines = 10_000
 
-  /// `marks` = the file's changed ranges; `allAdded` for a file git does not track yet.
-  static func lines(_ text: String, marks: [LineMarkRange], allAdded: Bool) -> (rows: [PreviewLine], truncated: Bool) {
+  /// The text's lines, at most `maxLines` (preview-model.ts `previewLines`' first half).
+  static func split(_ text: String) -> (kept: [String], truncated: Bool) {
     var all = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
       .components(separatedBy: "\n")
     // A final newline ends the last line; it does not start an empty one.
     if all.count > 1 && all.last == "" { all.removeLast() }
     let truncated = all.count > maxLines
-    let kept = truncated ? Array(all.prefix(maxLines)) : all
-    let rows = kept.enumerated().map { offset, line -> PreviewLine in
+    return (truncated ? Array(all.prefix(maxLines)) : all, truncated)
+  }
+
+  /// The rows of `kept`: `marks` = the file's changed ranges, `allAdded` for a file git does not track yet, `colored` =
+  /// Highlight's lines of `kept` joined by newlines (the whole text at once, so a comment or string that spans lines
+  /// keeps its colour on each of them).
+  static func rows(_ kept: [String], marks: [LineMarkRange], allAdded: Bool, colored: [[HighlightToken]]?)
+    -> [PreviewLine]
+  {
+    let expand = { (text: String) in text.replacingOccurrences(of: "\t", with: "  ") }
+    return kept.enumerated().map { offset, line -> PreviewLine in
       let number = offset + 1
       let mark: LineMark? =
         allAdded ? .add : marks.first { number >= $0.from && number <= $0.to }?.kind
-      return PreviewLine(number: number, text: line.replacingOccurrences(of: "\t", with: "  "), mark: mark)
+      let tokens = colored.flatMap { offset < $0.count ? $0[offset] : nil }?.map {
+        HighlightToken(text: expand($0.text), kind: $0.kind)
+      }
+      return PreviewLine(
+        number: number, text: expand(line), mark: mark, tokens: tokens, colored: tokens.map(CodeColors.attributed))
     }
-    return (rows, truncated)
   }
 }

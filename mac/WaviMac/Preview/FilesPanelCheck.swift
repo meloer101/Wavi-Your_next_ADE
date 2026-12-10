@@ -101,6 +101,7 @@
       )
 
       await filterChecks(files, root, porcelain, check)
+      await highlightChecks(files, root, check)
 
       // 3. Previewing a file (double-click, ⏎) shows its content exactly, with the changed lines marked.
       let app = "src/app.ts"
@@ -210,6 +211,62 @@
         "有改动 shows only the paths git status lists, with their letters; turning it off restores the tree",
         onlyChanged.leaves == changed && onlyChanged.foldersAbove && lettersMatch && back,
         "drawn \(onlyChanged.leaves.sorted()), git status \(changed.sorted()), letters \(lettersMatch), back \(back)")
+    }
+
+    // MARK: Highlight (preview-model.ts, gui/highlight.ts)
+
+    /// The first highlight makes the one JSContext (measured: time and the app's footprint around it); a 2000-line file
+    /// is then timed warm. A Swift and a TypeScript file preview in colour: tokens of several scopes, runs of different
+    /// colours; a file over the preview's limit stays plain.
+    private static func highlightChecks(
+      _ files: FilesStore, _ root: String, _ check: (String, Bool, String) -> Void
+    ) async {
+      let long = (try? String(contentsOfFile: root + "/code/long.ts", encoding: .utf8)) ?? ""
+      let lineCount = long.split(separator: "\n", omittingEmptySubsequences: false).count - 1
+      let before = footprint()
+      var start = Date()
+      let cold = await CodeHighlighter.shared.lines(long, language: "typescript", max: Highlight.maxPreviewChars)
+      let coldMs = Int(Date().timeIntervalSince(start) * 1000)
+      let after = footprint()
+      start = Date()
+      let warm = await CodeHighlighter.shared.lines(long, language: "typescript", max: Highlight.maxPreviewChars)
+      let warmMs = Int(Date().timeIntervalSince(start) * 1000)
+      check(
+        "a \(lineCount)-line TypeScript file highlights (first call makes the JSContext), the same lines both times",
+        lineCount == 2000 && cold != nil && cold == warm,
+        "first \(coldMs) ms, warm \(warmMs) ms; phys_footprint \(before / 1_048_576) MB → \(after / 1_048_576) MB "
+          + "(+\((after - before) / 1_048_576) MB) around the first call; \(cold?.count ?? 0) lines")
+
+      for path in ["code/Row.swift", "src/lib/util.ts"] {
+        let shown = await preview(files, root, path, kind: "text")
+        let roles = Set(drawnPreview.lines.flatMap { $0.tokens ?? [] }.compactMap { Highlight.role($0.kind) })
+        let colours = drawnPreview.lines.map { line -> Int in
+          Set(line.colored?.runs.map { $0.foregroundColor.map { "\($0)" } ?? "plain" } ?? []).count
+        }
+        check(
+          "\(path)'s preview is coloured: tokens of several scopes, runs of different colours on one line",
+          shown && roles.count >= 3 && (colours.max() ?? 0) >= 2,
+          "roles \(roles.map(\.rawValue).sorted()), most colours on a line \(colours.max() ?? 0), "
+            + "lines \(drawnPreview.lines.count)")
+      }
+      let plain = await preview(files, root, "code/wide.ts", kind: "text")
+      let uncoloured = drawnPreview.lines.allSatisfy { $0.tokens == nil }
+      check(
+        "a file over \(Highlight.maxPreviewChars) characters previews plain", plain && uncoloured,
+        "shown \(plain), lines \(drawnPreview.lines.count), all plain \(uncoloured)")
+      files.showPreview(root, nil)
+    }
+
+    /// The app's phys_footprint (what Activity Monitor calls Memory), in bytes.
+    private static func footprint() -> Int {
+      var info = task_vm_info_data_t()
+      var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+      let result = withUnsafeMutablePointer(to: &info) {
+        $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+          task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+        }
+      }
+      return result == KERN_SUCCESS ? Int(info.phys_footprint) : 0
     }
 
     // MARK: Helpers
