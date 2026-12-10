@@ -55,12 +55,23 @@ targets:
           - $(BUILT_PRODUCTS_DIR)/WaviDaemon
         outputFiles:
           - $(TARGET_BUILD_DIR)/$(EXECUTABLE_FOLDER_PATH)/WaviDaemon
+          # The new binary is staged here (script sandboxing lets the phase write only its declared outputs).
+          - $(DERIVED_FILE_DIR)/WaviDaemon.new
+        # A new file renamed over the old one (same volume, so one atomic rename), never a copy into it: a daemon still
+        # running from the old file keeps its pages (writing into a running, signed executable gets it killed, exit
+        # 137), and a new spawn finds either the old file or the whole new one. The staged name then stays as a second
+        # link to the embedded file, so both outputs exist and an unchanged daemon is not copied again; the next copy
+        # first removes that link, never writing into the file a daemon may run from.
         script: |
           set -e
-          cp -f "$SCRIPT_INPUT_FILE_0" "$SCRIPT_OUTPUT_FILE_0"
+          new="$SCRIPT_OUTPUT_FILE_1"
+          rm -f "$new"
+          cp "$SCRIPT_INPUT_FILE_0" "$new"
           if [ "$CODE_SIGNING_ALLOWED" = YES ] && [ -n "$EXPANDED_CODE_SIGN_IDENTITY" ]; then
-            codesign --force --options runtime --sign "$EXPANDED_CODE_SIGN_IDENTITY" "$SCRIPT_OUTPUT_FILE_0"
+            codesign --force --options runtime --sign "$EXPANDED_CODE_SIGN_IDENTITY" "$new"
           fi
+          mv -f "$new" "$SCRIPT_OUTPUT_FILE_0"
+          ln "$SCRIPT_OUTPUT_FILE_0" "$new"
     info:
       path: WaviMac/Info.plist
       properties:
