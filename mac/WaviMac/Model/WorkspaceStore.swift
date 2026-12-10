@@ -97,7 +97,7 @@ final class WorkspaceStore {
     #if DEBUG
       // `-WaviWelcome empty`: the preview of a first launch, no project and no agent found (Figma 139N).
       if AppProfile.preview, UserDefaults.standard.string(forKey: "WaviWelcome") == "empty" {
-        let store = WorkspaceStore(preview: ShellState(groups: [], worktrees: [], board: [], usage: nil))
+        let store = WorkspaceStore(preview: ShellState(groups: [], worktrees: [], board: []))
         store.agentsKnown = true
         return store
       }

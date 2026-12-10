@@ -62,7 +62,8 @@ extension GitButtons {
   /// The repository's `archive` script, when it has one.
   private func archiveScript(_ path: String) async -> String? {
     guard let scripts = store.repoScripts else { return nil }
-    return (try? await scripts.info(path, portBase: WorkspaceStore.portBase))?.scripts[.archive]
+    let base = await SettingsFile.shared.store.settings().portBase
+    return (try? await scripts.info(path, portBase: base))?.scripts[.archive]
   }
 
   /// actions.ts `archiveWorktree`. `unattended`: nobody may be at the Mac (合并后自动归档), so an archive script still
@@ -72,7 +73,7 @@ extension GitButtons {
   {
     if let blocker = archiveBlocker(place) { return .blocked(blocker) }
     let scripts = store.repoScripts
-    let info = try? await scripts?.info(place.path, portBase: WorkspaceStore.portBase)
+    let info = try? await scripts?.info(place.path, portBase: await SettingsFile.shared.store.settings().portBase)
     if unattended, info?.scripts.archive != nil, info?.approved == false {
       return .blocked(String(localized: "这个仓库的 archive 脚本要先在 Mac 上批准一次"))
     }
@@ -90,7 +91,7 @@ extension GitButtons {
           message: prompt.message, detail: prompt.detail, confirm: prompt.confirmLabel, destructive: false)
       }
       if approval == .approved {
-        let run = await scripts.run(place.path, .archive, portBase: WorkspaceStore.portBase)
+        let run = await scripts.run(place.path, .archive, portBase: await SettingsFile.shared.store.settings().portBase)
         let result = try? await run.value
         if result?.code != 0, !ignoreScriptFailure {
           let message =
