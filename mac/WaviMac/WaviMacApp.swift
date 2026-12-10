@@ -30,7 +30,7 @@ struct WaviMacApp: App {
     _store = State(initialValue: store)
     let terminals = Terminals()
     _terminals = State(initialValue: terminals)
-    store.prepareLaunch = { [hooks = terminals.hooks] in await hooks.prepare($0, $1, $2) }
+    store.prepareLaunch = { [hooks = terminals.hooks] in await hooks.prepare($0, $1, $2, $3) }
     // The one RepoScriptsService (`<profile>/repo-scripts.json`): every terminal's TR_PORT, the setup scripts.
     if !store.isPreview {
       store.repoScripts = RepoScriptsService(
