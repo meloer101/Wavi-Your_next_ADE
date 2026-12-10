@@ -31,14 +31,7 @@ extension StatusStore {
     return store
   }
 
-  private static func kind(_ mark: AgentMarkKind) -> AgentKind {
-    switch mark {
-    case .claude: .agent(.claude)
-    case .codex: .agent(.codex)
-    case .gemini: .agent(.gemini)
-    case .shell: .shell
-    }
-  }
+  private static func kind(_ mark: AgentMarkKind) -> AgentKind { mark.cli.map { .agent($0) } ?? .shell }
 
   /// A session as it was saved: what it was doing, waiting on or last said, `seconds` ago.
   private static func seed(_ kind: AgentKind, _ glyph: SessionStatus, _ action: String, _ seconds: Double, now: Double)

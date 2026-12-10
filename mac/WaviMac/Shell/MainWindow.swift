@@ -1,10 +1,11 @@
 // The main window (Figma 138A / 138B / 138G / 138H): NavigationSplitView with the floating glass sidebar, the session
 // screen (a transcript, or a terminal for a CLI session) or the overview in the detail column, and the right panel
-// floating in the session screen.
+// floating in the session screen. What it shows comes from the WorkspaceStore (PreviewData with `-WaviPreview`).
 import SwiftUI
+import WaviKit
 
 struct MainWindow: View {
-  let state: ShellState
+  let store: WorkspaceStore
   @State private var selection: SidebarSelection?
   @State private var selectedTab: String
   @State private var inspector: InspectorView?
@@ -17,20 +18,28 @@ struct MainWindow: View {
   @State private var sessionTabs: SessionTabs
   /// 设置 · 外观's 字重, handed down to the chat (ChatWeight).
   @AppStorage(ChatWeight.key) private var chatWeight = 400
+  /// The saved session has been put on screen once the workspace was read.
+  @State private var restored = false
+  private let launchScreen: ShellScreen
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(Overlays.self) private var overlays
 
-  init(state: ShellState, launch: LaunchPreview) {
-    self.state = state
-    let session = launch.session ?? state.worktrees[0].tabs[0].id
-    _selection = State(initialValue: launch.screen == .overview ? .overview : .session(session))
-    _selectedTab = State(initialValue: session)
+  init(store: WorkspaceStore, launch: LaunchPreview) {
+    self.store = store
+    launchScreen = launch.screen
+    let session = launch.session ?? store.shell.worktrees.first?.tabs.first?.id
+    let first: SidebarSelection = session.map { .session($0) } ?? .overview
+    _selection = State(initialValue: launch.screen == .overview ? .overview : first)
+    _selectedTab = State(initialValue: session ?? "")
     _inspector = State(initialValue: launch.inspector)
     _lastInspector = State(initialValue: launch.inspector ?? .files)
-    let status = StatusStore.preview(state)
+    let status = store.makeStatus()
     _status = State(initialValue: status)
-    _sessionTabs = State(initialValue: SessionTabs(state: state, status: status))
+    _sessionTabs = State(
+      initialValue: SessionTabs(state: { store.shell }, status: status, onClose: { store.remove($0) }))
   }
+
+  private var state: ShellState { store.shell }
 
   var body: some View {
     NavigationSplitView(columnVisibility: $columns) {
@@ -41,8 +50,7 @@ struct MainWindow: View {
     } detail: {
       Group {
         if selection == .overview {
-          OverviewBoard(
-            tiles: sessionTabs.open(state.board), model: overview, selection: $selection, selectedTab: $selectedTab)
+          OverviewBoard(tiles: tiles, model: overview, selection: $selection, selectedTab: $selectedTab)
         } else {
           session
         }
@@ -71,7 +79,24 @@ struct MainWindow: View {
       }
     }
     .sheet(isPresented: Bindable(overlays).newSession) {
-      NewSessionSheet(state: state, project: state.group(of: selectedTab)?.id)
+      if store.isPreview {
+        NewSessionSheet(state: state, project: state.group(of: selectedTab)?.id)
+      } else {
+        NewSessionSheet(source: store.newSessionSource(), project: store.project(of: selectedTab)?.id) { request in
+          guard let id = store.create(request) else { return }
+          selectedTab = id
+          selection = .session(id)
+        }
+      }
+    }
+    // Once the workspace is read, the session it was showing comes back (unless the overview was asked for).
+    .onChange(of: store.loaded, initial: true) { _, loaded in
+      guard loaded, !store.isPreview, !restored else { return }
+      restored = true
+      guard launchScreen != .overview, let id = store.activeSession ?? state.groups.lazy.flatMap(\.rows).first?.id
+      else { return }
+      selectedTab = id
+      selection = .session(id)
     }
     .opensSettingsWindow()
     .modifier(SessionKeys(selection: $selection, selectedTab: $selectedTab))
@@ -81,16 +106,31 @@ struct MainWindow: View {
   }
 
   /// The project of the session shown.
-  private var project: String? { state.group(of: selectedTab)?.name }
+  private var project: String? {
+    store.isPreview ? state.group(of: selectedTab)?.name : store.project(of: selectedTab)?.name
+  }
+
+  /// The overview's cards; a workspace's carry each session's live status.
+  private var tiles: [BoardTileState] {
+    let open = sessionTabs.open(state.board)
+    return store.isPreview ? open : open.map { $0.live(status.live($0.id)) }
+  }
+
+  /// The agent mark of the session shown.
+  private var agent: AgentMarkKind {
+    store.isPreview
+      ? state.row(selectedTab)?.agent ?? .claude : store.session(selectedTab).map { AgentMarkKind($0.kind) } ?? .claude
+  }
 
   /// The session screen with the right panel floating 8 pt inside the window's trailing and bottom edges (138H).
   private var session: some View {
     HStack(spacing: 0) {
-      if let row = state.row(selectedTab), row.cli {
-        TerminalPane(session: row.id, folder: state.group(of: row.id)?.folder)
+      if store.isCLI(selectedTab), let request = store.spawnRequest(selectedTab) {
+        TerminalPane(session: selectedTab, request: request)
+      } else if store.isPreview || store.session(selectedTab) != nil {
+        SessionDetail(sessionID: selectedTab, agent: agent, inspectorOpen: inspector != nil)
       } else {
-        SessionDetail(
-          sessionID: selectedTab, agent: state.row(selectedTab)?.agent ?? .claude, inspectorOpen: inspector != nil)
+        Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
       }
       if inspector != nil {
         InspectorPanel(view: $inspector, width: $panelWidth, project: project)
@@ -108,6 +148,8 @@ struct MainWindow: View {
       if case .session(let id) = row, id != selectedTab { selectedTab = id }
     }
     .onChange(of: selectedTab) { _, id in
+      // A workspace's row stands for its worktree's tab shown last: it follows the tab.
+      store.noteShown(id)
       if state.row(id) != nil, selection != .session(id) { selection = .session(id) }
     }
     .background {

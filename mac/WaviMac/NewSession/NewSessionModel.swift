@@ -164,7 +164,7 @@ enum CreatePlan: Equatable {
   case worktree(path: String, branch: String, base: String, folder: String, prepare: Bool)
 }
 
-/// One 创建: what the session will be. Recorded until a shell store can add the session to the sidebar.
+/// One 创建: what the session will be. WorkspaceStore adds it; the preview only records it.
 struct NewSessionRequest: Equatable {
   let project: String
   let plan: CreatePlan
@@ -175,7 +175,7 @@ struct NewSessionRequest: Equatable {
   let task: String?
 }
 
-/// The requests 创建 made in this run of the app (no agent starts yet).
+/// The requests 创建 made in this run of the app (what NewSessionCheck reads).
 @MainActor
 enum NewSessionRequests {
   private(set) static var last: NewSessionRequest?
@@ -187,8 +187,8 @@ enum NewSessionRequests {
   }
 }
 
-/// Per-project choices 新建会话 remembers (workspace.json `newSessionWorkdir` / `newSessionAgent` / `newSessionUi`);
-/// kept for this run until WaviCore's workspace store writes them.
+/// Per-project choices 新建会话 remembers (workspace.json `newSessionWorkdir` / `newSessionAgent` / `newSessionUi`):
+/// WorkspaceStore reads and writes the agent; the others are kept for this run.
 @MainActor
 enum NewSessionMemory {
   static var workdir: [String: Workdir] = [:]
@@ -220,6 +220,13 @@ struct NewSessionSource {
   var projects: [Project]
   var agents: AgentAvailability
   var home = NSHomeDirectory()
+  /// 新 worktree can be made. Without it 工作目录 offers 当前目录 and the project's existing worktrees (their branches
+  /// are 基于's entries) until worktree creation arrives.
+  var newWorktrees = true
+  /// 界面 is offered (GUI sessions); without it every session is a terminal.
+  var guiSessions = true
+  /// 任务 is offered (the first message).
+  var firstMessage = true
 }
 
 /// The sheet's form: the user's choices over the project's defaults (NewSessionSheet.tsx `Sheet`). A fresh one per
@@ -257,8 +264,12 @@ final class NewSessionForm {
 
   var workdir: Workdir {
     if notRepo { return .current }
+    guard source.newWorktrees else { return existingWorktrees ? workdirChoice ?? .current : .current }
     return workdirChoice ?? projectID.flatMap { NewSessionMemory.workdir[$0] } ?? .worktree
   }
+
+  /// The project has linked worktrees a session can open in.
+  var existingWorktrees: Bool { git?.branches.contains { $0.elsewhere } == true }
 
   var agent: AgentKind {
     agentChoice ?? projectID.flatMap { NewSessionMemory.agent[$0] } ?? .agent(.claude)
@@ -268,7 +279,9 @@ final class NewSessionForm {
     UiRow.of(agent, choice: uiChoice ?? projectID.flatMap { NewSessionMemory.ui[$0] } ?? .gui, source.agents)
   }
 
-  var base: String? { baseChoice ?? git?.defaultBase }
+  var base: String? {
+    baseChoice ?? (source.newWorktrees ? git?.defaultBase : git?.branches.first { $0.elsewhere }?.name)
+  }
   var baseBranch: BranchState? { git?.branches.first { $0.name == base } }
   var branch: String { branchInput ?? git?.suggestedBranch ?? "" }
 
@@ -286,7 +299,7 @@ final class NewSessionForm {
   }
 
   var prepare: Bool { prepareChoice && prepareText != nil }
-  var showsAdvanced: Bool { git?.repo == true && workdir == .worktree && elsewhere == nil }
+  var showsAdvanced: Bool { source.newWorktrees && git?.repo == true && workdir == .worktree && elsewhere == nil }
   var folder: String { worktreeFolder(for: branch, taken: Set(git?.takenFolders ?? [])) }
   var folderPath: String { tilde("\(git?.worktreesDir ?? "")/\(folder)") }
 
@@ -295,7 +308,7 @@ final class NewSessionForm {
     if workdir == .current || notRepo { return .current }
     guard let git, let base = baseBranch else { return nil }
     if base.elsewhere, let path = base.worktreePath { return .existing(path: path, branch: base.name) }
-    if branchProblem != nil { return nil }
+    if !source.newWorktrees || branchProblem != nil { return nil }
     return .worktree(
       path: "\(git.worktreesDir)/\(folder)", branch: branch, base: base.name, folder: folder, prepare: prepare)
   }
@@ -306,17 +319,20 @@ final class NewSessionForm {
   }
 
   /// 创建并发送 when there is a first message for an agent, else 创建.
-  var sends: Bool { agent != .shell && !task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+  var sends: Bool {
+    source.firstMessage && agent != .shell && !task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+  }
   var canCreate: Bool { project != nil && plan != nil }
 
   /// The request 创建 makes, remembering the project's choices as the Electron app does (a forced value is not one).
   func create() -> NewSessionRequest? {
     guard let project, let plan, canCreate else { return nil }
-    if !notRepo { NewSessionMemory.workdir[project.id] = workdir }
+    if !notRepo, source.newWorktrees { NewSessionMemory.workdir[project.id] = workdir }
     NewSessionMemory.agent[project.id] = agent
-    if let ui, !ui.forced { NewSessionMemory.ui[project.id] = ui.value }
+    if source.guiSessions, let ui, !ui.forced { NewSessionMemory.ui[project.id] = ui.value }
     let request = NewSessionRequest(
-      project: project.id, plan: plan, agent: agent, ui: ui?.value, task: sends ? task : nil)
+      project: project.id, plan: plan, agent: agent, ui: ui.map { source.guiSessions ? $0.value : .cli },
+      task: sends ? task : nil)
     NewSessionRequests.record(request)
     return request
   }

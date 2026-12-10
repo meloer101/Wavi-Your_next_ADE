@@ -27,6 +27,9 @@ struct Sidebar: View {
   private var order: [SidebarSelection] { [.overview] + sessions.visible.map { .session($0) } }
 
   var body: some View {
+    #if DEBUG
+      let _ = ModelCheck.noteSidebar(sessions.open(groups))
+    #endif
     ScrollViewReader { scroll in
       list
         .onChange(of: selection) { _, row in

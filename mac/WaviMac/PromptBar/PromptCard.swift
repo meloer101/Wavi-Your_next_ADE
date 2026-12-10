@@ -49,14 +49,7 @@ struct PromptCard: View {
   }
 
   private static func name(_ agent: AgentMarkKind) -> String {
-    let cli: CliAgent? =
-      switch agent {
-      case .claude: .claude
-      case .codex: .codex
-      case .gemini: .gemini
-      case .shell: nil
-      }
-    guard let label = cli?.spec.label else { return "" }
+    guard let label = agent.cli?.spec.label else { return "" }
     return label.replacing(/\s+(Code|CLI)$/.ignoresCase(), with: "")
   }
 }

@@ -1,6 +1,7 @@
 // The app's terminals (ROADMAP N3 unit 2): one connection to the pty daemon this app embeds (Contents/MacOS/WaviDaemon),
-// started detached in the app's own profile (`~/Library/Application Support/<bundle id>/daemon`), never the installed
-// Wavi's or `npm run dev`'s. Sessions outlive the app; a relaunch attaches to them and shows the daemon's screen.
+// started detached in the app's own profile (AppProfile: `~/Library/Application Support/<bundle id>/daemon`), never the
+// installed Wavi's or `npm run dev`'s. Sessions outlive the app; a relaunch attaches to them and shows the daemon's
+// screen (the last one, for a session whose process has ended).
 import Foundation
 import Observation
 import SwiftUI
@@ -20,11 +21,7 @@ final class Terminals {
   /// The sessions the daemon held when the app connected: these attach, the others spawn.
   private var held: Set<String> = []
 
-  static var location: DaemonLocation {
-    let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-    let bundle = Bundle.main.bundleIdentifier ?? "app.wavi.mac.dev"
-    return DaemonLocation(profile: appSupport.appendingPathComponent(bundle).path)
-  }
+  static var location: DaemonLocation { DaemonLocation(profile: AppProfile.dir) }
 
   func connect() async {
     guard case .connecting = phase else { return }
@@ -46,8 +43,8 @@ final class Terminals {
   /// Whether `id` comes back by attaching (the daemon still holds it).
   func isHeld(_ id: String) -> Bool { held.contains(id) }
 
-  /// What a preview CLI row runs: the user's login shell in its project folder (agents through AgentLaunch come
-  /// later). The size is replaced by the view's before it is sent.
+  /// What a preview CLI row runs: the user's login shell in its project folder (a workspace's sessions are started
+  /// by WorkspaceStore.spawnRequest). The size is replaced by the view's before it is sent.
   static func spawnRequest(session: String, folder: String?) -> HostSpawnRequest {
     HostSpawnRequest(
       id: session, cwd: folder ?? "~", agent: "shell", baseEnv: ProcessInfo.processInfo.environment, cols: 80, rows: 24)
@@ -57,7 +54,8 @@ final class Terminals {
 /// A CLI session in the session column (Figma 138B Terminal Surface): 14 / 12 pt inside the content area.
 struct TerminalPane: View {
   let session: String
-  let folder: String?
+  /// What starts the session when the daemon does not hold it.
+  let request: HostSpawnRequest
   @Environment(Terminals.self) private var terminals
 
   var body: some View {
@@ -66,7 +64,7 @@ struct TerminalPane: View {
       case .ready(let daemon):
         TerminalSurface(
           terminal: daemon.terminal(session),
-          request: Terminals.spawnRequest(session: session, folder: folder),
+          request: request,
           held: terminals.isHeld(session)
         )
         .id(session)
