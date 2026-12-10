@@ -74,3 +74,34 @@ extension String {
     String(decoding: utf16.map { (0x41...0x5A).contains($0) ? $0 + 0x20 : $0 }, as: UTF16.self)
   }
 }
+
+extension JSONValue {
+  /// `String(value)` for a value read out of JSON: numbers as JavaScript prints them, arrays joined with `,` (null
+  /// elements empty), objects as `[object Object]`.
+  var jsStringValue: String {
+    switch self {
+    case .null: "null"
+    case .bool(let b): b ? "true" : "false"
+    case .number(let n): n.isFinite ? JSNumber.string(n) : n.isNaN ? "NaN" : n > 0 ? "Infinity" : "-Infinity"
+    case .string(let s): s
+    case .array(let a): a.map { $0 == .null ? "" : $0.jsStringValue }.joined(separator: ",")
+    case .object: "[object Object]"
+    }
+  }
+
+  /// `typeof v === 'number' && Number.isSafeInteger(v)`.
+  var safeInteger: Int? {
+    guard let n = number, JSCheck.isInteger(n), abs(n) <= 9_007_199_254_740_991 else { return nil }
+    return Int(n)
+  }
+}
+
+extension Optional where Wrapped == JSONValue {
+  /// `String(v ?? '')`: a missing value and a present null are ''.
+  var jsStringOrEmpty: String {
+    switch self {
+    case nil, .null?: ""
+    case .some(let value): value.jsStringValue
+    }
+  }
+}
