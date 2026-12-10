@@ -193,9 +193,6 @@ final class GitButtons {
     changes.uncommitted.filter { $0.nested != true }.map(\.path)
   }
 
-  /// The step `id` of the button, a menu item or the primary.
-  func step(_ place: GitPlace, _ id: GitStepId) -> GitStep? { state(place).flatMap { GitButton.stepOf($0, id) } }
-
   func result(_ place: GitPlace) -> GitResult? {
     if let preview { return preview.result }
     return results[place.path]
