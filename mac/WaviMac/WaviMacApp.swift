@@ -61,6 +61,7 @@ struct WaviMacApp: App {
         .environment(overlays)
         .environment(prompts)
         .environment(watches)
+        .environment(store)
         .task { await terminals.connect() }
         .task { await store.load() }
     }
