@@ -10,9 +10,13 @@ struct GitGraphView: View {
   let context: InspectorContext
 
   @Environment(WorktreeWatches.self) private var watches
+  @Environment(GitGraphStore.self) private var store
   @State private var watch: WorktreeWatches.Token?
+  #if DEBUG
+    @Environment(StatusStore.self) private var status
+    @Environment(\.inspectorActions) private var actions
+  #endif
 
-  private var store: GitGraphStore { .shared }
   private var root: String? { context.preview ? nil : context.worktreePath }
 
   var body: some View {
@@ -28,11 +32,18 @@ struct GitGraphView: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-    .task(id: root) { await follow() }
+    // A worktree path new to the project reloads, so git resolves it (GitView.tsx reloads on `knownKey`).
+    .task(id: [root ?? ""] + known) { await follow() }
+    .onChange(of: context.worktrees) {
+      if let root { store.setSessions(root, sessions) }
+    }
     .onDisappear {
       watch?.stop()
       watch = nil
     }
+    #if DEBUG
+      .onAppear { GitActionsCheck.attach(status: status, select: actions.select) }
+    #endif
   }
 
   @ViewBuilder
@@ -51,18 +62,29 @@ struct GitGraphView: View {
     }
   }
 
+  /// The project's worktree folders the workspace knows: its main checkout, the shown one, those with sessions.
+  private var known: [String] {
+    var known: [String] = []
+    for path in [context.projectRoot, context.worktreePath].compactMap(\.self) + context.worktrees.map(\.path)
+    where !known.contains(path) {
+      known.append(path)
+    }
+    return known
+  }
+
+  /// Each worktree's sessions, the tab shown last first: every worktree's pill carries its sessions' status.
+  private var sessions: [String: [String]] {
+    Dictionary(context.worktrees.map { ($0.path, $0.sessions) }, uniquingKeysWith: { first, _ in first })
+  }
+
   /// Loads the graph, then follows the worktree: `.git` changes and the ref check every pollMs while a window of the
   /// app is visible (Electron: while the document is visible).
   private func follow() async {
     guard let root else { return }
-    watch = watches.subscribe(root) { change in
-      if change.git { Task { await GitGraphStore.shared.checkForUpdates(root) } }
+    watch = watches.subscribe(root) { [store] change in
+      if change.git { Task { await store.checkForUpdates(root) } }
     }
-    var known: [String] = []
-    for path in [context.projectRoot, context.worktreePath].compactMap(\.self) where !known.contains(path) {
-      known.append(path)
-    }
-    await store.loadGraph(root, known: known, sessions: [root: context.sessionId])
+    await store.loadGraph(root, known: known, sessions: sessions)
     while !Task.isCancelled {
       try? await Task.sleep(for: .milliseconds(GitGraphStore.pollMs))
       guard !Task.isCancelled else { return }
@@ -199,6 +221,9 @@ private struct CommitRow: View {
   let pills: [GraphPill]
   let age: String
 
+  @Environment(StatusStore.self) private var status
+  @Environment(\.inspectorActions) private var actions
+
   var body: some View {
     HStack(spacing: 6) {
       if !pills.isEmpty {
@@ -227,15 +252,11 @@ private struct CommitRow: View {
     }
     .contentShape(.rect)
     .contextMenu {
-      Button("复制 SHA") { copy(commit.hash) }
-      Button("复制提交说明") { copy(commit.subject) }
+      ForEach(GraphMenu.items(pills: pills, status: status)) { item in
+        Button(item.title) { GraphMenu.perform(item.action, commit: commit, select: actions.select) }
+      }
     }
     .accessibilityElement(children: .combine)
-  }
-
-  private func copy(_ text: String) {
-    NSPasteboard.general.clearContents()
-    NSPasteboard.general.setString(text, forType: .string)
   }
 }
 
@@ -284,13 +305,32 @@ private struct PillsLayout: Layout {
   }
 }
 
-/// Figma 138H Ref: 15 high, radius 6, quinary fill, 10 pt; a worktree's pill leads with its session's status glyph
-/// and names its branch in primary text, a branch is in secondary text, a tag in tertiary.
+/// Figma 138H Ref: 15 high, radius 6, quinary fill, 10 pt; a worktree's pill leads with its most urgent session's
+/// status glyph (a shape per status, named for VoiceOver) and names its branch in primary text, a branch is in
+/// secondary text, a tag in tertiary. A worktree pill is a button that shows that session, the panel kept open
+/// (GraphView.tsx `RefPill`).
 private struct RefPill: View {
   let pill: GraphPill
   @Environment(StatusStore.self) private var status
+  @Environment(\.inspectorActions) private var actions
 
   var body: some View {
+    if let session = pill.urgentSession(status) {
+      Button {
+        actions.select(session)
+      } label: {
+        label(glyph: status.live(session).glyph)
+      }
+      .buttonStyle(.plain)
+      .help(Text("切换到 \(pill.name) 的会话"))
+      .accessibilityLabel(Text("切换到 \(pill.name) 的会话"))
+    } else {
+      label(glyph: pill.previewStatus.map { $0 == .running ? .running : .waiting })
+        .help(Text(verbatim: pill.name))
+    }
+  }
+
+  private func label(glyph: SessionStatus?) -> some View {
     HStack(spacing: 4) {
       if let glyph {
         StatusGlyph(status: glyph, size: 9.75)
@@ -306,12 +346,7 @@ private struct RefPill: View {
     .padding(.vertical, 1)
     .frame(height: 15)
     .background(.quinary, in: .rect(cornerRadius: 6))
-    .help(Text(verbatim: pill.name))
-  }
-
-  private var glyph: SessionStatus? {
-    if let preview = pill.previewStatus { return preview == .running ? .running : .waiting }
-    return pill.sessionId.map { status.live($0).glyph }
+    .contentShape(.rect(cornerRadius: 6))
   }
 
   private var style: HierarchicalShapeStyle {
@@ -320,6 +355,17 @@ private struct RefPill: View {
     case .local, .remote: .secondary
     case .tag: .tertiary
     }
+  }
+}
+
+extension GraphPill {
+  /// A worktree pill's most urgent session by live status (session-status.ts `compareByUrgency`); between equals the
+  /// tab shown last, where Electron takes the latest activity.
+  @MainActor
+  func urgentSession(_ status: StatusStore) -> String? {
+    let order = SessionStatus.boardOrder
+    func rank(_ id: String) -> Int { order.firstIndex(of: status.live(id).glyph) ?? order.count }
+    return sessions.enumerated().min { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }?.element
   }
 }
 

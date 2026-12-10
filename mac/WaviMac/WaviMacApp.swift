@@ -11,6 +11,7 @@ struct WaviMacApp: App {
   @State private var overlays: Overlays
   @State private var prompts: PromptStore
   @State private var watches = WorktreeWatches()
+  @State private var gitGraphs: GitGraphStore
 
   init() {
     #if DEBUG
@@ -31,6 +32,8 @@ struct WaviMacApp: App {
     _chats = State(initialValue: chats)
     let prompts = store.isPreview ? PromptStore.preview(chats) : PromptStore()
     _prompts = State(initialValue: prompts)
+    let gitGraphs = GitGraphStore()
+    _gitGraphs = State(initialValue: gitGraphs)
     let overlays = Overlays(launch: launch)
     _overlays = State(initialValue: overlays)
     NSApplication.shared.appearance = AppTheme.atLaunch(override: launch.appearance)
@@ -48,7 +51,8 @@ struct WaviMacApp: App {
       ModelCheck.scheduleIfRequested(store, terminals)
       HookCheck.scheduleIfRequested(store, terminals)
       FilesPanelCheck.scheduleIfRequested(store, terminals)
-      GitPanelCheck.scheduleIfRequested(store, terminals)
+      GitPanelCheck.scheduleIfRequested(store, terminals, gitGraphs)
+      GitActionsCheck.scheduleIfRequested(store, terminals, gitGraphs)
       PanelTerminalCheck.scheduleIfRequested(store, terminals)
       WorktreeCheck.scheduleIfRequested(store, terminals)
     #endif
@@ -62,6 +66,7 @@ struct WaviMacApp: App {
         .environment(overlays)
         .environment(prompts)
         .environment(watches)
+        .environment(gitGraphs)
         .environment(store)
         .task { await terminals.connect() }
         .task { await store.load() }
