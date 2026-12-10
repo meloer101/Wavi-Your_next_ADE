@@ -31,14 +31,7 @@ extension StatusStore {
     return store
   }
 
-  private static func kind(_ mark: AgentMarkKind) -> AgentKind {
-    switch mark {
-    case .claude: .agent(.claude)
-    case .codex: .agent(.codex)
-    case .gemini: .agent(.gemini)
-    case .shell: .shell
-    }
-  }
+  private static func kind(_ mark: AgentMarkKind) -> AgentKind { mark.cli.map { .agent($0) } ?? .shell }
 
   /// A session as it was saved: what it was doing, waiting on or last said, `seconds` ago.
   private static func seed(_ kind: AgentKind, _ glyph: SessionStatus, _ action: String, _ seconds: Double, now: Double)
@@ -99,10 +92,11 @@ extension StatusStore {
       return drawn[key]!
     }
 
+    /// The newest main window (a closed one opened again replaces it); the play runs for the first.
     static func attach(_ window: Window, _ defaults: UserDefaults = .standard) {
-      guard self.window == nil else { return }
+      let first = self.window == nil
       self.window = window
-      if defaults.bool(forKey: "WaviStatusPlay") { play(window.status) }
+      if first && defaults.bool(forKey: "WaviStatusPlay") { play(window.status) }
     }
 
     /// Agent events one after another, 2.5 s apart: tools start, a permission dialog comes up, turns finish.

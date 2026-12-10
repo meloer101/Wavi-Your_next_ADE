@@ -52,11 +52,12 @@ final class StatusStore {
     }
   }
 
-  /// The view state of a session; a session not tracked yet gets an idle one that fills in once it is.
+  /// The view state of a session. Sessions are tracked before they are drawn; an id that is not tracked (or no longer)
+  /// gets an idle placeholder that is not kept.
   func live(_ id: String) -> SessionLive {
     if let live = lives[id] { return live }
     let live = SessionLive()
-    lives[id] = live
+    if states[id] != nil { lives[id] = live }
     return live
   }
 
@@ -75,12 +76,16 @@ final class StatusStore {
   /// The session closed: it no longer counts anywhere.
   func forget(_ id: String) {
     states[id] = nil
+    lives[id] = nil
     fallbacks[id] = nil
     pendingDone.removeAll { $0 == id }
     updateBadge()
   }
 
   func handle(_ id: String, _ event: AgentEvent) { apply(id, .event(event)) }
+
+  /// What the session's terminal did (launched, reattached, exited).
+  func signal(_ id: String, _ signal: Signal) { apply(id, signal) }
 
   /// Which sessions the window shows and whether it is focused: a shown session in a focused window is being read.
   func setViewing(shown: Set<String>, focused: Bool) {
@@ -109,7 +114,7 @@ final class StatusStore {
     }
   }
 
-  private func lookedAt(_ id: String) -> Bool { focused && shown.contains(id) }
+  func lookedAt(_ id: String) -> Bool { focused && shown.contains(id) }
 
   private func publish(_ id: String, _ state: SessionState) {
     let live = live(id)

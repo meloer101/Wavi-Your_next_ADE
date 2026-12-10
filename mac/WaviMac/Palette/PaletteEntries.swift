@@ -3,6 +3,7 @@
 // Claude Code / Codex 会话, 新建终端, 打开项目…, 定时任务, the Git group (切换分支… in 138E, the merge chain's steps) and
 // 历史 (archived worktrees).
 import Foundation
+import WaviKit
 
 /// The palette's groups, in the order they lead on ties and on the empty query.
 enum PaletteSection: Int {
@@ -128,11 +129,6 @@ extension ShellState {
   ]
 
   private static func agentName(_ agent: AgentMarkKind) -> String {
-    switch agent {
-    case .claude: "Claude Code"
-    case .codex: "Codex"
-    case .gemini: "Gemini CLI"
-    case .shell: "Shell"
-    }
+    agent.cli?.spec.label ?? "Shell"
   }
 }

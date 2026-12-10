@@ -310,7 +310,65 @@
       check(
         "clicking a merged notification opens the overview", main.selection.wrappedValue == .overview,
         "selection \(String(describing: main.selection.wrappedValue))")
+
+      // A finished session shown, for the ⌘W steps.
+      main.selectedTab.wrappedValue = "sidebar"
+      main.selection.wrappedValue = .session("sidebar")
+      await settle()
+
+      // ⌘W behind the open ⌘K palette, both through the application as typed keys go.
+      appKey(window, 40, "k", [.command])
+      await settle()
+      let paletteOpen = NotificationClicks.shared.overlays?.palette == true
+      let closedBefore = tabs.closed
+      appKey(window, 13, "w", [.command])
+      await settle()
+      let behind = tabs.closed != closedBefore || !tabs.pendingClose.isEmpty
+      NotificationClicks.shared.overlays?.palette = false
+      tabs.pendingClose = []
+      await settle()
+      check(
+        "⌘W while ⌘K is open closes no session", paletteOpen && !behind && window.isVisible,
+        "palette open \(paletteOpen), closed \(tabs.closed.sorted()), pending \(tabs.pendingClose), "
+          + "window visible \(window.isVisible)")
+      appKey(window, 13, "w", [.command])
+      await settle()
+      check(
+        "⌘W typed (menus included) closes the finished session, not the window",
+        tabs.closed.contains("sidebar") && window.isVisible,
+        "closed \(tabs.closed.sorted()), window visible \(window.isVisible)")
+
+      // The main window closed, then a notification clicked: the window comes back on that session.
+      window.performClose(nil)
+      await settle()
+      let closedWindow = !window.isVisible
+      NotificationClicks.shared.open("storage")
+      try? await Task.sleep(for: .milliseconds(1500))
+      let reopened = NSApp.windows.first { $0.isVisible && $0.identifier?.rawValue.hasPrefix("main") == true }
+      let now = StatusPreview.window
+      check(
+        "with the main window closed, a notification click opens it on its session",
+        closedWindow && reopened != nil && now?.selectedTab.wrappedValue == "storage",
+        "closed \(closedWindow), reopened \(reopened != nil), shown \(now?.selectedTab.wrappedValue ?? "nil")")
       return results
+    }
+
+    /// A key routed as NSApplication routes a typed one for the key window: the window's key equivalents, then the
+    /// main menu's, then the focused view (the app need not be active, which NSApp.sendEvent would need).
+    private static func appKey(
+      _ window: NSWindow, _ code: UInt16, _ characters: String, _ modifiers: NSEvent.ModifierFlags
+    ) {
+      for type in [NSEvent.EventType.keyDown, .keyUp] {
+        guard
+          let event = NSEvent.keyEvent(
+            with: type, location: .zero, modifierFlags: modifiers, timestamp: 0, windowNumber: window.windowNumber,
+            context: nil, characters: characters, charactersIgnoringModifiers: characters, isARepeat: false,
+            keyCode: code)
+        else { continue }
+        if type == .keyDown, window.performKeyEquivalent(with: event) { continue }
+        if type == .keyDown, NSApp.mainMenu?.performKeyEquivalent(with: event) == true { continue }
+        window.sendEvent(event)
+      }
     }
 
     private static func press(

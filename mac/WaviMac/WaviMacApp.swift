@@ -1,21 +1,33 @@
-// The native Mac app (PRD §6.21): the main window shell (ROADMAP N3 unit 1), filled with preview data until WaviCore's
-// models arrive; its CLI sessions are live terminals in the pty daemon (unit 2).
+// The native Mac app (PRD §6.21): the main window shell (ROADMAP N3 unit 1) on the user's workspace (WorkspaceStore;
+// PreviewData with `-WaviPreview`); its CLI sessions are live terminals in the pty daemon (unit 2).
 import SwiftUI
 
 @main
 struct WaviMacApp: App {
   private let launch: LaunchPreview
-  @State private var terminals = Terminals()
+  @State private var store: WorkspaceStore
+  @State private var terminals: Terminals
   @State private var chats: ChatStore
   @State private var overlays: Overlays
   @State private var prompts: PromptStore
 
   init() {
+    #if DEBUG
+      // A flag without a value (`-WaviPreview`) would leave the next word unpaired, and AppKit opens unpaired words as
+      // documents, which keeps the main window from opening.
+      UserDefaults.standard.register(defaults: ["NSTreatUnknownArgumentsAsOpen": "NO"])
+    #endif
     let launch = LaunchPreview.fromDefaults()
     self.launch = launch
-    let chats = ChatStore()
+    let store = WorkspaceStore.atLaunch()
+    _store = State(initialValue: store)
+    let terminals = Terminals()
+    _terminals = State(initialValue: terminals)
+    store.prepareLaunch = { [hooks = terminals.hooks] in await hooks.prepare($0, $1, $2) }
+    // GUI sessions stay preview data until their unit: a workspace starts with no chats and no prompts.
+    let chats = store.isPreview ? ChatStore() : ChatStore(sessions: [:])
     _chats = State(initialValue: chats)
-    let prompts = PromptStore.preview(chats)
+    let prompts = store.isPreview ? PromptStore.preview(chats) : PromptStore()
     _prompts = State(initialValue: prompts)
     let overlays = Overlays(launch: launch)
     _overlays = State(initialValue: overlays)
@@ -31,17 +43,20 @@ struct WaviMacApp: App {
       OverviewCheck.scheduleIfRequested(chats)
       SettingsCheck.scheduleIfRequested(overlays, launch: launch)
       StatusCheck.scheduleIfRequested()
+      ModelCheck.scheduleIfRequested(store, terminals)
+      HookCheck.scheduleIfRequested(store, terminals)
     #endif
   }
 
   var body: some Scene {
     Window("Wavi", id: "main") {
-      MainWindow(state: ShellState.preview.prompted(), launch: launch)
+      MainWindow(store: store, launch: launch)
         .environment(terminals)
         .environment(chats)
         .environment(overlays)
         .environment(prompts)
         .task { await terminals.connect() }
+        .task { await store.load() }
     }
     .defaultSize(width: 1440, height: 900)
     .windowToolbarStyle(.unified)

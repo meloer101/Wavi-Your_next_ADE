@@ -1,0 +1,227 @@
+// Starting an agent with Wavi's per-launch hooks (PRD §6.2): port of src/main/hooks/index.ts `prepareAgentLaunch` /
+// `prepareShellLaunch` for hooks served by the pty daemon (daemon-endpoint.ts). Claude gets a hooks-only `--settings`
+// file, Codex `-c` overrides whose trust the installed Codex reports, Gemini / Qwen a system defaults file named by a
+// variable, Pi its extension; the other CLIs have no hooks. Each agent's hooks reach the daemon's socket through
+// TR_SESSION_ID / TR_HOOK_SOCK / TR_HOOK_TOKEN, and the session is attached to the relay so its hooks are taken.
+import Darwin
+import Foundation
+import WaviKit
+
+/// What a launch adds for the agent's hooks (`AgentLaunchHooks`).
+public struct AgentLaunchHooks: Equatable, Sendable {
+  /// TR_SESSION_ID / TR_HOOK_SOCK / TR_HOOK_TOKEN and the agent's own variables, for the PTY environment.
+  public var env: [String: String]
+  /// The `--settings` file for Claude.
+  public var settingsPath: String?
+  /// `-c` override values for Codex (hook definitions + trust pins).
+  public var codexConfig: [String]?
+  /// Arguments the other CLIs' adapters add after the binary (Gemini `--skip-trust`, Pi `-e <extension>`).
+  public var extraArgs: [String]?
+
+  /// `options` with these hooks in, as src/main/pty/index.ts builds a launch: the adapter's arguments first.
+  public func applied(to options: AgentLaunchOptions) -> AgentLaunchOptions {
+    var out = options
+    if let settingsPath { out.claudeSettingsPath = settingsPath }
+    if let codexConfig, !codexConfig.isEmpty { out.codexConfig = codexConfig }
+    let extra = (extraArgs ?? []) + (options.extraArgs ?? [])
+    out.extraArgs = extra.isEmpty ? nil : extra
+    return out
+  }
+}
+
+public enum AgentHookLaunch: Equatable, Sendable {
+  /// A plain terminal or a CLI without hooks.
+  case none
+  /// Hooks could not be prepared; the agent starts without them and its status falls back to titles (Electron's
+  /// `SessionHooksSignal` 'unavailable').
+  case unavailable(detail: String)
+  case ready(AgentLaunchHooks)
+}
+
+/// The hook scripts in the app bundle: `Contents/Resources/hooks` (mac/project.yml copies resources/hooks there).
+public enum HookResources {
+  public static func directory(in bundle: Bundle = .main) -> String? {
+    guard let dir = bundle.url(forResource: "hooks", withExtension: nil)?.path,
+      FileManager.default.fileExists(atPath: (dir as NSString).appendingPathComponent("tr-hook.sh"))
+    else { return nil }
+    return dir
+  }
+}
+
+@MainActor
+public final class HookLauncher {
+  public let endpoint: HookEndpointInfo
+  /// resources/hooks: tr-hook.sh, tr-statusline.sh, agent-shim.sh, wavi-pi.js, wavi-pi-gate.js.
+  public let hooksDir: String
+  /// `<profile>/daemon`, next to the daemon's own files: a stable path, so agents launched by an earlier run keep
+  /// finding their settings (daemon-endpoint.ts).
+  public let settingsDir: String
+  private let relay: HookRelay?
+  private let shimRoot: String
+  private let environment: [String: String]
+  private let home: String
+  private let socketAnswers: (String) -> Bool
+  private let codex: CodexConfigCache
+  private var shims: ShimDirs?
+
+  /// `relay` attaches every session launched with hooks. `codexProbe` replaces the real `codex app-server` probe
+  /// (tests).
+  public init(
+    endpoint: HookEndpointInfo, profileDir: String, hooksDir: String, relay: HookRelay?,
+    environment: [String: String] = ProcessInfo.processInfo.environment, home: String = NSHomeDirectory(),
+    socketAnswers: @escaping (String) -> Bool = HookLauncher.socketAnswers,
+    codexProbe: CodexHashProbe? = nil,
+    now: @escaping () -> Double = { Date().timeIntervalSince1970 * 1000 }
+  ) {
+    self.endpoint = endpoint
+    self.hooksDir = hooksDir
+    settingsDir = DaemonLocation(profile: profileDir).dir
+    shimRoot = (profileDir as NSString).appendingPathComponent("agent-shims")
+    self.relay = relay
+    self.environment = environment
+    self.home = home
+    self.socketAnswers = socketAnswers
+    let script = (hooksDir as NSString).appendingPathComponent("tr-hook.sh")
+    let shell = environment["SHELL"].flatMap { $0.isEmpty ? nil : $0 } ?? "/bin/zsh"
+    let probe = codexProbe ?? { try await CodexHookProbe.probeHashes($0, shell: $1) }
+    codex = CodexConfigCache(now: now) { await CodexHookProbe.prepare(hookScript: script, shell: shell, probe: probe) }
+  }
+
+  public var hookScriptPath: String { (hooksDir as NSString).appendingPathComponent("tr-hook.sh") }
+  /// Wavi's Pi permission gate (PRD F24 v1.205), for `AgentLaunchOptions.piGatePath`.
+  public var piGatePath: String { (hooksDir as NSString).appendingPathComponent("wavi-pi-gate.js") }
+  public var settingsPath: String { (settingsDir as NSString).appendingPathComponent("claude-settings.json") }
+  var agentShimScriptPath: String { (hooksDir as NSString).appendingPathComponent("agent-shim.sh") }
+
+  private func hookEnv(_ sessionId: String) -> [String: String] {
+    ["TR_SESSION_ID": sessionId, "TR_HOOK_SOCK": endpoint.socketPath, "TR_HOOK_TOKEN": endpoint.token]
+  }
+
+  /// The daemon's socket answers and the settings file is intact (rewritten if it went missing or changed); nil when
+  /// healthy, else why not (`DaemonHookEndpoint.check`).
+  public func check() -> String? {
+    do {
+      try ensureSettingsFile()
+    } catch {
+      return "\(error)"
+    }
+    return socketAnswers(endpoint.socketPath) ? nil : "the pty daemon hook socket does not answer"
+  }
+
+  func ensureSettingsFile() throws {
+    let content = HookSettings.claudeSettingsText(hookScript: hookScriptPath)
+    if (try? String(contentsOfFile: settingsPath, encoding: .utf8)) == content { return }
+    try writePrivate(content, dir: settingsDir, file: settingsPath)
+  }
+
+  /// `mkdirSync(dir, 0700)` + `writeFileSync(file, 0600)` + `chmodSync(file, 0600)`.
+  private func writePrivate(_ content: String, dir: String, file: String) throws {
+    try FileManager.default.createDirectory(
+      atPath: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+    try AgentShims.writeText(content, to: file, mode: 0o600)
+  }
+
+  /// Before spawning an agent (`prepareAgentLaunch`). `cwd` is the session's real folder (the user's own statusLine is
+  /// resolved for it). On `.ready` the session is attached to the relay.
+  public func prepareAgent(_ kind: AgentKind, sessionId: String, cwd: String?) async -> AgentHookLaunch {
+    guard case .agent(let agent) = kind, agent.hasHooks else { return .none }
+    // A cheap self-check per launch: an agent must not inherit a socket that is already gone.
+    if let problem = check() { return .unavailable(detail: problem) }
+    let env = hookEnv(sessionId)
+    let hooks: AgentLaunchHooks
+    switch agent {
+    case .claude:
+      // Our statusLine replaces the user's own; the relay runs theirs (resolved for this folder) and prints it as is.
+      let userStatusLine = cwd.map { UserStatusLine.command(cwd: $0, home: home, environment: environment) } ?? ""
+      hooks = AgentLaunchHooks(
+        env: env.merging(["TR_USER_STATUSLINE": userStatusLine]) { $1 }, settingsPath: settingsPath)
+    case .codex:
+      switch await codex.get() {
+      case .ready(let config): hooks = AgentLaunchHooks(env: env, codexConfig: config)
+      // Without trusted hooks Codex would skip ours, so there is nothing to attach.
+      case .unavailable(_, let detail): return .unavailable(detail: detail)
+      }
+    case .pi:
+      hooks = AgentLaunchHooks(env: env, extraArgs: ["-e", HookSettings.piExtension(hookScriptPath)])
+    default:
+      guard let paths = HookSettings.paths(agent) else { return .none }
+      let file = (settingsDir as NSString).appendingPathComponent(paths.file)
+      let admin = HookSettings.readAdminDefaults(HookSettings.adminDefaultsPath(paths, env: environment)) {
+        try? String(contentsOfFile: $0, encoding: .utf8)
+      }
+      let content = HookSettings.cliDefaults(agent, hookScript: hookScriptPath, admin: admin).stringify(indent: 2)
+      do {
+        try writePrivate(content, dir: settingsDir, file: file)
+      } catch {
+        print("[hooks] could not write the \(agent.rawValue) defaults file:", error)
+        return .unavailable(detail: "could not write \(file)")
+      }
+      hooks = AgentLaunchHooks(
+        env: env.merging([paths.defaults: file]) { $1 }, extraArgs: agent == .gemini ? ["--skip-trust"] : nil)
+    }
+    relay?.attach(sessionId)
+    return .ready(hooks)
+  }
+
+  /// A plain terminal (`prepareShellLaunch`): an agent the user starts in it by hand reports to this session (PRD F11).
+  /// The environment that puts the agent shims first on PATH (and keeps them there in zsh / fish) plus the hook
+  /// variables; nil when hooks or shims are unavailable (the terminal then works as before). `base` is the shell's
+  /// starting environment. The session is attached to the relay.
+  public func prepareShell(sessionId: String, shell: String, base: [String: String], cwd: String?) async
+    -> [String: String]?
+  {
+    guard let shims = writtenShims(), check() == nil else { return nil }
+    var env = AgentShims.shellIntegrationEnv(shell: shell, base: base, dirs: shims)
+    env.merge(hookEnv(sessionId)) { $1 }
+    env["TR_HOOK_SCRIPT"] = hookScriptPath
+    env["TR_CLAUDE_SETTINGS"] = settingsPath
+    if case .ready(let config) = await codex.get() {
+      do {
+        try AgentShims.writeCodexOverrides(shims, config)
+      } catch {
+        print("[hooks] could not write the Codex overrides for the shims:", error)
+      }
+      env["TR_CODEX_CONFIG"] = shims.codexConfig
+    }
+    relay?.attach(sessionId)
+    // Resolved for the folder the terminal starts in (a statusLine in another project's settings is not seen).
+    env["TR_USER_STATUSLINE"] = cwd.map { UserStatusLine.command(cwd: $0, home: home, environment: environment) } ?? ""
+    return env
+  }
+
+  /// The shims, written once per app run; nil when they could not be written.
+  private func writtenShims() -> ShimDirs? {
+    if let shims { return shims }
+    do {
+      shims = try AgentShims.write(root: shimRoot, script: agentShimScriptPath)
+    } catch {
+      print("[hooks] could not write the agent shims:", error)
+    }
+    return shims
+  }
+
+  /// Forget a failed Codex probe (the user just installed Codex).
+  public func retryCodex() { codex.invalidate() }
+
+  /// Whether something accepts connections on this Unix socket (`probeSocket`).
+  public nonisolated static func socketAnswers(_ path: String) -> Bool {
+    let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+    guard fd >= 0 else { return false }
+    defer { Darwin.close(fd) }
+    var address = sockaddr_un()
+    address.sun_family = sa_family_t(AF_UNIX)
+    let bytes = Array(path.utf8)
+    guard bytes.count < MemoryLayout.size(ofValue: address.sun_path) else { return false }
+    withUnsafeMutableBytes(of: &address.sun_path) { raw in
+      for (i, byte) in bytes.enumerated() { raw[i] = byte }
+    }
+    address.sun_len = UInt8(MemoryLayout<sockaddr_un>.size)
+    _ = fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK)
+    let result = withUnsafePointer(to: &address) {
+      $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+        Darwin.connect(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size))
+      }
+    }
+    return result == 0
+  }
+}

@@ -1,6 +1,7 @@
-// View state of the main window shell (ROADMAP N3 unit 1). Plain values: WaviCore's models fill them in a later unit,
-// until then PreviewData does.
+// View state of the main window shell (ROADMAP N3 unit 1). Plain values: WorkspaceStore builds them from the
+// workspace, PreviewData with `-WaviPreview`.
 import SwiftUI
+import WaviKit
 
 /// A session's live status as drawn (PRD §3.2). Every status has its own shape, never only a colour.
 enum SessionStatus {
@@ -13,9 +14,8 @@ enum SessionStatus {
   /// The session's process ended.
   case exited
 
-  /// The overview's columns: 138G's four, with 出错 and 已退出 from the Electron board's GROUP_ORDER (出错 next to
-  /// 等你处理, both need you; 已退出 last, drawn only while it has sessions).
-  static let boardOrder: [SessionStatus] = [.waiting, .error, .running, .done, .idle, .exited]
+  /// The overview's columns, the Electron board's GROUP_ORDER (model.ts): 已退出 is drawn only while it has sessions.
+  static let boardOrder: [SessionStatus] = [.waiting, .error, .done, .running, .idle, .exited]
 
   var symbol: String {
     switch self {
@@ -59,7 +59,30 @@ enum AgentMarkKind {
   case claude
   case codex
   case gemini
+  /// Any other agent CLI.
+  case other(CliAgent)
   case shell
+
+  init(_ kind: AgentKind) {
+    switch kind {
+    case .agent(.claude): self = .claude
+    case .agent(.codex): self = .codex
+    case .agent(.gemini): self = .gemini
+    case .agent(let agent): self = .other(agent)
+    case .shell: self = .shell
+    }
+  }
+
+  /// The agent CLI, nil for the shell.
+  var cli: CliAgent? {
+    switch self {
+    case .claude: .claude
+    case .codex: .codex
+    case .gemini: .gemini
+    case .other(let agent): agent
+    case .shell: nil
+    }
+  }
 }
 
 struct SessionRowState: Identifiable {
@@ -164,11 +187,14 @@ struct ShellState {
   var groups: [ProjectGroupState]
   var worktrees: [WorktreeState]
   var board: [BoardTileState]
-  var usage: UsageState
+  /// The usage meter; nil hides it (the plan's usage is not read yet).
+  var usage: UsageState?
 
-  /// The worktree a session (sidebar row or tab) belongs to; the first one when none lists it.
+  /// The worktree a session (sidebar row or tab) belongs to; the first one when none lists it, no tabs when there is
+  /// none.
   func worktree(of session: String?) -> WorktreeState {
-    worktrees.first { $0.tabs.contains { $0.id == session } } ?? worktrees[0]
+    worktrees.first { $0.tabs.contains { $0.id == session } } ?? worktrees.first
+      ?? WorktreeState(tabs: [], gitStep: GitStepState(title: "提交", symbol: "checkmark"))
   }
 
   func row(_ id: String?) -> SessionRowState? {

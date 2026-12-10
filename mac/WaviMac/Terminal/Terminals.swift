@@ -1,6 +1,7 @@
 // The app's terminals (ROADMAP N3 unit 2): one connection to the pty daemon this app embeds (Contents/MacOS/WaviDaemon),
-// started detached in the app's own profile (`~/Library/Application Support/<bundle id>/daemon`), never the installed
-// Wavi's or `npm run dev`'s. Sessions outlive the app; a relaunch attaches to them and shows the daemon's screen.
+// started detached in the app's own profile (AppProfile: `~/Library/Application Support/<bundle id>/daemon`), never the
+// installed Wavi's or `npm run dev`'s. Sessions outlive the app; a relaunch attaches to them and shows the daemon's
+// screen (the last one, for a session whose process has ended).
 import Foundation
 import Observation
 import SwiftUI
@@ -13,41 +14,55 @@ final class Terminals {
   enum Phase {
     case connecting
     case ready(DaemonTerminals)
-    case failed(String)
+    /// A localized reason, and the error's own text when there is one.
+    case failed(reason: String, detail: String?)
   }
 
   private(set) var phase = Phase.connecting
+  /// The agents' hooks and what the processes do, for the live status.
+  @ObservationIgnored let hooks = AgentHooks()
   /// The sessions the daemon held when the app connected: these attach, the others spawn.
   private var held: Set<String> = []
 
-  static var location: DaemonLocation {
-    let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-    let bundle = Bundle.main.bundleIdentifier ?? "app.wavi.mac.dev"
-    return DaemonLocation(profile: appSupport.appendingPathComponent(bundle).path)
-  }
+  static var location: DaemonLocation { DaemonLocation(profile: AppProfile.dir) }
 
   func connect() async {
     guard case .connecting = phase else { return }
     guard let executable = Bundle.main.url(forAuxiliaryExecutable: "WaviDaemon")?.path else {
-      phase = .failed("WaviDaemon is missing from the app bundle")
+      hooks.connected(nil)
+      phase = .failed(reason: String(localized: "app 里缺少终端服务 WaviDaemon，请重新安装 Wavi。"), detail: nil)
       return
     }
     do {
       let connection = try await DaemonLauncher.open(Self.location, executable: executable)
       let terminals = DaemonTerminals(connection: connection)
       held = Set(terminals.held.map(\.id))
-      connection.onLost = { [weak self] in self?.phase = .failed("the pty daemon went away") }
+      terminals.onLifecycle = { [hooks] id, event in hooks.lifecycle(id, event) }
+      hooks.connected(connection)
+      connection.onLost = { [weak self] in
+        self?.phase = .failed(reason: String(localized: "终端服务意外停止了。"), detail: nil)
+      }
       phase = .ready(terminals)
     } catch {
-      phase = .failed("\(error)")
+      hooks.connected(nil)
+      phase = .failed(reason: String(localized: "连不上终端服务。"), detail: "\(error)")
     }
+  }
+
+  /// Closes a session as the Electron app's close does: its process is killed in the daemon and its view (with the
+  /// scrollback) is dropped.
+  func close(_ id: String) {
+    if case .ready(let daemon) = phase { daemon.terminal(id).kill() }
+    hooks.closed(id)
+    held.remove(id)
+    dropTerminalView(id)
   }
 
   /// Whether `id` comes back by attaching (the daemon still holds it).
   func isHeld(_ id: String) -> Bool { held.contains(id) }
 
-  /// What a preview CLI row runs: the user's login shell in its project folder (agents through AgentLaunch come
-  /// later). The size is replaced by the view's before it is sent.
+  /// What a preview CLI row runs: the user's login shell in its project folder (a workspace's sessions are started
+  /// by WorkspaceStore.spawnRequest). The size is replaced by the view's before it is sent.
   static func spawnRequest(session: String, folder: String?) -> HostSpawnRequest {
     HostSpawnRequest(
       id: session, cwd: folder ?? "~", agent: "shell", baseEnv: ProcessInfo.processInfo.environment, cols: 80, rows: 24)
@@ -57,7 +72,8 @@ final class Terminals {
 /// A CLI session in the session column (Figma 138B Terminal Surface): 14 / 12 pt inside the content area.
 struct TerminalPane: View {
   let session: String
-  let folder: String?
+  /// What starts the session when the daemon does not hold it.
+  let request: HostSpawnRequest
   @Environment(Terminals.self) private var terminals
 
   var body: some View {
@@ -66,19 +82,23 @@ struct TerminalPane: View {
       case .ready(let daemon):
         TerminalSurface(
           terminal: daemon.terminal(session),
-          request: Terminals.spawnRequest(session: session, folder: folder),
+          request: request,
           held: terminals.isHeld(session)
         )
         .id(session)
       case .connecting:
         Color.clear
-      case .failed(let message):
+      case .failed(let reason, let detail):
         VStack(spacing: 6) {
           Text("终端连不上")
             .font(.headline)
-          Text(verbatim: message)
+          Text(verbatim: reason)
             .foregroundStyle(.secondary)
-            .textSelection(.enabled)
+          if let detail {
+            Text(verbatim: detail)
+              .foregroundStyle(.secondary)
+              .textSelection(.enabled)
+          }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
       }

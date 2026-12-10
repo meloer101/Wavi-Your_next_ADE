@@ -1,7 +1,7 @@
 // Debug builds only: `-WaviOverviewCheck <out.json>` (with `-WaviScreen overview`, which it needs: the board has to be
 // what the window opens on) drives the overview of Figma 138G from inside the app — keys sent to the window, no
 // system-wide input, the window need not be in front — and writes what each step did, then quits: the board opens on
-// 138G's columns plus 出错 (and 已退出 once a session has exited) with nothing drawn as selected; ↑ / ↓ move between the
+// GROUP_ORDER's columns (已退出 once a session has exited) with nothing drawn as selected; ↑ / ↓ move between the
 // cards across columns and stop at both ends, the sidebar keeps its row; Space keeps the board; / goes to the filter
 // field, where p: / s: (a full-width colon too) and plain words filter the cards, ↓ moves into the board and Esc clears
 // it and gives the keys back to the board; ⏎ in the filter, ⏎ on the board
@@ -109,16 +109,16 @@
       await settle()
       let counts = model.columns(tiles).map(\.tiles.count)
       check(
-        "the board opens on 138G's columns with an empty 出错 next to 等你处理 and no 已退出, the first card picked but "
-          + "not drawn as selected",
-        counts == [2, 0, 3, 2, 1] && model.selected == "storage" && !model.showsSelection,
+        "the board opens on GROUP_ORDER's columns (an empty 出错, no 已退出), the first card picked but not drawn as "
+          + "selected",
+        counts == [2, 0, 2, 3, 1] && model.selected == "storage" && !model.showsSelection,
         "cards per column \(counts), selected \(model.selected ?? "nil"), drawn \(model.showsSelection)")
       let ended = BoardTileState(
         id: "ended", title: "ended", agent: .shell, status: .exited, action: "", meta: "")
       let withExited = model.columns(tiles + [ended]).map(\.status)
       check(
         "已退出 is the last column once a session has exited (the Electron board's GROUP_ORDER)",
-        withExited == [.waiting, .error, .running, .done, .idle, .exited], "columns \(withExited)")
+        withExited == [.waiting, .error, .done, .running, .idle, .exited], "columns \(withExited)")
 
       await arrow(1)
       check(
@@ -126,7 +126,7 @@
         "selected \(model.selected ?? "nil"), drawn \(model.showsSelection)")
       await arrow(1)
       check(
-        "↓ from a column's last card goes on to the next column", model.selected == "cookie",
+        "↓ from a column's last card goes on to the next column", model.selected == "login-tests",
         "selected \(model.selected ?? "nil")")
       await arrow(-1, times: 3)
       check("↑ stops at the first card", model.selected == "storage", "selected \(model.selected ?? "nil")")
@@ -177,12 +177,12 @@
       // Through the application, as a typed key goes: the search field's ↓ is taken by the board's key monitor.
       press(window, code: 125, down, [.numericPad, .function], throughApp: true)
       await settle()
-      let inBoard = field() == nil && model.selected == "cookie"
+      let inBoard = field() == nil && model.selected == "login-tests"
       await arrow(1)
       check(
         "↓ in the filter moves into the board, one card on, and the arrows go on there",
-        kept == "auth-tests" && inBoard && model.selected == "middleware" && model.filter == "p:acme" && onBoard(),
-        "kept \(kept ?? "nil"), left the field on cookie \(inBoard), then \(model.selected ?? "nil"), "
+        kept == "auth-tests" && inBoard && model.selected == "review" && model.filter == "p:acme" && onBoard(),
+        "kept \(kept ?? "nil"), left the field on login-tests \(inBoard), then \(model.selected ?? "nil"), "
           + "filter \(quoted(model.filter))")
 
       await key(44, "/")
