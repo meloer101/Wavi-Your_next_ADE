@@ -157,6 +157,8 @@ private struct PaletteResults: View {
   private static let rowHeight: CGFloat = 36
   private static let headerHeight: CGFloat = 26
   private static let topInset: CGFloat = 6
+  private static let bottomInset: CGFloat = 6
+  private static let maxHeight: CGFloat = 400
 
   var body: some View {
     let results = model.results
@@ -186,8 +188,9 @@ private struct PaletteResults: View {
             }
           }
           .padding(.top, Self.topInset)
+          .padding(.bottom, Self.bottomInset)
         }
-        .frame(height: min(400, contentHeight(results)))
+        .frame(height: listHeight(results))
         .onChange(of: model.selected) { _, index in
           if results.indices.contains(index) { scroll.scrollTo(results[index].entry.id) }
         }
@@ -195,9 +198,17 @@ private struct PaletteResults: View {
     }
   }
 
-  private func contentHeight(_ results: [RankedEntry]) -> CGFloat {
-    let sections = results.indices.filter { $0 == 0 || results[$0 - 1].entry.section != results[$0].entry.section }
-    return Self.topInset + CGFloat(sections.count) * Self.headerHeight + CGFloat(results.count) * Self.rowHeight
+  /// The list's height: all of it up to 400, otherwise cut after the last whole row that fits, so no row shows half
+  /// (Figma 138E ends on a whole row).
+  private func listHeight(_ results: [RankedEntry]) -> CGFloat {
+    var height = Self.topInset
+    var fits = height
+    for index in results.indices {
+      if index == 0 || results[index - 1].entry.section != results[index].entry.section { height += Self.headerHeight }
+      height += Self.rowHeight
+      if height + Self.bottomInset <= Self.maxHeight { fits = height }
+    }
+    return height + Self.bottomInset <= Self.maxHeight ? height + Self.bottomInset : fits + Self.bottomInset
   }
 }
 

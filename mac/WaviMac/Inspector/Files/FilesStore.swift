@@ -6,19 +6,33 @@ import Observation
 import WaviCore
 import WaviKit
 
-/// One root's state (store.ts `RootFiles`, without the filter, which Figma 138I does not draw).
+/// One root's state (store.ts `RootFiles`).
 struct RootFiles: Equatable {
   /// Listings by folder ("" = the root); a folder missing here is not loaded.
   var children: [String: [DirEntry]] = [:]
   /// Folder listings that failed (gone, permission), by folder.
   var errors: [String: String] = [:]
   var expanded: Set<String> = []
+  /// Folders closed in the filtered / changed-only tree (everything starts open there).
+  var collapsed: Set<String> = []
   var status: GitStatusSnapshot?
+  /// Every non-ignored file, fetched the first time the filter is used.
+  var allFiles: [String]?
+  var filter = ""
+  var changedOnly = false
   var selected: String?
   /// The file shown in the read-only preview, or nil for the tree.
   var preview: String?
   /// Bumped when the previewed file may have changed on disk, so the preview reloads.
   var previewRevision = 0
+  /// A Markdown preview shows its source instead of the rendered file (FilePreview.tsx's toggle); each preview opens
+  /// rendered.
+  var previewSource = false
+}
+
+extension RootFiles {
+  /// The tree shows the filter's matches or the changed files: folders there start open and close by `collapsed`.
+  var filtered: Bool { changedOnly || !filter.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 }
 
 /// A preview as read: the content and the changed line ranges.
@@ -44,6 +58,15 @@ enum FileSource: Sendable {
     switch self {
     case .disk(let service): await Task.detached { try? await service.gitStatus(root) }.value ?? nil
     case .preview: FilesPreviewData.status
+    }
+  }
+
+  /// Every file of the worktree for the filter (store.ts `loadAllFiles`; a failed read lists nothing).
+  func listFiles(_ root: String) async -> [String] {
+    switch self {
+    case .disk(let service):
+      await Task.detached { try? await service.listFiles(root, protectedFolders: ProtectedFolders.list) }.value ?? []
+    case .preview: FilesPreviewData.allFiles
     }
   }
 
@@ -135,7 +158,12 @@ final class FilesStore {
   }
 
   func toggle(_ root: String, _ path: String) {
-    setExpanded(root, path, !files(root).expanded.contains(path))
+    let current = files(root)
+    if current.filtered {
+      patch(root) { if $0.collapsed.remove(path) == nil { $0.collapsed.insert(path) } }
+      return
+    }
+    setExpanded(root, path, !current.expanded.contains(path))
   }
 
   func setExpanded(_ root: String, _ path: String, _ open: Bool) {
@@ -147,13 +175,52 @@ final class FilesStore {
     if open && current.children[path] == nil { Task { await loadDir(root, path) } }
   }
 
+  func loadAllFiles(_ root: String) async {
+    let all = await source.listFiles(root)
+    patch(root) { $0.allFiles = all }
+  }
+
+  func setFilter(_ root: String, _ filter: String) {
+    patch(root) {
+      $0.filter = filter
+      $0.collapsed = []
+    }
+    if !filter.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && files(root).allFiles == nil {
+      Task { await loadAllFiles(root) }
+    }
+  }
+
+  func setChangedOnly(_ root: String, _ changedOnly: Bool) {
+    patch(root) {
+      $0.changedOnly = changedOnly
+      $0.collapsed = []
+    }
+    if changedOnly { Task { await refreshStatus(root) } }
+  }
+
   func select(_ root: String, _ path: String?) { patch(root) { $0.selected = path } }
 
   /// Shows `path` in the preview, or the tree again with nil.
   func showPreview(_ root: String, _ path: String?) {
     patch(root) {
       $0.preview = path
+      $0.previewSource = false
       if let path { $0.selected = path }
+    }
+  }
+
+  func setPreviewSource(_ root: String, _ source: Bool) { patch(root) { $0.previewSource = source } }
+
+  /// `path` as a file of the worktree (MarkdownView.tsx's `resolveLinks` before following a link), or nil.
+  func existing(_ root: String, _ path: String) async -> String? {
+    switch source {
+    case .disk(let service):
+      await Task.detached { () -> String? in
+        let found = try? service.resolveFileLinks(root, paths: [path], protectedFolders: ProtectedFolders.list)
+        return found?.first ?? nil
+      }.value
+    case .preview:
+      FilesPreviewData.allFiles.contains(path) ? path : nil
     }
   }
 
@@ -175,6 +242,7 @@ final class FilesStore {
       patch(root) { $0.previewRevision += 1 }
     }
     if !change.code && !change.git { return }
+    if change.code && current.allFiles != nil { Task { await loadAllFiles(root) } }
     Task { await refreshStatus(root) }
   }
 
@@ -184,6 +252,14 @@ final class FilesStore {
   private func resolved(_ root: String, _ path: String) -> String? {
     guard case .disk = source, let real = try? WorktreeFileService.resolveRoot(root) else { return nil }
     return try? WorktreeFileService.resolveInside(real, path).abs
+  }
+
+  /// What dragging a row carries (FileTree.tsx `onDragStart`): the entry's file URL, so a terminal or another app gets
+  /// its absolute path; nothing in the preview's drawn data.
+  func dragItem(_ root: String, _ path: String) -> NSItemProvider {
+    select(root, path)
+    guard let abs = resolved(root, path) else { return NSItemProvider() }
+    return NSItemProvider(object: URL(fileURLWithPath: abs) as NSURL)
   }
 
   func run(_ action: FileAction, _ root: String, _ row: (path: String, dir: Bool)) {

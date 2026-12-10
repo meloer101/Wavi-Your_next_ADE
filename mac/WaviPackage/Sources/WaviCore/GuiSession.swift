@@ -453,9 +453,11 @@ public final class GuiSession {
     run.hookless = prepared.synthStatus
     if run.stopped || self.run !== run { return .failed(reason: GuiHostText.closed(deps.lang)) }
     if let link = deps.link?() {
+      // As host.ts sends it: the launch env also as `env`, which the daemon lays over the base it strips
+      // (buildPtyEnv drops CLAUDE_CODE_ENTRYPOINT and the outer Claude session's variables from the base only).
       let request = HostPipeSpawnRequest(
         id: launch.sessionId, cwd: launch.cwd, agent: launch.agent.rawValue, command: prepared.command,
-        args: prepared.args, baseEnv: prepared.env)
+        args: prepared.args, env: prepared.env, baseEnv: prepared.env)
       let started = await link.spawn(request, handlers: pipeHandlers(run))
       if case .ok = started, run.stopped || self.run !== run {
         link.kill(launch.sessionId)

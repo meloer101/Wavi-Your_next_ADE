@@ -32,6 +32,10 @@ struct PromptCard: View {
       QuestionCard(flow: prompts.flow(id, questions)) { answers in
         prompts.answer(sessionID, .question(id: id, answers: answers))
       }
+    case .plan(let id, let plan):
+      PlanCard(plan: plan) { decision in
+        prompts.answer(sessionID, .plan(id: id, decision: decision))
+      }
     }
   }
 
@@ -64,13 +68,13 @@ private struct PermissionCard: View {
   var body: some View {
     PromptFrame(title: title, label: "等你确认") {
       if !detail.isEmpty {
-        // A long command scrolls inside the block, 160 high at most (Chat.module.css `.cardDetail`).
-        ViewThatFits(in: .vertical) {
-          command
-          ScrollView { command }
-        }
-        .frame(maxHeight: 160)
-        .background(.fill.quinary, in: .rect(cornerRadius: 8))
+        // A long command scrolls inside the block, 160 high at most (Chat.module.css `.cardDetail`); a short one is as
+        // high as its lines (138C: one line, 32 high). The fixed size asks the scroll view for its content's height.
+        ScrollView { command }
+          .scrollBounceBehavior(.basedOnSize)
+          .frame(maxHeight: 160)
+          .fixedSize(horizontal: false, vertical: true)
+          .background(.fill.quinary, in: .rect(cornerRadius: 8))
       }
       HStack(spacing: 8) {
         Spacer(minLength: 0)
@@ -111,6 +115,61 @@ private struct PermissionCard: View {
     guard let option else { return false }
     choose(option)
     return true
+  }
+}
+
+/// The plan the agent wants to carry out (Cards.tsx `PlanCard`): its heading as the title, the rest below, then
+/// 继续规划 · 批准，编辑时问我 · 批准并自动接受编辑 (⏎).
+private struct PlanCard: View {
+  let plan: String
+  let decide: (PromptAnswer.PlanDecision) -> Void
+
+  var body: some View {
+    let parts = Self.parts(plan)
+    PromptFrame(title: parts.title, label: "等你确认计划") {
+      if !parts.body.isEmpty {
+        ScrollView {
+          Text(AgentText(parts.body).attributed)
+            .chatBodyFont()
+            .textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxHeight: 240)
+        .fixedSize(horizontal: false, vertical: true)
+      }
+      HStack(spacing: 8) {
+        Spacer(minLength: 0)
+        Button("继续规划") { decide(.keepPlanning) }
+        Button("批准，编辑时问我") { decide(.approveAsk) }
+        Button("批准并自动接受编辑") { decide(.approveAuto) }
+          .buttonStyle(.borderedProminent)
+      }
+    }
+    .background(PromptKeys(handle: key))
+  }
+
+  /// ⏎ approves with edits accepted, as the reference's primary button.
+  private func key(_ key: PromptKey) -> Bool {
+    guard key == .primary else { return false }
+    decide(.approveAuto)
+    return true
+  }
+
+  /// model.ts `planParts`: a first-line heading (without 「计划：」 / 「Plan:」) is the title, else 计划.
+  static func parts(_ plan: String) -> (title: Text, body: String) {
+    let lines = plan.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n")
+    guard let at = lines.firstIndex(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }) else {
+      return (Text("计划"), "")
+    }
+    let first = lines[at].trimmingCharacters(in: .whitespaces)
+    guard let heading = first.firstMatch(of: /^#{1,6}\s+(.*)$/) else {
+      return (Text("计划"), lines[at...].joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+    let name = String(heading.1).replacing(/^(?:计划[:：]|[Pp][Ll][Aa][Nn]:)\s*/, with: "")
+      .trimmingCharacters(in: .whitespaces)
+    let body = lines[(at + 1)...].joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+    return (name.isEmpty ? Text("计划") : Text(verbatim: name), body)
   }
 }
 

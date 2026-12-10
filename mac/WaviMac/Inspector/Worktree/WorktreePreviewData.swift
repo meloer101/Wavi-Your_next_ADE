@@ -1,9 +1,11 @@
 // `-WaviPreview` only: the worktrees Figma 138K draws (acme-web and four branches), built through WorktreeRows from a
 // listing and sessions as git and the workspace would give them, and the changed files of the expanded one.
+import Foundation
 import WaviKit
 
 enum WorktreePreviewData {
-  static let root = "/Users/preview/code/acme-web"
+  /// Under the real home, so the main row reads `~/code/acme-web` as in 138K.
+  static let root = NSHomeDirectory() + "/code/acme-web"
 
   private static func info(
     _ folder: String, branch: String, isMain: Bool = false, ahead: Int? = nil, merged: Bool = false,

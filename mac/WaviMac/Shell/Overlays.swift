@@ -9,6 +9,9 @@ import SwiftUI
 final class Overlays {
   var palette = false
   var newSession = false
+  /// The worktree folder the new-session sheet preselects as its workdir when it opens (the right panel's
+  /// + 新建会话); the sheet clears it.
+  var newSessionWorktree: String?
   var settings = false
   /// A clicked system notification's tag (a session id, or StatusRules.overviewTag): the main window shows it, comes
   /// to the front and clears this.

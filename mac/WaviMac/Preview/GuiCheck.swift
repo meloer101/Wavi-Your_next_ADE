@@ -1,0 +1,356 @@
+// Debug builds only: `-WaviGuiCheck <out.json>` with `-WaviProfile <dir>` checks GUI sessions (PRD F23) along the real
+// path — the window shows the session, GuiSessions starts its agent in the pty daemon, the chat and the prompt bar draw
+// its GuiState, the composer and the prompt bar act through it — then quits (0 when every check passed). The profile's
+// workspace.json has one project with a Claude Code GUI session `s-gui` as its active one; the login shell's PATH has
+// fake agents (src/main/gui/fixtures: fake-claude for `claude`, fake-codex for `codex`, fake-pi for `pi`, fake-acp for
+// every ACP agent's binary), and CLAUDE_CONFIG_DIR is a folder of the run's, where the fake writes its transcript. Run
+// it three times on one profile (`<profile>/guicheck-stage` says which run is next):
+// - First run: the agent starts and one turn shows in the transcript; a permission shows in the prompt bar and its
+//   answer lets the turn go on; stop interrupts a running turn; the model and 模式 pickers come from the agent and set
+//   it; every other GUI agent starts from 创建 with a first message, asks, is answered and is closed; a Codex turn
+//   moves the status (等你处理, then done). Then a permission is left open and the app quits.
+// - Second run (the daemon still holds the agent): the transcript and the open permission come back, the answer lets
+//   the turn go on, the agent was not started again. Then the daemon is shut down with its sessions.
+// - Third run (the agent is gone): it is started again on its conversation (resume), whose transcript comes back from
+//   the agent's own file; closing the session ends its agent.
+#if DEBUG
+  import AppKit
+  import WaviCore
+  import WaviKit
+
+  @MainActor
+  enum GuiCheck {
+    private struct Result: Encodable {
+      let check: String
+      let pass: Bool
+      let detail: String
+    }
+
+    static let session = "s-gui"
+
+    static func scheduleIfRequested(
+      _ store: WorkspaceStore, _ terminals: Terminals, _ guis: GuiSessions, _ chats: ChatStore, _ prompts: PromptStore,
+      _ defaults: UserDefaults = .standard
+    ) {
+      guard let path = defaults.string(forKey: "WaviGuiCheck") else { return }
+      DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+        Task { @MainActor in
+          let results = await run(
+            store, terminals, guis, chats, prompts, profile: defaults.string(forKey: "WaviProfile"))
+          let encoder = JSONEncoder()
+          encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
+          try? encoder.encode(results).write(to: URL(fileURLWithPath: path))
+          exit(results.allSatisfy(\.pass) ? 0 : 1)
+        }
+      }
+    }
+
+    private static func run(
+      _ store: WorkspaceStore, _ terminals: Terminals, _ guis: GuiSessions, _ chats: ChatStore, _ prompts: PromptStore,
+      profile: String?
+    ) async -> [Result] {
+      guard let profile, !store.isPreview else {
+        return [Result(check: "gui", pass: false, detail: "launch with -WaviProfile")]
+      }
+      var results: [Result] = []
+      func check(_ name: String, _ pass: Bool, _ detail: String) {
+        results.append(Result(check: name, pass: pass, detail: detail))
+      }
+      for _ in 0..<50 where !store.loaded { await settle() }
+      var daemon: DaemonTerminals?
+      for _ in 0..<50 where daemon == nil {
+        if case .ready(let ready) = terminals.phase { daemon = ready } else { await settle() }
+      }
+      for _ in 0..<50 where terminals.hooks.status == nil { await settle() }
+      guard let daemon, daemon.pipes.durable, let status = terminals.hooks.status,
+        store.session(session)?.gui == true
+      else {
+        return [
+          Result(
+            check: "gui", pass: false,
+            detail: "daemon \(daemon != nil) pipes \(daemon?.pipes.durable ?? false), status "
+              + "\(terminals.hooks.status != nil), session \(store.session(session).map { "\($0.gui)" } ?? "none")")
+        ]
+      }
+      var notes: [StatusNotification] = []
+      status.post = { notes.append($0) }
+      let stageFile = (profile as NSString).appendingPathComponent("guicheck-stage")
+      let stage = (try? String(contentsOfFile: stageFile, encoding: .utf8))?.trimmingCharacters(
+        in: .whitespacesAndNewlines)
+      let context = Context(
+        store: store, guis: guis, chats: chats, prompts: prompts, status: status, daemon: daemon, profile: profile,
+        check: check)
+      switch stage {
+      case "1": await second(context)
+      case "2": await third(context)
+      default: await first(context, notes: { notes })
+      }
+      await store.flush()
+      try? String((Int(stage ?? "0") ?? 0) + 1).write(toFile: stageFile, atomically: true, encoding: .utf8)
+      return results
+    }
+
+    private struct Context {
+      let store: WorkspaceStore
+      let guis: GuiSessions
+      let chats: ChatStore
+      let prompts: PromptStore
+      let status: StatusStore
+      let daemon: DaemonTerminals
+      let profile: String
+      let check: (String, Bool, String) -> Void
+
+      var promptFile: String { (profile as NSString).appendingPathComponent("guicheck-prompt") }
+    }
+
+    // MARK: First run
+
+    private static func first(_ c: Context, notes: () -> [StatusNotification]) async {
+      let id = session
+      let started = await wait(seconds: 30) { c.guis.session(id)?.phase == .ready }
+      let held = await c.daemon.pipes.list().contains { $0.id == id }
+      let args = agents(c.profile).first?.command ?? ""
+      c.check(
+        "the window shows the GUI session and starts claude -p in the daemon",
+        started && held && args.contains(" -p ") && args.contains(" --permission-prompt-tool stdio "),
+        "phase \(c.guis.session(id).map { "\($0.phase)" } ?? "none"), held \(held), args \(args.prefix(300))")
+      // PRD F23 / §6.17: mandatory. The daemon strips it from the base environment, so it must come as the spawn's env.
+      c.check(
+        "claude runs with CLAUDE_CODE_ENTRYPOINT=wavi", args.contains(" CLAUDE_CODE_ENTRYPOINT=wavi"),
+        "entrypoint \(args.contains("CLAUDE_CODE_ENTRYPOINT=") ? "other" : "unset")")
+      guard started else { return }
+      let chat = c.chats.session(id)
+
+      chat.draft.text = "hello there"
+      chat.send()
+      let turn = await wait(seconds: 20) {
+        !chat.busy && hasUser(chat, "hello there") && reply(after: "hello there", chat)
+      }
+      c.check(
+        "a message sent from the composer and the agent's reply show in the transcript", turn, describe(chat))
+
+      // An Edit: fake-claude gives every Write one request id, so the Write left open below is this process's first.
+      chat.draft.text = "patch file"
+      chat.send()
+      let asked = await wait(seconds: 20) { if case .permission = c.prompts.prompt(id) { true } else { false } }
+      let waitingCall = c.prompts.waitingToolID(id, chat.items)
+      c.check(
+        "the agent's permission request shows in the prompt bar, its call marked waiting",
+        asked && waitingCall != nil,
+        "prompt \(c.prompts.prompt(id)?.id ?? "none"), waiting call \(waitingCall ?? "none")")
+      if asked, case .permission(let promptId, _, _, let options)? = c.prompts.prompt(id),
+        let allow = PermissionButtons(options).primary
+      {
+        c.prompts.answer(id, .permission(id: promptId, optionID: allow.id))
+        let went = await wait(seconds: 20) {
+          c.prompts.prompt(id) == nil && !chat.busy
+            && chat.items.contains { item in
+              if case .tool(_, "Edit", _, .ok, _, _) = item { true } else { false }
+            }
+        }
+        c.check("allowed in the prompt bar, the call runs and the turn ends", went, describe(chat))
+      }
+
+      chat.draft.text = "slow"
+      chat.send()
+      let running = await wait(seconds: 20) { chat.busy }
+      chat.stop()
+      let stopped = await wait(seconds: 15) { !chat.busy }
+      c.check("stop interrupts a running turn", running && stopped, "busy seen \(running), stopped \(stopped)")
+
+      let listed = await wait(seconds: 10) { chat.models.count > 1 }
+      let other = chat.models.first { $0.value != chat.picks.model }?.value ?? ""
+      chat.choose(model: other)
+      let model = await wait(seconds: 10) { current(c.guis.session(id), .model) == other }
+      chat.choose(mode: .acceptEdits)
+      let mode = await wait(seconds: 10) {
+        current(c.guis.session(id), .permission) == GuiPermission.acceptEdits.rawValue
+          && c.store.session(id)?.guiPermission == .acceptEdits
+      }
+      c.check(
+        "the model and 模式 pickers list the agent's options and set them on it; 权限 is saved on the session",
+        listed && model && mode && chat.modes.contains(.acceptEdits),
+        "models \(chat.models.map(\.value)), picked \(other) → \(current(c.guis.session(id), .model) ?? "none"), "
+          + "modes \(chat.modes.map(\.rawValue)), permission \(current(c.guis.session(id), .permission) ?? "none") "
+          + "saved \(c.store.session(id)?.guiPermission?.rawValue ?? "none")")
+
+      await everyAgent(c, notes: notes)
+      c.store.noteShown(id)
+
+      // Left waiting for the next run.
+      chat.draft.text = "write it again"
+      chat.send()
+      let open = await wait(seconds: 20) { if case .permission = c.prompts.prompt(id) { true } else { false } }
+      let promptId = c.prompts.prompt(id)?.id ?? ""
+      try? promptId.write(toFile: c.promptFile, atomically: true, encoding: .utf8)
+      let pids = agents(c.profile).map(\.pid)
+      try? pids.map(String.init).joined(separator: ",").write(
+        toFile: c.promptFile + ".pid", atomically: true, encoding: .utf8)
+      c.check("a permission is left open for the next run", open && !promptId.isEmpty, "prompt \(promptId)")
+    }
+
+    /// Every GUI agent but Claude through 创建: saved as a GUI session, started with its first message, asks, is
+    /// answered in the prompt bar, ends its turn, and is closed. Codex's run also checks the status.
+    private static func everyAgent(_ c: Context, notes: () -> [StatusNotification]) async {
+      guard let project = c.store.project(of: session)?.id else {
+        c.check("every GUI agent", false, "no project")
+        return
+      }
+      for agent in CliAgent.allCases where agent.gui != nil && agent != .claude {
+        let request = NewSessionRequest(
+          project: project, plan: .current, agent: .agent(agent), ui: .gui, task: agent == .pi ? "bash ls" : "go")
+        guard let id = c.guis.create(request) else {
+          c.check("\(agent.rawValue): 创建 makes a GUI session", false, "no session")
+          continue
+        }
+        let saved = c.store.session(id)?.gui == true
+        Task { await c.guis.open(id) }
+        let chat = c.chats.session(id)
+        let asked = await wait(seconds: 30) { c.prompts.prompt(id) != nil }
+        var detail = "saved \(saved), prompt \(c.prompts.prompt(id).map { "\($0)" } ?? "none")"
+        let waiting = c.status.live(id).glyph == .waiting
+        let badged = c.status.badge >= 1
+        if case .permission(let promptId, _, _, let options)? = c.prompts.prompt(id),
+          let allow = PermissionButtons(options).primary
+        {
+          c.prompts.answer(id, .permission(id: promptId, optionID: allow.id))
+        }
+        let ended = await wait(seconds: 30) {
+          c.prompts.prompt(id) == nil && !chat.busy
+            && chat.items.contains { if case .text = $0 { true } else { false } }
+        }
+        detail += ", " + describe(chat)
+        if c.guis.session(id)?.failure != nil { detail += ", failure \(c.guis.session(id)?.failure ?? "")" }
+        c.check(
+          "\(agent.rawValue): 创建 starts it with its first message; its permission is answered in the prompt bar",
+          saved && asked && ended, detail)
+        if agent == .codex {
+          // Codex has no hooks under app-server: its status comes from the stream (GuiStatus).
+          let done = await wait(seconds: 10) { [.done, .idle].contains(c.status.live(id).glyph) }
+          c.check(
+            "codex: the status shows 等你处理 with the Dock badge while it asks, then the turn's end",
+            waiting && badged && done,
+            "waiting \(waiting), badge \(badged), now \(c.status.live(id).glyph), notifications \(notes().count)")
+        }
+        c.guis.close(id)
+        c.store.remove([id])
+        let gone = await wait(seconds: 15) { await !c.daemon.pipes.list().contains { $0.id == id } }
+        if !gone { c.check("\(agent.rawValue): closing ends its agent", false, "still held") }
+      }
+    }
+
+    // MARK: Second run
+
+    private static func second(_ c: Context) async {
+      let id = session
+      let back = await wait(seconds: 30) { c.guis.session(id)?.phase == .ready }
+      let chat = c.chats.session(id)
+      let kept = await wait(seconds: 10) {
+        hasUser(chat, "hello there") && reply(after: "hello there", chat) && hasUser(chat, "write it again")
+      }
+      c.check("after a relaunch the agent is reattached and the transcript kept", back && kept, describe(chat))
+      let saved = (try? String(contentsOfFile: c.promptFile, encoding: .utf8)) ?? "none"
+      let shows = await wait(seconds: 10) { c.prompts.prompt(id)?.id == saved }
+      c.check(
+        "the permission left open shows again in the prompt bar", shows,
+        "saved \(saved), shown \(c.prompts.prompt(id)?.id ?? "none")")
+      if case .permission(let promptId, _, _, let options)? = c.prompts.prompt(id),
+        let allow = PermissionButtons(options).primary
+      {
+        c.prompts.answer(id, .permission(id: promptId, optionID: allow.id))
+      }
+      let went = await wait(seconds: 20) { c.prompts.prompt(id) == nil && !chat.busy }
+      c.check("answered after the relaunch, the turn goes on and ends", went, describe(chat))
+      let before = (try? String(contentsOfFile: c.promptFile + ".pid", encoding: .utf8)) ?? "none"
+      let now = agents(c.profile).map { String($0.pid) }.joined(separator: ",")
+      c.check(
+        // 权限 is checked in the first run: fake-claude's every turn starts in `default`, the real CLI's in its mode.
+        "the agent was not started again; its conversation is saved on the session",
+        !now.isEmpty && before == now && c.store.session(id)?.agentSessionId == "fake-claude-session",
+        "agent pid \(before) → \(now), saved \(c.store.session(id)?.agentSessionId ?? "none")")
+      await c.store.flush()
+      // The agent is gone for the third run.
+      await c.daemon.connection.shutdown(killSessions: true)
+    }
+
+    // MARK: Third run
+
+    private static func third(_ c: Context) async {
+      let id = session
+      let started = await wait(seconds: 30) { c.guis.session(id)?.phase == .ready }
+      let chat = c.chats.session(id)
+      let args = agents(c.profile).first?.command ?? ""
+      let history = await wait(seconds: 10) { hasUser(chat, "hello there") }
+      c.check(
+        "with its agent gone, the session starts it again on its conversation, whose transcript comes back",
+        started && args.contains(" --resume fake-claude-session ") && history,
+        "args \(args.prefix(400)), " + describe(chat))
+      c.guis.close(id)
+      c.store.remove([id])
+      let gone = await wait(seconds: 15) { await !c.daemon.pipes.list().contains { $0.id == id } }
+      c.check("closing the session ends its agent", gone && c.store.session(id) == nil, "gone \(gone)")
+      await c.store.flush()
+      await c.daemon.connection.shutdown(killSessions: true)
+    }
+
+    // MARK: Helpers
+
+    private static func current(_ session: GuiSession?, _ category: GuiConfigOption.Category) -> String? {
+      session?.state.config.first { $0.category == category }?.current
+    }
+
+    private static func hasUser(_ chat: ChatSession, _ text: String) -> Bool {
+      chat.items.contains { if case .user(_, let said, _) = $0 { said == text } else { false } }
+    }
+
+    /// The agent's words after your message `text`.
+    private static func reply(after text: String, _ chat: ChatSession) -> Bool {
+      guard
+        let at = chat.items.firstIndex(where: { if case .user(_, let said, _) = $0 { said == text } else { false } })
+      else { return false }
+      return chat.items[(at + 1)...].contains { if case .text = $0 { true } else { false } }
+    }
+
+    private static func describe(_ chat: ChatSession) -> String {
+      let items = chat.items.map { item -> String in
+        switch item {
+        case .user(_, let text, _): "user \(text)"
+        case .text(_, let text): "text \(text.markdown.prefix(40))"
+        case .thinking: "thinking"
+        case .tool(_, let name, _, let state, _, _): "tool \(name) \(state)"
+        case .system(_, let text): "system \(text.prefix(80))"
+        }
+      }
+      return "busy \(chat.busy), items \(items)"
+    }
+
+    /// The fake Claude sessions of this profile (its hook settings are in the profile; the model probe asks no
+    /// permission tool), each with its command line and environment.
+    private static func agents(_ profile: String) -> [(pid: Int, command: String)] {
+      let ps = Process()
+      ps.executableURL = URL(fileURLWithPath: "/bin/ps")
+      ps.arguments = ["-axEww", "-o", "pid=,command="]
+      let pipe = Pipe()
+      ps.standardOutput = pipe
+      guard (try? ps.run()) != nil else { return [] }
+      let data = pipe.fileHandleForReading.readDataToEndOfFile()
+      ps.waitUntilExit()
+      return String(decoding: data, as: UTF8.self).split(separator: "\n").compactMap { row in
+        guard row.contains("fake-claude.mjs"), row.contains("--permission-prompt-tool"), row.contains(profile) else {
+          return nil
+        }
+        return row.split(separator: " ").first.flatMap { Int($0) }.map { ($0, String(row)) }
+      }
+    }
+
+    private static func wait(seconds: Int, _ done: () async -> Bool) async -> Bool {
+      for _ in 0..<(seconds * 10) {
+        if await done() { return true }
+        try? await Task.sleep(for: .milliseconds(100))
+      }
+      return await done()
+    }
+
+    private static func settle() async { try? await Task.sleep(for: .milliseconds(300)) }
+  }
+#endif

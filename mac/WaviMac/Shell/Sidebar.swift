@@ -87,8 +87,10 @@ struct Sidebar: View {
           .contentShape(.rect)
       }
       .buttonStyle(.plain)
-      .padding(.horizontal, 18)
-      .padding(.bottom, 14)
+      // The 总览 row's icon column (138A: icons centred at x 46, the 设置 item at y 842–874 of the window).
+      .padding(.leading, 30)
+      .padding(.trailing, 18)
+      .padding(.bottom, 18)
     }
     .toolbar(removing: .sidebarToggle)
     .toolbar {
@@ -185,7 +187,9 @@ private struct SectionHeader: View {
   var body: some View {
     Button(action: toggle) {
       HStack {
+        // In line with the rows' status glyphs (138A Section Header: x 34 in the window, the system puts it at 22).
         Text(verbatim: title)
+          .padding(.leading, 12)
         Spacer(minLength: 0)
         Image(systemName: "chevron.down")
           .rotationEffect(.degrees(expanded ? 0 : -90))

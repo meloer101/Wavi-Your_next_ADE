@@ -39,6 +39,28 @@ targets:
       - path: ../resources/hooks
         type: folder
         buildPhase: resources
+      # The iOS 模拟器 view's helper (PRD F17, THIRD_PARTY_NOTICES.md): serve-sim from the repository's node_modules
+      # (`npm install` at the root) as Contents/Resources/serve-sim, run by the user's Node.js (SimulatorHostDeps.live).
+      # Only what its CLI loads: package.json (ESM), dist (serve-sim.js, its N-API addon and helper executables, modes
+      # kept) and `ws`, which it imports and ESM resolution finds in serve-sim/node_modules; not its Swift and TypeScript
+      # sources or its nested node_modules. Copy Files phases, since a script may write only its declared files.
+      - path: ../node_modules/serve-sim/package.json
+        buildPhase:
+          copyFiles:
+            destination: resources
+            subpath: serve-sim
+      - path: ../node_modules/serve-sim/dist
+        type: folder
+        buildPhase:
+          copyFiles:
+            destination: resources
+            subpath: serve-sim
+      - path: ../node_modules/ws
+        type: folder
+        buildPhase:
+          copyFiles:
+            destination: resources
+            subpath: serve-sim/node_modules
     dependencies:
       - package: WaviPackage
         product: WaviCore
@@ -55,12 +77,23 @@ targets:
           - $(BUILT_PRODUCTS_DIR)/WaviDaemon
         outputFiles:
           - $(TARGET_BUILD_DIR)/$(EXECUTABLE_FOLDER_PATH)/WaviDaemon
+          # The new binary is staged here (script sandboxing lets the phase write only its declared outputs).
+          - $(DERIVED_FILE_DIR)/WaviDaemon.new
+        # A new file renamed over the old one (same volume, so one atomic rename), never a copy into it: a daemon still
+        # running from the old file keeps its pages (writing into a running, signed executable gets it killed, exit
+        # 137), and a new spawn finds either the old file or the whole new one. The staged name then stays as a second
+        # link to the embedded file, so both outputs exist and an unchanged daemon is not copied again; the next copy
+        # first removes that link, never writing into the file a daemon may run from.
         script: |
           set -e
-          cp -f "$SCRIPT_INPUT_FILE_0" "$SCRIPT_OUTPUT_FILE_0"
+          new="$SCRIPT_OUTPUT_FILE_1"
+          rm -f "$new"
+          cp "$SCRIPT_INPUT_FILE_0" "$new"
           if [ "$CODE_SIGNING_ALLOWED" = YES ] && [ -n "$EXPANDED_CODE_SIGN_IDENTITY" ]; then
-            codesign --force --options runtime --sign "$EXPANDED_CODE_SIGN_IDENTITY" "$SCRIPT_OUTPUT_FILE_0"
+            codesign --force --options runtime --sign "$EXPANDED_CODE_SIGN_IDENTITY" "$new"
           fi
+          mv -f "$new" "$SCRIPT_OUTPUT_FILE_0"
+          ln "$SCRIPT_OUTPUT_FILE_0" "$new"
     info:
       path: WaviMac/Info.plist
       properties:
@@ -71,6 +104,9 @@ targets:
       base:
         # Development id until the switch (N5) decides the final one; the Electron app is app.wavi.
         PRODUCT_BUNDLE_IDENTIFIER: app.wavi.mac.dev
+        # Embed WaviDaemon signs the daemon, and codesign inside the user-script sandbox fails ("internal error in Code
+        # Signing subsystem") when the checkout's path is not ASCII, as the author's is; it passes on an ASCII path.
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
 schemes:
   WaviMac:
     build:

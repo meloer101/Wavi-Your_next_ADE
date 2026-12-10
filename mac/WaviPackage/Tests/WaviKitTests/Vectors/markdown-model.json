@@ -1,0 +1,2724 @@
+{
+  "isMarkdownPath": [
+    {
+      "path": "docs/PRD.md",
+      "out": true
+    },
+    {
+      "path": "README.MD",
+      "out": true
+    },
+    {
+      "path": "notes.markdown",
+      "out": true
+    },
+    {
+      "path": "a.mdown",
+      "out": true
+    },
+    {
+      "path": "b.mkd",
+      "out": true
+    },
+    {
+      "path": "page.mdx",
+      "out": false
+    },
+    {
+      "path": "md",
+      "out": false
+    },
+    {
+      "path": ".md",
+      "out": true
+    },
+    {
+      "path": "a.md.txt",
+      "out": false
+    },
+    {
+      "path": "x.Markdown",
+      "out": true
+    },
+    {
+      "path": "dir.md/file",
+      "out": false
+    },
+    {
+      "path": "a.MKD",
+      "out": true
+    },
+    {
+      "path": "a. md",
+      "out": false
+    }
+  ],
+  "resolveMarkdownHref": [
+    {
+      "href": "https://example.com/a",
+      "from": "README.md",
+      "out": {
+        "kind": "url",
+        "url": "https://example.com/a"
+      }
+    },
+    {
+      "href": "HTTP://EXAMPLE.COM",
+      "from": "README.md",
+      "out": {
+        "kind": "url",
+        "url": "HTTP://EXAMPLE.COM"
+      }
+    },
+    {
+      "href": "http://x",
+      "from": "README.md",
+      "out": {
+        "kind": "url",
+        "url": "http://x"
+      }
+    },
+    {
+      "href": "https:/broken",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "href": "javascript:alert(1)",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "href": "mailto:a@b.c",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "href": "file:///etc/passwd",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "href": "//evil.example/x",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "href": "  ",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "href": "",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "href": "#package-topology",
+      "from": "README.md",
+      "out": {
+        "kind": "anchor",
+        "id": "package-topology"
+      }
+    },
+    {
+      "href": "#%E4%B8%AD%E6%96%87",
+      "from": "README.md",
+      "out": {
+        "kind": "anchor",
+        "id": "中文"
+      }
+    },
+    {
+      "href": "#",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "href": "#%E4%B8",
+      "from": "README.md",
+      "out": {
+        "kind": "anchor",
+        "id": "%E4%B8"
+      }
+    },
+    {
+      "href": "../README.md",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "href": "./web.md",
+      "from": "README.md",
+      "out": {
+        "kind": "file",
+        "path": "web.md",
+        "line": null
+      }
+    },
+    {
+      "href": "/src/a.ts",
+      "from": "README.md",
+      "out": {
+        "kind": "file",
+        "path": "src/a.ts",
+        "line": null
+      }
+    },
+    {
+      "href": "my%20file.md?raw=1",
+      "from": "README.md",
+      "out": {
+        "kind": "file",
+        "path": "my file.md",
+        "line": null
+      }
+    },
+    {
+      "href": "src/a.ts#L42",
+      "from": "README.md",
+      "out": {
+        "kind": "file",
+        "path": "src/a.ts",
+        "line": 42
+      }
+    },
+    {
+      "href": "src/a.ts#L42-L50",
+      "from": "README.md",
+      "out": {
+        "kind": "file",
+        "path": "src/a.ts",
+        "line": 42
+      }
+    },
+    {
+      "href": "other.md#usage",
+      "from": "README.md",
+      "out": {
+        "kind": "file",
+        "path": "other.md",
+        "line": null
+      }
+    },
+    {
+      "href": "../../etc/passwd",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "href": "..",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "href": "./",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "href": "a//b/./c.md",
+      "from": "README.md",
+      "out": {
+        "kind": "file",
+        "path": "a/b/c.md",
+        "line": null
+      }
+    },
+    {
+      "href": "x/../y.md",
+      "from": "README.md",
+      "out": {
+        "kind": "file",
+        "path": "y.md",
+        "line": null
+      }
+    },
+    {
+      "href": "%E4%B8%AD%E6%96%87.md",
+      "from": "README.md",
+      "out": {
+        "kind": "file",
+        "path": "中文.md",
+        "line": null
+      }
+    },
+    {
+      "href": "bad%zz.md",
+      "from": "README.md",
+      "out": {
+        "kind": "file",
+        "path": "bad%zz.md",
+        "line": null
+      }
+    },
+    {
+      "href": "a.md#L",
+      "from": "README.md",
+      "out": {
+        "kind": "file",
+        "path": "a.md",
+        "line": null
+      }
+    },
+    {
+      "href": "a.md#l5",
+      "from": "README.md",
+      "out": {
+        "kind": "file",
+        "path": "a.md",
+        "line": null
+      }
+    },
+    {
+      "href": "a.md#L007",
+      "from": "README.md",
+      "out": {
+        "kind": "file",
+        "path": "a.md",
+        "line": 7
+      }
+    },
+    {
+      "href": " spaced.md ",
+      "from": "README.md",
+      "out": {
+        "kind": "file",
+        "path": "spaced.md",
+        "line": null
+      }
+    },
+    {
+      "href": "C:/x",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "href": "a+b:c",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "href": "1a:b",
+      "from": "README.md",
+      "out": {
+        "kind": "file",
+        "path": "1a:b",
+        "line": null
+      }
+    },
+    {
+      "href": "a?b#c",
+      "from": "README.md",
+      "out": {
+        "kind": "file",
+        "path": "a",
+        "line": null
+      }
+    },
+    {
+      "href": "?q",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "href": "a.md?x#L3",
+      "from": "README.md",
+      "out": {
+        "kind": "file",
+        "path": "a.md",
+        "line": 3
+      }
+    },
+    {
+      "href": "data:image/png;base64,AAAA",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "href": "assets/logo.png",
+      "from": "README.md",
+      "out": {
+        "kind": "file",
+        "path": "assets/logo.png",
+        "line": null
+      }
+    },
+    {
+      "href": "../x.png",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "href": "/",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "href": "https://example.com/a",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "url",
+        "url": "https://example.com/a"
+      }
+    },
+    {
+      "href": "HTTP://EXAMPLE.COM",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "url",
+        "url": "HTTP://EXAMPLE.COM"
+      }
+    },
+    {
+      "href": "http://x",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "url",
+        "url": "http://x"
+      }
+    },
+    {
+      "href": "https:/broken",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "href": "javascript:alert(1)",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "href": "mailto:a@b.c",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "href": "file:///etc/passwd",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "href": "//evil.example/x",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "href": "  ",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "href": "",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "href": "#package-topology",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "anchor",
+        "id": "package-topology"
+      }
+    },
+    {
+      "href": "#%E4%B8%AD%E6%96%87",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "anchor",
+        "id": "中文"
+      }
+    },
+    {
+      "href": "#",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "href": "#%E4%B8",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "anchor",
+        "id": "%E4%B8"
+      }
+    },
+    {
+      "href": "../README.md",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "file",
+        "path": "README.md",
+        "line": null
+      }
+    },
+    {
+      "href": "./web.md",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/web.md",
+        "line": null
+      }
+    },
+    {
+      "href": "/src/a.ts",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "file",
+        "path": "src/a.ts",
+        "line": null
+      }
+    },
+    {
+      "href": "my%20file.md?raw=1",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/my file.md",
+        "line": null
+      }
+    },
+    {
+      "href": "src/a.ts#L42",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/src/a.ts",
+        "line": 42
+      }
+    },
+    {
+      "href": "src/a.ts#L42-L50",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/src/a.ts",
+        "line": 42
+      }
+    },
+    {
+      "href": "other.md#usage",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/other.md",
+        "line": null
+      }
+    },
+    {
+      "href": "../../etc/passwd",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "href": "..",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "href": "./",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "file",
+        "path": "docs",
+        "line": null
+      }
+    },
+    {
+      "href": "a//b/./c.md",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/a/b/c.md",
+        "line": null
+      }
+    },
+    {
+      "href": "x/../y.md",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/y.md",
+        "line": null
+      }
+    },
+    {
+      "href": "%E4%B8%AD%E6%96%87.md",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/中文.md",
+        "line": null
+      }
+    },
+    {
+      "href": "bad%zz.md",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/bad%zz.md",
+        "line": null
+      }
+    },
+    {
+      "href": "a.md#L",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/a.md",
+        "line": null
+      }
+    },
+    {
+      "href": "a.md#l5",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/a.md",
+        "line": null
+      }
+    },
+    {
+      "href": "a.md#L007",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/a.md",
+        "line": 7
+      }
+    },
+    {
+      "href": " spaced.md ",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/spaced.md",
+        "line": null
+      }
+    },
+    {
+      "href": "C:/x",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "href": "a+b:c",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "href": "1a:b",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/1a:b",
+        "line": null
+      }
+    },
+    {
+      "href": "a?b#c",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/a",
+        "line": null
+      }
+    },
+    {
+      "href": "?q",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "href": "a.md?x#L3",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/a.md",
+        "line": 3
+      }
+    },
+    {
+      "href": "data:image/png;base64,AAAA",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "href": "assets/logo.png",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/assets/logo.png",
+        "line": null
+      }
+    },
+    {
+      "href": "../x.png",
+      "from": "docs/architecture.md",
+      "out": {
+        "kind": "file",
+        "path": "x.png",
+        "line": null
+      }
+    },
+    {
+      "href": "/",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "href": "https://example.com/a",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "url",
+        "url": "https://example.com/a"
+      }
+    },
+    {
+      "href": "HTTP://EXAMPLE.COM",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "url",
+        "url": "HTTP://EXAMPLE.COM"
+      }
+    },
+    {
+      "href": "http://x",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "url",
+        "url": "http://x"
+      }
+    },
+    {
+      "href": "https:/broken",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "href": "javascript:alert(1)",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "href": "mailto:a@b.c",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "href": "file:///etc/passwd",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "href": "//evil.example/x",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "href": "  ",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "href": "",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "href": "#package-topology",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "anchor",
+        "id": "package-topology"
+      }
+    },
+    {
+      "href": "#%E4%B8%AD%E6%96%87",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "anchor",
+        "id": "中文"
+      }
+    },
+    {
+      "href": "#",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "href": "#%E4%B8",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "anchor",
+        "id": "%E4%B8"
+      }
+    },
+    {
+      "href": "../README.md",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/README.md",
+        "line": null
+      }
+    },
+    {
+      "href": "./web.md",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/x/web.md",
+        "line": null
+      }
+    },
+    {
+      "href": "/src/a.ts",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "file",
+        "path": "src/a.ts",
+        "line": null
+      }
+    },
+    {
+      "href": "my%20file.md?raw=1",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/x/my file.md",
+        "line": null
+      }
+    },
+    {
+      "href": "src/a.ts#L42",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/x/src/a.ts",
+        "line": 42
+      }
+    },
+    {
+      "href": "src/a.ts#L42-L50",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/x/src/a.ts",
+        "line": 42
+      }
+    },
+    {
+      "href": "other.md#usage",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/x/other.md",
+        "line": null
+      }
+    },
+    {
+      "href": "../../etc/passwd",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "file",
+        "path": "etc/passwd",
+        "line": null
+      }
+    },
+    {
+      "href": "..",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "file",
+        "path": "docs",
+        "line": null
+      }
+    },
+    {
+      "href": "./",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/x",
+        "line": null
+      }
+    },
+    {
+      "href": "a//b/./c.md",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/x/a/b/c.md",
+        "line": null
+      }
+    },
+    {
+      "href": "x/../y.md",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/x/y.md",
+        "line": null
+      }
+    },
+    {
+      "href": "%E4%B8%AD%E6%96%87.md",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/x/中文.md",
+        "line": null
+      }
+    },
+    {
+      "href": "bad%zz.md",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/x/bad%zz.md",
+        "line": null
+      }
+    },
+    {
+      "href": "a.md#L",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/x/a.md",
+        "line": null
+      }
+    },
+    {
+      "href": "a.md#l5",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/x/a.md",
+        "line": null
+      }
+    },
+    {
+      "href": "a.md#L007",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/x/a.md",
+        "line": 7
+      }
+    },
+    {
+      "href": " spaced.md ",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/x/spaced.md",
+        "line": null
+      }
+    },
+    {
+      "href": "C:/x",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "href": "a+b:c",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "href": "1a:b",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/x/1a:b",
+        "line": null
+      }
+    },
+    {
+      "href": "a?b#c",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/x/a",
+        "line": null
+      }
+    },
+    {
+      "href": "?q",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "href": "a.md?x#L3",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/x/a.md",
+        "line": 3
+      }
+    },
+    {
+      "href": "data:image/png;base64,AAAA",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "href": "assets/logo.png",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/x/assets/logo.png",
+        "line": null
+      }
+    },
+    {
+      "href": "../x.png",
+      "from": "docs/x/y.md",
+      "out": {
+        "kind": "file",
+        "path": "docs/x.png",
+        "line": null
+      }
+    },
+    {
+      "href": "/",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "href": "https://example.com/a",
+      "from": "a.md",
+      "out": {
+        "kind": "url",
+        "url": "https://example.com/a"
+      }
+    },
+    {
+      "href": "HTTP://EXAMPLE.COM",
+      "from": "a.md",
+      "out": {
+        "kind": "url",
+        "url": "HTTP://EXAMPLE.COM"
+      }
+    },
+    {
+      "href": "http://x",
+      "from": "a.md",
+      "out": {
+        "kind": "url",
+        "url": "http://x"
+      }
+    },
+    {
+      "href": "https:/broken",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "href": "javascript:alert(1)",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "href": "mailto:a@b.c",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "href": "file:///etc/passwd",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "href": "//evil.example/x",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "href": "  ",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "href": "",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "href": "#package-topology",
+      "from": "a.md",
+      "out": {
+        "kind": "anchor",
+        "id": "package-topology"
+      }
+    },
+    {
+      "href": "#%E4%B8%AD%E6%96%87",
+      "from": "a.md",
+      "out": {
+        "kind": "anchor",
+        "id": "中文"
+      }
+    },
+    {
+      "href": "#",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "href": "#%E4%B8",
+      "from": "a.md",
+      "out": {
+        "kind": "anchor",
+        "id": "%E4%B8"
+      }
+    },
+    {
+      "href": "../README.md",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "href": "./web.md",
+      "from": "a.md",
+      "out": {
+        "kind": "file",
+        "path": "web.md",
+        "line": null
+      }
+    },
+    {
+      "href": "/src/a.ts",
+      "from": "a.md",
+      "out": {
+        "kind": "file",
+        "path": "src/a.ts",
+        "line": null
+      }
+    },
+    {
+      "href": "my%20file.md?raw=1",
+      "from": "a.md",
+      "out": {
+        "kind": "file",
+        "path": "my file.md",
+        "line": null
+      }
+    },
+    {
+      "href": "src/a.ts#L42",
+      "from": "a.md",
+      "out": {
+        "kind": "file",
+        "path": "src/a.ts",
+        "line": 42
+      }
+    },
+    {
+      "href": "src/a.ts#L42-L50",
+      "from": "a.md",
+      "out": {
+        "kind": "file",
+        "path": "src/a.ts",
+        "line": 42
+      }
+    },
+    {
+      "href": "other.md#usage",
+      "from": "a.md",
+      "out": {
+        "kind": "file",
+        "path": "other.md",
+        "line": null
+      }
+    },
+    {
+      "href": "../../etc/passwd",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "href": "..",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "href": "./",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "href": "a//b/./c.md",
+      "from": "a.md",
+      "out": {
+        "kind": "file",
+        "path": "a/b/c.md",
+        "line": null
+      }
+    },
+    {
+      "href": "x/../y.md",
+      "from": "a.md",
+      "out": {
+        "kind": "file",
+        "path": "y.md",
+        "line": null
+      }
+    },
+    {
+      "href": "%E4%B8%AD%E6%96%87.md",
+      "from": "a.md",
+      "out": {
+        "kind": "file",
+        "path": "中文.md",
+        "line": null
+      }
+    },
+    {
+      "href": "bad%zz.md",
+      "from": "a.md",
+      "out": {
+        "kind": "file",
+        "path": "bad%zz.md",
+        "line": null
+      }
+    },
+    {
+      "href": "a.md#L",
+      "from": "a.md",
+      "out": {
+        "kind": "file",
+        "path": "a.md",
+        "line": null
+      }
+    },
+    {
+      "href": "a.md#l5",
+      "from": "a.md",
+      "out": {
+        "kind": "file",
+        "path": "a.md",
+        "line": null
+      }
+    },
+    {
+      "href": "a.md#L007",
+      "from": "a.md",
+      "out": {
+        "kind": "file",
+        "path": "a.md",
+        "line": 7
+      }
+    },
+    {
+      "href": " spaced.md ",
+      "from": "a.md",
+      "out": {
+        "kind": "file",
+        "path": "spaced.md",
+        "line": null
+      }
+    },
+    {
+      "href": "C:/x",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "href": "a+b:c",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "href": "1a:b",
+      "from": "a.md",
+      "out": {
+        "kind": "file",
+        "path": "1a:b",
+        "line": null
+      }
+    },
+    {
+      "href": "a?b#c",
+      "from": "a.md",
+      "out": {
+        "kind": "file",
+        "path": "a",
+        "line": null
+      }
+    },
+    {
+      "href": "?q",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "href": "a.md?x#L3",
+      "from": "a.md",
+      "out": {
+        "kind": "file",
+        "path": "a.md",
+        "line": 3
+      }
+    },
+    {
+      "href": "data:image/png;base64,AAAA",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "href": "assets/logo.png",
+      "from": "a.md",
+      "out": {
+        "kind": "file",
+        "path": "assets/logo.png",
+        "line": null
+      }
+    },
+    {
+      "href": "../x.png",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "href": "/",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "href": "https://example.com/a",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "url",
+        "url": "https://example.com/a"
+      }
+    },
+    {
+      "href": "HTTP://EXAMPLE.COM",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "url",
+        "url": "HTTP://EXAMPLE.COM"
+      }
+    },
+    {
+      "href": "http://x",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "url",
+        "url": "http://x"
+      }
+    },
+    {
+      "href": "https:/broken",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "href": "javascript:alert(1)",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "href": "mailto:a@b.c",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "href": "file:///etc/passwd",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "href": "//evil.example/x",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "href": "  ",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "href": "",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "href": "#package-topology",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "anchor",
+        "id": "package-topology"
+      }
+    },
+    {
+      "href": "#%E4%B8%AD%E6%96%87",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "anchor",
+        "id": "中文"
+      }
+    },
+    {
+      "href": "#",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "href": "#%E4%B8",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "anchor",
+        "id": "%E4%B8"
+      }
+    },
+    {
+      "href": "../README.md",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "file",
+        "path": "README.md",
+        "line": null
+      }
+    },
+    {
+      "href": "./web.md",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "file",
+        "path": "中文/web.md",
+        "line": null
+      }
+    },
+    {
+      "href": "/src/a.ts",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "file",
+        "path": "src/a.ts",
+        "line": null
+      }
+    },
+    {
+      "href": "my%20file.md?raw=1",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "file",
+        "path": "中文/my file.md",
+        "line": null
+      }
+    },
+    {
+      "href": "src/a.ts#L42",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "file",
+        "path": "中文/src/a.ts",
+        "line": 42
+      }
+    },
+    {
+      "href": "src/a.ts#L42-L50",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "file",
+        "path": "中文/src/a.ts",
+        "line": 42
+      }
+    },
+    {
+      "href": "other.md#usage",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "file",
+        "path": "中文/other.md",
+        "line": null
+      }
+    },
+    {
+      "href": "../../etc/passwd",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "href": "..",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "href": "./",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "file",
+        "path": "中文",
+        "line": null
+      }
+    },
+    {
+      "href": "a//b/./c.md",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "file",
+        "path": "中文/a/b/c.md",
+        "line": null
+      }
+    },
+    {
+      "href": "x/../y.md",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "file",
+        "path": "中文/y.md",
+        "line": null
+      }
+    },
+    {
+      "href": "%E4%B8%AD%E6%96%87.md",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "file",
+        "path": "中文/中文.md",
+        "line": null
+      }
+    },
+    {
+      "href": "bad%zz.md",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "file",
+        "path": "中文/bad%zz.md",
+        "line": null
+      }
+    },
+    {
+      "href": "a.md#L",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "file",
+        "path": "中文/a.md",
+        "line": null
+      }
+    },
+    {
+      "href": "a.md#l5",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "file",
+        "path": "中文/a.md",
+        "line": null
+      }
+    },
+    {
+      "href": "a.md#L007",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "file",
+        "path": "中文/a.md",
+        "line": 7
+      }
+    },
+    {
+      "href": " spaced.md ",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "file",
+        "path": "中文/spaced.md",
+        "line": null
+      }
+    },
+    {
+      "href": "C:/x",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "href": "a+b:c",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "href": "1a:b",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "file",
+        "path": "中文/1a:b",
+        "line": null
+      }
+    },
+    {
+      "href": "a?b#c",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "file",
+        "path": "中文/a",
+        "line": null
+      }
+    },
+    {
+      "href": "?q",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "href": "a.md?x#L3",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "file",
+        "path": "中文/a.md",
+        "line": 3
+      }
+    },
+    {
+      "href": "data:image/png;base64,AAAA",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "href": "assets/logo.png",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "file",
+        "path": "中文/assets/logo.png",
+        "line": null
+      }
+    },
+    {
+      "href": "../x.png",
+      "from": "中文/说明.md",
+      "out": {
+        "kind": "file",
+        "path": "x.png",
+        "line": null
+      }
+    },
+    {
+      "href": "/",
+      "from": "中文/说明.md",
+      "out": null
+    }
+  ],
+  "imagePath": [
+    {
+      "src": "https://example.com/a",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "src": "HTTP://EXAMPLE.COM",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "src": "http://x",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "src": "https:/broken",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "src": "javascript:alert(1)",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "src": "mailto:a@b.c",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "src": "file:///etc/passwd",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "src": "//evil.example/x",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "src": "  ",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "src": "",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "src": "#package-topology",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "src": "#%E4%B8%AD%E6%96%87",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "src": "#",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "src": "#%E4%B8",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "src": "../README.md",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "src": "./web.md",
+      "from": "README.md",
+      "out": "web.md"
+    },
+    {
+      "src": "/src/a.ts",
+      "from": "README.md",
+      "out": "src/a.ts"
+    },
+    {
+      "src": "my%20file.md?raw=1",
+      "from": "README.md",
+      "out": "my file.md"
+    },
+    {
+      "src": "src/a.ts#L42",
+      "from": "README.md",
+      "out": "src/a.ts"
+    },
+    {
+      "src": "src/a.ts#L42-L50",
+      "from": "README.md",
+      "out": "src/a.ts"
+    },
+    {
+      "src": "other.md#usage",
+      "from": "README.md",
+      "out": "other.md"
+    },
+    {
+      "src": "../../etc/passwd",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "src": "..",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "src": "./",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "src": "a//b/./c.md",
+      "from": "README.md",
+      "out": "a/b/c.md"
+    },
+    {
+      "src": "x/../y.md",
+      "from": "README.md",
+      "out": "y.md"
+    },
+    {
+      "src": "%E4%B8%AD%E6%96%87.md",
+      "from": "README.md",
+      "out": "中文.md"
+    },
+    {
+      "src": "bad%zz.md",
+      "from": "README.md",
+      "out": "bad%zz.md"
+    },
+    {
+      "src": "a.md#L",
+      "from": "README.md",
+      "out": "a.md"
+    },
+    {
+      "src": "a.md#l5",
+      "from": "README.md",
+      "out": "a.md"
+    },
+    {
+      "src": "a.md#L007",
+      "from": "README.md",
+      "out": "a.md"
+    },
+    {
+      "src": " spaced.md ",
+      "from": "README.md",
+      "out": "spaced.md"
+    },
+    {
+      "src": "C:/x",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "src": "a+b:c",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "src": "1a:b",
+      "from": "README.md",
+      "out": "1a:b"
+    },
+    {
+      "src": "a?b#c",
+      "from": "README.md",
+      "out": "a"
+    },
+    {
+      "src": "?q",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "src": "a.md?x#L3",
+      "from": "README.md",
+      "out": "a.md"
+    },
+    {
+      "src": "data:image/png;base64,AAAA",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "src": "assets/logo.png",
+      "from": "README.md",
+      "out": "assets/logo.png"
+    },
+    {
+      "src": "../x.png",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "src": "/",
+      "from": "README.md",
+      "out": null
+    },
+    {
+      "src": "https://example.com/a",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "src": "HTTP://EXAMPLE.COM",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "src": "http://x",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "src": "https:/broken",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "src": "javascript:alert(1)",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "src": "mailto:a@b.c",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "src": "file:///etc/passwd",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "src": "//evil.example/x",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "src": "  ",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "src": "",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "src": "#package-topology",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "src": "#%E4%B8%AD%E6%96%87",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "src": "#",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "src": "#%E4%B8",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "src": "../README.md",
+      "from": "docs/architecture.md",
+      "out": "README.md"
+    },
+    {
+      "src": "./web.md",
+      "from": "docs/architecture.md",
+      "out": "docs/web.md"
+    },
+    {
+      "src": "/src/a.ts",
+      "from": "docs/architecture.md",
+      "out": "src/a.ts"
+    },
+    {
+      "src": "my%20file.md?raw=1",
+      "from": "docs/architecture.md",
+      "out": "docs/my file.md"
+    },
+    {
+      "src": "src/a.ts#L42",
+      "from": "docs/architecture.md",
+      "out": "docs/src/a.ts"
+    },
+    {
+      "src": "src/a.ts#L42-L50",
+      "from": "docs/architecture.md",
+      "out": "docs/src/a.ts"
+    },
+    {
+      "src": "other.md#usage",
+      "from": "docs/architecture.md",
+      "out": "docs/other.md"
+    },
+    {
+      "src": "../../etc/passwd",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "src": "..",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "src": "./",
+      "from": "docs/architecture.md",
+      "out": "docs"
+    },
+    {
+      "src": "a//b/./c.md",
+      "from": "docs/architecture.md",
+      "out": "docs/a/b/c.md"
+    },
+    {
+      "src": "x/../y.md",
+      "from": "docs/architecture.md",
+      "out": "docs/y.md"
+    },
+    {
+      "src": "%E4%B8%AD%E6%96%87.md",
+      "from": "docs/architecture.md",
+      "out": "docs/中文.md"
+    },
+    {
+      "src": "bad%zz.md",
+      "from": "docs/architecture.md",
+      "out": "docs/bad%zz.md"
+    },
+    {
+      "src": "a.md#L",
+      "from": "docs/architecture.md",
+      "out": "docs/a.md"
+    },
+    {
+      "src": "a.md#l5",
+      "from": "docs/architecture.md",
+      "out": "docs/a.md"
+    },
+    {
+      "src": "a.md#L007",
+      "from": "docs/architecture.md",
+      "out": "docs/a.md"
+    },
+    {
+      "src": " spaced.md ",
+      "from": "docs/architecture.md",
+      "out": "docs/spaced.md"
+    },
+    {
+      "src": "C:/x",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "src": "a+b:c",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "src": "1a:b",
+      "from": "docs/architecture.md",
+      "out": "docs/1a:b"
+    },
+    {
+      "src": "a?b#c",
+      "from": "docs/architecture.md",
+      "out": "docs/a"
+    },
+    {
+      "src": "?q",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "src": "a.md?x#L3",
+      "from": "docs/architecture.md",
+      "out": "docs/a.md"
+    },
+    {
+      "src": "data:image/png;base64,AAAA",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "src": "assets/logo.png",
+      "from": "docs/architecture.md",
+      "out": "docs/assets/logo.png"
+    },
+    {
+      "src": "../x.png",
+      "from": "docs/architecture.md",
+      "out": "x.png"
+    },
+    {
+      "src": "/",
+      "from": "docs/architecture.md",
+      "out": null
+    },
+    {
+      "src": "https://example.com/a",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "src": "HTTP://EXAMPLE.COM",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "src": "http://x",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "src": "https:/broken",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "src": "javascript:alert(1)",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "src": "mailto:a@b.c",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "src": "file:///etc/passwd",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "src": "//evil.example/x",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "src": "  ",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "src": "",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "src": "#package-topology",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "src": "#%E4%B8%AD%E6%96%87",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "src": "#",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "src": "#%E4%B8",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "src": "../README.md",
+      "from": "docs/x/y.md",
+      "out": "docs/README.md"
+    },
+    {
+      "src": "./web.md",
+      "from": "docs/x/y.md",
+      "out": "docs/x/web.md"
+    },
+    {
+      "src": "/src/a.ts",
+      "from": "docs/x/y.md",
+      "out": "src/a.ts"
+    },
+    {
+      "src": "my%20file.md?raw=1",
+      "from": "docs/x/y.md",
+      "out": "docs/x/my file.md"
+    },
+    {
+      "src": "src/a.ts#L42",
+      "from": "docs/x/y.md",
+      "out": "docs/x/src/a.ts"
+    },
+    {
+      "src": "src/a.ts#L42-L50",
+      "from": "docs/x/y.md",
+      "out": "docs/x/src/a.ts"
+    },
+    {
+      "src": "other.md#usage",
+      "from": "docs/x/y.md",
+      "out": "docs/x/other.md"
+    },
+    {
+      "src": "../../etc/passwd",
+      "from": "docs/x/y.md",
+      "out": "etc/passwd"
+    },
+    {
+      "src": "..",
+      "from": "docs/x/y.md",
+      "out": "docs"
+    },
+    {
+      "src": "./",
+      "from": "docs/x/y.md",
+      "out": "docs/x"
+    },
+    {
+      "src": "a//b/./c.md",
+      "from": "docs/x/y.md",
+      "out": "docs/x/a/b/c.md"
+    },
+    {
+      "src": "x/../y.md",
+      "from": "docs/x/y.md",
+      "out": "docs/x/y.md"
+    },
+    {
+      "src": "%E4%B8%AD%E6%96%87.md",
+      "from": "docs/x/y.md",
+      "out": "docs/x/中文.md"
+    },
+    {
+      "src": "bad%zz.md",
+      "from": "docs/x/y.md",
+      "out": "docs/x/bad%zz.md"
+    },
+    {
+      "src": "a.md#L",
+      "from": "docs/x/y.md",
+      "out": "docs/x/a.md"
+    },
+    {
+      "src": "a.md#l5",
+      "from": "docs/x/y.md",
+      "out": "docs/x/a.md"
+    },
+    {
+      "src": "a.md#L007",
+      "from": "docs/x/y.md",
+      "out": "docs/x/a.md"
+    },
+    {
+      "src": " spaced.md ",
+      "from": "docs/x/y.md",
+      "out": "docs/x/spaced.md"
+    },
+    {
+      "src": "C:/x",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "src": "a+b:c",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "src": "1a:b",
+      "from": "docs/x/y.md",
+      "out": "docs/x/1a:b"
+    },
+    {
+      "src": "a?b#c",
+      "from": "docs/x/y.md",
+      "out": "docs/x/a"
+    },
+    {
+      "src": "?q",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "src": "a.md?x#L3",
+      "from": "docs/x/y.md",
+      "out": "docs/x/a.md"
+    },
+    {
+      "src": "data:image/png;base64,AAAA",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "src": "assets/logo.png",
+      "from": "docs/x/y.md",
+      "out": "docs/x/assets/logo.png"
+    },
+    {
+      "src": "../x.png",
+      "from": "docs/x/y.md",
+      "out": "docs/x.png"
+    },
+    {
+      "src": "/",
+      "from": "docs/x/y.md",
+      "out": null
+    },
+    {
+      "src": "https://example.com/a",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "src": "HTTP://EXAMPLE.COM",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "src": "http://x",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "src": "https:/broken",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "src": "javascript:alert(1)",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "src": "mailto:a@b.c",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "src": "file:///etc/passwd",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "src": "//evil.example/x",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "src": "  ",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "src": "",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "src": "#package-topology",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "src": "#%E4%B8%AD%E6%96%87",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "src": "#",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "src": "#%E4%B8",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "src": "../README.md",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "src": "./web.md",
+      "from": "a.md",
+      "out": "web.md"
+    },
+    {
+      "src": "/src/a.ts",
+      "from": "a.md",
+      "out": "src/a.ts"
+    },
+    {
+      "src": "my%20file.md?raw=1",
+      "from": "a.md",
+      "out": "my file.md"
+    },
+    {
+      "src": "src/a.ts#L42",
+      "from": "a.md",
+      "out": "src/a.ts"
+    },
+    {
+      "src": "src/a.ts#L42-L50",
+      "from": "a.md",
+      "out": "src/a.ts"
+    },
+    {
+      "src": "other.md#usage",
+      "from": "a.md",
+      "out": "other.md"
+    },
+    {
+      "src": "../../etc/passwd",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "src": "..",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "src": "./",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "src": "a//b/./c.md",
+      "from": "a.md",
+      "out": "a/b/c.md"
+    },
+    {
+      "src": "x/../y.md",
+      "from": "a.md",
+      "out": "y.md"
+    },
+    {
+      "src": "%E4%B8%AD%E6%96%87.md",
+      "from": "a.md",
+      "out": "中文.md"
+    },
+    {
+      "src": "bad%zz.md",
+      "from": "a.md",
+      "out": "bad%zz.md"
+    },
+    {
+      "src": "a.md#L",
+      "from": "a.md",
+      "out": "a.md"
+    },
+    {
+      "src": "a.md#l5",
+      "from": "a.md",
+      "out": "a.md"
+    },
+    {
+      "src": "a.md#L007",
+      "from": "a.md",
+      "out": "a.md"
+    },
+    {
+      "src": " spaced.md ",
+      "from": "a.md",
+      "out": "spaced.md"
+    },
+    {
+      "src": "C:/x",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "src": "a+b:c",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "src": "1a:b",
+      "from": "a.md",
+      "out": "1a:b"
+    },
+    {
+      "src": "a?b#c",
+      "from": "a.md",
+      "out": "a"
+    },
+    {
+      "src": "?q",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "src": "a.md?x#L3",
+      "from": "a.md",
+      "out": "a.md"
+    },
+    {
+      "src": "data:image/png;base64,AAAA",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "src": "assets/logo.png",
+      "from": "a.md",
+      "out": "assets/logo.png"
+    },
+    {
+      "src": "../x.png",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "src": "/",
+      "from": "a.md",
+      "out": null
+    },
+    {
+      "src": "https://example.com/a",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "src": "HTTP://EXAMPLE.COM",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "src": "http://x",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "src": "https:/broken",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "src": "javascript:alert(1)",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "src": "mailto:a@b.c",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "src": "file:///etc/passwd",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "src": "//evil.example/x",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "src": "  ",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "src": "",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "src": "#package-topology",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "src": "#%E4%B8%AD%E6%96%87",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "src": "#",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "src": "#%E4%B8",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "src": "../README.md",
+      "from": "中文/说明.md",
+      "out": "README.md"
+    },
+    {
+      "src": "./web.md",
+      "from": "中文/说明.md",
+      "out": "中文/web.md"
+    },
+    {
+      "src": "/src/a.ts",
+      "from": "中文/说明.md",
+      "out": "src/a.ts"
+    },
+    {
+      "src": "my%20file.md?raw=1",
+      "from": "中文/说明.md",
+      "out": "中文/my file.md"
+    },
+    {
+      "src": "src/a.ts#L42",
+      "from": "中文/说明.md",
+      "out": "中文/src/a.ts"
+    },
+    {
+      "src": "src/a.ts#L42-L50",
+      "from": "中文/说明.md",
+      "out": "中文/src/a.ts"
+    },
+    {
+      "src": "other.md#usage",
+      "from": "中文/说明.md",
+      "out": "中文/other.md"
+    },
+    {
+      "src": "../../etc/passwd",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "src": "..",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "src": "./",
+      "from": "中文/说明.md",
+      "out": "中文"
+    },
+    {
+      "src": "a//b/./c.md",
+      "from": "中文/说明.md",
+      "out": "中文/a/b/c.md"
+    },
+    {
+      "src": "x/../y.md",
+      "from": "中文/说明.md",
+      "out": "中文/y.md"
+    },
+    {
+      "src": "%E4%B8%AD%E6%96%87.md",
+      "from": "中文/说明.md",
+      "out": "中文/中文.md"
+    },
+    {
+      "src": "bad%zz.md",
+      "from": "中文/说明.md",
+      "out": "中文/bad%zz.md"
+    },
+    {
+      "src": "a.md#L",
+      "from": "中文/说明.md",
+      "out": "中文/a.md"
+    },
+    {
+      "src": "a.md#l5",
+      "from": "中文/说明.md",
+      "out": "中文/a.md"
+    },
+    {
+      "src": "a.md#L007",
+      "from": "中文/说明.md",
+      "out": "中文/a.md"
+    },
+    {
+      "src": " spaced.md ",
+      "from": "中文/说明.md",
+      "out": "中文/spaced.md"
+    },
+    {
+      "src": "C:/x",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "src": "a+b:c",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "src": "1a:b",
+      "from": "中文/说明.md",
+      "out": "中文/1a:b"
+    },
+    {
+      "src": "a?b#c",
+      "from": "中文/说明.md",
+      "out": "中文/a"
+    },
+    {
+      "src": "?q",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "src": "a.md?x#L3",
+      "from": "中文/说明.md",
+      "out": "中文/a.md"
+    },
+    {
+      "src": "data:image/png;base64,AAAA",
+      "from": "中文/说明.md",
+      "out": null
+    },
+    {
+      "src": "assets/logo.png",
+      "from": "中文/说明.md",
+      "out": "中文/assets/logo.png"
+    },
+    {
+      "src": "../x.png",
+      "from": "中文/说明.md",
+      "out": "x.png"
+    },
+    {
+      "src": "/",
+      "from": "中文/说明.md",
+      "out": null
+    }
+  ],
+  "headingSlug": [
+    {
+      "text": "Package topology",
+      "out": "package-topology"
+    },
+    {
+      "text": "F17 · 右侧栏 (P1)",
+      "out": "f17--右侧栏-p1"
+    },
+    {
+      "text": "`npm run dev`!",
+      "out": "npm-run-dev"
+    },
+    {
+      "text": "  Trim me  ",
+      "out": "trim-me"
+    },
+    {
+      "text": "Ünïcödé Straße",
+      "out": "ünïcödé-straße"
+    },
+    {
+      "text": "a_b-c d",
+      "out": "a_b-c-d"
+    },
+    {
+      "text": "Tabs\there",
+      "out": "tabs-here"
+    },
+    {
+      "text": "Émoji 😀 ok",
+      "out": "émoji--ok"
+    },
+    {
+      "text": "Ⅻ roman",
+      "out": "ⅻ-roman"
+    },
+    {
+      "text": "ÀÉ CAPS",
+      "out": "àé-caps"
+    },
+    {
+      "text": "a  double",
+      "out": "a--double"
+    },
+    {
+      "text": "カタカナ・テスト",
+      "out": "カタカナテスト"
+    },
+    {
+      "text": "x — y",
+      "out": "x--y"
+    },
+    {
+      "text": "",
+      "out": ""
+    },
+    {
+      "text": "1.2.3",
+      "out": "123"
+    },
+    {
+      "text": "İstanbul",
+      "out": "i̇stanbul"
+    },
+    {
+      "text": "ΣΑΣ",
+      "out": "σας"
+    }
+  ]
+}
