@@ -201,6 +201,7 @@ struct MainWindow: View {
       }
       if inspector != nil {
         InspectorPanel(view: $inspector, width: $panelWidth, context: inspectorContext)
+          .background(GitPanelAnchor())
           .environment(\.inspectorActions, inspectorActions)
           .padding(.top, 4)
           .padding([.trailing, .bottom], 8)

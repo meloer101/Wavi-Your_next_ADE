@@ -90,6 +90,15 @@ final class GitButtons {
   @ObservationIgnored private var serial = 0
   @ObservationIgnored private var clocks: [String: Task<Void, Never>] = [:]
   @ObservationIgnored private var loading: Set<String> = []
+  /// The split button's and the right panel's AppKit views, to place the result line from (GitResultPlacement).
+  @ObservationIgnored weak var buttonView: NSView?
+  @ObservationIgnored weak var panelView: NSView?
+  /// Counts the moves of those views: the result line is placed again.
+  private(set) var layoutTick = 0
+  #if DEBUG
+    /// The result line's frame in window coordinates (the checks read it).
+    @ObservationIgnored var lineFrame: CGRect?
+  #endif
   /// 合并后自动归档 (AutoArchive.swift); none in the preview.
   @ObservationIgnored private(set) var autoArchiver: AutoArchiver?
   /// The preview's drawn button and line (`-WaviGitPreview`).
@@ -278,6 +287,8 @@ final class GitButtons {
   }
 
   func end(_ path: String) { running[path] = nil }
+
+  func noteLayout() { layoutTick &+= 1 }
 
   func setDiverged(_ path: String, head: String?) { divergedAt[path] = head }
 

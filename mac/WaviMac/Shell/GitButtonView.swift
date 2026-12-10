@@ -51,7 +51,12 @@ struct GitSplitButton: View {
       }
       .padding(.horizontal, 12)
       .fixedSize()
-      .background(MenuAnchor(box: anchor))
+      .background(
+        MenuAnchor(box: anchor) {
+          buttons.buttonView = anchor.view
+          buttons.noteLayout()
+        }
+      )
       .accessibilityElement(children: .contain)
       .accessibilityLabel(Text(verbatim: "Git"))
       #if DEBUG
@@ -180,7 +185,8 @@ enum GitMenu {
   }
 }
 
-/// The AppKit view under the split button, for the menu to pop up from.
+/// An AppKit view under a SwiftUI view: the menu pops up from the split button's, and the result line is placed from
+/// the button's and the right panel's (`moved`: its place in the window changed). It takes no clicks.
 struct MenuAnchor: NSViewRepresentable {
   @MainActor
   final class Box {
@@ -188,14 +194,63 @@ struct MenuAnchor: NSViewRepresentable {
   }
 
   let box: Box
+  var moved: (() -> Void)?
 
-  func makeNSView(context: Context) -> NSView {
-    let view = NSView()
+  func makeNSView(context: Context) -> AnchorView {
+    let view = AnchorView()
+    view.moved = moved
     box.view = view
     return view
   }
 
-  func updateNSView(_ view: NSView, context: Context) { box.view = view }
+  func updateNSView(_ view: AnchorView, context: Context) {
+    view.moved = moved
+    box.view = view
+  }
+
+  final class AnchorView: NSView {
+    var moved: (() -> Void)?
+    private var last: CGRect?
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    override func layout() {
+      super.layout()
+      report()
+    }
+    override func viewDidMoveToWindow() {
+      super.viewDidMoveToWindow()
+      report()
+    }
+    override func setFrameSize(_ size: NSSize) {
+      super.setFrameSize(size)
+      report()
+    }
+    override func setFrameOrigin(_ point: NSPoint) {
+      super.setFrameOrigin(point)
+      report()
+    }
+
+    /// After the layout pass, so SwiftUI is not changed while it lays out.
+    private func report() {
+      let now = window == nil ? nil : convert(bounds, to: nil)
+      guard now != last, let moved else { return }
+      last = now
+      DispatchQueue.main.async { moved() }
+    }
+  }
+}
+
+/// The right panel's anchor: the result line keeps clear of it.
+struct GitPanelAnchor: View {
+  @Environment(GitButtons.self) private var buttons
+  @State private var box = MenuAnchor.Box()
+
+  var body: some View {
+    MenuAnchor(box: box) {
+      buttons.panelView = box.view
+      buttons.noteLayout()
+    }
+  }
 }
 
 /// The session screen's side of the git button: it follows the shown worktree's git state, hands the window's status
@@ -207,16 +262,12 @@ struct GitButtonOverlay: ViewModifier {
   @Environment(WorktreeWatches.self) private var watches
   @Environment(StatusStore.self) private var status
 
-  /// The button's trailing edge from the window's (Figma 139O: the panel buttons, … and their gaps to its right).
-  static let trailing: CGFloat = 205
-
   func body(content: Content) -> some View {
     let place = buttons.place(session)
     content
-      .overlay(alignment: .topTrailing) {
+      .overlay {
         if let place, let result = buttons.result(place) {
-          GitResultLine(place: place, result: result)
-            .padding(.trailing, Self.trailing)
+          GitResultPlacement(place: place, result: result)
         }
       }
       .task(id: place?.path) {
@@ -226,6 +277,60 @@ struct GitButtonOverlay: ViewModifier {
         buttons.status = status
         buttons.select = select
       }
+  }
+}
+
+/// Where the result line goes (139O): under the git button, its trailing edge on the button's, like a popover without
+/// an arrow; with the right panel open under the button, it moves left to keep clear of the panel.
+struct GitResultPlacement: View {
+  let place: GitPlace
+  let result: GitResult
+  @Environment(GitButtons.self) private var buttons
+  @State private var box = MenuAnchor.Box()
+  /// The line's trailing inset and top in this view; nil until the button is in the window.
+  @State private var spot: CGPoint?
+
+  /// From the button's bottom edge, and from the panel's leading edge.
+  static let gap: CGFloat = 8
+
+  var body: some View {
+    ZStack(alignment: .topTrailing) {
+      Color.clear.allowsHitTesting(false)
+      if let spot {
+        GitResultLine(place: place, result: result)
+          .alignmentGuide(.top) { _ in -spot.y }
+          .alignmentGuide(.trailing) { $0.width + spot.x }
+          #if DEBUG
+            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.space)) }) { frame in
+              guard let view = box.view else { return }
+              let local = CGRect(
+                x: frame.minX, y: view.bounds.height - frame.maxY, width: frame.width, height: frame.height)
+              buttons.lineFrame = view.convert(local, to: nil)
+            }
+          #endif
+      }
+    }
+    .coordinateSpace(.named(Self.space))
+    .background(MenuAnchor(box: box) { placeLine() })
+    .onGeometryChange(for: CGSize.self, of: \.size) { _ in placeLine() }
+    .onChange(of: buttons.layoutTick) { placeLine() }
+  }
+
+  private nonisolated static let space = "gitResult"
+
+  private func placeLine() {
+    guard let view = box.view, let button = buttons.buttonView, view.window != nil, button.window === view.window else {
+      spot = nil
+      return
+    }
+    let rect = view.convert(button.bounds, from: button)
+    var trailing = rect.maxX
+    if let panel = buttons.panelView, panel.window === view.window {
+      trailing = min(trailing, view.convert(panel.bounds, from: panel).minX - Self.gap)
+    }
+    let bottom = view.isFlipped ? rect.maxY : view.bounds.height - rect.minY
+    let next = CGPoint(x: view.bounds.width - trailing, y: bottom + Self.gap)
+    if spot != next { spot = next }
   }
 }
 

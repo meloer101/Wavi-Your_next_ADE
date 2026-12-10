@@ -41,6 +41,7 @@ import WaviKit
       }
       GitAlerts.answer = { _ in true }
       AgentInput.dryRun = true
+      PrPage.opened = []
       var results: [Result] = []
       func check(_ name: String, _ pass: Bool, _ detail: String) {
         results.append(Result(check: name, pass: pass, detail: detail))
@@ -91,6 +92,17 @@ import WaviKit
         "result line 已提交 2 个文件 with 撤销 (139O)",
         line?.ok == true && line?.text == "已提交 2 个文件" && line?.undo == .commit(committed),
         "\(String(describing: line))")
+      // The line sits under the button, clear of the right panel (open with -WaviInspector).
+      _ = await GitPanelCheck.wait(seconds: 5) { buttons.lineFrame != nil }
+      let lineFrame = buttons.lineFrame ?? .zero
+      let buttonFrame = buttons.buttonView.map { $0.convert($0.bounds, to: nil) } ?? .zero
+      let panelFrame = buttons.panelView.flatMap { $0.window == nil ? nil : $0.convert($0.bounds, to: nil) }
+      let trailing = min(buttonFrame.maxX, (panelFrame?.minX ?? .infinity) - GitResultPlacement.gap)
+      check(
+        "result line under the button, clear of the right panel",
+        lineFrame != .zero && panelFrame != nil && lineFrame.maxY <= buttonFrame.minY
+          && abs(lineFrame.maxX - trailing) < 1 && !(panelFrame.map(lineFrame.intersects) ?? true),
+        "line \(lineFrame) · button \(buttonFrame) · panel \(String(describing: panelFrame))")
       if let undo = line?.undo { await buttons.takeBack(a, undo) }
       let back = await git(a.path, ["rev-parse", "HEAD"])
       let uncommitted = await git(a.path, ["status", "--porcelain"])
@@ -128,6 +140,10 @@ import WaviKit
         create.contains("--head=feat-a") && create.contains("--base=main")
           && buttons.result(a)?.text == "已创建 PR #7",
         "\(create.replacingOccurrences(of: "\u{1f}", with: " ")) · \(String(describing: buttons.result(a)?.text))")
+
+      check(
+        "创建 PR opens the new PR's page", PrPage.opened == ["https://github.com/acme/widget/pull/7"],
+        "\(PrPage.opened ?? [])")
 
       // 合并: a squash of feat-a onto main in the project's checkout.
       await buttons.run(.merge, a)

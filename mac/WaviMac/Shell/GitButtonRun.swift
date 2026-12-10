@@ -44,7 +44,7 @@ extension GitButtons {
       return
     }
     if id == .openPr {
-      if let url = services.prStatus(place.path)?.pr?.url, let link = URL(string: url) { NSWorkspace.shared.open(link) }
+      if let url = services.prStatus(place.path)?.pr?.url { PrPage.open(url) }
       return
     }
     guard start(place.path, id) else { return }
@@ -318,6 +318,8 @@ extension GitButtons {
       Self.rememberUndonePr(path, nil)
       let n = number ?? 0
       if existed { return .done(String(localized: "分支已有 PR #\(String(n))")) }
+      // The new PR's page, in the default browser until the built-in one comes (run.ts opens it there).
+      PrPage.open(url)
       let outcome = Outcome.done(
         String(localized: "已创建 PR #\(String(n))"), PullRequests.prTitle(finalTitle, branch: branch))
       guard let number else { return outcome }
@@ -460,6 +462,25 @@ extension GitButtons {
     select(agent)
     let text = GitButton.reviewText(kind: kind, ui: c.place.agentUi, base: c.base, lang: lang)
     try await AgentInput.submit(text, session: agent, gitButtons: self)
+  }
+}
+
+/// A PR's page in the default browser.
+@MainActor
+enum PrPage {
+  #if DEBUG
+    /// The checks note the pages instead of opening a browser.
+    static var opened: [String]?
+  #endif
+
+  static func open(_ url: String) {
+    #if DEBUG
+      if opened != nil {
+        opened?.append(url)
+        return
+      }
+    #endif
+    if let link = URL(string: url), link.scheme == "https" { NSWorkspace.shared.open(link) }
   }
 }
 
