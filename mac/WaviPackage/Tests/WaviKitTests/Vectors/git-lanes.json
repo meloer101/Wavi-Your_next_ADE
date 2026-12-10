@@ -29,14 +29,6 @@
         "reserved": false,
         "nextColor": 1
       }
-    },
-    {
-      "trunk": null,
-      "out": {
-        "lanes": [],
-        "reserved": false,
-        "nextColor": 1
-      }
     }
   ],
   "layoutRows": [

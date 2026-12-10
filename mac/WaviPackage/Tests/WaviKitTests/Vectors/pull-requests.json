@@ -21690,10 +21690,6 @@
    "out": ""
   },
   {
-   "checks": null,
-   "out": ""
-  },
-  {
    "checks": "",
    "out": ""
   },
@@ -22293,39 +22289,6 @@
    },
    "zh": "检查通过 2/2",
    "en": "Checks passed 2/2"
-  },
-  {
-   "checks": {
-    "state": "none",
-    "total": 0,
-    "passed": 0,
-    "pending": 0,
-    "failing": []
-   },
-   "zh": "没有检查",
-   "en": "No checks"
-  },
-  {
-   "checks": {
-    "state": "none",
-    "total": 0,
-    "passed": 0,
-    "pending": 0,
-    "failing": []
-   },
-   "zh": "没有检查",
-   "en": "No checks"
-  },
-  {
-   "checks": {
-    "state": "none",
-    "total": 0,
-    "passed": 0,
-    "pending": 0,
-    "failing": []
-   },
-   "zh": "没有检查",
-   "en": "No checks"
   },
   {
    "checks": {

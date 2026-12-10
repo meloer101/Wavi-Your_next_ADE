@@ -255,23 +255,9 @@
       }
     },
     {
-      "input": "Wavi\u0000wavi@localhost\u0000Wavi\u0000wavi@localhost\u0000Wavi snapshot\n",
-      "out": {
-        "commits": 0,
-        "headIsSnapshot": true
-      }
-    },
-    {
       "input": "Jacob\u0000jacob@example.com\u0000Jacob\u0000jacob@example.com\u0000only here\nWavi\u0000wavi@localhost\u0000Wavi\u0000wavi@localhost\u0000Wavi snapshot\n",
       "out": {
         "commits": 1,
-        "headIsSnapshot": false
-      }
-    },
-    {
-      "input": "",
-      "out": {
-        "commits": 0,
         "headIsSnapshot": false
       }
     }
@@ -990,10 +976,6 @@
       "out": false
     },
     {
-      "path": "HEAD",
-      "out": true
-    },
-    {
       "path": "info",
       "out": false
     },
@@ -1068,10 +1050,6 @@
     {
       "path": "hooks/push-to-checkout.sample",
       "out": false
-    },
-    {
-      "path": "worktrees",
-      "out": true
     },
     {
       "path": "worktrees/wt-detached",
@@ -1355,10 +1333,6 @@
     },
     {
       "path": "refs/remotes/origin",
-      "out": false
-    },
-    {
-      "path": "index",
       "out": false
     },
     {

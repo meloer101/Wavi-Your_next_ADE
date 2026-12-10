@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { withoutRepeatedCases } from './swift-vectors'
 import {
   affectsWorktreeList,
   classifyRemoveError,
@@ -164,7 +165,7 @@ function compute() {
 
 describe('git-worktrees vectors', () => {
   it('mac/WaviPackage/Tests/WaviKitTests/Vectors/git-worktrees.json is what the TS computes', () => {
-    const now = JSON.stringify(compute(), null, 2) + '\n'
+    const now = JSON.stringify(withoutRepeatedCases(compute()), null, 2) + '\n'
     if (process.env.WAVI_WRITE_VECTORS === '1') writeFileSync(FILE, now)
     expect(readFileSync(FILE, 'utf8')).toBe(now)
   })

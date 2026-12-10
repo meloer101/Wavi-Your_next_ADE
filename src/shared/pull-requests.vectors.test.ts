@@ -10,7 +10,7 @@ import { join } from 'node:path'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Lang } from './i18n'
 import type { ChecksSummary, PrDetails, PrStatus, PullRequestInfo } from './pull-requests'
-import { hasLoneSurrogate, packRuns, swiftStrings } from './swift-vectors'
+import { hasLoneSurrogate, packRuns, swiftStrings, withoutRepeatedCases } from './swift-vectors'
 
 const FILE = join(__dirname, '../../mac/WaviPackage/Tests/WaviKitTests/Vectors/pull-requests.json')
 
@@ -647,7 +647,7 @@ describe('pull-requests vectors', () => {
   it('mac/WaviPackage/Tests/WaviKitTests/Vectors/pull-requests.json is what the TS computes', () => {
     const value = compute()
     expect(value.loneSurrogates.sort()).toEqual(['checkEntries', 'checksLabel', 'pickPullRequest', 'prBody', 'prTitle', 'summarizeChecks'])
-    const now = JSON.stringify(packRuns(value), null, 1) + '\n'
+    const now = JSON.stringify(packRuns(withoutRepeatedCases(value)), null, 1) + '\n'
     if (process.env.WAVI_WRITE_VECTORS === '1') writeFileSync(FILE, now)
     expect(readFileSync(FILE, 'utf8')).toBe(now)
   })

@@ -17,7 +17,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Lang } from './i18n'
 import type { GitButtonInput, GitButtonState, GitStep, GitStepId } from './git-button'
 import type { ShipPreflight } from './ship'
-import { hasLoneSurrogate, packRuns, swiftStrings } from './swift-vectors'
+import { hasLoneSurrogate, packRuns, swiftStrings, withoutRepeatedCases } from './swift-vectors'
 
 const FILE = join(__dirname, '../../mac/WaviPackage/Tests/WaviKitTests/Vectors/git-button.json')
 
@@ -552,7 +552,7 @@ describe('git-button vectors', () => {
     // A cut inside a surrogate pair: the TS keeps the lone surrogate, a Swift String has U+FFFD there.
     const lone = Object.keys(value).filter((key) => hasLoneSurrogate(value[key]))
     expect(lone).toEqual(['oneLine'])
-    const now = write(packRuns(swiftStrings({ ...value, loneSurrogates: lone })) as Record<string, unknown>)
+    const now = write(withoutRepeatedCases(packRuns(swiftStrings({ ...value, loneSurrogates: lone })) as Record<string, unknown>))
     if (process.env.WAVI_WRITE_VECTORS === '1') writeFileSync(FILE, now)
     expect(readFileSync(FILE, 'utf8')).toBe(now)
   })

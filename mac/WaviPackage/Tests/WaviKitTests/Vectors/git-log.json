@@ -2425,10 +2425,6 @@
         "ahead": 0,
         "behind": 0
       }
-    },
-    {
-      "input": "\u0000\n",
-      "out": null
     }
   ]
 }
