@@ -10,6 +10,7 @@ struct WaviMacApp: App {
   @State private var chats: ChatStore
   @State private var overlays: Overlays
   @State private var prompts: PromptStore
+  @State private var watches = WorktreeWatches()
 
   init() {
     #if DEBUG
@@ -55,6 +56,7 @@ struct WaviMacApp: App {
         .environment(chats)
         .environment(overlays)
         .environment(prompts)
+        .environment(watches)
         .task { await terminals.connect() }
         .task { await store.load() }
     }

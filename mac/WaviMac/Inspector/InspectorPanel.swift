@@ -1,14 +1,14 @@
 // The right panel (Figma 138H–M, frame and pane header): a floating Liquid Glass panel, 320 wide and resizable from its leading edge.
 // Its first row is the pane header of the Electron app (src/renderer/panels/PaneHeader.tsx): the view's title, the
 // project, the view's own actions and × . The toolbar's panel buttons and … menu are the only switcher between views.
-// The views themselves (Git graph, files, browser, Worktree, terminal, simulator) are later units.
+// The views work on the selected session's worktree (InspectorContext); the browser and the simulator are placeholders.
 import SwiftUI
 
 struct InspectorPanel: View {
   @Binding var view: InspectorView?
   @Binding var width: CGFloat
-  /// The selected session's project; the browser and the simulator show none (Figma 138J, 138M).
-  let project: String?
+  /// The selected session's worktree and project; the browser and the simulator show no project (Figma 138J, 138M).
+  let context: InspectorContext
 
   /// The panel's width limits; 320 is where it opens.
   static let widths: ClosedRange<CGFloat> = 280...560
@@ -20,7 +20,9 @@ struct InspectorPanel: View {
     GlassEffectContainer {
       VStack(alignment: .leading, spacing: 12) {
         if let view {
-          PaneHeader(view: view, project: [.browser, .simulator].contains(view) ? nil : project) { self.view = nil }
+          PaneHeader(view: view, project: [.browser, .simulator].contains(view) ? nil : context.projectName) {
+            self.view = nil
+          }
           if view == .git {
             Picker(selection: $gitScope) {
               ForEach(GitScope.allCases) { Text($0.title).tag($0) }
@@ -31,8 +33,10 @@ struct InspectorPanel: View {
             .labelsHidden()
             .frame(width: 120)
           }
+          content(view)
+        } else {
+          Spacer(minLength: 0)
         }
-        Spacer(minLength: 0)
       }
       .padding(12)
       .frame(width: width)
@@ -40,6 +44,17 @@ struct InspectorPanel: View {
       .glassEffect(.regular, in: .rect(cornerRadius: 16))
     }
     .overlay(alignment: .leading) { resizeHandle }
+  }
+
+  @ViewBuilder
+  private func content(_ view: InspectorView) -> some View {
+    switch view {
+    case .git: GitGraphView(context: context)
+    case .worktree: WorktreeView(context: context)
+    case .files: FilesView(context: context)
+    case .terminal: PanelTerminalView(context: context)
+    case .browser, .simulator: Spacer(minLength: 0)
+    }
   }
 
   /// A strip on the leading edge that drags the panel wider or narrower.

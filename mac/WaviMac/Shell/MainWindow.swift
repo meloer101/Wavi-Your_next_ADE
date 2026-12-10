@@ -113,9 +113,19 @@ struct MainWindow: View {
     }
   }
 
-  /// The project of the session shown.
-  private var project: String? {
-    store.isPreview ? state.group(of: selectedTab)?.name : store.project(of: selectedTab)?.name
+  /// What the right panel works on: the shown session's worktree and project.
+  private var inspectorContext: InspectorContext {
+    if store.isPreview {
+      let group = state.group(of: selectedTab)
+      return InspectorContext(
+        sessionId: selectedTab, projectName: group?.name, projectRoot: group?.folder, worktreePath: group?.folder,
+        branch: nil, baseBranch: nil, isMain: true, preview: true)
+    }
+    let worktree = store.worktree(of: selectedTab)
+    return InspectorContext(
+      sessionId: selectedTab, projectName: store.project(of: selectedTab)?.name,
+      projectRoot: store.project(of: selectedTab)?.rootPath, worktreePath: worktree?.path, branch: worktree?.branch,
+      baseBranch: worktree?.baseBranch, isMain: worktree?.isMain ?? true, preview: false)
   }
 
   /// The overview's cards; a workspace's carry each session's live status.
@@ -146,7 +156,7 @@ struct MainWindow: View {
         Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
       }
       if inspector != nil {
-        InspectorPanel(view: $inspector, width: $panelWidth, project: project)
+        InspectorPanel(view: $inspector, width: $panelWidth, context: inspectorContext)
           .padding(.top, 4)
           .padding([.trailing, .bottom], 8)
           .transition(reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity))
