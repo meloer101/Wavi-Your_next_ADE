@@ -1,0 +1,259 @@
+// Settings (Figma 138N): a window of its own, the section list in the floating glass sidebar and the section on the
+// right (src/renderer/settings/SettingsApp.tsx). ⌘, and the sidebar's 设置 ask for it through `Overlays.settings`; Esc
+// and ⌘W close it. Only 外观 has its content yet.
+import SwiftUI
+
+/// The settings window's scene: one window, opened on request, never reopened at launch.
+struct SettingsScene: Scene {
+  static let id = "settings"
+
+  var body: some Scene {
+    Window("设置", id: Self.id) {
+      SettingsWindow()
+    }
+    .windowStyle(.hiddenTitleBar)
+    .defaultSize(width: 900, height: 720)
+    .restorationBehavior(.disabled)
+    // ⌘, opens it; the Window menu does not list it a second time.
+    .commandsRemoved()
+  }
+}
+
+extension View {
+  /// Opens the settings window whenever `Overlays.settings` is set, then clears it: the flag is a request, so ⌘, opens
+  /// the window again (or brings it forward) each time.
+  func opensSettingsWindow() -> some View {
+    modifier(SettingsOpener())
+  }
+}
+
+private struct SettingsOpener: ViewModifier {
+  @Environment(Overlays.self) private var overlays
+  @Environment(\.openWindow) private var openWindow
+
+  func body(content: Content) -> some View {
+    content.onChange(of: overlays.settings, initial: true) { _, open in
+      guard open else { return }
+      openWindow(id: SettingsScene.id)
+      overlays.settings = false
+    }
+  }
+}
+
+/// The sections, in 138N's order (the Electron app's NAV).
+enum SettingsSection: String, CaseIterable, Identifiable {
+  case appearance, agents, instructions, usage, worktree, automation, phone, shortcuts
+
+  var id: Self { self }
+
+  var title: LocalizedStringKey {
+    switch self {
+    case .appearance: "外观"
+    case .agents: "智能体"
+    case .instructions: "指令"
+    case .usage: "额度"
+    case .worktree: "Worktree"
+    case .automation: "自动化"
+    case .phone: "手机"
+    case .shortcuts: "快捷键"
+    }
+  }
+
+  var symbol: String {
+    switch self {
+    case .appearance: "circle.lefthalf.filled"
+    case .agents: "cpu"
+    case .instructions: "text.document"
+    case .usage: "gauge.with.needle"
+    case .worktree: "arrow.trianglehead.branch"
+    case .automation: "clock"
+    case .phone: "iphone"
+    case .shortcuts: "command"
+    }
+  }
+}
+
+struct SettingsWindow: View {
+  @State private var section = SettingsSection.appearance
+  @Environment(\.dismissWindow) private var dismissWindow
+
+  var body: some View {
+    NavigationSplitView(columnVisibility: .constant(.all)) {
+      SettingsNav(section: $section)
+        .toolbar(removing: .sidebarToggle)
+        .navigationSplitViewColumnWidth(min: 220, ideal: 220, max: 220)
+    } detail: {
+      ScrollView {
+        Group {
+          switch section {
+          case .appearance: AppearancePane()
+          default: SettingsPane(title: section.title) {}
+          }
+        }
+        .padding(.horizontal, 28)
+        .padding(.top, 18)
+        .padding(.bottom, 24)
+        .frame(maxWidth: .infinity, alignment: .leading)
+      }
+      .ignoresSafeArea(.container, edges: .top)
+      .background(Color(nsColor: .sessionColumn).ignoresSafeArea())
+    }
+    .frame(minWidth: 760, minHeight: 520)
+    .background {
+      // Esc closes settings, as the Electron dialog does (a menu open in the pane takes its own Esc first).
+      Button("关闭设置") { dismissWindow(id: SettingsScene.id) }
+        .keyboardShortcut(.cancelAction)
+        .opacity(0)
+        .accessibilityHidden(true)
+    }
+    #if DEBUG
+      .onChange(of: section, initial: true) { _, shown in SettingsProbe.section = shown }
+    #endif
+  }
+}
+
+/// The section list: a row per section on the Sidebar Item component's grey pill, the symbol in the accent colour when
+/// selected (138N). ↑ / ↓ move the selection; the list keeps the keyboard focus.
+private struct SettingsNav: View {
+  @Binding var section: SettingsSection
+  @FocusState private var focused: Bool
+
+  var body: some View {
+    List {
+      ForEach(SettingsSection.allCases) { item in
+        NavItem(section: item, selected: item == section) {
+          section = item
+          focused = true
+        }
+      }
+    }
+    .listStyle(.sidebar)
+    // The first row 48 below the sidebar's top, under the window controls (138N Nav).
+    .safeAreaPadding(.top, 10)
+    .focusable()
+    .focused($focused)
+    .defaultFocus($focused, true)
+    // onKeyPress, not onMoveCommand: the list's table view takes the move commands before SwiftUI sees them.
+    .onKeyPress(keys: [.upArrow, .downArrow]) { press in
+      let all = SettingsSection.allCases
+      let index = all.firstIndex(of: section) ?? 0
+      section = all[min(max(index + (press.key == .upArrow ? -1 : 1), 0), all.count - 1)]
+      return .handled
+    }
+    .onAppear { focused = true }
+    #if DEBUG
+      .onGeometryChange(for: CGRect.self) {
+        $0.frame(in: .global)
+      } action: {
+        SettingsProbe.list = $0
+      }
+      .onChange(of: focused, initial: true) { _, now in SettingsProbe.listFocused = now }
+    #endif
+  }
+}
+
+/// One section row (Figma Sidebar Item, Medium, Symbol): 32 high, a 22 pt symbol column, 13 pt medium label.
+private struct NavItem: View {
+  let section: SettingsSection
+  let selected: Bool
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      HStack(spacing: 6) {
+        Image(systemName: section.symbol)
+          .foregroundStyle(selected ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+          .frame(width: 22)
+        Text(section.title)
+          .lineLimit(1)
+          .frame(maxWidth: .infinity, alignment: .leading)
+      }
+      .font(.system(size: 13, weight: .medium))
+      .padding(.leading, 8)
+      .padding(.trailing, 10)
+      .frame(height: 32)
+      .background(.primary.opacity(selected ? 0.11 : 0), in: .rect(cornerRadius: 8))
+      .contentShape(.rect)
+      #if DEBUG
+        .onGeometryChange(for: CGRect.self) {
+          $0.frame(in: .global)
+        } action: { frame in
+          if section == .appearance { SettingsProbe.firstItem = frame }
+        }
+      #endif
+    }
+    .buttonStyle(.plain)
+    // The pill 18 from the sidebar's sides: the sidebar list keeps 16 whatever the row insets say.
+    .padding(.horizontal, 2)
+    .listRowInsets(EdgeInsets(top: 1, leading: 0, bottom: 1, trailing: 0))
+    .accessibilityAddTraits(selected ? .isSelected : [])
+  }
+}
+
+/// A section's page: its name in 13 pt bold, then its groups.
+struct SettingsPane<Content: View>: View {
+  let title: LocalizedStringKey
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 24) {
+      Text(title)
+        .font(.system(size: 13, weight: .bold))
+        #if DEBUG
+          .onGeometryChange(for: CGRect.self) {
+            $0.frame(in: .global)
+          } action: {
+            SettingsProbe.title = $0
+          }
+        #endif
+      VStack(alignment: .leading, spacing: 26) { content }
+    }
+  }
+}
+
+/// A titled group of rows on a quinary fill, radius 12, no separators (138N Group).
+struct SettingsGroup<Content: View>: View {
+  let title: LocalizedStringKey
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      Text(title)
+        .font(.system(size: 11, weight: .semibold))
+        .foregroundStyle(.secondary)
+      VStack(spacing: 0) { content }
+        .padding(.vertical, 4)
+        .background(.fill.quinary, in: .rect(cornerRadius: 12))
+    }
+  }
+}
+
+/// A row: the label on the left, its control on the right, 36 high.
+struct SettingsRow<Control: View>: View {
+  let label: LocalizedStringKey
+  @ViewBuilder let control: Control
+
+  var body: some View {
+    HStack(spacing: 12) {
+      Text(label)
+        .font(.system(size: 13))
+        .frame(maxWidth: .infinity, alignment: .leading)
+      control
+        .labelsHidden()
+    }
+    .padding(.horizontal, 14)
+    .frame(height: 36)
+  }
+}
+
+#if DEBUG
+  /// Where the settings window's parts are, for SettingsCheck (window coordinates, top-left origin).
+  @MainActor
+  enum SettingsProbe {
+    static var section: SettingsSection?
+    static var title: CGRect?
+    static var firstItem: CGRect?
+    static var list: CGRect?
+    static var listFocused = false
+  }
+#endif

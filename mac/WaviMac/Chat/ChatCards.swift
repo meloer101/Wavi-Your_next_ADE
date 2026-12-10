@@ -164,9 +164,9 @@ extension TodoState {
 }
 
 /// The transcript's two type styles (Figma `Wavi/Transcript/Regular`, `Wavi/Code/Regular`; code in SF Mono, the system's
-/// monospaced face).
+/// monospaced face). The body takes 设置 · 外观's 字重 when it is drawn.
 enum ChatFont {
-  static let body = Font.system(size: 13)
+  static var body: Font { .system(size: 13, weight: ChatWeight.font) }
   /// 13 pt text on 19 pt lines.
   static let bodySpacing: CGFloat = 3
   static let code = Font.system(size: 12, design: .monospaced)

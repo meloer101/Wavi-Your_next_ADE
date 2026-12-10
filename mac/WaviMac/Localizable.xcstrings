@@ -149,6 +149,57 @@
         }
       }
     },
+    "中文字体" : {
+      "comment" : "Settings · Appearance row: the terminal's Chinese font.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chinese font"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中文字体"
+          }
+        }
+      }
+    },
+    "中等" : {
+      "comment" : "Chat font weight choice (500).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中等"
+          }
+        }
+      }
+    },
+    "主题" : {
+      "comment" : "Settings · Appearance row: light or dark.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Theme"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主题"
+          }
+        }
+      }
+    },
     "仅 worktree" : {
       "comment" : "Git graph scope pop-up",
       "localizations" : {
@@ -293,6 +344,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关闭右侧栏"
+          }
+        }
+      }
+    },
+    "关闭设置" : {
+      "comment" : "Hidden button behind Esc in the settings window.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭设置"
           }
         }
       }
@@ -525,6 +593,23 @@
         }
       }
     },
+    "外观" : {
+      "comment" : "Settings section and its page title (Figma 138N).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appearance"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外观"
+          }
+        }
+      }
+    },
     "失败" : {
       "comment" : "A tool row's mark when the call failed.",
       "localizations" : {
@@ -559,6 +644,40 @@
         }
       }
     },
+    "字号" : {
+      "comment" : "Settings · Appearance row: the terminal font size.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Size"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字号"
+          }
+        }
+      }
+    },
+    "字重" : {
+      "comment" : "Settings · Appearance row: the chat font weight.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weight"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字重"
+          }
+        }
+      }
+    },
     "完全访问" : {
       "comment" : "A permission mode in the composer.",
       "localizations" : {
@@ -572,6 +691,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "完全访问"
+          }
+        }
+      }
+    },
+    "对话" : {
+      "comment" : "Settings · Appearance group: GUI sessions.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对话"
+          }
+        }
+      }
+    },
+    "对话字号" : {
+      "comment" : "Settings · Appearance row: the chat font size.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat font size"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对话字号"
+          }
+        }
+      }
+    },
+    "对话宽度" : {
+      "comment" : "Settings · Appearance row: the chat column width.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat width"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对话宽度"
           }
         }
       }
@@ -606,6 +776,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已完成"
+          }
+        }
+      }
+    },
+    "常规" : {
+      "comment" : "Chat font weight choice (400).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regular"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "常规"
+          }
+        }
+      }
+    },
+    "快捷键" : {
+      "comment" : "Settings section: keyboard shortcuts.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shortcuts"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷键"
           }
         }
       }
@@ -707,6 +911,23 @@
         }
       }
     },
+    "手机" : {
+      "comment" : "Settings section: the iPhone app.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phone"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手机"
+          }
+        }
+      }
+    },
     "拉取" : {
       "comment" : "Git pane header: git fetch",
       "localizations" : {
@@ -720,6 +941,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拉取"
+          }
+        }
+      }
+    },
+    "指令" : {
+      "comment" : "Settings section: the agents' instruction files.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instructions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指令"
           }
         }
       }
@@ -935,6 +1173,23 @@
         }
       }
     },
+    "智能体" : {
+      "comment" : "Settings section.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agents"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体"
+          }
+        }
+      }
+    },
     "更多" : {
       "comment" : "toolbar menu with terminal and simulator",
       "localizations" : {
@@ -1122,6 +1377,23 @@
         }
       }
     },
+    "浅色" : {
+      "comment" : "Theme choice.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "浅色"
+          }
+        }
+      }
+    },
     "浏览器" : {
       "comment" : "right panel view",
       "localizations" : {
@@ -1135,6 +1407,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "浏览器"
+          }
+        }
+      }
+    },
+    "深色" : {
+      "comment" : "Theme choice.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "深色"
           }
         }
       }
@@ -1273,6 +1562,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "用了 Skill %@"
+          }
+        }
+      }
+    },
+    "界面语言" : {
+      "comment" : "Settings · Appearance row: the interface language.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interface language"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "界面语言"
           }
         }
       }
@@ -1471,6 +1777,57 @@
         }
       }
     },
+    "自动化" : {
+      "comment" : "Settings section.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automation"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动化"
+          }
+        }
+      }
+    },
+    "英文字体" : {
+      "comment" : "Settings · Appearance row: the terminal's Latin font.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "English font"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "英文字体"
+          }
+        }
+      }
+    },
+    "行高" : {
+      "comment" : "Settings · Appearance row: the terminal line height.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Line height"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行高"
+          }
+        }
+      }
+    },
     "计划" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -1660,6 +2017,57 @@
         }
       }
     },
+    "读屏模式" : {
+      "comment" : "Settings · Appearance row: terminal screen reader mode.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen reader mode"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读屏模式"
+          }
+        }
+      }
+    },
+    "跟随系统" : {
+      "comment" : "Choice: follow the macOS setting (language or theme).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟随系统"
+          }
+        }
+      }
+    },
+    "辅助功能" : {
+      "comment" : "Settings · Appearance group.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accessibility"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "辅助功能"
+          }
+        }
+      }
+    },
     "过滤 p:项目 s:状态" : {
       "comment" : "overview filter field placeholder",
       "localizations" : {
@@ -1757,6 +2165,57 @@
         }
       }
     },
+    "连字" : {
+      "comment" : "Settings · Appearance row: font ligatures.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligatures"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连字"
+          }
+        }
+      }
+    },
+    "通用" : {
+      "comment" : "Settings · Appearance group.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "General"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通用"
+          }
+        }
+      }
+    },
+    "铺满" : {
+      "comment" : "Chat width choice: fill the window.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "铺满"
+          }
+        }
+      }
+    },
     "隐藏侧栏" : {
       "comment" : "Sidebar toggle while the sidebar shows",
       "localizations" : {
@@ -1770,6 +2229,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "隐藏侧栏"
+          }
+        }
+      }
+    },
+    "额度" : {
+      "comment" : "Settings section: usage limits.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usage"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "额度"
           }
         }
       }

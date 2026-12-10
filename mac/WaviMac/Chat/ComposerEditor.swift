@@ -87,7 +87,7 @@ struct ComposerActions {
 }
 
 final class ComposerTextView: NSTextView {
-  static let font = NSFont.systemFont(ofSize: 13)
+  static var font: NSFont { .systemFont(ofSize: 13, weight: ChatWeight.nsFont) }
   /// 19 pt lines, as the transcript (Figma `Wavi/Transcript/Regular`).
   static let paragraph: NSParagraphStyle = {
     let style = NSMutableParagraphStyle()

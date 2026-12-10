@@ -14,14 +14,14 @@ struct WaviMacApp: App {
     self.launch = launch
     let chats = ChatStore()
     _chats = State(initialValue: chats)
-    _overlays = State(initialValue: Overlays(launch: launch))
-    if let appearance = launch.appearance {
-      NSApplication.shared.appearance = NSAppearance(named: appearance)
-    }
+    let overlays = Overlays(launch: launch)
+    _overlays = State(initialValue: overlays)
+    NSApplication.shared.appearance = AppTheme.atLaunch(override: launch.appearance)
     Task.detached(priority: .background) { PastedImages.sweep() }
     #if DEBUG
       WindowSnapshot.scheduleIfRequested()
       KeyCheck.scheduleIfRequested(chats, session: launch.session ?? "cookie")
+      SettingsCheck.scheduleIfRequested(overlays, launch: launch)
     #endif
   }
 
@@ -36,5 +36,6 @@ struct WaviMacApp: App {
     .defaultSize(width: 1440, height: 900)
     .windowToolbarStyle(.unified)
     .commands { OverlayCommands(overlays: overlays) }
+    SettingsScene()
   }
 }
