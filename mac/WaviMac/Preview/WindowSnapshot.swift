@@ -41,7 +41,11 @@
       let dark = defaults.string(forKey: "WaviSnapshotDark")
       DispatchQueue.main.asyncAfter(deadline: .now() + typedAt + (typed.isEmpty && marked.isEmpty ? 1 : 2.5)) {
         // 2: the window is not key (another app kept the focus), so it would be drawn inactive; the caller retries.
-        guard shotWindow?.isKeyWindow == true || mainWindow?.attachedSheet?.isKeyWindow == true else { exit(2) }
+        // `-WaviSnapshotInactive YES` shoots it anyway: the system may refuse a background launch the focus while
+        // someone is using the screen, and the batch must not wait for it.
+        let inactiveOK = defaults.bool(forKey: "WaviSnapshotInactive")
+        guard inactiveOK || shotWindow?.isKeyWindow == true || mainWindow?.attachedSheet?.isKeyWindow == true
+        else { exit(2) }
         guard write(to: URL(fileURLWithPath: path)) else { exit(1) }
         guard let dark else { exit(0) }
         // `-WaviSnapshotDark <path.png>`: the same screen again in dark, from the same launch (one launch per screen
@@ -123,19 +127,29 @@
         let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage")
       else { return false }
       let create = unsafeBitCast(symbol, to: CreateImage.self)
-      let image: CGImage?
-      if window.attachedSheet != nil, let screen = NSScreen.screens.first {
-        // A sheet is its own window: the window and what lies above it in its frame (.optionOnScreenAboveWindow |
-        // .optionIncludingWindow), in the window server's top-left coordinates; this app is in front, so that is ours.
-        let frame = window.frame
-        let bounds = CGRect(
-          x: frame.minX, y: screen.frame.maxY - frame.maxY, width: frame.width, height: frame.height)
-        image = create(bounds, 1 << 1 | 1 << 3, UInt32(window.windowNumber), 1 << 0 | 1 << 3)?.takeRetainedValue()
-      } else {
-        // .optionIncludingWindow, .boundsIgnoreFraming | .bestResolution
-        image = create(.null, 1 << 3, UInt32(window.windowNumber), 1 << 0 | 1 << 3)?.takeRetainedValue()
+      // .optionIncludingWindow, .boundsIgnoreFraming | .bestResolution: one window alone, even when another app's
+      // windows cover it; nothing but this app's own windows is ever read.
+      let shoot = { (shown: NSWindow) in
+        create(.null, 1 << 3, UInt32(shown.windowNumber), 1 << 0 | 1 << 3)?.takeRetainedValue()
       }
-      guard let image else { return false }
+      guard var image = shoot(window) else { return false }
+      if let sheet = window.attachedSheet, let sheetImage = shoot(sheet) {
+        // A sheet is its own window: drawn over the window where it sits, in the window's pixels.
+        let scale = CGFloat(image.width) / window.frame.width
+        let origin = CGPoint(
+          x: (sheet.frame.minX - window.frame.minX) * scale, y: (sheet.frame.minY - window.frame.minY) * scale)
+        guard
+          let context = CGContext(
+            data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return false }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        context.draw(
+          sheetImage,
+          in: CGRect(origin: origin, size: CGSize(width: sheetImage.width, height: sheetImage.height)))
+        guard let composed = context.makeImage() else { return false }
+        image = composed
+      }
       let rep = NSBitmapImageRep(cgImage: image)
       guard let data = rep.representation(using: .png, properties: [:]) else { return false }
       return (try? data.write(to: url)) != nil
