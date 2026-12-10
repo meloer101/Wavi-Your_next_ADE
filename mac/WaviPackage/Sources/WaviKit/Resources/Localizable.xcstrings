@@ -68,6 +68,50 @@
         }
       }
     },
+    "Pi 出错了" : {
+      "comment" : "pi-rpc: a line of a Pi conversation Wavi writes itself (PRD F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pi hit an error"
+          }
+        }
+      }
+    },
+    "Pi 在等你回答" : {
+      "comment" : "pi-rpc: what Pi waits on, a permission or question card (Figma 49″D–F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pi is waiting for your answer"
+          }
+        }
+      }
+    },
+    "Pi 没有回应：%@" : {
+      "comment" : "pi-driver: why a Pi session could not start, above the composer (PRD F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pi didn't respond: %@"
+          }
+        }
+      }
+    },
+    "Pi 没有返回会话 id" : {
+      "comment" : "pi-driver: why a Pi session could not start, above the composer (PRD F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pi didn't return a session id"
+          }
+        }
+      }
+    },
     "normalize.confirmPlan" : {
       "comment" : "hook normalize: the summary of a plan approval (current-action's 确认计划 has another English text)",
       "localizations" : {
@@ -114,6 +158,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Using %@"
+          }
+        }
+      }
+    },
+    "允许" : {
+      "comment" : "pi-rpc: what Pi waits on, a permission or question card (Figma 49″D–F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow"
           }
         }
       }
@@ -180,6 +235,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Background task “%1$@” %2$@"
+          }
+        }
+      }
+    },
+    "否" : {
+      "comment" : "pi-rpc: what Pi waits on, a permission or question card (Figma 49″D–F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No"
           }
         }
       }
@@ -316,6 +382,17 @@
         }
       }
     },
+    "总是允许" : {
+      "comment" : "pi-rpc: what Pi waits on, a permission or question card (Figma 49″D–F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always allow"
+          }
+        }
+      }
+    },
     "抓取 %@" : {
       "comment" : "current-action: what an agent is doing (PRD §3.2)",
       "localizations" : {
@@ -338,6 +415,17 @@
         }
       }
     },
+    "拒绝" : {
+      "comment" : "pi-rpc: what Pi waits on, a permission or question card (Figma 49″D–F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deny"
+          }
+        }
+      }
+    },
     "接受编辑" : {
       "comment" : "gui-chat: the composer's pickers (Figma 56, 65)",
       "localizations" : {
@@ -345,6 +433,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accept edits"
+          }
+        }
+      }
+    },
+    "推理强度" : {
+      "comment" : "pi-rpc: the composer's pickers of a Pi session (Figma 56)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effort"
           }
         }
       }
@@ -404,6 +503,17 @@
         }
       }
     },
+    "是" : {
+      "comment" : "pi-rpc: what Pi waits on, a permission or question card (Figma 49″D–F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes"
+          }
+        }
+      }
+    },
     "更高" : {
       "comment" : "gui-chat: the composer's pickers (Figma 56, 65); reasoning effort",
       "localizations" : {
@@ -444,6 +554,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Permissions"
+          }
+        }
+      }
+    },
+    "模型" : {
+      "comment" : "pi-rpc: the composer's pickers of a Pi session (Figma 56)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model"
           }
         }
       }
@@ -741,6 +862,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Process exited abnormally, exit code %lld"
+          }
+        }
+      }
+    },
+    "重试中（第 %@ 次）：%@" : {
+      "comment" : "pi-rpc: a line of a Pi conversation Wavi writes itself (PRD F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retrying (attempt %1$@): %2$@"
           }
         }
       }
