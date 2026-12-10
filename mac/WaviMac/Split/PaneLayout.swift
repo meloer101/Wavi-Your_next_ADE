@@ -183,7 +183,7 @@ final class PaneLayout {
     _ = openPicker(side, active: active())
   }
 
-  /// ⌥⌘W: closes the pane the keyboard is in; its session keeps running.
+  /// ⌃⌘W: closes the pane the keyboard is in; its session keeps running.
   func closeFocused() {
     guard split != nil, let active = active() else { return }
     let id = picking ? SplitNode.pickerPane : active

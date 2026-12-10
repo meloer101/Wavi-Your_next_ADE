@@ -2,7 +2,7 @@
 // from inside the app, then quits (0 when every check passed). Run it twice on one fresh profile:
 // - First run: four folders under `<profile>/split-projects` become projects through 打开项目's store path, each with a
 //   terminal; then ⌘D / ⇧⌘D (the main menu), the picker's rows and filter, picking, a sidebar click filling the picker,
-//   the 4-pane cap, ⌥⌘ arrows, a click on a pane, typing into each pane, drops, ⌥⌘W, and that each terminal keeps its
+//   the 4-pane cap, ⌥⌘ arrows, a click on a pane, typing into each pane, drops, ⌃⌘W, and that each terminal keeps its
 //   one view (its scrollback) while panes are added, moved and closed. The split is left saved.
 // - Second run: the saved split comes back with the session that had the keyboard, each pane reattached to its
 //   process (its earlier output still on screen); then input latency in a 2×2 split as e2e/split-latency.spec.ts
@@ -118,9 +118,11 @@
 
       let (mine, clashes) = shortcuts()
       check(
-        "the 显示 menu has the split's items, ⌘D ⇧⌘D and ⌥⌘ arrows taken by no other item",
-        mine == ["向右拆分 ⌘D", "向下拆分 ⇧⌘D", "移到左边的格 ⌥⌘←", "移到右边的格 ⌥⌘→", "移到上面的格 ⌥⌘↑", "移到下面的格 ⌥⌘↓"]
-          && clashes.isEmpty && items().contains { $0.title == String(localized: "关掉这一格") },
+        "the 显示 menu has the split's items, ⌘D ⇧⌘D ⌃⌘W and ⌥⌘ arrows taken by no other item",
+        mine == [
+          "向右拆分 ⌘D", "向下拆分 ⇧⌘D", "关掉这一格 ⌃⌘W", "移到左边的格 ⌥⌘←", "移到右边的格 ⌥⌘→", "移到上面的格 ⌥⌘↑",
+          "移到下面的格 ⌥⌘↓",
+        ] && clashes.isEmpty,
         "items \(mine), clashes \(clashes)")
 
       // ⌘D: a picker beside the focused pane.
@@ -452,12 +454,13 @@
       func key(_ item: NSMenuItem) -> String {
         let mask = item.keyEquivalentModifierMask
         let arrows: [String: String] = ["\u{F702}": "←", "\u{F703}": "→", "\u{F700}": "↑", "\u{F701}": "↓"]
-        return (mask.contains(.option) ? "⌥" : "") + (mask.contains(.shift) ? "⇧" : "")
+        return (mask.contains(.control) ? "⌃" : "") + (mask.contains(.option) ? "⌥" : "")
+          + (mask.contains(.shift) ? "⇧" : "")
           + (mask.contains(.command) ? "⌘" : "") + (arrows[item.keyEquivalent] ?? item.keyEquivalent.uppercased())
       }
       let all = items().filter { !$0.keyEquivalent.isEmpty }
       let mine = all.filter { titles.contains($0.title) }
-      let keys: Set = ["⌘D", "⇧⌘D", "⌥⌘←", "⌥⌘→", "⌥⌘↑", "⌥⌘↓"]
+      let keys: Set = ["⌘D", "⇧⌘D", "⌃⌘W", "⌥⌘←", "⌥⌘→", "⌥⌘↑", "⌥⌘↓"]
       return (
         mine.map { "\($0.title) \(key($0))" },
         all.filter { !titles.contains($0.title) && keys.contains(key($0)) }.map { "\($0.title) \(key($0))" }
