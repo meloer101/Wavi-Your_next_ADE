@@ -1,6 +1,50 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "%@ 拒绝了这个请求" : {
+      "comment" : "acp-driver: the agent refused a prompt; agent name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ refused this request"
+          }
+        }
+      }
+    },
+    "%@ 没有完成初始化：%@" : {
+      "comment" : "acp-driver: the agent's handshake failed; agent name, reason",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ didn't finish starting up: %2$@"
+          }
+        }
+      }
+    },
+    "%@ 没能开始对话：%@" : {
+      "comment" : "acp-driver: session/new failed; agent name, reason",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ couldn't start a conversation: %2$@"
+          }
+        }
+      }
+    },
+    "%@ 还没有登录：先在终端里运行它登录一次" : {
+      "comment" : "acp-driver: the agent needs its own login first; agent name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is not signed in: run it once in a terminal to sign in"
+          }
+        }
+      }
+    },
     "%@（共 %lld 项）" : {
       "comment" : "session-state-machine: a session's status line (PRD §3.1)",
       "localizations" : {
@@ -114,6 +158,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Using %@"
+          }
+        }
+      }
+    },
+    "允许" : {
+      "comment" : "acp: a permission option (PRD F23, Figma 49″D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow"
           }
         }
       }
@@ -316,6 +371,28 @@
         }
       }
     },
+    "总是允许" : {
+      "comment" : "acp: a permission option (PRD F23, Figma 49″D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always allow"
+          }
+        }
+      }
+    },
+    "总是拒绝" : {
+      "comment" : "acp: a permission option (PRD F23, Figma 49″D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always deny"
+          }
+        }
+      }
+    },
     "抓取 %@" : {
       "comment" : "current-action: what an agent is doing (PRD §3.2)",
       "localizations" : {
@@ -334,6 +411,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fetching a web page"
+          }
+        }
+      }
+    },
+    "拒绝" : {
+      "comment" : "acp: a permission option (PRD F23, Figma 49″D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deny"
           }
         }
       }
@@ -448,6 +536,28 @@
         }
       }
     },
+    "模型" : {
+      "comment" : "acp: the model picker of an agent without configOptions (Figma 56)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model"
+          }
+        }
+      }
+    },
+    "模式" : {
+      "comment" : "acp: the mode picker of an agent without configOptions (Figma 56)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mode"
+          }
+        }
+      }
+    },
     "每 %@ 分钟" : {
       "comment" : "agent-events: a session timer's schedule (PRD F24)",
       "localizations" : {
@@ -499,6 +609,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "every hour"
+          }
+        }
+      }
+    },
+    "没有返回 sessionId" : {
+      "comment" : "acp-driver: why session/new failed",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no sessionId returned"
+          }
+        }
+      }
+    },
+    "没能接上之前的对话，已开始新对话" : {
+      "comment" : "acp-driver: a chat line when session/resume failed",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't continue the earlier conversation; this is a new one"
           }
         }
       }
