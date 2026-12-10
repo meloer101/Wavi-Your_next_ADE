@@ -166,11 +166,6 @@ public struct Schedule: Hashable, Sendable {
     if !keyOrder.contains(key) { keyOrder.append(key) }
   }
 
-  var draft: ScheduleDraft {
-    ScheduleDraft(
-      name: name, enabled: enabled, action: action, prompt: prompt, timing: timing, until: until, missed: missed)
-  }
-
   mutating func apply(_ draft: ScheduleDraft) {
     name = draft.name
     enabled = draft.enabled
