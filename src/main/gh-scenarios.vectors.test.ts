@@ -25,9 +25,10 @@ import type { WriteResult } from '@shared/ship-writer'
 
 /**
  * The scenario folder of the running scenario (the login PATH and the push question read it); `writer` while a
- * writeShipText call runs, `escaped` every folder or agent binary the writer looked at outside the scenario folder.
+ * writeShipText call runs, `escaped` every folder or agent binary the writer looked at outside the scenario folder;
+ * `writerPath` replaces the writer's search PATH (the guard's own test only).
  */
-const state = vi.hoisted(() => ({ root: '', confirm: true, asked: [] as string[], writer: false, escaped: [] as string[] }))
+const state = vi.hoisted(() => ({ root: '', confirm: true, asked: [] as string[], writer: false, escaped: [] as string[], writerPath: '' }))
 vi.mock('./workspace-store', () => ({ isProjectRoot: () => true }))
 vi.mock('./confirm', () => ({
   confirm: async (options: { message: string; detail: string; confirmLabel: string }) => {
@@ -54,7 +55,7 @@ vi.mock('./agents-installed', async (importOriginal) => {
 // The writer's search PATH: the scenario's login folder only (the real one ends in Homebrew's folders).
 vi.mock('./git/run', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./git/run')>()
-  return { ...actual, searchPath: async () => (state.writer ? `${state.root}/login` : actual.searchPath()) }
+  return { ...actual, searchPath: async () => (state.writer ? state.writerPath || `${state.root}/login` : actual.searchPath()) }
 })
 // pr-writer's settings (Swift: `settings:`) and quit state (Swift: `isQuitting:`).
 vi.mock('./settings', () => ({ getSettings: () => ({ pr: { writerClaudeModel: 'haiku', writerCodexModel: 'gpt-5-mini' } }) }))
@@ -1032,4 +1033,27 @@ describe('gh scenario vectors', () => {
     if (process.env.WAVI_WRITE_VECTORS === '1') writeFileSync(FILE, json)
     expect(readFileSync(FILE, 'utf8')).toBe(json)
   }, 180_000)
+
+  it('fail when the writer finds an agent outside the scenario folder', async () => {
+    // A fake codex in a second temp folder, outside the scenario folder: the guard has to report it.
+    const root = join(temp, 'escape')
+    const outside = realpathSync(mkdtempSync(join(tmpdir(), 'tr-gh-escape-')))
+    try {
+      mkdirSync(join(root, 'login'), { recursive: true })
+      execFileSync('/bin/sh', ['-c', 'git init -q -b main repo && git -C repo commit -q --allow-empty -m init'], { cwd: root, env: { ...process.env, ...ENV }, stdio: 'pipe' })
+      writeFileSync(join(outside, 'codex'), '#!/bin/sh\nexit 1\n')
+      chmodSync(join(outside, 'codex'), 0o755)
+      Object.assign(state, { root, writer: true, writerPath: `${root}/login:${outside}`, escaped: [] })
+      vi.resetModules()
+      const writer = await import('./pr-writer')
+      const repo = join(root, 'repo')
+      // A.txt does not exist: no diff, so the writer stops after looking for the agent and the fake never runs.
+      expect(await writer.writeShipText({ root: repo, worktree: repo, kind: 'commit', agent: 'claude', paths: ['a.txt'] })).toMatchObject({ ok: false })
+      expect(state.escaped).toContain(`folder ${outside}`)
+      expect(state.escaped).toContain(`binary ${outside}/codex`)
+    } finally {
+      Object.assign(state, { writer: false, writerPath: '', escaped: [] })
+      rmSync(outside, { recursive: true, force: true })
+    }
+  })
 })

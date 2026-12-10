@@ -120,6 +120,16 @@ private final class Box: Sendable {
   let escaped = Mutex<[String]>([])
 }
 
+/// The writer's escape guard: records every agent binary it is about to run outside the scenario folder `root`.
+private func escapeGuard(root: String, _ box: Box) -> @Sendable (String) -> Void {
+  { binary in if !binary.hasPrefix("\(root)/") { box.escaped.withLock { $0.append(binary) } } }
+}
+
+private func writerSettings() -> AppSettings.Pr {
+  AppSettings.Pr(
+    evidence: true, writer: .auto, writerClaudeModel: "haiku", writerCodexModel: "gpt-5-mini", writeOnOpen: false)
+}
+
 /// One call of a scenario: the Swift port's result as the TS summary lines.
 private func call(_ fn: String, _ args: [JSONValue], _ s: Services) async -> [String] {
   func str(_ i: Int) -> String { args[i].string ?? "" }
@@ -379,12 +389,8 @@ private struct Scenario: Sendable, CustomTestStringConvertible {
       ship: ShipService(prs: prs, lang: .zh, isProjectRoot: { _ in true }),
       writer: PrWriter(
         prs: prs,
-        settings: {
-          AppSettings.Pr(
-            evidence: true, writer: .auto, writerClaudeModel: "haiku", writerCodexModel: "gpt-5-mini",
-            writeOnOpen: false)
-        }, isQuitting: { false }, searchPath: { writerPath },
-        willRun: { binary in if !binary.hasPrefix("\(root)/") { box.escaped.withLock { $0.append(binary) } } }))
+        settings: writerSettings, isQuitting: { false }, searchPath: { writerPath },
+        willRun: escapeGuard(root: root, box)))
     defer { Task { await prs.stop() } }
 
     let gitLog = (root as NSString).appendingPathComponent("git.log")
@@ -415,5 +421,44 @@ private struct Scenario: Sendable, CustomTestStringConvertible {
       }
     }
     #expect(box.escaped.withLock { $0 } == [])
+  }
+
+  /// The guard itself: a fake codex in a second temp folder, outside the scenario folder, on the writer's search PATH.
+  @Test func theWriterGuardReportsAnAgentOutsideTheScenarioFolder() async throws {
+    let fm = FileManager.default
+    let temp = fm.temporaryDirectory.appendingPathComponent("tr-gh-escape-\(UUID().uuidString)")
+    let outside = fm.temporaryDirectory.appendingPathComponent("tr-gh-escape-outside-\(UUID().uuidString)")
+    try fm.createDirectory(at: temp, withIntermediateDirectories: true)
+    try fm.createDirectory(at: outside, withIntermediateDirectories: true)
+    defer {
+      try? fm.removeItem(at: temp)
+      try? fm.removeItem(at: outside)
+    }
+    let root = try FileSystem.realPath(temp.path)
+    let outsidePath = try FileSystem.realPath(outside.path)
+    try fm.createDirectory(atPath: "\(root)/login", withIntermediateDirectories: false)
+    let env = baseEnvironment()
+    _ = try await shell(
+      "git init -q -b main repo && git -C repo commit -q --allow-empty -m init", cwd: root, env: env)
+    try "#!/bin/sh\nexit 1\n".write(toFile: "\(outsidePath)/codex", atomically: true, encoding: .utf8)
+    try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: "\(outsidePath)/codex")
+
+    let box = Box()
+    let gh = GhClient(environment: env, lang: .zh, loginPath: { "\(root)/login:/usr/bin:/bin" })
+    let prs = PullRequestService(
+      gh: gh, runner: GitRunner(lang: .zh, environment: env), lang: .zh, isProjectRoot: { _ in true },
+      confirm: { _ in true }, onStatus: { _, _ in }, staggerMs: 600_000)
+    defer { Task { await prs.stop() } }
+    let writer = PrWriter(
+      prs: prs, settings: writerSettings, isQuitting: { false }, searchPath: { "\(root)/login:\(outsidePath)" },
+      willRun: escapeGuard(root: root, box))
+    // a.txt does not exist: no diff, so the writer stops after picking the agent and the fake never runs.
+    let repo = "\(root)/repo"
+    let request: JSONValue = .object([
+      "root": .string(repo), "worktree": .string(repo), "kind": .string("commit"), "agent": .string("claude"),
+      "paths": .array([.string("a.txt")]),
+    ])
+    #expect(await writer.write(request) == .failed)
+    #expect(box.escaped.withLock { $0 } == ["\(outsidePath)/codex"])
   }
 }
