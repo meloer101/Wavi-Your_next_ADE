@@ -32,7 +32,7 @@ private func write(_ text: String, _ path: String) throws {
 /// A GitRunner whose `git` is a wrapper: a command whose arguments contain ` <match> ` runs, then touches `<dir>/held`
 /// and sleeps `hold` seconds (or exits 1 without running when `fail`); everything else is the real git.
 private func wrappedRunner(
-  _ dir: String, match: String, hold: Int = 2, fail: Bool = false, alsoFail: String? = nil
+  _ dir: String, match: String, hold: Int = 2, fail: Bool = false, alsoFail: String? = nil, crash: Bool = false
 ) throws -> GitRunner {
   let realGit = try #require(
     (environment["PATH"] ?? "").split(separator: ":").map { "\($0)/git" }.first {
@@ -40,13 +40,17 @@ private func wrappedRunner(
     })
   let shims = dir + "/shims"
   try FileManager.default.createDirectory(atPath: shims, withIntermediateDirectories: true)
+  // `crash`: from the matched command on, every git call fails, as if the app had died there (nothing after it runs).
   let held =
-    fail
-    ? "touch \"\(dir)/held\"; exit 1"
-    : "\"\(realGit)\" \"$@\"; code=$?; touch \"\(dir)/held\"; sleep \(hold); exit $code"
+    crash
+    ? "touch \"\(dir)/crashed\"; exit 1"
+    : fail
+      ? "touch \"\(dir)/held\"; exit 1"
+      : "\"\(realGit)\" \"$@\"; code=$?; touch \"\(dir)/held\"; sleep \(hold); exit $code"
   try write(
     """
     #!/bin/sh
+    [ -e "\(dir)/crashed" ] && exit 1
     case " $* " in
       *" \(match) "*) \(held) ;;
       \(alsoFail.map { "*\" \($0) \"*) echo \"cannot: \($0)\" >&2; exit 1 ;;" } ?? "")
@@ -305,6 +309,44 @@ private func inRebase(_ worktree: String) async throws -> Bool {
     #expect(try String(contentsOfFile: worktree + "/u", encoding: .utf8) == "new\n")
     #expect(await refExists(root) == false)
     #expect(await GitRunner(lang: .en).refExists(root, "refs/wavi/archive-restoring/a1") == false)
+  }
+
+  @Test func aRestoreTheAppDiedInIsTakenForWavisOnTheRetry() async throws {
+    let dir = try tempDir()
+    defer { try? FileManager.default.removeItem(atPath: dir) }
+    let (root, worktree, request) = try await archived(dir)
+    try await sh(root, "branch", "-D", "keep")
+    let dying = ArchiveService(
+      runner: try wrappedRunner(dir, match: "stash apply", crash: true), lang: .en, isProjectRoot: { _ in true })
+    guard case .failed = await dying.restoreArchive(request) else {
+      Issue.record("restored")
+      return
+    }
+    // Died after the worktree was added: no rollback ran, the folder and the branch it made are still there, marked.
+    let git = GitRunner(lang: .en)
+    #expect(FileManager.default.fileExists(atPath: worktree))
+    #expect(await git.refExists(root, "refs/heads/keep"))
+    #expect(await git.refExists(root, "refs/wavi/archive-restoring/a1"))
+    #expect(await git.refExists(root, "refs/wavi/archive-restoring-branch/a1"))
+    try FileManager.default.removeItem(atPath: dir + "/shims")
+    try FileManager.default.removeItem(atPath: dir + "/crashed")
+    // The retry removes that folder instead of keeping it as the user's; failing again, it deletes the branch made.
+    let failing = ArchiveService(
+      runner: try wrappedRunner(dir, match: "stash apply", fail: true), lang: .en, isProjectRoot: { _ in true })
+    guard case .failed = await failing.restoreArchive(request) else {
+      Issue.record("restored")
+      return
+    }
+    #expect(!FileManager.default.fileExists(atPath: worktree))
+    #expect(await git.refExists(root, "refs/heads/keep") == false)
+    #expect(await refExists(root))
+    let archive = ArchiveService(runner: git, lang: .en, isProjectRoot: { _ in true })
+    #expect(await archive.restoreArchive(request) == .restored)
+    #expect(try String(contentsOfFile: worktree + "/f", encoding: .utf8) == "edited\n")
+    #expect(try String(contentsOfFile: worktree + "/u", encoding: .utf8) == "new\n")
+    #expect(await refExists(root) == false)
+    #expect(await git.refExists(root, "refs/wavi/archive-restoring/a1") == false)
+    #expect(await git.refExists(root, "refs/wavi/archive-restoring-branch/a1") == false)
   }
 
   @Test func aCancelledRestoreStillBringsTheSnapshotBack() async throws {

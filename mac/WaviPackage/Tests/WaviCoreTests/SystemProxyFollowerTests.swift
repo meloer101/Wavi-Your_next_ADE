@@ -129,7 +129,9 @@ struct PacFailed: Error {}
 }
 
 /// Every child environment the app and WaviCore build starts from `AppEnvironment.current()`: a read of the process
-/// environment would leave the followed proxy out. Only the follower reads it, to know what the app was launched with.
+/// environment would leave the followed proxy out, and so would a `Process()` without an `environment` (it inherits the
+/// process's). Only the follower reads it, to know what the app was launched with (its `scutil` needs no proxy). The
+/// DEBUG checks (`*Check.swift`) are left out: they run git and ps on temporary folders, never the network.
 @Test func noChildEnvironmentStartsFromTheProcessEnvironment() throws {
   let mac = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../..").standardized
   var found: [String] = []
@@ -139,9 +141,16 @@ struct PacFailed: Error {}
     #expect(!files.isEmpty, "\(root.path)")
     for file in files where file.hasSuffix(".swift") && !file.hasSuffix("SystemProxyFollower.swift") {
       let text = try String(contentsOf: root.appendingPathComponent(file), encoding: .utf8)
-      for (index, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated()
+      let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+      for (index, line) in lines.enumerated()
       where line.contains("ProcessInfo.processInfo.environment") || line.contains(", environ)") {
         found.append("\(folder)/\(file):\(index + 1)")
+      }
+      guard !file.hasSuffix("Check.swift") else { continue }
+      // A Process sets its environment within the lines that set it up.
+      for (index, line) in lines.enumerated() where line.contains("Process()") {
+        let setup = lines[index..<min(lines.count, index + 16)]
+        if !setup.contains(where: { $0.contains(".environment = ") }) { found.append("\(folder)/\(file):\(index + 1)") }
       }
     }
   }

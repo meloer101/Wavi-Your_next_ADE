@@ -84,13 +84,15 @@ public struct ArchiveService: Sendable {
       let request = try Archive.parseRestoreRequest(raw)
       let realRoot = try projectRoot(.string(request.root))
       let commit = try await ref.commit(realRoot, id: request.id)
-      // A failed restore's marks (the Swift's own): the folder its rollback could not remove, and the branch it made.
+      // A restore's marks (the Swift's own), set before its worktree is added and cleared once it restored or rolled
+      // back: a folder (and a branch) still marked are a restore's that did not finish (its rollback could not remove
+      // the folder, or the app died), not the user's.
       let restoring = "refs/wavi/archive-restoring/\(request.id)"
       let restoringBranch = "refs/wavi/archive-restoring-branch/\(request.id)"
       if let listed = try await listedWorktree(realRoot, request.worktree), Self.exists(listed.real) {
         if commit != nil, await runner.refExists(realRoot, restoring) {
-          // The folder is what a failed restore left behind: it goes now, and the snapshot is brought back as if it
-          // had never been there. Still not removable: failed, the ref and the marks kept.
+          // The folder is what an unfinished restore left behind: it goes now, and the snapshot is brought back as if
+          // it had never been there. Still not removable: failed, the ref and the marks kept.
           _ = try await git(realRoot, ["worktree", "remove", "--force", request.worktree])
         } else {
           // The folder is still there with whatever is in it now: never overwrite it with the snapshot.
@@ -115,6 +117,8 @@ public struct ArchiveService: Sendable {
       // The branch is this restore's to delete when it makes it, or when a failed restore made it.
       var madeBranch = !branchExists
       if !madeBranch { madeBranch = await runner.refExists(realRoot, restoringBranch) }
+      _ = try await git(realRoot, ["update-ref", restoring, commit])
+      if madeBranch { _ = try await git(realRoot, ["update-ref", restoringBranch, commit]) }
       if branchExists {
         _ = try await git(realRoot, ["worktree", "add", "--", request.worktree, request.branch])
       } else {
@@ -125,14 +129,11 @@ public struct ArchiveService: Sendable {
           try await ref.restore(request.worktree, id: request.id)
         } catch {
           // The snapshot did not come back whole. The ref stays, and the new worktree goes again (with the branch when
-          // this restore made it). When the worktree cannot go, that is reported with the restore's error, the ref kept
-          // and the folder marked as this restore's (`restoring`): the retry removes it first instead of taking it for
-          // the user's.
+          // this restore made it). When the worktree cannot go, that is reported with the restore's error, the ref and
+          // the marks kept: the retry removes the folder first instead of taking it for the user's.
           do {
             _ = try await git(realRoot, ["worktree", "remove", "--force", request.worktree])
           } catch let removeError {
-            _ = try? await git(realRoot, ["update-ref", restoring, commit])
-            if madeBranch { _ = try? await git(realRoot, ["update-ref", restoringBranch, commit]) }
             throw GitCommandError(message: "\(error)\n\(removeError)")
           }
           _ = try? await git(realRoot, ["worktree", "prune"])

@@ -96,6 +96,8 @@ enum CodexHookProbe {
     process.executableURL = URL(fileURLWithPath: shell)
     process.arguments = ["-l", "-i", "-c", "exec \(words.joined(separator: " "))"]
     process.currentDirectoryURL = URL(fileURLWithPath: cwd)
+    // The app's environment with the followed proxy, as every child gets.
+    process.environment = AppEnvironment.current()
     let input = Pipe()
     let output = Pipe()
     process.standardInput = input
