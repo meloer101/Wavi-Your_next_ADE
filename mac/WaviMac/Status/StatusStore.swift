@@ -42,6 +42,8 @@ final class StatusStore {
   @ObservationIgnored var now: () -> Double = { Date().timeIntervalSince1970 * 1000 }
   /// "项目 · 会话" for a notification.
   @ObservationIgnored var noticeTitle: (String) -> String = { $0 }
+  /// Every change of a session's state, with the signal that made it: dispatch's reports (DispatchHub, PRD F21).
+  @ObservationIgnored var onChange: ((String, SessionState, SessionState, Signal) -> Void)?
   @ObservationIgnored var post: (StatusNotification) -> Void = { Notifier.post($0) }
   @ObservationIgnored var setBadge: (Int) -> Void = { NSApp.dockTile.badgeLabel = StatusRules.badgeLabel($0) }
   /// Runs a closure after a delay in seconds; replaced in checks so time is theirs.
@@ -102,6 +104,7 @@ final class StatusStore {
     let next = SessionStateMachine.reduce(previous, signal, now: now(), lang: lang)
     guard next != previous else { return }
     states[id] = next
+    onChange?(id, previous, next, signal)
     publish(id, next)
     guard next.status != previous.status else { return }
     updateBadge()

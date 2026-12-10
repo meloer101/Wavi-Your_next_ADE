@@ -473,6 +473,58 @@ final class WorkspaceStore {
     set(next)
   }
 
+  // MARK: - Dispatch (PRD F21)
+
+  /// A dispatched child (handler.ts `launch`): its worktree and session added without showing it, the worktree made
+  /// from `make` (a WorktreeCreateRequest) in the background, then the session prepared with `launch`. `fields` are
+  /// the session's own (kind, title, dispatchedBy, …). Returns its id; nil for a project that is gone.
+  @discardableResult
+  func addChild(
+    id: String, project: String, path: String, branch: String, base: String?, make: JSONValue,
+    fields: [(String, OrderedJSON)], launch: AgentLaunchOptions
+  ) -> String? {
+    guard !isPreview, session(id) == nil, file.projects.contains(where: { $0.id == project }) else { return nil }
+    var json = file.json.object ?? JSONObject()
+    let worktreeId = Self.makeId("w")
+    var worktree: [(String, OrderedJSON)] = [
+      ("id", .string(worktreeId)), ("projectId", .string(project)), ("branch", .string(branch)),
+      ("path", .string(path)), ("isMain", .bool(false)),
+    ]
+    if let base { worktree.append(("baseBranch", .string(base))) }
+    json["worktrees"] = .array((json["worktrees"]?.array ?? []) + [Self.object(worktree)])
+    let now = now()
+    let session: [(String, OrderedJSON)] = [
+      ("id", .string(id)), ("worktreeId", .string(worktreeId)), ("startedAt", .number(now)),
+      ("lastActivityAt", .number(now)),
+    ]
+    json["sessions"] = .array((json["sessions"]?.array ?? []) + [Self.object(session + fields)])
+    guard let next = WorkspaceFile.sanitize(.object(json), now: now), next.sessions.contains(where: { $0.id == id })
+    else { return nil }
+    held.insert(id)
+    launchOptions[id] = launch
+    set(next)
+    if let added = self.session(id) { track(added) }
+    Task { await makeWorktree(id, make) }
+    return id
+  }
+
+  /// Changes one session's saved fields (workspace.ts `patchSession`).
+  func updateSession(_ id: String, _ change: (inout PersistedSession) -> Void) {
+    guard !isPreview, let at = file.sessions.firstIndex(where: { $0.id == id }) else { return }
+    var next = file
+    change(&next.sessions[at])
+    guard next.sessions[at] != file.sessions[at] else { return }
+    set(next)
+  }
+
+  /// Dispatch's waiting requests, report queues and held messages, saved with the workspace (saved-runs.ts).
+  func setDispatch(_ saved: SavedDispatch?) {
+    guard !isPreview, file.dispatch != saved else { return }
+    var next = file
+    next.dispatch = saved
+    set(next)
+  }
+
   // MARK: - Internals
 
   private func set(_ next: WorkspaceFile, save: Bool = true) {

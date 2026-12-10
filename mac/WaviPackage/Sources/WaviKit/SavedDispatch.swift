@@ -8,6 +8,12 @@ public struct SavedDispatch: Hashable, Sendable {
   public var queues: JSRecord<ReportQueue>
   public var held: JSRecord<[HeldItem]>
 
+  public init(confirms: [PendingStart], queues: JSRecord<ReportQueue>, held: JSRecord<[HeldItem]>) {
+    self.confirms = confirms
+    self.queues = queues
+    self.held = held
+  }
+
   static let maxRuns = 100
   static let maxText = 100_000
   static let maxList = 200

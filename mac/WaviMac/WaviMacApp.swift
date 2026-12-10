@@ -15,6 +15,7 @@ struct WaviMacApp: App {
   @State private var watches = WorktreeWatches()
   @State private var gitGraphs: GitGraphStore
   @State private var worktreeServices = WorktreeServices.atLaunch()
+  @State private var dispatch: DispatchHub
   /// The iOS 模拟器 view's one service (helpers stop at quit).
   private let simulators: Simulators
 
@@ -46,6 +47,9 @@ struct WaviMacApp: App {
     _prompts = State(initialValue: prompts)
     let guis = GuiSessions(store: store, terminals: terminals, chats: chats, prompts: prompts)
     _guis = State(initialValue: guis)
+    // `wavi` for this profile's sessions (PRD F21): its requests, confirms and reports.
+    let dispatch = DispatchHub(store: store, terminals: terminals, guis: guis)
+    _dispatch = State(initialValue: dispatch)
     let gitGraphs = GitGraphStore()
     _gitGraphs = State(initialValue: gitGraphs)
     var simulators = store.isPreview ? Simulators.preview() : Simulators.live(userData: AppProfile.dir)
@@ -77,6 +81,7 @@ struct WaviMacApp: App {
       WorktreeCheck.scheduleIfRequested(store, terminals, overlays)
       SimulatorPanelCheck.scheduleIfRequested(terminals)
       GuiCheck.scheduleIfRequested(store, terminals, guis, chats, prompts)
+      DispatchCheck.scheduleIfRequested(store, terminals, guis, chats, dispatch)
     #endif
   }
 
@@ -93,11 +98,15 @@ struct WaviMacApp: App {
         .environment(worktreeServices)
         .environment(\.simulators, simulators)
         .environment(store)
+        .environment(dispatch)
         .task {
           await terminals.connect()
           await guis.connected()
         }
-        .task { await store.load() }
+        .task {
+          await store.load()
+          await dispatch.start()
+        }
         .task { await worktreeServices.follow(store) }
     }
     .defaultSize(width: 1440, height: 900)
