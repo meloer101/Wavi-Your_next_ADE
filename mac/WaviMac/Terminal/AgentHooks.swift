@@ -54,9 +54,11 @@ final class AgentHooks {
 
   /// The launch of a CLI session (WorkspaceStore.prepareLaunch): an agent with its hooks, a terminal with the agent
   /// shims (an agent started in it by hand reports to it, PRD F11); without hooks when they are unavailable.
-  func prepare(_ kind: AgentKind, _ id: String, _ cwd: String) async -> (argv: [String], env: [String: String]) {
+  func prepare(_ kind: AgentKind, _ id: String, _ cwd: String, _ options: AgentLaunchOptions = AgentLaunchOptions())
+    async -> (argv: [String], env: [String: String])
+  {
     if !settled { await withCheckedContinuation { waiting.append($0) } }
-    let plain = PlainLaunch.prepare(kind, id, cwd)
+    let plain = PlainLaunch.prepare(kind, id, cwd, options: options)
     guard let launcher else { return plain }
     let realCwd = URL(fileURLWithPath: cwd).resolvingSymlinksInPath().path
     if kind == .shell {
@@ -66,7 +68,7 @@ final class AgentHooks {
     }
     switch await launcher.prepareAgent(kind, sessionId: id, cwd: realCwd) {
     case .ready(let hooks):
-      return (PlainLaunch.prepare(kind, id, cwd, options: hooks.applied(to: AgentLaunchOptions())).argv, hooks.env)
+      return (PlainLaunch.prepare(kind, id, cwd, options: hooks.applied(to: options)).argv, hooks.env)
     case .unavailable(let detail):
       print("[hooks] \(id) starts without hooks:", detail)
       return plain

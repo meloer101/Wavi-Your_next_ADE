@@ -51,12 +51,15 @@ struct CommandPalette: View {
   @Binding var columns: NavigationSplitViewVisibility
   @State private var model: PaletteModel
   @Environment(Overlays.self) private var overlays
+  @Environment(GitButtons.self) private var gitButtons
   private let state: ShellState
   private let closed: Set<String>
+  /// 历史's rows, after the sessions and actions.
+  private let history: [PaletteEntry]
 
   init(
     state: ShellState, closed: Set<String>, selection: Binding<SidebarSelection?>, selectedTab: Binding<String>,
-    inspector: Binding<InspectorView?>, columns: Binding<NavigationSplitViewVisibility>
+    inspector: Binding<InspectorView?>, columns: Binding<NavigationSplitViewVisibility>, history: [PaletteEntry] = []
   ) {
     _selection = selection
     _selectedTab = selectedTab
@@ -64,7 +67,12 @@ struct CommandPalette: View {
     _columns = columns
     self.state = state
     self.closed = closed
-    _model = State(initialValue: PaletteModel(entries: state.paletteEntries(without: closed)))
+    self.history = history
+    let model = PaletteModel(entries: state.paletteEntries(without: closed) + history)
+    #if DEBUG
+      if PaletteHistoryPreview.requested { model.search(String(localized: "历史")) }
+    #endif
+    _model = State(initialValue: model)
   }
 
   var body: some View {
@@ -76,7 +84,7 @@ struct CommandPalette: View {
     }
     .ignoresSafeArea()
     // Read live: a session closed while the palette is open leaves it.
-    .onChange(of: closed) { _, closed in model.replace(state.paletteEntries(without: closed)) }
+    .onChange(of: closed) { _, closed in model.replace(state.paletteEntries(without: closed) + history) }
   }
 
   private var panel: some View {
@@ -126,6 +134,8 @@ struct CommandPalette: View {
       } else {
         inspector = inspector == view ? nil : view
       }
+    case .archived(let worktree):
+      Task { await gitButtons.restore(worktree) }
     }
   }
 }
@@ -216,7 +226,7 @@ private struct SectionTitle: View {
   let section: PaletteSection
 
   var body: some View {
-    Text(section == .sessions ? "会话" : "操作")
+    Text(section == .sessions ? "会话" : section == .actions ? "操作" : "历史")
       .font(.system(size: 11, weight: .semibold))
       .foregroundStyle(.secondary)
       .padding(.leading, 10)

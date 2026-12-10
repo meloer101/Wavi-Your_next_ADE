@@ -176,9 +176,14 @@ private struct DeviceRow: View {
       } else if let seen = device.lastSeenAt {
         Text(Self.lastSeen(seen, now: now)).foregroundStyle(.tertiary)
       }
-      Button("撤销") { Task { await automation.revoke(device.id) } }
-        .controlSize(.small)
-        .accessibilityIdentifier("phone.revoke.\(device.id)")
+      Button(
+        String(
+          localized: "撤销 · 设备", defaultValue: "撤销", comment: "Settings · Phone (Figma 139F): revoke a paired device")
+      ) {
+        Task { await automation.revoke(device.id) }
+      }
+      .controlSize(.small)
+      .accessibilityIdentifier("phone.revoke.\(device.id)")
     }
     .font(.system(size: 13))
     .padding(.horizontal, 14)

@@ -1,7 +1,7 @@
 // What the ⌘K palette lists (the Electron app's entries.ts): every session in sidebar order, then the actions the
-// native app can run now, in Figma 138E's order. The Electron app's other entries come with their features: 新建
-// Claude Code / Codex 会话, 新建终端, 打开项目…, 定时任务, the Git group (切换分支… in 138E, the merge chain's steps) and
-// 历史 (archived worktrees).
+// native app can run now, in Figma 138E's order, then 历史 (archived worktrees, PaletteHistory.swift). The Electron
+// app's other entries come with their features: 新建 Claude Code / Codex 会话, 新建终端, 打开项目…, 定时任务 and the Git
+// group (切换分支… in 138E, the merge chain's steps).
 import Foundation
 import WaviKit
 
@@ -9,6 +9,7 @@ import WaviKit
 enum PaletteSection: Int {
   case sessions
   case actions
+  case history
 }
 
 enum PaletteTarget: Equatable {
@@ -18,6 +19,8 @@ enum PaletteTarget: Equatable {
   case settings
   case overview
   case inspector(InspectorView)
+  /// An archived worktree (⌘K 历史), by id: restored when run.
+  case archived(String)
 }
 
 enum PaletteLeading {

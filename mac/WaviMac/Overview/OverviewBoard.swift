@@ -1,11 +1,13 @@
-// The overview (Figma 138G, PRD F9 进度): one column per status, 等你处理 first, each session a card. The toolbar carries
-// the 进度 / GitHub / 任务 segmented control and the filter field. Keys as in the Electron overview
-// (src/renderer/overview/Overview.tsx): ↑ / ↓ move between the cards, ⏎ or a double-click enters the session, / goes to
-// the filter, ⏎ there enters the card it leaves selected, Esc in the filter clears it, Esc on the board goes back to the
-// session it was opened from. The session overlay a click or Space opens there, the GitHub and 任务 pages and the batch
-// actions are not built yet.
+// The overview (Figma 138G, PRD F9): the toolbar carries the 进度 / GitHub / 任务 segmented control and the filter field.
+// 进度: one column per status, 等你处理 first, each session a card with the turn's checks and its team's members. Keys as
+// in the Electron overview (src/renderer/overview/Overview.tsx): ↑ / ↓ move between the cards, a click or Space opens
+// the session over the board (SessionOverlay), ⏎ or a double-click enters it, ⌘ / ⇧ click pick cards for the batch
+// bar, / goes to the filter, ⏎ there enters the card it leaves selected, Esc closes the overlay, then the batch, then
+// goes back to the session the board was opened from. GitHub is GitHubBoardPage, 任务 is TaskCanvas (its keys are
+// taken here, since the board holds the keyboard: N, ⇧1, ⌫, ⇥, ⏎, Esc, Space held to pan).
 import AppKit
 import SwiftUI
+import WaviKit
 
 enum OverviewPage: String, CaseIterable, Identifiable {
   case progress
@@ -62,6 +64,13 @@ struct OverviewBoard: View {
   @State private var viewport = CGSize.zero
   /// The key monitor that takes ↓ while the filter field has the focus (watchDown).
   @State private var downMonitor = MonitorBox()
+  /// 关闭 N 个 asks first.
+  @State private var confirmClose = false
+  @Environment(WorkspaceStore.self) private var store
+  @Environment(StatusStore.self) private var status
+  @Environment(Terminals.self) private var terminals
+  @Environment(GuiSessions.self) private var guis
+  @Environment(SessionTabs.self) private var sessionTabs
 
   /// 138G2: columns 272 wide, 16 apart, 16 in from the column's edge; narrower windows narrow them to 180, then the
   /// board scrolls sideways (the Electron board's min-width).
@@ -75,10 +84,16 @@ struct OverviewBoard: View {
     let columns = model.columns(tiles)
     let order = columns.flatMap { $0.tiles.map(\.id) }
     Group {
-      if model.page == .progress {
+      switch model.page {
+      case .progress:
         board(columns, empty: order.isEmpty)
-      } else {
-        Color.clear
+          .overlay(alignment: .bottom) {
+            if !model.picked.isEmpty { batchBar(columns) }
+          }
+      case .github:
+        GitHubBoardPage(model: model.github, store: store, filter: model.filter, enterSession: enter)
+      case .tasks:
+        tasksPage
       }
     }
     .onGeometryChange(for: CGSize.self) {
@@ -89,8 +104,19 @@ struct OverviewBoard: View {
     .focusable()
     .focusEffectDisabled()
     .focused($boardFocused)
-    .onKeyPress(keys: [.upArrow, .downArrow, .return, .space, .escape, "/"]) { press in
+    .onKeyPress(keys: [.upArrow, .downArrow, .return, .space, .escape, "/", "n", "!", .tab]) { press in
       handle(press, order: order)
+    }
+    // ⌫ comes as the delete command, not as a key press.
+    .onDeleteCommand {
+      let tasks = model.tasks
+      guard model.page == .tasks, tasks.compose == nil, !tasks.selected.isEmpty else { return }
+      let ids = Array(tasks.selected)
+      Task { await tasks.remove(ids) }
+    }
+    .onKeyPress(.space, phases: .up) { _ in
+      model.tasks.spacePans = false
+      return .ignored
     }
     .toolbar {
       ToolbarItem(placement: .navigation) {
@@ -118,6 +144,7 @@ struct OverviewBoard: View {
       watchDown(focused)
     }
     .onAppear {
+      if store.isPreview { status.facts.fillPreview() }
       #if DEBUG
         OverviewModel.shown = model
       #endif
@@ -163,7 +190,8 @@ struct OverviewBoard: View {
           ForEach(columns) { column in
             BoardColumn(
               column: column, width: columnWidth(columns.count), selected: model.showsSelection ? model.selected : nil,
-              select: select, enter: enter)
+              picked: model.picked, facts: status.facts,
+              click: { id in click(id, order: columns.flatMap { $0.tiles.map(\.id) }) }, enter: enter)
           }
         }
         if empty && !model.filter.isEmpty {
@@ -175,7 +203,7 @@ struct OverviewBoard: View {
       }
       .padding(.horizontal, BoardTileStyle.margin)
       .padding(.top, 12)
-      .padding(.bottom, 16)
+      .padding(.bottom, model.picked.isEmpty ? 16 : 64)
       .frame(minWidth: viewport.width, minHeight: viewport.height, alignment: .topLeading)
     }
     .scrollIndicators(.automatic)
@@ -183,22 +211,75 @@ struct OverviewBoard: View {
 
   private func handle(_ press: KeyPress, order: [String]) -> KeyPress.Result {
     guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
+    if model.page == .tasks { return handleTasks(press) }
     switch press.key {
     case .escape:
-      // The batch and the session overlay, which Esc closes first in the Electron board, are not built yet.
-      selection = .session(selectedTab)
+      // The overlay first, then the batch, then back to the session the board was opened from.
+      if model.overlay != nil {
+        model.overlay = nil
+      } else if !model.picked.isEmpty {
+        model.picked = []
+      } else {
+        selection = .session(selectedTab)
+      }
     case "/":
       focusFilter()
     case .upArrow, .downArrow:
       guard model.page == .progress else { return .ignored }
       model.move(press.key == .upArrow ? -1 : 1, in: order)
     case .return:
+      if let id = model.overlay {
+        enter(id)
+        return .handled
+      }
       guard model.page == .progress, let id = model.selected else { return .ignored }
       enter(id)
     case .space:
-      // Space opens the card's session overlay in the Electron board (SessionOverlay, not built yet); taken here so
-      // it does not scroll the board.
+      // Space opens the selected card's session over the board.
       guard model.page == .progress else { return .ignored }
+      if let id = model.selected { model.overlay = id }
+    default:
+      return .ignored
+    }
+    return .handled
+  }
+
+  /// The 任务 board's keys (TaskBoard.tsx onKey): N 贴一张, ⇧1 适应窗口, ⇥ 加子任务, ⏎ 打开, Esc drops the
+  /// selection, then leaves the board; Space held pans. While the new-card box is open its field has the keys (the
+  /// board sees them first and lets them through).
+  private func handleTasks(_ press: KeyPress) -> KeyPress.Result {
+    let tasks = model.tasks
+    guard tasks.compose == nil else { return .ignored }
+    let only = tasks.selected.count == 1 ? tasks.selected.first : nil
+    switch press.key {
+    case .escape:
+      if model.overlay != nil {
+        model.overlay = nil
+      } else if tasks.compose != nil {
+        tasks.compose = nil
+      } else if !tasks.selected.isEmpty {
+        tasks.selected = []
+      } else {
+        selection = .session(selectedTab)
+      }
+    case "/": focusFilter()
+    case "n":
+      guard !press.modifiers.contains(.shift) else { return .ignored }
+      tasks.startCompose()
+    case "!": tasks.fit()
+    case .tab:
+      guard let only, tasks.canAddChild(only) else { return .ignored }
+      tasks.addChild(only)
+    case .return:
+      if let id = model.overlay {
+        enter(id)
+      } else if let only {
+        openCard(only)
+      } else {
+        return .ignored
+      }
+    case .space:
+      tasks.spacePans = true
     default:
       return .ignored
     }
@@ -221,16 +302,155 @@ struct OverviewBoard: View {
     }
   }
 
-  private func select(_ id: String) {
+  /// A click opens the session over the board; ⌘ toggles it in the batch, ⇧ picks the run from the last click.
+  private func click(_ id: String, order: [String]) {
     model.selected = id
     model.showsSelection = true
     boardFocused = true
+    let flags = NSEvent.modifierFlags
+    if flags.contains(.command) || flags.contains(.shift) {
+      model.pick(id, range: flags.contains(.shift), in: order)
+      return
+    }
+    model.pickAnchor = id
+    model.overlay = id
   }
 
   /// Shows the session in the main window (enterSession): its tab and, when it has one, its sidebar row.
   private func enter(_ id: String) {
+    model.overlay = nil
     selectedTab = id
     selection = .session(id)
+  }
+
+  // MARK: - 进度's batch (BatchBar.tsx)
+
+  private func batchBar(_ columns: [BoardColumnState]) -> some View {
+    let ids = columns.flatMap { $0.tiles.map(\.id) }.filter { model.picked.contains($0) }
+    let running = ids.filter { id in status.state(id).map { StatusRules.isActive($0.status) } ?? false }
+    return HStack(spacing: 12) {
+      Text("已选 \(model.picked.count) 个").font(.system(size: 13, weight: .medium))
+      Button("停止 \(running.count) 个") {
+        for id in running { stop(id) }
+      }
+      .disabled(running.isEmpty)
+      .help(running.isEmpty ? Text("选中的会话都没在运行") : Text("向每个 agent 发送一次 Esc"))
+      Button("关闭 \(ids.count) 个") { confirmClose = true }
+        .disabled(ids.isEmpty)
+      Button {
+        model.picked = []
+      } label: {
+        Image(systemName: "xmark")
+      }
+      .buttonStyle(.borderless)
+      .help(Text("取消选择 · Esc"))
+      .accessibilityLabel(Text("取消选择"))
+    }
+    .controlSize(.small)
+    .padding(.horizontal, 12)
+    .frame(height: 40)
+    .background(.bar, in: .rect(cornerRadius: 12))
+    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(BoardTileStyle.stroke, lineWidth: 1))
+    .padding(.bottom, 16)
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(Text("批量操作"))
+    .confirmationDialog(Text("关闭 \(ids.count) 个会话？"), isPresented: $confirmClose) {
+      Button("关闭 \(ids.count) 个会话", role: .destructive) {
+        _ = sessionTabs.close(ids, selected: selectedTab)
+        model.picked = []
+      }
+    } message: {
+      Text("worktree 和分支都留着。")
+    }
+  }
+
+  /// 停止: one Esc to a CLI agent, an interrupt to a GUI one.
+  private func stop(_ id: String) {
+    if guis.isGui(id) {
+      _ = guis.session(id)?.interrupt()
+    } else if case .ready(let daemon) = terminals.phase {
+      daemon.terminal(id).write("\u{1b}")
+    }
+  }
+
+  // MARK: - 任务
+
+  private var tasksPage: some View {
+    let tasks = model.tasks
+    let cards = tasks.cards(cardSession)
+    let signature = cards.map {
+      "\($0.id)|\($0.state.rawValue)|\($0.task.title)|\($0.task.parentId ?? "")|\($0.task.sessionId ?? "")|\($0.session?.action ?? "")"
+    }
+    let projects: [(id: String, name: String)] =
+      store.isPreview ? store.shell.groups.map { ($0.id, $0.name) } : store.file.projects.map { ($0.id, $0.name) }
+    return TaskCanvas(
+      model: tasks, cards: cards, leaders: leaders, filterFocused: filterFocused, open: openCard,
+      enterSession: enter, stopSession: stop,
+      dispatch: { card, agent in
+        let store = store
+        Task { await tasks.dispatchLeader(card, agent: agent, store: store) }
+      },
+      focusBoard: { boardFocused = true }
+    )
+    .task { await tasks.open(userData: AppProfile.dir) }
+    .onChange(of: signature, initial: true) {
+      tasks.noteActivity(cards)
+      tasks.tall = Set(cards.filter(Self.failsLong).map(\.id))
+    }
+    .onChange(of: projects.map { "\($0.id)\t\($0.name)" }, initial: true) { tasks.projects = projects }
+    .onChange(of: model.filter, initial: true) { _, filter in
+      let trimmed = filter.trimmingCharacters(in: .whitespaces)
+      tasks.matching =
+        trimmed.isEmpty
+        ? nil
+        : Set(
+          tasks.tasks.filter { task in
+            TaskFilter.matches(
+              task, projectName: projects.first { $0.id == task.projectId }?.name ?? "", filter: trimmed)
+          }.map(\.id))
+    }
+  }
+
+  /// A failure line long enough to take a second row (layout.ts `tall`, measured on the text in the Electron app).
+  private static func failsLong(_ card: TaskCardState) -> Bool {
+    let failed = (LeaderFailure.isNote(card.task.note) && card.session == nil) || card.state == .error
+    let text = card.state == .error ? (card.session?.action ?? "") : (card.task.note ?? "")
+    return failed && text.count > 22
+  }
+
+  /// The CLIs that can lead a card (the preview offers the two it draws).
+  private var leaders: [CliAgent] {
+    store.isPreview ? [.claude, .codex] : TaskBoardModel.leaders(store.agents)
+  }
+
+  /// What a card shows of its bound session: its live status and line (the preview's are drawn).
+  private func cardSession(_ id: String) -> CardSession? {
+    if store.isPreview { return TaskBoardPreview.session(id) }
+    guard let session = store.session(id) else { return nil }
+    let live = status.live(id)
+    return CardSession(
+      status: status.state(id)?.status ?? .idle, agent: AgentMarkKind(session.kind), action: live.action,
+      since: live.since, title: session.title)
+  }
+
+  /// ↵, a double-click, 打开: a card whose session is still on the board opens that session over the board
+  /// (v1.312); one without (待派发, or its worktree archived) opens its detail.
+  private func openCard(_ id: String) {
+    let tasks = model.tasks
+    guard let sessionId = tasks.tasks.first(where: { $0.id == id })?.sessionId else {
+      tasks.detail = id
+      return
+    }
+    let open =
+      store.isPreview
+      ? store.shell.row(sessionId) != nil
+      : store.session(sessionId) != nil && store.worktree(of: sessionId)?.archived == nil
+    if open {
+      tasks.detail = nil
+      model.overlay = sessionId
+    } else {
+      tasks.detail = id
+    }
   }
 }
 
@@ -238,7 +458,9 @@ private struct BoardColumn: View {
   let column: BoardColumnState
   let width: CGFloat
   let selected: String?
-  let select: (String) -> Void
+  let picked: Set<String>
+  let facts: SessionFacts
+  let click: (String) -> Void
   let enter: (String) -> Void
 
   var body: some View {
@@ -254,7 +476,10 @@ private struct BoardColumn: View {
       .accessibilityElement(children: .combine)
       .accessibilityAddTraits(.isHeader)
       ForEach(column.tiles) { tile in
-        BoardTile(tile: tile, selected: tile.id == selected, select: { select(tile.id) }, enter: { enter(tile.id) })
+        BoardTile(
+          tile: tile, selected: tile.id == selected, picked: picked.isEmpty ? nil : picked.contains(tile.id),
+          checks: tile.status == .done ? facts.checks[tile.id] : nil, team: facts.teams[tile.id],
+          select: { click(tile.id) }, enter: { enter(tile.id) })
       }
     }
     .frame(width: width, alignment: .leading)
@@ -264,6 +489,11 @@ private struct BoardColumn: View {
 private struct BoardTile: View {
   let tile: BoardTileState
   let selected: Bool
+  /// In the batch (a ✓ in front), not (its place kept empty), or no batch (nil).
+  let picked: Bool?
+  /// 这一轮的检查, on a 待审阅 card.
+  let checks: TurnCheckView?
+  let team: TeamState?
   let select: () -> Void
   let enter: () -> Void
   @State private var hovered = false
@@ -271,6 +501,13 @@ private struct BoardTile: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 4) {
       HStack(spacing: 6) {
+        if let picked {
+          Image(systemName: "checkmark")
+            .font(.system(size: 10, weight: .bold))
+            .opacity(picked ? 1 : 0)
+            .frame(width: 12)
+            .accessibilityLabel(picked ? Text("已选") : Text(verbatim: ""))
+        }
         AgentMark(agent: tile.agent)
         Text(verbatim: tile.title)
           .font(.system(size: 11, weight: .semibold))
@@ -281,6 +518,8 @@ private struct BoardTile: View {
           tile.status == .waiting ? AnyShapeStyle(SessionStatus.waiting.tint) : AnyShapeStyle(.secondary))
       Text(verbatim: tile.meta)
         .foregroundStyle(.tertiary)
+      if let checks { TurnChecksLine(view: checks) }
+      if let team, !team.members.isEmpty { TeamMembersLine(team: team) }
     }
     .font(.system(size: 10))
     .lineLimit(1)
@@ -288,7 +527,7 @@ private struct BoardTile: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .background {
       let shape = RoundedRectangle(cornerRadius: BoardTileStyle.radius)
-      shape.fill(hovered || selected ? BoardTileStyle.activeFill : BoardTileStyle.fill)
+      shape.fill(hovered || selected || picked == true ? BoardTileStyle.activeFill : BoardTileStyle.fill)
         .overlay(shape.strokeBorder(BoardTileStyle.stroke, lineWidth: 1))
     }
     .contentShape(.rect(cornerRadius: BoardTileStyle.radius))
@@ -297,7 +536,7 @@ private struct BoardTile: View {
     .onTapGesture(count: 2, perform: enter)
     .simultaneousGesture(TapGesture().onEnded(select))
     .accessibilityElement(children: .combine)
-    .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+    .accessibilityAddTraits(selected || picked == true ? [.isButton, .isSelected] : .isButton)
     .accessibilityAction(named: Text("进入会话"), enter)
   }
 }

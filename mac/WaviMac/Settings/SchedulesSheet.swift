@@ -119,7 +119,11 @@ private struct ScheduleRow: View {
             Label("已暂停：连续 3 次失败", systemImage: "xmark.circle.fill")
               .foregroundStyle(.red)
           } else if !schedule.enabled {
-            Text("已关闭").foregroundStyle(.secondary)
+            Text(
+              String(
+                localized: "已关闭 · 定时任务", defaultValue: "已关闭", comment: "Scheduled tasks list: a schedule that is off")
+            )
+            .foregroundStyle(.secondary)
           } else {
             HStack(spacing: 4) {
               Text("下次").foregroundStyle(.secondary)

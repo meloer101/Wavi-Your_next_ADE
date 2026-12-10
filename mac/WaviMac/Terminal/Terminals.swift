@@ -27,6 +27,9 @@ final class Terminals {
   @ObservationIgnored let issues = LaunchIssues()
   /// The sessions the daemon held when the app connected: these attach, the others spawn.
   private var held: Set<String> = []
+  /// Started with no pane (`startHeadless`); `released`: let go for the pane that now shows it.
+  @ObservationIgnored private var headless: Set<String> = []
+  @ObservationIgnored private var released: Set<String> = []
 
   static var location: DaemonLocation { DaemonLocation(profile: AppProfile.dir) }
 
@@ -67,17 +70,39 @@ final class Terminals {
     hooks.closed(id)
     issues.clear(id)
     held.remove(id)
+    headless.remove(id)
+    released.remove(id)
     dropTerminalView(id)
   }
 
   /// Drops a session's terminal view whose process could not start, so the next one spawns afresh (重新启动).
   func forget(_ id: String) {
     held.remove(id)
+    headless.remove(id)
+    released.remove(id)
     dropTerminalView(id)
   }
 
-  /// Whether `id` comes back by attaching (the daemon still holds it).
-  func isHeld(_ id: String) -> Bool { held.contains(id) }
+  /// Whether `id` comes back by attaching (the daemon still holds it). A session started with no pane is let go here,
+  /// just before its pane is made, so the pane attaches and gets its screen.
+  func isHeld(_ id: String) -> Bool {
+    if headless.remove(id) != nil, case .ready(let daemon) = phase {
+      daemon.terminal(id).detach()
+      released.insert(id)
+    }
+    return held.contains(id) || released.contains(id)
+  }
+
+  /// Starts a session no pane shows yet (a dispatched child, creation.ts `startEagerly`): it streams with its output
+  /// acknowledged unread, so its hooks reach the status and its process is never paused, until a pane takes it.
+  func startHeadless(_ id: String, _ request: HostSpawnRequest) {
+    guard case .ready(let daemon) = phase else { return }
+    let terminal = daemon.terminal(id)
+    guard terminal.state == .idle else { return }
+    terminal.onOutput = { [weak terminal] text in terminal?.parsed(text.utf16.count) }
+    terminal.start(request, held: false)
+    headless.insert(id)
+  }
 
   /// What a preview CLI row runs: the user's login shell in its project folder (a workspace's sessions are started
   /// by WorkspaceStore.spawnRequest). The size is replaced by the view's before it is sent.
@@ -92,6 +117,11 @@ struct TerminalPane: View {
   let session: String
   /// What starts the session when the daemon does not hold it.
   let request: HostSpawnRequest
+  /// Inside a split pane: the surface's text inset in the pane (Figma 139K), and whether it takes the keyboard.
+  var inPane: (insets: EdgeInsets, takesFocus: Bool)?
+  /// Whether the terminal takes the keyboard when it comes on screen (not over the overview, where the keys stay the
+  /// board's until the terminal is clicked).
+  var takesFocus = true
   @Environment(Terminals.self) private var terminals
 
   var body: some View {
@@ -101,7 +131,8 @@ struct TerminalPane: View {
         TerminalSurface(
           terminal: daemon.terminal(session),
           request: request,
-          held: terminals.isHeld(session)
+          held: terminals.isHeld(session),
+          takesFocus: takesFocus && (inPane?.takesFocus ?? true)
         )
         .id(session)
       case .connecting:
@@ -123,7 +154,7 @@ struct TerminalPane: View {
     }
     // The surface sits 20 pt from the column's sides, 8 below the toolbar and 16 above the window's bottom; its text
     // 14 / 12 pt inside it.
-    .padding(EdgeInsets(top: 8 + 12, leading: 20 + 14, bottom: 16 + 12, trailing: 20 + 14))
+    .padding(inPane?.insets ?? EdgeInsets(top: 8 + 12, leading: 20 + 14, bottom: 16 + 12, trailing: 20 + 14))
     .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
   }
 }

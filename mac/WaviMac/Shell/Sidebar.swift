@@ -16,6 +16,8 @@ struct Sidebar: View {
   @FocusState private var focused: Bool
   @Environment(Overlays.self) private var overlays
   @Environment(SessionTabs.self) private var sessions
+  /// The window's panes: a row drags into them (PRD F20).
+  @Environment(PaneLayout.self) private var panes: PaneLayout?
 
   /// Folded projects live in SessionTabs, so ⌘1–⌘9 count the rows shown here.
   private var collapsed: Set<String> {
@@ -47,6 +49,14 @@ struct Sidebar: View {
           .font(.system(size: 13, weight: .medium))
           .padding(.vertical, 8)
       }
+      // Figma 139N: a workspace with no project yet says so under 总览 (the welcome page has the way to open one).
+      if groups.isEmpty {
+        Text("还没有项目")
+          .font(.system(size: 13))
+          .foregroundStyle(.tertiary)
+          .padding(.vertical, 8)
+          .padding(.leading, 3)
+      }
       ForEach(sessions.open(groups)) { group in
         Section {
           if !collapsed.contains(group.id) {
@@ -56,6 +66,7 @@ struct Sidebar: View {
               } label: {
                 SessionRow(row: row)
               }
+              .sessionDragSource(row.id, layout: panes)
               .id(SidebarSelection.session(row.id))
             }
           }

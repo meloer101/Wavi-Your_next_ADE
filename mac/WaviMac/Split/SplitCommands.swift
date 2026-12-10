@@ -1,0 +1,43 @@
+// The split's keys in the 显示 menu (PRD F20, src/main/windows.ts's View menu, shortcuts.ts): ⌘D / ⇧⌘D split the pane
+// with the keyboard right / down (the new pane picks its session first), ⌃⌘W 关掉这一格 closes it, ⌥⌘ arrows move the
+// keyboard to the neighbouring pane. ⌘W stays 关闭会话. They act on the key window's panes (its focused scene value).
+import SwiftUI
+import WaviKit
+
+extension FocusedValues {
+  /// The key window's panes.
+  @Entry var paneLayout: PaneLayout?
+}
+
+struct SplitCommands: Commands {
+  @FocusedValue(\.paneLayout) private var layout
+
+  /// The key window's panes; during `-WaviSplitCheck`, run in the background with no key window, the main window's.
+  private var target: PaneLayout? {
+    #if DEBUG
+      if layout == nil, SplitCheck.running { return SplitCheck.layout }
+    #endif
+    return layout
+  }
+
+  var body: some Commands {
+    CommandGroup(after: .sidebar) {
+      Divider()
+      Button("向右拆分") { target?.splitFocused(.right) }
+        .keyboardShortcut("d")
+      Button("向下拆分") { target?.splitFocused(.bottom) }
+        .keyboardShortcut("d", modifiers: [.command, .shift])
+      // ⌃⌘W, not the Electron app's ⌥⌘W: that is the system's 全部关闭 (macOS convention wins, N4 decision).
+      Button("关掉这一格") { target?.closeFocused() }
+        .keyboardShortcut("w", modifiers: [.command, .control])
+      Button("移到左边的格") { target?.focusToward(.left) }
+        .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
+      Button("移到右边的格") { target?.focusToward(.right) }
+        .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
+      Button("移到上面的格") { target?.focusToward(.up) }
+        .keyboardShortcut(.upArrow, modifiers: [.command, .option])
+      Button("移到下面的格") { target?.focusToward(.down) }
+        .keyboardShortcut(.downArrow, modifiers: [.command, .option])
+    }
+  }
+}

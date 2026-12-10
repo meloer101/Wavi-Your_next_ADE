@@ -12,8 +12,11 @@ import WaviKit
 
 /// What starts a CLI session in the pty daemon: the argument vector (`argv[0]` is the program) and variables added to
 /// the session's environment. The single seam for launch preparation (AgentHooks puts the hooks in through it).
+/// `options`: what the session's creator asked for besides (`create(_:launch:)`: a dispatched child's brief, model).
 typealias LaunchPreparation =
-  @MainActor (_ agent: AgentKind, _ sessionId: String, _ cwd: String) async -> (argv: [String], env: [String: String])
+  @MainActor (_ agent: AgentKind, _ sessionId: String, _ cwd: String, _ options: AgentLaunchOptions) async -> (
+    argv: [String], env: [String: String]
+  )
 
 /// The launch without hooks: the agent inside the user's login shell, which stays once the agent exits (PRD §6.2).
 enum PlainLaunch {
@@ -40,10 +43,15 @@ final class WorkspaceStore {
   private(set) var loaded: Bool
   /// The agent CLIs found on the login shell's PATH; Claude Code and Codex are listed either way.
   private(set) var agents = AgentAvailability()
+  /// The agents have been looked for (the welcome page's install block waits for it, empty-main.ts needsAgentInstall).
+  private(set) var agentsKnown = false
   let isPreview: Bool
 
   /// How a CLI session is started; replaced by the launch with hooks.
-  @ObservationIgnored var prepareLaunch: LaunchPreparation = { PlainLaunch.prepare($0, $1, $2) }
+  @ObservationIgnored var prepareLaunch: LaunchPreparation = { PlainLaunch.prepare($0, $1, $2, options: $3) }
+  /// What `create(_:launch:)` was asked to start a session with (Electron's `setLaunch`): its first message, model,
+  /// 权限; used by its first launch in this run of the app.
+  @ObservationIgnored private(set) var launchOptions: [String: AgentLaunchOptions] = [:]
   /// `.tr/settings.toml` scripts and the worktrees' TR_PORT blocks (PRD F4 · 脚本与端口): WaviMacApp's one service;
   /// nil for the preview.
   @ObservationIgnored var repoScripts: RepoScriptsService?
@@ -86,7 +94,15 @@ final class WorkspaceStore {
   }
 
   static func atLaunch() -> WorkspaceStore {
-    AppProfile.preview
+    #if DEBUG
+      // `-WaviWelcome empty`: the preview of a first launch, no project and no agent found (Figma 139N).
+      if AppProfile.preview, UserDefaults.standard.string(forKey: "WaviWelcome") == "empty" {
+        let store = WorkspaceStore(preview: ShellState(groups: [], worktrees: [], board: []))
+        store.agentsKnown = true
+        return store
+      }
+    #endif
+    return AppProfile.preview
       ? WorkspaceStore(preview: ShellState.preview.prompted()) : WorkspaceStore(profile: AppProfile.dir)
   }
 
@@ -110,6 +126,8 @@ final class WorkspaceStore {
     let notify = NotificationCenter.default
     notify.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
       MainActor.assumeIsolated {
+        // The setup and capture scripts stop with the app (repo-scripts.ts `cancelAllCapturedScripts` on before-quit).
+        self?.repoScripts?.runs.cancelAll()
         // The quit waits (a second at most) for the last save, still in its debounce.
         let pending = self?.saving
         let done = DispatchSemaphore(value: 0)
@@ -122,6 +140,7 @@ final class WorkspaceStore {
       }
     }
     agents = await AgentDetection.detect()
+    agentsKnown = true
   }
 
   /// Writes a pending save now.
@@ -183,7 +202,7 @@ final class WorkspaceStore {
     }
     preparing.insert(id)
     defer { preparing.remove(id) }
-    let launch = await prepareLaunch(session.kind, id, worktree.path)
+    let launch = await prepareLaunch(session.kind, id, worktree.path, launchOptions[id] ?? AgentLaunchOptions())
     let env = launch.env.merging(await portEnv(worktree.path)) { $1 }
     // Closed while it was being prepared.
     guard self.session(id) != nil, let program = launch.argv.first else { return }
@@ -260,7 +279,7 @@ final class WorkspaceStore {
   /// `runCreatePlan`): the session's terminal starts once the folder exists; a failure is shown on the session. Returns
   /// its id; nil for a project that is gone.
   @discardableResult
-  func create(_ request: NewSessionRequest) -> String? {
+  func create(_ request: NewSessionRequest, launch: AgentLaunchOptions? = nil) -> String? {
     guard !isPreview, let project = file.projects.first(where: { $0.id == request.project }) else { return nil }
     var json = file.json.object ?? JSONObject()
     var worktrees = json["worktrees"]?.array ?? []
@@ -333,6 +352,7 @@ final class WorkspaceStore {
     guard let next = WorkspaceFile.sanitize(.object(json), now: now), next.sessions.contains(where: { $0.id == id })
     else { return nil }
     if make != nil { held.insert(id) }
+    if let launch { launchOptions[id] = launch }
     set(next)
     if let session = session(id) { track(session) }
     if let make { Task { await makeWorktree(id, make) } }
@@ -416,13 +436,110 @@ final class WorkspaceStore {
     set(next)
   }
 
+  // MARK: - Archive (PRD F15)
+
+  /// Marks worktree records archived (never the main checkout; workspace-model.ts `archiveWorktrees`): their sessions
+  /// stay for the restore but leave every list, and the active session moves to the first one still listed. Returns
+  /// the active session after.
+  @discardableResult
+  func archiveWorktrees(_ ids: [String], archive: String, at: Double, commit: String) -> String? {
+    let marked = Set(file.worktrees.filter { ids.contains($0.id) && !$0.isMain }.map(\.id))
+    guard !isPreview, !marked.isEmpty else { return file.activeSessionId }
+    var json = file.json.object ?? JSONObject()
+    let marker = Self.object([("id", .string(archive)), ("at", .number(at)), ("commit", .string(commit))])
+    json["worktrees"] = .array(
+      (json["worktrees"]?.array ?? []).map { worktree in
+        guard var object = worktree.object, let id = object["id"]?.string, marked.contains(id) else { return worktree }
+        object["archived"] = marker
+        return .object(object)
+      })
+    let hidden = marked.union(file.worktrees.filter { $0.archived != nil }.map(\.id))
+    if let active = file.sessions.first(where: { $0.id == file.activeSessionId }), hidden.contains(active.worktreeId) {
+      json["activeSessionId"] = file.sessions.first { !hidden.contains($0.worktreeId) }.map { .string($0.id) } ?? .null
+    }
+    guard let next = WorkspaceFile.sanitize(.object(json), now: now()) else { return file.activeSessionId }
+    for session in file.sessions where marked.contains(session.worktreeId) {
+      requests[session.id] = nil
+      held.remove(session.id)
+      launchIssues?.clear(session.id)
+    }
+    set(next)
+    return next.activeSessionId
+  }
+
+  /// Brings archived worktree records back (workspace-model.ts `unarchiveWorktrees`): their sessions come back as
+  /// saved, agents not started, so the first view resumes them. Returns their first session.
+  @discardableResult
+  func unarchiveWorktrees(_ ids: [String]) -> String? {
+    guard !isPreview else { return nil }
+    var next = file
+    var back = Set<String>()
+    for index in next.worktrees.indices
+    where ids.contains(next.worktrees[index].id) && next.worktrees[index].archived != nil {
+      next.worktrees[index].archived = nil
+      back.insert(next.worktrees[index].id)
+    }
+    guard !back.isEmpty else { return nil }
+    let first = next.sessions.first { back.contains($0.worktreeId) }
+    if let first { next.activeSessionId = first.id }
+    set(next)
+    for session in next.sessions where back.contains(session.worktreeId) { track(session) }
+    return first?.id
+  }
+
+  // MARK: - Split and projects (PRD F20, F18)
+
+  /// The main window's split (without its picker) and the session with the keyboard, saved for the next launch
+  /// (workspace.ts `split`).
+  func noteSplit(_ split: SplitNode?, active: String) {
+    let saved = SplitNode.persisted(split)
+    guard !isPreview, file.split != saved || (session(active) != nil && file.activeSessionId != active) else { return }
+    var next = file
+    next.split = saved
+    if session(active) != nil { next.activeSessionId = active }
+    set(next)
+  }
+
+  /// A folder added as a project with its main checkout (workspace-model.ts `addProject`; the colour is the next free
+  /// one, given by sanitize). The project's id; an existing project's when the folder is already one.
+  func addProject(_ path: String) -> String? {
+    guard !isPreview else { return nil }
+    if let known = file.projects.first(where: { $0.rootPath == path }) { return known.id }
+    var json = file.json.object ?? JSONObject()
+    let id = Self.makeId("p")
+    json["projects"] = .array(
+      (json["projects"]?.array ?? []) + [
+        Self.object([
+          ("id", .string(id)), ("name", .string((path as NSString).lastPathComponent)), ("rootPath", .string(path)),
+        ])
+      ])
+    // Branch stays empty until git is read (syncWorktreeBranches).
+    json["worktrees"] = .array(
+      (json["worktrees"]?.array ?? []) + [
+        Self.object([
+          ("id", .string(Self.makeId("w"))), ("projectId", .string(id)), ("branch", .string("")),
+          ("path", .string(path)), ("isMain", .bool(true)),
+        ])
+      ])
+    guard let next = WorkspaceFile.sanitize(.object(json), now: now()), next.projects.contains(where: { $0.id == id })
+    else { return nil }
+    set(next)
+    return id
+  }
+
+  /// The project's session that was active last (session-actions.ts `openProjectPath`).
+  func latestSession(of projectId: String) -> String? {
+    let worktrees = Set(file.worktrees.filter { $0.projectId == projectId }.map(\.id))
+    return file.sessions.filter { worktrees.contains($0.worktreeId) }.max { $0.lastActivityAt < $1.lastActivityAt }?.id
+  }
+
   // MARK: - GUI sessions (PRD F23)
 
   /// 创建 with 界面 GUI: the session `create` adds, saved as a GUI session (`ui: "gui"`, workspace-model.ts
   /// `addSession`); its agent is started by GuiSessions once the session is shown.
   @discardableResult
-  func createGui(_ request: NewSessionRequest) -> String? {
-    guard let id = create(request) else { return nil }
+  func createGui(_ request: NewSessionRequest, launch: AgentLaunchOptions? = nil) -> String? {
+    guard let id = create(request, launch: launch) else { return nil }
     var next = file
     guard let at = next.sessions.firstIndex(where: { $0.id == id }), next.sessions[at].kind != .shell else { return id }
     next.sessions[at].gui = true
@@ -455,6 +572,58 @@ final class WorkspaceStore {
     guard !isPreview, file.guiPicks[agent.rawValue] != picks else { return }
     var next = file
     next.guiPicks[agent.rawValue] = picks.isEmpty ? nil : picks
+    set(next)
+  }
+
+  // MARK: - Dispatch (PRD F21)
+
+  /// A dispatched child (handler.ts `launch`): its worktree and session added without showing it, the worktree made
+  /// from `make` (a WorktreeCreateRequest) in the background, then the session prepared with `launch`. `fields` are
+  /// the session's own (kind, title, dispatchedBy, …). Returns its id; nil for a project that is gone.
+  @discardableResult
+  func addChild(
+    id: String, project: String, path: String, branch: String, base: String?, make: JSONValue,
+    fields: [(String, OrderedJSON)], launch: AgentLaunchOptions
+  ) -> String? {
+    guard !isPreview, session(id) == nil, file.projects.contains(where: { $0.id == project }) else { return nil }
+    var json = file.json.object ?? JSONObject()
+    let worktreeId = Self.makeId("w")
+    var worktree: [(String, OrderedJSON)] = [
+      ("id", .string(worktreeId)), ("projectId", .string(project)), ("branch", .string(branch)),
+      ("path", .string(path)), ("isMain", .bool(false)),
+    ]
+    if let base { worktree.append(("baseBranch", .string(base))) }
+    json["worktrees"] = .array((json["worktrees"]?.array ?? []) + [Self.object(worktree)])
+    let now = now()
+    let session: [(String, OrderedJSON)] = [
+      ("id", .string(id)), ("worktreeId", .string(worktreeId)), ("startedAt", .number(now)),
+      ("lastActivityAt", .number(now)),
+    ]
+    json["sessions"] = .array((json["sessions"]?.array ?? []) + [Self.object(session + fields)])
+    guard let next = WorkspaceFile.sanitize(.object(json), now: now), next.sessions.contains(where: { $0.id == id })
+    else { return nil }
+    held.insert(id)
+    launchOptions[id] = launch
+    set(next)
+    if let added = self.session(id) { track(added) }
+    Task { await makeWorktree(id, make) }
+    return id
+  }
+
+  /// Changes one session's saved fields (workspace.ts `patchSession`).
+  func updateSession(_ id: String, _ change: (inout PersistedSession) -> Void) {
+    guard !isPreview, let at = file.sessions.firstIndex(where: { $0.id == id }) else { return }
+    var next = file
+    change(&next.sessions[at])
+    guard next.sessions[at] != file.sessions[at] else { return }
+    set(next)
+  }
+
+  /// Dispatch's waiting requests, report queues and held messages, saved with the workspace (saved-runs.ts).
+  func setDispatch(_ saved: SavedDispatch?) {
+    guard !isPreview, file.dispatch != saved else { return }
+    var next = file
+    next.dispatch = saved
     set(next)
   }
 
@@ -524,8 +693,7 @@ final class WorkspaceStore {
             action: current.lastReply ?? "", time: "", cli: !current.gui))
         worktreeStates.append(
           WorktreeState(
-            tabs: sessions.map { SessionTabState(id: $0.id, title: $0.title, status: .idle) },
-            gitStep: GitStepState(title: "提交", symbol: "checkmark")))
+            tabs: sessions.map { SessionTabState(id: $0.id, title: $0.title, status: .idle) }))
         let place = worktree.branch.isEmpty ? project.name : "\(project.name) · \(worktree.branch)"
         board += sessions.map {
           BoardTileState(

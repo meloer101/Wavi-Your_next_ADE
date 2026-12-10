@@ -101,6 +101,8 @@ final class SessionTabs {
 struct SessionKeys: ViewModifier {
   @Binding var selection: SidebarSelection?
   @Binding var selectedTab: String
+  /// Every pane's session while the main area is split (PRD F20): all of them are on screen.
+  var panes: [String] = []
   @Environment(SessionTabs.self) private var tabs
   @Environment(StatusStore.self) private var status
   @Environment(Overlays.self) private var overlays
@@ -139,7 +141,10 @@ struct SessionKeys: ViewModifier {
           Text(confirmMessage)
         }
       )
-      .onChange(of: Viewing(shown: selection == .overview ? [] : [selectedTab], focused: active), initial: true) {
+      .onChange(
+        of: Viewing(shown: selection == .overview ? [] : panes.isEmpty ? [selectedTab] : Set(panes), focused: active),
+        initial: true
+      ) {
         _, viewing in
         status.setViewing(shown: viewing.shown, focused: viewing.focused)
       }
