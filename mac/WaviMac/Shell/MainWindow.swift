@@ -58,7 +58,9 @@ struct MainWindow: View {
         CommandPalette(state: state, selection: $selection, selectedTab: $selectedTab, inspector: $inspector)
       }
     }
-    .sheet(isPresented: Bindable(overlays).newSession) { NewSessionSheet(state: state) }
+    .sheet(isPresented: Bindable(overlays).newSession) {
+      NewSessionSheet(state: state, project: state.group(of: selectedTab)?.id)
+    }
     .sheet(isPresented: Bindable(overlays).settings) { SettingsSheet() }
   }
 

@@ -18,6 +18,40 @@
         }
       }
     },
+    "%@（当前分支）" : {
+      "comment" : "New-session sheet (Figma 138F): a branch name: the one checked out in the project folder",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (current branch)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（当前分支）"
+          }
+        }
+      }
+    },
+    "%@，%@" : {
+      "comment" : "New-session sheet (Figma 138F): Prepare row: what it copies, then the setup script",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@，%@"
+          }
+        }
+      }
+    },
     "%lld 项" : {
       "comment" : "A task-list tool row's target: how many tasks.",
       "localizations" : {
@@ -43,6 +77,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 项"
+          }
+        }
+      }
+    },
+    "Antigravity 的 ACP 服务要另外下载，Wavi 还不支持" : {
+      "comment" : "New-session sheet (Figma 138F): hover on the disabled GUI segment",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antigravity's ACP server is a separate download that Wavi does not support yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antigravity 的 ACP 服务要另外下载，Wavi 还不支持"
+          }
+        }
+      }
+    },
+    "CLI 要先装 %@" : {
+      "comment" : "New-session sheet (Figma 138F): what to install before the CLI works (a terminal UI)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CLI needs %@ first"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CLI 要先装 %@"
+          }
+        }
+      }
+    },
+    "Crush 没有 ACP，只能用 CLI" : {
+      "comment" : "New-session sheet (Figma 138F): hover on the disabled GUI segment",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crush has no ACP, so it only works as a CLI"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crush 没有 ACP，只能用 CLI"
+          }
+        }
+      }
+    },
+    "GUI 要先装 %@" : {
+      "comment" : "New-session sheet (Figma 138F): what to install before the GUI works (an ACP adapter)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GUI needs %@ first"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GUI 要先装 %@"
           }
         }
       }
@@ -128,6 +230,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "context 已用 %lld%%"
+          }
+        }
+      }
+    },
+    "git 不接受这个分支名：不能有空格和 ~ ^ : ? * [ \\，不能以 - 开头" : {
+      "comment" : "New-session sheet (Figma 138F): error under the branch name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git won't take this branch name: no spaces or ~ ^ : ? * [ \\, and it can't start with -"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git 不接受这个分支名：不能有空格和 ~ ^ : ? * [ \\，不能以 - 开头"
+          }
+        }
+      }
+    },
+    "、" : {
+      "comment" : "New-session sheet (Figma 138F): list separator in the Prepare row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ", "
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "、"
           }
         }
       }
@@ -297,6 +433,23 @@
         }
       }
     },
+    "其他" : {
+      "comment" : "New-session sheet (Figma 138F): agent menu section",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他"
+          }
+        }
+      }
+    },
     "写入" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -343,6 +496,74 @@
         }
       }
     },
+    "准备" : {
+      "comment" : "New-session sheet (Figma 138F): row label: copy ignored files and run the setup script",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prepare"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "准备"
+          }
+        }
+      }
+    },
+    "分支 %@ 已经存在。换个名字，或在「基于」里直接选它" : {
+      "comment" : "New-session sheet (Figma 138F): error under the branch name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch %@ already exists. Pick another name, or choose it under “Based on”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分支 %@ 已经存在。换个名字，或在「基于」里直接选它"
+          }
+        }
+      }
+    },
+    "分支名" : {
+      "comment" : "New-session sheet (Figma 138F): row label and field placeholder",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch name"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分支名"
+          }
+        }
+      }
+    },
+    "分支名不能为空" : {
+      "comment" : "New-session sheet (Figma 138F): error under the branch name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch name can't be empty"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分支名不能为空"
+          }
+        }
+      }
+    },
     "切换了模式" : {
       "comment" : "A step summary in the GUI transcript: what a run of tool calls did.",
       "localizations" : {
@@ -373,6 +594,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "切换模式"
+          }
+        }
+      }
+    },
+    "创建" : {
+      "comment" : "New-session sheet (Figma 138F): button when there is no task to send",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建"
+          }
+        }
+      }
+    },
+    "创建并发送" : {
+      "comment" : "New-session sheet (Figma 138F): button when the task will be sent as the first message",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create and send"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建并发送"
           }
         }
       }
@@ -474,6 +729,23 @@
         }
       }
     },
+    "取消" : {
+      "comment" : "New-session sheet (Figma 138F): button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消"
+          }
+        }
+      }
+    },
     "命令面板" : {
       "comment" : "View menu item: opens the ⌘K palette.",
       "localizations" : {
@@ -521,6 +793,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 Finder 中显示"
+          }
+        }
+      }
+    },
+    "基于" : {
+      "comment" : "New-session sheet (Figma 138F): row label: the branch a new worktree starts from",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Based on"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基于"
+          }
+        }
+      }
+    },
+    "复制 %@" : {
+      "comment" : "New-session sheet (Figma 138F): Prepare row: the files to copy",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "copy %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制 %@"
+          }
+        }
+      }
+    },
+    "复制 %@ 等 %lld 项" : {
+      "comment" : "New-session sheet (Figma 138F): Prepare row: the first files and how many in all",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "copy %1$@ and more (%2$lld item in all)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "copy %1$@ and more (%2$lld items in all)"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制 %@ 等 %lld 项"
+          }
+        }
+      }
+    },
+    "复制安装命令" : {
+      "comment" : "New-session sheet (Figma 138F): button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy install command"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制安装命令"
           }
         }
       }
@@ -576,6 +928,23 @@
         }
       }
     },
+    "工作目录" : {
+      "comment" : "New-session sheet (Figma 138F): row label: new worktree or the current folder",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作目录"
+          }
+        }
+      }
+    },
     "工具" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -593,6 +962,57 @@
         }
       }
     },
+    "已在 worktree 里：会在 %@ 里再开一个会话" : {
+      "comment" : "New-session sheet (Figma 138F): note under Based on",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already in a worktree: another session opens in %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在 worktree 里：会在 %@ 里再开一个会话"
+          }
+        }
+      }
+    },
+    "已复制" : {
+      "comment" : "New-session sheet (Figma 138F): button after copying the install command",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已复制"
+          }
+        }
+      }
+    },
+    "已安装" : {
+      "comment" : "New-session sheet (Figma 138F): agent menu section",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已安装"
+          }
+        }
+      }
+    },
     "已完成" : {
       "comment" : "overview column, status (PRD §3.2)",
       "localizations" : {
@@ -606,6 +1026,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已完成"
+          }
+        }
+      }
+    },
+    "当前目录" : {
+      "comment" : "New-session sheet (Figma 138F): segment",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前目录"
           }
         }
       }
@@ -901,6 +1338,40 @@
         }
       }
     },
+    "文件夹" : {
+      "comment" : "New-session sheet (Figma 138F): row label: where the new worktree goes",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件夹"
+          }
+        }
+      }
+    },
+    "新 worktree" : {
+      "comment" : "New-session sheet (Figma 138F): segment",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New worktree"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新 worktree"
+          }
+        }
+      }
+    },
     "新建会话" : {
       "comment" : "sidebar and tab bar button",
       "localizations" : {
@@ -931,6 +1402,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示侧栏"
+          }
+        }
+      }
+    },
+    "智能体" : {
+      "comment" : "New-session sheet (Figma 138F): row label",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体"
           }
         }
       }
@@ -1037,6 +1525,23 @@
         }
       }
     },
+    "本地分支" : {
+      "comment" : "New-session sheet (Figma 138F): menu section",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local branches"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地分支"
+          }
+        }
+      }
+    },
     "查找文件" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -1118,6 +1623,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "模拟器"
+          }
+        }
+      }
+    },
+    "没有 .worktreeinclude 要复制的文件，也没有 setup 脚本" : {
+      "comment" : "New-session sheet (Figma 138F): Prepare row when there is nothing to do",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No .worktreeinclude files to copy and no setup script"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有 .worktreeinclude 要复制的文件，也没有 setup 脚本"
           }
         }
       }
@@ -1273,6 +1795,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "用了 Skill %@"
+          }
+        }
+      }
+    },
+    "界面" : {
+      "comment" : "New-session sheet (Figma 138F): row label: GUI or CLI",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interface"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "界面"
           }
         }
       }
@@ -1694,6 +2233,23 @@
         }
       }
     },
+    "运行 setup 脚本" : {
+      "comment" : "New-session sheet (Figma 138F): Prepare row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "run the setup script"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行 setup 脚本"
+          }
+        }
+      }
+    },
     "运行中" : {
       "comment" : "overview column, status (PRD §3.2)",
       "localizations" : {
@@ -1740,6 +2296,52 @@
         }
       }
     },
+    "还有 %lld 家没装：在设置 · 智能体里看怎么装" : {
+      "comment" : "New-session sheet (Figma 138F): last line of the agent menu",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more not installed: see Settings · Agents for how to install"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more not installed: see Settings · Agents for how to install"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还有 %lld 家没装：在设置 · 智能体里看怎么装"
+          }
+        }
+      }
+    },
+    "这个文件夹不是 git 仓库，只能在当前目录里开" : {
+      "comment" : "New-session sheet (Figma 138F): note under Folder",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This folder is not a git repository; it can only open in the current folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个文件夹不是 git 仓库，只能在当前目录里开"
+          }
+        }
+      }
+    },
     "进度" : {
       "comment" : "overview page",
       "localizations" : {
@@ -1753,6 +2355,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "进度"
+          }
+        }
+      }
+    },
+    "远程分支" : {
+      "comment" : "New-session sheet (Figma 138F): menu section",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote branches"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程分支"
           }
         }
       }
@@ -1774,6 +2393,23 @@
         }
       }
     },
+    "项目" : {
+      "comment" : "New-session sheet (Figma 138F): row label",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "项目"
+          }
+        }
+      }
+    },
     "高" : {
       "comment" : "composer effort picker",
       "localizations" : {
@@ -1787,6 +2423,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "高"
+          }
+        }
+      }
+    },
+    "高级" : {
+      "comment" : "New-session sheet (Figma 138F): disclosure for branch name, folder and preparation",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advanced"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高级"
           }
         }
       }
