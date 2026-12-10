@@ -38,13 +38,13 @@ private let piFolderCases = VectorCase.list("gui-history", "piSessionFolder") { 
   }
 
   @Test func normalizeAndJoin() {
-    #expect(PosixPath.normalize("//a") == "/a")
-    #expect(PosixPath.normalize("/a//b/../c/.") == "/a/c")
-    #expect(PosixPath.normalize("/a/b/") == "/a/b/")
-    #expect(PosixPath.normalize("/a/b/../../..") == "/")
-    #expect(PosixPath.normalize("a/../..") == "..")
-    #expect(PosixPath.normalize("./") == "./")
-    #expect(PosixPath.join("/x/..", "p") == "/p")
-    #expect(PosixPath.join("", "") == ".")
+    #expect(NodePath.normalize("//a") == "/a")
+    #expect(NodePath.normalize("/a//b/../c/.") == "/a/c")
+    #expect(NodePath.normalize("/a/b/") == "/a/b/")
+    #expect(NodePath.normalize("/a/b/../../..") == "/")
+    #expect(NodePath.normalize("a/../..") == "..")
+    #expect(NodePath.normalize("./") == "./")
+    #expect(NodePath.join("/x/..", "p") == "/p")
+    #expect(NodePath.join("", "") == ".")
   }
 }

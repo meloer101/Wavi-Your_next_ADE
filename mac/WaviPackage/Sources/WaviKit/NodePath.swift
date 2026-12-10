@@ -180,6 +180,14 @@ public enum NodePath {
     return JSText.string(units[..<end])
   }
 
+  /// `path.posix.basename(p, ext)`: the last part, trailing slashes ignored; `ext` is cut off its end unless it is the
+  /// whole part.
+  public static func basename(_ path: String, ext: String? = nil) -> String {
+    let base = path.jsSplit("/").last { !$0.isEmpty } ?? ""
+    guard let ext, !ext.isEmpty, !base.jsEquals(ext), base.jsEnds(with: ext) else { return base }
+    return JSText.string(base.utf16.dropLast(ext.utf16.count))
+  }
+
   /// `path.posix.extname(p)`: from the last `.` of the last segment to its end; '' when that segment has no dot, starts
   /// with its only dot, or is `..`.
   public static func extname(_ path: String) -> String {

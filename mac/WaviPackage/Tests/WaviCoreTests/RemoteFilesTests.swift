@@ -119,7 +119,7 @@ private func mode(_ path: String) throws -> Int {
   // What a write with the old fixed name would truncate and rename away.
   let other = "\(file).\(getpid()).tmp"
   try "other".write(toFile: other, atomically: false, encoding: .utf8)
-  try RemoteFiles.writePrivate(file, "[]")
+  try AtomicFile.writePrivate("[]", to: file)
   #expect(try String(contentsOfFile: file, encoding: .utf8) == "[]")
   #expect(try String(contentsOfFile: other, encoding: .utf8) == "other")
   #expect(

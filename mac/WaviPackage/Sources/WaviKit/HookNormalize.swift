@@ -12,6 +12,12 @@ public struct BashResult: Hashable, Sendable {
   public var output: String
   /// The user interrupted the call.
   public var interrupted: Bool
+
+  public init(exitCode: Double?, output: String, interrupted: Bool) {
+    self.exitCode = exitCode
+    self.output = output
+    self.interrupted = interrupted
+  }
 }
 
 public struct BashCall: Hashable, Sendable {
@@ -391,7 +397,9 @@ public enum HookNormalize {
     guard let items = value?.array else { return nil }
     let argv = items.compactMap(\.string)
     guard argv.count == items.count else { return nil }
-    let shell = ["sh", "bash", "zsh"].contains { argv.first == $0 || argv.first?.jsEnds(with: "/\($0)") == true }
+    let shell = ["sh", "bash", "zsh"].contains { (name: String) in
+      argv.first == name || argv.first?.jsEnds(with: "/" + name) == true
+    }
     if argv.count == 3 && shell && (argv[1] == "-c" || argv[1] == "-lc") { return argv[2].isEmpty ? nil : argv[2] }
     let line = argv.joined(separator: " ")
     return line.isEmpty ? nil : line

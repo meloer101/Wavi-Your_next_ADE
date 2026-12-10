@@ -1,6 +1,6 @@
 // View state of a GUI session (PRD F23, Figma 138A): the transcript items and the composer's draft. Plain values shaped
-// after src/shared/transcript-chat.ts (`ChatItem`) and src/shared/gui-chat.ts (`GuiState`), so the GUI drivers of a
-// later unit map onto them one to one; until then PreviewData fills them and sending only appends your message.
+// after src/shared/transcript-chat.ts (`ChatItem`) and src/shared/gui-chat.ts (`GuiState`): a workspace's GUI session
+// gets them from its GuiSession (Gui/GuiChatMap.swift) and sends through it; the preview's come from PreviewData.
 import Foundation
 import Observation
 
@@ -88,7 +88,7 @@ struct DraftState {
 }
 
 /// The composer's pickers (`GuiPicks`): model, reasoning effort and mode (a permission level or plan).
-struct PicksState {
+struct PicksState: Equatable {
   var model: String
   var effort: String
   var mode: ModeChoice
@@ -134,6 +134,17 @@ struct PickOption: Identifiable, Hashable {
   var id: String { value }
 }
 
+/// What a chat's composer reaches: the session's agent (GuiSessions' GuiSession).
+@MainActor
+protocol ChatBackend: AnyObject {
+  func send(_ text: String, attachments: [String])
+  /// Interrupts the running turn.
+  func stop()
+  func choose(model: String)
+  func choose(effort: String)
+  func choose(mode: ModeChoice)
+}
+
 /// One GUI session's chat. Observed property by property, so typing (the draft) redraws the composer only, not the
 /// transcript.
 @MainActor
@@ -150,14 +161,19 @@ final class ChatSession {
   @ObservationIgnored private var blockCache: [TranscriptBlock]?
   var picks: PicksState
   /// The models the agent offers (its `model` config option).
-  let models: [PickOption]
+  var models: [PickOption]
   /// The reasoning efforts it offers (its `thought_level` option), by value.
-  let efforts: [String]
+  var efforts: [String]
+  /// The 模式 choices the agent offers (its permission levels, and 计划 when it has a plan mode).
+  var modes: [ModeChoice] = ModeChoice.allCases
   /// Share of the context window used, 0…1.
   var contextUsed: Double
   /// What the composer holds: kept while you switch sessions (src/renderer/composer/drafts.ts; in memory until the
   /// workspace file is wired).
   var draft = DraftState()
+  /// The session's agent (Gui/GuiSessions): sends, stops and picks go to it; without one (the preview) they only
+  /// change this view state.
+  @ObservationIgnored weak var backend: (any ChatBackend)?
 
   init(
     items: [ChatItemState], busy: Bool, picks: PicksState, models: [PickOption], efforts: [String], contextUsed: Double
@@ -180,18 +196,41 @@ final class ChatSession {
     return blocks
   }
 
-  /// Sends the draft: your message joins the transcript and the composer empties; nothing when there is nothing to
-  /// send. While a turn runs the message joins at once too: the reference queues it behind the turn (ChatPane
-  /// `willQueue`), which comes with the GUI drivers.
+  /// Sends the draft and empties the composer; nothing when there is nothing to send. To the agent when there is one
+  /// (its echo puts the message in the transcript; while a turn runs it waits in the queue, ChatPane `willQueue`);
+  /// the preview appends it at once.
   func send() {
     guard !draft.isEmpty else { return }
     let text = draft.text.trimmingCharacters(in: .whitespacesAndNewlines)
-    items.append(.user(id: UUID().uuidString, text: text, files: draft.attachments.map(\.path)))
+    let files = draft.attachments.map(\.path)
+    if let backend {
+      backend.send(text, attachments: files)
+    } else {
+      items.append(.user(id: UUID().uuidString, text: text, files: files))
+    }
     draft = DraftState()
   }
 
   /// Stops the running turn; nothing when none runs.
-  func stop() { busy = false }
+  func stop() {
+    if let backend { backend.stop() } else { busy = false }
+  }
+
+  /// A picker under the composer: shown at once, then set on the agent (`setConfig`).
+  func choose(model: String) {
+    picks.model = model
+    backend?.choose(model: model)
+  }
+
+  func choose(effort: String) {
+    picks.effort = effort
+    backend?.choose(effort: effort)
+  }
+
+  func choose(mode: ModeChoice) {
+    picks.mode = mode
+    backend?.choose(mode: mode)
+  }
 
   /// Adds files to the draft, each path once.
   func attach(_ attachments: [AttachmentState]) {

@@ -216,6 +216,11 @@ private func shellArgs(_ vector: AgentLaunchVectors.ShellArgs) {
   }
 }
 
+@Test func aQuoteBeforeACombiningMarkIsEscaped() {
+  // `replaceAll("'", …)` works on UTF-16 units: the combining acute after the quote does not hide it.
+  #expect(AgentLaunch.shellQuote("a'\u{301}b") == "'a'\\''\u{301}b'")
+}
+
 @Test func words() {
   for v in vectors.shellQuote { #expect(AgentLaunch.shellQuote(v.input) == v.out) }
   for v in vectors.tomlString { #expect(AgentLaunch.tomlString(v.input) == v.out) }

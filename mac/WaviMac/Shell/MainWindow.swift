@@ -23,6 +23,7 @@ struct MainWindow: View {
   private let launchScreen: ShellScreen
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(Terminals.self) private var terminals
+  @Environment(GuiSessions.self) private var guis
   @Environment(\.openWindow) private var openWindow
   @Environment(Overlays.self) private var overlays
 
@@ -80,12 +81,13 @@ struct MainWindow: View {
           columns: $columns)
       }
     }
-    .sheet(isPresented: Bindable(overlays).newSession) {
+    // The worktree the right panel's + 新建会话 opened it on is preselected, and cleared when it closes.
+    .sheet(isPresented: Bindable(overlays).newSession, onDismiss: { overlays.newSessionWorktree = nil }) {
       if store.isPreview {
         NewSessionSheet(state: state, project: state.group(of: selectedTab)?.id)
       } else {
-        NewSessionSheet(source: store.newSessionSource(), project: store.project(of: selectedTab)?.id) { request in
-          guard let id = store.create(request) else { return }
+        NewSessionSheet(source: guiSource, project: store.project(of: selectedTab)?.id) { request in
+          guard let id = request.ui == .gui ? guis.create(request) : store.create(request) else { return }
           selectedTab = id
           selection = .session(id)
         }
@@ -106,9 +108,14 @@ struct MainWindow: View {
     .environment(sessionTabs)
     .environment(\.chatWeight, chatWeight)
     .onAppear {
-      sessionTabs.endTerminal = { [terminals] in terminals.close($0) }
+      sessionTabs.endTerminal = { [terminals, guis] id in
+        if guis.isGui(id) { guis.close(id) } else { terminals.close(id) }
+      }
       // The preview's statuses are drawn data: no process or hook changes them.
-      if !store.isPreview { terminals.hooks.status = status }
+      if !store.isPreview {
+        terminals.hooks.status = status
+        guis.status = status
+      }
       NotificationClicks.shared.openMain = { [openWindow] in openWindow(id: "main") }
     }
   }
@@ -117,15 +124,39 @@ struct MainWindow: View {
   private var inspectorContext: InspectorContext {
     if store.isPreview {
       let group = state.group(of: selectedTab)
+      // A drawn project has no folder (acme-web): the panel's views still need a root to key their drawn data on.
+      let folder = group?.folder ?? group.map { "/Users/preview/code/\($0.name)" }
       return InspectorContext(
-        sessionId: selectedTab, projectName: group?.name, projectRoot: group?.folder, worktreePath: group?.folder,
+        sessionId: selectedTab, projectName: group?.name, projectRoot: folder, worktreePath: folder,
         branch: nil, baseBranch: nil, isMain: true, preview: true)
     }
     let worktree = store.worktree(of: selectedTab)
+    let project = store.project(of: selectedTab)
     return InspectorContext(
-      sessionId: selectedTab, projectName: store.project(of: selectedTab)?.name,
-      projectRoot: store.project(of: selectedTab)?.rootPath, worktreePath: worktree?.path, branch: worktree?.branch,
-      baseBranch: worktree?.baseBranch, isMain: worktree?.isMain ?? true, preview: false)
+      sessionId: selectedTab, projectName: project?.name,
+      projectRoot: project?.rootPath, worktreePath: worktree?.path, branch: worktree?.branch,
+      baseBranch: worktree?.baseBranch, isMain: worktree?.isMain ?? true, preview: false,
+      worktrees: project.map { store.worktreeSessions($0.id) } ?? [])
+  }
+
+  /// What 新建会话 is opened with: 界面 offered, GUI sessions made by GuiSessions (PRD F23).
+  private var guiSource: NewSessionSource {
+    var source = store.newSessionSource(worktree: overlays.newSessionWorktree)
+    source.guiSessions = true
+    return source
+  }
+
+  /// The right panel's way back to the window: show a session, open the new-session sheet on a worktree.
+  private var inspectorActions: InspectorActions {
+    InspectorActions(
+      select: { id in
+        selectedTab = id
+        selection = .session(id)
+      },
+      newSession: { [overlays] _, worktree in
+        overlays.newSessionWorktree = worktree
+        overlays.newSession = true
+      })
   }
 
   /// The overview's cards; a workspace's carry each session's live status.
@@ -144,11 +175,16 @@ struct MainWindow: View {
   private var session: some View {
     HStack(spacing: 0) {
       if store.isCLI(selectedTab) {
-        if let request = store.spawnRequest(selectedTab) {
-          TerminalPane(session: selectedTab, request: request)
-        } else {
-          Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
-            .task(id: selectedTab) { await store.prepare(selectedTab) }
+        // The launch-issue bar sits under the terminal (SessionErrorBar.tsx), when the session has one.
+        VStack(spacing: 0) {
+          if let request = store.spawnRequest(selectedTab) {
+            TerminalPane(session: selectedTab, request: request)
+          } else {
+            Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
+              .task(id: selectedTab) { await store.prepare(selectedTab) }
+          }
+          LaunchIssueBar(session: selectedTab)
+            .id(selectedTab)
         }
       } else if store.isPreview || store.session(selectedTab) != nil {
         SessionDetail(sessionID: selectedTab, agent: agent, inspectorOpen: inspector != nil)
@@ -157,6 +193,7 @@ struct MainWindow: View {
       }
       if inspector != nil {
         InspectorPanel(view: $inspector, width: $panelWidth, context: inspectorContext)
+          .environment(\.inspectorActions, inspectorActions)
           .padding(.top, 4)
           .padding([.trailing, .bottom], 8)
           .transition(reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity))

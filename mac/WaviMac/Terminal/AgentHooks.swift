@@ -84,6 +84,19 @@ final class AgentHooks {
   /// The session was closed.
   func closed(_ id: String) { relay?.detach(id) }
 
+  /// A GUI Claude's hooks (src/main/gui/index.ts `prepare`): its `--settings` file and variables, the session attached
+  /// to the relay; nil when hooks are unavailable (its status then comes from the stream).
+  func prepareGui(_ id: String, cwd: String) async -> AgentLaunchHooks? {
+    if !settled { await withCheckedContinuation { waiting.append($0) } }
+    guard let launcher, case .ready(let hooks) = await launcher.prepareAgent(.agent(.claude), sessionId: id, cwd: cwd)
+    else { return nil }
+    return hooks
+  }
+
+  /// A GUI Claude that kept running in the daemon (`adoptAgentSession`): its hooks count again, starting with the ones
+  /// the daemon journaled while no app was attached.
+  func adoptGui(_ id: String, _ hooks: [HookJournalEntry]) { relay?.adopt(id, missed: hooks) }
+
   /// Only agent events reach the window: prompts belong to GUI sessions (their unit), plan usage to a later one.
   private func receive(_ signal: HookSignal) {
     guard case .event(let envelope) = signal else { return }

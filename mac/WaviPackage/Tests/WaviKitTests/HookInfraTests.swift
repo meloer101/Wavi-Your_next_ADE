@@ -27,7 +27,10 @@ import Testing
     for item in cases {
       guard let text = item["text"]?.string else { continue }
       let expected = item["out"]?.object?.mapValues { $0.string ?? "" }
-      #expect(PackageScripts.parse(text) == expected, "\(item["name"]?.string ?? "")")
+      let out = PackageScripts.parse(text).map { record in
+        Dictionary(uniqueKeysWithValues: record.entries.map { ($0.key, $0.value) })
+      }
+      #expect(out == expected, "\(item["name"]?.string ?? "")")
       replayed += 1
     }
     #expect(replayed == 16)

@@ -84,11 +84,25 @@ const AUTH_STATUS = [
   ''
 ]
 
+// Cases moved from the issue-watch gh-text vectors (自动领取 PRD F26 calls these functions).
+const IW_STATUS = [
+  'github.com\n  ✓ Logged in to github.com account me (keyring)\n  - Active account: true',
+  'github.com\n  ✓ Logged in to github.com as me (oauth_token)',
+  '✓ Logged in to GHE.Example.com account a\n✓ Logged in to github.com account b',
+  'Logged in to github.com\taccount me',
+  'Logged in to github.com accountme',
+  'Logged in to  github.com account me',
+  'Logged in to github.com as',
+  'Logged in to h1 account Logged in to h2 as x',
+  'not logged in',
+  ''
+]
+
 function compute() {
   return {
     note: 'texts: every message of pull-requests.ts (pr) and github-board.ts (board) in main; a function text lists its outputs per argument list (`behind` with one argument: count undefined)',
     texts: { pr: texts(PR, PR_ARGS), board: texts(BOARD, BOARD_ARGS) },
-    ghLoggedInHosts: AUTH_STATUS.map((printed) => ({ printed, out: [...ghLoggedInHosts(printed)] }))
+    ghLoggedInHosts: [...new Set([...AUTH_STATUS, ...IW_STATUS])].map((printed) => ({ printed, out: [...ghLoggedInHosts(printed)] }))
   }
 }
 

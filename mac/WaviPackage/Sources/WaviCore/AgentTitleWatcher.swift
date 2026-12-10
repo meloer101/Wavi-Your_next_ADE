@@ -96,7 +96,7 @@ public final class AgentTitleWatcher {
     if tracked.agent == .claude, let transcript = tracked.transcript {
       title = await Self.claudeTitle(transcript)
     } else if tracked.agent == .codex, let threadId = tracked.threadId {
-      title = await Self.codexTitle(PosixPath.join(dirs.codexHome, "session_index.jsonl"), threadId)
+      title = await Self.codexTitle(NodePath.join(dirs.codexHome, "session_index.jsonl"), threadId)
     }
     // Forgotten or replaced while reading: the answer belongs to a process that is gone.
     guard let title, sessions[sessionId] === tracked, tracked.sent?.jsEquals(title) != true else { return }

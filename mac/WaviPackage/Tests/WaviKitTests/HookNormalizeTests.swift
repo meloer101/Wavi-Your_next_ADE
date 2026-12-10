@@ -58,6 +58,15 @@ import Testing
     #expect(HookNormalize.summarizeToolUse(tool, input, lang: .en) == v["en"]!.string!)
   }
 
+  /// normalize.ts:426: a shell named by its path (`/bin/bash -lc x`) gives only the script, as a bare name does.
+  @Test func codexCommandUnwrapsAShellNamedByItsPath() {
+    func argv(_ items: [String]) -> JSONValue { .array(items.map { .string($0) }) }
+    #expect(HookNormalize.codexCommand(argv(["/bin/bash", "-lc", "npm test"])) == "npm test")
+    #expect(HookNormalize.codexCommand(argv(["/bin/zsh", "-c", "ls"])) == "ls")
+    #expect(HookNormalize.codexCommand(argv(["bash", "-lc", "npm test"])) == "npm test")
+    #expect(HookNormalize.codexCommand(argv(["/usr/bin/fish", "-c", "ls"])) == "/usr/bin/fish -c ls")
+  }
+
   @Test(arguments: notifications) func classifyNotification(_ c: VectorCase) {
     let v = c.value
     let kind = HookNormalize.classifyNotification(v["type"]?.string, v["message"]!.string!)

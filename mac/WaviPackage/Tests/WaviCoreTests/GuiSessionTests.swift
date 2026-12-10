@@ -773,12 +773,17 @@ struct GuiSessionReattachTests {
   @Test func startsTheAgentInThePipeHostWhenItHoldsNoProcess() async throws {
     let link = MemoryLink()
     let h = try Harness(launch(), link: { link })
+    h.env["CLAUDE_CODE_ENTRYPOINT"] = "wavi"
     guard case .ok = await h.s.start() else {
       Issue.record("start failed: \(String(describing: h.s.failure))")
       return
     }
     #expect(link.spawned.map(\.id) == ["s1"])
     #expect(link.spawned.first?.command == "/bin/sh")
+    // The daemon builds the agent's env from both; the launch's own variables survive its stripping of the base.
+    let request = try #require(link.spawned.first)
+    let built = buildPtyEnv(request.baseEnv ?? [:], request.env ?? [:])
+    #expect(built["CLAUDE_CODE_ENTRYPOINT"] == "wavi")
     #expect(link.writes == [#"{"type":"init"}"#])
     #expect(h.adopted.isEmpty)
   }

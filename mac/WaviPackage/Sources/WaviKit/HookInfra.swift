@@ -20,8 +20,7 @@ public enum CliAdapterRules {
   /// `text.replace(/^\s*\/\/.*$/gm, '')`: whole-line `//` comments, with JavaScript's whitespace and line terminators
   /// (a BOM before the comment goes too, and U+2028 starts a line).
   public static func stripLineComments(_ text: String) -> String {
-    commentLine.regex.stringByReplacingMatches(
-      in: text, range: NSRange(location: 0, length: text.utf16.count), withTemplate: "")
+    JSText.string(commentLine.removingMatches(Array(text.utf16)))
   }
 }
 
@@ -33,19 +32,17 @@ public enum PackageScripts {
 
   /// The string entries of `scripts` (`parseScripts` after the read); nil when the text is not JSON or `scripts` is not
   /// an object. As `Object.entries` does, an array of scripts is keyed by index and a repeated key keeps its last value.
-  public static func parse(_ text: String) -> [String: String]? {
+  public static func parse(_ text: String) -> JSRecord<String>? {
     guard let parsed = OrderedJSON.parse(text) else { return nil }
+    var out = JSRecord<String>()
     switch parsed["scripts"] {
     case .object(let scripts):
-      var out: [String: String] = [:]
       for entry in scripts.entries { if let value = entry.value.string { out[entry.key] = value } }
-      return out
     case .array(let items):
-      var out: [String: String] = [:]
       for (index, item) in items.enumerated() { if let value = item.string { out[String(index)] = value } }
-      return out
     default: return nil
     }
+    return out
   }
 }
 

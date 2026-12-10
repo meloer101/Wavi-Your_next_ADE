@@ -43,7 +43,8 @@ struct NewSessionSheet: View {
             identifier: "newSession.workdir",
             segments: [
               .init(title: String(localized: "新 worktree"), enabled: !form.notRepo),
-              .init(title: String(localized: "当前目录")),
+              .init(
+                title: String(localized: "当前目录"), help: form.presetWorktree.map { form.tilde($0.path) }),
             ],
             selected: form.workdir == .worktree ? 0 : 1
           ) { form.workdirChoice = $0 == 0 ? .worktree : .current }
@@ -266,7 +267,7 @@ struct NewSessionSheet: View {
   /// Under 当前目录 the button is off and names the checked-out branch.
   private var basePlaceholder: String? {
     guard form.workdir == .current else { return form.git == nil ? "…" : nil }
-    return String(localized: "\(form.git?.currentBranch ?? "HEAD")（当前分支）")
+    return String(localized: "\(form.currentBranch ?? "HEAD")（当前分支）")
   }
 
   /// 已安装 (each with its mark) · 其他: 终端 · how many more are not installed.

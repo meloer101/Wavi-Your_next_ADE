@@ -289,7 +289,7 @@ public actor RemoteService {
       session?.agent == .agent(.claude)
     else { return nil }
     for root in agents.dataDirs.claudeProjects {
-      let raw = PosixPath.join(root, GuiHistory.claudeProjectFolder(folder.cwd), "\(agentSession).jsonl")
+      let raw = NodePath.join(root, GuiHistory.claudeProjectFolder(folder.cwd), "\(agentSession).jsonl")
       if let path = GuiHistoryPaths.claudeTranscriptPath(raw, dirs: agents.dataDirs), exists(path) {
         return FeedSource(agent: .claude, path: path)
       }
@@ -587,7 +587,7 @@ public actor RemoteService {
     switch prompt {
     case .permission(let p):
       return .permission(
-        id: p.id, sessionId: p.sessionId, tool: p.tool, input: PermissionBody.ordered(.object(p.input)),
+        id: p.id, sessionId: p.sessionId, tool: p.tool, input: OrderedJSON(.object(p.input)),
         summary: p.summary,
         canAllowAlways: p.canAllowAlways, allowAlways: p.allowAlways?.json, createdAt: p.createdAt,
         answerable: answerable)

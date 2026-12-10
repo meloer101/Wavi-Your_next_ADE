@@ -115,8 +115,8 @@ public final class SubagentWatcher {
   }
 
   private func read(_ sessionId: String, _ tracked: Tracked, _ sub: Sub, _ transcript: String) async {
-    let dir = PosixPath.join(transcript.jsSlice(0, -".jsonl".utf16.count), "subagents")
-    let meta = await Self.meta(PosixPath.join(dir, "agent-\(sub.id).meta.json"))
+    let dir = NodePath.join(transcript.jsSlice(0, -".jsonl".utf16.count), "subagents")
+    let meta = await Self.meta(NodePath.join(dir, "agent-\(sub.id).meta.json"))
     // A teammate ends each turn with a SubagentStop and starts the next with a SubagentStart (PRD §6.20): it is no
     // subagent, and never listed as one (its row is the team's).
     if let meta, meta.teammate {
@@ -130,7 +130,7 @@ public final class SubagentWatcher {
       sub.title = meta.title ?? sub.title
       sub.model = meta.model ?? sub.model
     }
-    if sub.model == nil { sub.model = await Self.model(PosixPath.join(dir, "agent-\(sub.id).jsonl")) }
+    if sub.model == nil { sub.model = await Self.model(NodePath.join(dir, "agent-\(sub.id).jsonl")) }
     sub.reading = false
     // Forgotten, restarted or stopped while reading: the answer is about something no longer listed.
     guard sessions[sessionId] === tracked, tracked.sub(sub.id) === sub else { return }

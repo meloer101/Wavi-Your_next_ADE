@@ -140,7 +140,7 @@ public final class WorkflowWatcher {
 
   private func discover(_ sessionId: String, _ tracked: Tracked) async {
     guard let base = base(tracked) else { return }
-    let names = await Self.list(PosixPath.join(base, "subagents", "workflows"))
+    let names = await Self.list(NodePath.join(base, "subagents", "workflows"))
     let ids = names.filter { Workflows.isRunId($0) && tracked.run($0) == nil }
     guard !ids.isEmpty, sessions[sessionId] === tracked else { return }
     for runId in ids.suffix(Self.maxRuns) {
@@ -162,10 +162,10 @@ public final class WorkflowWatcher {
 
   private func finishRead(_ sessionId: String, _ tracked: Tracked, _ entry: Run, _ base: String, _ runId: String) async
   {
-    var next = await Self.snapshot(PosixPath.join(base, "workflows", "\(runId).json"))
+    var next = await Self.snapshot(NodePath.join(base, "workflows", "\(runId).json"))
     if next == nil {
       let step = await Self.readJournal(
-        PosixPath.join(base, "subagents", "workflows", runId, "journal.jsonl"), offset: entry.offset,
+        NodePath.join(base, "subagents", "workflows", runId, "journal.jsonl"), offset: entry.offset,
         skipping: entry.skipping)
       entry.lines += step.lines
       entry.offset = step.offset

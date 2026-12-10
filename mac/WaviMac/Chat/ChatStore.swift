@@ -1,6 +1,6 @@
 // The GUI sessions' chats as the window shows them, one observable `ChatSession` per session, so a change to one
-// session (or to one session's draft) redraws only what reads it. Sending appends your message; no agent runs until the
-// GUI drivers arrive.
+// session (or to one session's draft) redraws only what reads it. A workspace's GUI session is attached to its agent
+// (GuiSessions); the preview's only change their view state.
 import Foundation
 import Observation
 
@@ -20,4 +20,23 @@ final class ChatStore {
     sessions[id] = session
     return session
   }
+
+  /// A workspace GUI session's chat, driven by `backend`: no pickers until its agent lists them.
+  func attach(_ id: String, backend: any ChatBackend) -> ChatSession {
+    let blank = PicksState(model: "", effort: "", mode: .ask)
+    let session =
+      sessions[id] ?? ChatSession(items: [], busy: false, picks: blank, models: [], efforts: [], contextUsed: 0)
+    if session.backend == nil {
+      // Drawn before its agent was attached (`session(_:)`'s placeholder pickers).
+      session.picks = blank
+      session.models = []
+      session.efforts = []
+    }
+    session.backend = backend
+    sessions[id] = session
+    return session
+  }
+
+  /// The session was closed: its chat goes with it.
+  func forget(_ id: String) { sessions[id] = nil }
 }

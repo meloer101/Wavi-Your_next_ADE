@@ -25,9 +25,9 @@ private final class AgentHome {
         return url.path
       }())
     dirs = AgentDataDirs(
-      claudeProjects: [PosixPath.join(root, ".claude", "projects")], codexHome: PosixPath.join(root, ".codex"))
-    transcript = PosixPath.join(dirs.claudeProjects[0], "-repo", "sess-1.jsonl")
-    sessionDir = PosixPath.join(dirs.claudeProjects[0], "-repo", "sess-1")
+      claudeProjects: [NodePath.join(root, ".claude", "projects")], codexHome: NodePath.join(root, ".codex"))
+    transcript = NodePath.join(dirs.claudeProjects[0], "-repo", "sess-1.jsonl")
+    sessionDir = NodePath.join(dirs.claudeProjects[0], "-repo", "sess-1")
     try FileManager.default.createDirectory(atPath: dirs.codexHome, withIntermediateDirectories: true)
     try write(transcript, "")
   }
@@ -102,7 +102,7 @@ private final class AgentHome {
 
   @Test func neverReadsATranscriptOutsideClaudesProjects() async throws {
     let home = try AgentHome()
-    let outside = PosixPath.join(home.root, "elsewhere", "t.jsonl")
+    let outside = NodePath.join(home.root, "elsewhere", "t.jsonl")
     try home.write(outside, line([("type", .string("ai-title")), ("aiTitle", .string("secret"))]))
     let scheduler = ManualScheduler()
     var sent: [String] = []
@@ -117,7 +117,7 @@ private final class AgentHome {
     let home = try AgentHome()
     let thread = "01a14f0b-cdfa-7870-bb4c-f75f727cb4ae"
     try home.write(
-      PosixPath.join(home.dirs.codexHome, "session_index.jsonl"),
+      NodePath.join(home.dirs.codexHome, "session_index.jsonl"),
       [
         line([("id", .string(thread)), ("thread_name", .string("梳理会话标题思路"))]),
         line([("id", .string("other")), ("thread_name", .string("x"))]),
@@ -180,7 +180,7 @@ private final class SubagentHarness {
       isTeammate: { _, id in id.hasPrefix("amate-") }, emit: { [unowned self] _, _, items in self.sent.append(items) })
   }
 
-  var dir: String { PosixPath.join(home.sessionDir, "subagents") }
+  var dir: String { NodePath.join(home.sessionDir, "subagents") }
 
   func hook(_ event: String, _ extra: [String: JSONValue] = [:]) {
     watcher.observe("s1", agent: .claude, event: event, payload: home.payload(extra))
@@ -191,8 +191,8 @@ private final class SubagentHarness {
 @Suite struct SubagentWatcherTests {
   @Test func listsASubagentFromItsMetaAndDropsItAtSubagentStop() async throws {
     let h = try SubagentHarness()
-    try h.home.write(PosixPath.join(h.dir, "agent-ab1.meta.json"), meta)
-    try h.home.write(PosixPath.join(h.dir, "agent-ab1.jsonl"), assistant + "\n")
+    try h.home.write(NodePath.join(h.dir, "agent-ab1.meta.json"), meta)
+    try h.home.write(NodePath.join(h.dir, "agent-ab1.jsonl"), assistant + "\n")
     h.hook("SessionStart")
     #expect(h.sent == [[]])
     h.hook("PreToolUse", ["agent_id": .string("ab1"), "tool_name": .string("Grep")])
@@ -217,8 +217,8 @@ private final class SubagentHarness {
     let teammate = line([
       ("agentType", .string("coder")), ("name", .string("coder")), ("taskKind", .string("in_process_teammate")),
     ])
-    try h.home.write(PosixPath.join(h.dir, "agent-acoder-1.meta.json"), teammate)
-    try h.home.write(PosixPath.join(h.dir, "agent-amate-1.meta.json"), meta)
+    try h.home.write(NodePath.join(h.dir, "agent-acoder-1.meta.json"), teammate)
+    try h.home.write(NodePath.join(h.dir, "agent-amate-1.meta.json"), meta)
     h.hook("SessionStart")
     h.hook("SubagentStart", ["agent_id": .string("acoder-1"), "agent_type": .string("coder")])
     h.hook("PreToolUse", ["agent_id": .string("amate-1"), "tool_name": .string("Grep")])
@@ -237,8 +237,8 @@ private final class SubagentHarness {
     await h.watcher.settled()
     #expect(h.sent == [[]])
     #expect(h.scheduler.live == 1)
-    try h.home.write(PosixPath.join(h.dir, "agent-ab1.meta.json"), meta)
-    try h.home.write(PosixPath.join(h.dir, "agent-ab1.jsonl"), assistant)
+    try h.home.write(NodePath.join(h.dir, "agent-ab1.meta.json"), meta)
+    try h.home.write(NodePath.join(h.dir, "agent-ab1.jsonl"), assistant)
     h.now += 2_000
     h.scheduler.advance(2_000)
     await h.watcher.settled()
@@ -250,12 +250,12 @@ private final class SubagentHarness {
 
   @Test func aSubagentsOwnTranscriptDoesNotMoveTheFolder() async throws {
     let h = try SubagentHarness()
-    try h.home.write(PosixPath.join(h.dir, "agent-ab1.meta.json"), meta)
+    try h.home.write(NodePath.join(h.dir, "agent-ab1.meta.json"), meta)
     h.hook("SessionStart")
     h.watcher.observe(
       "s1", agent: .claude, event: "PreToolUse",
       payload: .object([
-        "transcript_path": .string(PosixPath.join(h.dir, "agent-ab1.jsonl")), "agent_id": .string("ab1"),
+        "transcript_path": .string(NodePath.join(h.dir, "agent-ab1.jsonl")), "agent_id": .string("ab1"),
       ]))
     await h.watcher.settled()
     #expect(h.sent.last?.map(\.title) == ["Map ship/merge code paths"])
@@ -287,9 +287,9 @@ private final class WorkflowHarness {
       emit: { [unowned self] _, _, runs in self.sent.append(runs) })
   }
 
-  var runDir: String { PosixPath.join(home.sessionDir, "subagents", "workflows", "wf_abcdef12") }
-  var journal: String { PosixPath.join(runDir, "journal.jsonl") }
-  var snapshot: String { PosixPath.join(home.sessionDir, "workflows", "wf_abcdef12.json") }
+  var runDir: String { NodePath.join(home.sessionDir, "subagents", "workflows", "wf_abcdef12") }
+  var journal: String { NodePath.join(runDir, "journal.jsonl") }
+  var snapshot: String { NodePath.join(home.sessionDir, "workflows", "wf_abcdef12.json") }
 
   var launch: [String: JSONValue] {
     [
@@ -375,7 +375,7 @@ private final class WorkflowHarness {
     let h = try WorkflowHarness()
     try h.home.write(h.journal, started("k1", "a1", "登录", "改写") + "\n")
     try FileManager.default.createDirectory(
-      atPath: PosixPath.join(h.home.sessionDir, "subagents", "workflows", "junk"), withIntermediateDirectories: true)
+      atPath: NodePath.join(h.home.sessionDir, "subagents", "workflows", "junk"), withIntermediateDirectories: true)
     h.hook("PreToolUse", h.agent, session: "gui")
     await h.watcher.settled()
     #expect(h.sent.isEmpty)
