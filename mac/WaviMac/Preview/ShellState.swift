@@ -137,12 +137,6 @@ struct BoardTileState: Identifiable {
   var project: String { meta.components(separatedBy: " · ").first ?? "" }
 }
 
-/// The usage meter in the toolbar: how much of the plan window is used and when it resets.
-struct UsageState {
-  let percent: Int
-  let resetsIn: String
-}
-
 /// What the detail column shows.
 enum ShellScreen: String {
   case session
@@ -187,8 +181,6 @@ struct ShellState {
   var groups: [ProjectGroupState]
   var worktrees: [WorktreeState]
   var board: [BoardTileState]
-  /// The usage meter; nil hides it (the plan's usage is not read yet).
-  var usage: UsageState?
 
   /// The worktree a session (sidebar row or tab) belongs to; the first one when none lists it, no tabs when there is
   /// none.

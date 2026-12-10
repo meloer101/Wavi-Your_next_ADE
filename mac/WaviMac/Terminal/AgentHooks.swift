@@ -97,8 +97,10 @@ final class AgentHooks {
   /// the daemon journaled while no app was attached.
   func adoptGui(_ id: String, _ hooks: [HookJournalEntry]) { relay?.adopt(id, missed: hooks) }
 
-  /// Only agent events reach the window: prompts belong to GUI sessions (their unit), plan usage to a later one.
+  /// Agent events reach the window and, with plan usage, the usage model (Usage/); prompts belong to GUI sessions
+  /// (their unit).
   private func receive(_ signal: HookSignal) {
+    UsageModel.shared.receive(signal)
     guard case .event(let envelope) = signal else { return }
     status?.handle(envelope.sessionId, envelope.event)
   }

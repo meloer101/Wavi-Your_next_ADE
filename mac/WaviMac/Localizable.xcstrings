@@ -1188,6 +1188,30 @@
         }
       }
     },
+    "上下文" : {
+      "comment" : "Plan usage (PRD F11): the usage meter, its popover, 恢复后继续 and Settings · Usage.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Context"
+          }
+        }
+      }
+    },
+    "上下文 · %@" : {
+      "comment" : "Plan usage (PRD F11): the usage meter, its popover, 恢复后继续 and Settings · Usage.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Context · %@"
+          }
+        }
+      }
+    },
     "下一题" : {
       "comment" : "A question prompt's primary button while more questions follow.",
       "localizations" : {
@@ -1448,6 +1472,18 @@
         }
       }
     },
+    "今年" : {
+      "comment" : "Plan usage (PRD F11): the usage meter, its popover, 恢复后继续 and Settings · Usage.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This year"
+          }
+        }
+      }
+    },
     "任务" : {
       "comment" : "overview page; agent task list header",
       "localizations" : {
@@ -1611,6 +1647,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "允许"
+          }
+        }
+      }
+    },
+    "全部" : {
+      "comment" : "Plan usage (PRD F11): the usage meter, its popover, 恢复后继续 and Settings · Usage.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All"
           }
         }
       }
@@ -2748,6 +2796,18 @@
         }
       }
     },
+    "周" : {
+      "comment" : "Plan usage (PRD F11): the usage meter, its popover, 恢复后继续 and Settings · Usage.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Week"
+          }
+        }
+      }
+    },
     "命令面板" : {
       "comment" : "View menu item: opens the ⌘K palette.",
       "localizations" : {
@@ -3668,6 +3728,18 @@
         }
       }
     },
+    "年" : {
+      "comment" : "Plan usage (PRD F11): the usage meter, its popover, 恢复后继续 and Settings · Usage.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Year"
+          }
+        }
+      }
+    },
     "强制删除" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -4141,6 +4213,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "提交"
+          }
+        }
+      }
+    },
+    "提醒" : {
+      "comment" : "Plan usage (PRD F11): the usage meter, its popover, 恢复后继续 and Settings · Usage.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alerts"
           }
         }
       }
@@ -4960,6 +5044,18 @@
         }
       }
     },
+    "月" : {
+      "comment" : "Plan usage (PRD F11): the usage meter, its popover, 恢复后继续 and Settings · Usage.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Month"
+          }
+        }
+      }
+    },
     "有 %@ 个提交不在任何分支上" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -5173,6 +5269,18 @@
         }
       }
     },
+    "本周" : {
+      "comment" : "Plan usage (PRD F11): the usage meter, its popover, 恢复后继续 and Settings · Usage.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This week"
+          }
+        }
+      }
+    },
     "本地分支" : {
       "comment" : "New-session sheet (Figma 138F): menu section",
       "localizations" : {
@@ -5186,6 +5294,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本地分支"
+          }
+        }
+      }
+    },
+    "本月" : {
+      "comment" : "Plan usage (PRD F11): the usage meter, its popover, 恢复后继续 and Settings · Usage.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This month"
           }
         }
       }
@@ -6021,6 +6141,18 @@
         }
       }
     },
+    "用到 %@、%@ 和用完时通知" : {
+      "comment" : "Plan usage (PRD F11): the usage meter, its popover, 恢复后继续 and Settings · Usage.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notify at %@, %@ and when out of usage"
+          }
+        }
+      }
+    },
     "用默认编辑器打开" : {
       "comment" : "File tree menu and preview button.",
       "localizations" : {
@@ -6338,6 +6470,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "终端连不上"
+          }
+        }
+      }
+    },
+    "统计周期" : {
+      "comment" : "Plan usage (PRD F11): the usage meter, its popover, 恢复后继续 and Settings · Usage.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Period"
           }
         }
       }
@@ -6668,6 +6812,18 @@
         }
       }
     },
+    "读取中…" : {
+      "comment" : "Plan usage (PRD F11): the usage meter, its popover, 恢复后继续 and Settings · Usage.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading…"
+          }
+        }
+      }
+    },
     "读取了 %lld 个文件" : {
       "comment" : "A step summary in the GUI transcript: what a run of tool calls did.",
       "localizations" : {
@@ -6751,6 +6907,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "读取了 %lld 次输出"
+          }
+        }
+      }
+    },
+    "读取失败" : {
+      "comment" : "Plan usage (PRD F11): the usage meter, its popover, 恢复后继续 and Settings · Usage.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t read usage"
           }
         }
       }
@@ -7654,6 +7822,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "额度"
+          }
+        }
+      }
+    },
+    "额度已恢复，但没能发送“%@”" : {
+      "comment" : "Plan usage (PRD F11): the usage meter, its popover, 恢复后继续 and Settings · Usage.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usage is back, but “%@” couldn't be sent"
           }
         }
       }

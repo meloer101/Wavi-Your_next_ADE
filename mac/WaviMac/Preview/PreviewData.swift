@@ -76,8 +76,7 @@ extension ShellState {
       BoardTileState(
         id: "sidebar", title: "侧栏状态聚合", agent: .shell, status: .idle,
         action: "空闲", meta: "terminal-reborn · main · 3 小时"),
-    ],
-    usage: UsageState(percent: 57, resetsIn: "5 小时")
+    ]
   )
 }
 

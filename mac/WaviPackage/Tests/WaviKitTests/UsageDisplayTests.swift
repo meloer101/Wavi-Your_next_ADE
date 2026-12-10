@@ -33,6 +33,21 @@ private func lang(_ value: JSONValue) -> Lang { value.string == "en" ? .en : .zh
     }
   }
 
+  /// A row's reset: the clock it comes back at once used up, else the reset (UsageRows.tsx; both parts are vectored).
+  @Test func windowReset() {
+    let zone = TimeZone(identifier: "Asia/Shanghai")!
+    let reset = now + 2 * 3_600_000
+    let used = UsageWindow(minutes: 300, percent: 100, resetsAt: reset)
+    let open = UsageWindow(minutes: 300, percent: 40, resetsAt: reset)
+    let clock = UsageDisplay.formatClock(reset, now: now, zone: zone, lang: .zh)
+    #expect(UsageDisplay.windowReset(used, now: now, zone: zone, lang: .zh) == "\(clock) 恢复")
+    #expect(UsageDisplay.windowReset(used, now: now, zone: zone, lang: .en) == "resets \(clock)")
+    #expect(
+      UsageDisplay.windowReset(open, now: now, zone: zone, lang: .zh)
+        == UsageDisplay.formatReset(reset, now: now, zone: zone, lang: .zh))
+    #expect(UsageDisplay.windowReset(UsageWindow(minutes: 300, percent: 40), now: now, lang: .zh) == nil)
+  }
+
   @Test func numbers() {
     for v in plain["windowShort"]!.array! {
       #expect(UsageDisplay.windowShort(v["minutes"]!.n) == v["out"]!.string)

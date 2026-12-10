@@ -139,12 +139,25 @@ public enum UsageDisplay {
     return localized("\(date(month: at.month + 1, day: at.day, lang: lang))重置", lang)
   }
 
+  /// A window row's reset (UsageRows.tsx `UsageWindowRow`): `14:20 恢复` once it is used up, else `formatReset`; nil
+  /// when the agent did not say.
+  public static func windowReset(_ w: UsageWindow, now: Double, zone: TimeZone = .current, lang: Lang) -> String? {
+    guard let resetsAt = w.resetsAt else { return nil }
+    if windowPace(w, now: now).exhausted {
+      return localized("\(formatClock(resetsAt, now: now, zone: zone, lang: lang)) 恢复", lang)
+    }
+    return formatReset(resetsAt, now: now, zone: zone, lang: lang)
+  }
+
   /// `17:10` today, `10 月 20 日 17:10` on another day.
   public static func formatClock(_ at: Double, now: Double, zone: TimeZone = .current, lang: Lang) -> String {
     let d = JSLocalDate(zone).parts(at)
     let time = "\(pad2(d.hours)):\(pad2(d.minutes))"
     return sameDay(at, now, zone: zone) ? time : "\(date(month: d.month + 1, day: d.day, lang: lang)) \(time)"
   }
+
+  /// `57%`, `12.5%`: a percent as the TS writes it (`${percent}%`).
+  public static func percentText(_ percent: Double) -> String { "\(JSNumber.string(percent))%" }
 
   /// `172k`, `1.2M`, `850`.
   public static func formatTokens(_ count: Double) -> String {
