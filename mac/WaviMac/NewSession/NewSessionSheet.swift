@@ -3,9 +3,10 @@
 // new line). 项目 · 工作目录 (新 worktree /
 // 当前目录) · 基于 · 智能体 · 界面 (GUI / CLI) · 任务 (the first message, sent once the agent is up) · 高级 (分支名 ·
 // 文件夹 · 准备). Text appears only when something is limited or wrong. 创建 records the request (NewSessionRequests),
-// hands it to `onCreate` (WorkspaceStore adds the session) and closes the sheet. On a workspace the sheet offers what
-// the app can start so far: no 新 worktree (工作目录 is 当前目录 or 已有 worktree, the row only when there is one), no
-// 界面 (CLI sessions only) and no 任务.
+// hands it to `onCreate` (WorkspaceStore adds the session, and makes its worktree) and closes the sheet. On a workspace
+// each project's git state is read when the sheet shows it (WaviCore's newSessionInfo); 新 worktree is off, with the
+// reason, for a folder that is not a git repository. The workspace's sheet offers no 界面 (CLI sessions only) and no
+// 任务 yet.
 import AppKit
 import SwiftUI
 import WaviKit
@@ -37,20 +38,16 @@ struct NewSessionSheet: View {
           ) { form.chooseProject($0) }
           .frame(width: 300)
         }
-        if form.source.newWorktrees || form.existingWorktrees {
-          row("工作目录", note: workdirNote) {
-            SegmentedChoice(
-              identifier: "newSession.workdir",
-              segments: [
-                .init(
-                  title: form.source.newWorktrees ? String(localized: "新 worktree") : String(localized: "已有 worktree"),
-                  enabled: !form.notRepo),
-                .init(title: String(localized: "当前目录")),
-              ],
-              selected: form.workdir == .worktree ? 0 : 1
-            ) { form.workdirChoice = $0 == 0 ? .worktree : .current }
-            .frame(width: 220)
-          }
+        row("工作目录", note: workdirNote) {
+          SegmentedChoice(
+            identifier: "newSession.workdir",
+            segments: [
+              .init(title: String(localized: "新 worktree"), enabled: !form.notRepo),
+              .init(title: String(localized: "当前目录")),
+            ],
+            selected: form.workdir == .worktree ? 0 : 1
+          ) { form.workdirChoice = $0 == 0 ? .worktree : .current }
+          .frame(width: 220)
         }
         if !form.notRepo {
           row("基于", note: elsewhereNote) {
@@ -147,6 +144,7 @@ struct NewSessionSheet: View {
     .padding(24)
     .frame(width: 536, alignment: .leading)
     .fixedSize(horizontal: false, vertical: true)
+    .task(id: form.projectID) { await form.loadGit() }
     #if DEBUG
       .onAppear { NewSessionCheck.form = form }
     #endif
@@ -235,6 +233,7 @@ struct NewSessionSheet: View {
 
   private var workdirNote: Text? {
     guard form.notRepo else { return nil }
+    if form.git?.unreadable == true { return Text("读不出这个文件夹的 git 状态，只能在当前目录里开") }
     return Text("这个文件夹不是 git 仓库，只能在当前目录里开")
   }
 

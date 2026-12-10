@@ -783,6 +783,23 @@
         }
       }
     },
+    "git 出错了" : {
+      "comment" : "New session: why the worktree could not be created",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git failed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git 出错了"
+          }
+        }
+      }
+    },
     "git 版本太旧，需要 2.38 或更新" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: merge blocker",
       "localizations" : {
@@ -1620,6 +1637,23 @@
         }
       }
     },
+    "分支已经存在" : {
+      "comment" : "New session: why the worktree could not be created",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch already exists"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分支已经存在"
+          }
+        }
+      }
+    },
     "分支或基线在检查之后又变了，已重新检查" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: merge sheet note",
       "localizations" : {
@@ -1827,6 +1861,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "包含改动"
+          }
+        }
+      }
+    },
+    "参数无效" : {
+      "comment" : "New session: why the worktree could not be created",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid arguments"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "参数无效"
           }
         }
       }
@@ -2540,23 +2591,6 @@
         }
       }
     },
-    "已有 worktree" : {
-      "comment" : "New-session sheet (Figma 138F): segment, a worktree the project already has",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Existing worktree"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已有 worktree"
-          }
-        }
-      }
-    },
     "已退出" : {
       "comment" : "Session status: the session's process ended.",
       "localizations" : {
@@ -2803,6 +2837,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开设置"
+          }
+        }
+      }
+    },
+    "找不到「基于」的分支" : {
+      "comment" : "New session: why the worktree could not be created",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The “Based on” branch was not found"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到「基于」的分支"
           }
         }
       }
@@ -3150,6 +3201,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "文件夹已不在"
+          }
+        }
+      }
+    },
+    "文件夹已经存在" : {
+      "comment" : "New session: why the worktree could not be created",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder already exists"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件夹已经存在"
           }
         }
       }
@@ -3948,6 +4016,23 @@
         }
       }
     },
+    "没能创建 worktree：%@" : {
+      "comment" : "New session: the session line when its worktree could not be created; the argument is why",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't create the worktree: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能创建 worktree：%@"
+          }
+        }
+      }
+    },
     "没能检查：%@" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: merge sheet; the error",
       "localizations" : {
@@ -4659,6 +4744,23 @@
         }
       }
     },
+    "读不出这个文件夹的 git 状态，只能在当前目录里开" : {
+      "comment" : "New-session sheet (Figma 138F): note under Folder when git cannot be read there",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't read this folder's git state; it can only open in the current folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读不出这个文件夹的 git 状态，只能在当前目录里开"
+          }
+        }
+      }
+    },
     "读取" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -5351,6 +5453,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "项目"
+          }
+        }
+      }
+    },
+    "项目文件夹不是 git 仓库" : {
+      "comment" : "New session: why the worktree could not be created",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The project folder is not a git repository"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "项目文件夹不是 git 仓库"
           }
         }
       }
