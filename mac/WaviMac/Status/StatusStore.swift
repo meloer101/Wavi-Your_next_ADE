@@ -84,6 +84,9 @@ final class StatusStore {
 
   func handle(_ id: String, _ event: AgentEvent) { apply(id, .event(event)) }
 
+  /// What the session's terminal did (launched, reattached, exited).
+  func signal(_ id: String, _ signal: Signal) { apply(id, signal) }
+
   /// Which sessions the window shows and whether it is focused: a shown session in a focused window is being read.
   func setViewing(shown: Set<String>, focused: Bool) {
     self.shown = shown
@@ -111,7 +114,7 @@ final class StatusStore {
     }
   }
 
-  private func lookedAt(_ id: String) -> Bool { focused && shown.contains(id) }
+  func lookedAt(_ id: String) -> Bool { focused && shown.contains(id) }
 
   private func publish(_ id: String, _ state: SessionState) {
     let live = live(id)

@@ -107,6 +107,8 @@ struct MainWindow: View {
     .environment(\.chatWeight, chatWeight)
     .onAppear {
       sessionTabs.endTerminal = { [terminals] in terminals.close($0) }
+      // The preview's statuses are drawn data: no process or hook changes them.
+      if !store.isPreview { terminals.hooks.status = status }
       NotificationClicks.shared.openMain = { [openWindow] in openWindow(id: "main") }
     }
   }
@@ -131,8 +133,13 @@ struct MainWindow: View {
   /// The session screen with the right panel floating 8 pt inside the window's trailing and bottom edges (138H).
   private var session: some View {
     HStack(spacing: 0) {
-      if store.isCLI(selectedTab), let request = store.spawnRequest(selectedTab) {
-        TerminalPane(session: selectedTab, request: request)
+      if store.isCLI(selectedTab) {
+        if let request = store.spawnRequest(selectedTab) {
+          TerminalPane(session: selectedTab, request: request)
+        } else {
+          Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
+            .task(id: selectedTab) { await store.prepare(selectedTab) }
+        }
       } else if store.isPreview || store.session(selectedTab) != nil {
         SessionDetail(sessionID: selectedTab, agent: agent, inspectorOpen: inspector != nil)
       } else {

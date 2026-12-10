@@ -19,6 +19,8 @@ final class Terminals {
   }
 
   private(set) var phase = Phase.connecting
+  /// The agents' hooks and what the processes do, for the live status.
+  @ObservationIgnored let hooks = AgentHooks()
   /// The sessions the daemon held when the app connected: these attach, the others spawn.
   private var held: Set<String> = []
 
@@ -27,6 +29,7 @@ final class Terminals {
   func connect() async {
     guard case .connecting = phase else { return }
     guard let executable = Bundle.main.url(forAuxiliaryExecutable: "WaviDaemon")?.path else {
+      hooks.connected(nil)
       phase = .failed(reason: String(localized: "app 里缺少终端服务 WaviDaemon，请重新安装 Wavi。"), detail: nil)
       return
     }
@@ -34,12 +37,15 @@ final class Terminals {
       let connection = try await DaemonLauncher.open(Self.location, executable: executable)
       let terminals = DaemonTerminals(connection: connection)
       held = Set(terminals.held.map(\.id))
+      terminals.onLifecycle = { [hooks] id, event in hooks.lifecycle(id, event) }
+      hooks.connected(connection)
       connection.onLost = { [weak self] in
         self?.phase = .failed(reason: String(localized: "终端服务意外停止了。"), detail: nil)
       }
       phase = .ready(terminals)
     } catch {
-      phase = .failed(reason: String(localized: "连不上终端服务。"), detail: error.localizedDescription)
+      hooks.connected(nil)
+      phase = .failed(reason: String(localized: "连不上终端服务。"), detail: "\(error)")
     }
   }
 
@@ -47,6 +53,7 @@ final class Terminals {
   /// scrollback) is dropped.
   func close(_ id: String) {
     if case .ready(let daemon) = phase { daemon.terminal(id).kill() }
+    hooks.closed(id)
     held.remove(id)
     dropTerminalView(id)
   }

@@ -395,3 +395,41 @@ private func script(_ id: String, _ body: String, cols: Int = 40, rows: Int = 8)
         #"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}"#))
   }
 }
+
+@MainActor
+@Test func lifecycleReportsSpawnTheJournaledHooksOnReattachAndExit() async throws {
+  try await withDaemon { daemon in
+    var seen: [DaemonTerminals.Lifecycle] = []
+    daemon.terminals.onLifecycle = { id, event in if id == "life" { seen.append(event) } }
+    let endpoint = try #require(daemon.connection.welcome?.hooks)
+    let hookScript = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("resources/hooks/tr-hook.sh").path
+    // The hook fires once the app has hung up: the daemon journals it for the next attach.
+    var request = script(
+      "life", "sleep 1; printf '{}' | /bin/sh '\(hookScript)' Stop claude; printf '[sent]\\n'; sleep 30", cols: 200)
+    request.env = ["TR_SESSION_ID": "life", "TR_HOOK_SOCK": endpoint.socketPath, "TR_HOOK_TOKEN": endpoint.token]
+    let first = daemon.terminals.terminal("life")
+    _ = Screen(first)
+    first.start(request, held: false)
+    try await waitFor("spawned") { seen == [.spawned] }
+    daemon.disconnect()
+    try await Task.sleep(for: .seconds(2))
+    try await daemon.connect()
+    var after: [DaemonTerminals.Lifecycle] = []
+    daemon.terminals.onLifecycle = { id, event in if id == "life" { after.append(event) } }
+    let second = daemon.terminals.terminal("life")
+    let screen = Screen(second)
+    second.start(request, held: true)
+    try await waitFor("attached") { !after.isEmpty }
+    guard case .attached(let exited, let hooks) = after.first else {
+      Issue.record("not attached: \(after)")
+      return
+    }
+    #expect(!exited)
+    #expect(hooks.map(\.event) == ["Stop"])
+    #expect(screen.text.contains("[sent]"))
+    second.kill()
+    try await waitFor("exited") { if case .exited = after.last { true } else { false } }
+  }
+}

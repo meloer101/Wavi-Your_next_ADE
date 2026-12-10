@@ -105,17 +105,20 @@
         "they are one worktree row with two tabs, the row on the newest",
         row == [claude].compactMap { $0 } && tabs == ids, "sidebar row \(row), tabs \(tabs)")
 
+      for id in ids { await store.prepare(id) }
       let shellRequest = shell.flatMap(store.spawnRequest)
       let claudeRequest = claude.flatMap(store.spawnRequest)
       let script = claudeRequest?.args?.last ?? ""
       check(
-        "they start in the worktree's folder inside the login shell, Claude Code through AgentLaunch",
+        "they start in the worktree's folder inside the login shell, Claude Code through AgentLaunch with its hooks",
         shellRequest?.command == loginShell && shellRequest?.args == ["-l"] && shellRequest?.cwd == project.rootPath
           && claudeRequest?.command == loginShell && claudeRequest?.args?.first == "-l"
           && script.contains("command -v claude") && script.contains("'claude'") && claudeRequest?.agent == "claude"
-          && claudeRequest?.cwd == project.rootPath,
+          && claudeRequest?.cwd == project.rootPath && claudeRequest?.env?["TR_SESSION_ID"] == claude
+          && script.contains("--settings") && shellRequest?.env?["TR_SESSION_ID"] == shell,
         "terminal \(shellRequest.map { "\($0.command ?? "") \($0.args ?? []) in \($0.cwd)" } ?? "none"), "
-          + "claude \(claudeRequest.map { "\($0.command ?? "") in \($0.cwd)" } ?? "none")")
+          + "claude \(claudeRequest.map { "\($0.command ?? "") in \($0.cwd), hooks \($0.env?["TR_SESSION_ID"] ?? "none")" } ?? "none")"
+      )
 
       store.remove(ids)
       await settle()

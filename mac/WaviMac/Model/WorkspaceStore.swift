@@ -11,18 +11,22 @@ import WaviCore
 import WaviKit
 
 /// What starts a CLI session in the pty daemon: the argument vector (`argv[0]` is the program) and variables added to
-/// the session's environment. The single seam for launch preparation (hooks come in through it).
+/// the session's environment. The single seam for launch preparation (AgentHooks puts the hooks in through it).
 typealias LaunchPreparation =
-  @MainActor (_ agent: AgentKind, _ sessionId: String, _ cwd: String) -> (argv: [String], env: [String: String])
+  @MainActor (_ agent: AgentKind, _ sessionId: String, _ cwd: String) async -> (argv: [String], env: [String: String])
 
 /// The launch without hooks: the agent inside the user's login shell, which stays once the agent exits (PRD §6.2).
 enum PlainLaunch {
-  static func prepare(_ agent: AgentKind, _ sessionId: String, _ cwd: String) -> (
-    argv: [String], env: [String: String]
-  ) {
-    let shell = ProcessInfo.processInfo.environment["SHELL"].flatMap { $0.hasPrefix("/") ? $0 : nil } ?? "/bin/zsh"
+  static var loginShell: String {
+    ProcessInfo.processInfo.environment["SHELL"].flatMap { $0.hasPrefix("/") ? $0 : nil } ?? "/bin/zsh"
+  }
+
+  static func prepare(
+    _ agent: AgentKind, _ sessionId: String, _ cwd: String, options: AgentLaunchOptions = AgentLaunchOptions()
+  ) -> (argv: [String], env: [String: String]) {
+    let shell = loginShell
     let realCwd = URL(fileURLWithPath: cwd).resolvingSymlinksInPath().path
-    let args = (try? AgentLaunch.shellArgs(agent, realCwd: realCwd, shell: shell)) ?? ["-l"]
+    let args = (try? AgentLaunch.shellArgs(agent, realCwd: realCwd, shell: shell, options: options)) ?? ["-l"]
     return ([shell] + args, [:])
   }
 }
@@ -39,7 +43,7 @@ final class WorkspaceStore {
   let isPreview: Bool
 
   /// How a CLI session is started; replaced by the launch with hooks.
-  @ObservationIgnored var prepareLaunch: LaunchPreparation = PlainLaunch.prepare
+  @ObservationIgnored var prepareLaunch: LaunchPreparation = { PlainLaunch.prepare($0, $1, $2) }
   /// The window's live status: told about sessions added, seeded with the saved ones.
   @ObservationIgnored private var status: StatusStore?
   @ObservationIgnored var now: () -> Double = WallClock.milliseconds
@@ -49,8 +53,9 @@ final class WorkspaceStore {
   /// The last save handed on; off the main actor, so a quit that waits on it does not wait on itself.
   @ObservationIgnored private var saving: Task<Void, Never>?
   @ObservationIgnored private var loading = false
-  /// Each session's launch, prepared once per run of the app.
-  @ObservationIgnored private var requests: [String: HostSpawnRequest] = [:]
+  /// Each session's launch, prepared once per run of the app; its pane waits for it.
+  private var requests: [String: HostSpawnRequest] = [:]
+  @ObservationIgnored private var preparing: Set<String> = []
 
   /// The preview: PreviewData, nothing read or written.
   init(preview: ShellState) {
@@ -133,21 +138,29 @@ final class WorkspaceStore {
     isPreview ? shell.row(id)?.cli == true : session(id).map { !$0.gui } ?? false
   }
 
-  /// What the session's terminal pane starts in the daemon (or attaches to); prepared once per run of the app.
+  /// What the session's terminal pane starts in the daemon (or attaches to) once `prepare` has made it; the preview's
+  /// right away.
   func spawnRequest(_ id: String) -> HostSpawnRequest? {
     if isPreview {
       guard shell.row(id)?.cli == true else { return nil }
       return Terminals.spawnRequest(session: id, folder: shell.group(of: id)?.folder)
     }
-    if let request = requests[id] { return request }
-    guard let session = session(id), !session.gui, let worktree = worktree(of: id) else { return nil }
-    let launch = prepareLaunch(session.kind, id, worktree.path)
-    guard let program = launch.argv.first else { return nil }
-    let request = HostSpawnRequest(
+    return requests[id]
+  }
+
+  /// Prepares the session's launch (its hooks included), once per run of the app.
+  func prepare(_ id: String) async {
+    guard !isPreview, requests[id] == nil, !preparing.contains(id), let session = session(id), !session.gui,
+      let worktree = worktree(of: id)
+    else { return }
+    preparing.insert(id)
+    defer { preparing.remove(id) }
+    let launch = await prepareLaunch(session.kind, id, worktree.path)
+    // Closed while it was being prepared.
+    guard self.session(id) != nil, let program = launch.argv.first else { return }
+    requests[id] = HostSpawnRequest(
       id: id, cwd: worktree.path, agent: session.kind.rawValue, command: program, args: Array(launch.argv.dropFirst()),
       env: launch.env.isEmpty ? nil : launch.env, baseEnv: ProcessInfo.processInfo.environment, cols: 80, rows: 24)
-    requests[id] = request
-    return request
   }
 
   /// The session that shows first: the one saved as shown.
@@ -272,13 +285,14 @@ final class WorkspaceStore {
     }
   }
 
-  /// Starts tracking a session's live status the way it was saved: idle, its last reply as its line.
+  /// Starts tracking a session's live status the way it was saved: idle, its last reply as its line; an agent is not
+  /// started until its terminal spawns (`launch`) or reattaches to the daemon's process (`reattached`).
   private func track(_ session: PersistedSession) {
     guard let status else { return }
     let state = SessionState(
       kind: session.kind, now: now(),
       options: SessionState.Options(
-        lastActivityAt: session.lastActivityAt, phase: session.kind == .shell ? nil : .ready,
+        lastActivityAt: session.lastActivityAt, phase: session.kind == .shell ? nil : .notStarted,
         lastReply: session.lastReply))
     status.track(session.id, state: state, fallback: session.lastReply ?? "")
   }
