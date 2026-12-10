@@ -113,10 +113,9 @@ public enum GitFailures {
   static let commitHooks: Set<String> = ["pre-commit", "commit-msg", "prepare-commit-msg", "pre-merge-commit"]
   /// husky 8 (`husky - pre-push hook exited with code 1`) and 9 (`husky - pre-push script failed (code 1)`).
   static let husky = JSRegex("husky - ([a-z-]+) (?:hook exited|script failed)")
-  /// `/\b(pre-push|…) hook\b(?! declined)/`, JavaScript's `\b` spelled out.
+  /// git-failures.ts `NAMED_HOOK`.
   static let namedHook = JSRegex(
-    "(?<![A-Za-z0-9_])(pre-push|pre-commit|commit-msg|prepare-commit-msg|pre-merge-commit) hook(?![A-Za-z0-9_])(?! declined)"
-  )
+    "\\b(pre-push|pre-commit|commit-msg|prepare-commit-msg|pre-merge-commit) hook\\b(?! declined)")
   /// The pre-commit framework's report of a failed hook (a verbose hook that passed prints `- hook id:` too, never
   /// these).
   static let preCommitFramework = JSRegex(
@@ -196,7 +195,7 @@ public enum GitFailures {
     let lines = tail.jsSplit("\n").map(\.jsTrimmed).filter { !$0.isEmpty }
     let marked = lines.last { errorPrefix.test($0) }
     var line = marked ?? lines.last ?? ""
-    if let range = errorPrefix.firstRange(line) { line = line.jsSlice(range.location + range.length) }
+    if let range = errorPrefix.firstRange(line) { line = line.jsSlice(range.upperBound) }
     return line.jsTruncated(200)
   }
 

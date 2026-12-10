@@ -492,16 +492,13 @@ public enum TranscriptChat {
     }
   }
 
-  static let localOutputParts = try! NSRegularExpression(
-    pattern: "<local-command-(?:stdout|stderr)>([\\s\\S]*?)</local-command-(?:stdout|stderr)>")
+  static let localOutputParts = JSRegex(
+    "<local-command-(?:stdout|stderr)>([\\s\\S]*?)<\\/local-command-(?:stdout|stderr)>")
 
   /// What a local command (/cost, /context, /model …) printed. nil: not a local command's output.
   static func localOutput(_ text: String) -> String? {
     guard startsLocalCommand(text, caveat: false) else { return nil }
-    let ns = text as NSString
-    let parts = localOutputParts.matches(in: text, range: NSRange(location: 0, length: ns.length)).map {
-      ns.substring(with: $0.range(at: 1)).jsTrimmed
-    }
+    let parts = localOutputParts.execAll(text).map { ($0[1] ?? "").jsTrimmed }
     return parts.filter { !$0.isEmpty }.joined(separator: "\n")
   }
 
@@ -578,7 +575,7 @@ public enum TranscriptChat {
 
   /// Whether a Codex tool output reports a failure, and the exit code when it gives one.
   static func codexOutcome(_ out: String) -> (failed: Bool, exit: Double?) {
-    let head = outputLine.firstRange(out).map { out.jsSlice(0, $0.location) } ?? out
+    let head = outputLine.firstRange(out).map { out.jsSlice(0, $0.lowerBound) } ?? out
     if let code = exitLine.exec(head)?[1] { return (code != "0", JSNumber.parse(code)) }
     if scriptFailed.test(head) { return (true, nil) }
     if processRunning.test(head) { return (false, nil) }

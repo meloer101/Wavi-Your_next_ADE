@@ -164,4 +164,20 @@ extension OrderedJSON {
     case .object(let o): .object(Dictionary(o.entries.map { ($0.key, $0.value.jsonValue) }) { _, last in last })
     }
   }
+
+  /// A `JSONValue` with its object keys in UTF-16 order (a `JSONValue` keeps none): the order `JSON.stringify` gives an
+  /// object whose keys were in that order.
+  public init(_ value: JSONValue) {
+    switch value {
+    case .null: self = .null
+    case .bool(let b): self = .bool(b)
+    case .number(let n): self = .number(n)
+    case .string(let s): self = .string(s)
+    case .array(let items): self = .array(items.map { OrderedJSON($0) })
+    case .object(let object):
+      self = .object(
+        JSONObject(
+          object.keys.sorted { $0.utf16.lexicographicallyPrecedes($1.utf16) }.map { ($0, OrderedJSON(object[$0]!)) }))
+    }
+  }
 }

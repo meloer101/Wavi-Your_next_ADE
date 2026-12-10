@@ -55,7 +55,7 @@ enum PermissionBody {
     case (.deny, _):
       behavior = [("behavior", .string("deny")), ("message", .string(denyMessage)), ("interrupt", .bool(false))]
     case (.allowAlways, let agent) where agent != .codex && !suggestions.isEmpty:
-      behavior = [("behavior", .string("allow")), ("updatedPermissions", .array(suggestions.map(ordered)))]
+      behavior = [("behavior", .string("allow")), ("updatedPermissions", .array(suggestions.map { OrderedJSON($0) }))]
     default:
       behavior = [("behavior", .string("allow"))]
     }
@@ -65,7 +65,7 @@ enum PermissionBody {
   /// An AskUserQuestion answered outside the TUI (bridge.ts `answerQuestion`): allowed with the call's input plus
   /// `answers`, which maps each question's text to the chosen label (or what the user wrote).
   static func answers(input: [String: JSONValue], answers: [(String, String)]) -> String {
-    guard case .object(var updated) = ordered(.object(input)) else { return "" }
+    guard case .object(var updated) = OrderedJSON(.object(input)) else { return "" }
     updated["answers"] = .object(JSONObject(answers.map { ($0.0, .string($0.1)) }))
     return wrap(.object(JSONObject([("behavior", .string("allow")), ("updatedInput", .object(updated))])))
   }
@@ -73,22 +73,6 @@ enum PermissionBody {
   static func wrap(_ decision: OrderedJSON) -> String {
     let output = JSONObject([("hookEventName", .string("PermissionRequest")), ("decision", decision)])
     return OrderedJSON.object(JSONObject([("hookSpecificOutput", .object(output))])).stringify()
-  }
-
-  /// A payload value back to JSON text. The pty daemon relays payloads as unordered JSON, so object keys come out in
-  /// UTF-16 order: the same JSON as Electron's, byte for byte only where the agent's own keys were in that order.
-  static func ordered(_ value: JSONValue) -> OrderedJSON {
-    switch value {
-    case .null: .null
-    case .bool(let b): .bool(b)
-    case .number(let n): .number(n)
-    case .string(let s): .string(s)
-    case .array(let items): .array(items.map(ordered))
-    case .object(let object):
-      .object(
-        JSONObject(
-          object.keys.sorted { $0.utf16.lexicographicallyPrecedes($1.utf16) }.map { ($0, ordered(object[$0]!)) }))
-    }
   }
 }
 
