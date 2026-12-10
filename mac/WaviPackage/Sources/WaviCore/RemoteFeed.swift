@@ -157,7 +157,7 @@ public actor FeedHub {
   }
 
   private func newParser(_ agent: CliAgent) -> ChatParser {
-    ChatParser(agent: agent, lang: lang, now: { WallClock.milliseconds() })
+    TranscriptChat.createChatParser(agent, lang: lang, now: { WallClock.milliseconds() })
   }
 
   private func readerFor(_ sessionId: String) -> Reader? {

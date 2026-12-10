@@ -188,7 +188,8 @@ private final class Harness: @unchecked Sendable {
 
 private func text(_ item: ChatItem) -> String? {
   switch item {
-  case .user(_, _, let text, _, _), .text(_, _, let text, _, _): text
+  case .user(let i): i.text
+  case .text(let i): i.text
   default: nil
   }
 }
