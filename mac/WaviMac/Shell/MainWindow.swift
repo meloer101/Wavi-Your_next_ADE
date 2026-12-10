@@ -12,6 +12,8 @@ struct MainWindow: View {
   @State private var lastInspector: InspectorView
   @State private var panelWidth: CGFloat = 320
   @State private var columns = NavigationSplitViewVisibility.all
+  @State private var status: StatusStore
+  @State private var sessionTabs: SessionTabs
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(Overlays.self) private var overlays
 
@@ -22,6 +24,9 @@ struct MainWindow: View {
     _selectedTab = State(initialValue: session)
     _inspector = State(initialValue: launch.inspector)
     _lastInspector = State(initialValue: launch.inspector ?? .files)
+    let status = StatusStore.preview(state)
+    _status = State(initialValue: status)
+    _sessionTabs = State(initialValue: SessionTabs(state: state, status: status))
   }
 
   var body: some View {
@@ -60,6 +65,9 @@ struct MainWindow: View {
     }
     .sheet(isPresented: Bindable(overlays).newSession) { NewSessionSheet(state: state) }
     .sheet(isPresented: Bindable(overlays).settings) { SettingsSheet() }
+    .modifier(SessionKeys(selection: $selection, selectedTab: $selectedTab))
+    .environment(status)
+    .environment(sessionTabs)
   }
 
   /// The project of the session shown.

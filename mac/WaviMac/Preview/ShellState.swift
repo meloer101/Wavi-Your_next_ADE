@@ -2,12 +2,19 @@
 // until then PreviewData does.
 import SwiftUI
 
-/// A session's live status (PRD §3.2). Every status has its own shape, never only a colour.
+/// A session's live status as drawn (PRD §3.2). Every status has its own shape, never only a colour.
 enum SessionStatus: CaseIterable {
   case waiting
   case running
   case done
   case idle
+  /// The agent failed (crash, API error); counted as waiting on you.
+  case error
+  /// The session's process ended.
+  case exited
+
+  /// The overview's columns (138G): error and exited sessions are not drawn there yet.
+  static let allCases: [SessionStatus] = [.waiting, .running, .done, .idle]
 
   var symbol: String {
     switch self {
@@ -15,6 +22,8 @@ enum SessionStatus: CaseIterable {
     case .running: "progress.indicator"
     case .done: "checkmark.circle.fill"
     case .idle: "circle"
+    case .error: "exclamationmark.triangle.fill"
+    case .exited: "minus.circle"
     }
   }
 
@@ -23,17 +32,20 @@ enum SessionStatus: CaseIterable {
     case .waiting: .pink
     case .running: .blue
     case .done: .green
-    case .idle: Color(nsColor: .tertiaryLabelColor)
+    case .idle, .exited: Color(nsColor: .tertiaryLabelColor)
+    case .error: .red
     }
   }
 
-  /// The overview column title.
+  /// The overview column title, and the glyph's accessibility label.
   var title: LocalizedStringKey {
     switch self {
     case .waiting: "等你处理"
     case .running: "运行中"
     case .done: "已完成"
     case .idle: "空闲"
+    case .error: "出错"
+    case .exited: "已退出"
     }
   }
 }
