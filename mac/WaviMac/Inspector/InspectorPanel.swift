@@ -21,7 +21,7 @@ struct InspectorPanel: View {
         if let view {
           PaneHeader(
             view: view, project: [.browser, .simulator].contains(view) ? nil : context.projectName,
-            gitRoot: context.preview ? nil : context.worktreePath
+            gitRoot: context.preview ? nil : context.worktreePath, context: context
           ) {
             self.view = nil
           }
@@ -74,6 +74,8 @@ private struct PaneHeader: View {
   let project: String?
   /// The worktree Git's actions work on; nil in the preview.
   let gitRoot: String?
+  /// The terminal view's + opens another shell in this worktree (Electron's 新建终端).
+  let context: InspectorContext
   let close: () -> Void
 
   var body: some View {
@@ -89,6 +91,7 @@ private struct PaneHeader: View {
       }
       Spacer(minLength: 0)
       if view == .git { GitPaneActions(root: gitRoot) }
+      if view == .terminal { PanelTerminalNew(context: context) }
       PaneAction(title: "关闭右侧栏", symbol: "xmark", action: close)
     }
     .frame(height: 24)
