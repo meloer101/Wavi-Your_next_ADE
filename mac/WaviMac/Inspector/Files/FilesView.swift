@@ -19,7 +19,7 @@ struct FilesView: View {
         if let path = files.preview {
           FilePreviewView(
             store: store, root: root, path: path, letter: WorktreeFiles.indexStatus(files.status).letter(path),
-            revision: files.previewRevision)
+            revision: files.previewRevision, source: files.previewSource)
         } else {
           FileTreeView(store: store, root: root, files: files)
         }

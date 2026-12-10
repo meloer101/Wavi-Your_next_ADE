@@ -1,0 +1,5860 @@
+{
+  "constants": {
+    "MAX_HIGHLIGHT_CHARS": 20000,
+    "MAX_PREVIEW_HIGHLIGHT_CHARS": 200000,
+    "MAX_PREVIEW_LINES": 10000
+  },
+  "registered": [
+    {
+      "name": "bash",
+      "out": true
+    },
+    {
+      "name": "c",
+      "out": true
+    },
+    {
+      "name": "cc",
+      "out": true
+    },
+    {
+      "name": "cjs",
+      "out": true
+    },
+    {
+      "name": "cpp",
+      "out": true
+    },
+    {
+      "name": "cs",
+      "out": true
+    },
+    {
+      "name": "csharp",
+      "out": true
+    },
+    {
+      "name": "css",
+      "out": true
+    },
+    {
+      "name": "diff",
+      "out": true
+    },
+    {
+      "name": "dockerfile",
+      "out": false
+    },
+    {
+      "name": "env",
+      "out": false
+    },
+    {
+      "name": "gitignore",
+      "out": false
+    },
+    {
+      "name": "go",
+      "out": true
+    },
+    {
+      "name": "graphql",
+      "out": true
+    },
+    {
+      "name": "gz",
+      "out": false
+    },
+    {
+      "name": "h",
+      "out": true
+    },
+    {
+      "name": "hpp",
+      "out": true
+    },
+    {
+      "name": "html",
+      "out": true
+    },
+    {
+      "name": "ini",
+      "out": true
+    },
+    {
+      "name": "java",
+      "out": true
+    },
+    {
+      "name": "javascript",
+      "out": true
+    },
+    {
+      "name": "js",
+      "out": true
+    },
+    {
+      "name": "json",
+      "out": true
+    },
+    {
+      "name": "jsx",
+      "out": true
+    },
+    {
+      "name": "kotlin",
+      "out": true
+    },
+    {
+      "name": "kt",
+      "out": true
+    },
+    {
+      "name": "kts",
+      "out": true
+    },
+    {
+      "name": "less",
+      "out": true
+    },
+    {
+      "name": "lua",
+      "out": true
+    },
+    {
+      "name": "m",
+      "out": false
+    },
+    {
+      "name": "makefile",
+      "out": true
+    },
+    {
+      "name": "markdown",
+      "out": true
+    },
+    {
+      "name": "md",
+      "out": true
+    },
+    {
+      "name": "mjs",
+      "out": true
+    },
+    {
+      "name": "mk",
+      "out": true
+    },
+    {
+      "name": "mts",
+      "out": true
+    },
+    {
+      "name": "nope",
+      "out": false
+    },
+    {
+      "name": "objectivec",
+      "out": true
+    },
+    {
+      "name": "php",
+      "out": true
+    },
+    {
+      "name": "pl",
+      "out": true
+    },
+    {
+      "name": "py",
+      "out": true
+    },
+    {
+      "name": "pyi",
+      "out": false
+    },
+    {
+      "name": "python",
+      "out": true
+    },
+    {
+      "name": "r",
+      "out": true
+    },
+    {
+      "name": "rb",
+      "out": true
+    },
+    {
+      "name": "rs",
+      "out": true
+    },
+    {
+      "name": "ruby",
+      "out": true
+    },
+    {
+      "name": "rust",
+      "out": true
+    },
+    {
+      "name": "scss",
+      "out": true
+    },
+    {
+      "name": "sh",
+      "out": true
+    },
+    {
+      "name": "sql",
+      "out": true
+    },
+    {
+      "name": "svg",
+      "out": true
+    },
+    {
+      "name": "swift",
+      "out": true
+    },
+    {
+      "name": "toml",
+      "out": true
+    },
+    {
+      "name": "ts",
+      "out": true
+    },
+    {
+      "name": "ts1",
+      "out": false
+    },
+    {
+      "name": "tsx",
+      "out": true
+    },
+    {
+      "name": "txt",
+      "out": true
+    },
+    {
+      "name": "typescript",
+      "out": true
+    },
+    {
+      "name": "unknownext",
+      "out": false
+    },
+    {
+      "name": "vb",
+      "out": true
+    },
+    {
+      "name": "vue",
+      "out": false
+    },
+    {
+      "name": "wasm",
+      "out": true
+    },
+    {
+      "name": "xml",
+      "out": true
+    },
+    {
+      "name": "yaml",
+      "out": true
+    },
+    {
+      "name": "yml",
+      "out": true
+    },
+    {
+      "name": "zsh",
+      "out": true
+    }
+  ],
+  "languageOfPath": [
+    {
+      "path": "src/app.ts",
+      "out": "typescript"
+    },
+    {
+      "path": "a/b.tsx",
+      "out": "typescript"
+    },
+    {
+      "path": "x.mts",
+      "out": "typescript"
+    },
+    {
+      "path": "x.cjs",
+      "out": "javascript"
+    },
+    {
+      "path": "main.py",
+      "out": "python"
+    },
+    {
+      "path": "Gemfile.rb",
+      "out": "ruby"
+    },
+    {
+      "path": "lib.rs",
+      "out": "rust"
+    },
+    {
+      "path": "main.go",
+      "out": "go"
+    },
+    {
+      "path": "build.kts",
+      "out": "kotlin"
+    },
+    {
+      "path": "View.swift",
+      "out": "swift"
+    },
+    {
+      "path": "a.m",
+      "out": "objectivec"
+    },
+    {
+      "path": "a.h",
+      "out": "c"
+    },
+    {
+      "path": "a.hpp",
+      "out": "cpp"
+    },
+    {
+      "path": "a.cc",
+      "out": "cpp"
+    },
+    {
+      "path": "a.cs",
+      "out": "csharp"
+    },
+    {
+      "path": "run.sh",
+      "out": "bash"
+    },
+    {
+      "path": "rc.zsh",
+      "out": "bash"
+    },
+    {
+      "path": "ci.yml",
+      "out": "yaml"
+    },
+    {
+      "path": "ci.yaml",
+      "out": "yaml"
+    },
+    {
+      "path": "README.md",
+      "out": "markdown"
+    },
+    {
+      "path": "index.html",
+      "out": "xml"
+    },
+    {
+      "path": "logo.svg",
+      "out": "xml"
+    },
+    {
+      "path": "App.vue",
+      "out": "xml"
+    },
+    {
+      "path": "a.css",
+      "out": "css"
+    },
+    {
+      "path": "a.scss",
+      "out": "scss"
+    },
+    {
+      "path": "package.json",
+      "out": "json"
+    },
+    {
+      "path": "Cargo.toml",
+      "out": "ini"
+    },
+    {
+      "path": "q.sql",
+      "out": "sql"
+    },
+    {
+      "path": "Makefile",
+      "out": "makefile"
+    },
+    {
+      "path": "src/makefile",
+      "out": "makefile"
+    },
+    {
+      "path": "Dockerfile",
+      "out": "dockerfile"
+    },
+    {
+      "path": "a.java",
+      "out": "java"
+    },
+    {
+      "path": "a.php",
+      "out": "php"
+    },
+    {
+      "path": "a.lua",
+      "out": "lua"
+    },
+    {
+      "path": "a.pl",
+      "out": "pl"
+    },
+    {
+      "path": "a.kt",
+      "out": "kotlin"
+    },
+    {
+      "path": "a.c",
+      "out": "c"
+    },
+    {
+      "path": "a.cpp",
+      "out": "cpp"
+    },
+    {
+      "path": "a.diff",
+      "out": "diff"
+    },
+    {
+      "path": "a.ini",
+      "out": "ini"
+    },
+    {
+      "path": "a.xml",
+      "out": "xml"
+    },
+    {
+      "path": "a.js",
+      "out": "javascript"
+    },
+    {
+      "path": "A.TS",
+      "out": "typescript"
+    },
+    {
+      "path": "notes.txt",
+      "out": "txt"
+    },
+    {
+      "path": "LICENSE",
+      "out": null
+    },
+    {
+      "path": ".gitignore",
+      "out": null
+    },
+    {
+      "path": ".env",
+      "out": null
+    },
+    {
+      "path": "a.",
+      "out": null
+    },
+    {
+      "path": "dir.ts/file",
+      "out": null
+    },
+    {
+      "path": "a.tar.gz",
+      "out": null
+    },
+    {
+      "path": "a.unknownext",
+      "out": null
+    },
+    {
+      "path": "a.R",
+      "out": "r"
+    },
+    {
+      "path": "a.graphql",
+      "out": "graphql"
+    },
+    {
+      "path": "a.wasm",
+      "out": "wasm"
+    },
+    {
+      "path": "a.less",
+      "out": "less"
+    },
+    {
+      "path": "a.mk",
+      "out": "mk"
+    },
+    {
+      "path": "a.jsx",
+      "out": "javascript"
+    },
+    {
+      "path": "a.mjs",
+      "out": "javascript"
+    },
+    {
+      "path": "a.bash",
+      "out": "bash"
+    },
+    {
+      "path": "a.pyi",
+      "out": null
+    },
+    {
+      "path": "a.vb",
+      "out": "vb"
+    },
+    {
+      "path": "a.ts1",
+      "out": null
+    }
+  ],
+  "highlight": [
+    {
+      "name": "typescript",
+      "language": "typescript",
+      "code": "import { sign } from './tokens'\n\n/** Swaps a refresh token\n * for a new pair. */\nexport class Session<T> extends Base implements Store {\n  private readonly ttl = 15 * 60_000\n  constructor(public name: string) { super() }\n  async refresh(token: string): Promise<boolean> {\n    const re = /^[a-z]+$/i\n    if (this.revoked || token === null) return false // ended\n    return `${this.name}: ${token}`.length > 0x1f\n  }\n}\n",
+      "length": 417,
+      "max": 200000,
+      "tree": {
+        "type": "root",
+        "children": [
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "import"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " { sign } "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "from"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-string"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "'./tokens'"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n\n"
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-comment"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "/** Swaps a refresh token\n * for a new pair. */"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "export"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "class"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-title",
+                "class_"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "Session"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "<T> "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "extends"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-title",
+                "class_"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "Base"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "implements"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-title",
+                "class_"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "Store"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " {\n  "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "private"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "readonly"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " ttl = "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-number"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "15"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " * "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-number"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "60_000"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n  "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-title",
+                "function_"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "constructor"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "("
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-params"
+              ]
+            },
+            "children": [
+              {
+                "type": "element",
+                "tagName": "span",
+                "properties": {
+                  "className": [
+                    "hljs-keyword"
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "public"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " "
+              },
+              {
+                "type": "element",
+                "tagName": "span",
+                "properties": {
+                  "className": [
+                    "hljs-attr"
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "name"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": ": "
+              },
+              {
+                "type": "element",
+                "tagName": "span",
+                "properties": {
+                  "className": [
+                    "hljs-built_in"
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "string"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ") { "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-variable",
+                "language_"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "super"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "() }\n  "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "async"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-title",
+                "function_"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "refresh"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "("
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-attr"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "token"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ": "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-built_in"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "string"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "): "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-title",
+                "class_"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "Promise"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "<"
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-built_in"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "boolean"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "> {\n    "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "const"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " re = "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-regexp"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "/^[a-z]+$/i"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n    "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "if"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " ("
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-variable",
+                "language_"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "this"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "."
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-property"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "revoked"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " || token === "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-literal"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "null"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ") "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "return"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-literal"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "false"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-comment"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "// ended"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n    "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "return"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-string"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "`"
+              },
+              {
+                "type": "element",
+                "tagName": "span",
+                "properties": {
+                  "className": [
+                    "hljs-subst"
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "${"
+                  },
+                  {
+                    "type": "element",
+                    "tagName": "span",
+                    "properties": {
+                      "className": [
+                        "hljs-variable",
+                        "language_"
+                      ]
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "value": "this"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "value": ".name}"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": ": "
+              },
+              {
+                "type": "element",
+                "tagName": "span",
+                "properties": {
+                  "className": [
+                    "hljs-subst"
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "${token}"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "`"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "."
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-property"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "length"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " > "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-number"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "0x1f"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n  }\n}\n"
+          }
+        ],
+        "data": {
+          "language": "typescript",
+          "relevance": 32
+        }
+      },
+      "out": [
+        [
+          {
+            "text": "import",
+            "kind": "keyword"
+          },
+          {
+            "text": " { sign } "
+          },
+          {
+            "text": "from",
+            "kind": "keyword"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "'./tokens'",
+            "kind": "string"
+          }
+        ],
+        [],
+        [
+          {
+            "text": "/** Swaps a refresh token",
+            "kind": "comment"
+          }
+        ],
+        [
+          {
+            "text": " * for a new pair. */",
+            "kind": "comment"
+          }
+        ],
+        [
+          {
+            "text": "export",
+            "kind": "keyword"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "class",
+            "kind": "keyword"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "Session",
+            "kind": "title class"
+          },
+          {
+            "text": "<T> "
+          },
+          {
+            "text": "extends",
+            "kind": "keyword"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "Base",
+            "kind": "title class"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "implements",
+            "kind": "keyword"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "Store",
+            "kind": "title class"
+          },
+          {
+            "text": " {"
+          }
+        ],
+        [
+          {
+            "text": "  "
+          },
+          {
+            "text": "private",
+            "kind": "keyword"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "readonly",
+            "kind": "keyword"
+          },
+          {
+            "text": " ttl = "
+          },
+          {
+            "text": "15",
+            "kind": "number"
+          },
+          {
+            "text": " * "
+          },
+          {
+            "text": "60_000",
+            "kind": "number"
+          }
+        ],
+        [
+          {
+            "text": "  "
+          },
+          {
+            "text": "constructor",
+            "kind": "title function"
+          },
+          {
+            "text": "("
+          },
+          {
+            "text": "public",
+            "kind": "keyword"
+          },
+          {
+            "text": " ",
+            "kind": "params"
+          },
+          {
+            "text": "name",
+            "kind": "attr"
+          },
+          {
+            "text": ": ",
+            "kind": "params"
+          },
+          {
+            "text": "string",
+            "kind": "built_in"
+          },
+          {
+            "text": ") { "
+          },
+          {
+            "text": "super",
+            "kind": "variable language"
+          },
+          {
+            "text": "() }"
+          }
+        ],
+        [
+          {
+            "text": "  "
+          },
+          {
+            "text": "async",
+            "kind": "keyword"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "refresh",
+            "kind": "title function"
+          },
+          {
+            "text": "("
+          },
+          {
+            "text": "token",
+            "kind": "attr"
+          },
+          {
+            "text": ": "
+          },
+          {
+            "text": "string",
+            "kind": "built_in"
+          },
+          {
+            "text": "): "
+          },
+          {
+            "text": "Promise",
+            "kind": "title class"
+          },
+          {
+            "text": "<"
+          },
+          {
+            "text": "boolean",
+            "kind": "built_in"
+          },
+          {
+            "text": "> {"
+          }
+        ],
+        [
+          {
+            "text": "    "
+          },
+          {
+            "text": "const",
+            "kind": "keyword"
+          },
+          {
+            "text": " re = "
+          },
+          {
+            "text": "/^[a-z]+$/i",
+            "kind": "regexp"
+          }
+        ],
+        [
+          {
+            "text": "    "
+          },
+          {
+            "text": "if",
+            "kind": "keyword"
+          },
+          {
+            "text": " ("
+          },
+          {
+            "text": "this",
+            "kind": "variable language"
+          },
+          {
+            "text": "."
+          },
+          {
+            "text": "revoked",
+            "kind": "property"
+          },
+          {
+            "text": " || token === "
+          },
+          {
+            "text": "null",
+            "kind": "literal"
+          },
+          {
+            "text": ") "
+          },
+          {
+            "text": "return",
+            "kind": "keyword"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "false",
+            "kind": "literal"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "// ended",
+            "kind": "comment"
+          }
+        ],
+        [
+          {
+            "text": "    "
+          },
+          {
+            "text": "return",
+            "kind": "keyword"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "`",
+            "kind": "string"
+          },
+          {
+            "text": "${",
+            "kind": "subst"
+          },
+          {
+            "text": "this",
+            "kind": "variable language"
+          },
+          {
+            "text": ".name}",
+            "kind": "subst"
+          },
+          {
+            "text": ": ",
+            "kind": "string"
+          },
+          {
+            "text": "${token}",
+            "kind": "subst"
+          },
+          {
+            "text": "`",
+            "kind": "string"
+          },
+          {
+            "text": "."
+          },
+          {
+            "text": "length",
+            "kind": "property"
+          },
+          {
+            "text": " > "
+          },
+          {
+            "text": "0x1f",
+            "kind": "number"
+          }
+        ],
+        [
+          {
+            "text": "  }"
+          }
+        ],
+        [
+          {
+            "text": "}"
+          }
+        ],
+        []
+      ]
+    },
+    {
+      "name": "swift",
+      "language": "swift",
+      "code": "import SwiftUI\n\n/// A row.\nstruct Row: View {\n  let name: String\n  @State private var count = 0\n  var body: some View {\n    Text(\"Hello \\(name)\").padding(8)\n  }\n  func step(_ by: Int) -> Int { count + by }\n}\n",
+      "length": 208,
+      "max": 200000,
+      "tree": {
+        "type": "root",
+        "children": [
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "import"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " SwiftUI\n\n"
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-comment"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "/// A row."
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "struct"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-title",
+                "class_"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "Row"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ": "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-title",
+                "class_",
+                "inherited__"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "View"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " {\n  "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "let"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " name: "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-type"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "String"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n  "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-meta"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "@State"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "private"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "var"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " count "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-operator"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "="
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-number"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "0"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n  "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "var"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " body: "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "some"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-type"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "View"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " {\n    "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-type"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "Text"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "("
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-string"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "\"Hello "
+              },
+              {
+                "type": "element",
+                "tagName": "span",
+                "properties": {
+                  "className": [
+                    "hljs-subst"
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "\\(name)"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "\""
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ").padding("
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-number"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "8"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ")\n  }\n  "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "func"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-title",
+                "function_"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "step"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "("
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "_"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-params"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "by"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ": "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-type"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "Int"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ") -> "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-type"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "Int"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " { count "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-operator"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "+"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " by }\n}\n"
+          }
+        ],
+        "data": {
+          "language": "swift",
+          "relevance": 16
+        }
+      },
+      "out": [
+        [
+          {
+            "text": "import",
+            "kind": "keyword"
+          },
+          {
+            "text": " SwiftUI"
+          }
+        ],
+        [],
+        [
+          {
+            "text": "/// A row.",
+            "kind": "comment"
+          }
+        ],
+        [
+          {
+            "text": "struct",
+            "kind": "keyword"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "Row",
+            "kind": "title class"
+          },
+          {
+            "text": ": "
+          },
+          {
+            "text": "View",
+            "kind": "title class inherited"
+          },
+          {
+            "text": " {"
+          }
+        ],
+        [
+          {
+            "text": "  "
+          },
+          {
+            "text": "let",
+            "kind": "keyword"
+          },
+          {
+            "text": " name: "
+          },
+          {
+            "text": "String",
+            "kind": "type"
+          }
+        ],
+        [
+          {
+            "text": "  "
+          },
+          {
+            "text": "@State",
+            "kind": "meta"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "private",
+            "kind": "keyword"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "var",
+            "kind": "keyword"
+          },
+          {
+            "text": " count "
+          },
+          {
+            "text": "=",
+            "kind": "operator"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "0",
+            "kind": "number"
+          }
+        ],
+        [
+          {
+            "text": "  "
+          },
+          {
+            "text": "var",
+            "kind": "keyword"
+          },
+          {
+            "text": " body: "
+          },
+          {
+            "text": "some",
+            "kind": "keyword"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "View",
+            "kind": "type"
+          },
+          {
+            "text": " {"
+          }
+        ],
+        [
+          {
+            "text": "    "
+          },
+          {
+            "text": "Text",
+            "kind": "type"
+          },
+          {
+            "text": "("
+          },
+          {
+            "text": "\"Hello ",
+            "kind": "string"
+          },
+          {
+            "text": "\\(name)",
+            "kind": "subst"
+          },
+          {
+            "text": "\"",
+            "kind": "string"
+          },
+          {
+            "text": ").padding("
+          },
+          {
+            "text": "8",
+            "kind": "number"
+          },
+          {
+            "text": ")"
+          }
+        ],
+        [
+          {
+            "text": "  }"
+          }
+        ],
+        [
+          {
+            "text": "  "
+          },
+          {
+            "text": "func",
+            "kind": "keyword"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "step",
+            "kind": "title function"
+          },
+          {
+            "text": "("
+          },
+          {
+            "text": "_",
+            "kind": "keyword"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "by",
+            "kind": "params"
+          },
+          {
+            "text": ": "
+          },
+          {
+            "text": "Int",
+            "kind": "type"
+          },
+          {
+            "text": ") -> "
+          },
+          {
+            "text": "Int",
+            "kind": "type"
+          },
+          {
+            "text": " { count "
+          },
+          {
+            "text": "+",
+            "kind": "operator"
+          },
+          {
+            "text": " by }"
+          }
+        ],
+        [
+          {
+            "text": "}"
+          }
+        ],
+        []
+      ]
+    },
+    {
+      "name": "python",
+      "language": "python",
+      "code": "def greet(name: str) -> str:\n    \"\"\"Says hello.\"\"\"\n    return f\"hi {name}\" if name else None  # none\n",
+      "length": 101,
+      "max": 200000,
+      "tree": {
+        "type": "root",
+        "children": [
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "def"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-title",
+                "function_"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "greet"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "("
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-params"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "name: "
+              },
+              {
+                "type": "element",
+                "tagName": "span",
+                "properties": {
+                  "className": [
+                    "hljs-built_in"
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "str"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ") -> "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-built_in"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "str"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ":\n    "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-string"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "\"\"\"Says hello.\"\"\""
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n    "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "return"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-string"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "f\"hi "
+              },
+              {
+                "type": "element",
+                "tagName": "span",
+                "properties": {
+                  "className": [
+                    "hljs-subst"
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{name}"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "\""
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "if"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " name "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "else"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-literal"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "None"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "  "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-comment"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "# none"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          }
+        ],
+        "data": {
+          "language": "python",
+          "relevance": 20
+        }
+      },
+      "out": [
+        [
+          {
+            "text": "def",
+            "kind": "keyword"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "greet",
+            "kind": "title function"
+          },
+          {
+            "text": "("
+          },
+          {
+            "text": "name: ",
+            "kind": "params"
+          },
+          {
+            "text": "str",
+            "kind": "built_in"
+          },
+          {
+            "text": ") -> "
+          },
+          {
+            "text": "str",
+            "kind": "built_in"
+          },
+          {
+            "text": ":"
+          }
+        ],
+        [
+          {
+            "text": "    "
+          },
+          {
+            "text": "\"\"\"Says hello.\"\"\"",
+            "kind": "string"
+          }
+        ],
+        [
+          {
+            "text": "    "
+          },
+          {
+            "text": "return",
+            "kind": "keyword"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "f\"hi ",
+            "kind": "string"
+          },
+          {
+            "text": "{name}",
+            "kind": "subst"
+          },
+          {
+            "text": "\"",
+            "kind": "string"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "if",
+            "kind": "keyword"
+          },
+          {
+            "text": " name "
+          },
+          {
+            "text": "else",
+            "kind": "keyword"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "None",
+            "kind": "literal"
+          },
+          {
+            "text": "  "
+          },
+          {
+            "text": "# none",
+            "kind": "comment"
+          }
+        ],
+        []
+      ]
+    },
+    {
+      "name": "json",
+      "language": "json",
+      "code": "{\n  \"name\": \"wavi\",\n  \"version\": 1,\n  \"ok\": true,\n  \"list\": [null, 2.5]\n}\n",
+      "length": 74,
+      "max": 200000,
+      "tree": {
+        "type": "root",
+        "children": [
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-punctuation"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "{"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n  "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-attr"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "\"name\""
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-punctuation"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": ":"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-string"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "\"wavi\""
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-punctuation"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": ","
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n  "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-attr"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "\"version\""
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-punctuation"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": ":"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-number"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "1"
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-punctuation"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": ","
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n  "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-attr"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "\"ok\""
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-punctuation"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": ":"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-literal"
+              ]
+            },
+            "children": [
+              {
+                "type": "element",
+                "tagName": "span",
+                "properties": {
+                  "className": [
+                    "hljs-keyword"
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "true"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-punctuation"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": ","
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n  "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-attr"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "\"list\""
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-punctuation"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": ":"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-punctuation"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "["
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-literal"
+              ]
+            },
+            "children": [
+              {
+                "type": "element",
+                "tagName": "span",
+                "properties": {
+                  "className": [
+                    "hljs-keyword"
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "null"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-punctuation"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": ","
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-number"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "2.5"
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-punctuation"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "]"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-punctuation"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "}"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          }
+        ],
+        "data": {
+          "language": "json",
+          "relevance": 7.039999999999999
+        }
+      },
+      "out": [
+        [
+          {
+            "text": "{",
+            "kind": "punctuation"
+          }
+        ],
+        [
+          {
+            "text": "  "
+          },
+          {
+            "text": "\"name\"",
+            "kind": "attr"
+          },
+          {
+            "text": ":",
+            "kind": "punctuation"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "\"wavi\"",
+            "kind": "string"
+          },
+          {
+            "text": ",",
+            "kind": "punctuation"
+          }
+        ],
+        [
+          {
+            "text": "  "
+          },
+          {
+            "text": "\"version\"",
+            "kind": "attr"
+          },
+          {
+            "text": ":",
+            "kind": "punctuation"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "1",
+            "kind": "number"
+          },
+          {
+            "text": ",",
+            "kind": "punctuation"
+          }
+        ],
+        [
+          {
+            "text": "  "
+          },
+          {
+            "text": "\"ok\"",
+            "kind": "attr"
+          },
+          {
+            "text": ":",
+            "kind": "punctuation"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "true",
+            "kind": "keyword"
+          },
+          {
+            "text": ",",
+            "kind": "punctuation"
+          }
+        ],
+        [
+          {
+            "text": "  "
+          },
+          {
+            "text": "\"list\"",
+            "kind": "attr"
+          },
+          {
+            "text": ":",
+            "kind": "punctuation"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "[",
+            "kind": "punctuation"
+          },
+          {
+            "text": "null",
+            "kind": "keyword"
+          },
+          {
+            "text": ",",
+            "kind": "punctuation"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "2.5",
+            "kind": "number"
+          },
+          {
+            "text": "]",
+            "kind": "punctuation"
+          }
+        ],
+        [
+          {
+            "text": "}",
+            "kind": "punctuation"
+          }
+        ],
+        []
+      ]
+    },
+    {
+      "name": "bash",
+      "language": "bash",
+      "code": "#!/bin/bash\nset -e\nfor f in *.ts; do echo \"$f\" | wc -l; done\nexport A=1\n",
+      "length": 72,
+      "max": 200000,
+      "tree": {
+        "type": "root",
+        "children": [
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-meta"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "#!/bin/bash"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-built_in"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "set"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " -e\n"
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "for"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " f "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "in"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " *.ts; "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "do"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-built_in"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "echo"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-string"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "\""
+              },
+              {
+                "type": "element",
+                "tagName": "span",
+                "properties": {
+                  "className": [
+                    "hljs-variable"
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "$f"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "\""
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " | "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-built_in"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "wc"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " -l; "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "done"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-built_in"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "export"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " A=1\n"
+          }
+        ],
+        "data": {
+          "language": "bash",
+          "relevance": 18
+        }
+      },
+      "out": [
+        [
+          {
+            "text": "#!/bin/bash",
+            "kind": "meta"
+          }
+        ],
+        [
+          {
+            "text": "set",
+            "kind": "built_in"
+          },
+          {
+            "text": " -e"
+          }
+        ],
+        [
+          {
+            "text": "for",
+            "kind": "keyword"
+          },
+          {
+            "text": " f "
+          },
+          {
+            "text": "in",
+            "kind": "keyword"
+          },
+          {
+            "text": " *.ts; "
+          },
+          {
+            "text": "do",
+            "kind": "keyword"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "echo",
+            "kind": "built_in"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "\"",
+            "kind": "string"
+          },
+          {
+            "text": "$f",
+            "kind": "variable"
+          },
+          {
+            "text": "\"",
+            "kind": "string"
+          },
+          {
+            "text": " | "
+          },
+          {
+            "text": "wc",
+            "kind": "built_in"
+          },
+          {
+            "text": " -l; "
+          },
+          {
+            "text": "done",
+            "kind": "keyword"
+          }
+        ],
+        [
+          {
+            "text": "export",
+            "kind": "built_in"
+          },
+          {
+            "text": " A=1"
+          }
+        ],
+        []
+      ]
+    },
+    {
+      "name": "css",
+      "language": "css",
+      "code": ".row:hover > .name {\n  color: #fff;\n  margin: 0 4px;\n}\n@media (prefers-color-scheme: dark) { a { color: red } }\n",
+      "length": 112,
+      "max": 200000,
+      "tree": {
+        "type": "root",
+        "children": [
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-selector-class"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": ".row"
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-selector-pseudo"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": ":hover"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " > "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-selector-class"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": ".name"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " {\n  "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-attribute"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "color"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ": "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-number"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "#fff"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ";\n  "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-attribute"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "margin"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ": "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-number"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "0"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-number"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "4px"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ";\n}\n"
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "@media"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " ("
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-attribute"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "prefers-color-scheme"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ": dark) { "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-selector-tag"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "a"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " { "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-attribute"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "color"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ": red } }\n"
+          }
+        ],
+        "data": {
+          "language": "css",
+          "relevance": 11
+        }
+      },
+      "out": [
+        [
+          {
+            "text": ".row",
+            "kind": "selector-class"
+          },
+          {
+            "text": ":hover",
+            "kind": "selector-pseudo"
+          },
+          {
+            "text": " > "
+          },
+          {
+            "text": ".name",
+            "kind": "selector-class"
+          },
+          {
+            "text": " {"
+          }
+        ],
+        [
+          {
+            "text": "  "
+          },
+          {
+            "text": "color",
+            "kind": "attribute"
+          },
+          {
+            "text": ": "
+          },
+          {
+            "text": "#fff",
+            "kind": "number"
+          },
+          {
+            "text": ";"
+          }
+        ],
+        [
+          {
+            "text": "  "
+          },
+          {
+            "text": "margin",
+            "kind": "attribute"
+          },
+          {
+            "text": ": "
+          },
+          {
+            "text": "0",
+            "kind": "number"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "4px",
+            "kind": "number"
+          },
+          {
+            "text": ";"
+          }
+        ],
+        [
+          {
+            "text": "}"
+          }
+        ],
+        [
+          {
+            "text": "@media",
+            "kind": "keyword"
+          },
+          {
+            "text": " ("
+          },
+          {
+            "text": "prefers-color-scheme",
+            "kind": "attribute"
+          },
+          {
+            "text": ": dark) { "
+          },
+          {
+            "text": "a",
+            "kind": "selector-tag"
+          },
+          {
+            "text": " { "
+          },
+          {
+            "text": "color",
+            "kind": "attribute"
+          },
+          {
+            "text": ": red } }"
+          }
+        ],
+        []
+      ]
+    },
+    {
+      "name": "html",
+      "language": "xml",
+      "code": "<!doctype html>\n<div class=\"a\" id=b>\n  <!-- note -->\n  <span>text &amp; more</span>\n</div>\n",
+      "length": 91,
+      "max": 200000,
+      "tree": {
+        "type": "root",
+        "children": [
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-meta"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "<!doctype "
+              },
+              {
+                "type": "element",
+                "tagName": "span",
+                "properties": {
+                  "className": [
+                    "hljs-keyword"
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "html"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": ">"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-tag"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "<"
+              },
+              {
+                "type": "element",
+                "tagName": "span",
+                "properties": {
+                  "className": [
+                    "hljs-name"
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "div"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " "
+              },
+              {
+                "type": "element",
+                "tagName": "span",
+                "properties": {
+                  "className": [
+                    "hljs-attr"
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "class"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "="
+              },
+              {
+                "type": "element",
+                "tagName": "span",
+                "properties": {
+                  "className": [
+                    "hljs-string"
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "\"a\""
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " "
+              },
+              {
+                "type": "element",
+                "tagName": "span",
+                "properties": {
+                  "className": [
+                    "hljs-attr"
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "id"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": "="
+              },
+              {
+                "type": "element",
+                "tagName": "span",
+                "properties": {
+                  "className": [
+                    "hljs-string"
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "b"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": ">"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n  "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-comment"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "<!-- note -->"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n  "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-tag"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "<"
+              },
+              {
+                "type": "element",
+                "tagName": "span",
+                "properties": {
+                  "className": [
+                    "hljs-name"
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "span"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": ">"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "text "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-symbol"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "&amp;"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " more"
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-tag"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "</"
+              },
+              {
+                "type": "element",
+                "tagName": "span",
+                "properties": {
+                  "className": [
+                    "hljs-name"
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "span"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": ">"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-tag"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "</"
+              },
+              {
+                "type": "element",
+                "tagName": "span",
+                "properties": {
+                  "className": [
+                    "hljs-name"
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "div"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": ">"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          }
+        ],
+        "data": {
+          "language": "xml",
+          "relevance": 29
+        }
+      },
+      "out": [
+        [
+          {
+            "text": "<!doctype ",
+            "kind": "meta"
+          },
+          {
+            "text": "html",
+            "kind": "keyword"
+          },
+          {
+            "text": ">",
+            "kind": "meta"
+          }
+        ],
+        [
+          {
+            "text": "<",
+            "kind": "tag"
+          },
+          {
+            "text": "div",
+            "kind": "name"
+          },
+          {
+            "text": " ",
+            "kind": "tag"
+          },
+          {
+            "text": "class",
+            "kind": "attr"
+          },
+          {
+            "text": "=",
+            "kind": "tag"
+          },
+          {
+            "text": "\"a\"",
+            "kind": "string"
+          },
+          {
+            "text": " ",
+            "kind": "tag"
+          },
+          {
+            "text": "id",
+            "kind": "attr"
+          },
+          {
+            "text": "=",
+            "kind": "tag"
+          },
+          {
+            "text": "b",
+            "kind": "string"
+          },
+          {
+            "text": ">",
+            "kind": "tag"
+          }
+        ],
+        [
+          {
+            "text": "  "
+          },
+          {
+            "text": "<!-- note -->",
+            "kind": "comment"
+          }
+        ],
+        [
+          {
+            "text": "  "
+          },
+          {
+            "text": "<",
+            "kind": "tag"
+          },
+          {
+            "text": "span",
+            "kind": "name"
+          },
+          {
+            "text": ">",
+            "kind": "tag"
+          },
+          {
+            "text": "text "
+          },
+          {
+            "text": "&amp;",
+            "kind": "symbol"
+          },
+          {
+            "text": " more"
+          },
+          {
+            "text": "</",
+            "kind": "tag"
+          },
+          {
+            "text": "span",
+            "kind": "name"
+          },
+          {
+            "text": ">",
+            "kind": "tag"
+          }
+        ],
+        [
+          {
+            "text": "</",
+            "kind": "tag"
+          },
+          {
+            "text": "div",
+            "kind": "name"
+          },
+          {
+            "text": ">",
+            "kind": "tag"
+          }
+        ],
+        []
+      ]
+    },
+    {
+      "name": "markdown",
+      "language": "markdown",
+      "code": "# Title\n\nSome *em* and `code`.\n\n- item\n\n```ts\nconst a = 1\n```\n",
+      "length": 62,
+      "max": 200000,
+      "tree": {
+        "type": "root",
+        "children": [
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-section"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "# Title"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n\nSome "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-emphasis"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "*em*"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " and "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-code"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "`code`"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ".\n\n"
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-bullet"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "-"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " item\n\n"
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-code"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "```ts\nconst a = 1\n```"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          }
+        ],
+        "data": {
+          "language": "markdown",
+          "relevance": 5
+        }
+      },
+      "out": [
+        [
+          {
+            "text": "# Title",
+            "kind": "section"
+          }
+        ],
+        [],
+        [
+          {
+            "text": "Some "
+          },
+          {
+            "text": "*em*",
+            "kind": "emphasis"
+          },
+          {
+            "text": " and "
+          },
+          {
+            "text": "`code`",
+            "kind": "code"
+          },
+          {
+            "text": "."
+          }
+        ],
+        [],
+        [
+          {
+            "text": "-",
+            "kind": "bullet"
+          },
+          {
+            "text": " item"
+          }
+        ],
+        [],
+        [
+          {
+            "text": "```ts",
+            "kind": "code"
+          }
+        ],
+        [
+          {
+            "text": "const a = 1",
+            "kind": "code"
+          }
+        ],
+        [
+          {
+            "text": "```",
+            "kind": "code"
+          }
+        ],
+        []
+      ]
+    },
+    {
+      "name": "yaml",
+      "language": "yaml",
+      "code": "name: ci\non: [push]\njobs:\n  build:\n    runs-on: macos-latest # comment\n",
+      "length": 71,
+      "max": 200000,
+      "tree": {
+        "type": "root",
+        "children": [
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-attr"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "name:"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-string"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "ci"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-attr"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "on:"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " ["
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-string"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "push"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "]\n"
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-attr"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "jobs:"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n  "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-attr"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "build:"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n    "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-attr"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "runs-on:"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-string"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "macos-latest"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-comment"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "# comment"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          }
+        ],
+        "data": {
+          "language": "yaml",
+          "relevance": 6
+        }
+      },
+      "out": [
+        [
+          {
+            "text": "name:",
+            "kind": "attr"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "ci",
+            "kind": "string"
+          }
+        ],
+        [
+          {
+            "text": "on:",
+            "kind": "attr"
+          },
+          {
+            "text": " ["
+          },
+          {
+            "text": "push",
+            "kind": "string"
+          },
+          {
+            "text": "]"
+          }
+        ],
+        [
+          {
+            "text": "jobs:",
+            "kind": "attr"
+          }
+        ],
+        [
+          {
+            "text": "  "
+          },
+          {
+            "text": "build:",
+            "kind": "attr"
+          }
+        ],
+        [
+          {
+            "text": "    "
+          },
+          {
+            "text": "runs-on:",
+            "kind": "attr"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "macos-latest",
+            "kind": "string"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "# comment",
+            "kind": "comment"
+          }
+        ],
+        []
+      ]
+    },
+    {
+      "name": "go",
+      "language": "go",
+      "code": "package main\n\nfunc main() {\n\tfmt.Println(\"hi\", 42)\n}\n",
+      "length": 53,
+      "max": 200000,
+      "tree": {
+        "type": "root",
+        "children": [
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "package"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " main\n\n"
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-function"
+              ]
+            },
+            "children": [
+              {
+                "type": "element",
+                "tagName": "span",
+                "properties": {
+                  "className": [
+                    "hljs-keyword"
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "func"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "value": " "
+              },
+              {
+                "type": "element",
+                "tagName": "span",
+                "properties": {
+                  "className": [
+                    "hljs-title"
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "main"
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tagName": "span",
+                "properties": {
+                  "className": [
+                    "hljs-params"
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "()"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " {\n\tfmt.Println("
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-string"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "\"hi\""
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ", "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-number"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "42"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ")\n}\n"
+          }
+        ],
+        "data": {
+          "language": "go",
+          "relevance": 4
+        }
+      },
+      "out": [
+        [
+          {
+            "text": "package",
+            "kind": "keyword"
+          },
+          {
+            "text": " main"
+          }
+        ],
+        [],
+        [
+          {
+            "text": "func",
+            "kind": "keyword"
+          },
+          {
+            "text": " ",
+            "kind": "function"
+          },
+          {
+            "text": "main",
+            "kind": "title"
+          },
+          {
+            "text": "()",
+            "kind": "params"
+          },
+          {
+            "text": " {"
+          }
+        ],
+        [
+          {
+            "text": "\tfmt.Println("
+          },
+          {
+            "text": "\"hi\"",
+            "kind": "string"
+          },
+          {
+            "text": ", "
+          },
+          {
+            "text": "42",
+            "kind": "number"
+          },
+          {
+            "text": ")"
+          }
+        ],
+        [
+          {
+            "text": "}"
+          }
+        ],
+        []
+      ]
+    },
+    {
+      "name": "rust",
+      "language": "rust",
+      "code": "fn main() -> Result<(), Error> {\n    let x: u32 = 5;\n    println!(\"{}\", x);\n    Ok(())\n}\n",
+      "length": 89,
+      "max": 200000,
+      "tree": {
+        "type": "root",
+        "children": [
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "fn"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-title",
+                "function_"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "main"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "() "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-punctuation"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "->"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-type"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "Result"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "<(), Error> {\n    "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "let"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-variable"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "x"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ": "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-type"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "u32"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " = "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-number"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "5"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ";\n    "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-built_in"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "println!"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "("
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-string"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "\"{}\""
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": ", x);\n    "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-title",
+                "function_",
+                "invoke__"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "Ok"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "(())\n}\n"
+          }
+        ],
+        "data": {
+          "language": "rust",
+          "relevance": 7
+        }
+      },
+      "out": [
+        [
+          {
+            "text": "fn",
+            "kind": "keyword"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "main",
+            "kind": "title function"
+          },
+          {
+            "text": "() "
+          },
+          {
+            "text": "->",
+            "kind": "punctuation"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "Result",
+            "kind": "type"
+          },
+          {
+            "text": "<(), Error> {"
+          }
+        ],
+        [
+          {
+            "text": "    "
+          },
+          {
+            "text": "let",
+            "kind": "keyword"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "x",
+            "kind": "variable"
+          },
+          {
+            "text": ": "
+          },
+          {
+            "text": "u32",
+            "kind": "type"
+          },
+          {
+            "text": " = "
+          },
+          {
+            "text": "5",
+            "kind": "number"
+          },
+          {
+            "text": ";"
+          }
+        ],
+        [
+          {
+            "text": "    "
+          },
+          {
+            "text": "println!",
+            "kind": "built_in"
+          },
+          {
+            "text": "("
+          },
+          {
+            "text": "\"{}\"",
+            "kind": "string"
+          },
+          {
+            "text": ", x);"
+          }
+        ],
+        [
+          {
+            "text": "    "
+          },
+          {
+            "text": "Ok",
+            "kind": "title function invoke"
+          },
+          {
+            "text": "(())"
+          }
+        ],
+        [
+          {
+            "text": "}"
+          }
+        ],
+        []
+      ]
+    },
+    {
+      "name": "diff",
+      "language": "diff",
+      "code": "--- a\n+++ b\n@@ -1 +1 @@\n-old\n+new\n",
+      "length": 34,
+      "max": 200000,
+      "tree": {
+        "type": "root",
+        "children": [
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-comment"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "--- a"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-comment"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "+++ b"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-meta"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "@@ -1 +1 @@"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-deletion"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "-old"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-addition"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "+new"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          }
+        ],
+        "data": {
+          "language": "diff",
+          "relevance": 14
+        }
+      },
+      "out": [
+        [
+          {
+            "text": "--- a",
+            "kind": "comment"
+          }
+        ],
+        [
+          {
+            "text": "+++ b",
+            "kind": "comment"
+          }
+        ],
+        [
+          {
+            "text": "@@ -1 +1 @@",
+            "kind": "meta"
+          }
+        ],
+        [
+          {
+            "text": "-old",
+            "kind": "deletion"
+          }
+        ],
+        [
+          {
+            "text": "+new",
+            "kind": "addition"
+          }
+        ],
+        []
+      ]
+    },
+    {
+      "name": "CJK and emoji in strings",
+      "language": "typescript",
+      "code": "const s = '中文 😀 テスト'\n// 注释\n",
+      "length": 28,
+      "max": 200000,
+      "tree": {
+        "type": "root",
+        "children": [
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "const"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " s = "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-string"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "'中文 😀 テスト'"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-comment"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "// 注释"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "\n"
+          }
+        ],
+        "data": {
+          "language": "typescript",
+          "relevance": 3
+        }
+      },
+      "out": [
+        [
+          {
+            "text": "const",
+            "kind": "keyword"
+          },
+          {
+            "text": " s = "
+          },
+          {
+            "text": "'中文 😀 テスト'",
+            "kind": "string"
+          }
+        ],
+        [
+          {
+            "text": "// 注释",
+            "kind": "comment"
+          }
+        ],
+        []
+      ]
+    },
+    {
+      "name": "blank lines and trailing spaces",
+      "language": "typescript",
+      "code": "\n\nlet a = 1   \n\n\n",
+      "length": 17,
+      "max": 200000,
+      "tree": {
+        "type": "root",
+        "children": [
+          {
+            "type": "text",
+            "value": "\n\n"
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "let"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " a = "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-number"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "1"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": "   \n\n\n"
+          }
+        ],
+        "data": {
+          "language": "typescript",
+          "relevance": 1
+        }
+      },
+      "out": [
+        [],
+        [],
+        [
+          {
+            "text": "let",
+            "kind": "keyword"
+          },
+          {
+            "text": " a = "
+          },
+          {
+            "text": "1",
+            "kind": "number"
+          },
+          {
+            "text": "   "
+          }
+        ],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "name": "empty code",
+      "language": "typescript",
+      "code": "",
+      "length": 0,
+      "max": 200000,
+      "tree": {
+        "type": "root",
+        "children": [],
+        "data": {
+          "language": "typescript",
+          "relevance": 0
+        }
+      },
+      "out": [
+        []
+      ]
+    },
+    {
+      "name": "an alias name",
+      "language": "js",
+      "code": "var a = function () { return this }\n",
+      "length": 36,
+      "max": 200000,
+      "tree": {
+        "type": "root",
+        "children": [
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "var"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " a = "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "function"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " ("
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-params"
+              ]
+            },
+            "children": []
+          },
+          {
+            "type": "text",
+            "value": ") { "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-keyword"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "return"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " "
+          },
+          {
+            "type": "element",
+            "tagName": "span",
+            "properties": {
+              "className": [
+                "hljs-variable",
+                "language_"
+              ]
+            },
+            "children": [
+              {
+                "type": "text",
+                "value": "this"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "value": " }\n"
+          }
+        ],
+        "data": {
+          "language": "js",
+          "relevance": 5
+        }
+      },
+      "out": [
+        [
+          {
+            "text": "var",
+            "kind": "keyword"
+          },
+          {
+            "text": " a = "
+          },
+          {
+            "text": "function",
+            "kind": "keyword"
+          },
+          {
+            "text": " ("
+          },
+          {
+            "text": ") { "
+          },
+          {
+            "text": "return",
+            "kind": "keyword"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "this",
+            "kind": "variable language"
+          },
+          {
+            "text": " }"
+          }
+        ],
+        []
+      ]
+    },
+    {
+      "name": "unknown language",
+      "language": "nope",
+      "code": "plain",
+      "length": 5,
+      "max": 200000,
+      "tree": null,
+      "out": null
+    },
+    {
+      "name": "over the limit",
+      "language": "typescript",
+      "code": null,
+      "length": 20001,
+      "max": 20000,
+      "tree": null,
+      "out": null
+    }
+  ]
+}

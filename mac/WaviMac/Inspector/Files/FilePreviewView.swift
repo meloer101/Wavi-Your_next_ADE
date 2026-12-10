@@ -1,8 +1,11 @@
 // The read-only preview of one file in place of the tree (PRD F17; src/renderer/panels/files/FilePreview.tsx): a row
 // with ← back, the path and the git letter, then the text in SF Mono with line numbers and change marks, long lines
 // wrapped. Binary, over 1 MB, deleted and unreadable files say so. Esc or ← goes back to the tree; the file actions'
-// keys (FileAction) work here too. Markdown shows as its source and code is not coloured yet.
+// keys (FileAction) work here too. Code in a known language is coloured as the Electron app colours it (WaviCore's
+// CodeHighlighter, CodeColors' table); over 200 000 characters it stays plain. A Markdown file opens rendered
+// (MarkdownView), with its source one click away.
 import SwiftUI
+import WaviCore
 import WaviKit
 
 struct FilePreviewView: View {
@@ -12,6 +15,8 @@ struct FilePreviewView: View {
   let letter: GitLetter?
   /// Bumped when the file may have changed on disk.
   let revision: Int
+  /// A Markdown file shows its source (the header's toggle).
+  let source: Bool
 
   /// What one load asks for: another file, letter or revision reads the file again.
   private struct Request: Hashable {
@@ -26,6 +31,8 @@ struct FilePreviewView: View {
     var preview: FilePreview
     var lines: [PreviewLine]
     var truncated: Bool
+    /// A Markdown file's blocks, rendered unless the source is asked for.
+    var blocks: [MarkdownBlock]?
   }
 
   @State private var shown: Shown?
@@ -73,6 +80,21 @@ struct FilePreviewView: View {
           .accessibilityLabel(Text(mark.title))
       }
       Spacer(minLength: 0)
+      if MarkdownModel.isMarkdownPath(path) {
+        let title: LocalizedStringKey = source ? "显示渲染结果" : "显示源码"
+        Button {
+          store.setPreviewSource(root, !source)
+        } label: {
+          Image(systemName: source ? "book" : "doc.plaintext")
+            .foregroundStyle(source ? .primary : .secondary)
+            .frame(minWidth: 16, minHeight: 24)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .help(Text(title))
+        .accessibilityLabel(Text(title))
+        .accessibilityAddTraits(source ? .isSelected : [])
+      }
       Button {
         store.run(.open, root, (path, false))
       } label: {
@@ -104,6 +126,12 @@ struct FilePreviewView: View {
       Text(message)
         .foregroundStyle(.secondary)
         .padding(.horizontal, 8)
+    } else if let current, !source, let blocks = current.blocks {
+      MarkdownView(store: store, root: root, path: path, blocks: blocks)
+        #if DEBUG
+          .onAppear { FilesPanelCheck.drawnMarkdown = (path, blocks) }
+          .onDisappear { FilesPanelCheck.drawnMarkdown = ("", []) }
+        #endif
     } else if let current {
       ScrollView {
         LazyVStack(alignment: .leading, spacing: 0) {
@@ -141,8 +169,18 @@ struct FilePreviewView: View {
         guard case .text(let text) = loaded.preview else {
           return Shown(path: loaded.path, preview: loaded.preview, lines: [], truncated: false)
         }
-        let lines = PreviewModel.lines(text, marks: loaded.marks, allAdded: request.2 == .untracked)
-        return Shown(path: loaded.path, preview: loaded.preview, lines: lines.rows, truncated: lines.truncated)
+        let split = PreviewModel.split(text)
+        let highlighter = CodeHighlighter.shared
+        var colored: [[HighlightToken]]?
+        if let language = await highlighter.language(ofPath: loaded.path) {
+          colored = await highlighter.lines(
+            split.kept.joined(separator: "\n"), language: language, max: Highlight.maxPreviewChars)
+        }
+        let rows = PreviewModel.rows(
+          split.kept, marks: loaded.marks, allAdded: request.2 == .untracked, colored: colored)
+        let blocks = MarkdownModel.isMarkdownPath(loaded.path) ? MarkdownBlocks.parse(text) : nil
+        return Shown(
+          path: loaded.path, preview: loaded.preview, lines: rows, truncated: split.truncated, blocks: blocks)
       }.value
       guard !Task.isCancelled else { return }
       self.shown = shown
@@ -186,13 +224,15 @@ private struct PreviewLineView: View {
         .foregroundStyle(.tertiary)
         .frame(width: 34, alignment: .trailing)
         .padding(.leading, 2)
-      Text(verbatim: line.text)
-        .foregroundStyle(.primary)
-        .lineSpacing(5)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.leading, 16)
-        .padding(.trailing, 12)
-        .textSelection(.enabled)
+      // The text's colour is the primary label colour; a coloured run's own colour wins over it.
+      Group {
+        if let colored = line.colored { Text(colored) } else { Text(verbatim: line.text) }
+      }
+      .lineSpacing(5)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(.leading, 16)
+      .padding(.trailing, 12)
+      .textSelection(.enabled)
     }
     .font(.system(size: 12, design: .monospaced))
     .frame(minHeight: 20)

@@ -2501,6 +2501,24 @@
         }
       }
     },
+    "只显示有改动的文件" : {
+      "comment" : "Tooltip of the changed-files toggle while it is off.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show only changed files"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只显示有改动的文件"
+          }
+        }
+      }
+    },
     "可清理" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: group: merged worktrees without a session",
       "localizations" : {
@@ -4502,6 +4520,24 @@
         }
       }
     },
+    "显示全部文件" : {
+      "comment" : "Tooltip of the changed-files toggle while it is on.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show all files"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示全部文件"
+          }
+        }
+      }
+    },
     "显示或隐藏侧栏" : {
       "comment" : "The ⌘K palette: shows or hides the sidebar",
       "localizations" : {
@@ -4515,6 +4551,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示或隐藏侧栏"
+          }
+        }
+      }
+    },
+    "显示渲染结果" : {
+      "comment" : "Markdown preview toggle while the source shows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show rendered"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示渲染结果"
+          }
+        }
+      }
+    },
+    "显示源码" : {
+      "comment" : "Markdown preview toggle while the rendered file shows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show source"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示源码"
           }
         }
       }
@@ -4782,6 +4854,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "有会话正在运行或等你处理，先结束它"
+          }
+        }
+      }
+    },
+    "有改动 %lld" : {
+      "comment" : "The Files view's toggle that shows only changed files, with their count.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changed %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有改动 %lld"
           }
         }
       }
@@ -5074,6 +5164,24 @@
         }
       }
     },
+    "正在查找…" : {
+      "comment" : "The Files view while the file list for the filter loads.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查找…"
+          }
+        }
+      }
+    },
     "正在检查…" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: merge sheet while the precheck runs",
       "localizations" : {
@@ -5229,6 +5337,42 @@
         }
       }
     },
+    "没有匹配的改动" : {
+      "comment" : "The Files view in changed-only mode when the filter matches no changed file.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No matching changes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配的改动"
+          }
+        }
+      }
+    },
+    "没有匹配的文件" : {
+      "comment" : "The Files view when the filter matches no file.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No matching files"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配的文件"
+          }
+        }
+      }
+    },
     "没有匹配项" : {
       "comment" : "The ⌘K palette: no entry matches the query",
       "localizations" : {
@@ -5332,6 +5476,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有可以清理的：%@"
+          }
+        }
+      }
+    },
+    "没有改动" : {
+      "comment" : "The Files view in changed-only mode with nothing changed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No changes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有改动"
           }
         }
       }
@@ -5802,6 +5964,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "等你确认"
+          }
+        }
+      }
+    },
+    "筛选文件名" : {
+      "comment" : "The Files view's filter field.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter files"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "筛选文件名"
           }
         }
       }

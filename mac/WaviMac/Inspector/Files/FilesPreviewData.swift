@@ -16,6 +16,19 @@ enum FilesPreviewData {
     ],
   ]
 
+  /// Every drawn file, for the filter.
+  static let allFiles: [String] = {
+    var out: [String] = []
+    func walk(_ dir: String) {
+      for entry in children[dir] ?? [] {
+        let path = dir.isEmpty ? entry.name : "\(dir)/\(entry.name)"
+        if entry.dir { walk(path) } else { out.append(path) }
+      }
+    }
+    walk("")
+    return out
+  }()
+
   static let expanded: Set<String> = ["server", "server/auth"]
   static let selected = "server/auth/refresh.ts"
 
