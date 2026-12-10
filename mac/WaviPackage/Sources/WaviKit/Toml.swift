@@ -35,8 +35,10 @@
 // - Dates: smol-toml hands the date text to `new Date(...)`, which falls back to V8's lenient legacy parser for text
 //   that is not ISO 8601 (`2024-01- 1`, an offset without a colon); here only the ISO form is a date, the rest is
 //   `invalid date`.
-// - Nesting: smol-toml allows 1000 levels of arrays and inline tables; here `maxDepth`, since the parser recurses per
-//   level and a Swift concurrency thread's stack is 512 KB.
+// - Nesting: smol-toml allows 1000 levels of arrays and inline tables and any number of key parts; here `maxDepth`
+//   levels in all, each table of a header or dotted key's path counted as one (`[a.b.c]` is 3 deep), since building
+//   and freeing the tree recurses per level and a Swift concurrency thread's stack is 512 KB (a header of 30 000 parts
+//   would crash the app on opening a repo). Past it: smol-toml's nesting error.
 
 /// A TOML value as the JS has it: integers and floats are one number type (JS numbers), dates keep their kind.
 public indirect enum TomlValue: Sendable {
@@ -129,7 +131,8 @@ public struct TomlError: Error, Sendable, Equatable {
 }
 
 public enum Toml {
-  /// Arrays and inline tables nested deeper than this are an error (smol-toml: 1000; see the file header).
+  /// Arrays, inline tables and key-path tables nested deeper than this are an error (smol-toml: 1000 for arrays and
+  /// inline tables; see the file header).
   static let maxDepth = 100
 
   /// smol-toml's `parse(text)`: the document's root table, or the error the JS throws.
@@ -217,6 +220,12 @@ private struct TomlParser {
   var d = Toml.maxDepth
 
   init(_ s: [UInt16]) { self.s = s }
+
+  /// `levels` more levels of nesting from here (a key path's tables), or smol-toml's nesting error.
+  mutating func descend(_ levels: Int, at ptr: Int) throws(TomlError) {
+    if levels > d { throw error("document contains excessively nested structures. aborting.", ptr) }
+    d -= levels
+  }
 
   func cc(_ i: Int) -> Int { i >= 0 && i < s.count ? Int(s[i]) : none }
 
@@ -354,6 +363,9 @@ private struct TomlParser {
           if cc(p) != 0x5D { throw error("expected end of table array declaration") }
           p += 1
         }
+        // The header's tables (and the array of a table array) are the depth the key-values below start at.
+        d = Toml.maxDepth
+        try descend(k.count + (isTableArray ? 1 : 0), at: tmp)
         guard let peek = peekTable(k, res, meta, isTableArray ? arrayType : explicit) else {
           throw error("trying to redefine an already defined table or value", tmp)
         }
@@ -362,11 +374,13 @@ private struct TomlParser {
       } else {
         let tmp = p
         let k = try parseKey()
+        try descend(k.count - 1, at: tmp)
         guard let peek = peekTable(k, tbl, m, dotted) else {
           throw error("trying to redefine an already defined table or value", tmp)
         }
         try skipVoid(banNewLines: true, banComments: true)
         let v = try extractValue(end: nil)
+        d += k.count - 1
         peek.1[peek.0] = v
       }
       try skipVoid(banNewLines: true)
@@ -443,6 +457,7 @@ private struct TomlParser {
       var hasOwn = false
       let errPtr = p
       let key = try parseKey()
+      try descend(key.count - 1, at: errPtr)
       for i in 0..<key.count {
         if i > 0 {
           if hasOwn, case .table(let next) = t[k] {
@@ -464,6 +479,7 @@ private struct TomlParser {
       if hasOwn { throw error("trying to redefine an already defined value", errPtr) }
       try skipVoid(banNewLines: true, banComments: true)
       let value = try extractValue(end: 0x7D)
+      d += key.count - 1
       t[k] = value
       if case .table(let assigned) = value { seen.insert(ObjectIdentifier(assigned)) }
       try skipVoid()

@@ -76,3 +76,18 @@ import Testing
     #expect(WorktreeFiles.ancestors(c.value["path"]!.string!) == c.value["out"]!.strings!)
   }
 }
+
+/// Vectors/protected-folders.json (src/main/protected-folders.vectors.test.ts): the home directory's Desktop,
+/// Documents and Downloads, under its real path too.
+@Test func protectedFoldersMatchTheTS() {
+  struct Unreadable: Error {}
+  for item in Vectors.load("protected-folders", as: JSONValue.self).array ?? [] {
+    let home = item["home"]?.string ?? ""
+    let real = item["real"]?.string
+    let out = WorktreeFiles.protectedFolders(home: home) { _ in
+      guard let real else { throw Unreadable() }
+      return real
+    }
+    #expect(out == item["out"]?.array?.compactMap(\.string), "\(home)")
+  }
+}

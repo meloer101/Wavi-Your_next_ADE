@@ -71,3 +71,22 @@ func divergentDocumentsGiveThePinnedSwiftResult(_ v: VectorCase) throws {
   #expect(table.entries.count == 2)
   if case .number(let n) = table["\u{e9}"] { #expect(n == 2) } else { Issue.record("missing key") }
 }
+
+/// A hostile `.tr/settings.toml` (64 KB is enough for 30 000 key parts) is an error, not a stack overflow: every table
+/// of a header or dotted key's path counts against `Toml.maxDepth` with the arrays and inline tables.
+@Test func keyPathsDeeperThanTheLimitAreAnError() throws {
+  let deep = Array(repeating: "a", count: 30_000).joined(separator: ".")
+  for toml in ["[\(deep)]\n", "[[\(deep)]]\n", "\(deep) = 1\n", "x = { \(deep) = 1 }\n", "[a]\nb = { \(deep) = 1 }\n"] {
+    guard case .failure(let error) = result(toml) else {
+      Issue.record("parsed \(toml.prefix(20))")
+      continue
+    }
+    #expect(error.reason == "document contains excessively nested structures. aborting.")
+  }
+  // Up to the limit in all: header, dotted key and inline table add up.
+  let parts = { (n: Int) in Array(repeating: "a", count: n).joined(separator: ".") }
+  #expect(throws: Never.self) { try Toml.parse("[\(parts(50))]\n\(parts(49)) = { b = 1 }\n") }
+  #expect(throws: TomlError.self) { try Toml.parse("[\(parts(50))]\n\(parts(51)) = { b = 1 }\n") }
+  #expect(throws: Never.self) { try Toml.parse("[\(parts(100))]\nb = 1\n[c]\n\(parts(100)) = 1\n") }
+  #expect(throws: TomlError.self) { try Toml.parse("[\(parts(101))]\n") }
+}

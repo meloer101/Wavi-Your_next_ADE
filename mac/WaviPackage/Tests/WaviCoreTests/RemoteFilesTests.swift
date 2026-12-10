@@ -70,6 +70,87 @@ private func mode(_ path: String) throws -> Int {
   #expect(DeviceStore(io: .file(dir: dir)).list().isEmpty)
 }
 
+@Test func aStaleTouchIsNeverSavedAfterARevoke() throws {
+  // The touch's save is held until the revoke has had its chance: the revoke has to wait for it, so the last list
+  // on disk is the revoke's.
+  let saved = Mutex<[[String]]>([])
+  let hold = Mutex(false)
+  let entered = DispatchSemaphore(value: 0)
+  let release = DispatchSemaphore(value: 0)
+  let store = DeviceStore(
+    io: DeviceIo(
+      load: { nil },
+      save: { list in
+        if hold.withLock({ held in
+          defer { held = false }
+          return held
+        }) {
+          entered.signal()
+          release.wait()
+        }
+        saved.withLock { $0.append(list.map(\.id)) }
+      }))
+  let phone = try store.add(name: "a").device
+  hold.withLock { $0 = true }
+  let touched = DispatchSemaphore(value: 0)
+  Thread {
+    try? store.touch(phone.id)
+    touched.signal()
+  }.start()
+  entered.wait()
+  let revoked = DispatchSemaphore(value: 0)
+  Thread {
+    _ = try? store.remove(phone.id)
+    revoked.signal()
+  }.start()
+  let waitedForTheTouch = revoked.wait(timeout: .now() + 0.3) == .timedOut
+  #expect(waitedForTheTouch)
+  release.signal()
+  touched.wait()
+  if waitedForTheTouch { revoked.wait() }
+  #expect(saved.withLock { $0.last } == [])
+  #expect(store.list().isEmpty)
+}
+
+@Test func aWriteNeverUsesAnotherWritersTempFile() throws {
+  let root = try temporaryFolder()
+  defer { try? FileManager.default.removeItem(atPath: root) }
+  let file = "\(root)/devices.json"
+  // What a write with the old fixed name would truncate and rename away.
+  let other = "\(file).\(getpid()).tmp"
+  try "other".write(toFile: other, atomically: false, encoding: .utf8)
+  try RemoteFiles.writePrivate(file, "[]")
+  #expect(try String(contentsOfFile: file, encoding: .utf8) == "[]")
+  #expect(try String(contentsOfFile: other, encoding: .utf8) == "other")
+  #expect(
+    try FileManager.default.contentsOfDirectory(atPath: root).sorted() == [
+      "devices.json", "devices.json.\(getpid()).tmp",
+    ])
+}
+
+@Test func aChangeThatCannotBeSavedIsUndone() throws {
+  let fail = Mutex(false)
+  let clock = Mutex(1_000.0)
+  let store = DeviceStore(
+    io: DeviceIo(load: { nil }, save: { _ in if fail.withLock({ $0 }) { throw POSIXError(.ENOSPC) } }),
+    now: {
+      clock.withLock {
+        $0 += 1
+        return $0
+      }
+    })
+  for i in 0..<StoredDevice.maxDevices { _ = try store.add(name: "p\(i)") }
+  let before = store.list()
+  fail.withLock { $0 = true }
+  // A pairing that is not saved evicts nobody.
+  #expect(throws: POSIXError(.ENOSPC)) { _ = try store.add(name: "new") }
+  #expect(store.list() == before)
+  #expect(throws: POSIXError(.ENOSPC)) { try store.remove(before[0].id) }
+  #expect(store.list() == before)
+  #expect(throws: POSIXError(.ENOSPC)) { try store.touch(before[0].id) }
+  #expect(store.list() == before)
+}
+
 // MARK: - Photos
 
 private let jpeg = Data([0xff, 0xd8, 0xff, 0xe0, 0, 0x10])

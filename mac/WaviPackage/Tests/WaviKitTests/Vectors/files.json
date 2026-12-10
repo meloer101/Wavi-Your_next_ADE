@@ -1,0 +1,254 @@
+{
+  "images": [
+    {
+      "mediaType": "image/png",
+      "data": "iVBORw0KGgo=",
+      "name": "sent-929e08d597feae564ce98003c4a47ff5.png",
+      "bytes": "89504e470d0a1a0a"
+    },
+    {
+      "mediaType": "image/jpeg",
+      "data": "/9j/4AAQSkZJRg==",
+      "name": "sent-15b9ff1c3bf279483b2974d4eebac32b.jpg",
+      "bytes": "ffd8ffe000104a464946"
+    },
+    {
+      "mediaType": "image/gif",
+      "data": "R0lGODlhAQABAAAAACw=",
+      "name": "sent-57b206a95537f3c4e0ba71c46650b2bb.gif",
+      "bytes": "474946383961010001000000002c"
+    },
+    {
+      "mediaType": "image/webp",
+      "data": "UklGRhIAAABXRUJQ",
+      "name": "sent-7b8255ad8a6d4c6f022600c5c64ffdce.webp",
+      "bytes": "524946461200000057454250"
+    },
+    {
+      "mediaType": "image/png",
+      "data": "iVBORw0KGgo=",
+      "name": "sent-929e08d597feae564ce98003c4a47ff5.png",
+      "bytes": "89504e470d0a1a0a"
+    },
+    {
+      "mediaType": "image/svg+xml",
+      "data": "PHN2Zz4=",
+      "name": null,
+      "bytes": null
+    },
+    {
+      "mediaType": "image/PNG",
+      "data": "iVBORw0KGgo=",
+      "name": null,
+      "bytes": null
+    },
+    {
+      "mediaType": "image/png",
+      "data": "",
+      "name": null,
+      "bytes": null
+    },
+    {
+      "mediaType": "image/png",
+      "data": "-_-_",
+      "name": "sent-6ee93b84185c23a055df26c4990543c9.png",
+      "bytes": "fbffbf"
+    },
+    {
+      "mediaType": "image/png",
+      "data": "iVBO Rw0K\nGgo=",
+      "name": "sent-7e8933de386ce90d3422e0f9d405782f.png",
+      "bytes": "89504e470d0a1a0a"
+    },
+    {
+      "mediaType": "image/png",
+      "data": "ab=cd",
+      "name": "sent-9e4938004c8de38825d60defbfcfd544.png",
+      "bytes": "69"
+    },
+    {
+      "mediaType": "image/png",
+      "data": "abcde",
+      "name": "sent-36bbe50ed96841d10443bcb670d6554f.png",
+      "bytes": "69b71d"
+    },
+    {
+      "mediaType": "image/png",
+      "data": "===",
+      "name": "sent-2cf2b04b1bae57d1fb472a2e73a6066a.png",
+      "bytes": ""
+    },
+    {
+      "mediaType": "image/png",
+      "data": "中文😀",
+      "name": "sent-e973a1c1b41c5c9f4fbac31fcc311536.png",
+      "bytes": ""
+    },
+    {
+      "mediaType": "",
+      "data": "iVBORw0KGgo=",
+      "name": null,
+      "bytes": null
+    }
+  ],
+  "leftovers": [
+    "sent-15b9ff1c3bf279483b2974d4eebac32b.jpg",
+    "sent-2cf2b04b1bae57d1fb472a2e73a6066a.png",
+    "sent-36bbe50ed96841d10443bcb670d6554f.png",
+    "sent-57b206a95537f3c4e0ba71c46650b2bb.gif",
+    "sent-6ee93b84185c23a055df26c4990543c9.png",
+    "sent-7b8255ad8a6d4c6f022600c5c64ffdce.webp",
+    "sent-7e8933de386ce90d3422e0f9d405782f.png",
+    "sent-929e08d597feae564ce98003c4a47ff5.png",
+    "sent-9e4938004c8de38825d60defbfcfd544.png",
+    "sent-e973a1c1b41c5c9f4fbac31fcc311536.png"
+  ],
+  "tree": [
+    {
+      "path": "TemporaryItems/NSIRD_screencaptureui_abc/shot.png",
+      "file": 4
+    },
+    {
+      "path": "TemporaryItems/NSIRD_screencaptureui_abc/folder",
+      "dir": true
+    },
+    {
+      "path": "TemporaryItems/NSIRD_screencaptureui_abc/huge.png",
+      "file": 52428801
+    },
+    {
+      "path": "TemporaryItems/NSIRD_screencaptureui_abc/limit.png",
+      "file": 52428800
+    },
+    {
+      "path": "TemporaryItems/NSIRD_screencaptureui_abc/link.png",
+      "link": "shot.png"
+    },
+    {
+      "path": "TemporaryItems/NSIRD_screencaptureui_abc/out.png",
+      "link": "../../elsewhere/c.png"
+    },
+    {
+      "path": "TemporaryItems/NSIRD_screencaptureui_abc/中文 名.png",
+      "file": 1
+    },
+    {
+      "path": "TemporaryItems/NSIRD_/bare.png",
+      "file": 1
+    },
+    {
+      "path": "TemporaryItems/nsird_lower/a.png",
+      "file": 1
+    },
+    {
+      "path": "TemporaryItems/Other/b.png",
+      "file": 1
+    },
+    {
+      "path": "TemporaryItems/top.png",
+      "file": 1
+    },
+    {
+      "path": "TemporaryItems/NSIRD_x/deep/er/d.png",
+      "file": 1
+    },
+    {
+      "path": "elsewhere/c.png",
+      "file": 1
+    },
+    {
+      "path": "elsewhere/in-link",
+      "link": "../TemporaryItems/NSIRD_screencaptureui_abc/shot.png"
+    }
+  ],
+  "drags": [
+    {
+      "path": "<temp>/TemporaryItems/NSIRD_screencaptureui_abc/shot.png",
+      "out": "<temp>/TemporaryItems/NSIRD_screencaptureui_abc/shot.png"
+    },
+    {
+      "path": "<temp>/TemporaryItems/NSIRD_screencaptureui_abc/folder",
+      "out": null
+    },
+    {
+      "path": "<temp>/TemporaryItems/NSIRD_screencaptureui_abc/huge.png",
+      "out": null
+    },
+    {
+      "path": "<temp>/TemporaryItems/NSIRD_screencaptureui_abc/limit.png",
+      "out": "<temp>/TemporaryItems/NSIRD_screencaptureui_abc/limit.png"
+    },
+    {
+      "path": "<temp>/TemporaryItems/NSIRD_screencaptureui_abc/link.png",
+      "out": "<temp>/TemporaryItems/NSIRD_screencaptureui_abc/shot.png"
+    },
+    {
+      "path": "<temp>/TemporaryItems/NSIRD_screencaptureui_abc/out.png",
+      "out": null
+    },
+    {
+      "path": "<temp>/TemporaryItems/NSIRD_screencaptureui_abc/中文 名.png",
+      "out": "<temp>/TemporaryItems/NSIRD_screencaptureui_abc/中文 名.png"
+    },
+    {
+      "path": "<temp>/TemporaryItems/NSIRD_screencaptureui_abc/missing.png",
+      "out": null
+    },
+    {
+      "path": "<temp>/TemporaryItems/NSIRD_screencaptureui_abc/../NSIRD_screencaptureui_abc/shot.png",
+      "out": "<temp>/TemporaryItems/NSIRD_screencaptureui_abc/shot.png"
+    },
+    {
+      "path": "<temp>/TemporaryItems/NSIRD_/bare.png",
+      "out": "<temp>/TemporaryItems/NSIRD_/bare.png"
+    },
+    {
+      "path": "<temp>/TemporaryItems/nsird_lower/a.png",
+      "out": null
+    },
+    {
+      "path": "<temp>/TemporaryItems/Other/b.png",
+      "out": null
+    },
+    {
+      "path": "<temp>/TemporaryItems/top.png",
+      "out": null
+    },
+    {
+      "path": "<temp>/TemporaryItems/NSIRD_x/deep/er/d.png",
+      "out": "<temp>/TemporaryItems/NSIRD_x/deep/er/d.png"
+    },
+    {
+      "path": "<temp>/elsewhere/c.png",
+      "out": null
+    },
+    {
+      "path": "<temp>/elsewhere/in-link",
+      "out": "<temp>/TemporaryItems/NSIRD_screencaptureui_abc/shot.png"
+    },
+    {
+      "path": "<temp>/TemporaryItems/NSIRD_screencaptureui_abc/shot.png/",
+      "out": "<temp>/TemporaryItems/NSIRD_screencaptureui_abc/shot.png"
+    },
+    {
+      "path": "TemporaryItems/NSIRD_screencaptureui_abc/shot.png",
+      "out": null
+    },
+    {
+      "path": "<temp>/TemporaryItems/NSIRD_screencaptureui_abc/shot\u0000.png",
+      "out": null
+    },
+    {
+      "path": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "out": null
+    },
+    {
+      "path": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "out": null
+    },
+    {
+      "path": "",
+      "out": null
+    }
+  ]
+}
