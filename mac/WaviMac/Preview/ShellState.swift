@@ -105,17 +105,9 @@ struct ProjectGroupState: Identifiable {
   let rows: [SessionRowState]
 }
 
-/// The git split button's next step (PRD v1.257 / v1.261): its label, symbol and, for 推送, the commits ahead.
-struct GitStepState {
-  let title: LocalizedStringResource
-  let symbol: String
-  var ahead: Int?
-}
-
-/// One worktree's sessions as the toolbar shows them: the tabs and the next git step.
+/// One worktree's sessions as the toolbar shows them.
 struct WorktreeState {
   let tabs: [SessionTabState]
-  let gitStep: GitStepState
 }
 
 struct SessionTabState: Identifiable {
@@ -194,7 +186,7 @@ struct ShellState {
   /// none.
   func worktree(of session: String?) -> WorktreeState {
     worktrees.first { $0.tabs.contains { $0.id == session } } ?? worktrees.first
-      ?? WorktreeState(tabs: [], gitStep: GitStepState(title: "提交", symbol: "checkmark"))
+      ?? WorktreeState(tabs: [])
   }
 
   func row(_ id: String?) -> SessionRowState? {

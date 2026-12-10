@@ -33,39 +33,9 @@ struct SessionToolbar: ToolbarContent {
       ToolbarSpacer(.fixed, placement: .primaryAction)
     }
     ToolbarItem(placement: .primaryAction) {
-      // The git split button: the next git step, ⌄ lists every step (PRD v1.257 / v1.261; the menu comes with N4).
-      // Two controls in one item, so the glass is one capsule with no divider (Menu's own split style draws one).
-      HStack(spacing: 5) {
-        Button {
-        } label: {
-          Label {
-            HStack(spacing: 5) {
-              Text(worktree.gitStep.title)
-              if let ahead = worktree.gitStep.ahead {
-                Text(verbatim: "↑\(ahead)").foregroundStyle(.secondary)
-              }
-            }
-          } icon: {
-            Image(systemName: worktree.gitStep.symbol)
-          }
-        }
-        .buttonStyle(.plain)
-        .labelStyle(.titleAndIcon)
-        Menu {
-          Button {
-          } label: {
-            Text(worktree.gitStep.title)
-          }
-        } label: {
-          Image(systemName: "chevron.down")
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
-        .accessibilityLabel(Text("更多 git 操作"))
-      }
-      .padding(.horizontal, 12)
-      .fixedSize()
+      // The git split button (GitButtonView.swift): two controls in one item, so the glass is one capsule with no
+      // divider (Menu's own split style draws one).
+      GitSplitButton(session: selectedTab)
     }
     ToolbarSpacer(.fixed, placement: .primaryAction)
     ToolbarItemGroup(placement: .primaryAction) {

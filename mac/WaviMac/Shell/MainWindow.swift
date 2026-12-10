@@ -78,7 +78,7 @@ struct MainWindow: View {
         CommandPalette(
           state: state, closed: sessionTabs.closed, selection: $selection, selectedTab: $selectedTab,
           inspector: $inspector,
-          columns: $columns)
+          columns: $columns, history: paletteHistory)
       }
     }
     // The worktree the right panel's + 新建会话 opened it on is preselected, and cleared when it closes.
@@ -144,6 +144,14 @@ struct MainWindow: View {
     var source = store.newSessionSource(worktree: overlays.newSessionWorktree)
     source.guiSessions = true
     return source
+  }
+
+  /// ⌘K 历史: the workspace's archived worktrees (the preview's drawn with `-WaviPaletteHistory`).
+  private var paletteHistory: [PaletteEntry] {
+    #if DEBUG
+      if store.isPreview { return PaletteHistoryPreview.requested ? PaletteHistoryPreview.entries() : [] }
+    #endif
+    return store.file.historyEntries(lang: WorktreeGit.lang)
   }
 
   /// The right panel's way back to the window: show a session, open the new-session sheet on a worktree.
@@ -227,6 +235,16 @@ struct MainWindow: View {
       SessionToolbar(
         worktree: state.worktree(of: selectedTab), selectedTab: $selectedTab, usage: state.usage, inspector: $inspector)
     }
+    // The git button's result line under it, and the worktree's git state it follows.
+    .modifier(
+      GitButtonOverlay(session: selectedTab) { id in
+        guard let id else {
+          selection = .overview
+          return
+        }
+        selectedTab = id
+        selection = .session(id)
+      })
   }
 }
 

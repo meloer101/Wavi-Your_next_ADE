@@ -424,6 +424,57 @@ final class WorkspaceStore {
     set(next)
   }
 
+  // MARK: - Archive (PRD F15)
+
+  /// Marks worktree records archived (never the main checkout; workspace-model.ts `archiveWorktrees`): their sessions
+  /// stay for the restore but leave every list, and the active session moves to the first one still listed. Returns
+  /// the active session after.
+  @discardableResult
+  func archiveWorktrees(_ ids: [String], archive: String, at: Double, commit: String) -> String? {
+    let marked = Set(file.worktrees.filter { ids.contains($0.id) && !$0.isMain }.map(\.id))
+    guard !isPreview, !marked.isEmpty else { return file.activeSessionId }
+    var json = file.json.object ?? JSONObject()
+    let marker = Self.object([("id", .string(archive)), ("at", .number(at)), ("commit", .string(commit))])
+    json["worktrees"] = .array(
+      (json["worktrees"]?.array ?? []).map { worktree in
+        guard var object = worktree.object, let id = object["id"]?.string, marked.contains(id) else { return worktree }
+        object["archived"] = marker
+        return .object(object)
+      })
+    let hidden = marked.union(file.worktrees.filter { $0.archived != nil }.map(\.id))
+    if let active = file.sessions.first(where: { $0.id == file.activeSessionId }), hidden.contains(active.worktreeId) {
+      json["activeSessionId"] = file.sessions.first { !hidden.contains($0.worktreeId) }.map { .string($0.id) } ?? .null
+    }
+    guard let next = WorkspaceFile.sanitize(.object(json), now: now()) else { return file.activeSessionId }
+    for session in file.sessions where marked.contains(session.worktreeId) {
+      requests[session.id] = nil
+      held.remove(session.id)
+      launchIssues?.clear(session.id)
+    }
+    set(next)
+    return next.activeSessionId
+  }
+
+  /// Brings archived worktree records back (workspace-model.ts `unarchiveWorktrees`): their sessions come back as
+  /// saved, agents not started, so the first view resumes them. Returns their first session.
+  @discardableResult
+  func unarchiveWorktrees(_ ids: [String]) -> String? {
+    guard !isPreview else { return nil }
+    var next = file
+    var back = Set<String>()
+    for index in next.worktrees.indices
+    where ids.contains(next.worktrees[index].id) && next.worktrees[index].archived != nil {
+      next.worktrees[index].archived = nil
+      back.insert(next.worktrees[index].id)
+    }
+    guard !back.isEmpty else { return nil }
+    let first = next.sessions.first { back.contains($0.worktreeId) }
+    if let first { next.activeSessionId = first.id }
+    set(next)
+    for session in next.sessions where back.contains(session.worktreeId) { track(session) }
+    return first?.id
+  }
+
   // MARK: - GUI sessions (PRD F23)
 
   /// 创建 with 界面 GUI: the session `create` adds, saved as a GUI session (`ui: "gui"`, workspace-model.ts
@@ -532,8 +583,7 @@ final class WorkspaceStore {
             action: current.lastReply ?? "", time: "", cli: !current.gui))
         worktreeStates.append(
           WorktreeState(
-            tabs: sessions.map { SessionTabState(id: $0.id, title: $0.title, status: .idle) },
-            gitStep: GitStepState(title: "提交", symbol: "checkmark")))
+            tabs: sessions.map { SessionTabState(id: $0.id, title: $0.title, status: .idle) }))
         let place = worktree.branch.isEmpty ? project.name : "\(project.name) · \(worktree.branch)"
         board += sessions.map {
           BoardTileState(

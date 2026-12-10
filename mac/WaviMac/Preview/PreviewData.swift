@@ -42,14 +42,12 @@ extension ShellState {
           SessionTabState(id: "cookie", title: "Cookie 会话迁移", status: .running),
           SessionTabState(id: "review", title: "审一遍 refresh 的改动", status: .done),
           SessionTabState(id: "auth-tests", title: "补 auth 的测试", status: .waiting),
-        ],
-        gitStep: GitStepState(title: "提交", symbol: "checkmark")),
+        ]),
       WorktreeState(
         tabs: [
           SessionTabState(id: "tabs", title: "Worktree 多会话标签页", status: .running),
           SessionTabState(id: "sidebar", title: "侧栏状态聚合", status: .idle),
-        ],
-        gitStep: GitStepState(title: "推送", symbol: "arrow.up", ahead: 2)),
+        ]),
     ],
     board: [
       BoardTileState(
