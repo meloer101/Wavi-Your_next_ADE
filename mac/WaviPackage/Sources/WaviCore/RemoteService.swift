@@ -42,7 +42,7 @@ public struct RemoteHost: Sendable {
     run: { program, args, timeoutMs in
       let ran = await ProcessRunner.run(
         program, args,
-        RunOptions(cwd: "/", env: ProcessInfo.processInfo.environment, timeoutMs: timeoutMs, lang: .en))
+        RunOptions(cwd: "/", env: AppEnvironment.current(), timeoutMs: timeoutMs, lang: .en))
       return ran.code == 0 ? ran.stdout : nil
     },
     exists: { FileManager.default.fileExists(atPath: $0) })
@@ -340,6 +340,9 @@ public actor RemoteService {
     await settled()
     guard let old = server else { return }
     setServer(nil)
+    running = nil
+    shared.port.withLock { $0 = nil }
+    await feed.stop()
     await old.stop()
   }
 

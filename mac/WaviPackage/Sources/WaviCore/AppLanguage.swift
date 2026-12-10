@@ -27,7 +27,7 @@ public final class AppLanguage {
 
   /// `WAVI_LANG` when set, else `Locale.preferredLanguages` (`app.getPreferredSystemLanguages()`).
   public nonisolated static func systemLanguages(
-    environment: [String: String] = ProcessInfo.processInfo.environment
+    environment: [String: String] = AppEnvironment.current()
   ) -> SystemLanguages {
     if let pinned = environment["WAVI_LANG"], !pinned.isEmpty { return { [pinned] } }
     return { Locale.preferredLanguages }

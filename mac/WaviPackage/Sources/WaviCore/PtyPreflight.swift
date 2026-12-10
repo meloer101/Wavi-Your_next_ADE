@@ -12,7 +12,7 @@ public enum PtyPreflight {
   }
 
   /// `os.homedir()`: `HOME` when set, else the account's home folder.
-  public static func home(_ environment: [String: String] = ProcessInfo.processInfo.environment) -> String {
+  public static func home(_ environment: [String: String] = AppEnvironment.current()) -> String {
     environment["HOME"].flatMap { $0.isEmpty ? nil : $0 } ?? NSHomeDirectory()
   }
 

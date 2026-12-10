@@ -19,7 +19,7 @@ public actor UserFullName {
   public static let idF: Run = {
     let ran = await ProcessRunner.run(
       "/usr/bin/id", ["-F"],
-      RunOptions(cwd: "/", env: ProcessInfo.processInfo.environment, timeoutMs: timeoutMs, lang: .en))
+      RunOptions(cwd: "/", env: AppEnvironment.current(), timeoutMs: timeoutMs, lang: .en))
     return ran.code == 0 ? ran.stdout : nil
   }
 

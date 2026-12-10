@@ -13,7 +13,7 @@ public final class SourceCheckout: Sendable {
   private let cached = Mutex<String??>(nil)
 
   public init(
-    isPackaged: Bool, environment: [String: String] = ProcessInfo.processInfo.environment,
+    isPackaged: Bool, environment: [String: String] = AppEnvironment.current(),
     exists: @escaping @Sendable (String) -> Bool = { FileManager.default.fileExists(atPath: $0) }
   ) {
     self.isPackaged = isPackaged
