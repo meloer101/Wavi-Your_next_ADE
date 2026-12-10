@@ -1,0 +1,370 @@
+[
+  {
+    "suggestions": [],
+    "out": null
+  },
+  {
+    "suggestions": [
+      null,
+      3,
+      "x",
+      []
+    ],
+    "out": null
+  },
+  {
+    "suggestions": [
+      {
+        "type": "addRules",
+        "rules": [
+          {
+            "toolName": "Bash",
+            "ruleContent": "pnpm prisma:*"
+          }
+        ],
+        "behavior": "allow",
+        "destination": "session"
+      }
+    ],
+    "out": {
+      "scope": "session",
+      "rules": [
+        {
+          "tool": "Bash",
+          "content": "pnpm prisma:*"
+        }
+      ],
+      "directories": []
+    }
+  },
+  {
+    "suggestions": [
+      {
+        "type": "addRules",
+        "rules": [
+          {
+            "toolName": " Bash ",
+            "ruleContent": "  "
+          }
+        ],
+        "destination": "localSettings"
+      }
+    ],
+    "out": {
+      "scope": "project",
+      "rules": [
+        {
+          "tool": "Bash"
+        }
+      ],
+      "directories": []
+    }
+  },
+  {
+    "suggestions": [
+      {
+        "type": "replaceRules",
+        "rules": [
+          {
+            "toolName": "Edit"
+          }
+        ],
+        "destination": "projectSettings"
+      }
+    ],
+    "out": {
+      "scope": "project",
+      "rules": [
+        {
+          "tool": "Edit"
+        }
+      ],
+      "directories": []
+    }
+  },
+  {
+    "suggestions": [
+      {
+        "type": "addRules",
+        "rules": [
+          {
+            "toolName": "Bash"
+          }
+        ],
+        "behavior": "deny",
+        "destination": "projectSettings"
+      }
+    ],
+    "out": null
+  },
+  {
+    "suggestions": [
+      {
+        "type": "addRules",
+        "rules": [
+          {
+            "toolName": "WebFetch",
+            "ruleContent": "domain:example.com"
+          }
+        ],
+        "destination": "cliArg"
+      }
+    ],
+    "out": {
+      "scope": "session",
+      "rules": [
+        {
+          "tool": "WebFetch",
+          "content": "domain:example.com"
+        }
+      ],
+      "directories": []
+    }
+  },
+  {
+    "suggestions": [
+      {
+        "type": "addRules",
+        "rules": "no",
+        "destination": "projectSettings"
+      }
+    ],
+    "out": null
+  },
+  {
+    "suggestions": [
+      {
+        "type": "addRules",
+        "rules": [
+          null,
+          {
+            "toolName": ""
+          },
+          {
+            "toolName": 5
+          },
+          {
+            "toolName": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        ],
+        "destination": "projectSettings"
+      }
+    ],
+    "out": null
+  },
+  {
+    "suggestions": [
+      {
+        "type": "addDirectories",
+        "directories": [
+          "/a",
+          "  ",
+          7,
+          " /b "
+        ],
+        "destination": "session"
+      }
+    ],
+    "out": {
+      "scope": "session",
+      "rules": [],
+      "directories": [
+        "/a",
+        "/b"
+      ]
+    }
+  },
+  {
+    "suggestions": [
+      {
+        "type": "addDirectories",
+        "directories": [
+          "/c"
+        ],
+        "destination": "userSettings"
+      }
+    ],
+    "out": {
+      "scope": "project",
+      "rules": [],
+      "directories": [
+        "/c"
+      ]
+    }
+  },
+  {
+    "suggestions": [
+      {
+        "type": "addDirectories",
+        "directories": [],
+        "destination": "userSettings"
+      },
+      {
+        "type": "addRules",
+        "rules": [
+          {
+            "toolName": "Read"
+          }
+        ]
+      }
+    ],
+    "out": {
+      "scope": "session",
+      "rules": [
+        {
+          "tool": "Read"
+        }
+      ],
+      "directories": []
+    }
+  },
+  {
+    "suggestions": [
+      {
+        "type": "setMode",
+        "mode": "acceptEdits",
+        "destination": "session"
+      }
+    ],
+    "out": null
+  },
+  {
+    "suggestions": [
+      {
+        "type": "addRules",
+        "rules": [
+          {
+            "toolName": "T0"
+          },
+          {
+            "toolName": "T1"
+          },
+          {
+            "toolName": "T2"
+          },
+          {
+            "toolName": "T3"
+          },
+          {
+            "toolName": "T4"
+          },
+          {
+            "toolName": "T5"
+          },
+          {
+            "toolName": "T6"
+          },
+          {
+            "toolName": "T7"
+          },
+          {
+            "toolName": "T8"
+          },
+          {
+            "toolName": "T9"
+          }
+        ]
+      },
+      {
+        "type": "addDirectories",
+        "directories": [
+          "/d0",
+          "/d1",
+          "/d2",
+          "/d3",
+          "/d4",
+          "/d5",
+          "/d6",
+          "/d7",
+          "/d8"
+        ]
+      }
+    ],
+    "out": {
+      "scope": "session",
+      "rules": [
+        {
+          "tool": "T0"
+        },
+        {
+          "tool": "T1"
+        },
+        {
+          "tool": "T2"
+        },
+        {
+          "tool": "T3"
+        },
+        {
+          "tool": "T4"
+        },
+        {
+          "tool": "T5"
+        },
+        {
+          "tool": "T6"
+        },
+        {
+          "tool": "T7"
+        }
+      ],
+      "directories": [
+        "/d0",
+        "/d1",
+        "/d2",
+        "/d3",
+        "/d4",
+        "/d5",
+        "/d6",
+        "/d7"
+      ]
+    }
+  },
+  {
+    "suggestions": [
+      {
+        "type": "addRules",
+        "rules": [
+          {
+            "toolName": "Bash",
+            "ruleContent": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+          }
+        ],
+        "destination": null
+      }
+    ],
+    "out": {
+      "scope": "project",
+      "rules": [
+        {
+          "tool": "Bash",
+          "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        }
+      ],
+      "directories": []
+    }
+  },
+  {
+    "suggestions": [
+      {
+        "type": "addRules",
+        "rules": [
+          {
+            "toolName": "Bash",
+            "ruleContent": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+          }
+        ],
+        "destination": "session"
+      }
+    ],
+    "out": {
+      "scope": "session",
+      "rules": [
+        {
+          "tool": "Bash"
+        }
+      ],
+      "directories": []
+    }
+  }
+]

@@ -89,7 +89,11 @@ private final class Harness {
     var ids = 0
     relay = HookRelay(
       endpoint: HookEndpointInfo(socketPath: "/tmp/h.sock", token: "t", permissionRelayMs: relayMs), lang: .zh,
-      rule: AutoCompactRule(enabled: true), scheduler: scheduler, now: { 1000 },
+      rule: AutoCompactRule(enabled: true),
+      // The file watchers look only here, never in the real ~/.claude or ~/.codex.
+      dataDirs: AgentDataDirs(
+        claudeProjects: [NSTemporaryDirectory() + "wavi-no-agent/projects"],
+        codexHome: NSTemporaryDirectory() + "wavi-no-agent/codex"), scheduler: scheduler, now: { 1000 },
       newId: {
         ids += 1
         return "p\(ids)"
@@ -233,14 +237,16 @@ private func sameJSON(_ a: String?, _ b: String) -> Bool {
     let h = Harness()
     let reply = h.send("UserPromptSubmit", Fixture.userPromptSubmit)
     #expect(reply.status == 200 && reply.body == "" && reply.count == 1)
+    // The subagent watcher reports the session's (empty) list once, before the hook's own events.
     #expect(
       h.events == [
+        .subagents([]),
         .promptSubmit(prompt: "Reply with only the word OK."),
         .agentSettings(model: nil, effort: nil, permission: "auto"),
       ])
-    // The same permission mode again is not sent again.
+    // The same permission mode again is not sent again, nor the same subagent list.
     h.send("UserPromptSubmit", Fixture.userPromptSubmit)
-    #expect(h.events.count == 3)
+    #expect(h.events.count == 4)
   }
 
   @Test func withoutHoldsAPermissionRequestIsAnnouncedAndAnsweredEmptyAtOnce() {
@@ -283,6 +289,50 @@ private func sameJSON(_ a: String?, _ b: String) -> Bool {
     let dispatch = h.send("WaviInbox", #"{"socket":"/tmp/x","token":"t"}"#)
     #expect(dispatch.status == 200 && dispatch.body == "")
     #expect(h.signals.isEmpty)
+  }
+
+  @Test func theTodoToolsKeepTheListAndAClearOrAnExitEmptiesIt() {
+    let h = Harness()
+    let write =
+      #"{"tool_name":"TodoWrite","tool_input":{"todos":[{"content":"Read","status":"completed"},{"content":"Write","status":"in_progress","activeForm":"Writing"}]},"tool_response":{}}"#
+    h.send("PostToolUse", write)
+    let list = [
+      TodoItem(id: "1", text: "Read", status: .completed),
+      TodoItem(id: "2", text: "Write", activeText: "Writing", status: .inProgress),
+    ]
+    #expect(h.events.contains(.todos(list)))
+    // The same list again is not announced again.
+    h.signals.removeAll()
+    h.send("PostToolUse", write)
+    #expect(!h.events.contains { if case .todos = $0 { true } else { false } })
+    h.send(
+      "PostToolUse",
+      #"{"tool_name":"TaskUpdate","tool_input":{"taskId":"2","status":"completed"},"tool_response":{}}"#)
+    #expect(
+      h.events.last { if case .todos = $0 { true } else { false } }
+        == .todos([list[0], TodoItem(id: "2", text: "Write", activeText: "Writing", status: .completed)]))
+    // A reattached window gets the list again.
+    h.signals.removeAll()
+    h.relay.attach("s1", adopt: true)
+    #expect(h.events.contains { if case .todos(let items) = $0 { items.count == 2 } else { false } })
+    h.signals.removeAll()
+    h.send("SessionStart", #"{"source":"clear"}"#)
+    #expect(h.events.contains(.todos([])))
+    h.send("PostToolUse", write)
+    h.signals.removeAll()
+    h.send("AgentExit", "{}")
+    #expect(h.events.contains(.todos([])))
+  }
+
+  @Test func aPermissionPromptDescribesWhatAllowAlwaysWouldAllow() {
+    let h = Harness()
+    h.send("PermissionRequest", Fixture.permissionBash)
+    guard case .permission(let prompt)? = h.prompts.first else {
+      Issue.record("no permission prompt")
+      return
+    }
+    #expect(prompt.allowAlways?.scope == .session && prompt.allowAlways?.rules == [])
+    #expect(prompt.allowAlways?.directories == ["/work/project"])
   }
 
   @Test func aReattachedSessionKeepsItsReadingsAndReplaysThem() {

@@ -1,0 +1,3373 @@
+{
+  "maxWriteChars": 16777216,
+  "writeFrameChars": 8388608,
+  "sessionIds": [
+    {
+      "error": "invalid session id"
+    },
+    {
+      "in": null,
+      "error": "invalid session id"
+    },
+    {
+      "in": true,
+      "error": "invalid session id"
+    },
+    {
+      "in": 0,
+      "error": "invalid session id"
+    },
+    {
+      "in": "",
+      "error": "invalid session id"
+    },
+    {
+      "in": "a",
+      "out": "a"
+    },
+    {
+      "in": "session-1",
+      "out": "session-1"
+    },
+    {
+      "in": "a.b:c_d-e",
+      "out": "a.b:c_d-e"
+    },
+    {
+      "in": "A9",
+      "out": "A9"
+    },
+    {
+      "in": ".",
+      "out": "."
+    },
+    {
+      "in": "a b",
+      "error": "invalid session id"
+    },
+    {
+      "in": "a/b",
+      "error": "invalid session id"
+    },
+    {
+      "in": "é",
+      "error": "invalid session id"
+    },
+    {
+      "in": "😀",
+      "error": "invalid session id"
+    },
+    {
+      "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "out": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "error": "invalid session id"
+    },
+    {
+      "in": [
+        "a"
+      ],
+      "error": "invalid session id"
+    },
+    {
+      "in": {
+        "a": 1
+      },
+      "error": "invalid session id"
+    },
+    {
+      "in": false,
+      "error": "invalid session id"
+    },
+    {
+      "in": 1.5,
+      "error": "invalid session id"
+    },
+    {
+      "in": -1,
+      "error": "invalid session id"
+    },
+    {
+      "in": "a\u0000",
+      "error": "invalid session id"
+    }
+  ],
+  "visible": [
+    {
+      "error": "invalid visibility"
+    },
+    {
+      "in": null,
+      "error": "invalid visibility"
+    },
+    {
+      "in": true,
+      "out": true
+    },
+    {
+      "in": 0,
+      "error": "invalid visibility"
+    },
+    {
+      "in": "",
+      "error": "invalid visibility"
+    },
+    {
+      "in": "a",
+      "error": "invalid visibility"
+    },
+    {
+      "in": "session-1",
+      "error": "invalid visibility"
+    },
+    {
+      "in": "a.b:c_d-e",
+      "error": "invalid visibility"
+    },
+    {
+      "in": "A9",
+      "error": "invalid visibility"
+    },
+    {
+      "in": ".",
+      "error": "invalid visibility"
+    },
+    {
+      "in": "a b",
+      "error": "invalid visibility"
+    },
+    {
+      "in": "a/b",
+      "error": "invalid visibility"
+    },
+    {
+      "in": "é",
+      "error": "invalid visibility"
+    },
+    {
+      "in": "😀",
+      "error": "invalid visibility"
+    },
+    {
+      "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "error": "invalid visibility"
+    },
+    {
+      "in": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "error": "invalid visibility"
+    },
+    {
+      "in": [
+        "a"
+      ],
+      "error": "invalid visibility"
+    },
+    {
+      "in": {
+        "a": 1
+      },
+      "error": "invalid visibility"
+    },
+    {
+      "in": false,
+      "out": false
+    },
+    {
+      "in": 1.5,
+      "error": "invalid visibility"
+    },
+    {
+      "in": -1,
+      "error": "invalid visibility"
+    },
+    {
+      "in": "a\u0000",
+      "error": "invalid visibility"
+    }
+  ],
+  "sizes": [
+    {
+      "cols": 80,
+      "rows": 24,
+      "out": {
+        "cols": 80,
+        "rows": 24
+      }
+    },
+    {
+      "cols": 1,
+      "rows": 1,
+      "out": {
+        "cols": 1,
+        "rows": 1
+      }
+    },
+    {
+      "cols": 1000,
+      "rows": 1000,
+      "out": {
+        "cols": 1000,
+        "rows": 1000
+      }
+    },
+    {
+      "cols": 1001,
+      "rows": 24,
+      "error": "invalid terminal size"
+    },
+    {
+      "cols": 0,
+      "rows": 24,
+      "error": "invalid terminal size"
+    },
+    {
+      "cols": 80,
+      "rows": 0,
+      "error": "invalid terminal size"
+    },
+    {
+      "cols": 80.5,
+      "rows": 24,
+      "error": "invalid terminal size"
+    },
+    {
+      "cols": 80,
+      "rows": 24,
+      "out": {
+        "cols": 80,
+        "rows": 24
+      }
+    },
+    {
+      "cols": "80",
+      "rows": 24,
+      "error": "invalid terminal size"
+    },
+    {
+      "rows": 24,
+      "error": "invalid terminal size"
+    },
+    {
+      "cols": 80,
+      "error": "invalid terminal size"
+    },
+    {
+      "error": "invalid terminal size"
+    },
+    {
+      "cols": null,
+      "rows": 24,
+      "error": "invalid terminal size"
+    },
+    {
+      "cols": -5,
+      "rows": 24,
+      "error": "invalid terminal size"
+    },
+    {
+      "cols": 1000,
+      "rows": 100,
+      "out": {
+        "cols": 1000,
+        "rows": 100
+      }
+    }
+  ],
+  "acks": [
+    {
+      "in": 0,
+      "out": 0
+    },
+    {
+      "in": 1,
+      "out": 1
+    },
+    {
+      "in": 1.9,
+      "out": 1
+    },
+    {
+      "in": 100000000000000000000,
+      "out": 100000000000000000000
+    },
+    {
+      "in": -0.5,
+      "error": "invalid ack count"
+    },
+    {
+      "in": -1,
+      "error": "invalid ack count"
+    },
+    {
+      "in": "1",
+      "error": "invalid ack count"
+    },
+    {
+      "error": "invalid ack count"
+    },
+    {
+      "in": null,
+      "error": "invalid ack count"
+    },
+    {
+      "in": true,
+      "error": "invalid ack count"
+    }
+  ],
+  "writes": [
+    {
+      "in": "",
+      "out": ""
+    },
+    {
+      "in": "ls\r",
+      "out": "ls\r"
+    },
+    {
+      "in": "中文😀",
+      "out": "中文😀"
+    },
+    {
+      "error": "invalid write data"
+    },
+    {
+      "in": null,
+      "error": "invalid write data"
+    },
+    {
+      "in": 5,
+      "error": "invalid write data"
+    },
+    {
+      "in": [
+        "a"
+      ],
+      "error": "invalid write data"
+    }
+  ],
+  "longWrites": [
+    {
+      "unit": "x",
+      "count": 16777216,
+      "out": 16777216
+    },
+    {
+      "unit": "x",
+      "count": 16777217,
+      "error": "invalid write data"
+    },
+    {
+      "unit": "😀",
+      "count": 8388608,
+      "out": 16777216
+    },
+    {
+      "unit": "😀",
+      "count": 8388609,
+      "error": "invalid write data"
+    }
+  ],
+  "frames": [
+    {
+      "data": "",
+      "max": 4,
+      "out": [
+        ""
+      ]
+    },
+    {
+      "data": "abc",
+      "max": 4,
+      "out": [
+        "abc"
+      ]
+    },
+    {
+      "data": "abcd",
+      "max": 4,
+      "out": [
+        "abcd"
+      ]
+    },
+    {
+      "data": "abcde",
+      "max": 4,
+      "out": [
+        "abcd",
+        "e"
+      ]
+    },
+    {
+      "data": "abcdefghij",
+      "max": 3,
+      "out": [
+        "abc",
+        "def",
+        "ghi",
+        "j"
+      ]
+    },
+    {
+      "data": "a😀b",
+      "max": 2,
+      "out": [
+        "a",
+        "😀",
+        "b"
+      ]
+    },
+    {
+      "data": "😀😀😀",
+      "max": 2,
+      "out": [
+        "😀",
+        "😀",
+        "😀"
+      ]
+    },
+    {
+      "data": "😀😀😀",
+      "max": 3,
+      "out": [
+        "😀",
+        "😀",
+        "😀"
+      ]
+    },
+    {
+      "data": "a😀😀",
+      "max": 2,
+      "out": [
+        "a",
+        "😀",
+        "😀"
+      ]
+    },
+    {
+      "data": "ab😀cd",
+      "max": 3,
+      "out": [
+        "ab",
+        "😀c",
+        "d"
+      ]
+    },
+    {
+      "data": "ab😀cd",
+      "max": 4,
+      "out": [
+        "ab😀",
+        "cd"
+      ]
+    },
+    {
+      "data": "中文中文",
+      "max": 3,
+      "out": [
+        "中文中",
+        "文"
+      ]
+    },
+    {
+      "data": "😀",
+      "max": 2,
+      "out": [
+        "😀"
+      ]
+    },
+    {
+      "data": "x😀",
+      "max": 2,
+      "out": [
+        "x",
+        "😀"
+      ]
+    },
+    {
+      "data": "😀x",
+      "max": 3,
+      "out": [
+        "😀x"
+      ]
+    },
+    {
+      "data": "😀😀",
+      "max": 5,
+      "out": [
+        "😀😀"
+      ]
+    }
+  ],
+  "spawns": [
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24
+      }
+    },
+    {
+      "raw": null,
+      "error": "invalid spawn options"
+    },
+    {
+      "raw": "options",
+      "error": "invalid spawn options"
+    },
+    {
+      "raw": 42,
+      "error": "invalid spawn options"
+    },
+    {
+      "raw": [],
+      "error": "invalid session id"
+    },
+    {
+      "raw": [
+        {
+          "sessionId": "s-1",
+          "cwd": "/work",
+          "cols": 80,
+          "rows": 24
+        }
+      ],
+      "error": "invalid session id"
+    },
+    {
+      "raw": {},
+      "error": "invalid session id"
+    },
+    {
+      "raw": {
+        "sessionId": "a b",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24
+      },
+      "error": "invalid session id"
+    },
+    {
+      "raw": {
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24
+      },
+      "error": "invalid session id"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": 5,
+        "cols": 80,
+        "rows": 24
+      },
+      "error": "invalid cwd"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "",
+        "cols": 80,
+        "rows": 24
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "",
+        "cols": 80,
+        "rows": 24
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "relative/is/fine/here",
+        "cols": 80,
+        "rows": 24
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "relative/is/fine/here",
+        "cols": 80,
+        "rows": 24
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "⟦32768×x⟧",
+        "cols": 80,
+        "rows": 24
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "⟦32768×x⟧",
+        "cols": 80,
+        "rows": 24
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "⟦32769×x⟧",
+        "cols": 80,
+        "rows": 24
+      },
+      "error": "invalid cwd"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/a\u0000b",
+        "cols": 80,
+        "rows": 24
+      },
+      "error": "invalid cwd"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 0,
+        "rows": 24
+      },
+      "error": "invalid terminal size"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 1001
+      },
+      "error": "invalid terminal size"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "claude"
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "claude"
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "shell"
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "shell"
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "dsh"
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "dsh"
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "nope"
+      },
+      "error": "invalid agent"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": null
+      },
+      "error": "invalid agent"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "Claude"
+      },
+      "error": "invalid agent"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "claude",
+        "resumeAgentSessionId": "0b7c3e2a-1111-4c4c-9d9d-123456789abc"
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "claude",
+        "resumeAgentSessionId": "0b7c3e2a-1111-4c4c-9d9d-123456789abc"
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "claude",
+        "resumeAgentSessionId": "-x"
+      },
+      "error": "invalid resume id"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "claude",
+        "resumeAgentSessionId": "a b"
+      },
+      "error": "invalid resume id"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "claude",
+        "resumeAgentSessionId": 7
+      },
+      "error": "invalid resume id"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "claude",
+        "resumeAgentSessionId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "claude",
+        "resumeAgentSessionId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "claude",
+        "resumeAgentSessionId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "error": "invalid resume id"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "command": "/bin/zsh"
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "command": "/bin/zsh"
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "command": ""
+      },
+      "error": "invalid command"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "command": 3
+      },
+      "error": "invalid command"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "command": "npm",
+        "args": [
+          "run",
+          "dev"
+        ]
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "command": "npm",
+        "args": [
+          "run",
+          "dev"
+        ]
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "args": []
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "args": []
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "args": "run"
+      },
+      "error": "invalid args"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "args": [
+          "ok",
+          1
+        ]
+      },
+      "error": "invalid arg"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "args": [
+          "ok",
+          "a\u0000"
+        ]
+      },
+      "error": "invalid arg"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "args": [
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a"
+        ]
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "args": [
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a"
+        ]
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "args": [
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a",
+          "a"
+        ]
+      },
+      "error": "invalid args"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "args": {
+          "0": "a"
+        }
+      },
+      "error": "invalid args"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "claude",
+        "initialPrompt": "fix the bug 中文"
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "claude",
+        "initialPrompt": "fix the bug 中文"
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "initialPrompt": "hi"
+      },
+      "error": "a first message needs an agent"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "shell",
+        "initialPrompt": "hi"
+      },
+      "error": "a first message needs an agent"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "codex",
+        "initialPrompt": 5
+      },
+      "error": "invalid first message"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "codex",
+        "initialPrompt": ""
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "codex",
+        "initialPrompt": ""
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "initialPrompt": "hi",
+        "agent": "codex"
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "codex",
+        "initialPrompt": "hi"
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "claude",
+        "model": "claude-opus-4-1"
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "claude",
+        "model": "claude-opus-4-1"
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "model": "gpt-5.1-codex[1m]"
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "model": "gpt-5.1-codex[1m]"
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "model": "-bad"
+      },
+      "error": "invalid model"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "model": "a b"
+      },
+      "error": "invalid model"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "model": ""
+      },
+      "error": "invalid model"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "model": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "model": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "model": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "error": "invalid model"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "effort": "high"
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "effort": "high"
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "effort": "x-high2"
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "effort": "x-high2"
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "effort": "High"
+      },
+      "error": "invalid effort"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "effort": ""
+      },
+      "error": "invalid effort"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "effort": 1
+      },
+      "error": "invalid effort"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "addDir": "/tmp/card"
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "addDir": "/tmp/card"
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "addDir": "tmp/card"
+      },
+      "error": "invalid folder"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "addDir": ""
+      },
+      "error": "invalid folder"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "permission": "ask"
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "permission": "ask"
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "permission": "accept-edits"
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "permission": "accept-edits"
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "permission": "full-access"
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "permission": "full-access"
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "permission": "auto"
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "permission": "auto"
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "permission": "acceptEdits"
+      },
+      "error": "invalid permission"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "permission": null
+      },
+      "error": "invalid permission"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "dispatched": true
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "dispatched": true
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "dispatched": false
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "dispatched": "true"
+      },
+      "error": "invalid dispatched"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "leader": true
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "leader": true
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "leader": false
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "leader": 1
+      },
+      "error": "invalid leader"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "script": "setup"
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "script": "setup"
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "script": "run"
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "script": "run"
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "script": "archive"
+      },
+      "error": "invalid script"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "script": "test"
+      },
+      "error": "invalid script"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "script": "setup",
+        "command": "npm"
+      },
+      "error": "a script cannot be combined with a command"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "command": "npm",
+        "script": "run"
+      },
+      "error": "a script cannot be combined with a command"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "env": {
+          "A": "1",
+          "_B": "",
+          "c9": "x"
+        }
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "env": {
+          "A": "1",
+          "_B": "",
+          "c9": "x"
+        }
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "env": {}
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "env": {}
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "env": null
+      },
+      "error": "invalid env"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "env": []
+      },
+      "error": "invalid env"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "env": "A=1"
+      },
+      "error": "invalid env"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "env": {
+          "9A": "1"
+        }
+      },
+      "error": "invalid env key"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "env": {
+          "A-B": "1"
+        }
+      },
+      "error": "invalid env key"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "env": {
+          "A": 1
+        }
+      },
+      "error": "invalid env value"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "env": {
+          "1": "x",
+          "A": 1
+        }
+      },
+      "error": "invalid env key"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "env": {
+          "10": "x",
+          "b": "2",
+          "a": "1"
+        }
+      },
+      "error": "invalid env key"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "env": {
+          "A": "a\u0000"
+        }
+      },
+      "error": "invalid env value"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "env": {
+          "A": "⟦32769×x⟧"
+        }
+      },
+      "error": "invalid env value"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "env": {
+          "K0": "v",
+          "K1": "v",
+          "K2": "v",
+          "K3": "v",
+          "K4": "v",
+          "K5": "v",
+          "K6": "v",
+          "K7": "v",
+          "K8": "v",
+          "K9": "v",
+          "K10": "v",
+          "K11": "v",
+          "K12": "v",
+          "K13": "v",
+          "K14": "v",
+          "K15": "v",
+          "K16": "v",
+          "K17": "v",
+          "K18": "v",
+          "K19": "v",
+          "K20": "v",
+          "K21": "v",
+          "K22": "v",
+          "K23": "v",
+          "K24": "v",
+          "K25": "v",
+          "K26": "v",
+          "K27": "v",
+          "K28": "v",
+          "K29": "v",
+          "K30": "v",
+          "K31": "v",
+          "K32": "v",
+          "K33": "v",
+          "K34": "v",
+          "K35": "v",
+          "K36": "v",
+          "K37": "v",
+          "K38": "v",
+          "K39": "v",
+          "K40": "v",
+          "K41": "v",
+          "K42": "v",
+          "K43": "v",
+          "K44": "v",
+          "K45": "v",
+          "K46": "v",
+          "K47": "v",
+          "K48": "v",
+          "K49": "v",
+          "K50": "v",
+          "K51": "v",
+          "K52": "v",
+          "K53": "v",
+          "K54": "v",
+          "K55": "v",
+          "K56": "v",
+          "K57": "v",
+          "K58": "v",
+          "K59": "v",
+          "K60": "v",
+          "K61": "v",
+          "K62": "v",
+          "K63": "v",
+          "K64": "v",
+          "K65": "v",
+          "K66": "v",
+          "K67": "v",
+          "K68": "v",
+          "K69": "v",
+          "K70": "v",
+          "K71": "v",
+          "K72": "v",
+          "K73": "v",
+          "K74": "v",
+          "K75": "v",
+          "K76": "v",
+          "K77": "v",
+          "K78": "v",
+          "K79": "v",
+          "K80": "v",
+          "K81": "v",
+          "K82": "v",
+          "K83": "v",
+          "K84": "v",
+          "K85": "v",
+          "K86": "v",
+          "K87": "v",
+          "K88": "v",
+          "K89": "v",
+          "K90": "v",
+          "K91": "v",
+          "K92": "v",
+          "K93": "v",
+          "K94": "v",
+          "K95": "v",
+          "K96": "v",
+          "K97": "v",
+          "K98": "v",
+          "K99": "v",
+          "K100": "v",
+          "K101": "v",
+          "K102": "v",
+          "K103": "v",
+          "K104": "v",
+          "K105": "v",
+          "K106": "v",
+          "K107": "v",
+          "K108": "v",
+          "K109": "v",
+          "K110": "v",
+          "K111": "v",
+          "K112": "v",
+          "K113": "v",
+          "K114": "v",
+          "K115": "v",
+          "K116": "v",
+          "K117": "v",
+          "K118": "v",
+          "K119": "v",
+          "K120": "v",
+          "K121": "v",
+          "K122": "v",
+          "K123": "v",
+          "K124": "v",
+          "K125": "v",
+          "K126": "v",
+          "K127": "v",
+          "K128": "v",
+          "K129": "v",
+          "K130": "v",
+          "K131": "v",
+          "K132": "v",
+          "K133": "v",
+          "K134": "v",
+          "K135": "v",
+          "K136": "v",
+          "K137": "v",
+          "K138": "v",
+          "K139": "v",
+          "K140": "v",
+          "K141": "v",
+          "K142": "v",
+          "K143": "v",
+          "K144": "v",
+          "K145": "v",
+          "K146": "v",
+          "K147": "v",
+          "K148": "v",
+          "K149": "v",
+          "K150": "v",
+          "K151": "v",
+          "K152": "v",
+          "K153": "v",
+          "K154": "v",
+          "K155": "v",
+          "K156": "v",
+          "K157": "v",
+          "K158": "v",
+          "K159": "v",
+          "K160": "v",
+          "K161": "v",
+          "K162": "v",
+          "K163": "v",
+          "K164": "v",
+          "K165": "v",
+          "K166": "v",
+          "K167": "v",
+          "K168": "v",
+          "K169": "v",
+          "K170": "v",
+          "K171": "v",
+          "K172": "v",
+          "K173": "v",
+          "K174": "v",
+          "K175": "v",
+          "K176": "v",
+          "K177": "v",
+          "K178": "v",
+          "K179": "v",
+          "K180": "v",
+          "K181": "v",
+          "K182": "v",
+          "K183": "v",
+          "K184": "v",
+          "K185": "v",
+          "K186": "v",
+          "K187": "v",
+          "K188": "v",
+          "K189": "v",
+          "K190": "v",
+          "K191": "v",
+          "K192": "v",
+          "K193": "v",
+          "K194": "v",
+          "K195": "v",
+          "K196": "v",
+          "K197": "v",
+          "K198": "v",
+          "K199": "v",
+          "K200": "v",
+          "K201": "v",
+          "K202": "v",
+          "K203": "v",
+          "K204": "v",
+          "K205": "v",
+          "K206": "v",
+          "K207": "v",
+          "K208": "v",
+          "K209": "v",
+          "K210": "v",
+          "K211": "v",
+          "K212": "v",
+          "K213": "v",
+          "K214": "v",
+          "K215": "v",
+          "K216": "v",
+          "K217": "v",
+          "K218": "v",
+          "K219": "v",
+          "K220": "v",
+          "K221": "v",
+          "K222": "v",
+          "K223": "v",
+          "K224": "v",
+          "K225": "v",
+          "K226": "v",
+          "K227": "v",
+          "K228": "v",
+          "K229": "v",
+          "K230": "v",
+          "K231": "v",
+          "K232": "v",
+          "K233": "v",
+          "K234": "v",
+          "K235": "v",
+          "K236": "v",
+          "K237": "v",
+          "K238": "v",
+          "K239": "v",
+          "K240": "v",
+          "K241": "v",
+          "K242": "v",
+          "K243": "v",
+          "K244": "v",
+          "K245": "v",
+          "K246": "v",
+          "K247": "v",
+          "K248": "v",
+          "K249": "v",
+          "K250": "v",
+          "K251": "v",
+          "K252": "v",
+          "K253": "v",
+          "K254": "v",
+          "K255": "v"
+        }
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "env": {
+          "K0": "v",
+          "K1": "v",
+          "K2": "v",
+          "K3": "v",
+          "K4": "v",
+          "K5": "v",
+          "K6": "v",
+          "K7": "v",
+          "K8": "v",
+          "K9": "v",
+          "K10": "v",
+          "K11": "v",
+          "K12": "v",
+          "K13": "v",
+          "K14": "v",
+          "K15": "v",
+          "K16": "v",
+          "K17": "v",
+          "K18": "v",
+          "K19": "v",
+          "K20": "v",
+          "K21": "v",
+          "K22": "v",
+          "K23": "v",
+          "K24": "v",
+          "K25": "v",
+          "K26": "v",
+          "K27": "v",
+          "K28": "v",
+          "K29": "v",
+          "K30": "v",
+          "K31": "v",
+          "K32": "v",
+          "K33": "v",
+          "K34": "v",
+          "K35": "v",
+          "K36": "v",
+          "K37": "v",
+          "K38": "v",
+          "K39": "v",
+          "K40": "v",
+          "K41": "v",
+          "K42": "v",
+          "K43": "v",
+          "K44": "v",
+          "K45": "v",
+          "K46": "v",
+          "K47": "v",
+          "K48": "v",
+          "K49": "v",
+          "K50": "v",
+          "K51": "v",
+          "K52": "v",
+          "K53": "v",
+          "K54": "v",
+          "K55": "v",
+          "K56": "v",
+          "K57": "v",
+          "K58": "v",
+          "K59": "v",
+          "K60": "v",
+          "K61": "v",
+          "K62": "v",
+          "K63": "v",
+          "K64": "v",
+          "K65": "v",
+          "K66": "v",
+          "K67": "v",
+          "K68": "v",
+          "K69": "v",
+          "K70": "v",
+          "K71": "v",
+          "K72": "v",
+          "K73": "v",
+          "K74": "v",
+          "K75": "v",
+          "K76": "v",
+          "K77": "v",
+          "K78": "v",
+          "K79": "v",
+          "K80": "v",
+          "K81": "v",
+          "K82": "v",
+          "K83": "v",
+          "K84": "v",
+          "K85": "v",
+          "K86": "v",
+          "K87": "v",
+          "K88": "v",
+          "K89": "v",
+          "K90": "v",
+          "K91": "v",
+          "K92": "v",
+          "K93": "v",
+          "K94": "v",
+          "K95": "v",
+          "K96": "v",
+          "K97": "v",
+          "K98": "v",
+          "K99": "v",
+          "K100": "v",
+          "K101": "v",
+          "K102": "v",
+          "K103": "v",
+          "K104": "v",
+          "K105": "v",
+          "K106": "v",
+          "K107": "v",
+          "K108": "v",
+          "K109": "v",
+          "K110": "v",
+          "K111": "v",
+          "K112": "v",
+          "K113": "v",
+          "K114": "v",
+          "K115": "v",
+          "K116": "v",
+          "K117": "v",
+          "K118": "v",
+          "K119": "v",
+          "K120": "v",
+          "K121": "v",
+          "K122": "v",
+          "K123": "v",
+          "K124": "v",
+          "K125": "v",
+          "K126": "v",
+          "K127": "v",
+          "K128": "v",
+          "K129": "v",
+          "K130": "v",
+          "K131": "v",
+          "K132": "v",
+          "K133": "v",
+          "K134": "v",
+          "K135": "v",
+          "K136": "v",
+          "K137": "v",
+          "K138": "v",
+          "K139": "v",
+          "K140": "v",
+          "K141": "v",
+          "K142": "v",
+          "K143": "v",
+          "K144": "v",
+          "K145": "v",
+          "K146": "v",
+          "K147": "v",
+          "K148": "v",
+          "K149": "v",
+          "K150": "v",
+          "K151": "v",
+          "K152": "v",
+          "K153": "v",
+          "K154": "v",
+          "K155": "v",
+          "K156": "v",
+          "K157": "v",
+          "K158": "v",
+          "K159": "v",
+          "K160": "v",
+          "K161": "v",
+          "K162": "v",
+          "K163": "v",
+          "K164": "v",
+          "K165": "v",
+          "K166": "v",
+          "K167": "v",
+          "K168": "v",
+          "K169": "v",
+          "K170": "v",
+          "K171": "v",
+          "K172": "v",
+          "K173": "v",
+          "K174": "v",
+          "K175": "v",
+          "K176": "v",
+          "K177": "v",
+          "K178": "v",
+          "K179": "v",
+          "K180": "v",
+          "K181": "v",
+          "K182": "v",
+          "K183": "v",
+          "K184": "v",
+          "K185": "v",
+          "K186": "v",
+          "K187": "v",
+          "K188": "v",
+          "K189": "v",
+          "K190": "v",
+          "K191": "v",
+          "K192": "v",
+          "K193": "v",
+          "K194": "v",
+          "K195": "v",
+          "K196": "v",
+          "K197": "v",
+          "K198": "v",
+          "K199": "v",
+          "K200": "v",
+          "K201": "v",
+          "K202": "v",
+          "K203": "v",
+          "K204": "v",
+          "K205": "v",
+          "K206": "v",
+          "K207": "v",
+          "K208": "v",
+          "K209": "v",
+          "K210": "v",
+          "K211": "v",
+          "K212": "v",
+          "K213": "v",
+          "K214": "v",
+          "K215": "v",
+          "K216": "v",
+          "K217": "v",
+          "K218": "v",
+          "K219": "v",
+          "K220": "v",
+          "K221": "v",
+          "K222": "v",
+          "K223": "v",
+          "K224": "v",
+          "K225": "v",
+          "K226": "v",
+          "K227": "v",
+          "K228": "v",
+          "K229": "v",
+          "K230": "v",
+          "K231": "v",
+          "K232": "v",
+          "K233": "v",
+          "K234": "v",
+          "K235": "v",
+          "K236": "v",
+          "K237": "v",
+          "K238": "v",
+          "K239": "v",
+          "K240": "v",
+          "K241": "v",
+          "K242": "v",
+          "K243": "v",
+          "K244": "v",
+          "K245": "v",
+          "K246": "v",
+          "K247": "v",
+          "K248": "v",
+          "K249": "v",
+          "K250": "v",
+          "K251": "v",
+          "K252": "v",
+          "K253": "v",
+          "K254": "v",
+          "K255": "v"
+        }
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "env": {
+          "K0": "v",
+          "K1": "v",
+          "K2": "v",
+          "K3": "v",
+          "K4": "v",
+          "K5": "v",
+          "K6": "v",
+          "K7": "v",
+          "K8": "v",
+          "K9": "v",
+          "K10": "v",
+          "K11": "v",
+          "K12": "v",
+          "K13": "v",
+          "K14": "v",
+          "K15": "v",
+          "K16": "v",
+          "K17": "v",
+          "K18": "v",
+          "K19": "v",
+          "K20": "v",
+          "K21": "v",
+          "K22": "v",
+          "K23": "v",
+          "K24": "v",
+          "K25": "v",
+          "K26": "v",
+          "K27": "v",
+          "K28": "v",
+          "K29": "v",
+          "K30": "v",
+          "K31": "v",
+          "K32": "v",
+          "K33": "v",
+          "K34": "v",
+          "K35": "v",
+          "K36": "v",
+          "K37": "v",
+          "K38": "v",
+          "K39": "v",
+          "K40": "v",
+          "K41": "v",
+          "K42": "v",
+          "K43": "v",
+          "K44": "v",
+          "K45": "v",
+          "K46": "v",
+          "K47": "v",
+          "K48": "v",
+          "K49": "v",
+          "K50": "v",
+          "K51": "v",
+          "K52": "v",
+          "K53": "v",
+          "K54": "v",
+          "K55": "v",
+          "K56": "v",
+          "K57": "v",
+          "K58": "v",
+          "K59": "v",
+          "K60": "v",
+          "K61": "v",
+          "K62": "v",
+          "K63": "v",
+          "K64": "v",
+          "K65": "v",
+          "K66": "v",
+          "K67": "v",
+          "K68": "v",
+          "K69": "v",
+          "K70": "v",
+          "K71": "v",
+          "K72": "v",
+          "K73": "v",
+          "K74": "v",
+          "K75": "v",
+          "K76": "v",
+          "K77": "v",
+          "K78": "v",
+          "K79": "v",
+          "K80": "v",
+          "K81": "v",
+          "K82": "v",
+          "K83": "v",
+          "K84": "v",
+          "K85": "v",
+          "K86": "v",
+          "K87": "v",
+          "K88": "v",
+          "K89": "v",
+          "K90": "v",
+          "K91": "v",
+          "K92": "v",
+          "K93": "v",
+          "K94": "v",
+          "K95": "v",
+          "K96": "v",
+          "K97": "v",
+          "K98": "v",
+          "K99": "v",
+          "K100": "v",
+          "K101": "v",
+          "K102": "v",
+          "K103": "v",
+          "K104": "v",
+          "K105": "v",
+          "K106": "v",
+          "K107": "v",
+          "K108": "v",
+          "K109": "v",
+          "K110": "v",
+          "K111": "v",
+          "K112": "v",
+          "K113": "v",
+          "K114": "v",
+          "K115": "v",
+          "K116": "v",
+          "K117": "v",
+          "K118": "v",
+          "K119": "v",
+          "K120": "v",
+          "K121": "v",
+          "K122": "v",
+          "K123": "v",
+          "K124": "v",
+          "K125": "v",
+          "K126": "v",
+          "K127": "v",
+          "K128": "v",
+          "K129": "v",
+          "K130": "v",
+          "K131": "v",
+          "K132": "v",
+          "K133": "v",
+          "K134": "v",
+          "K135": "v",
+          "K136": "v",
+          "K137": "v",
+          "K138": "v",
+          "K139": "v",
+          "K140": "v",
+          "K141": "v",
+          "K142": "v",
+          "K143": "v",
+          "K144": "v",
+          "K145": "v",
+          "K146": "v",
+          "K147": "v",
+          "K148": "v",
+          "K149": "v",
+          "K150": "v",
+          "K151": "v",
+          "K152": "v",
+          "K153": "v",
+          "K154": "v",
+          "K155": "v",
+          "K156": "v",
+          "K157": "v",
+          "K158": "v",
+          "K159": "v",
+          "K160": "v",
+          "K161": "v",
+          "K162": "v",
+          "K163": "v",
+          "K164": "v",
+          "K165": "v",
+          "K166": "v",
+          "K167": "v",
+          "K168": "v",
+          "K169": "v",
+          "K170": "v",
+          "K171": "v",
+          "K172": "v",
+          "K173": "v",
+          "K174": "v",
+          "K175": "v",
+          "K176": "v",
+          "K177": "v",
+          "K178": "v",
+          "K179": "v",
+          "K180": "v",
+          "K181": "v",
+          "K182": "v",
+          "K183": "v",
+          "K184": "v",
+          "K185": "v",
+          "K186": "v",
+          "K187": "v",
+          "K188": "v",
+          "K189": "v",
+          "K190": "v",
+          "K191": "v",
+          "K192": "v",
+          "K193": "v",
+          "K194": "v",
+          "K195": "v",
+          "K196": "v",
+          "K197": "v",
+          "K198": "v",
+          "K199": "v",
+          "K200": "v",
+          "K201": "v",
+          "K202": "v",
+          "K203": "v",
+          "K204": "v",
+          "K205": "v",
+          "K206": "v",
+          "K207": "v",
+          "K208": "v",
+          "K209": "v",
+          "K210": "v",
+          "K211": "v",
+          "K212": "v",
+          "K213": "v",
+          "K214": "v",
+          "K215": "v",
+          "K216": "v",
+          "K217": "v",
+          "K218": "v",
+          "K219": "v",
+          "K220": "v",
+          "K221": "v",
+          "K222": "v",
+          "K223": "v",
+          "K224": "v",
+          "K225": "v",
+          "K226": "v",
+          "K227": "v",
+          "K228": "v",
+          "K229": "v",
+          "K230": "v",
+          "K231": "v",
+          "K232": "v",
+          "K233": "v",
+          "K234": "v",
+          "K235": "v",
+          "K236": "v",
+          "K237": "v",
+          "K238": "v",
+          "K239": "v",
+          "K240": "v",
+          "K241": "v",
+          "K242": "v",
+          "K243": "v",
+          "K244": "v",
+          "K245": "v",
+          "K246": "v",
+          "K247": "v",
+          "K248": "v",
+          "K249": "v",
+          "K250": "v",
+          "K251": "v",
+          "K252": "v",
+          "K253": "v",
+          "K254": "v",
+          "K255": "v",
+          "K256": "v"
+        }
+      },
+      "error": "invalid env"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "env": {
+          "É": "1"
+        }
+      },
+      "error": "invalid env key"
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "claude",
+        "resumeAgentSessionId": "abc",
+        "command": "/bin/zsh",
+        "args": [
+          "-l"
+        ],
+        "initialPrompt": "go",
+        "model": "opus",
+        "effort": "max",
+        "addDir": "/a",
+        "permission": "auto",
+        "dispatched": true,
+        "leader": true,
+        "env": {
+          "Z": "1",
+          "A": "2"
+        }
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "agent": "claude",
+        "resumeAgentSessionId": "abc",
+        "command": "/bin/zsh",
+        "args": [
+          "-l"
+        ],
+        "initialPrompt": "go",
+        "model": "opus",
+        "effort": "max",
+        "addDir": "/a",
+        "permission": "auto",
+        "dispatched": true,
+        "leader": true,
+        "env": {
+          "Z": "1",
+          "A": "2"
+        }
+      }
+    },
+    {
+      "raw": {
+        "env": {
+          "A": "1"
+        },
+        "leader": true,
+        "rows": 24,
+        "cols": 80,
+        "cwd": "/w",
+        "sessionId": "s",
+        "agent": "pi"
+      },
+      "out": {
+        "sessionId": "s",
+        "cwd": "/w",
+        "cols": 80,
+        "rows": 24,
+        "agent": "pi",
+        "leader": true,
+        "env": {
+          "A": "1"
+        }
+      }
+    },
+    {
+      "raw": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24,
+        "extra": "ignored",
+        "__proto__x": 1
+      },
+      "out": {
+        "sessionId": "s-1",
+        "cwd": "/work",
+        "cols": 80,
+        "rows": 24
+      }
+    }
+  ],
+  "cwds": [
+    {
+      "cwd": "/work/app",
+      "out": "ok"
+    },
+    {
+      "cwd": "/work/gone",
+      "error": "TR_CWD_MISSING:/work/gone"
+    },
+    {
+      "cwd": "~",
+      "out": "ok"
+    },
+    {
+      "cwd": "~/code",
+      "out": "ok"
+    },
+    {
+      "cwd": "~/code/",
+      "error": "TR_CWD_MISSING:~/code/"
+    },
+    {
+      "cwd": "~/gone",
+      "error": "TR_CWD_MISSING:~/gone"
+    },
+    {
+      "cwd": "~/a b",
+      "out": "ok"
+    },
+    {
+      "cwd": "~/../me/code",
+      "out": "ok"
+    },
+    {
+      "cwd": "~//code",
+      "out": "ok"
+    },
+    {
+      "cwd": "~x",
+      "error": "TR_CWD_MISSING:~x"
+    },
+    {
+      "cwd": "work",
+      "error": "TR_CWD_MISSING:work"
+    },
+    {
+      "cwd": "",
+      "error": "TR_CWD_MISSING:"
+    },
+    {
+      "cwd": "/",
+      "out": "ok"
+    },
+    {
+      "cwd": "//",
+      "error": "TR_CWD_MISSING://"
+    },
+    {
+      "cwd": "~/",
+      "out": "ok"
+    },
+    {
+      "cwd": "/work/app/",
+      "error": "TR_CWD_MISSING:/work/app/"
+    },
+    {
+      "cwd": "/work/./app",
+      "error": "TR_CWD_MISSING:/work/./app"
+    }
+  ]
+}

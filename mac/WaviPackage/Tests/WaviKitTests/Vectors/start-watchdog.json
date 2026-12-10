@@ -1,0 +1,302 @@
+{
+  "defaultTimeoutMs": 15000,
+  "runs": [
+    {
+      "timeoutMs": 15000,
+      "steps": [
+        {
+          "op": {
+            "arm": "s1"
+          },
+          "fired": [],
+          "size": 1
+        },
+        {
+          "op": {
+            "advance": 14999
+          },
+          "fired": [],
+          "size": 1
+        },
+        {
+          "op": {
+            "advance": 1
+          },
+          "fired": [
+            "s1"
+          ],
+          "size": 0
+        },
+        {
+          "op": {
+            "advance": 60000
+          },
+          "fired": [
+            "s1"
+          ],
+          "size": 0
+        }
+      ]
+    },
+    {
+      "timeoutMs": 1000,
+      "steps": [
+        {
+          "op": {
+            "arm": "s1"
+          },
+          "fired": [],
+          "size": 1
+        },
+        {
+          "op": {
+            "disarm": "s1"
+          },
+          "fired": [],
+          "size": 0
+        },
+        {
+          "op": {
+            "disarm": "unknown"
+          },
+          "fired": [],
+          "size": 0
+        },
+        {
+          "op": {
+            "advance": 5000
+          },
+          "fired": [],
+          "size": 0
+        }
+      ]
+    },
+    {
+      "timeoutMs": 1000,
+      "steps": [
+        {
+          "op": {
+            "arm": "s1"
+          },
+          "fired": [],
+          "size": 1
+        },
+        {
+          "op": {
+            "arm": "s2"
+          },
+          "fired": [],
+          "size": 2
+        },
+        {
+          "op": {
+            "advance": 800
+          },
+          "fired": [],
+          "size": 2
+        },
+        {
+          "op": {
+            "arm": "s1"
+          },
+          "fired": [],
+          "size": 2
+        },
+        {
+          "op": {
+            "advance": 300
+          },
+          "fired": [
+            "s2"
+          ],
+          "size": 1
+        },
+        {
+          "op": {
+            "advance": 600
+          },
+          "fired": [
+            "s2"
+          ],
+          "size": 1
+        },
+        {
+          "op": {
+            "advance": 1000
+          },
+          "fired": [
+            "s2",
+            "s1"
+          ],
+          "size": 0
+        }
+      ]
+    },
+    {
+      "timeoutMs": 1000,
+      "steps": [
+        {
+          "op": {
+            "arm": "a"
+          },
+          "fired": [],
+          "size": 1
+        },
+        {
+          "op": {
+            "arm": "b"
+          },
+          "fired": [],
+          "size": 2
+        },
+        {
+          "op": {
+            "arm": "c"
+          },
+          "fired": [],
+          "size": 3
+        },
+        {
+          "op": "clear",
+          "fired": [],
+          "size": 0
+        },
+        {
+          "op": {
+            "advance": 2000
+          },
+          "fired": [],
+          "size": 0
+        },
+        {
+          "op": {
+            "arm": "b"
+          },
+          "fired": [],
+          "size": 1
+        },
+        {
+          "op": {
+            "advance": 1000
+          },
+          "fired": [
+            "b"
+          ],
+          "size": 0
+        }
+      ]
+    },
+    {
+      "timeoutMs": 500,
+      "steps": [
+        {
+          "op": {
+            "arm": "x"
+          },
+          "fired": [],
+          "size": 1
+        },
+        {
+          "op": {
+            "advance": 500
+          },
+          "fired": [
+            "x"
+          ],
+          "size": 0
+        },
+        {
+          "op": {
+            "arm": "x"
+          },
+          "fired": [
+            "x"
+          ],
+          "size": 1
+        },
+        {
+          "op": {
+            "advance": 499
+          },
+          "fired": [
+            "x"
+          ],
+          "size": 1
+        },
+        {
+          "op": {
+            "disarm": "x"
+          },
+          "fired": [
+            "x"
+          ],
+          "size": 0
+        },
+        {
+          "op": {
+            "advance": 1
+          },
+          "fired": [
+            "x"
+          ],
+          "size": 0
+        },
+        {
+          "op": {
+            "arm": "x"
+          },
+          "fired": [
+            "x"
+          ],
+          "size": 1
+        },
+        {
+          "op": {
+            "advance": 500
+          },
+          "fired": [
+            "x",
+            "x"
+          ],
+          "size": 0
+        }
+      ]
+    },
+    {
+      "timeoutMs": 1000,
+      "steps": [
+        {
+          "op": {
+            "arm": "b"
+          },
+          "fired": [],
+          "size": 1
+        },
+        {
+          "op": {
+            "advance": 100
+          },
+          "fired": [],
+          "size": 1
+        },
+        {
+          "op": {
+            "arm": "a"
+          },
+          "fired": [],
+          "size": 2
+        },
+        {
+          "op": {
+            "advance": 2000
+          },
+          "fired": [
+            "b",
+            "a"
+          ],
+          "size": 0
+        }
+      ]
+    }
+  ]
+}

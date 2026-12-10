@@ -219,8 +219,8 @@ final class HelperServer: @unchecked Sendable {
       echo "serve-sim starting"
       echo "codesign_util: noise" >&2
       echo "listening" >&2
-      printf '{"streamUrl":"http://127.0.0.1:%s/helper/%s/stream.mjpeg","wsUrl":"ws://127.0.0.1:%s/helper/%s/ws","port":%s}\n' "$7" "$5" "$7" "$5" "$7"
       trap 'touch "$TEST_DIR/term"; exit 0' TERM
+      printf '{"streamUrl":"http://127.0.0.1:%s/helper/%s/stream.mjpeg","wsUrl":"ws://127.0.0.1:%s/helper/%s/ws","port":%s}\n' "$7" "$5" "$7" "$5" "$7"
       while :; do sleep 0.1; done
       """#)
     let runtime = SimHelperRuntime(
@@ -316,6 +316,7 @@ final class HelperServer: @unchecked Sendable {
     await #expect(throws: SimulatorError("serve-sim exited (0): ")) { _ = try await SimHelper.start(other, udid: udid) }
   }
 
+  // The fakes trap TERM before they print their line, which `start` waits for: no signal can come first.
   @Test func aServerItDoesNotOwnIsLeftAloneAndAStubbornOneIsKilled() async throws {
     let dir = try tempDir()
     defer { try? FileManager.default.removeItem(atPath: dir) }
@@ -336,8 +337,8 @@ final class HelperServer: @unchecked Sendable {
     try script(
       dir + "/stubborn",
       #"""
-      printf '{"streamUrl":"http://127.0.0.1:%s/helper/%s/stream.mjpeg","wsUrl":"ws://127.0.0.1:%s/helper/%s/ws","port":%s}\n' "$7" "$5" "$7" "$5" "$7"
       trap '' TERM
+      printf '{"streamUrl":"http://127.0.0.1:%s/helper/%s/stream.mjpeg","wsUrl":"ws://127.0.0.1:%s/helper/%s/ws","port":%s}\n' "$7" "$5" "$7" "$5" "$7"
       while :; do sleep 0.1; done
       """#)
     let stubborn = try await SimHelper.start(
@@ -355,8 +356,8 @@ final class HelperServer: @unchecked Sendable {
       dir + "/node",
       #"""
       if [ "$1" = "--version" ]; then echo "\#(version)"; exit 0; fi
-      printf '{"streamUrl":"http://127.0.0.1:%s/helper/%s/stream.mjpeg","wsUrl":"ws://127.0.0.1:%s/helper/%s/ws","port":%s}\n' "$7" "$5" "$7" "$5" "$7"
       trap 'exit 0' TERM
+      printf '{"streamUrl":"http://127.0.0.1:%s/helper/%s/stream.mjpeg","wsUrl":"ws://127.0.0.1:%s/helper/%s/ws","port":%s}\n' "$7" "$5" "$7" "$5" "$7"
       while :; do sleep 0.1; done
       """#)
   }

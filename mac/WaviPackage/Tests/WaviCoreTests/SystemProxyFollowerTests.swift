@@ -1,6 +1,7 @@
 // Following the system proxy (src/main/system-proxy.ts `followSystemProxy`): the scenarios of
 // Vectors/system-proxy.json (src/main/system-proxy.vectors.test.ts) on an environment of the test's own, never this
-// process's, plus the real `scutil --proxy` read and the blocking read's timeout.
+// process's, the app's environment overlay (never this process's environment), plus the real `scutil --proxy` read
+// and the blocking read's timeout.
 import Foundation
 import Synchronization
 import Testing
@@ -92,4 +93,17 @@ struct PacFailed: Error {}
   #expect(SystemProxyReads.runSync("/bin/sh", ["-c", "exit 3"], timeoutMs: 2000) == nil)
   #expect(SystemProxyReads.runSync("/bin/echo", ["hi"], timeoutMs: 2000) == "hi\n")
   #expect(SystemProxyReads.runSync("/nonexistent", [], timeoutMs: 2000) == nil)
+}
+
+@Test func theAppsEnvironmentCarriesTheProxyWithoutChangingTheProcesssOwn() {
+  let key = "WAVI_TEST_PROXY_\(UUID().uuidString.prefix(8))"
+  ProcessEnvironment.current.set(key, "http://127.0.0.1:7897")
+  #expect(getenv(key) == nil)
+  #expect(ProcessInfo.processInfo.environment[key] == nil)
+  #expect(ProcessEnvironment.current.get(key) == "http://127.0.0.1:7897")
+  #expect(AppEnvironment.current()[key] == "http://127.0.0.1:7897")
+  #expect(AppEnvironment.current()["PATH"] == ProcessInfo.processInfo.environment["PATH"])
+  ProcessEnvironment.current.set(key, nil)
+  #expect(ProcessEnvironment.current.get(key) == nil)
+  #expect(AppEnvironment.current()[key] == nil)
 }

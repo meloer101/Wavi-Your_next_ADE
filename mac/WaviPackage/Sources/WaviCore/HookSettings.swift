@@ -46,9 +46,8 @@ enum HookSettings {
   /// Pi's extension (`piExtensionPath`).
   static func piExtension(_ hookScript: String) -> String { sibling(hookScript, "wavi-pi.js") }
 
-  static func sibling(_ path: String, _ name: String) -> String {
-    ((path as NSString).deletingLastPathComponent as NSString).appendingPathComponent(name)
-  }
+  /// `join(dirname(path), name)`.
+  static func sibling(_ path: String, _ name: String) -> String { NodePath.join(NodePath.dirname(path), name) }
 
   static func object(_ entries: [(String, OrderedJSON)]) -> OrderedJSON { .object(JSONObject(entries)) }
 
@@ -167,18 +166,14 @@ enum HookSettings {
   static func adminDefaultsPath(_ paths: CliPaths, env: [String: String]) -> String {
     if let own = env[paths.defaults], !own.isEmpty { return own }
     let settings = env[paths.settings].flatMap { $0.isEmpty ? nil : $0 }
-    let dir = settings.map { ($0 as NSString).deletingLastPathComponent } ?? paths.dir
-    return (dir as NSString).appendingPathComponent("system-defaults.json")
+    return NodePath.join(settings.map(NodePath.dirname) ?? paths.dir, "system-defaults.json")
   }
 
   /// The administrator's defaults (JSON, whole-line `//` comments allowed); nil when missing, unreadable or not an
   /// object.
   static func readAdminDefaults(_ path: String, read: (String) -> String?) -> JSONObject? {
     guard let text = read(path) else { return nil }
-    let stripped = text.split(separator: "\n", omittingEmptySubsequences: false).map { line in
-      line.drop(while: { $0 == " " || $0 == "\t" || $0 == "\r" }).hasPrefix("//") ? "" : String(line)
-    }
-    return OrderedJSON.parse(stripped.joined(separator: "\n"))?.object
+    return OrderedJSON.parse(CliAdapterRules.stripLineComments(text))?.object
   }
 
   /// The defaults file: the administrator's settings with our hook definitions appended to their hook arrays.

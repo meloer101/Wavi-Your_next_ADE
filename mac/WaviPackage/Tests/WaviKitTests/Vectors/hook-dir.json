@@ -1,0 +1,159 @@
+{
+  "entries": [
+    {
+      "root": "profile",
+      "name": "123",
+      "kind": "dir",
+      "old": true
+    },
+    {
+      "root": "profile",
+      "name": "4567",
+      "kind": "dir",
+      "old": false
+    },
+    {
+      "root": "profile",
+      "name": "89",
+      "kind": "dir",
+      "old": true
+    },
+    {
+      "root": "profile",
+      "name": "keep",
+      "kind": "dir",
+      "old": true
+    },
+    {
+      "root": "profile",
+      "name": "12a",
+      "kind": "dir",
+      "old": true
+    },
+    {
+      "root": "profile",
+      "name": "٣",
+      "kind": "dir",
+      "old": true
+    },
+    {
+      "root": "profile",
+      "name": "42",
+      "kind": "file",
+      "old": true
+    },
+    {
+      "root": "profile",
+      "name": "77",
+      "kind": "link",
+      "old": true
+    },
+    {
+      "root": "profile",
+      "name": "1000",
+      "kind": "dir",
+      "old": true
+    },
+    {
+      "root": "legacy",
+      "name": "tr-hooks-abcXYZ09",
+      "kind": "dir",
+      "old": true
+    },
+    {
+      "root": "legacy",
+      "name": "tr-hooks-",
+      "kind": "dir",
+      "old": true
+    },
+    {
+      "root": "legacy",
+      "name": "tr-hooks-a_b",
+      "kind": "dir",
+      "old": true
+    },
+    {
+      "root": "legacy",
+      "name": "tr-hooks-live",
+      "kind": "dir",
+      "old": true
+    },
+    {
+      "root": "legacy",
+      "name": "other",
+      "kind": "dir",
+      "old": true
+    },
+    {
+      "root": "fallback",
+      "name": "tr-{uid}-deadbeef",
+      "kind": "dir",
+      "old": true
+    },
+    {
+      "root": "fallback",
+      "name": "tr-{uid}-CAFEBABE",
+      "kind": "dir",
+      "old": true
+    },
+    {
+      "root": "fallback",
+      "name": "tr-{uid}-deadbee",
+      "kind": "dir",
+      "old": true
+    },
+    {
+      "root": "fallback",
+      "name": "tr-{uid}-0123456789",
+      "kind": "dir",
+      "old": true
+    },
+    {
+      "root": "fallback",
+      "name": "tr-{uid}1-deadbeef",
+      "kind": "dir",
+      "old": true
+    },
+    {
+      "root": "fallback",
+      "name": "tr-0-deadbeef",
+      "kind": "dir",
+      "old": true
+    },
+    {
+      "root": "fallback",
+      "name": "tr-{uid}-ptyh-0123456789ab",
+      "kind": "dir",
+      "old": true
+    },
+    {
+      "root": "fallback",
+      "name": "tr-{uid}-ptyd-0123456789ab",
+      "kind": "dir",
+      "old": true
+    },
+    {
+      "root": "fallback",
+      "name": "tr-{uid}-cafef00d",
+      "kind": "dir",
+      "old": false
+    }
+  ],
+  "live": [
+    "89",
+    "tr-hooks-live"
+  ],
+  "keep": {
+    "root": "profile",
+    "name": "keep"
+  },
+  "now": 1700100005000,
+  "oldS": 1700000000,
+  "freshS": 1700100000,
+  "removed": [
+    "profile/1000",
+    "profile/123",
+    "legacy/tr-hooks-abcXYZ09",
+    "fallback/tr-{uid}-deadbeef"
+  ]
+}

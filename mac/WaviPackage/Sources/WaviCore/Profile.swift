@@ -69,7 +69,7 @@ public enum Profile {
   public static func select(name: String, packaged: Bool) -> String {
     let plan = plan(
       appData: appData, name: name, packaged: packaged,
-      override: ProcessInfo.processInfo.environment["TR_USER_DATA_DIR"],
+      override: AppEnvironment.current()["TR_USER_DATA_DIR"],
       exists: { FileManager.default.fileExists(atPath: $0) }, inUse: inUse)
     guard let from = plan.migrateFrom else { return plan.dir }
     do {

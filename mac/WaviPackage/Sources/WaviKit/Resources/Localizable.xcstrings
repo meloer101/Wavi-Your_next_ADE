@@ -3432,6 +3432,17 @@
         }
       }
     },
+    "在干活" : {
+      "comment" : "agent-team: a teammate's second line (Figma 83″B)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Working"
+          }
+        }
+      }
+    },
     "基线" : {
       "comment" : "ship (main): the base branch when it has no name",
       "localizations" : {
@@ -5522,6 +5533,17 @@
         }
       }
     },
+    "空闲" : {
+      "comment" : "agent-team: a teammate's second line (Figma 83″B)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idle"
+          }
+        }
+      }
+    },
     "组织不允许这个模型" : {
       "comment" : "claude-stream: why 快速 is on but not taking effect, the button's tooltip (Figma 65)",
       "localizations" : {
@@ -6574,6 +6596,116 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "; if it stops on conflicts again at the next commit, resolve them the same way and continue"
+          }
+        }
+      }
+    },
+    "Mac 上没有窗口打开这个会话" : {
+      "comment" : "remote (main): the phone request handler",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No window on the Mac has this session open"
+          }
+        }
+      }
+    },
+    "Mac 上的 Wavi 没有及时响应" : {
+      "comment" : "remote (main): the phone request handler",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wavi on the Mac didn't respond in time"
+          }
+        }
+      }
+    },
+    "会话不存在" : {
+      "comment" : "remote (main): the phone request handler",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The session doesn't exist"
+          }
+        }
+      }
+    },
+    "照片没能保存" : {
+      "comment" : "remote (main): the phone request handler",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save the photo"
+          }
+        }
+      }
+    },
+    "已经在终端里处理了" : {
+      "comment" : "remote (main): the phone request handler",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already handled in the terminal"
+          }
+        }
+      }
+    },
+    "已经在终端里回答了" : {
+      "comment" : "remote (main): the phone request handler",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already answered in the terminal"
+          }
+        }
+      }
+    },
+    "这个问题现在只能在终端里回答" : {
+      "comment" : "remote (main): the phone request handler",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This question can only be answered in the terminal now"
+          }
+        }
+      }
+    },
+    "这个请求没有这个选项" : {
+      "comment" : "remote (main): the phone request handler",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This request doesn't offer that option"
+          }
+        }
+      }
+    },
+    "项目不存在" : {
+      "comment" : "remote (main): the phone request handler",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The project doesn't exist"
+          }
+        }
+      }
+    },
+    "没有可对比的基线分支" : {
+      "comment" : "remote (main): the phone request handler",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No base branch to compare with"
           }
         }
       }

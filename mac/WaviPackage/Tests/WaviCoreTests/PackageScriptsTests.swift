@@ -71,8 +71,8 @@ private func pairs(_ record: JSRecord<String>?) -> [String]? { record?.entries.m
   let dir = try ScriptsDir()
   try dir.package(#"{"scripts":{"a":"b"}}"#, in: "app")
   #expect(pairs(PackageScriptsReader().scripts(in: dir.path + "/x/../app/./")) == ["a=b"])
-  #expect(PackageScriptsReader.join("/a//b/", "package.json") == "/a/b/package.json")
-  #expect(PackageScriptsReader.join("/..", "package.json") == "/package.json")
+  #expect(NodePath.join("/a//b/", "package.json") == "/a/b/package.json")
+  #expect(NodePath.join("/..", "package.json") == "/package.json")
 }
 
 @Test func cachesByModificationTime() throws {
@@ -95,7 +95,7 @@ private func pairs(_ record: JSRecord<String>?) -> [String]? { record?.entries.m
   let stamp = Date(timeIntervalSince1970: 1_700_000_000)
   let first = try dir.package(#"{"scripts":{"a":"old"}}"#, in: "p0", mtime: stamp)
   #expect(pairs(reader.scripts(in: first)) == ["a=old"])
-  for i in 1...PackageScriptsReader.maxCached {
+  for i in 1...PackageScripts.maxCached {
     _ = reader.scripts(in: try dir.package(#"{"scripts":{}}"#, in: "p\(i)"))
   }
   // p0 fell out of the cache, so a rewrite with the same mtime is read.

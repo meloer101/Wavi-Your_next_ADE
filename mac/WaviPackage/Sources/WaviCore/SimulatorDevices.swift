@@ -29,7 +29,7 @@ public struct SimulatorDevices: Sendable {
 
   public init(
     xcrun: String = "/usr/bin/xcrun", xcodeSelect: String = "/usr/bin/xcode-select",
-    env: [String: String] = ProcessInfo.processInfo.environment
+    env: [String: String] = AppEnvironment.current()
   ) {
     self.xcrun = xcrun
     self.xcodeSelect = xcodeSelect

@@ -40,7 +40,7 @@ public final class DispatchService<Owner: Hashable & Sendable>: Sendable {
       userData: String, cliCommand: [String], cliEnv: [(String, String)] = [("ELECTRON_RUN_AS_NODE", "1")],
       toolsOn: @escaping @Sendable () -> Bool, loginPath: @escaping @Sendable () async -> String?,
       codexConfig: String = CodexSandboxMode.configPath(
-        env: ProcessInfo.processInfo.environment, home: AgentsInstalled.home(ProcessInfo.processInfo.environment))
+        env: AppEnvironment.current(), home: AgentsInstalled.home(AppEnvironment.current()))
     ) {
       self.userData = userData
       self.cliCommand = cliCommand

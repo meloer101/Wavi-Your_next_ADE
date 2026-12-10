@@ -12,7 +12,7 @@ enum AtomicFile {
 
   /// A file only this user may read: the folder made 0700 first, the text written to a temp file of its own
   /// (`<path>.<pid>.<random>.tmp`, created O_EXCL with mode 0600, so two writes never share one), then renamed into
-  /// place; a failed write leaves no temp file. The mode is set again after the rename.
+  /// place; a failed write leaves no temp file.
   static func writePrivate(_ text: String, to path: String) throws {
     try FileManager.default.createDirectory(
       atPath: (path as NSString).deletingLastPathComponent, withIntermediateDirectories: true,
@@ -22,6 +22,8 @@ enum AtomicFile {
     guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
     do {
       let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+      // The mode before the rename, so once the file is in place nothing more can fail (disk and memory never part).
+      guard fchmod(fd, 0o600) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
       try handle.write(contentsOf: Data(text.utf8))
       try handle.close()
       guard Darwin.rename(tmp, path) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
@@ -29,7 +31,6 @@ enum AtomicFile {
       unlink(tmp)
       throw error
     }
-    guard chmod(path, 0o600) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
   }
 
   static func rename(from: String, to: String) throws {

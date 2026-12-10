@@ -19,7 +19,7 @@ public struct AccountShell: Sendable {
   public var directory: String
 
   public init(
-    path: String, environment: [String: String] = ProcessInfo.processInfo.environment,
+    path: String, environment: [String: String] = AppEnvironment.current(),
     directory: String = NSTemporaryDirectory()
   ) {
     self.path = path
@@ -28,7 +28,7 @@ public struct AccountShell: Sendable {
   }
 
   /// The user's shell ($SHELL, else zsh).
-  public static func login(environment: [String: String] = ProcessInfo.processInfo.environment) -> AccountShell {
+  public static func login(environment: [String: String] = AppEnvironment.current()) -> AccountShell {
     let shell = environment["SHELL"].flatMap { $0.isEmpty ? nil : $0 } ?? "/bin/zsh"
     return AccountShell(path: shell, environment: environment)
   }

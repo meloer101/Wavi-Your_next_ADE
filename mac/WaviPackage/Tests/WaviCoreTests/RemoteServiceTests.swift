@@ -1,0 +1,357 @@
+// 手机远程's service (src/main/remote/index.ts): the server's lifecycle on the loopback with a profile of the test's
+// own, 设置 · 手机's status from fake addresses and names, and the phone's requests routed to fake windows, hooks, GUI
+// sessions and reads.
+import Foundation
+import Synchronization
+import Testing
+
+@testable import WaviCore
+@testable import WaviKit
+
+private struct RemoteReadFailed: Error {}
+
+private final class RemoteFakes: Sendable {
+  let dir: String
+  let settings = Mutex<(enabled: Bool, port: Int)>((false, 0))
+  let asks = Mutex<[(RemoteWindowTarget, RemoteWindowCommand)]>([])
+  let statuses = Mutex<[RemoteStatus]>([])
+  /// What the window answers; nil: no such window.
+  let answer = Mutex<RemoteResult?>(.ok(nil))
+  let held = Mutex<Set<String>>([])
+  let hookAnswers = Mutex<[String]>([])
+  let guiAnswers = Mutex<[GuiAnswer]>([])
+  let tailscale = Mutex<String?>(nil)
+  let transcript = Mutex<String?>(nil)
+
+  init() throws {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("wavi-remote-service-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    dir = url.resolvingSymlinksInPath().path
+  }
+
+  var deps: RemoteServiceDeps {
+    RemoteServiceDeps(
+      userData: dir + "/profile", attachmentsDir: dir + "/attachments", version: "1.0.0",
+      settings: { self.settings.withLock { $0 } }, lang: { .en },
+      host: RemoteHost(
+        interfaces: {
+          [
+            NetworkAddress(address: "127.0.0.1", ipv4: true, isInternal: true),
+            NetworkAddress(address: "100.101.102.103", ipv4: true, isInternal: false),
+            NetworkAddress(address: "192.168.1.20", ipv4: true, isInternal: false),
+          ]
+        }, hostName: { "Test-Mac.local" },
+        run: { program, _, _ in
+          if program == "/usr/sbin/scutil" { return "Test Mac\n" }
+          if program == "/usr/local/bin/tailscale" { return self.tailscale.withLock { $0 } }
+          return nil
+        }, exists: { $0 == "/usr/local/bin/tailscale" && self.tailscale.withLock { $0 } != nil }),
+      windows: RemoteWindows(
+        ask: { target, command in
+          self.asks.withLock { $0.append((target, command)) }
+          return self.answer.withLock { $0 }
+        }, status: { status in self.statuses.withLock { $0.append(status) } }),
+      agents: RemoteAgents(
+        transcriptSource: { _ in self.transcript.withLock { $0 }.map { FeedSource(agent: .claude, path: $0) } },
+        dataDirs: AgentDataDirs(claudeProjects: [dir + "/claude"], codexHome: dir + "/codex"),
+        promptHeld: { id in self.held.withLock { $0.contains(id) } },
+        respond: { id, decision in
+          self.hookAnswers.withLock { $0.append("\(id) \(decision.rawValue)") }
+          return true
+        },
+        answer: { id, answers in
+          self.hookAnswers.withLock { $0.append("\(id) \(answers.keys)") }
+          return true
+        }, isGuiSession: { $0 == "gui" },
+        answerGui: { _, answer in
+          self.guiAnswers.withLock { $0.append(answer) }
+          return true
+        }),
+      reads: RemoteReads(
+        newSessionInfo: { _ in throw RemoteReadFailed() },
+        agents: { AgentAvailability(agents: [.codex: true, .claude: true, .pi: false], adapters: [:]) },
+        listBoard: { _, _, _ in .gh(.missing) }, boardDetail: { _, _, _ in .failed(message: "gh failed") },
+        prStart: { _, _ in .failed(message: "no head") }, changes: { _, _ in nil }, fileDiff: { _ in "diff" },
+        file: { _, path in .object(JSONObject([("path", .string(path))])) }, encodeNewSessionInfo: { _ in .null },
+        encodeBoard: { _ in .null }, encodeDetail: { _ in .string("detail") }, encodeChanges: { _ in .null }),
+      listenHost: "127.0.0.1", toJpeg: { _, _ in throw RemoteReadFailed() })
+  }
+
+  func cleanUp() { try? FileManager.default.removeItem(atPath: dir) }
+}
+
+private let windowList = OrderedJSON.parse(
+  #"""
+  {"projects":[{"id":"p1","name":"acme-web"}],
+   "sessions":[{"id":"s1","projectId":"p1","title":"t","agent":"claude","status":"running","activity":1},
+               {"id":"gui","projectId":"p1","title":"g","agent":"claude","status":"running","activity":2}],
+   "folders":{"s1":{"cwd":"/Users/me/acme","base":"main","agentSession":"0f1e-22"},"gui":{"cwd":"/Users/me/acme"}},
+   "roots":{"p1":"/Users/me/acme"}}
+  """#)
+
+private func connection() -> RemoteConnection { RemoteConnection(id: "c1", deviceId: "d1", send: { _ in }) }
+
+private func ask(_ service: RemoteService, _ command: PhoneCommand) async throws -> RemoteResult {
+  try await service.handle(connection(), PhoneRequest(id: 1, command: command))
+}
+
+private func question(_ id: String, _ session: String, at: Double) -> PendingPrompt {
+  .question(
+    QuestionPrompt(
+      id: id, sessionId: session, questions: [AgentQuestion(question: "Which?", multiSelect: false, options: [])],
+      createdAt: at))
+}
+
+@Test func offTheStatusListsTheDevicesOnly() async throws {
+  let fakes = try RemoteFakes()
+  defer { fakes.cleanUp() }
+  let store = DeviceStore(io: .file(dir: RemoteFiles.dataDir(userData: fakes.dir + "/profile")))
+  _ = try store.add(name: "iPhone")
+  let service = RemoteService(fakes.deps)
+  await service.start()
+  await service.settled()
+  let status = await service.status(withCode: true)
+  #expect(status.listening == false && status.addresses.isEmpty && status.pairing == nil)
+  #expect(status.devices.map(\.name) == ["iPhone"])
+  #expect(status.devices.first?.online == false)
+  #expect(fakes.statuses.withLock { $0 }.count == 1)
+}
+
+@Test func theServerFollowsTheSettings() async throws {
+  let fakes = try RemoteFakes()
+  defer { fakes.cleanUp() }
+  fakes.settings.withLock { $0 = (true, 0) }
+  let service = RemoteService(fakes.deps)
+  await service.start()
+  await service.settled()
+  // The Mac's name comes from scutil once it answered.
+  try await Task.sleep(for: .milliseconds(50))
+  var status = await service.status(withCode: false)
+  #expect(status.listening)
+  #expect(status.pairing == nil)
+  let port = try #require(status.addresses.first.flatMap { URL(string: $0.url)?.port })
+  #expect(status.addresses.map(\.host) == ["100.101.102.103", "192.168.1.20:\(port)"])
+
+  status = await service.newCode()
+  let pairing = try #require(status.pairing)
+  #expect(pairing.code.count == 6)
+  let data = Remote.decodeBase64(String(pairing.link.dropFirst("wavi://pair?d=".count)))
+  let offer = try #require(OrderedJSON.parse(String(decoding: data, as: UTF8.self))?.object)
+  #expect(offer["name"]?.string == "Test Mac")
+  #expect(offer["urls"]?.array?.count == 2)
+  #expect(offer["key"]?.string?.isEmpty == false)
+  // The Mac's key was made once and kept private.
+  let pem = RemoteFiles.dataDir(userData: fakes.dir + "/profile") + "/identity.pem"
+  let mode = try FileManager.default.attributesOfItem(atPath: pem)[.posixPermissions] as? Int
+  #expect(mode == 0o600)
+  // Already showing: a status without asking keeps it.
+  #expect(await service.status(withCode: false).pairing?.code == pairing.code)
+  await service.closePairing()
+  #expect(await service.status(withCode: false).pairing == nil)
+  #expect(service.phonesConnected() == false)
+
+  fakes.settings.withLock { $0 = (false, 0) }
+  await service.settingsChanged()
+  await service.settled()
+  #expect(await service.status(withCode: true).listening == false)
+  #expect(fakes.statuses.withLock { $0 }.last?.listening == false)
+}
+
+@Test func theMagicDNSNameStandsInForTheTailscaleAddress() async throws {
+  let fakes = try RemoteFakes()
+  defer { fakes.cleanUp() }
+  fakes.settings.withLock { $0 = (true, 0) }
+  fakes.tailscale.withLock { $0 = #"{"Self":{"DNSName":"mac.tail1.ts.net."}}"# }
+  let service = RemoteService(fakes.deps)
+  await service.start()
+  await service.settled()
+  var hosts: [String] = []
+  for _ in 0..<50 {
+    hosts = await service.status(withCode: false).addresses.map(\.host)
+    if hosts.first == "mac.tail1.ts.net" { break }
+    try await Task.sleep(for: .milliseconds(20))
+  }
+  #expect(hosts.first == "mac.tail1.ts.net")
+  await service.stop()
+}
+
+@Test func requestsForSessionsTheWindowDoesNotListAreRefused() async throws {
+  let fakes = try RemoteFakes()
+  defer { fakes.cleanUp() }
+  let service = RemoteService(fakes.deps)
+  for command: PhoneCommand in [
+    .interrupt(session: "nope"), .feed(session: "nope", before: nil), .watch(session: "nope"),
+    .send(session: "nope", text: "hi", photos: []), .exits(session: "nope"), .archive(session: "nope"),
+    .changes(session: "nope"), .file(session: "nope", path: "a"),
+  ] {
+    #expect(try await ask(service, command) == .failed("The session doesn't exist"), "\(command)")
+  }
+  #expect(try await ask(service, .newSessionInfo(project: "nope")) == .failed("The project doesn't exist"))
+  #expect(fakes.asks.withLock { $0 }.isEmpty)
+}
+
+@Test func windowCommandsGoToTheRightWindow() async throws {
+  let fakes = try RemoteFakes()
+  defer { fakes.cleanUp() }
+  let service = RemoteService(fakes.deps)
+  await service.windowSessionsChanged(try #require(Remote.parseWindowSessions(windowList)))
+
+  #expect(try await ask(service, .interrupt(session: "s1")) == .ok(nil))
+  #expect(try await ask(service, .send(session: "s1", text: "hi", photos: [])) == .ok(nil))
+  #expect(try await ask(service, .exits(session: "s1")) == .ok(nil))
+  let request = RemoteNewSession(
+    project: "p1", workdir: .worktree, agent: .codex, base: "", branch: "x", prompt: nil, model: "", task: nil)
+  #expect(try await ask(service, .newSession(request)) == .ok(nil))
+  let asks = fakes.asks.withLock { $0 }
+  #expect(asks.map(\.0) == [.owner("s1"), .ownerOrMain("s1"), .main, .main])
+  #expect(asks[1].1 == .send(session: "s1", text: "hi", paths: []))
+  guard case .newSession(let passed) = asks[3].1 else {
+    Issue.record("not a new session")
+    return
+  }
+  #expect(passed.base == nil && passed.model == nil && passed.branch == "x")
+
+  fakes.answer.withLock { $0 = nil }
+  #expect(try await ask(service, .archive(session: "s1")) == .failed("No window on the Mac has this session open"))
+  #expect(
+    try await ask(service, .newSession(RemoteNewSession(project: "p9", workdir: .current, agent: .claude)))
+      == .failed("The project doesn't exist"))
+}
+
+@Test func aPhotoThatIsNotAPictureIsRefusedBeforeTheWindow() async throws {
+  let fakes = try RemoteFakes()
+  defer { fakes.cleanUp() }
+  let service = RemoteService(fakes.deps)
+  await service.windowSessionsChanged(try #require(Remote.parseWindowSessions(windowList)))
+  let result = try await ask(service, .send(session: "s1", text: "", photos: [Remote.base64url(Data("text".utf8))]))
+  #expect(result == .failed(PhotoProblem.unsupported.message(.en)))
+  #expect(fakes.asks.withLock { $0 }.isEmpty)
+}
+
+@Test func hookPromptsAreListedAndAnswered() async throws {
+  let fakes = try RemoteFakes()
+  defer { fakes.cleanUp() }
+  fakes.settings.withLock { $0 = (true, 0) }
+  let service = RemoteService(fakes.deps)
+  await service.start()
+  await service.settled()
+  await service.windowSessionsChanged(try #require(Remote.parseWindowSessions(windowList)))
+
+  await service.promptAppeared(question("q2", "s1", at: 20))
+  await service.promptAppeared(question("q1", "s1", at: 10))
+  // A GUI session's hook prompt belongs to its card; a session the phone does not have is listed only once it does.
+  await service.promptAppeared(question("qg", "gui", at: 5))
+  await service.promptAppeared(question("qx", "other", at: 1))
+  fakes.held.withLock { $0 = ["q1"] }
+  let listed = await service.visiblePrompts()
+  #expect(listed.map(\.id) == ["q1", "q2"])
+  #expect(listed.map(\.json).first?.object?["answerable"] == .bool(true))
+
+  var answers = JSRecord<String>()
+  answers["Which?"] = "A"
+  #expect(try await ask(service, .answer(prompt: "q1", answers: answers)) == .ok(nil))
+  #expect(fakes.hookAnswers.withLock { $0 } == ["q1 [\"Which?\"]"])
+  // A question is not a permission request.
+  #expect(
+    try await ask(service, .permission(prompt: "q1", decision: .allowOnce, message: nil))
+      == .failed("Already handled in the terminal"))
+  await service.promptResolved("q1")
+  #expect(await service.visiblePrompts().map(\.id) == ["q2"])
+  #expect(
+    try await ask(service, .answer(prompt: "q1", answers: answers)) == .failed("Already answered in the terminal"))
+
+  // An unheld permission request is not listed: an answer from the phone would not reach the agent.
+  let permission = PendingPrompt.permission(
+    PermissionPrompt(
+      id: "p1", sessionId: "s1", tool: "Bash", input: ["command": .string("ls"), "a": .number(1)], summary: "运行 ls",
+      canAllowAlways: false, createdAt: 30))
+  await service.promptAppeared(permission)
+  #expect(await service.visiblePrompts().map(\.id) == ["q2"])
+  fakes.held.withLock { $0 = ["p1"] }
+  await service.promptAppeared(permission)
+  let shown = await service.visiblePrompts()
+  #expect(shown.map(\.id) == ["q2", "p1"])
+  #expect(shown.last?.json.object?["input"]?.stringify() == #"{"a":1,"command":"ls"}"#)
+  #expect(try await ask(service, .permission(prompt: "p1", decision: .deny, message: nil)) == .ok(nil))
+  #expect(fakes.hookAnswers.withLock { $0 }.last == "p1 deny")
+  await service.stop()
+}
+
+@Test func guiPromptsAreAnsweredThroughTheirSession() async throws {
+  let fakes = try RemoteFakes()
+  defer { fakes.cleanUp() }
+  let service = RemoteService(fakes.deps)
+  await service.windowSessionsChanged(try #require(Remote.parseWindowSessions(windowList)))
+  await service.guiPromptsChanged("gui", [.plan(id: "plan-1", plan: "do it")])
+  let id = GuiPromptsLogic.remotePromptId("gui", "plan-1")
+  let listed = await service.visiblePrompts().map(\.id)
+  #expect(listed == [id], "\(listed) \(id)")
+  #expect(try await ask(service, .plan(prompt: id, decision: .keepPlanning, message: "more")) == .ok(nil))
+  #expect(fakes.guiAnswers.withLock { $0 } == [.plan(id: "plan-1", decision: .keepPlanning, message: "more")])
+  // A plan offers no permission options.
+  #expect(
+    try await ask(service, .permission(prompt: id, decision: .allowOnce, message: nil))
+      == .failed("This request doesn't offer that option"))
+  await service.guiPromptsChanged("gui", [])
+  #expect(
+    try await ask(service, .plan(prompt: id, decision: .approveAsk, message: nil))
+      == .failed("Already handled in the terminal"))
+}
+
+@Test func readsAnswerAsTheTSDoes() async throws {
+  let fakes = try RemoteFakes()
+  defer { fakes.cleanUp() }
+  let service = RemoteService(fakes.deps)
+  await service.windowSessionsChanged(try #require(Remote.parseWindowSessions(windowList)))
+  #expect(try await ask(service, .changes(session: "s1")) == .failed("Not a git repository"))
+  #expect(
+    try await ask(service, .diff(session: "s1", path: "a", scope: .committed, oldPath: nil, untracked: false))
+      == .failed("No base branch to compare with"))
+  #expect(
+    try await ask(service, .diff(session: "s1", path: "a", scope: .uncommitted, oldPath: nil, untracked: true))
+      == .ok(.object(JSONObject([("text", .string("diff"))]))))
+  #expect(try await ask(service, .file(session: "s1", path: "b")) == .ok(.object(JSONObject([("path", .string("b"))]))))
+  #expect(
+    try await ask(service, .githubBoard(scope: .all, force: false))
+      == .ok(.object(JSONObject([("gh", .string("missing"))]))))
+  #expect(try await ask(service, .githubDetail(project: "p1", kind: .issue, number: 1)) == .ok(.string("detail")))
+  #expect(try await ask(service, .githubStart(project: "p1", kind: .issue, number: 1)) == .failed("gh failed"))
+  await #expect(throws: RemoteReadFailed.self) { try await ask(service, .newSessionInfo(project: "p1")) }
+}
+
+@Test func theWatchedSessionsPageComesFromItsTranscript() async throws {
+  let fakes = try RemoteFakes()
+  defer { fakes.cleanUp() }
+  let path = fakes.dir + "/t.jsonl"
+  try "".write(toFile: path, atomically: true, encoding: .utf8)
+  fakes.transcript.withLock { $0 = path }
+  let service = RemoteService(fakes.deps)
+  await service.windowSessionsChanged(try #require(Remote.parseWindowSessions(windowList)))
+  let page = try await ask(service, .watch(session: "s1"))
+  #expect(page == .ok(.object(JSONObject([("items", .array([])), ("start", .number(0)), ("total", .number(0))]))))
+  // The window is told to show it, without the phone waiting for that.
+  for _ in 0..<50 where fakes.asks.withLock({ $0.isEmpty }) { try await Task.sleep(for: .milliseconds(10)) }
+  #expect(fakes.asks.withLock { $0.map(\.1) } == [.open(session: "s1")])
+  #expect(try await ask(service, .watch(session: nil)) == .ok(nil))
+}
+
+@Test func claudesTranscriptIsFoundBeforeAnyHookNamedIt() throws {
+  let fakes = try RemoteFakes()
+  defer { fakes.cleanUp() }
+  let list = try #require(Remote.parseWindowSessions(windowList))
+  let agents = fakes.deps.agents
+  let folder = fakes.dir + "/claude/-Users-me-acme"
+  #expect(RemoteService.feedSource("s1", sessions: list, agents: agents, exists: { _ in false }) == nil)
+  try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+  try "".write(toFile: folder + "/0f1e-22.jsonl", atomically: true, encoding: .utf8)
+  let found = RemoteService.feedSource(
+    "s1", sessions: list, agents: agents, exists: { FileManager.default.fileExists(atPath: $0) })
+  #expect(found == FeedSource(agent: .claude, path: folder + "/0f1e-22.jsonl"))
+  // Only a session with its conversation id.
+  #expect(RemoteService.feedSource("gui", sessions: list, agents: agents, exists: { _ in true }) == nil)
+}
+
+@Test func theMacsAddressesAreRead() {
+  let addresses = RemoteHost.networkInterfaces()
+  #expect(addresses.contains { $0.address == "127.0.0.1" && $0.ipv4 && $0.isInternal })
+}

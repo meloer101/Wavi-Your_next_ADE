@@ -1,7 +1,7 @@
 // Reading a Claude workflow run from what Claude reports (ultracode, PRD F25, §6.20): stream-json `workflow_progress`
 // rows, a task's status word, and the phases a workflow script declares. Port of workflowRows, workflowStatus and
-// scriptMeta of src/shared/workflow-run.ts; the snapshot and journal readers are not ported here. Replayed through
-// Vectors/claude-stream.json (the workflow tracker and `workflowCall`).
+// scriptMeta of src/shared/workflow-run.ts; the snapshot and journal readers are in WorkflowRun.swift. Replayed through
+// Vectors/claude-stream.json (the workflow tracker and `workflowCall`) and Vectors/workflows.json.
 
 extension Workflows {
   /// Bounds on what a run holds: a run can have hundreds of agents (2.1.322 caps one workflow at 1000).
@@ -11,18 +11,18 @@ extension Workflows {
   static let errorChars = 300
 
   /// workflow-run.ts's `str`: a non-empty string.
-  private static func str(_ value: OrderedJSON?) -> String? {
+  static func str(_ value: OrderedJSON?) -> String? {
     guard let s = value?.string, !s.isEmpty else { return nil }
     return s
   }
 
   /// `typeof v === 'number' && Number.isFinite(v)`.
-  private static func num(_ value: OrderedJSON?) -> Double? {
+  static func num(_ value: OrderedJSON?) -> Double? {
     guard let n = value?.number, n.isFinite else { return nil }
     return n
   }
 
-  private static func phaseIndex(_ phases: inout [WorkflowPhase], _ title: String?) -> Int {
+  static func phaseIndex(_ phases: inout [WorkflowPhase], _ title: String?) -> Int {
     let name = title ?? ""
     if let at = phases.firstIndex(where: { $0.title == name }) { return at }
     if phases.count >= maxPhases { return phases.count - 1 }

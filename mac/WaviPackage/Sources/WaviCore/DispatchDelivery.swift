@@ -85,7 +85,7 @@ public enum DispatchDelivery {
   public static func codexQueue(
     codex: String, path: String, threadId: String, text: String, timeout: Duration = .seconds(20)
   ) async -> Bool {
-    var env = ProcessInfo.processInfo.environment
+    var env = AppEnvironment.current()
     env["PATH"] = path
     let ms = Int(timeout.components.seconds * 1000 + timeout.components.attoseconds / 1_000_000_000_000_000)
     let ran = await ProcessRunner.run(

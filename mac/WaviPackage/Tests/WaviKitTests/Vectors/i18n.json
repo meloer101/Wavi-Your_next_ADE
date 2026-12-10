@@ -1,0 +1,515 @@
+[
+  {
+    "preference": "system",
+    "preferred": [],
+    "out": "en"
+  },
+  {
+    "preference": "system",
+    "preferred": [
+      "zh-Hans-CN"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "system",
+    "preferred": [
+      "zh-Hant-TW"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "system",
+    "preferred": [
+      "zh"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "system",
+    "preferred": [
+      "ZH"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "system",
+    "preferred": [
+      "zh_CN"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "system",
+    "preferred": [
+      "en-US"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "system",
+    "preferred": [
+      "en"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "system",
+    "preferred": [
+      "EN_gb"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "system",
+    "preferred": [
+      "fr-FR"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "system",
+    "preferred": [
+      "fr-FR",
+      "zh-CN"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "system",
+    "preferred": [
+      "ja-JP",
+      "en-US",
+      "zh-CN"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "system",
+    "preferred": [
+      "zhx"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "system",
+    "preferred": [
+      "en-"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "system",
+    "preferred": [
+      "-en"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "system",
+    "preferred": [
+      "_zh"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "system",
+    "preferred": [
+      ""
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "system",
+    "preferred": [
+      "zh-"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "system",
+    "preferred": [
+      "english"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "system",
+    "preferred": [
+      "de",
+      "fr"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "system",
+    "preferred": [
+      "yue-Hant-HK"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "system",
+    "preferred": [
+      "zh–CN"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "system",
+    "preferred": [
+      "İ",
+      "en"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "system",
+    "preferred": [
+      "Zh-hans"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "zh",
+    "preferred": [],
+    "out": "zh"
+  },
+  {
+    "preference": "zh",
+    "preferred": [
+      "zh-Hans-CN"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "zh",
+    "preferred": [
+      "zh-Hant-TW"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "zh",
+    "preferred": [
+      "zh"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "zh",
+    "preferred": [
+      "ZH"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "zh",
+    "preferred": [
+      "zh_CN"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "zh",
+    "preferred": [
+      "en-US"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "zh",
+    "preferred": [
+      "en"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "zh",
+    "preferred": [
+      "EN_gb"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "zh",
+    "preferred": [
+      "fr-FR"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "zh",
+    "preferred": [
+      "fr-FR",
+      "zh-CN"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "zh",
+    "preferred": [
+      "ja-JP",
+      "en-US",
+      "zh-CN"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "zh",
+    "preferred": [
+      "zhx"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "zh",
+    "preferred": [
+      "en-"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "zh",
+    "preferred": [
+      "-en"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "zh",
+    "preferred": [
+      "_zh"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "zh",
+    "preferred": [
+      ""
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "zh",
+    "preferred": [
+      "zh-"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "zh",
+    "preferred": [
+      "english"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "zh",
+    "preferred": [
+      "de",
+      "fr"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "zh",
+    "preferred": [
+      "yue-Hant-HK"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "zh",
+    "preferred": [
+      "zh–CN"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "zh",
+    "preferred": [
+      "İ",
+      "en"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "zh",
+    "preferred": [
+      "Zh-hans"
+    ],
+    "out": "zh"
+  },
+  {
+    "preference": "en",
+    "preferred": [],
+    "out": "en"
+  },
+  {
+    "preference": "en",
+    "preferred": [
+      "zh-Hans-CN"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "en",
+    "preferred": [
+      "zh-Hant-TW"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "en",
+    "preferred": [
+      "zh"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "en",
+    "preferred": [
+      "ZH"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "en",
+    "preferred": [
+      "zh_CN"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "en",
+    "preferred": [
+      "en-US"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "en",
+    "preferred": [
+      "en"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "en",
+    "preferred": [
+      "EN_gb"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "en",
+    "preferred": [
+      "fr-FR"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "en",
+    "preferred": [
+      "fr-FR",
+      "zh-CN"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "en",
+    "preferred": [
+      "ja-JP",
+      "en-US",
+      "zh-CN"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "en",
+    "preferred": [
+      "zhx"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "en",
+    "preferred": [
+      "en-"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "en",
+    "preferred": [
+      "-en"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "en",
+    "preferred": [
+      "_zh"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "en",
+    "preferred": [
+      ""
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "en",
+    "preferred": [
+      "zh-"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "en",
+    "preferred": [
+      "english"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "en",
+    "preferred": [
+      "de",
+      "fr"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "en",
+    "preferred": [
+      "yue-Hant-HK"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "en",
+    "preferred": [
+      "zh–CN"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "en",
+    "preferred": [
+      "İ",
+      "en"
+    ],
+    "out": "en"
+  },
+  {
+    "preference": "en",
+    "preferred": [
+      "Zh-hans"
+    ],
+    "out": "en"
+  }
+]

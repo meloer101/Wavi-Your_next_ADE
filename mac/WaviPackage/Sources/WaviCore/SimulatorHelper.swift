@@ -31,13 +31,13 @@ public struct SimNodeLookup: Sendable {
   /// The login shell's PATH (nil: none printed; the app's own PATH is used then).
   public var loginPath: @Sendable () async -> String?
 
-  /// `loginPath` defaults to a fresh `$SHELL -l -i -c env`, as AgentDetection's.
+  /// `loginPath` defaults to the process's one login-shell probe (`LoginPath.once`), shared with the agents' lookup.
   public init(
-    environment: [String: String] = ProcessInfo.processInfo.environment,
+    environment: [String: String] = AppEnvironment.current(),
     loginPath: (@Sendable () async -> String?)? = nil
   ) {
     self.environment = environment
-    self.loginPath = loginPath ?? { await LoginPath.read(environment) }
+    self.loginPath = loginPath ?? { await LoginPath.once(environment: environment) }
   }
 
   /// How serve-sim at `cliPath` is run, or nil when there is no `node` on the PATH, its version does not read, or it

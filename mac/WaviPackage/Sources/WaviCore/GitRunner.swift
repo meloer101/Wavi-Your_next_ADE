@@ -16,7 +16,7 @@ public struct GitRunner: Sendable {
   /// The app's environment, which every process starts from.
   public var environment: [String: String]
 
-  public init(lang: Lang, environment: [String: String] = ProcessInfo.processInfo.environment) {
+  public init(lang: Lang, environment: [String: String] = AppEnvironment.current()) {
     self.lang = lang
     self.environment = environment
   }

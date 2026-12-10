@@ -13,7 +13,7 @@ public enum LoginPath {
 
   /// The login shell's PATH, or nil when it printed none. The first call starts the one probe of the process; every
   /// later call (whatever its `environment`) awaits that same answer.
-  public static func once(environment: [String: String] = ProcessInfo.processInfo.environment) async -> String? {
+  public static func once(environment: [String: String] = AppEnvironment.current()) async -> String? {
     let task = probe.withLock { probe in
       if let probe { return probe }
       let task = Task { await read(environment) }

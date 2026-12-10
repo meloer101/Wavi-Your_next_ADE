@@ -1,6 +1,8 @@
 // `<userData>/settings.json`, as src/main/settings-file.ts and settings.ts keep it: a file that is not a JSON object
 // is moved to `settings.json.bad-<ms>` before the defaults are used; writes go through `.tmp` and a rename, one at a
-// time, and a run of failures is reported once; a patch that changes nothing writes nothing.
+// time, and a run of failures is reported once; a patch that changes nothing writes nothing. From settings.ts:
+// `getSettings` (`settings()`) and `updateSettings` (`update`); its `onSettingsChange` listeners, the windows' broadcast,
+// the IPC handlers and the 设置没有保存 notification (`onError`) are the app's.
 import Foundation
 import WaviKit
 

@@ -36,7 +36,7 @@ public actor ScheduleService {
     path: String, projectRoot: @escaping @Sendable (String) async -> String?,
     fire: @escaping @Sendable (ScheduleFire) -> Bool, changed: @escaping @Sendable ([Schedule]) -> Void,
     paused: @escaping @Sendable () -> Bool, agentsMayCreate: @escaping @Sendable () -> Bool,
-    lang: @escaping @Sendable () -> Lang, environment: [String: String] = ProcessInfo.processInfo.environment,
+    lang: @escaping @Sendable () -> Lang, environment: [String: String] = AppEnvironment.current(),
     now: @escaping @Sendable () -> Double = WallClock.milliseconds,
     newId: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() },
     zone: @escaping @Sendable () -> TimeZone = { .current }, tickInterval: Duration = ScheduleService.tickInterval,

@@ -34,8 +34,8 @@ public struct StatsDirs: Hashable, Sendable {
   /// Every log folder under one home; `TR_USAGE_STATS_HOME` puts them all there (e2e runs never read the real logs),
   /// and the agents' own overrides are ignored then.
   public static func defaults(
-    environment: [String: String] = ProcessInfo.processInfo.environment,
-    realHome: String = AgentsInstalled.home(ProcessInfo.processInfo.environment)
+    environment: [String: String] = AppEnvironment.current(),
+    realHome: String = AgentsInstalled.home(AppEnvironment.current())
   ) -> StatsDirs {
     func absolute(_ key: String, _ env: [String: String]) -> String? {
       guard let value = env[key], value.hasPrefix("/") else { return nil }

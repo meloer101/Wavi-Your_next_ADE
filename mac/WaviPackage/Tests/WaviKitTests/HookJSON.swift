@@ -153,6 +153,65 @@ extension WorkflowRun {
   }
 }
 
+extension TeamState {
+  var json: JSONValue {
+    .fields([
+      ("startedAt", .number(startedAt)),
+      (
+        "members",
+        .array(
+          members.map { m in
+            .fields([
+              ("name", .string(m.name)), ("agentId", .string(m.agentId)), ("model", str(m.model)),
+              ("state", .string(m.state.rawValue)), ("action", str(m.action)),
+              (
+                "spans",
+                .array(
+                  m.spans.map {
+                    .fields([("from", .number($0.from)), ("to", num($0.to)), ("kind", .string($0.kind.rawValue))])
+                  })
+              ),
+            ])
+          })
+      ),
+      (
+        "messages",
+        .array(
+          messages.map {
+            .fields([
+              ("from", .string($0.from)), ("to", .string($0.to)), ("text", .string($0.text)), ("at", .number($0.at)),
+            ])
+          })
+      ),
+    ])
+  }
+
+  init?(json: JSONValue) {
+    guard let o = json.object, let startedAt = o["startedAt"]?.number else { return nil }
+    let members = (o["members"]?.array ?? []).compactMap { m -> TeamMember? in
+      guard let name = m["name"]?.string, let agentId = m["agentId"]?.string,
+        let state = m["state"]?.string.flatMap(TeamMemberState.init(rawValue:))
+      else { return nil }
+      let spans = (m["spans"]?.array ?? []).compactMap { s -> TeamSpan? in
+        guard let from = s["from"]?.number, let kind = s["kind"]?.string.flatMap(TeamSpan.Kind.init(rawValue:)) else {
+          return nil
+        }
+        return TeamSpan(from: from, to: s["to"]?.number, kind: kind)
+      }
+      return TeamMember(
+        name: name, agentId: agentId, model: m["model"]?.string, state: state, action: m["action"]?.string, spans: spans
+      )
+    }
+    let messages = (o["messages"]?.array ?? []).compactMap { m -> TeamMessage? in
+      guard let from = m["from"]?.string, let to = m["to"]?.string, let text = m["text"]?.string,
+        let at = m["at"]?.number
+      else { return nil }
+      return TeamMessage(from: from, to: to, text: text, at: at)
+    }
+    self.init(startedAt: startedAt, members: members, messages: messages)
+  }
+}
+
 extension AgentEvent {
   var json: JSONValue {
     func event(_ type: String, _ fields: [(String, JSONValue?)] = []) -> JSONValue {
@@ -222,7 +281,7 @@ extension AgentEvent {
           )
         ])
     case .workflows(let runs): return event("workflows", [("runs", .array(runs.map(\.json)))])
-    case .team(let team): return event("team", [("team", team ?? .null)])
+    case .team(let team): return event("team", [("team", team?.json ?? .null)])
     case .agentSettings(let model, let effort, let permission):
       return event("agent-settings", [("model", str(model)), ("effort", str(effort)), ("permission", str(permission))])
     }
@@ -273,7 +332,7 @@ extension AgentEvent {
             schedule: schedule, recurring: i["recurring"] == .bool(true), prompt: i["prompt"]?.string ?? "")
         })
     case "workflows": self = .workflows((o["runs"]?.array ?? []).compactMap(WorkflowRun.init(json:)))
-    case "team": self = .team(o["team"] == .null ? nil : o["team"])
+    case "team": self = .team(o["team"].flatMap(TeamState.init(json:)))
     case "agent-settings":
       self = .agentSettings(model: o["model"]?.string, effort: o["effort"]?.string, permission: o["permission"]?.string)
     default: return nil

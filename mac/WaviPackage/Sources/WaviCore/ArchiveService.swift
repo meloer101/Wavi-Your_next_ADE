@@ -84,10 +84,18 @@ public struct ArchiveService: Sendable {
       let request = try Archive.parseRestoreRequest(raw)
       let realRoot = try projectRoot(.string(request.root))
       let commit = try await ref.commit(realRoot, id: request.id)
+      let restoring = "refs/wavi/archive-restoring/\(request.id)"
       if let listed = try await listedWorktree(realRoot, request.worktree), Self.exists(listed.real) {
-        // The folder is still there with whatever is in it now: never overwrite it with the snapshot.
-        if commit != nil { try await ref.drop(realRoot, id: request.id) }
-        return .restored
+        if commit != nil, await runner.refExists(realRoot, restoring) {
+          // The folder is what a failed restore left behind (its rollback could not remove it): it goes now, and the
+          // snapshot is brought back as if it had never been there. Still not removable: failed, the ref kept.
+          _ = try await git(realRoot, ["worktree", "remove", "--force", request.worktree])
+          _ = try await git(realRoot, ["update-ref", "-d", restoring])
+        } else {
+          // The folder is still there with whatever is in it now: never overwrite it with the snapshot.
+          if commit != nil { try await ref.drop(realRoot, id: request.id) }
+          return .restored
+        }
       }
       guard let commit else { return .failed(message: text.gone) }
       _ = try await git(realRoot, ["check-ref-format", "--branch", request.branch])
@@ -109,11 +117,13 @@ public struct ArchiveService: Sendable {
           try await ref.restore(request.worktree, id: request.id)
         } catch {
           // The snapshot did not come back whole. The ref stays, and the new worktree goes again (with the branch when
-          // this restore made it): a retry would find the folder, leave it as it is and drop the ref, losing the
-          // snapshot. When the worktree cannot go, that is reported with the restore's error, the ref still kept.
+          // this restore made it). When the worktree cannot go, that is reported with the restore's error, the ref kept
+          // and the folder marked as this restore's (`restoring`): the retry removes it first instead of taking it for
+          // the user's.
           do {
             _ = try await git(realRoot, ["worktree", "remove", "--force", request.worktree])
           } catch let removeError {
+            _ = try? await git(realRoot, ["update-ref", restoring, commit])
             throw GitCommandError(message: "\(error)\n\(removeError)")
           }
           _ = try? await git(realRoot, ["worktree", "prune"])

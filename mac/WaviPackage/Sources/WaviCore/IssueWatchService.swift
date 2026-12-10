@@ -28,7 +28,7 @@ public actor IssueWatchService {
     userData: String,
     board: GitHubBoardService,
     scripts: ScriptRun,
-    environment: [String: String] = ProcessInfo.processInfo.environment,
+    environment: [String: String] = AppEnvironment.current(),
     tickInterval: Duration = defaultTickInterval,
     acceptTimeout: Duration = .milliseconds(IssueWatch.acceptTimeoutMs),
     now: @escaping @Sendable () -> Double = WallClock.milliseconds,
