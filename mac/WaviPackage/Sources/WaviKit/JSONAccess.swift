@@ -1,7 +1,14 @@
 // JavaScript's reads of an untyped value, for the ports that take raw JSON (hook payloads, agent events): `typeof`
 // checks, truthy strings, and string slicing in UTF-16 units.
 
+import Foundation
+
 extension JSONValue {
+  /// `JSON.parse` of a process's output: nil when it is not JSON.
+  public static func parse(_ text: String) -> JSONValue? {
+    try? JSONDecoder().decode(JSONValue.self, from: Data(text.utf8))
+  }
+
   /// A plain object (`isRec`: not null, not an array).
   var object: [String: JSONValue]? {
     if case .object(let o) = self { return o }
