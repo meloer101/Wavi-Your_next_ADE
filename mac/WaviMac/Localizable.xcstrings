@@ -302,6 +302,23 @@
         }
       }
     },
+    "会话" : {
+      "comment" : "The ⌘K palette: heading of the sessions group",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会话"
+          }
+        }
+      }
+    },
     "低" : {
       "comment" : "A reasoning effort level.",
       "localizations" : {
@@ -627,6 +644,23 @@
         }
       }
     },
+    "右侧栏" : {
+      "comment" : "The ⌘K palette: detail of a right-panel view entry",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right panel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "右侧栏"
+          }
+        }
+      }
+    },
     "命令面板" : {
       "comment" : "View menu item: opens the ⌘K palette.",
       "localizations" : {
@@ -877,6 +911,23 @@
         }
       }
     },
+    "打开设置" : {
+      "comment" : "The ⌘K palette: opens settings",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开设置"
+          }
+        }
+      }
+    },
     "拉取" : {
       "comment" : "Git pane header: git fetch",
       "localizations" : {
@@ -1071,6 +1122,23 @@
         }
       }
     },
+    "搜索会话和操作" : {
+      "comment" : "The ⌘K palette: accessibility label of the search field",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search sessions and actions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索会话和操作"
+          }
+        }
+      }
+    },
     "搜索网页" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -1084,6 +1152,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜索网页"
+          }
+        }
+      }
+    },
+    "操作" : {
+      "comment" : "The ⌘K palette: heading of the actions group",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作"
           }
         }
       }
@@ -1135,6 +1220,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示侧栏"
+          }
+        }
+      }
+    },
+    "显示或隐藏侧栏" : {
+      "comment" : "The ⌘K palette: shows or hides the sidebar",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show or hide sidebar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示或隐藏侧栏"
           }
         }
       }
@@ -1322,6 +1424,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "模拟器"
+          }
+        }
+      }
+    },
+    "没有匹配项" : {
+      "comment" : "The ⌘K palette: no entry matches the query",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No matches"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配项"
           }
         }
       }
@@ -1894,6 +2013,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "读取输出"
+          }
+        }
+      }
+    },
+    "跳转到会话或运行操作…" : {
+      "comment" : "The ⌘K palette: search field placeholder",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jump to a session or run an action…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳转到会话或运行操作…"
           }
         }
       }
