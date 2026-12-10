@@ -60,7 +60,9 @@ extension ResumeDecision {
       let stop = LimitResume.limitStop(
         StopView(json: v["session"]!), failure: StopFailure(json: v["failure"]), offPlan: v["offPlan"]!.bool!,
         usage: v["usage"].flatMap(VendorUsage.init(json:)), now: now)
-      let json = stop.map { JSONValue.fields([("vendor", .string($0.vendor.rawValue)), ("resetsAt", .number($0.resetsAt))]) }
+      let json = stop.map {
+        JSONValue.fields([("vendor", .string($0.vendor.rawValue)), ("resetsAt", .number($0.resetsAt))])
+      }
       #expect((json ?? .null) == v["out"]!, "\(v["name"]!)")
     }
   }

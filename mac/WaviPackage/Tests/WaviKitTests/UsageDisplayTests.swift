@@ -22,7 +22,8 @@ private func lang(_ value: JSONValue) -> Lang { value.string == "en" ? .en : .zh
     }
     let all = [2, 0, 4].map { VendorUsage(json: plain["usages"]!.array![$0]["usage"]!)! }
     for v in plain["orderVendors"]!.array! {
-      let out = UsageDisplay.orderVendors(all, current: v["current"]!.string.flatMap(CliAgent.init(rawValue:)), now: now)
+      let out = UsageDisplay.orderVendors(
+        all, current: v["current"]!.string.flatMap(CliAgent.init(rawValue:)), now: now)
       #expect(JSONValue.array(out.map { .string($0.vendor.rawValue) }) == v["out"]!)
     }
     for v in plain["orderByTightest"]!.array! {
@@ -118,7 +119,8 @@ private func lang(_ value: JSONValue) -> Lang { value.string == "en" ? .en : .zh
         for v in l["vendorStatus"]!.array! {
           let account = v["account"].map { a in
             UsageAccount(
-              vendor: CliAgent(rawValue: a["vendor"]!.string!)!, state: UsageAccountState(rawValue: a["state"]!.string!)!,
+              vendor: CliAgent(rawValue: a["vendor"]!.string!)!,
+              state: UsageAccountState(rawValue: a["state"]!.string!)!,
               plan: a["plan"]?.string, at: a["at"]!.n)
           }
           let status = UsageDisplay.vendorStatus(

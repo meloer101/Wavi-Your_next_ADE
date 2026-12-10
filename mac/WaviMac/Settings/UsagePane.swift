@@ -39,7 +39,8 @@ struct UsagePane: View {
         }
         .padding(.vertical, 4)
         .background(.fill.quinary, in: .rect(cornerRadius: 12))
-        let view: UsageView? = if case .ok(let data) = stats { UsageStats.usageView(data, period: period, now: now) } else { nil }
+        let view: UsageView? =
+          if case .ok(let data) = stats { UsageStats.usageView(data, period: period, now: now) } else { nil }
         ForEach(vendors(now), id: \.self) { vendor in
           vendorGroup(vendor, view: view, now: now)
         }
@@ -68,7 +69,8 @@ struct UsagePane: View {
     /// `vendor: tokens` per listed vendor, for UsageCheck.
     private var probeRows: [String] {
       let now = Date().timeIntervalSince1970 * 1000
-      let view: UsageView? = if case .ok(let data) = stats { UsageStats.usageView(data, period: period, now: now) } else { nil }
+      let view: UsageView? =
+        if case .ok(let data) = stats { UsageStats.usageView(data, period: period, now: now) } else { nil }
       return vendors(now).map { "\($0.rawValue): \(tokens($0, view: view))" }
     }
   #endif
@@ -83,7 +85,8 @@ struct UsagePane: View {
   }
 
   private func vendorGroup(_ vendor: CliAgent, view: UsageView?, now: Double) -> some View {
-    let status = UsageDisplay.vendorStatus(model.usage[vendor], account: model.accounts[vendor], now: now, lang: model.lang)
+    let status = UsageDisplay.vendorStatus(
+      model.usage[vendor], account: model.accounts[vendor], now: now, lang: model.lang)
     return SettingsGroup(title: LocalizedStringKey(vendor.spec.label)) {
       if status.windows.isEmpty, !status.text.isEmpty {
         ValueRow(label: Text(verbatim: status.text)) { EmptyView() }

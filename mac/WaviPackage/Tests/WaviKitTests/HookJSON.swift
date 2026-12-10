@@ -106,7 +106,9 @@ extension AutoCompactRule {
 
 extension MetaReading {
   var json: JSONValue {
-    .fields([("context", context.map { $0?.json ?? .null }), ("usage", usage?.json), ("plan", plan.map(JSONValue.bool))])
+    .fields([
+      ("context", context.map { $0?.json ?? .null }), ("usage", usage?.json), ("plan", plan.map(JSONValue.bool)),
+    ])
   }
 }
 

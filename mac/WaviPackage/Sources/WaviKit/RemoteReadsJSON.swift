@@ -8,7 +8,8 @@
 extension NewSessionBranch {
   public var wireJSON: OrderedJSON {
     .fields([
-      ("name", .string(name)), ("remote", .bool(remote)), ("worktreePath", worktreePath.map(OrderedJSON.string) ?? .null),
+      ("name", .string(name)), ("remote", .bool(remote)),
+      ("worktreePath", worktreePath.map(OrderedJSON.string) ?? .null),
       ("inMainCheckout", .bool(inMainCheckout)),
     ])
   }

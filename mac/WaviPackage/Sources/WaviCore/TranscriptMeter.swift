@@ -16,9 +16,10 @@ public struct SessionSpend: Hashable, Sendable {
 @MainActor
 public final class TranscriptMeter {
   /// Up to `maxBytes` from `offset`, the file's size and where the read ended; nil when the file cannot be read.
-  public typealias RangeReader = @Sendable (_ path: String, _ offset: Int, _ maxBytes: Int) async -> (
-    bytes: [UInt8], size: Int
-  )?
+  public typealias RangeReader =
+    @Sendable (_ path: String, _ offset: Int, _ maxBytes: Int) async -> (
+      bytes: [UInt8], size: Int
+    )?
 
   private final class Tracked {
     let vendor: CliAgent

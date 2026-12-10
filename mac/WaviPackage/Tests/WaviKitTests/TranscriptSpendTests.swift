@@ -17,7 +17,8 @@ private let file = Vectors.load("transcript-meter", as: JSONValue.self)
         TranscriptSpend.parseLines(vendor, &state, batch.array!.map { $0.string! }, now: now)
         let after = m["after"]!.array![i]
         let want = after["state"]!
-        let spend = JSONValue.array(state.spend.map { .fields([("at", .number($0.at)), ("tokens", .number($0.tokens))]) })
+        let spend = JSONValue.array(
+          state.spend.map { .fields([("at", .number($0.at)), ("tokens", .number($0.tokens))]) })
         #expect(spend == want["spend"]!, "\(m["name"]!) #\(i)")
         let last = state.countedOrder.suffix(3).map { JSONValue.array([.string($0), .number(state.counted[$0]!)]) }
         #expect(JSONValue.array(last) == want["counted"]!, "\(m["name"]!) #\(i)")
@@ -32,7 +33,8 @@ private let file = Vectors.load("transcript-meter", as: JSONValue.self)
 
   @Test func rolloutPaths() {
     let d = file["dirs"]!
-    let dirs = AgentDataDirs(claudeProjects: d["claudeProjects"]!.array!.map { $0.string! }, codexHome: d["codexHome"]!.string!)
+    let dirs = AgentDataDirs(
+      claudeProjects: d["claudeProjects"]!.array!.map { $0.string! }, codexHome: d["codexHome"]!.string!)
     for v in file["rolloutPaths"]!.array! {
       let out = TranscriptSpend.codexRolloutPath(v["raw"]!.string, dirs: dirs)
       #expect((out.map(JSONValue.string) ?? .null) == v["out"]!, "\(v["raw"]!)")
