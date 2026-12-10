@@ -34,6 +34,39 @@
         }
       }
     },
+    "%@ 拒绝了这个请求" : {
+      "comment" : "acp-driver: the agent refused a prompt; agent name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ refused this request"
+          }
+        }
+      }
+    },
+    "%@ 没有完成初始化：%@" : {
+      "comment" : "acp-driver: the agent's handshake failed; agent name, reason",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ didn't finish starting up: %2$@"
+          }
+        }
+      }
+    },
+    "%@ 没能开始对话：%@" : {
+      "comment" : "acp-driver: session/new failed; agent name, reason",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ couldn't start a conversation: %2$@"
+          }
+        }
+      }
+    },
     "%@ 等 %lld 个文件" : {
       "comment" : "codex app-server: a file change's row target, several files (Chinese only; English uses 「%@ 及另外 %lld 个文件」)",
       "localizations" : {
@@ -41,6 +74,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ among %2$lld files"
+          }
+        }
+      }
+    },
+    "%@ 还没有登录：先在终端里运行它登录一次" : {
+      "comment" : "acp-driver: the agent needs its own login first; agent name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is not signed in: run it once in a terminal to sign in"
           }
         }
       }
@@ -498,6 +542,17 @@
         }
       }
     },
+    "总是拒绝" : {
+      "comment" : "acp: a permission option (PRD F23, Figma 49″D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always deny"
+          }
+        }
+      }
+    },
     "抓取 %@" : {
       "comment" : "current-action: what an agent is doing (PRD §3.2)",
       "localizations" : {
@@ -674,6 +729,17 @@
         }
       }
     },
+    "模式" : {
+      "comment" : "acp: the mode picker of an agent without configOptions (Figma 56)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mode"
+          }
+        }
+      }
+    },
     "每 %@ 分钟" : {
       "comment" : "agent-events: a session timer's schedule (PRD F24)",
       "localizations" : {
@@ -729,6 +795,17 @@
         }
       }
     },
+    "没有返回 sessionId" : {
+      "comment" : "acp-driver: why session/new failed",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no sessionId returned"
+          }
+        }
+      }
+    },
     "没有返回 thread" : {
       "comment" : "codex driver: why a Codex GUI session could not start, shown above the composer (PRD F23): the reason when thread/start answered without a thread",
       "localizations" : {
@@ -736,6 +813,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "no thread returned"
+          }
+        }
+      }
+    },
+    "没能接上之前的对话，已开始新对话" : {
+      "comment" : "acp-driver: a chat line when session/resume failed",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't continue the earlier conversation; this is a new one"
           }
         }
       }
