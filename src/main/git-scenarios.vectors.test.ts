@@ -1,9 +1,10 @@
 // Real-git scenarios of the main process's git modules (git-graph, git-merge, git-worktrees, worktree-files, git/base,
-// git/remote, git/operation) for the native app's Swift port to replay (PRD §6.21). Each scenario is a shell script that
+// git/remote, git/operation, worktree-create, archive, archive-ref) for the native app's Swift port to replay (PRD §6.21). Each scenario is a shell script that
 // builds repos in a fresh temp folder with fixed identity and dates (so every hash is the same on every run), then a
 // list of calls: the arguments, a line summary of the result and every git command the call ran, as recorded by a `git`
 // shim at the front of PATH (working directory, argv, and the git variables the modules set). Paths under the temp
-// folder are stored as `<root>`. Recomputed by this test, so the file cannot drift;
+// folder are stored as `<root>`. worktree-create's home folder is `<root>/home` and its login name `tester`; the
+// pseudo-call `sh` runs a shell script in the folder (with the shim) to show what a call left behind. Recomputed by this test, so the file cannot drift;
 // `WAVI_WRITE_VECTORS=1 npx vitest run src/main/git-scenarios.vectors.test.ts` writes it after a deliberate change.
 // Replayed by mac/WaviPackage/Tests/WaviCoreTests/GitScenarioTests.swift.
 import { execFileSync } from 'node:child_process'
@@ -15,6 +16,8 @@ import type { GitBranchDetail, GitChanges, GitCommitDetail, GitFileChange, GitLo
 import type { MergeBlocker, MergeConflict, MergePrecheck, MergeResult } from '@shared/git-merge'
 import type { GitWorktreeListing, WorktreeRemoveResult } from '@shared/git-worktrees'
 import type { DirEntry, FilePreview, GitStatusSnapshot, LineMarkRange } from '@shared/worktree-files'
+import type { NewSessionInfo, WorktreeCreateResult } from '@shared/new-session'
+import type { ArchiveCaptureResult, ArchiveRestoreResult } from '@shared/archive'
 
 const handlers = vi.hoisted(() => new Map<string, (event: unknown, ...args: unknown[]) => unknown>())
 vi.mock('electron', () => ({
@@ -23,6 +26,13 @@ vi.mock('electron', () => ({
 }))
 // The roots the app has validated (Swift takes them already validated).
 vi.mock('./workspace-store', () => ({ isProjectRoot: () => true, isWorkspaceDir: () => true, addWorkspaceDirSource: () => {} }))
+// worktree-create's `~` (the scenario's `<root>/home`) and login name (Swift: `home:` and `loginName:`).
+const osState = vi.hoisted(() => ({ home: '' }))
+vi.mock('node:os', async (importOriginal) => {
+  const os = await importOriginal<typeof import('node:os')>()
+  const mocked = { ...os, homedir: () => osState.home || os.homedir(), userInfo: () => ({ ...os.userInfo(), username: 'tester' }) }
+  return { ...mocked, default: mocked }
+})
 
 const FILE = join(__dirname, '../../mac/WaviPackage/Tests/WaviKitTests/Vectors/git-scenarios.json')
 
@@ -31,6 +41,8 @@ const graph = await import('./git-graph')
 const merge = await import('./git-merge')
 const worktrees = await import('./git-worktrees')
 const files = await import('./worktree-files')
+const create = await import('./worktree-create')
+const archive = await import('./archive')
 files.registerWorktreeFileHandlers()
 
 /** The environment of the setup scripts and of every call: no user or system git config, fixed identity and dates. */
@@ -212,6 +224,128 @@ printf 'a\\nB\\nc\\nd\\ne\\n' > code.ts && rm gone.txt && printf 'n\\n' > src/ne
       { fn: 'listFiles', args: ['<root>'] },
       { fn: 'gitStatus', args: ['<root>'] }
     ]
+  },
+  {
+    name: 'new session info',
+    setup: `git init -q -b main repo && cd repo && git config user.name 'Jacob Yu'
+printf 'r\\n' > README.md && printf '.env*\\nnode_modules/\\nbuild/\\n' > .gitignore && git add -A && c 10 -m init
+git branch release/1.4 && git worktree add -q -b jacob/busy ../busy
+printf '.env.local\\nnode_modules/\\n# comment\\n../outside\\n' > .worktreeinclude
+printf 'S=1\\n' > .env.local && printf 'N=1\\n' > .env.other && mkdir -p node_modules/pkg build && printf 'x\\n' > node_modules/pkg/index.js
+mkdir -p .tr && printf '[scripts]\\nsetup = "npm ci"\\n' > .tr/settings.toml
+git init -q --bare ../remote.git && git remote add origin ../remote.git && git push -q origin main release/1.4 2>/dev/null
+git fetch -q origin && git remote set-head origin main
+mkdir -p ../home/.tr/worktrees/repo/taken-one ../home/.tr/worktrees/repo/b-two ../plain
+`,
+    calls: [
+      { fn: 'newSessionInfo', args: ['<root>/repo'] },
+      { fn: 'newSessionInfo', args: ['<root>/busy'] },
+      { fn: 'newSessionInfo', args: ['<root>/plain'] },
+      { fn: 'newSessionInfo', args: ['<root>/missing'] },
+      { fn: 'newSessionInfo', args: ['relative'] },
+      { fn: 'newSessionInfo', args: [7] },
+      { fn: 'newSessionInfo', args: ['<root>/repo'], before: 'cd repo && git config user.name 余 && rm .worktreeinclude && rm -r .tr' }
+    ]
+  },
+  {
+    name: 'create worktree',
+    setup: `git init -q -b main origin && cd origin
+printf 'r\\n' > README.md && printf '.env*\\nnode_modules/\\n' > .gitignore && printf '.env.local\\nnode_modules/\\n' > .worktreeinclude
+git add -A && c 10 -m init
+git branch feat/remote-only && git checkout -q -b feat/pr && printf 'pr\\n' > pr.txt && git add -A && c 11 -m pr && git checkout -q main
+cd .. && git clone -q origin repo
+cd origin && printf 'new\\n' > new.txt && git add -A && c 12 -m newer
+cd ../repo && printf 'S=1\\n' > .env.local && printf 'N=1\\n' > .env.other && mkdir -p node_modules/pkg && printf 'x\\n' > node_modules/pkg/index.js
+git branch taken && git branch a && git checkout -q -b dev && printf 'd\\n' > d.txt && git add -A && c 13 -m dev && git checkout -q main
+mkdir -p ../home/.tr/worktrees/repo/occupied ../plain
+`,
+    calls: [
+      { fn: 'createWorktree', args: [{ root: '<root>/repo', branch: 'jacob/swift-otter', base: 'main', folder: 'swift-otter', prepare: true }] },
+      {
+        fn: 'sh',
+        args: ['cd home/.tr/worktrees/repo/swift-otter && git branch --show-current && ls -A | LC_ALL=C sort && cat .env.local && git config --get branch.jacob/swift-otter.base']
+      },
+      { fn: 'createWorktree', args: [{ root: '<root>/repo', branch: 'jacob/bare', base: 'dev', folder: 'bare', prepare: false }] },
+      { fn: 'sh', args: ['cd home/.tr/worktrees/repo/bare && git log -1 --format=%s && ls -A | LC_ALL=C sort'] },
+      { fn: 'createWorktree', args: [{ root: '<root>/repo', branch: 'jacob/from-remote', base: 'origin/feat/remote-only', folder: 'from-remote', prepare: false }] },
+      { fn: 'createWorktree', args: [{ root: '<root>/repo', branch: 'pr-branch', base: 'main', folder: 'pr', prepare: false, startAt: 'refs/remotes/origin/feat/pr' }] },
+      { fn: 'sh', args: ['cd repo && git config --get branch.pr-branch.remote && git config --get branch.pr-branch.merge && git config --get branch.pr-branch.base'] },
+      { fn: 'createWorktree', args: [{ root: '<root>/repo', branch: 'taken', base: 'main', folder: 'taken', prepare: false }] },
+      { fn: 'createWorktree', args: [{ root: '<root>/repo', branch: 'jacob/new', base: 'main', folder: 'occupied', prepare: false }] },
+      { fn: 'createWorktree', args: [{ root: '<root>/repo', branch: 'jacob/new', base: 'nope', folder: 'new', prepare: false }] },
+      { fn: 'createWorktree', args: [{ root: '<root>/repo', branch: 'jacob/new', base: 'main', folder: 'new', prepare: false, startAt: 'refs/remotes/origin/gone' }] },
+      { fn: 'createWorktree', args: [{ root: '<root>/repo', branch: 'a/b', base: 'main', folder: 'ab', prepare: false }] },
+      { fn: 'createWorktree', args: [{ root: '<root>/repo', branch: '--force', base: 'main', folder: 'x', prepare: false }] },
+      {
+        fn: 'createWorktree',
+        args: [{ root: '<root>/repo', branch: '', base: 'main', folder: 'snap', prepare: true, snapshotOf: '<root>/repo' }],
+        before: `cd repo && printf 'dirty\\n' >> README.md && printf 'u\\n' > untracked.txt`
+      },
+      { fn: 'sh', args: ['cd home/.tr/worktrees/repo/snap && git log -1 --format="%s|%an|%P" && cat README.md && ls -A | LC_ALL=C sort'] },
+      { fn: 'createWorktree', args: [{ root: '<root>/repo', branch: '', base: 'main', folder: 'snap2', prepare: false, snapshotOf: '<root>/origin' }] },
+      { fn: 'createWorktree', args: [{ root: '<root>/repo', branch: '', base: 'main', folder: 'snap3', prepare: false, snapshotOf: '<root>/missing' }] },
+      { fn: 'createWorktree', args: [{ root: '<root>/repo', branch: '', base: 'main', folder: 'occupied', prepare: false, snapshotOf: '<root>/repo' }] },
+      { fn: 'createWorktree', args: [{ root: '<root>/plain', branch: 'x', base: 'main', folder: 'x', prepare: false }] },
+      { fn: 'createWorktree', args: [{ root: '<root>/missing', branch: 'x', base: 'main', folder: 'x', prepare: false }] },
+      { fn: 'createWorktree', args: [{ root: '<root>/repo', branch: 'jacob/offline', base: 'main', folder: 'offline', prepare: false }], before: 'rm -rf origin' }
+    ]
+  },
+  {
+    name: 'archive',
+    setup: `git init -q -b main repo && cd repo && printf 'one\\n' > a.txt && git add -A && c 10 -m init
+git worktree add -q -b jacob/nav ../wt && (cd ../wt && printf 'nav 1\\n' > nav.ts && git add -A && c 11 -m nav)
+git worktree add -q -b jacob/gone ../gone && (cd ../gone && printf 'g\\n' > g.txt && git add -A && c 12 -m gone)
+`,
+    calls: [
+      { fn: 'captureArchive', args: ['/nope', '<root>/wt', 'a1'] },
+      { fn: 'captureArchive', args: ['<root>/repo', '<root>/repo', 'a1'] },
+      { fn: 'captureArchive', args: ['<root>/repo', '<root>/elsewhere', 'a1'] },
+      { fn: 'captureArchive', args: ['<root>/repo', '<root>/wt', '../heads/main'] },
+      { fn: 'captureArchive', args: ['<root>/repo', 'wt', 'a1'] },
+      { fn: 'captureArchive', args: ['<root>/repo/', '<root>/wt', 'a1'] },
+      { fn: 'captureArchive', args: ['<root>/repo', '<root>/wt', 'clean'] },
+      {
+        fn: 'captureArchive',
+        args: ['<root>/repo', '<root>/wt', 'dirty'],
+        before: `cd wt && printf 'nav 2\\n' > nav.ts && printf 's\\n' > staged.txt && git add staged.txt && printf 'todo\\n' > notes.md`
+      },
+      { fn: 'sh', args: ["cd wt && git status --porcelain && cat nav.ts && cd ../repo && git for-each-ref --format='%(refname) %(objectname)' refs/wavi/archive"] },
+      { fn: 'restoreArchive', args: [{ root: '<root>/repo', worktree: '<root>/wt', branch: 'jacob/nav', id: 'clean' }], before: `cd wt && printf 'later\\n' > later.txt` },
+      { fn: 'sh', args: ['cd wt && git status --porcelain && cd ../repo && git for-each-ref refs/wavi/archive'] },
+      {
+        fn: 'restoreArchive',
+        args: [{ root: '<root>/repo', worktree: '<root>/wt', branch: 'jacob/nav', id: 'dirty' }],
+        before: 'cd repo && git worktree remove --force ../wt'
+      },
+      { fn: 'sh', args: ['cd wt && git branch --show-current && git status --porcelain && cat nav.ts notes.md staged.txt && cd ../repo && git for-each-ref refs/wavi/archive'] },
+      { fn: 'captureArchive', args: ['<root>/repo', '<root>/gone', 'g1'] },
+      {
+        fn: 'restoreArchive',
+        args: [{ root: '<root>/repo', worktree: '<root>/gone', branch: 'jacob/gone', id: 'g1' }],
+        before: 'cd repo && git worktree remove --force ../gone && git branch -D jacob/gone'
+      },
+      { fn: 'sh', args: ['cd gone && git rev-parse --abbrev-ref HEAD && git log -1 --format=%s && cat g.txt'] },
+      {
+        fn: 'restoreArchive',
+        args: [{ root: '<root>/repo', worktree: '<root>/gone', branch: 'jacob/gone', id: 'none' }],
+        before: 'cd repo && git worktree remove --force ../gone'
+      },
+      { fn: 'captureArchive', args: ['<root>/repo', '<root>/wt', 'occ'] },
+      {
+        fn: 'restoreArchive',
+        args: [{ root: '<root>/repo', worktree: '<root>/wt', branch: 'jacob/nav', id: 'occ' }],
+        before: 'cd repo && git worktree remove --force ../wt && mkdir ../wt && touch ../wt/x'
+      },
+      { fn: 'restoreArchive', args: [{ root: '<root>/repo', worktree: '<root>/wt', branch: 'a..b', id: 'occ' }] },
+      { fn: 'restoreArchive', args: [{ root: '<root>/repo', worktree: '<root>/wt/x', branch: 'jacob/nav', id: 'occ' }] },
+      { fn: 'restoreArchive', args: [null] },
+      { fn: 'restoreArchive', args: [[]] },
+      { fn: 'restoreArchive', args: [{ root: '<root>/repo', worktree: 'relative', branch: 'x', id: 'occ' }] },
+      { fn: 'restoreArchive', args: [{ root: '<root>/repo', worktree: '<root>/wt/../wt', branch: 'x', id: 'occ' }] },
+      { fn: 'restoreArchive', args: [{ root: '<root>/repo', worktree: '<root>/wt', branch: '-x', id: 'occ' }] },
+      { fn: 'restoreArchive', args: [{ root: '<root>/repo', worktree: '<root>/wt', branch: 'x', id: '../x' }] },
+      { fn: 'restoreArchive', args: [{ root: '<root>/missing', worktree: '<root>/wt', branch: 'x', id: 'occ' }] }
+    ]
   }
 ]
 
@@ -314,14 +448,42 @@ function summary(fn: string, result: unknown): string[] {
       const r = result as FilePreview
       return [r.kind, ...(r.kind === 'text' ? [r.text] : [])]
     }
+    case 'newSessionInfo': {
+      const r = result as NewSessionInfo
+      return [
+        `repo ${r.repo}`, `currentBranch ${v(r.currentBranch)}`, `defaultBranch ${v(r.defaultBranch)}`,
+        ...r.branches.map((b) => `branch ${b.name} remote=${b.remote} worktree=${v(b.worktreePath)} main=${b.inMainCheckout}`),
+        `prefix ${r.prefix}`, `worktreesDir ${r.worktreesDir}`, `taken ${r.takenFolders.join(',')}`, `include ${r.includeFiles.join(',')}`,
+        `includeCount ${r.includeCount}`, `hasSetup ${r.hasSetup}`
+      ]
+    }
+    case 'createWorktree': {
+      const r = result as WorktreeCreateResult
+      return r.ok ? [`ok ${r.path}`] : [`refused ${r.reason} ${v(r.message)}`]
+    }
+    case 'captureArchive': {
+      const r = result as ArchiveCaptureResult
+      return r.ok ? [`ok ${r.commit}`] : [`failed ${r.message}`]
+    }
+    case 'restoreArchive': {
+      const r = result as ArchiveRestoreResult
+      return r.ok ? ['ok'] : [`failed ${r.message}`]
+    }
+    case 'sh':
+      return (result as string).split('\n').filter((line, i, all) => !(line === '' && i === all.length - 1))
     default:
       return Array.isArray(result) ? result.map(String) : [String(result)]
   }
 }
 
-async function call(fn: string, args: unknown[]): Promise<unknown> {
+async function call(fn: string, args: unknown[], root: string): Promise<unknown> {
   const str = (i: number): string => args[i] as string
   switch (fn) {
+    case 'newSessionInfo': return create.newSessionInfo(args[0])
+    case 'createWorktree': return create.createWorktree(args[0])
+    case 'captureArchive': return archive.captureArchive(args[0], args[1], args[2])
+    case 'restoreArchive': return archive.restoreArchive(args[0])
+    case 'sh': return execFileSync('/bin/sh', ['-c', str(0)], { cwd: root, env: process.env, encoding: 'utf8', stdio: 'pipe' })
     case 'logPage': return graph.logPage(args[0])
     case 'changes': return graph.changes(args[0], args[1])
     case 'fileDiff': return graph.fileDiff(args[0])
@@ -377,6 +539,7 @@ async function run(scenario: Scenario, index: number) {
   // The git variables of the environment the test runs in (an agent's GIT_EDITOR) stay out of the calls.
   for (const key of Object.keys(process.env)) if (key.startsWith('GIT_')) delete process.env[key]
   Object.assign(process.env, ENV, { PATH: `${shimDir}:${process.env.PATH ?? ''}`, WAVI_GIT_LOG: log, WAVI_REAL_GIT: realGit })
+  osState.home = join(root, 'home')
   const calls = []
   try {
     for (const c of scenario.calls) {
@@ -385,7 +548,7 @@ async function run(scenario: Scenario, index: number) {
       writeFileSync(log, '')
       let lines: string[]
       try {
-        lines = summary(c.fn, await call(c.fn, args))
+        lines = summary(c.fn, await call(c.fn, args, root))
       } catch (error) {
         lines = [`throws ${(error as Error).message}`]
       }
@@ -397,6 +560,7 @@ async function run(scenario: Scenario, index: number) {
       calls.push({ fn: c.fn, args: c.args, ...(c.before ? { before: c.before } : {}), result: lines.map((line) => placeholder(line, root)), git })
     }
   } finally {
+    osState.home = ''
     for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key]
     Object.assign(process.env, saved)
   }
