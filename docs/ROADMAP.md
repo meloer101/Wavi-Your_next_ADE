@@ -274,6 +274,7 @@
 
 ### N4 · 功能追平
 - [ ] PRD F1–F27 逐项（追平清单在 N3 结束时按 PRD §4 和 80 个 e2e 列出）
+  - [x] A1 设置窗口、额度、自动化（2026-12-10）：设置 139A–G 七个面板接上服务（智能体、额度、Worktree、自动化与定时任务、指令、手机、快捷键）；F11 工具栏额度表、139J 浮层、额度提醒、恢复后发送“继续”、Claude / Codex 的 transcript 计量；F14 监听端口扫描（WaviCore `PortScanner`，界面未接）；review 修复 A1–A5（子进程环境走系统代理、daemon 启动前校验 cwd、hook 探测不阻塞、归档恢复中断后重试、watcher 退订与重写）。未做：定时任务和 issue 认领在窗口侧的触发（服务里 `fire` 返回 false）、截图对照 Figma
 - [ ] iOS 模拟器去掉对 Node 的依赖：把 serve-sim 的 Swift 推流源码（Apache-2.0）直接编进 app；在此之前原生版用登录 PATH 里的 node（≥ 20）跑 app 自带的 `dist/serve-sim.js`，没有可用的 node 时模拟器视图写出原因
 
 ### N5 · 切换
