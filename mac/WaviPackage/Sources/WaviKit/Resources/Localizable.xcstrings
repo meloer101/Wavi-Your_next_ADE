@@ -177,6 +177,17 @@
         }
       }
     },
+    "%@ 已经被别的文件占用" : {
+      "comment" : "archive: restore into a folder that has other files",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is already taken by other files"
+          }
+        }
+      }
+    },
     "%@ 有进行中的 %@，没有快进到 %@" : {
       "comment" : "git base (main): a fast-forward of the base was refused",
       "localizations" : {
@@ -397,6 +408,39 @@
         }
       }
     },
+    "%lld 分钟前归档" : {
+      "comment" : "archive: the 历史 row's age",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archived %lld min ago"
+          }
+        }
+      }
+    },
+    "%lld 天前归档" : {
+      "comment" : "archive: the 历史 row's age, two days or more",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archived %lld days ago"
+          }
+        }
+      }
+    },
+    "%lld 小时前归档" : {
+      "comment" : "archive: the 历史 row's age",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archived %lld h ago"
+          }
+        }
+      }
+    },
     "- 另外 %@ 个提交" : {
       "comment" : "pull requests",
       "localizations" : {
@@ -426,6 +470,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 file"
+          }
+        }
+      }
+    },
+    "1 天前归档" : {
+      "comment" : "archive: the 历史 row's age, one day (English singular)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archived 1 day ago"
           }
         }
       }
@@ -1163,6 +1218,17 @@
         }
       }
     },
+    "刚刚归档" : {
+      "comment" : "archive: the 历史 row's age",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archived just now"
+          }
+        }
+      }
+    },
     "创建 PR" : {
       "comment" : "git button",
       "localizations" : {
@@ -1445,6 +1511,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subtask: %@"
+          }
+        }
+      }
+    },
+    "它已经不在 git worktree 列表里" : {
+      "comment" : "archive: capture of a worktree git no longer lists",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is no longer in the git worktree list"
           }
         }
       }
@@ -2028,6 +2105,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Searching files"
+          }
+        }
+      }
+    },
+    "文件夹已经不在了，归档时的记录也找不到" : {
+      "comment" : "archive: restore when the folder and the snapshot ref are both gone",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The folder is gone and its archive record is missing"
           }
         }
       }
