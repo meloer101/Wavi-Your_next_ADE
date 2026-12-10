@@ -1,12 +1,12 @@
-// gh and git scenarios of pull-requests.ts and github-board.ts (main) for the native app's Swift port to replay (PRD
-// §6.21). gh is never real: a `gh` shim first on the login PATH answers from files in the scenario's `gh` folder and
+// gh and git scenarios of pull-requests.ts, github-board.ts and ship.ts (main) for the native app's Swift port to
+// replay (PRD §6.21). gh is never real: a `gh` shim first on the login PATH answers from files in the scenario's `gh` folder and
 // records every call; no call reaches GitHub or the network. The project's origin is `git@github.com:acme/widget.git`
 // (what gh is asked about) with `core.sshCommand` set to a script that runs git's ssh command in a local folder, so
 // fetches and pushes go to a bare repository in the scenario folder. Each scenario is a shell script that builds the
 // repos and the gh answers in a fresh temp folder with fixed identity and dates, then a list of calls (each with fresh
 // module state per scenario): the arguments, a line summary of the result, and every gh and git run of the call, as
 // the shims recorded them (working directory, argv, and the variables the modules set). Paths under the temp folder
-// are stored as `<root>`. Recomputed by this test, so the file cannot drift;
+// are stored as `<root>`, the random part of a base rebase's temp folder as `XXXXXX`. Recomputed by this test, so the file cannot drift;
 // `WAVI_WRITE_VECTORS=1 npx vitest run src/main/gh-scenarios.vectors.test.ts` writes it after a deliberate change.
 // Replayed by mac/WaviPackage/Tests/WaviCoreTests/GhScenarioTests.swift.
 import { execFileSync } from 'node:child_process'
@@ -17,6 +17,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest'
 import type { BoardDetailResult, BoardList, BoardPrStart } from '@shared/github-board'
 import type { GitFailure } from '@shared/git-failures'
 import type { PrCloseResult, PrCommitResult, PrCreateResult, PrDraft, PrStatus, PrWriteResult, ShipFile } from '@shared/pull-requests'
+import type { ShipMainResult, ShipOperationResult, ShipPreflight, ShipPullBaseResult, ShipPullResult, ShipSyncResult, ShipUncommitResult } from '@shared/ship'
 
 /** The scenario folder of the running scenario (the login PATH and the push question read it). */
 const state = vi.hoisted(() => ({ root: '', confirm: true, asked: [] as string[] }))
@@ -54,7 +55,7 @@ const ENV: Record<string, string> = {
 /** The variables the gh shim records: what ghEnv sets. */
 const GH_VARS = ['GH_PROMPT_DISABLED', 'GH_NO_UPDATE_NOTIFIER', 'GH_NO_EXTENSION_UPDATE_NOTIFIER', 'GH_SPINNER_DISABLED', 'GH_PAGER', 'NO_COLOR', 'CLICOLOR', 'GIT_TERMINAL_PROMPT', 'LC_ALL', 'LANG', 'LANGUAGE', 'PATH']
 /** The variables the git shim records: what the git calls set. */
-const GIT_VARS = ['GIT_OPTIONAL_LOCKS', 'GIT_LITERAL_PATHSPECS', 'GIT_SSH_COMMAND', 'GIT_TERMINAL_PROMPT', 'LC_ALL', 'PATH']
+const GIT_VARS = ['GIT_OPTIONAL_LOCKS', 'GIT_LITERAL_PATHSPECS', 'GIT_SSH_COMMAND', 'GIT_TERMINAL_PROMPT', 'GIT_EDITOR', 'GIT_SEQUENCE_EDITOR', 'LC_ALL', 'PATH']
 
 /** One record per run, appended in a single write: cwd, \x1f + each argument, \x1e + the variables (`~` unset), \x1d. */
 const record = (log: string, vars: readonly string[]): string =>
@@ -117,6 +118,10 @@ case "$1 $2" in
     cat "$d/graphql.json" 2>/dev/null || echo '{"data":null}'; exit 0 ;;
   "api user")
     echo "Octo-Cat"; exit 0 ;;
+  "api repos/"*)
+    if [ -f "$d/api-rate-limit" ]; then echo "gh: API rate limit exceeded for user ID 1. (HTTP 403)" >&2; exit 1; fi
+    if [ -f "$d/protected" ]; then echo '{"required_status_checks":null}'; exit 0; fi
+    echo '{"message":"Branch not protected","status":"404"}'; echo "gh: Branch not protected (HTTP 404)" >&2; exit 1 ;;
 esac
 echo "unknown command $*" >&2
 exit 1
@@ -182,6 +187,198 @@ type Call = { fn: string; args: unknown[]; before?: string; confirm?: boolean }
 type Scenario = { name: string; setup: string; calls: Call[] }
 
 const WT = { root: '<root>/repo', worktree: '<root>/wt' }
+
+/** `<git commands in other>` then a push of its main to the hub. */
+const otherMain = (file: string, text: string, second: number): string =>
+  `cd other && git pull -q --ff-only origin main 2>/dev/null && printf '${text}\\n' > ${file} && git add -A && c ${second} -m 'main ${file}' && git push -q origin main 2>/dev/null && cd "$WAVI_ROOT"`
+
+const MAIN = { root: '<root>/repo', worktree: '<root>/repo' }
+
+/** ship.ts: the merge chain's steps (PRD F16). */
+const SHIP_SCENARIOS: Scenario[] = [
+  {
+    name: 'ship-preflight',
+    setup: BASE,
+    calls: [
+      { fn: 'shipPreflight', args: [WT] },
+      { fn: 'shipPreflight', args: [WT], before: 'touch gh/protected' },
+      { fn: 'shipPreflight', args: [MAIN] },
+      { fn: 'shipPreflight', args: [{ root: '<root>/repo', worktree: '<root>/nope' }] },
+      { fn: 'shipPreflight', args: [{ root: 'repo', worktree: 'wt' }] }
+    ]
+  },
+  {
+    name: 'ship-protected',
+    setup: `${BASE}touch gh/protected
+`,
+    calls: [{ fn: 'shipPreflight', args: [WT] }]
+  },
+  {
+    name: 'ship-rate-limited',
+    setup: `${BASE}touch gh/api-rate-limit
+`,
+    calls: [
+      { fn: 'shipPreflight', args: [WT] },
+      { fn: 'shipPreflight', args: [WT] }
+    ]
+  },
+  {
+    name: 'ship-signed-out',
+    setup: `${BASE}touch gh/signed-out
+`,
+    calls: [
+      { fn: 'shipPreflight', args: [WT] },
+      { fn: 'shipToMain', args: [{ ...WT, message: '', method: 'merge', push: true, head: '@feat' }] }
+    ]
+  },
+  {
+    name: 'ship-main',
+    setup: `${BASE}${PUSHED}`,
+    calls: [
+      { fn: 'shipToMain', args: [{ ...WT, message: '', method: 'merge', head: '@feat' }] },
+      { fn: 'shipPreflight', args: [WT] },
+      { fn: 'pushBaseAgain', args: [WT] },
+      { fn: 'pushBaseAgain', args: [WT] },
+      { fn: 'shipPreflight', args: [MAIN] }
+    ]
+  },
+  {
+    name: 'ship-main-push',
+    setup: BASE,
+    calls: [{ fn: 'shipToMain', args: [{ ...WT, message: '', title: ' 导航\t吸顶 ', closes: 3, method: 'squash', push: true, head: '@feat' }] }]
+  },
+  {
+    name: 'ship-main-refused',
+    setup: BASE,
+    calls: [
+      { fn: 'shipToMain', args: [{ ...WT, message: 1, method: 'merge' }] },
+      { fn: 'shipToMain', args: [{ ...WT, message: '', method: 'merge', head: '@main' }] },
+      { fn: 'shipToMain', args: [{ ...WT, message: 'Rebase it', method: 'rebase' }], before: `printf 'B2\\n' > wt/b.txt` },
+      {
+        fn: 'shipToMain',
+        args: [{ ...WT, message: '', method: 'merge' }],
+        before: `git -C wt checkout -q -- b.txt && cd repo && printf 'X\\n' > b.txt && git add -A && c 20 -m 'main b'`
+      },
+      {
+        fn: 'shipToMain',
+        args: [{ root: '<root>/repo', worktree: '<root>/fresh', message: '', method: 'squash' }],
+        before: 'git -C repo worktree add -q -b fresh ../fresh && git -C repo config branch.fresh.base main'
+      },
+      { fn: 'shipToMain', args: [{ ...MAIN, message: '', method: 'merge' }] }
+    ]
+  },
+  {
+    name: 'ship-push-behind',
+    setup: `${BASE}${OTHER}`,
+    calls: [
+      { fn: 'shipToMain', args: [{ ...WT, message: 'Nav\n\nSticky', method: 'squash', head: '@feat' }] },
+      { fn: 'pushBaseAgain', args: [WT], before: otherMain('m.txt', 'm', 20) },
+      { fn: 'pullBaseWorktree', args: [WT] },
+      { fn: 'pushBaseAgain', args: [WT] },
+      {
+        fn: 'pushBaseAgain',
+        args: [MAIN],
+        before: `printf '#!/bin/sh\\necho "error: GH006: Protected branch update failed for refs/heads/main." >&2\\nexit 1\\n' > hub/acme/widget.git/hooks/pre-receive && chmod +x hub/acme/widget.git/hooks/pre-receive
+cd repo && printf 'p\\n' > p.txt && git add -A && c 40 -m p`
+      }
+    ]
+  },
+  {
+    name: 'ship-sync-rebase',
+    setup: `${BASE}${OTHER}${otherMain('m.txt', 'm', 20)}
+`,
+    calls: [
+      { fn: 'syncWorktree', args: [WT] },
+      { fn: 'syncWorktree', args: [WT] },
+      { fn: 'syncWorktree', args: [WT], before: `${otherMain('n.txt', 'n', 21)} && printf 'dirty\\n' >> wt/c.txt` },
+      { fn: 'syncWorktree', args: [WT], before: `git -C wt checkout -q -- c.txt && ${otherMain('b.txt', 'Z', 22)}` },
+      { fn: 'syncWorktree', args: [WT], before: 'mv hub hub-gone' }
+    ]
+  },
+  {
+    name: 'ship-sync-merge',
+    setup: `${BASE}${PUSHED}${OTHER}${otherMain('m.txt', 'm', 20)}
+`,
+    calls: [
+      { fn: 'syncWorktree', args: [WT] },
+      { fn: 'shipPreflight', args: [WT] }
+    ]
+  },
+  {
+    name: 'ship-pull',
+    setup: `${BASE}${PUSHED}${OTHER}`,
+    calls: [
+      {
+        fn: 'pullWorktree',
+        args: [WT],
+        before: `cd other && git fetch -q origin && git checkout -q -b feat origin/feat && printf 'o\\n' > o.txt && git add -A && c 30 -m other && git push -q origin feat 2>/dev/null`
+      },
+      { fn: 'pullWorktree', args: [WT] },
+      {
+        fn: 'pullWorktree',
+        args: [WT],
+        before: `cd other && printf 'o2\\n' > o2.txt && git add -A && c 31 -m other2 && git push -q origin feat 2>/dev/null
+cd ../wt && printf 'l\\n' > l.txt && git add -A && c 32 -m local`
+      },
+      { fn: 'pullWorktree', args: [WT], before: 'git -C other push -q origin --delete feat 2>/dev/null' },
+      {
+        fn: 'pullWorktree',
+        args: [{ root: '<root>/repo', worktree: '<root>/fresh' }],
+        before: 'git -C repo worktree add -q -b fresh ../fresh && git -C repo config branch.fresh.base main'
+      }
+    ]
+  },
+  {
+    name: 'ship-pull-base',
+    setup: `${BASE}${OTHER}`,
+    calls: [
+      { fn: 'pullBaseWorktree', args: [WT], before: otherMain('m.txt', 'm', 20) },
+      { fn: 'pullBaseWorktree', args: [WT] },
+      {
+        fn: 'pullBaseWorktree',
+        args: [WT],
+        before: `cd repo && printf 'r\\n' > r.txt && git add -A && c 21 -m r && printf 'A\\n' > a.txt && cd "$WAVI_ROOT" && ${otherMain('m2.txt', 'm2', 22)}`
+      },
+      { fn: 'pullBaseWorktree', args: [WT], before: 'git -C repo checkout -q -- a.txt' },
+      {
+        fn: 'pullBaseWorktree',
+        args: [WT],
+        before: `cd repo && printf 's\\n' > s.txt && git add -A && c 23 -m s && git switch -q -c side && cd "$WAVI_ROOT" && ${otherMain('m3.txt', 'm3', 24)}`
+      },
+      {
+        fn: 'pullBaseWorktree',
+        args: [WT],
+        before: `cd repo && git switch -q main && printf 'L\\n' > k.txt && git add -A && c 25 -m k && git switch -q side && cd "$WAVI_ROOT" && ${otherMain('k.txt', 'R', 26)}`
+      },
+      { fn: 'pullBaseWorktree', args: [WT], before: 'git -C repo switch -q main' },
+      { fn: 'shipPreflight', args: [MAIN] },
+      { fn: 'shipOperation', args: [{ ...MAIN, action: 'abort' }], before: `printf 'mine\\n' > repo/k.txt` },
+      { fn: 'shipOperation', args: [{ ...MAIN, action: 'abort', force: true, confirmed: ['k.txt'] }] }
+    ]
+  },
+  {
+    name: 'ship-operation',
+    setup: `${BASE}cd repo && printf 'M\\n' > b.txt && git add -A && c 20 -m 'main b' && cd ../wt && (git merge -q main >/dev/null 2>&1 || true) && cd "$WAVI_ROOT"
+`,
+    calls: [
+      { fn: 'shipPreflight', args: [WT] },
+      { fn: 'syncWorktree', args: [WT] },
+      { fn: 'shipOperation', args: [{ ...WT, action: 'continue' }] },
+      { fn: 'shipOperation', args: [{ ...WT, action: 'abort' }], before: `printf 'resolved\\n' > wt/b.txt` },
+      { fn: 'shipOperation', args: [{ ...WT, action: 'abort', force: true, confirmed: ['b.txt'] }] },
+      { fn: 'shipOperation', args: [{ ...WT, action: 'continue' }] },
+      {
+        fn: 'shipOperation',
+        args: [{ ...WT, action: 'continue' }],
+        before: `cd wt && (git merge -q main >/dev/null 2>&1 || true) && printf 'resolved\\n' > b.txt && git add b.txt`
+      },
+      { fn: 'uncommit', args: [{ ...WT, commit: '@feat' }] },
+      { fn: 'uncommit', args: [{ ...WT, commit: '@main' }] },
+      { fn: 'uncommit', args: [{ ...MAIN, commit: '@main' }], before: `cd repo && printf 'u\\n' > u.txt && git add -A && c 30 -m u` },
+      { fn: 'uncommit', args: [{ ...MAIN, commit: '@main' }], before: 'git -C repo push -q origin main 2>/dev/null' }
+    ]
+  }
+]
 
 const SCENARIOS: Scenario[] = [
   {
@@ -368,6 +565,7 @@ cd ../wt && printf 'l\\n' > l.txt && git add -A && c 31 -m local2`
       { fn: 'prStart', args: [{ root: '<root>/repo', kind: 'pr', number: 7 }] }
     ]
   },
+  ...SHIP_SCENARIOS,
   {
     name: 'board-not-github',
     setup: `${BASE}${LAB}`,
@@ -499,6 +697,63 @@ function summary(fn: string, result: unknown): string[] {
       const r = result as BoardPrStart
       return r.ok ? [`ok ${r.startAt} base=${r.baseRef} head=${v(r.headRef)}`] : [`failed ${r.message}`]
     }
+    case 'shipPreflight': {
+      const r = result as ShipPreflight
+      const op = r.operation ? [`operation ${r.operation.kind} unresolved=${r.operation.unresolved.join(',')}`] : []
+      if (!r.ok) return [`failed ${r.message}`, ...op]
+      return [
+        `ready ${r.branch} base=${r.base} remote=${v(r.remote)} protected=${v(r.baseProtected)} suggested=${r.suggested} uncommitted=${r.uncommitted} ahead=${r.ahead} merged=${r.merged} baseBehind=${r.baseBehindUpstream} baseUnpushed=${v(r.baseUnpushed)} openPr=${v(r.openPr)} head=${r.head} gh=${r.gh}`,
+        `onGitHub=${v(r.remoteOnGitHub)} behindBase=${r.behindBase} baseConflicts=${r.baseConflicts ? r.baseConflicts.join(',') : '-'} pushed=${r.pushed} upstream=${r.upstream ? `${r.upstream.ahead}/${r.upstream.behind}` : '-'} baseRemote=${v(r.baseRemote)} pullFrom=${v(r.pullFrom)}`,
+        ...op
+      ]
+    }
+    case 'shipToMain':
+    case 'pushBaseAgain': {
+      const r = result as ShipMainResult
+      return r.ok
+        ? [`done ${r.commit} pushed=${r.pushed} refused=${r.pushRefused === true} behind=${v(r.behind)} error=${v(r.pushError)}`, ...failure(r.failure)]
+        : [`refused ${r.reason} ${r.message} conflicts=${r.conflicts ? r.conflicts.join(',') : '-'} stale=${r.stale === true}`, ...failure(r.failure)]
+    }
+    case 'syncWorktree': {
+      const r = result as ShipSyncResult
+      if (r.ok) return [`synced ${r.onto} ${r.ontoRef} notCaughtUp=${v(r.baseNotCaughtUp)}`]
+      if (r.reason === 'blocked') return [`blocked ${r.message}`]
+      if (r.reason === 'failed') return ['failed', ...failure(r.failure)]
+      return [
+        `conflicts ${r.mode} files=${r.files.join(',')} conflicts=${r.conflicts.map((c) => `${c.type}:${c.path}`).join(',')} ${r.onto} ${r.ontoRef} notCaughtUp=${v(r.baseNotCaughtUp)}`
+      ]
+    }
+    case 'pullWorktree': {
+      const r = result as ShipPullResult
+      if (r.ok) return ['pulled']
+      return r.reason === 'blocked' ? [`blocked ${r.message}`] : ['failed', ...failure(r.failure)]
+    }
+    case 'pullBaseWorktree': {
+      const r = result as ShipPullBaseResult
+      if (r.ok) return [`pulled ${r.pulled ? `${r.pulled.from} ${r.pulled.commits}` : '-'}`]
+      if (r.reason === 'blocked') return [`blocked ${r.message}`]
+      if (r.reason === 'conflicts') return [`conflicts ${r.files.join(',')}`]
+      return ['failed', ...failure(r.failure)]
+    }
+    case 'uncommit': {
+      const r = result as ShipUncommitResult
+      return r.ok ? ['done'] : [`refused ${r.message}`]
+    }
+    case 'shipOperation': {
+      const r = result as ShipOperationResult
+      if (r.ok) return ['done']
+      switch (r.reason) {
+        case 'blocked':
+          return [`blocked ${r.message}`]
+        case 'confirm':
+          return [`confirm ${r.files.join(',')}`]
+        case 'conflicts':
+          return [`conflicts ${r.files.join(',')}`]
+        case 'failed':
+          return ['failed', ...failure(r.failure)]
+      }
+      throw new Error('unknown shipOperation result')
+    }
     default:
       throw new Error(`no summary for ${fn}`)
   }
@@ -508,8 +763,9 @@ function summary(fn: string, result: unknown): string[] {
 
 type PR = typeof import('./pull-requests')
 type Board = typeof import('./github-board')
+type Ship = typeof import('./ship')
 
-async function call(pr: PR, board: Board, watcher: { send: (c: string, p: unknown) => void; isDestroyed: () => boolean }, fn: string, args: unknown[]): Promise<unknown> {
+async function call(pr: PR, board: Board, ship: Ship, watcher: { send: (c: string, p: unknown) => void; isDestroyed: () => boolean }, fn: string, args: unknown[]): Promise<unknown> {
   const str = (i: number): string => args[i] as string
   switch (fn) {
     case 'detectGh': {
@@ -545,6 +801,14 @@ async function call(pr: PR, board: Board, watcher: { send: (c: string, p: unknow
     case 'listBoard': return board.listBoard(args[0])
     case 'boardDetail': return board.boardDetail(args[0])
     case 'prStart': return board.prStart(args[0])
+    case 'shipPreflight': return ship.shipPreflight(args[0])
+    case 'shipToMain': return ship.shipToMain(args[0])
+    case 'pushBaseAgain': return ship.pushBaseAgain(args[0])
+    case 'syncWorktree': return ship.syncWorktree(args[0])
+    case 'pullWorktree': return ship.pullWorktree(args[0])
+    case 'pullBaseWorktree': return ship.pullBaseWorktree(args[0])
+    case 'uncommit': return ship.uncommit(args[0])
+    case 'shipOperation': return ship.shipOperation(args[0])
     default: throw new Error(`unknown call ${fn}`)
   }
 }
@@ -569,17 +833,18 @@ function resolveHeads(value: unknown, repo: string): unknown {
   return value
 }
 
-/** The records of a shim log, `<root>` for the folder, sorted. */
+/** The records of a shim log, `<root>` for the folder and `XXXXXX` for a base rebase's random folder name, sorted. */
 const records = (path: string, root: string): string[] =>
   readFileSync(path, 'utf8')
     .split('\x1d')
     .filter((r) => r !== '' && !r.includes('\x1f--version'))
-    .map((r) => placeholder(r, root))
+    .map((r) => placeholder(r, root).replace(/wavi-base-rebase-[A-Za-z0-9]{6}/g, 'wavi-base-rebase-XXXXXX'))
     .sort()
 
 async function run(scenario: Scenario, index: number) {
   const root = join(temp, `s${index}`)
   mkdirSync(join(root, '.bin'), { recursive: true })
+  mkdirSync(join(root, 'tmp'))
   writeFileSync(join(root, '.bin', 'git'), GIT_SHIM.split('<root>').join(root).split('<git>').join(realGit))
   writeFileSync(join(root, '.bin', 'gh'), GH_SHIM.split('<root>').join(root))
   chmodSync(join(root, '.bin', 'git'), 0o755)
@@ -591,12 +856,13 @@ async function run(scenario: Scenario, index: number) {
   vi.resetModules()
   const pr = await import('./pull-requests')
   const board = await import('./github-board')
+  const ship = await import('./ship')
   const sent: unknown[] = []
   const watcher = { send: (_channel: string, payload: unknown) => sent.push(payload), isDestroyed: () => false }
 
   const saved = { ...process.env }
   for (const key of Object.keys(process.env)) if (key.startsWith('GIT_') || key.startsWith('GH_') || key === 'TR_GH') delete process.env[key]
-  Object.assign(process.env, ENV, { PATH: `${root}/.bin:/usr/bin:/bin`, HOME: `${root}/home` })
+  Object.assign(process.env, ENV, { PATH: `${root}/.bin:/usr/bin:/bin`, HOME: `${root}/home`, TMPDIR: `${root}/tmp` })
   const calls = []
   try {
     for (const c of scenario.calls) {
@@ -609,7 +875,7 @@ async function run(scenario: Scenario, index: number) {
       sent.length = 0
       let lines: string[]
       try {
-        lines = summary(c.fn, await call(pr, board, watcher, c.fn, args))
+        lines = summary(c.fn, await call(pr, board, ship, watcher, c.fn, args))
       } catch (error) {
         lines = [`throws ${(error as Error).message}`]
       }
@@ -636,7 +902,7 @@ async function compute() {
   const scenarios = []
   for (const [index, scenario] of SCENARIOS.entries()) scenarios.push(await run(scenario, index))
   return {
-    note: 'Each scenario: write the shims to <root>/.bin (git and gh, `<root>` and `<git>` (the real git) filled in), run `prelude + setup` with /bin/sh in a fresh folder <root> (env applied, WAVI_ROOT=<root>), then each call with fresh module state per scenario (`before` first, the same way, outside the logs) while the environment is env + PATH=<root>/.bin:/usr/bin:/bin + HOME=<root>/home and the login shell PATH is <root>/.bin:<root>/login:/usr/bin:/bin. `args` hold `<root>` for the folder and `@branch` for that branch commit (in repo) right before the call; `confirm` answers the push question (default yes). `result` is the summary lines of GhScenarioTests.swift (`asked …` first: the push question; `sent N` last: statuses sent to the watcher); `gh` and `git` list every run of the call, sorted: cwd, then \\x1f + each argument, then \\x1e + the variables of ghVars / gitVars each followed by | (~ for unset); `git --version` is left out',
+    note: 'Each scenario: write the shims to <root>/.bin (git and gh, `<root>` and `<git>` (the real git) filled in) and make <root>/tmp, run `prelude + setup` with /bin/sh in a fresh folder <root> (env applied, WAVI_ROOT=<root>), then each call with fresh module state per scenario (`before` first, the same way, outside the logs) while the environment is env + PATH=<root>/.bin:/usr/bin:/bin + HOME=<root>/home + TMPDIR=<root>/tmp and the login shell PATH is <root>/.bin:<root>/login:/usr/bin:/bin. `args` hold `<root>` for the folder and `@branch` for that branch commit (in repo) right before the call; `confirm` answers the push question (default yes). `result` is the summary lines of GhScenarioTests.swift (`asked …` first: the push question; `sent N` last: statuses sent to the watcher); `gh` and `git` list every run of the call, sorted: cwd, then \\x1f + each argument, then \\x1e + the variables of ghVars / gitVars each followed by | (~ for unset), with `wavi-base-rebase-XXXXXX` for the random name of a base rebase\'s temp folder; `git --version` is left out',
     env: ENV,
     ghVars: GH_VARS,
     gitVars: GIT_VARS,
