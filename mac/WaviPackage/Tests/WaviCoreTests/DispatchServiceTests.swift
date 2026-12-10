@@ -321,7 +321,7 @@ private func fakeExecutable(dir: String, name: String, exit: Int, sleep: Int = 0
     #!/bin/sh
     for a in "$@"; do printf '%s\\n' "$a"; done > "\(dir)/args"
     printf 'PATH=%s\\n' "$PATH" >> "\(dir)/args"
-    \(sleep > 0 ? "sleep \(sleep)" : "")
+    \(sleep > 0 ? "/bin/sleep \(sleep)" : "")
     exit \(exit)
 
     """

@@ -397,13 +397,6 @@ extension Dispatch {
   private static let noSession = "Pass the id of a session you started (wavi ls shows them)."
   private static let agentIds = CliAgent.allCases.map(\.rawValue).joined(separator: ", ")
 
-  /// `/^[A-Za-z0-9_-]{1,80}$/` (schedule.ts `isScheduleId`).
-  static func isScheduleId(_ value: OrderedJSON?) -> String? {
-    guard let s = value?.string, (1...80).contains(s.utf16.count), s.utf16.allSatisfy(JSCheck.alnum(or: "_-"))
-    else { return nil }
-    return s
-  }
-
   /// A card number: a whole number from 1, or `#12` / `12` as text.
   static func seqOf(_ value: OrderedJSON?) -> Int? {
     var n: Double?
@@ -502,7 +495,7 @@ extension Dispatch {
     case "schedules":
       return .ok(.schedules)
     case "unschedule":
-      return isScheduleId(v["id"]).map { .ok(.unschedule(id: $0)) }
+      return v["id"]?.string.flatMap { Schedule.isId($0) ? $0 : nil }.map { .ok(.unschedule(id: $0)) }
         ?? .error("Pass the id of a scheduled task you made (wavi schedules shows them).")
     case "task-add":
       let title = v["title"]?.string.map { JSText.string(JSText.collapseWhitespace($0.utf16)) } ?? ""
@@ -573,7 +566,7 @@ extension Dispatch {
     } else if w["daily"] != nil || w["weekdays"] != nil {
       // `w.daily ?? w.weekdays`: a null daily falls through to weekdays.
       let daily = w["daily"].flatMap { $0 == .null ? nil : $0 }
-      guard let time = (daily ?? w["weekdays"])?.string, isClock(time) else {
+      guard let time = (daily ?? w["weekdays"])?.string, Schedule.isClockTime(time) else {
         return .error("The time is HH:MM, 24-hour (e.g. 09:00).")
       }
       when = w["daily"] != nil ? .daily(time) : .weekdays(time)
@@ -593,25 +586,16 @@ extension Dispatch {
     return .ok(.schedule(text: message, when: when, title: title, agent: agent))
   }
 
-  /// `/^([01]\d|2[0-3]):[0-5]\d$/`.
-  static func isClock(_ s: String) -> Bool {
-    let u = Array(s.utf16)
-    guard u.count == 5, u[2] == 0x3A, u.indices.filter({ $0 != 2 }).allSatisfy({ JSCheck.isDigit(u[$0]) })
-    else { return false }
-    let hour = Int(u[0] - 0x30) * 10 + Int(u[1] - 0x30)
-    return hour <= 23 && u[3] <= 0x35
-  }
-
   /// `/^(\d{4}-\d{2}-\d{2}T)?([01]\d|2[0-3]):[0-5]\d$/`.
   static func isAt(_ s: String) -> Bool {
     let u = Array(s.utf16)
-    if u.count == 5 { return isClock(s) }
+    if u.count == 5 { return Schedule.isClockTime(s) }
     guard u.count == 16 else { return false }
     let digits = [0, 1, 2, 3, 5, 6, 8, 9]
     guard digits.allSatisfy({ JSCheck.isDigit(u[$0]) }), u[4] == 0x2D, u[7] == 0x2D, u[10] == 0x54 else {
       return false
     }
-    return isClock(JSText.string(u[11...]))
+    return Schedule.isClockTime(JSText.string(u[11...]))
   }
 
   private static func parseBrowserOp(_ raw: OrderedJSON?) -> Parsed {
