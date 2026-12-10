@@ -7,7 +7,9 @@
 // src/main/gui/fixtures/fake-claude.mjs for `-p`). HOME must be inside the check's folder, next to the repository, so
 // worktrees go there. Each `wavi` runs as one session would, with the env DispatchService gives that session's launch
 // (WAVI_DIR, WAVI_TOKEN, WAVI_BIN; the launch itself does not carry them yet) and, for the terminal leader, a Claude
-// inbox socket the check listens on.
+// inbox socket the check listens on. Then `wavi task add / update / ls / show` and `wavi run --task` against the 任务
+// board (tasks.json in the profile), the `--task` child (started with no pane) shown in the window, and two `wavi send`
+// in one millisecond.
 #if DEBUG
   import AppKit
   import WaviCore
@@ -214,8 +216,92 @@
           "the child's report goes into the GUI leader's chat", out.contains("Reported to") && inChat,
           "wavi: \(out) items \(chats.session("s-gui").items.count)")
       }
+      await tasks(store, terminals, hub, childId: childId, wavi: wavi, check: check)
       await store.flush()
       return results
+    }
+
+    /// `wavi task-*` and `wavi run --task` against the 任务 board (PRD F21 v1.249), then the `--task` child shown in the
+    /// window, then two `wavi send` in one millisecond.
+    private static func tasks(
+      _ store: WorkspaceStore, _ terminals: Terminals, _ hub: DispatchHub, childId: String,
+      wavi: (String, Bool, Bool, [String]) async -> String, check: (String, Bool, String) -> Void
+    ) async {
+      let board = hub.taskBoard
+      await board.open(userData: AppProfile.dir)
+      // The root card the user's session would have (the automatic cards, session-cards.ts, are not native yet).
+      let root = await board.add(TaskDraft(projectId: "p1", title: "Login", createdBy: "user", sessionId: "s-lead"))
+      let added = await wavi("s-lead", false, false, ["task", "add", "Write the tests", "--body", "Unit and e2e"])
+      let shown = await wait(seconds: 5) {
+        board.tasks.contains { $0.title == "Write the tests" && $0.parentId == root?.id && $0.body == "Unit and e2e" }
+      }
+      let card = board.tasks.first { $0.title == "Write the tests" }
+      let seq = card.map { String(Int($0.seq)) } ?? "0"
+      let saved = (try? String(contentsOfFile: AppProfile.dir + "/tasks.json", encoding: .utf8)) ?? ""
+      check(
+        "wavi task add pastes a card under the caller's own card; the board shows it and tasks.json has it",
+        root != nil && added.contains("Added card #\(seq) \"Write the tests\" under #\(Int(root?.seq ?? 0))") && shown
+          && saved.contains("Write the tests"),
+        "wavi: \(added) board \(board.tasks.map { "#\(Int($0.seq)) \($0.title)" })")
+      let updated = await wavi(
+        "s-lead", false, false, ["task", "update", seq, "--note", "half way", "--title", "Tests"])
+      let listed = await wavi("s-lead", false, false, ["task", "ls"])
+      let showed = await wavi("s-lead", false, false, ["task", "show", seq])
+      let foreign = await wavi("s-gui", false, false, ["task", "show", seq])
+      check(
+        "wavi task update changes the card, and ls / show read it back; a session without a card cannot",
+        updated.contains("Updated: #\(seq) · \"Tests\"") && board.tasks.first { $0.id == card?.id }?.note == "half way"
+          && listed.contains("#\(seq) · \"Tests\" · not started") && showed.contains("Note: half way")
+          && showed.contains("Unit and e2e") && foreign.contains("not_allowed"),
+        "update: \(updated) ls: \(listed) show: \(showed) other: \(foreign)")
+
+      // `wavi run --task`: started at once (the card is the user's approval), bound to the card, the card in its brief.
+      let ran = await wavi(
+        "s-lead", false, false, ["run", "claude", "Write the tests for the login form", "--task", seq])
+      let kid = card.flatMap { c in board.tasks.first { $0.id == c.id }?.sessionId }
+      let argvOf = { (id: String) in
+        store.worktree(of: id).flatMap { try? String(contentsOfFile: $0.path + "/.fake-argv", encoding: .utf8) } ?? ""
+      }
+      let started = await wait(seconds: 30) { kid.map { argvOf($0).contains("卡片 #\(seq)「Tests」") } ?? false }
+      check(
+        "wavi run --task starts the child at once, bound to the card, with the card in its brief",
+        ran.contains("It is bound to card #\(seq).") && kid.map { ran.contains("Started session \($0)") } == true
+          && kid.flatMap { store.session($0)?.dispatchedBy } == "s-lead" && started && hub.confirms.isEmpty,
+        "wavi: \(ran) bound \(kid ?? "none") argv \(kid.map { argvOf($0).prefix(200) } ?? "")")
+      let again = await wavi("s-lead", false, false, ["run", "claude", "Again", "--task", seq])
+      check(
+        "a second wavi run --task for a card with a session is refused", again.contains("duplicate"), "wavi: \(again)")
+
+      // The child was started with no pane: shown, its pane attaches to it and gets its screen.
+      if let kid, let layout = SplitCheck.layout {
+        layout.setActive(kid)
+        let attached = await wait(seconds: 15) {
+          terminals.isHeld(kid) && (terminalScreen(kid) ?? "").contains("Claude Code v9.9.9")
+        }
+        check(
+          "the headless --task child, once shown, attaches in its pane with its screen", attached,
+          "held \(terminals.isHeld(kid)), screen \((terminalScreen(kid) ?? "nil").suffix(120))")
+      } else {
+        check(
+          "the headless --task child, once shown, attaches in its pane with its screen", false, "no child or layout")
+      }
+
+      // Two `wavi send` in the same millisecond both wait under the child, each with a key of its own.
+      let clock = hub.now
+      let frozen = clock()
+      hub.now = { frozen }
+      let before = hub.held[childId]?.count ?? 0
+      _ = await wavi("s-lead", false, false, ["send", childId, "First note."])
+      _ = await wavi("s-lead", false, false, ["send", childId, "Second note."])
+      hub.now = clock
+      let keys = (hub.held[childId] ?? []).compactMap { item -> String? in
+        if case .message(let key, _, _) = item, key.hasPrefix("send:") { return key }
+        return nil
+      }
+      check(
+        "two wavi send in the same millisecond are both kept, each under its own key",
+        (hub.held[childId]?.count ?? 0) == before + 2 && Set(keys).count == keys.count && keys.count == before + 2,
+        "held \(before) → \(hub.held[childId]?.count ?? 0), keys \(keys)")
     }
 
     private static func wait(seconds: Int, _ done: () async -> Bool) async -> Bool {

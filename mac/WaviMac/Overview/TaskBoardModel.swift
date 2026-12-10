@@ -94,6 +94,9 @@ final class TaskBoardModel {
   @ObservationIgnored private var undoTimer: Task<Void, Never>?
   @ObservationIgnored var now: () -> Double = WallClock.milliseconds
 
+  /// The one board of the app: the 任务 page draws it, `wavi task-*` (DispatchHub) changes it.
+  static let shared = TaskBoardModel(preview: AppProfile.preview)
+
   static let viewKey = "taskBoard.view"
   static let activityKey = "taskBoard.activity"
   static let maxUndo = 20
@@ -126,8 +129,21 @@ final class TaskBoardModel {
 
   // MARK: - Changes (window.tr.tasks)
 
+  /// `tasks.list`: the board's cards as its store holds them now (`tasks` follows a moment later).
+  func list() async -> [TaskCard] {
+    if let board { return await board.list() }
+    return tasks
+  }
+
   /// `tasks.create`: the new card, or nil when the board refuses it (the problem is set).
   func create(_ draft: TaskDraft) async -> TaskCard? {
+    let card = await add(draft)
+    problem = card == nil ? refusal(draft) : nil
+    return card
+  }
+
+  /// `tasks.create` for an agent (`wavi task add`): the board's problem line stays the user's.
+  func add(_ draft: TaskDraft) async -> TaskCard? {
     let card: TaskCard?
     if let board {
       card = await board.create(draft)
@@ -139,7 +155,6 @@ final class TaskBoardModel {
     } else {
       card = nil
     }
-    problem = card == nil ? refusal(draft) : nil
     return card
   }
 

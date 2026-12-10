@@ -537,6 +537,24 @@
         }
       }
     },
+    "%@ 没有响应：没有程序在监听这个端口" : {
+      "comment" : "Right panel browser view (PRD F17)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ isn't responding: nothing is listening on this port"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 没有响应：没有程序在监听这个端口"
+          }
+        }
+      }
+    },
     "%@ 要你确认" : {
       "comment" : "A permission prompt's title when the agent names no tool.",
       "localizations" : {
@@ -652,6 +670,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 还没有自己的提交"
+          }
+        }
+      }
+    },
+    "%@ 连接超时" : {
+      "comment" : "Right panel browser view (PRD F17)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ timed out"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 连接超时"
           }
         }
       }
@@ -2042,6 +2078,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「%@」要你决定"
+          }
+        }
+      }
+    },
+    "一个文件" : {
+      "comment" : "Right panel browser view (PRD F17)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a file"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一个文件"
           }
         }
       }
@@ -4373,6 +4427,24 @@
         }
       }
     },
+    "前进" : {
+      "comment" : "Right panel browser view (PRD F17)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forward"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前进"
+          }
+        }
+      }
+    },
     "加子任务" : {
       "comment" : "task board context menu",
       "extractionState" : "manual",
@@ -4902,6 +4974,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "名称"
+          }
+        }
+      }
+    },
+    "后退" : {
+      "comment" : "Right panel browser view (PRD F17)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "后退"
           }
         }
       }
@@ -7442,6 +7532,42 @@
         }
       }
     },
+    "手机视口 375" : {
+      "comment" : "Right panel browser view (PRD F17)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phone viewport 375"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手机视口 375"
+          }
+        }
+      }
+    },
+    "打不开 %@（%@）" : {
+      "comment" : "Right panel browser view (PRD F17)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't open %1$@ (%2$@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打不开 %1$@（%2$@）"
+          }
+        }
+      }
+    },
     "打开" : {
       "comment" : "iOS Simulator view: device row button for a booted simulator",
       "extractionState" : "manual",
@@ -7787,6 +7913,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拖动调整大小，双击两边等分"
+          }
+        }
+      }
+    },
+    "拦下了页面自己打开的新窗口" : {
+      "comment" : "Right panel browser view (PRD F17)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blocked a new window the page opened by itself"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拦下了页面自己打开的新窗口"
           }
         }
       }
@@ -11249,6 +11393,24 @@
         }
       }
     },
+    "用系统浏览器打开" : {
+      "comment" : "Right panel browser view (PRD F17)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in system browser"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用系统浏览器打开"
+          }
+        }
+      }
+    },
     "用默认编辑器打开" : {
       "comment" : "File tree menu and preview button.",
       "localizations" : {
@@ -12149,6 +12311,42 @@
         }
       }
     },
+    "网络未连接" : {
+      "comment" : "Right panel browser view (PRD F17)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No network connection"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网络未连接"
+          }
+        }
+      }
+    },
+    "网页" : {
+      "comment" : "Right panel browser view (PRD F17)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web page"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网页"
+          }
+        }
+      }
+    },
     "自动" : {
       "comment" : "composer permission mode picker",
       "localizations" : {
@@ -13000,6 +13198,24 @@
         }
       }
     },
+    "输入地址或端口号，如 5173" : {
+      "comment" : "Right panel browser view (PRD F17)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter an address or a port, e.g. 5173"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入地址或端口号，如 5173"
+          }
+        }
+      }
+    },
     "过早优化是万恶之源" : {
       "comment" : "Welcome quote",
       "extractionState" : "manual",
@@ -13479,6 +13695,24 @@
         }
       }
     },
+    "这个会话还没有打开网页" : {
+      "comment" : "Right panel browser view (PRD F17)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session hasn't opened a page yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个会话还没有打开网页"
+          }
+        }
+      }
+    },
     "这个归档已经不在了" : {
       "comment" : "archive (PRD F15)",
       "extractionState" : "manual",
@@ -13796,6 +14030,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "退出并结束所有会话"
+          }
+        }
+      }
+    },
+    "退出手机视口" : {
+      "comment" : "Right panel browser view (PRD F17)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exit phone viewport"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出手机视口"
           }
         }
       }
@@ -14233,6 +14485,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "面板的主按钮（合并、归档、创建…）"
+          }
+        }
+      }
+    },
+    "页面崩溃了，点刷新重新载入" : {
+      "comment" : "Right panel browser view (PRD F17)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The page crashed; click Reload to load it again"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "页面崩溃了，点刷新重新载入"
+          }
+        }
+      }
+    },
+    "页面想下载 %@，已拦下；需要的话用系统浏览器打开这个页面" : {
+      "comment" : "Right panel browser view (PRD F17)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The page tried to download %@; blocked. Open the page in your system browser if you need it"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "页面想下载 %@，已拦下；需要的话用系统浏览器打开这个页面"
           }
         }
       }

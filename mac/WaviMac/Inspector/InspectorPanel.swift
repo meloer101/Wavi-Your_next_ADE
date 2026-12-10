@@ -2,7 +2,7 @@
 // Its first row is the pane header of the Electron app (src/renderer/panels/PaneHeader.tsx): the view's title, the
 // project, the view's own actions and × . The toolbar's panel buttons and … menu are the only switcher between views.
 // The views work on the selected session's worktree (InspectorContext); the simulator is the window's one (SimulatorView);
-// the browser is a placeholder.
+// the browser keeps one page per worktree (BrowserPages).
 import SwiftUI
 
 struct InspectorPanel: View {
@@ -49,7 +49,7 @@ struct InspectorPanel: View {
     case .files: FilesView(context: context)
     case .terminal: PanelTerminalView(context: context)
     case .simulator: SimulatorView(model: simulator)
-    case .browser: Spacer(minLength: 0)
+    case .browser: BrowserView(context: context)
     }
   }
 

@@ -206,4 +206,23 @@ private func reportList(_ raw: OrderedJSON?) -> [ChildReport] { raw?.array?.map 
       #expect(out == c["out"]?.bool, "\(c.name)")
     }
   }
+
+  /// Not in the vectors (the TS leaves such a child out without a word): a confirmed start Wavi could not add is said.
+  @Test func noticeSaysWhatCouldNotStart() {
+    let started = StartedChild(id: "s-a", agent: .claude, title: "Fix login", branch: "wavi/fix-login")
+    let missed = NotAdopted(id: "s-b", title: "Notes", reason: "Wavi could not add the session.")
+    let some = Dispatch.noticeText(.started, children: [started], notStarted: [missed], lang: .en)
+    #expect(some.contains("- id s-a · claude"))
+    #expect(some.contains("These could not be started:\n- Not started: s-b “Notes”: Wavi could not add the session."))
+    #expect(some.hasSuffix(DispatchText.en.noticeStartedFooter))
+    let none = Dispatch.noticeText(.started, children: [], notStarted: [missed], lang: .zh)
+    #expect(
+      none
+        == "\(DispatchText.zh.noticeHeader) \(DispatchText.zh.noticeNoneStarted)\n- 没有开始 s-b「Notes」：Wavi could not add the session."
+    )
+    // Without one, the notice is the TS's.
+    #expect(
+      Dispatch.noticeText(.started, children: [started], lang: .en)
+        == Dispatch.noticeText(.started, children: [started], notStarted: [], lang: .en))
+  }
 }

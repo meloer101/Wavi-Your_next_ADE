@@ -131,6 +131,7 @@ struct WaviMacApp: App {
       DispatchCheck.scheduleIfRequested(store, terminals, chats, dispatch)
       SplitCheck.scheduleIfRequested(store, terminals)
       WelcomeCheck.scheduleIfRequested(store)
+      BrowserCheck.scheduleIfRequested(store, terminals)
     #endif
   }
 
@@ -153,6 +154,7 @@ struct WaviMacApp: App {
         .environment(ports)
         .onAppear { automation.mainWindow(shown: true, store) }
         .onDisappear { automation.mainWindow(shown: false, store) }
+        .environment(BrowserPages.shared)
     }
     .defaultSize(width: 1440, height: 900)
     .windowToolbarStyle(.unified)

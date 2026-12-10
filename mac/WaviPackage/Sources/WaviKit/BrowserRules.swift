@@ -1,0 +1,297 @@
+// The built-in browser's rules (PRD F17 · 浏览器, v1.298, v1.300): the port of src/shared/browser.ts's address and page
+// parts (which URLs load, the address field, local vs LAN vs web, pop-ups), src/main/browser/partition.ts (the
+// worktree's id), src/main/browser/file-scheme.ts's pure parts (`wavi-file:` addresses, the inside-the-worktree check,
+// Content-Type, Range, which requests get files), src/main/browser/remembered.ts's `sanitizeRemembered`, the view-model's
+// port tags (src/renderer/panels/browser/view-model.ts) and the terminal's `openableUrl` (src/renderer/terminal/links.ts).
+// URLs are read with WebURL (`new URL`), regexes run by JSRegex, as JavaScript does. Replayed against
+// Vectors/browser-rules.json (src/shared/browser-rules.vectors.test.ts).
+import CryptoKit
+import Foundation
+
+public enum BrowserRules {
+  /// `FILE_SCHEME`: the read-only scheme that serves a worktree's files to its own pages.
+  public static let fileScheme = "wavi-file"
+  /// `MAX_URL_LENGTH`.
+  public static let maxUrlLength = 8192
+  /// `MOBILE_WIDTH` (host.ts): the phone viewport.
+  public static let mobileWidth = 375
+  /// `MAX_PAGES` (host.ts): live pages per window; the least recently shown one beyond this is closed.
+  public static let maxPages = 4
+  /// `MAX_REMEMBERED` (remembered.ts).
+  public static let maxRemembered = 200
+  /// `POPUP_GESTURE_MS` / `POPUP_INTERVAL_MS`.
+  public static let popupGestureMs = 1000.0
+  public static let popupIntervalMs = 1000.0
+
+  private static let localHost = JSRegex(
+    #"^(localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[::1?\]|[\w-]+\.(?:localhost|local|test))(?::\d+)?$"#,
+    ignoreCase: true)
+  private static let plainHttpHost = JSRegex(#"^\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?$"#)
+  private static let privateIPv4 = JSRegex(
+    #"^(?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01])|169\.254)\.\d{1,3}\.\d{1,3}$"#)
+  private static let loopbackIPv4 = JSRegex(#"^127(?:\.\d{1,3}){3}$"#)
+  private static let brackets = JSRegex(#"^\[|\]$"#)
+
+  /// Only http(s) and the worktree's own `wavi-file:` pages are ever loaded (`isAllowedUrl`).
+  public static func isAllowedUrl(_ url: String) -> Bool {
+    guard let parsed = WebURL.parse(url) else { return false }
+    return ["http", "https", fileScheme].contains(parsed.scheme)
+  }
+
+  public static func isFileUrl(_ url: String) -> Bool { WebURL.parse(url)?.scheme == fileScheme }
+
+  /// `wavi-file://<worktree id>/<path relative to the worktree>`, each segment percent-encoded (`fileUrl`).
+  public static func fileUrl(worktreeId: String, relativePath: String) -> String {
+    let segments = relativePath.jsSplit("/").filter { !$0.isEmpty }.map(WebURL.encodeComponent)
+    return "\(fileScheme)://\(worktreeId)/\(segments.joined(separator: "/"))"
+  }
+
+  private static let htmlFile = JSRegex(#"\.html?$"#, ignoreCase: true)
+
+  /// Whether a file opens in the built-in browser rather than the source preview (`isHtmlFile`).
+  public static func isHtmlFile(_ path: String) -> Bool { htmlFile.test(path) }
+
+  /// Hosts whose TLS certificate is not checked (v1.298): this machine only (`isLoopbackHost`).
+  public static func isLoopbackHost(_ hostname: String) -> Bool {
+    let bare = MarkdownModel.jsLowercased(JSText.string(brackets.removingMatches(Array(hostname.utf16))))
+    return bare == "localhost" || bare.hasSuffix(".localhost") || loopbackIPv4.test(bare) || bare == "::1"
+  }
+
+  public enum Address: Equatable, Sendable {
+    case url(String)
+    case error(String)
+  }
+
+  private static let portInput = JSRegex(#"^:?(\d{1,5})(\/.*)?$"#)
+  private static let whitespace = JSRegex(#"\s"#)
+  private static let schemePrefix = JSRegex(#"^([a-z][a-z\d+.-]*):"#, ignoreCase: true)
+  private static let hostLike = JSRegex(#"^[\w.-]+:\d"#)
+  private static let hostEnd = JSRegex(#"[/?#]"#)
+
+  /// What the user typed in the address field, as a URL to load (`parseAddress`): `5173` / `:5173` →
+  /// http://localhost:5173/ · `localhost:3000/x` → http://… · `example.com` → https://… . Anything but http(s) is
+  /// refused with a reason.
+  public static func parseAddress(_ input: String, lang: Lang) -> Address {
+    let text = input.jsTrimmed
+    if text.isEmpty { return .error(localized("输入地址或端口号", lang)) }
+    if text.utf16.count > maxUrlLength { return .error(localized("地址太长", lang)) }
+    if let port = portInput.exec(text), let digits = port[1] {
+      let n = JSNumber.digits(digits)
+      if n < 1 || n > 65535 { return .error(localized("端口号要在 1–65535 之间", lang)) }
+      guard let url = WebURL.parse("http://localhost:\(n)\(port[2] ?? "")") else {
+        return .error(localized("不是有效的地址", lang))
+      }
+      return .url(url.href)
+    }
+    if whitespace.test(text) { return .error(localized("地址里不能有空格", lang)) }
+    let scheme = schemePrefix.test(text)
+    // `localhost:3000` parses as scheme "localhost"; a real scheme is followed by `//` or is not host-like.
+    if scheme && !hostLike.test(text) {
+      guard isAllowedUrl(text), let url = WebURL.parse(text) else {
+        return .error(localized("只能打开 http 或 https 地址", lang))
+      }
+      return .url(url.href)
+    }
+    let units = Array(text.utf16)
+    let host = JSText.string(units[..<(hostEnd.firstMatch(units, from: 0)?.lowerBound ?? units.count)])
+    let prefix = localHost.test(host) || plainHttpHost.test(host) ? "http" : "https"
+    guard let url = WebURL.parse("\(prefix)://\(text)") else { return .error(localized("不是有效的地址", lang)) }
+    return .url(url.href)
+  }
+
+  /// The address field's two parts: host (primary colour) and the rest (tertiary) (`splitUrl`). Not a URL → all host.
+  public static func splitUrl(_ url: String) -> (host: String, path: String) {
+    if url.isEmpty { return ("", "") }
+    guard let parsed = WebURL.parse(url) else { return (url, "") }
+    let rest = parsed.path + parsed.search + parsed.hash
+    let scheme = parsed.scheme == "http" || parsed.scheme == "https" ? "" : "\(parsed.scheme)://"
+    return (scheme + parsed.hostAndPort, rest == "/" ? "" : rest)
+  }
+
+  /// The port a URL points at on this machine, or nil (`localPortOf`).
+  public static func localPortOf(_ url: String) -> Int? {
+    guard let parsed = WebURL.parse(url), localHost.test(parsed.hostAndPort) else { return nil }
+    if let port = parsed.port { return port }
+    return parsed.scheme == "https" ? 443 : 80
+  }
+
+  /// Which cookie jar a page uses (`PageScope`): this machine and the LAN per worktree, every other site shared.
+  public enum PageScope: String, Sendable {
+    case local
+    case web
+  }
+
+  public static func pageScope(_ url: String) -> PageScope {
+    guard let parsed = WebURL.parse(url) else { return .local }
+    if parsed.scheme == fileScheme { return .local }
+    return localHost.test(parsed.hostAndPort) || privateIPv4.test(parsed.hostname) ? .local : .web
+  }
+
+  public enum PopupDecision: String, Sendable {
+    case sameView = "same-view"
+    case window
+    case external
+    case blocked
+  }
+
+  private static func sameOrigin(_ url: String, _ pageUrl: String) -> Bool {
+    guard let a = WebURL.parse(url), let b = WebURL.parse(pageUrl) else { return false }
+    return a.origin == b.origin
+  }
+
+  /// Where a `window.open` / `target=_blank` goes (`decidePopup`).
+  public static func decidePopup(
+    url: String, pageUrl: String, disposition: String?, lastInputAt: Double, lastExternalAt: Double, now: Double
+  ) -> PopupDecision {
+    if !isAllowedUrl(url) { return .blocked }
+    if isFileUrl(url) { return sameOrigin(url, pageUrl) ? .sameView : .blocked }
+    let gesture = now - lastInputAt <= popupGestureMs
+    let rested = now - lastExternalAt >= popupIntervalMs
+    if disposition == "new-window" && gesture && rested { return .window }
+    if sameOrigin(url, pageUrl) { return .sameView }
+    if let target = WebURL.parse(url), localHost.test(target.hostAndPort) { return .sameView }
+    return gesture && rested ? .external : .blocked
+  }
+
+  /// An http(s) link's normalised URL, or nil (`openableUrl`, src/renderer/terminal/links.ts).
+  public static func openableUrl(_ text: String) -> String? {
+    let value = text.jsTrimmed
+    if value.isEmpty || value.utf16.count > maxUrlLength || !isAllowedUrl(value) { return nil }
+    return WebURL.parse(value)?.href
+  }
+
+  // MARK: - Ports in the view (view-model.ts)
+
+  /// Whether the page shows this port (same origin as the tag opens) (`isOpenPort`).
+  public static func isOpenPort(_ port: ListeningPort, pageUrl: String) -> Bool {
+    guard let page = WebURL.parse(pageUrl), let tag = WebURL.parse(ListeningPorts.url(port)) else { return false }
+    return page.origin == tag.origin || (port.host == "localhost" && localPortOf(pageUrl) == port.port)
+  }
+
+  /// `:5173 vite` (`portText`).
+  public static func portText(_ port: ListeningPort) -> String {
+    port.label.isEmpty ? ":\(port.port)" : ":\(port.port) \(port.label)"
+  }
+
+  // MARK: - Worktree files (partition.ts, file-scheme.ts)
+
+  /// The worktree's id: the hash in its data store and in its `wavi-file:` addresses (`worktreeKey`).
+  public static func worktreeKey(_ worktree: String) -> String {
+    SHA256.hash(data: Data(worktree.utf8)).map { String(format: "%02x", $0) }.joined().prefix(16).description
+  }
+
+  public struct FileAddress: Equatable, Sendable {
+    /// The worktree id (`worktreeKey`).
+    public var id: String
+    /// POSIX path relative to the worktree, decoded; "" for the root.
+    public var path: String
+  }
+
+  private static let worktreeId = JSRegex(#"^[0-9a-f]{16}$"#)
+  private static let badSegment = JSRegex(#"[/\\\0]"#)
+
+  /// `wavi-file://<id>/<path>` → its parts; nil when it is not one or a segment is `..` / `.`, or holds `/`, `\` or
+  /// NUL (`parseFileAddress`).
+  public static func parseFileAddress(_ url: String) -> FileAddress? {
+    guard let parsed = WebURL.parse(url), parsed.scheme == fileScheme, worktreeId.test(parsed.hostname) else {
+      return nil
+    }
+    var segments: [String] = []
+    for raw in parsed.path.jsSplit("/") where !raw.isEmpty {
+      guard let segment = WebURL.decodeComponent(raw) else { return nil }
+      if segment == ".." || segment == "." || badSegment.test(segment) { return nil }
+      segments.append(segment)
+    }
+    return FileAddress(id: parsed.hostname, path: segments.joined(separator: "/"))
+  }
+
+  /// Whether `target` is `root` or below it; both real absolute paths (`isInside`).
+  public static func isInside(root: String, target: String) -> Bool {
+    target == root || target.hasPrefix(root.hasSuffix("/") ? root : root + "/")
+  }
+
+  /// A dotfile anywhere on the path (`.env`, `.git/config`): never served (`lookupFile`'s first rule).
+  public static func hasDotSegment(_ path: String) -> Bool {
+    path.jsSplit("/").contains { $0.hasPrefix(".") }
+  }
+
+  private static let mime: [String: String] = [
+    ".html": "text/html; charset=utf-8", ".htm": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
+    ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".woff2": "font/woff2",
+    ".txt": "text/plain; charset=utf-8", ".wasm": "application/wasm", ".ico": "image/x-icon", ".avif": "image/avif",
+    ".mp4": "video/mp4", ".webm": "video/webm", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".ogg": "audio/ogg",
+    ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf", ".xml": "application/xml; charset=utf-8",
+    ".map": "application/json; charset=utf-8", ".pdf": "application/pdf", ".csv": "text/csv; charset=utf-8",
+  ]
+
+  /// The Content-Type of a served file (`mimeOf`).
+  public static func mimeOf(_ path: String) -> String {
+    mime[MarkdownModel.jsLowercased(NodePath.extname(path))] ?? "application/octet-stream"
+  }
+
+  public enum ByteRange: Equatable, Sendable {
+    /// Inclusive end.
+    case bytes(start: Int, end: Int)
+    case unsatisfiable
+  }
+
+  private static let rangeHeader = JSRegex(#"^bytes=(\d*)-(\d*)$"#)
+
+  /// A request's `Range` header against a file of `size` bytes (`parseRange`): nil for none or one not understood (serve
+  /// it whole); one range only, `a-b`, `a-` and the suffix `-n`.
+  public static func parseRange(_ header: String?, size: Int) -> ByteRange? {
+    guard let header, !header.isEmpty, let m = rangeHeader.exec(header.jsTrimmed) else { return nil }
+    let first = m[1] ?? ""
+    let second = m[2] ?? ""
+    if first.isEmpty && second.isEmpty { return nil }
+    if first.isEmpty {
+      let n = JSNumber.parse(second)
+      return n == 0 || size == 0 ? .unsatisfiable : .bytes(start: max(0, size - clamp(n)), end: size - 1)
+    }
+    let start = JSNumber.parse(first)
+    let end = second.isEmpty ? Double(size - 1) : min(JSNumber.parse(second), Double(size - 1))
+    if start >= Double(size) || end < start { return .unsatisfiable }
+    return .bytes(start: Int(start), end: Int(end))
+  }
+
+  private static func clamp(_ n: Double) -> Int { n >= Double(Int.max / 2) ? Int.max / 2 : Int(n) }
+
+  /// Who may load a `wavi-file:` address (`fileRequestAllowed`): a top-level navigation always; anything else only
+  /// from a page of the same worktree's own `wavi-file:` origin. `initiatorUrl` is the requesting page's URL.
+  public static func fileRequestAllowed(mainFrame: Bool, url: String, initiatorUrl: String?) -> Bool {
+    if mainFrame { return true }
+    guard let target = parseFileAddress(url), let initiatorUrl, let initiator = parseFileAddress(initiatorUrl) else {
+      return false
+    }
+    return initiator.id == target.id
+  }
+
+  // MARK: - Remembered pages (remembered.ts)
+
+  public struct RememberedPage: Equatable, Sendable {
+    public var url: String
+    public var mobile: Bool
+
+    public init(url: String, mobile: Bool) {
+      self.url = url
+      self.mobile = mobile
+    }
+  }
+
+  /// Keeps only well-formed entries (absolute worktree → allowed URL), in order, at most `maxRemembered` (the newest)
+  /// (`sanitizeRemembered`).
+  public static func sanitizeRemembered(_ value: OrderedJSON?) -> [(worktree: String, page: RememberedPage)] {
+    guard case .object(let object)? = value else { return [] }
+    var result: [(worktree: String, page: RememberedPage)] = []
+    for (worktree, raw) in object.entries {
+      guard worktree.hasPrefix("/"), case .object = raw, let url = raw["url"]?.string,
+        url.utf16.count <= maxUrlLength, isAllowedUrl(url)
+      else { continue }
+      result.removeAll { $0.worktree == worktree }
+      result.append((worktree, RememberedPage(url: url, mobile: raw["mobile"] == .bool(true))))
+    }
+    return Array(result.suffix(maxRemembered))
+  }
+}

@@ -22,7 +22,7 @@ final class OverviewModel {
   /// 进度's batch (⌘ / ⇧ click): the cards picked, and the one the last plain or ⌘ click was on.
   var picked: Set<String> = []
   var pickAnchor: String?
-  let tasks = TaskBoardModel(preview: AppProfile.preview)
+  let tasks = TaskBoardModel.shared
   let github = GitHubBoardModel(preview: AppProfile.preview)
 
   init() {

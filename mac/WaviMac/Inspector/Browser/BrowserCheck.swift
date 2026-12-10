@@ -1,0 +1,442 @@
+// Debug builds only: `-WaviBrowserCheck <out.json>` with `-WaviProfile <dir>` and `-WaviInspector files` checks the
+// right panel's 浏览器 view (PRD F17, v1.298, v1.300) on real pages, then quits (0 when every check passed). The
+// profile's workspace.json has one project whose main checkout (session s-main, shown) and worktree `a` (session s-a)
+// are throwaway git folders; the main checkout holds `site/index.html` (a stylesheet and a module script that imports
+// another), `site/style.css`, `.env`, `site/out.html` (a symlink to a file outside) and `pr.html`; `<profile>/../tls`
+// holds a self-signed certificate. The check serves pages itself (Network.framework on 127.0.0.1, a random port) and
+// runs `openssl s_server -WWW` for https; nothing leaves this machine. Every action goes through the code a click
+// takes: PrPage for 创建 PR, the terminal's link callback (BrowserPages.terminalLink), the port tag's openPort, the
+// toolbar's back / forward / reload / phone toggle, the window's show request for a session switch.
+#if DEBUG
+  import AppKit
+  import Darwin
+  import Network
+  import WaviCore
+  import WaviKit
+  import WebKit
+
+  @MainActor
+  enum BrowserCheck {
+    struct Drawn: Equatable {
+      var worktree: String
+      var url: String
+      var well: String
+      var mobile: Bool
+      var notice: String
+      var ports: [String]
+      var selected: [String]
+    }
+
+    /// The view as last drawn; nil until the 浏览器 view shows.
+    static var drawn: Drawn?
+
+    /// The checks done so far.
+    private static var progress: [Result] = []
+
+    private struct Result: Encodable {
+      let check: String
+      let pass: Bool
+      let detail: String
+    }
+
+    static func scheduleIfRequested(
+      _ store: WorkspaceStore, _ terminals: Terminals, _ defaults: UserDefaults = .standard
+    ) {
+      guard let path = defaults.string(forKey: "WaviBrowserCheck") else { return }
+      // A step that never answers (a script WebKit drops) ends the run with what passed so far.
+      DispatchQueue.main.asyncAfter(deadline: .now() + 180) {
+        write(progress + [Result(check: "browser", pass: false, detail: "the check stopped answering")], to: path)
+        TlsServer.current?.stop()
+        exit(1)
+      }
+      DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+        Task { @MainActor in
+          let results = await run(store, profile: defaults.string(forKey: "WaviProfile"))
+          if case .ready(let daemon) = terminals.phase { await daemon.connection.shutdown(killSessions: true) }
+          write(results, to: path)
+          exit(results.allSatisfy(\.pass) ? 0 : 1)
+        }
+      }
+    }
+
+    private static func write(_ results: [Result], to path: String) {
+      let encoder = JSONEncoder()
+      encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
+      try? encoder.encode(results).write(to: URL(fileURLWithPath: path))
+    }
+
+    // swiftlint:disable:next function_body_length
+    private static func run(_ store: WorkspaceStore, profile: String?) async -> [Result] {
+      guard let profile, !store.isPreview else {
+        return [
+          Result(check: "browser", pass: false, detail: "launch with -WaviProfile <dir> and without -WaviPreview")
+        ]
+      }
+      var results: [Result] = []
+      func check(_ name: String, _ pass: Bool, _ detail: String) {
+        results.append(Result(check: name, pass: pass, detail: detail))
+        progress = results
+      }
+      _ = await wait(ms: 15000) { store.loaded }
+      guard let main = store.worktree(of: "s-main")?.path, let other = store.worktree(of: "s-a")?.path else {
+        return [Result(check: "browser", pass: false, detail: "the workspace has no s-main / s-a")]
+      }
+      let pages = BrowserPages.shared
+      var outside: [String] = []
+      pages.openOutside = { outside.append($0.absoluteString) }
+      guard let server = await PageServer.start() else {
+        return [Result(check: "browser", pass: false, detail: "the check's http server did not start")]
+      }
+      defer { server.stop() }
+      let base = "http://127.0.0.1:\(server.port)"
+      let tlsDir = ((profile as NSString).deletingLastPathComponent as NSString).appendingPathComponent("tls")
+      let tls = TlsServer.start(dir: tlsDir)
+      defer { tls?.stop() }
+
+      func shown(_ worktree: String, _ url: String, ms: Int = 10000) async -> Bool {
+        await wait(ms: ms) {
+          guard let d = drawn else { return false }
+          return d.worktree == worktree && d.url == url && d.well == "page" && pages.state(worktree).loading == false
+            && pages.webView(worktree)?.isLoading == false
+        }
+      }
+      // The script's answer as JSON; "timeout" when it has none within 5 s.
+      func js(_ worktree: String, _ body: String) async -> String {
+        guard let view = pages.webView(worktree) else { return "no page" }
+        do {
+          let value = try await view.callAsyncJavaScript(
+            "return JSON.stringify(await Promise.race([(async () => { \(body) })(),"
+              + " new Promise(r => setTimeout(() => r('timeout'), 5000))]))",
+            arguments: [:], in: nil, contentWorld: .page)
+          return value as? String ?? "nil"
+        } catch {
+          return "error: \(error.localizedDescription)"
+        }
+      }
+
+      // 1. 创建 PR's page (a fake PR on the local https server) opens the panel's 浏览器 view on the worktree.
+      if let tls {
+        let pr = "https://127.0.0.1:\(tls.port)/pr.html"
+        PrPage.opened = nil
+        PrPage.open(pr, worktree: main)
+        let ok = await shown(main, pr)
+        let title = await js(main, "return document.title")
+        check(
+          "创建 PR opens the PR page in the right panel's 浏览器 view (from the files view)", ok && title == "\"PR 7\"",
+          "drawn \(String(describing: drawn)), title \(title)")
+        // 2. That server's certificate is self-signed: accepted on 127.0.0.1 (above). Other hosts are decided by the
+        // same rule, checked directly: loading this Mac's LAN address would need macOS's Local Network permission.
+        check("a self-signed https page on 127.0.0.1 loads", ok && title == "\"PR 7\"", "title \(title)")
+        check(
+          "the certificate rule (checked directly) refuses LAN, .local, .test and web hosts",
+          ["192.168.1.5", "10.0.0.2", "my.local", "site.test", "example.com", "localhost.example.com"].allSatisfy {
+            !BrowserTrust.acceptsAnyCertificate(host: $0)
+          }
+            && ["localhost", "127.0.0.1", "127.1.2.3", "::1", "app.localhost"].allSatisfy(
+              BrowserTrust.acceptsAnyCertificate),
+          "BrowserTrust.acceptsAnyCertificate")
+      } else {
+        check("the check's https server started (openssl s_server)", false, "see <root>/tls")
+      }
+
+      // 3. A local http page loads; back, forward and reload work.
+      pages.navigate(main, "\(base)/")
+      var ok = await shown(main, "\(base)/")
+      check("a local http page loads in the panel", ok, "drawn \(String(describing: drawn))")
+      pages.navigate(main, "\(base)/b")
+      ok = await shown(main, "\(base)/b")
+      let titleB = await js(main, "return document.title")
+      pages.back(main)
+      let back = await shown(main, "\(base)/")
+      pages.forward(main)
+      let forward = await shown(main, "\(base)/b")
+      check(
+        "back and forward move through the page's history", ok && titleB == "\"Page B\"" && back && forward,
+        "b \(ok) \(titleB), back \(back), forward \(forward)")
+      _ = await js(main, "window.mark = 'set'; return 1")
+      pages.reload(main)
+      let reloaded = await wait(ms: 10000) {
+        pages.webView(main)?.isLoading == false && drawn?.url == "\(base)/b"
+      }
+      try? await Task.sleep(for: .milliseconds(300))
+      let mark = await js(main, "return window.mark ?? 'gone'")
+      check("reload loads the page again", reloaded && mark == "\"gone\"", "mark \(mark)")
+
+      // 4. Each worktree keeps its page: switching sessions shows the other worktree's, and back finds the first as it
+      // was (not reloaded).
+      _ = await js(main, "window.kept = 'yes'; document.cookie = 'jar=main'; return 1")
+      pages.show(session: "s-a")
+      let switched = await wait(ms: 5000) { drawn?.worktree == other }
+      pages.navigate(other, "\(base)/c")
+      let otherShown = await shown(other, "\(base)/c")
+      let jar = await js(other, "return document.cookie")
+      pages.show(session: "s-main")
+      let backShown = await shown(main, "\(base)/b")
+      let kept = await js(main, "return window.kept ?? 'reloaded'")
+      check(
+        "the page of each worktree comes back as it was after switching sessions",
+        switched && otherShown && backShown && kept == "\"yes\"",
+        "switched \(switched), other \(otherShown), back \(backShown), kept \(kept)")
+      check(
+        "two worktrees on the same local origin do not share cookies", otherShown && jar == "\"\"",
+        "worktree a sees \(jar)")
+
+      // 5. A port tag: the session's listening port shows in the row; a click opens it and selects the tag.
+      let port = ListeningPort(port: Int(server.port), pid: 1, host: "localhost", label: "check")
+      pages.fixedPorts = [port]
+      let tagged = await wait(ms: 5000) { drawn?.ports == [":\(server.port) check"] }
+      pages.openPort(port, worktree: main)
+      let portShown = await shown(main, "http://localhost:\(server.port)/")
+      check(
+        "a port tag opens its page and is the selected one",
+        tagged && portShown && drawn?.selected == [":\(server.port) check"], "drawn \(String(describing: drawn))")
+      pages.fixedPorts = nil
+
+      // 6. The phone toggle lays the page out 375 wide.
+      let desktop = pages.webView(main)?.frame.width ?? -1
+      pages.setMobile(main, true)
+      let narrow = await wait(ms: 3000) { pages.webView(main).map { abs($0.frame.width - 375) < 1 } ?? false }
+      let inner = await js(main, "return innerWidth")
+      pages.setMobile(main, false)
+      let restored = await wait(ms: 3000) { pages.webView(main).map { abs($0.frame.width - desktop) < 1 } ?? false }
+      check(
+        "手机视口 lays the page out 375 wide, and back", narrow && inner == "375" && restored,
+        "desktop \(desktop), mobile innerWidth \(inner), now \(pages.webView(main)?.frame.width ?? -1)")
+
+      // 7. A worktree .html through wavi-file: the stylesheet applied and the module (and its import) ran.
+      let id = BrowserRules.worktreeKey(main)
+      let index = BrowserRules.fileUrl(worktreeId: id, relativePath: "site/index.html")
+      pages.navigate(main, index)
+      let fileShown = await shown(main, index)
+      try? await Task.sleep(for: .milliseconds(300))
+      let ran = await js(
+        main, "return [document.body.dataset.module ?? '', getComputedStyle(document.body).color, document.title]")
+      check(
+        "a worktree .html loads through wavi-file with its CSS and module script",
+        fileShown && ran == "[\"ran dep\",\"rgb(1, 2, 3)\",\"Site\"]", "\(ran)")
+
+      // 8. What a wavi-file page may not read, and the request rules.
+      func status(_ path: String, _ options: String = "{}") async -> String {
+        await js(
+          main,
+          "try { const r = await fetch(\(quoted(path)), \(options)); return r.status + ' ' + (await r.text()).length }"
+            + " catch (e) { return 'error' }")
+      }
+      let escape = await status("wavi-file://\(id)/%2e%2e/%2e%2e/etc/hosts")
+      let escapeRaw = await status("../../../etc/hosts")
+      let link = await status("out.html")
+      let env = await status("../.env")
+      let gitConfig = await status("../.git/config")
+      let post = await status("style.css", "{method: 'POST', body: 'x'}")
+      let range = await status("style.css", "{headers: {Range: 'bytes=0-3'}}")
+      let whole = await status("style.css")
+      check(
+        "`..` cannot leave the worktree (the address resolves inside it, to a file that is not there)",
+        escape == "\"404 9\"" && escapeRaw == "\"404 9\"", "\(escape) / \(escapeRaw)")
+      check("a symlink to a file outside the worktree is refused", link == "\"403 9\"", link)
+      check(".env and .git/config give 404", env == "\"404 9\"" && gitConfig == "\"404 9\"", "\(env) / \(gitConfig)")
+      check("a request that is not GET is refused (405)", post == "\"405 18\"", post)
+      check(
+        "a Range request answers 206 with those bytes", range == "\"206 4\"" && whole.hasPrefix("\"200 "),
+        "\(range) / \(whole)")
+
+      // 9. An http page of the same worktree cannot pull a worktree file in.
+      pages.navigate(main, "\(base)/")
+      _ = await shown(main, "\(base)/")
+      let answeredBefore = WorktreeFileScheme.answered.count
+      let pulled = await js(
+        main,
+        "try { const r = await fetch(\(quoted(index))); return r.status } catch (e) { return 'error' }")
+      let frame = await js(
+        main,
+        "const f = document.createElement('iframe'); f.src = \(quoted(index)); document.body.appendChild(f);"
+          + " await new Promise(r => setTimeout(r, 800));"
+          + " try { return f.contentDocument ? f.contentDocument.title : 'no document' } catch (e) { return 'blocked' }"
+      )
+      let served = WorktreeFileScheme.answered.dropFirst(answeredBefore).filter {
+        $0.hasPrefix("200 ") || $0.hasPrefix("206 ")
+      }
+      check(
+        "an http page gets no worktree file by fetch or iframe",
+        pulled != "200" && frame != "\"Site\"" && served.isEmpty,
+        "fetch \(pulled), iframe \(frame), served \(served)")
+
+      // 10. A link in a session's terminal: shows that session and opens the address in its worktree's page; an .html
+      // path of the worktree opens through wavi-file; ⌘ (external) and a session without a worktree go to the system.
+      pages.show(session: "s-a")
+      _ = await wait(ms: 5000) { drawn?.worktree == other }
+      pages.terminalLink(session: "s-main", link: "\(base)/c", external: false)
+      let linked = await shown(main, "\(base)/c")
+      check(
+        "a terminal link opens in the panel of the session's worktree", linked, "drawn \(String(describing: drawn))")
+      pages.terminalLink(session: "s-main", link: "site/index.html", external: false)
+      let htmlLinked = await shown(main, index)
+      check("a terminal link to a worktree .html opens it through wavi-file", htmlLinked, "drawn \(drawn?.url ?? "")")
+      pages.terminalLink(session: "s-main", link: "\(base)/b", external: true)
+      pages.terminalLink(session: "no-such-session", link: "\(base)/b", external: false)
+      check(
+        "⌘-click and a session without a worktree use the system browser",
+        outside == ["\(base)/b", "\(base)/b"] && drawn?.url == index, "outside \(outside)")
+
+      // 11. The remembered addresses are written to browser.json.
+      try? await Task.sleep(for: .milliseconds(800))
+      let saved =
+        (try? String(contentsOfFile: (profile as NSString).appendingPathComponent("browser.json"), encoding: .utf8))
+        ?? ""
+      check(
+        "each worktree's address is remembered in browser.json", saved.contains(index) && saved.contains("\(base)/c"),
+        saved)
+      return results
+    }
+
+    private static func quoted(_ text: String) -> String {
+      String(data: try! JSONEncoder().encode(text), encoding: .utf8)!
+    }
+
+    private static func wait(ms: Int, _ condition: () -> Bool) async -> Bool {
+      let deadline = Date().addingTimeInterval(Double(ms) / 1000)
+      while Date() < deadline {
+        if condition() { return true }
+        try? await Task.sleep(for: .milliseconds(50))
+      }
+      return condition()
+    }
+  }
+
+  /// The check's http pages, on 127.0.0.1 at a port the system picks.
+  @MainActor
+  final class PageServer {
+    private let listener: NWListener
+    private(set) var port: UInt16 = 0
+
+    nonisolated static let pages: [String: String] = [
+      "/": "<!doctype html><title>Home</title><h1>home</h1>",
+      "/b": "<!doctype html><title>Page B</title><h1>b</h1>",
+      "/c": "<!doctype html><title>Page C</title><h1>c</h1>",
+    ]
+
+    private init(listener: NWListener) { self.listener = listener }
+
+    static func start() async -> PageServer? {
+      let parameters = NWParameters.tcp
+      parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
+      guard let listener = try? NWListener(using: parameters) else { return nil }
+      let server = PageServer(listener: listener)
+      listener.newConnectionHandler = { connection in
+        connection.start(queue: .global())
+        Self.serve(connection)
+      }
+      let ready = AsyncStream<UInt16?> { continuation in
+        listener.stateUpdateHandler = { state in
+          switch state {
+          case .ready: continuation.yield(listener.port?.rawValue)
+          case .failed, .cancelled: continuation.yield(nil)
+          default: break
+          }
+        }
+      }
+      listener.start(queue: .global())
+      for await port in ready {
+        guard let port else { return nil }
+        server.port = port
+        return server
+      }
+      return nil
+    }
+
+    func stop() { listener.cancel() }
+
+    nonisolated private static func serve(_ connection: NWConnection) {
+      connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, _, _ in
+        let request = data.map { String(decoding: $0, as: UTF8.self) } ?? ""
+        let path = request.split(separator: " ").dropFirst().first.map(String.init) ?? "/"
+        let body = pages[path]
+        let text = body ?? "not found"
+        let head =
+          "HTTP/1.1 \(body == nil ? "404 Not Found" : "200 OK")\r\nContent-Type: text/html; charset=utf-8\r\n"
+          + "Content-Length: \(text.utf8.count)\r\nConnection: close\r\n\r\n"
+        connection.send(
+          content: Data((head + text).utf8),
+          completion: .contentProcessed { _ in connection.cancel() })
+      }
+    }
+  }
+
+  /// `openssl s_server -WWW` over `<dir>` with the self-signed `<dir>/cert.pem` the setup made, on a free port.
+  @MainActor
+  final class TlsServer {
+    /// The one running, for the check's time limit.
+    static var current: TlsServer?
+    let port: Int
+    private let process: Process
+
+    private init(port: Int, process: Process) {
+      self.port = port
+      self.process = process
+    }
+
+    static func start(dir: String) -> TlsServer? {
+      guard FileManager.default.fileExists(atPath: (dir as NSString).appendingPathComponent("cert.pem")),
+        let port = freePort()
+      else { return nil }
+      let process = Process()
+      process.executableURL = URL(fileURLWithPath: "/usr/bin/openssl")
+      process.arguments = [
+        "s_server", "-accept", String(port), "-cert", "cert.pem", "-key", "key.pem", "-WWW", "-quiet",
+      ]
+      process.currentDirectoryURL = URL(fileURLWithPath: dir)
+      process.environment = AppEnvironment.current()
+      process.standardInput = Pipe()
+      process.standardOutput = FileHandle.nullDevice
+      process.standardError = FileHandle.nullDevice
+      guard (try? process.run()) != nil else { return nil }
+      // It listens once it has read the key: wait for the port to take connections.
+      for _ in 0..<50 {
+        if connects(port) {
+          current = TlsServer(port: port, process: process)
+          return current
+        }
+        usleep(100_000)
+      }
+      process.terminate()
+      return nil
+    }
+
+    func stop() {
+      process.terminate()
+      process.waitUntilExit()
+    }
+
+    private static func freePort() -> Int? {
+      let fd = socket(AF_INET, SOCK_STREAM, 0)
+      guard fd >= 0 else { return nil }
+      defer { close(fd) }
+      var address = sockaddr_in()
+      address.sin_family = sa_family_t(AF_INET)
+      address.sin_addr.s_addr = inet_addr("127.0.0.1")
+      address.sin_port = 0
+      var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+      let bound = withUnsafeMutablePointer(to: &address) {
+        $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+          bind(fd, $0, length) == 0 && getsockname(fd, $0, &length) == 0
+        }
+      }
+      return bound ? Int(UInt16(bigEndian: address.sin_port)) : nil
+    }
+
+    private static func connects(_ port: Int) -> Bool {
+      let fd = socket(AF_INET, SOCK_STREAM, 0)
+      guard fd >= 0 else { return false }
+      defer { close(fd) }
+      var address = sockaddr_in()
+      address.sin_family = sa_family_t(AF_INET)
+      address.sin_addr.s_addr = inet_addr("127.0.0.1")
+      address.sin_port = UInt16(port).bigEndian
+      return withUnsafePointer(to: &address) {
+        $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+          connect(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) == 0
+        }
+      }
+    }
+  }
+#endif

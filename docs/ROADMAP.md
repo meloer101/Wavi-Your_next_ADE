@@ -281,6 +281,9 @@
   - [ ] 分屏：把这一格移到新窗口
   - [ ] 分屏：每格各自缩放字号（⌘+ / ⌘- 只调键盘所在那格）
   - [ ] 分屏：拖动中按 Esc 取消
+  - [x] B2 内置浏览器与看板遗留（2026-12-10，Figma 138J）：F17 右侧栏「浏览器」用 WKWebView，每个 worktree 一页（最多同时 4 页，地址存 `browser.json`）；工具栏后退 / 前进 / 刷新 / 地址栏 / 手机宽度 375 / 用系统浏览器打开；端口行（WaviCore `PortScanner`）点了打开；`wavi-file://` 只读预览 worktree 里的 `.html`（v1.300：符号链接出不去、`.env` 与 `.git/config` 404、只收 GET / HEAD、Range、http 页面取不到文件）；自签名证书只在本机地址放行（v1.298）；本机 / 局域网每个 worktree 一个数据存储，外部网站共用一个；创建 PR 后和终端里的链接在内置浏览器打开。地址解析、页面分区、文件地址、端口标签等规则在 WaviKit `BrowserRules` / `WebURL`，按 TS vectors 回放。F21 / F9：`wavi task-*` 与 `run --task` 接上任务看板（WaviKit `TaskCommands`，vectors）；主理人先绑卡、后建 worktree，绑不上不留文件夹；派活确认后没能开始的会话写进回报；`wavi send` 的留言键按调用 id，同一毫秒两条不再相撞。没做：终端链接普通点击与 ⌘ 点击分开、纯文本网址识别（SwiftTerm 只在 ⌘ 点 OSC 8 链接时回调，现在都进内置浏览器）；控制台行和「发给 agent」、右键菜单、⌘L / ⌘R、带尺寸的登录弹窗（交给系统浏览器）；外网 http 页面是否被 ATS 拦下未确认；派活回报里「没能开始」的原因是英文；留言没有按 TS `sameItem` 去重；主理人会话会被选中（Electron 在后台开）；截图对照 Figma
+  - [ ] 内置浏览器：agent 命令 `wavi browser …`（PRD v1.299）
+  - [ ] 内置浏览器：「标注」（PRD v1.301）
 - [ ] iOS 模拟器去掉对 Node 的依赖：把 serve-sim 的 Swift 推流源码（Apache-2.0）直接编进 app；在此之前原生版用登录 PATH 里的 node（≥ 20）跑 app 自带的 `dist/serve-sim.js`，没有可用的 node 时模拟器视图写出原因
 
 ### N5 · 切换
