@@ -42,6 +42,10 @@ public final class DaemonTerminals {
   public func terminal(_ id: String) -> DaemonTerminal {
     if let terminal = terminals[id] { return terminal }
     let terminal = DaemonTerminal(id: id, connection: connection)
+    terminal.onRefused = { [weak self] message in
+      self?.terminals[id] = nil
+      self?.onLifecycle?(id, .failed(message))
+    }
     terminals[id] = terminal
     return terminal
   }
@@ -89,6 +93,8 @@ public final class DaemonTerminal {
   public private(set) var state = State.idle
   /// Text for the view to parse, in order. Call `parsed(_:)` with its UTF-16 length once the view has taken it.
   public var onOutput: ((String) -> Void)?
+  /// The request was refused before it reached the daemon (`DaemonTerminals` forgets the terminal and reports it).
+  var onRefused: ((String) -> Void)?
 
   private let connection: DaemonConnection
   private var spawnRequest: HostSpawnRequest?
@@ -222,6 +228,16 @@ public final class DaemonTerminal {
 
   private func spawn() {
     guard let request = spawnRequest else { return }
+    // What main checks before a PTY starts (src/main/pty/index.ts): the request as its IPC payload, then the folder,
+    // which must exist, since the PTY would quietly start in the home directory instead.
+    do throws(PtyPayloadError) {
+      _ = try PtyValidate.parseSpawnOptions(Self.spawnPayload(request))
+      try PtyPreflight.assertCwdExists(request.cwd)
+    } catch {
+      set(.failed(error.message))
+      onRefused?(error.message)
+      return
+    }
     covered = 0
     set(.spawning)
     connection.post(.spawn(request))
@@ -253,6 +269,22 @@ public final class DaemonTerminal {
     guard ackPending > 0, case .running = state else { return }
     connection.post(.ack(id: id, count: ackPending))
     ackPending = 0
+  }
+
+  /// `request` as the renderer's `pty.spawn` options (src/shared/ipc.ts `PtySpawnOptions`), for `parseSpawnOptions`.
+  static func spawnPayload(_ request: HostSpawnRequest) -> OrderedJSON {
+    var entries: [(String, OrderedJSON)] = [
+      ("sessionId", .string(request.id)), ("cwd", .string(request.cwd)),
+      ("cols", .number(Double(request.cols))), ("rows", .number(Double(request.rows))),
+    ]
+    if let agent = request.agent { entries.append(("agent", .string(agent))) }
+    if let resume = request.resumeAgentSessionId { entries.append(("resumeAgentSessionId", .string(resume))) }
+    if let command = request.command { entries.append(("command", .string(command))) }
+    if let args = request.args { entries.append(("args", .array(args.map { .string($0) }))) }
+    if let env = request.env {
+      entries.append(("env", .object(JSONObject(env.sorted { $0.key < $1.key }.map { ($0.key, .string($0.value)) }))))
+    }
+    return .object(JSONObject(entries))
   }
 
   // MARK: - Pure helpers (src/renderer/terminal/reattach-payload.ts)

@@ -83,7 +83,7 @@ final class Terminals {
   /// by WorkspaceStore.spawnRequest). The size is replaced by the view's before it is sent.
   static func spawnRequest(session: String, folder: String?) -> HostSpawnRequest {
     HostSpawnRequest(
-      id: session, cwd: folder ?? "~", agent: "shell", baseEnv: ProcessInfo.processInfo.environment, cols: 80, rows: 24)
+      id: session, cwd: folder ?? "~", agent: "shell", baseEnv: AppEnvironment.current(), cols: 80, rows: 24)
   }
 }
 

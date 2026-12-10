@@ -34,7 +34,7 @@ final class GuiSessions {
   @ObservationIgnored let catalog: GuiCatalogProbe
 
   init(store: WorkspaceStore, terminals: Terminals, chats: ChatStore, prompts: PromptStore) {
-    let env = ProcessInfo.processInfo.environment
+    let env = AppEnvironment.current()
     catalog = GuiCatalogProbe(
       loginPath: { await LoginPath.once() },
       binaryPath: { agent, path in AgentsInstalled.agentBinaryPath(agent, path, home: AgentsInstalled.home(env)) },
@@ -146,7 +146,7 @@ final class GuiSessions {
     let id = entry.id
     let agent = entry.agent
     let claude = agent == .claude
-    let idle = ProcessInfo.processInfo.environment["TR_GUI_IDLE_RELEASE_MS"].flatMap(Int.init).flatMap {
+    let idle = AppEnvironment.current()["TR_GUI_IDLE_RELEASE_MS"].flatMap(Int.init).flatMap {
       $0 > 0 ? $0 : nil
     }
     let link = durableLink()
@@ -158,7 +158,7 @@ final class GuiSessions {
       },
       makeDriver: { _, io, options, schedule in
         GuiDrivers.make(
-          agent: agent, io: io, options: options, schedule: schedule, env: ProcessInfo.processInfo.environment)
+          agent: agent, io: io, options: options, schedule: schedule, env: AppEnvironment.current())
       },
       status: { [weak self] events in
         for event in events { self?.status?.handle(id, event) }

@@ -49,9 +49,16 @@ final class LaunchIssues {
     guard !PanelTerminalId.isPanel(id) else { return }
     switch event {
     case .spawned, .attached: clear(id)
-    case .failed(let message): report(id, .spawnFailed(message))
+    case .failed(let message): report(id, Self.issue(spawnError: message))
     case .exited: break
     }
+  }
+
+  /// What a refused spawn means (launch-issues.ts `issueFromSpawnError`): a missing folder by its TR_CWD_MISSING code,
+  /// anything else a spawn failure.
+  static func issue(spawnError message: String) -> LaunchIssue {
+    guard let at = message.range(of: PtyValidate.cwdMissingCode + ":") else { return .spawnFailed(message) }
+    return .cwdMissing(String(message[at.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines))
   }
 }
 

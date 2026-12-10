@@ -7,6 +7,7 @@
 // app runs and waits for the row without pressing anything, then presses 刷新.
 #if DEBUG
   import AppKit
+  import WaviCore
   import WaviKit
 
   @MainActor
@@ -172,7 +173,7 @@
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
         process.arguments = ["git"] + args
         process.currentDirectoryURL = URL(fileURLWithPath: cwd)
-        process.environment = ProcessInfo.processInfo.environment.merging(["GIT_OPTIONAL_LOCKS": "0"]) { _, new in new }
+        process.environment = AppEnvironment.current().merging(["GIT_OPTIONAL_LOCKS": "0"]) { _, new in new }
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = FileHandle.nullDevice

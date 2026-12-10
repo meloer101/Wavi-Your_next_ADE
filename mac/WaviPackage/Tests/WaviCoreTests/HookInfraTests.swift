@@ -263,7 +263,7 @@ private func listen(on path: String) throws -> Int32 {
 
 @MainActor
 @Suite struct HookHealthTests {
-  @Test func healthAndItsAnnouncementsAreTheTSs() {
+  @Test func healthAndItsAnnouncementsAreTheTSs() async {
     let runs = vectors("daemon-endpoint")["health"]?.array ?? []
     #expect(runs.count == 5)
     for run in runs {
@@ -281,7 +281,7 @@ private func listen(on path: String) throws -> Int32 {
       for item in run["steps"]?.array ?? [] {
         step = item["step"] ?? .null
         let before = announced.count
-        #expect(monitor.check() == health(item["health"]), "\(item)")
+        #expect(await monitor.check() == health(item["health"]), "\(item)")
         let expected = item["announced"].flatMap { $0 == .null ? nil : health($0) }
         #expect((announced.count > before ? announced.last : nil) == expected, "\(item)")
       }
@@ -293,25 +293,69 @@ private func listen(on path: String) throws -> Int32 {
     return value["ok"]?.bool == true ? .healthy : .unavailable(value["detail"]?.string ?? "")
   }
 
-  @Test func startChecksNowAndEveryIntervalUntilStopped() {
+  @Test func startChecksNowAndEveryIntervalUntilStopped() async {
     let scheduler = OrderedScheduler()
     var checks = 0
     let monitor = HookHealthMonitor(intervalMs: 30_000, scheduler: scheduler) {
       checks += 1
       return nil
     }
-    #expect(monitor.start() == .healthy && checks == 1)
-    monitor.start()
+    #expect(await monitor.start() == .healthy && checks == 1)
+    await monitor.start()
     #expect(checks == 2 && scheduler.live == 1)
     scheduler.advance(29_999)
+    await drain()
     #expect(checks == 2)
     scheduler.advance(1)
+    await drain()
     #expect(checks == 3)
     scheduler.advance(60_000)
+    await drain()
     #expect(checks == 5)
     monitor.stop()
     scheduler.advance(60_000)
+    await drain()
     #expect(checks == 5 && scheduler.live == 0)
+  }
+
+  /// Lets the checks the timer started run.
+  private func drain() async {
+    for _ in 0..<20 { await Task.yield() }
+  }
+
+  /// A connect still in progress is waited for and a full queue is a live server (Node's probeSocket); only a refusal
+  /// or a missing socket is dead, so the sweep never takes a live Electron hook folder for a stale one.
+  @Test func theProbeCountsAPendingOrBusyServerAsLive() async throws {
+    #expect(HookLauncher.connectOutcome(result: 0, error: 0) == .live)
+    #expect(HookLauncher.connectOutcome(result: -1, error: EINPROGRESS) == .pending)
+    #expect(HookLauncher.connectOutcome(result: -1, error: EAGAIN) == .live)
+    #expect(HookLauncher.connectOutcome(result: -1, error: ECONNREFUSED) == .dead)
+    #expect(HookLauncher.connectOutcome(result: -1, error: ENOENT) == .dead)
+    let dir = try tempDir("wavi-probe")
+    defer { try? FileManager.default.removeItem(atPath: dir) }
+    let path = NodePath.join(dir, "hook.sock")
+    #expect(await HookLauncher.probe(path) == false)
+    let server = try listen(path)
+    #expect(await HookLauncher.probe(path))
+    Darwin.close(server)
+    // The file is left behind by a server that is gone.
+    #expect(await HookLauncher.probe(path) == false)
+  }
+
+  private func listen(_ path: String) throws -> Int32 {
+    let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+    var address = sockaddr_un()
+    address.sun_family = sa_family_t(AF_UNIX)
+    withUnsafeMutableBytes(of: &address.sun_path) { raw in
+      for (i, byte) in path.utf8.enumerated() { raw[i] = byte }
+    }
+    let bound = withUnsafePointer(to: &address) {
+      $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+        bind(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size))
+      }
+    }
+    try #require(bound == 0 && Darwin.listen(fd, 4) == 0)
+    return fd
   }
 
   @Test func theIntervalOverride() {
@@ -335,12 +379,13 @@ private func listen(on path: String) throws -> Int32 {
       socketAnswers: { _ in up }, scheduler: scheduler)
     var announced: [HooksHealth] = []
     launcher.health.onHealth = { announced.append($0) }
-    #expect(launcher.health.start() == .unavailable("the pty daemon hook socket does not answer"))
+    #expect(await launcher.health.start() == .unavailable("the pty daemon hook socket does not answer"))
     up = true
     _ = await launcher.prepareAgent(.agent(.pi), sessionId: "p", cwd: nil)
     #expect(launcher.health.health == .healthy)
     try FileManager.default.removeItem(atPath: launcher.settingsPath)
     scheduler.advance(30_000)
+    await drain()
     #expect(FileManager.default.fileExists(atPath: launcher.settingsPath))
     #expect(announced == [.unavailable("the pty daemon hook socket does not answer"), .healthy])
     launcher.health.stop()

@@ -17,6 +17,8 @@ struct WaviMacApp: App {
   @State private var worktreeServices = WorktreeServices.atLaunch()
   /// The iOS 模拟器 view's one service (helpers stop at quit).
   private let simulators: Simulators
+  /// Keeps the environment the app gives its children on the system proxy (PRD §6.18); nil in the preview.
+  private let proxy: SystemProxyFollower?
 
   init() {
     #if DEBUG
@@ -27,6 +29,8 @@ struct WaviMacApp: App {
     let launch = LaunchPreview.fromDefaults()
     self.launch = launch
     let store = WorkspaceStore.atLaunch()
+    // Before anything starts a child: the first read is blocking (scutil, at most 2 s), as followSystemProxy is.
+    proxy = store.isPreview ? nil : SystemProxyFollower.follow()
     _store = State(initialValue: store)
     let terminals = Terminals()
     _terminals = State(initialValue: terminals)

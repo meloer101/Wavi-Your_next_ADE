@@ -18,7 +18,7 @@ typealias LaunchPreparation =
 /// The launch without hooks: the agent inside the user's login shell, which stays once the agent exits (PRD §6.2).
 enum PlainLaunch {
   static var loginShell: String {
-    ProcessInfo.processInfo.environment["SHELL"].flatMap { $0.hasPrefix("/") ? $0 : nil } ?? "/bin/zsh"
+    AppEnvironment.current()["SHELL"].flatMap { $0.hasPrefix("/") ? $0 : nil } ?? "/bin/zsh"
   }
 
   static func prepare(
@@ -189,7 +189,7 @@ final class WorkspaceStore {
     guard self.session(id) != nil, let program = launch.argv.first else { return }
     requests[id] = HostSpawnRequest(
       id: id, cwd: worktree.path, agent: session.kind.rawValue, command: program, args: Array(launch.argv.dropFirst()),
-      env: env.isEmpty ? nil : env, baseEnv: ProcessInfo.processInfo.environment, cols: 80, rows: 24)
+      env: env.isEmpty ? nil : env, baseEnv: AppEnvironment.current(), cols: 80, rows: 24)
   }
 
   /// What every terminal started in `cwd` gets on top of its launch (src/main/pty/index.ts `spawnSession`): TR_PORT,

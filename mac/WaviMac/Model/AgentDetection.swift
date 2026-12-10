@@ -9,7 +9,7 @@ enum AgentDetection {
   /// The programs beside an agent's own binary that 新建会话 asks about: a GUI's ACP adapter and a separate terminal UI.
   static let programs = ["amp-acp"] + CliAgent.allCases.compactMap { $0.spec.tui?.binary }
 
-  static func detect(env: [String: String] = ProcessInfo.processInfo.environment) async -> AgentAvailability {
+  static func detect(env: [String: String] = AppEnvironment.current()) async -> AgentAvailability {
     let shell = env["SHELL"].flatMap { $0.hasPrefix("/") ? $0 : nil } ?? "/bin/zsh"
     let ran = await ProcessRunner.run(
       shell, ["-l", "-i", "-c", "env"],

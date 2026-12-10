@@ -60,14 +60,14 @@ public final class HookLauncher {
   private let shimRoot: String
   private let environment: [String: String]
   private let home: String
-  private let socketAnswers: (String) -> Bool
+  private let socketAnswers: (String) async -> Bool
   private let codex: CodexConfigCache
   private let scheduler: any HookScheduler
   private var shims: ShimDirs?
   /// The hooks' health (`DaemonHookEndpoint`): `health.start()` checks now and every 30 s; every launch checks too.
   public private(set) lazy var health = HookHealthMonitor(
     intervalMs: HookHealthMonitor.intervalMs(environment: environment), scheduler: scheduler
-  ) { [unowned self] in self.problem() }
+  ) { [unowned self] in await self.problem() }
   /// Armed for every launch prepared with hooks, unless deferred (`armStartWatchdog`); the app sets it.
   public var startWatchdog: StartWatchdog?
 
@@ -76,7 +76,7 @@ public final class HookLauncher {
   public init(
     endpoint: HookEndpointInfo, profileDir: String, hooksDir: String, relay: HookRelay?,
     environment: [String: String] = AppEnvironment.current(), home: String = NSHomeDirectory(),
-    socketAnswers: @escaping (String) -> Bool = HookLauncher.socketAnswers,
+    socketAnswers: @escaping (String) async -> Bool = { await HookLauncher.probe($0) },
     codexProbe: CodexHashProbe? = nil,
     now: @escaping () -> Double = { Date().timeIntervalSince1970 * 1000 },
     scheduler: any HookScheduler = TaskHookScheduler()
@@ -108,15 +108,15 @@ public final class HookLauncher {
 
   /// The daemon's socket answers and the settings file is intact (rewritten if it went missing or changed); nil when
   /// healthy, else why not (`DaemonHookEndpoint.check`). Updates `health`.
-  public func check() -> String? { health.check().detail }
+  public func check() async -> String? { await health.check().detail }
 
-  private func problem() -> String? {
+  private func problem() async -> String? {
     do {
       try ensureSettingsFile()
     } catch {
       return "\(error)"
     }
-    return socketAnswers(endpoint.socketPath) ? nil : "the pty daemon hook socket does not answer"
+    return await socketAnswers(endpoint.socketPath) ? nil : "the pty daemon hook socket does not answer"
   }
 
   func ensureSettingsFile() throws {
@@ -140,7 +140,7 @@ public final class HookLauncher {
   {
     guard case .agent(let agent) = kind, agent.hasHooks else { return .none }
     // A cheap self-check per launch: an agent must not inherit a socket that is already gone.
-    if let problem = check() { return .unavailable(detail: problem) }
+    if let problem = await check() { return .unavailable(detail: problem) }
     let env = hookEnv(sessionId)
     let hooks: AgentLaunchHooks
     switch agent {
@@ -190,7 +190,7 @@ public final class HookLauncher {
   public func prepareShell(sessionId: String, shell: String, base: [String: String], cwd: String?) async
     -> [String: String]?
   {
-    guard let shims = writtenShims(), check() == nil else { return nil }
+    guard let shims = writtenShims(), await check() == nil else { return nil }
     var env = AgentShims.shellIntegrationEnv(shell: shell, base: base, dirs: shims)
     env.merge(hookEnv(sessionId)) { $1 }
     env["TR_HOOK_SCRIPT"] = hookScriptPath
@@ -223,8 +223,30 @@ public final class HookLauncher {
   /// Forget a failed Codex probe (the user just installed Codex).
   public func retryCodex() { codex.invalidate() }
 
-  /// Whether something accepts connections on this Unix socket (`probeSocket`).
-  public nonisolated static func socketAnswers(_ path: String) -> Bool {
+  /// What a non-blocking `connect` says about a listener: it accepted, it may still (wait for it), or there is none.
+  public enum ConnectOutcome: Equatable, Sendable { case live, pending, dead }
+
+  /// `connect`'s `result` and `errno`: in progress is waited for (Node's `connect` event); a full queue (EAGAIN) means
+  /// a server is there.
+  public nonisolated static func connectOutcome(result: Int32, error: Int32) -> ConnectOutcome {
+    if result == 0 { return .live }
+    switch error {
+    case EINPROGRESS: return .pending
+    case EAGAIN: return .live
+    default: return .dead
+    }
+  }
+
+  /// `socketAnswers` on a background queue, so a check never blocks the main actor.
+  public nonisolated static func probe(_ path: String, timeoutMs: Int32 = 500) async -> Bool {
+    await withCheckedContinuation { done in
+      DispatchQueue.global(qos: .utility).async { done.resume(returning: socketAnswers(path, timeoutMs: timeoutMs)) }
+    }
+  }
+
+  /// Whether something accepts connections on this Unix socket within `timeoutMs` (`probeSocket(path, 500)`).
+  /// Blocking: call it off the main thread (`probe`).
+  public nonisolated static func socketAnswers(_ path: String, timeoutMs: Int32 = 500) -> Bool {
     let fd = socket(AF_UNIX, SOCK_STREAM, 0)
     guard fd >= 0 else { return false }
     defer { Darwin.close(fd) }
@@ -242,6 +264,15 @@ public final class HookLauncher {
         Darwin.connect(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size))
       }
     }
-    return result == 0
+    switch connectOutcome(result: result, error: result == 0 ? 0 : errno) {
+    case .live: return true
+    case .dead: return false
+    case .pending:
+      var poller = pollfd(fd: fd, events: Int16(POLLOUT), revents: 0)
+      guard poll(&poller, 1, timeoutMs) == 1 else { return false }
+      var failure: Int32 = 0
+      var length = socklen_t(MemoryLayout<Int32>.size)
+      return getsockopt(fd, SOL_SOCKET, SO_ERROR, &failure, &length) == 0 && failure == 0
+    }
   }
 }

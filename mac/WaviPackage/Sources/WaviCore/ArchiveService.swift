@@ -84,20 +84,25 @@ public struct ArchiveService: Sendable {
       let request = try Archive.parseRestoreRequest(raw)
       let realRoot = try projectRoot(.string(request.root))
       let commit = try await ref.commit(realRoot, id: request.id)
+      // A failed restore's marks (the Swift's own): the folder its rollback could not remove, and the branch it made.
       let restoring = "refs/wavi/archive-restoring/\(request.id)"
+      let restoringBranch = "refs/wavi/archive-restoring-branch/\(request.id)"
       if let listed = try await listedWorktree(realRoot, request.worktree), Self.exists(listed.real) {
         if commit != nil, await runner.refExists(realRoot, restoring) {
-          // The folder is what a failed restore left behind (its rollback could not remove it): it goes now, and the
-          // snapshot is brought back as if it had never been there. Still not removable: failed, the ref kept.
+          // The folder is what a failed restore left behind: it goes now, and the snapshot is brought back as if it
+          // had never been there. Still not removable: failed, the ref and the marks kept.
           _ = try await git(realRoot, ["worktree", "remove", "--force", request.worktree])
-          _ = try await git(realRoot, ["update-ref", "-d", restoring])
         } else {
           // The folder is still there with whatever is in it now: never overwrite it with the snapshot.
           if commit != nil { try await ref.drop(realRoot, id: request.id) }
+          await clearMarks(realRoot, [restoring, restoringBranch])
           return .restored
         }
       }
-      guard let commit else { return .failed(message: text.gone) }
+      guard let commit else {
+        await clearMarks(realRoot, [restoring, restoringBranch])
+        return .failed(message: text.gone)
+      }
       _ = try await git(realRoot, ["check-ref-format", "--branch", request.branch])
       if Self.exists(request.worktree), !(try FileSystem.names(request.worktree)).isEmpty {
         return .failed(message: text.occupied(request.worktree))
@@ -107,6 +112,9 @@ public struct ArchiveService: Sendable {
         logOutput: try await git(realRoot, ["log", "-1", "--format=%s%x00%P", commit]), commit: commit)
       let branchExists =
         (try? await git(realRoot, ["show-ref", "--verify", "--quiet", "refs/heads/\(request.branch)"])) != nil
+      // The branch is this restore's to delete when it makes it, or when a failed restore made it.
+      var madeBranch = !branchExists
+      if !madeBranch { madeBranch = await runner.refExists(realRoot, restoringBranch) }
       if branchExists {
         _ = try await git(realRoot, ["worktree", "add", "--", request.worktree, request.branch])
       } else {
@@ -124,17 +132,27 @@ public struct ArchiveService: Sendable {
             _ = try await git(realRoot, ["worktree", "remove", "--force", request.worktree])
           } catch let removeError {
             _ = try? await git(realRoot, ["update-ref", restoring, commit])
+            if madeBranch { _ = try? await git(realRoot, ["update-ref", restoringBranch, commit]) }
             throw GitCommandError(message: "\(error)\n\(removeError)")
           }
           _ = try? await git(realRoot, ["worktree", "prune"])
-          if !branchExists { _ = try? await git(realRoot, ["branch", "-D", request.branch]) }
+          if madeBranch { _ = try? await git(realRoot, ["branch", "-D", request.branch]) }
+          await clearMarks(realRoot, [restoring, restoringBranch])
           throw error
         }
       }
       try await ref.drop(realRoot, id: request.id)
+      await clearMarks(realRoot, [restoring, restoringBranch])
       return .restored
     } catch {
       return .failed(message: "\(error)")
+    }
+  }
+
+  /// Deletes the marks that exist (best effort: a mark left behind only makes a later restore remove its own folder).
+  private func clearMarks(_ realRoot: String, _ refs: [String]) async {
+    for name in refs where await runner.refExists(realRoot, name) {
+      _ = try? await git(realRoot, ["update-ref", "-d", name])
     }
   }
 }

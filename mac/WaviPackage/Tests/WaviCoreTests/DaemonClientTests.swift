@@ -433,3 +433,28 @@ private func script(_ id: String, _ body: String, cols: Int = 40, rows: Int = 8)
     try await waitFor("exited") { if case .exited = after.last { true } else { false } }
   }
 }
+
+@MainActor
+@Test func aMissingFolderOrAnInvalidRequestIsRefusedBeforeTheDaemon() async throws {
+  try await withDaemon { daemon in
+    var seen: [String: [DaemonTerminals.Lifecycle]] = [:]
+    daemon.terminals.onLifecycle = { id, event in seen[id, default: []].append(event) }
+    let gone = daemon.root + "/deleted-worktree"
+    let missing = daemon.terminals.terminal("gone")
+    missing.start(
+      HostSpawnRequest(id: "gone", cwd: gone, command: "/bin/sh", args: ["-c", "pwd; sleep 30"], cols: 40, rows: 8),
+      held: false)
+    #expect(missing.state == .failed("TR_CWD_MISSING:\(gone)"))
+    #expect(seen["gone"] == [.failed("TR_CWD_MISSING:\(gone)")])
+    #expect(daemon.terminals.terminal("gone") !== missing)
+    var tooMany = script("many", "sleep 30")
+    tooMany.args = Array(repeating: "x", count: 257)
+    let invalid = daemon.terminals.terminal("many")
+    invalid.start(tooMany, held: false)
+    #expect(seen["many"] == [.failed("invalid args")])
+    // Nothing was started in the home directory instead.
+    try await Task.sleep(for: .milliseconds(500))
+    #expect(seen["gone"]?.count == 1)
+    #expect(seen["many"]?.count == 1)
+  }
+}

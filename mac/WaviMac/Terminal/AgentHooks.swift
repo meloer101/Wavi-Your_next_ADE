@@ -49,7 +49,7 @@ final class AgentHooks {
     let realCwd = URL(fileURLWithPath: cwd).resolvingSymlinksInPath().path
     if kind == .shell {
       let env = await launcher.prepareShell(
-        sessionId: id, shell: PlainLaunch.loginShell, base: ProcessInfo.processInfo.environment, cwd: realCwd)
+        sessionId: id, shell: PlainLaunch.loginShell, base: AppEnvironment.current(), cwd: realCwd)
       return (plain.argv, env ?? [:])
     }
     switch await launcher.prepareAgent(kind, sessionId: id, cwd: realCwd) {

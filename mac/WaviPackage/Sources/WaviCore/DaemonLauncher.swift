@@ -51,8 +51,12 @@ public enum DaemonLauncher {
   }
 
   /// Starts the daemon as an orphan in a session of its own: a shell starts it in the background and exits, so its
-  /// parent is launchd from the start and nothing that stops the app's process tree reaches it (`spawnOrphan`).
-  static func launch(_ location: DaemonLocation, executable: String) throws {
+  /// parent is launchd from the start and nothing that stops the app's process tree reaches it (`spawnOrphan`). Its
+  /// environment is the app's (`AppEnvironment.current()`, with the followed system proxy), the base of any child it
+  /// starts without one from the app.
+  static func launch(
+    _ location: DaemonLocation, executable: String, environment: [String: String] = AppEnvironment.current()
+  ) throws {
     let logPath = (location.dir as NSString).appendingPathComponent(DaemonLocation.logFile)
     if let size = (try? FileManager.default.attributesOfItem(atPath: logPath))?[.size] as? Int, size > logRotateBytes {
       _ = rename(logPath, logPath + ".1")
@@ -75,7 +79,9 @@ public enum DaemonLauncher {
     ]
     var pid: pid_t = 0
     let result = withCStrings(argv) { args in
-      posix_spawn(&pid, "/bin/sh", &actions, &attributes, args, environ)
+      withCStrings(environment.map { "\($0.key)=\($0.value)" }) { envp in
+        posix_spawn(&pid, "/bin/sh", &actions, &attributes, args, envp)
+      }
     }
     guard result == 0 else { throw DaemonError.didNotStart("posix_spawn: \(String(cString: strerror(result)))") }
     // The shell exits as soon as it has started the daemon; reap it.

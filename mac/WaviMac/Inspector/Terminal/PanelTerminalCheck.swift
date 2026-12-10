@@ -124,7 +124,7 @@
       let gone = daemon.terminal(goneId)
       gone.start(
         HostSpawnRequest(
-          id: goneId, cwd: worktree.path, agent: "shell", baseEnv: ProcessInfo.processInfo.environment, cols: 80,
+          id: goneId, cwd: worktree.path, agent: "shell", baseEnv: AppEnvironment.current(), cols: 80,
           rows: 24),
         held: false)
       let goneUp = await wait(seconds: 10) { running(gone) }

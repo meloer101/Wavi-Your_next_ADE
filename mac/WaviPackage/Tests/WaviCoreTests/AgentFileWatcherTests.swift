@@ -230,6 +230,16 @@ private final class SubagentHarness {
     #expect(h.sent.allSatisfy { $0.isEmpty })
   }
 
+  @Test func forgettingTheSessionCancelsTheReadScheduledAgain() async throws {
+    let h = try SubagentHarness()
+    h.hook("SessionStart")
+    h.hook("PreToolUse", ["agent_id": .string("ab1"), "tool_name": .string("Grep")])
+    await h.watcher.settled()
+    #expect(h.scheduler.live == 1)
+    h.watcher.forget("s1")
+    #expect(h.scheduler.live == 0)
+  }
+
   @Test func readsAgainOnItsOwnWhileTheMetaIsMissing() async throws {
     let h = try SubagentHarness()
     h.hook("SessionStart")
@@ -356,6 +366,22 @@ private final class WorkflowHarness {
     #expect(h.sent.last?.first == done)
   }
 
+  @Test func aJournalWrittenAnewIsReadFromItsStart() async throws {
+    let h = try WorkflowHarness()
+    h.hook("PostToolUse", h.launch)
+    try h.home.write(
+      h.journal, [started("k1", "a1", "登录", "改写"), started("k2", "a2", "刷新", "改写"), ""].joined(separator: "\n"))
+    h.now = 2_000
+    h.hook("PreToolUse", h.agent)
+    await h.watcher.settled()
+    #expect(h.sent.last?.first?.agents.map(\.label) == ["登录", "刷新"])
+    try h.home.write(h.journal, started("k3", "a3", "合并", "改写") + "\n")
+    h.now = 4_000
+    h.hook("PreToolUse", h.agent)
+    await h.watcher.settled()
+    #expect(h.sent.last?.first?.agents.map(\.label) == ["合并"])
+  }
+
   @Test func readsAgainAFewTimesWhenTheEndIsHeardBeforeTheSnapshot() async throws {
     let h = try WorkflowHarness()
     try h.home.write(h.journal, started("k1", "a1", "登录", "改写") + "\n")
@@ -446,5 +472,24 @@ private final class WorkflowHarness {
     events.removeAll()
     send("SubagentStop", home.payload(["agent_id": .string("acoder-1")]))
     #expect(events == [.subagents([]), .subagentStop(agentId: "acoder-1")])
+  }
+}
+
+@Suite struct AgentFilesTests {
+  /// A FIFO or a device in the agent's folder is not read: opening one must not wait for a writer.
+  @Test func onlyRegularFilesAreRead() throws {
+    let dir = (NSTemporaryDirectory() as NSString).appendingPathComponent(
+      "wavi-agentfiles-\(UUID().uuidString.prefix(8))")
+    try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(atPath: dir) }
+    let fifo = NodePath.join(dir, "agent-x.jsonl")
+    try #require(mkfifo(fifo, 0o600) == 0)
+    #expect(AgentFiles.from(fifo, offset: 0, maxBytes: 64) == nil)
+    #expect(AgentFiles.head(fifo, maxBytes: 64) == "")
+    #expect(AgentFiles.from("/dev/zero", offset: 0, maxBytes: 64) == nil)
+    let file = NodePath.join(dir, "meta.json")
+    try "abc\n".write(toFile: file, atomically: false, encoding: .utf8)
+    #expect(AgentFiles.head(file, maxBytes: 2) == "ab")
+    #expect(AgentFiles.chunk(file, offset: 9, maxBytes: 64).map { $0.size } == 4)
   }
 }

@@ -260,6 +260,53 @@ private func inRebase(_ worktree: String) async throws -> Bool {
     #expect(await GitRunner(lang: .en).refExists(root, "refs/wavi/archive-restoring/a1") == false)
   }
 
+  @Test func aRetrysRollbackDeletesTheBranchTheFirstAttemptMade() async throws {
+    let dir = try tempDir()
+    defer { try? FileManager.default.removeItem(atPath: dir) }
+    let (root, worktree, request) = try await archived(dir)
+    try await sh(root, "branch", "-D", "keep")
+    let stuck = ArchiveService(
+      runner: try wrappedRunner(dir, match: "stash apply", fail: true, alsoFail: "remove"), lang: .en,
+      isProjectRoot: { _ in true })
+    guard case .failed = await stuck.restoreArchive(request) else {
+      Issue.record("restored")
+      return
+    }
+    #expect(await GitRunner(lang: .en).refExists(root, "refs/heads/keep"))
+    try FileManager.default.removeItem(atPath: dir + "/shims")
+    let failing = ArchiveService(
+      runner: try wrappedRunner(dir, match: "stash apply", fail: true), lang: .en, isProjectRoot: { _ in true })
+    guard case .failed = await failing.restoreArchive(request) else {
+      Issue.record("restored")
+      return
+    }
+    #expect(!FileManager.default.fileExists(atPath: worktree))
+    #expect(await GitRunner(lang: .en).refExists(root, "refs/heads/keep") == false)
+    #expect(await GitRunner(lang: .en).refExists(root, "refs/wavi/archive-restoring/a1") == false)
+    #expect(await GitRunner(lang: .en).refExists(root, "refs/wavi/archive-restoring-branch/a1") == false)
+    #expect(await refExists(root))
+  }
+
+  @Test func aRestoreAfterTheLeftFolderWasDeletedDropsTheMarks() async throws {
+    let dir = try tempDir()
+    defer { try? FileManager.default.removeItem(atPath: dir) }
+    let (root, worktree, request) = try await archived(dir)
+    let stuck = ArchiveService(
+      runner: try wrappedRunner(dir, match: "stash apply", fail: true, alsoFail: "remove"), lang: .en,
+      isProjectRoot: { _ in true })
+    guard case .failed = await stuck.restoreArchive(request) else {
+      Issue.record("restored")
+      return
+    }
+    #expect(await GitRunner(lang: .en).refExists(root, "refs/wavi/archive-restoring/a1"))
+    try FileManager.default.removeItem(atPath: worktree)
+    let archive = ArchiveService(runner: GitRunner(lang: .en), lang: .en, isProjectRoot: { _ in true })
+    #expect(await archive.restoreArchive(request) == .restored)
+    #expect(try String(contentsOfFile: worktree + "/u", encoding: .utf8) == "new\n")
+    #expect(await refExists(root) == false)
+    #expect(await GitRunner(lang: .en).refExists(root, "refs/wavi/archive-restoring/a1") == false)
+  }
+
   @Test func aCancelledRestoreStillBringsTheSnapshotBack() async throws {
     let dir = try tempDir()
     defer { try? FileManager.default.removeItem(atPath: dir) }

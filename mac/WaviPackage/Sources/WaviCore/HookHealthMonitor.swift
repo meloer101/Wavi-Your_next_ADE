@@ -28,15 +28,16 @@ public final class HookHealthMonitor {
   /// Called when the health changes: ok ⇄ not ok, or another reason while not ok (`onHealth`).
   @ObservationIgnored public var onHealth: ((HooksHealth) -> Void)?
 
-  @ObservationIgnored private let problem: () -> String?
+  @ObservationIgnored private let problem: () async -> String?
   @ObservationIgnored private let intervalMs: Int
   @ObservationIgnored private let scheduler: any HookScheduler
   @ObservationIgnored private var timer: HookTimer?
 
-  /// `problem`: one check, nil when healthy, else why not.
+  /// `problem`: one check, nil when healthy, else why not; its blocking work (the socket probe) runs off the main
+  /// actor.
   public init(
     intervalMs: Int = HookHealthMonitor.checkIntervalMs, scheduler: any HookScheduler = TaskHookScheduler(),
-    problem: @escaping () -> String?
+    problem: @escaping () async -> String?
   ) {
     self.intervalMs = intervalMs
     self.scheduler = scheduler
@@ -54,8 +55,8 @@ public final class HookHealthMonitor {
 
   /// One check; announces a change.
   @discardableResult
-  public func check() -> HooksHealth {
-    let next = problem().map(HooksHealth.unavailable) ?? .healthy
+  public func check() async -> HooksHealth {
+    let next = await problem().map(HooksHealth.unavailable) ?? .healthy
     let changed = next.ok != health.ok || (!next.ok && !health.ok && next.detail != health.detail)
     health = next
     if changed { onHealth?(next) }
@@ -64,10 +65,9 @@ public final class HookHealthMonitor {
 
   /// The first check, then one every interval until `stop`.
   @discardableResult
-  public func start() -> HooksHealth {
-    let first = check()
+  public func start() async -> HooksHealth {
     if timer == nil { scheduleNext() }
-    return first
+    return await check()
   }
 
   /// Stops the checks only.
@@ -77,10 +77,11 @@ public final class HookHealthMonitor {
   }
 
   private func scheduleNext() {
+    // Every interval, as setInterval: the next tick does not wait for this check.
     timer = scheduler.schedule(afterMs: intervalMs) { [weak self] in
       guard let self, timer != nil else { return }
-      check()
       scheduleNext()
+      Task { await self.check() }
     }
   }
 }

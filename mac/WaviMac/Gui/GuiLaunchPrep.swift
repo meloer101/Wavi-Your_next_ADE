@@ -26,7 +26,7 @@ enum GuiLaunchPrep {
       throw GuiLaunchFailure(String(localized: "文件夹 \(launch.cwd) 不存在"))
     }
     let realCwd = URL(fileURLWithPath: launch.cwd).resolvingSymlinksInPath().path
-    let base = ProcessInfo.processInfo.environment
+    let base = AppEnvironment.current()
     let claude = driver == .claudeStream
     let loginPath = await LoginPath.once() ?? base["PATH"] ?? ""
     // Claude keeps its hooks under -p (PRD §6.17): status, titles and the phone work as for a TUI.
@@ -73,7 +73,7 @@ enum GuiLaunchPrep {
 
   /// Where the sessions read their agents' own transcripts (history, an edit's resume point, branches).
   static var transcripts: GuiTranscripts {
-    let env = ProcessInfo.processInfo.environment
+    let env = AppEnvironment.current()
     let home = AgentsInstalled.home(env)
     return GuiTranscripts(
       dirs: GuiHistoryPaths.defaultAgentDataDirs(env: env, home: home),

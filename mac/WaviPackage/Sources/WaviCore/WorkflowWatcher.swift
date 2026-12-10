@@ -61,6 +61,8 @@ public final class WorkflowWatcher {
     var skipping: Bool
     /// False when the journal could not be read (not there yet).
     var ok = true
+    /// The journal was shorter than the offset (cut or written anew): `lines` are all of it, from its start.
+    var restarted = false
   }
 
   private var sessions: [String: Tracked] = [:]
@@ -167,7 +169,7 @@ public final class WorkflowWatcher {
       let step = await Self.readJournal(
         NodePath.join(base, "subagents", "workflows", runId, "journal.jsonl"), offset: entry.offset,
         skipping: entry.skipping)
-      entry.lines += step.lines
+      entry.lines = step.restarted ? step.lines : entry.lines + step.lines
       entry.offset = step.offset
       entry.skipping = step.skipping
       if step.ok {
@@ -213,10 +215,16 @@ public final class WorkflowWatcher {
   @concurrent private static func readJournal(_ path: String, offset: Int, skipping: Bool) async -> JournalStep {
     var step = JournalStep(offset: offset, skipping: skipping)
     while true {
-      guard let chunk = AgentFiles.from(path, offset: step.offset, maxBytes: journalChunk) else {
+      guard let read = AgentFiles.chunk(path, offset: step.offset, maxBytes: journalChunk) else {
         step.ok = false
         return step
       }
+      if read.size < step.offset {
+        step = JournalStep(offset: 0, skipping: false)
+        step.restarted = true
+        continue
+      }
+      let chunk = read.bytes
       guard let end = chunk.lastIndex(of: 0x0A) else {
         // No whole line yet: a line being written, or one longer than a chunk (skipped to its end).
         if chunk.count == journalChunk {

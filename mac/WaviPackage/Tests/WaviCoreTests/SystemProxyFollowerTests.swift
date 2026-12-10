@@ -107,3 +107,43 @@ struct PacFailed: Error {}
   #expect(ProcessEnvironment.current.get(key) == nil)
   #expect(AppEnvironment.current()[key] == nil)
 }
+
+@Test func theDaemonStartsWithTheAppsEnvironment() async throws {
+  let dir = FileManager.default.temporaryDirectory.appendingPathComponent("wavi-daemon-env-\(UUID().uuidString)").path
+  try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+  defer { try? FileManager.default.removeItem(atPath: dir) }
+  let key = "WAVI_TEST_DAEMON_PROXY_\(UUID().uuidString.prefix(8))"
+  ProcessEnvironment.current.set(key, "http://127.0.0.1:7897")
+  defer { ProcessEnvironment.current.set(key, nil) }
+  // A stand-in daemon that writes the environment it was started with.
+  let fake = dir + "/daemon"
+  try "#!/bin/sh\n/usr/bin/env > \"$2/env.txt\"\n".write(toFile: fake, atomically: true, encoding: .utf8)
+  try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: fake)
+  try DaemonLauncher.launch(DaemonLocation(dir: dir, socketPath: dir + "/d.sock"), executable: fake)
+  var text = ""
+  for _ in 0..<100 where !text.contains("\n\(key)=") {
+    try await Task.sleep(for: .milliseconds(50))
+    text = "\n" + ((try? String(contentsOfFile: dir + "/env.txt", encoding: .utf8)) ?? "")
+  }
+  #expect(text.contains("\n\(key)=http://127.0.0.1:7897\n"))
+}
+
+/// Every child environment the app and WaviCore build starts from `AppEnvironment.current()`: a read of the process
+/// environment would leave the followed proxy out. Only the follower reads it, to know what the app was launched with.
+@Test func noChildEnvironmentStartsFromTheProcessEnvironment() throws {
+  let mac = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../..").standardized
+  var found: [String] = []
+  for folder in ["WaviMac", "WaviPackage/Sources/WaviCore"] {
+    let root = mac.appendingPathComponent(folder)
+    let files = FileManager.default.enumerator(atPath: root.path)?.compactMap { $0 as? String } ?? []
+    #expect(!files.isEmpty, "\(root.path)")
+    for file in files where file.hasSuffix(".swift") && !file.hasSuffix("SystemProxyFollower.swift") {
+      let text = try String(contentsOf: root.appendingPathComponent(file), encoding: .utf8)
+      for (index, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated()
+      where line.contains("ProcessInfo.processInfo.environment") || line.contains(", environ)") {
+        found.append("\(folder)/\(file):\(index + 1)")
+      }
+    }
+  }
+  #expect(found.isEmpty, "\(found)")
+}

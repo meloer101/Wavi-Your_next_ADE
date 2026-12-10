@@ -9,10 +9,7 @@ import WaviKit
 enum AgentFiles {
   /// What the file holds, up to `maxBytes` from its start (`readHead`).
   static func head(_ path: String, maxBytes: Int) -> String {
-    guard let info = try? FileSystem.stat(path),
-      let bytes = try? FileSystem.read(path, size: min(Int(info.st_size), maxBytes))
-    else { return "" }
-    return String(decoding: bytes, as: UTF8.self)
+    from(path, offset: 0, maxBytes: maxBytes).map { String(decoding: $0, as: UTF8.self) } ?? ""
   }
 
   /// The last `maxBytes` of a file, starting at a line boundary (`readTail`).
@@ -27,13 +24,20 @@ enum AgentFiles {
 
   /// Up to `maxBytes` from byte `offset` (empty at or past the end); nil when the file cannot be read.
   static func from(_ path: String, offset: Int, maxBytes: Int) -> [UInt8]? {
-    let fd = open(path, O_RDONLY)
+    chunk(path, offset: offset, maxBytes: maxBytes)?.bytes
+  }
+
+  /// `from` with the file's size then (a size below `offset`: the file was cut or written anew). Only a regular file
+  /// is read, opened without waiting: a FIFO or a device planted under the agent's folder would block the read.
+  static func chunk(_ path: String, offset: Int, maxBytes: Int) -> (bytes: [UInt8], size: Int)? {
+    let fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC)
     guard fd >= 0 else { return nil }
     defer { close(fd) }
     var info = Darwin.stat()
-    guard fstat(fd, &info) == 0 else { return nil }
-    let size = max(0, min(Int(info.st_size) - offset, maxBytes))
-    if size == 0 { return [] }
+    guard fstat(fd, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG else { return nil }
+    let fileSize = Int(info.st_size)
+    let size = max(0, min(fileSize - offset, maxBytes))
+    if size == 0 { return ([], fileSize) }
     var bytes = [UInt8](repeating: 0, count: size)
     var total = 0
     while total < size {
@@ -45,7 +49,7 @@ enum AgentFiles {
       if count == 0 { break }
       total += count
     }
-    return Array(bytes.prefix(total))
+    return (Array(bytes.prefix(total)), fileSize)
   }
 
   /// The names in a folder, in Node's order; [] when it cannot be listed.

@@ -29,6 +29,8 @@ public final class SubagentWatcher {
     var ended: Set<[UInt16]> = []
     /// The list last sent (nil before the first): only changes are emitted, but a restarted session always hears once.
     var sent: [SubagentInfo]?
+    /// The reads scheduled again, cancelled when the session is forgotten.
+    var retries: [HookTimer] = []
 
     func sub(_ id: String) -> Sub? { subs.first { $0.id.jsEquals(id) } }
     func remove(_ id: String) { subs.removeAll { $0.id.jsEquals(id) } }
@@ -100,6 +102,7 @@ public final class SubagentWatcher {
 
   /// The session's terminal ended or was re-spawned: stop following it.
   public func forget(_ sessionId: String) {
+    for timer in sessions[sessionId]?.retries ?? [] { timer.cancel() }
     sessions[sessionId] = nil
   }
 
@@ -137,10 +140,13 @@ public final class SubagentWatcher {
     publish(sessionId, tracked)
     if (sub.title == nil || sub.model == nil) && sub.retries > 0 {
       sub.retries -= 1
-      _ = scheduler.schedule(afterMs: Subagents.retryMs) { [weak self] in
-        guard let self, self.sessions[sessionId] === tracked, tracked.sub(sub.id) === sub, !sub.reading else { return }
-        self.readSub(sessionId, tracked, sub)
-      }
+      tracked.retries.append(
+        scheduler.schedule(afterMs: Subagents.retryMs) { [weak self] in
+          guard let self, self.sessions[sessionId] === tracked, tracked.sub(sub.id) === sub, !sub.reading else {
+            return
+          }
+          self.readSub(sessionId, tracked, sub)
+        })
     }
   }
 

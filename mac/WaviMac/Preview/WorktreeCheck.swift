@@ -56,7 +56,7 @@
         if case .ready(let ready) = terminals.phase { daemon = ready } else { await settle() }
       }
       let projects = store.file.projects
-      let home = ProcessInfo.processInfo.environment["HOME"] ?? ""
+      let home = AppEnvironment.current()["HOME"] ?? ""
       guard let daemon, projects.count == 2, store.file.sessions.isEmpty,
         let window = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain })
       else {
@@ -267,7 +267,7 @@
       if let refused {
         daemon.terminal(refused).start(
           HostSpawnRequest(
-            id: refused, cwd: repo.rootPath, agent: "shell", baseEnv: ProcessInfo.processInfo.environment, cols: 0,
+            id: refused, cwd: repo.rootPath, agent: "shell", baseEnv: AppEnvironment.current(), cols: 0,
             rows: 0),
           held: false)
         _ = await wait(seconds: 10) { terminals.issues.issues[refused] != nil }

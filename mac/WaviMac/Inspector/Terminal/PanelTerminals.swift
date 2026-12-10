@@ -164,7 +164,7 @@ final class PanelTerminals {
       else { return }
       requests[id] = HostSpawnRequest(
         id: id, cwd: cwd, agent: AgentKind.shell.rawValue, command: program, args: Array(launch.argv.dropFirst()),
-        env: env.isEmpty ? nil : env, baseEnv: ProcessInfo.processInfo.environment, cols: 80, rows: 24)
+        env: env.isEmpty ? nil : env, baseEnv: AppEnvironment.current(), cols: 80, rows: 24)
     }
   }
 

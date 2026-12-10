@@ -338,8 +338,8 @@ private struct Scenario: Sendable, CustomTestStringConvertible {
       )
       .map { $0.replacingOccurrences(of: root, with: "<root>") }
       .filter { !$0.contains("\u{1F}--version") }
-      // The marker of a restore whose rollback could not remove its folder is the Swift's own (no TS counterpart).
-      .filter { !$0.contains("refs/wavi/archive-restoring/") }
+      // The marks of a restore whose rollback could not remove its folder are the Swift's own (no TS counterpart).
+      .filter { !$0.contains("refs/wavi/archive-restoring") }
       .sorted { $0.jsPrecedes($1) }
       let label = "\(scenario.testDescription) · \(fn) \(strings(item["args"]).joined(separator: " "))"
       #expect(lines.map { $0.replacingOccurrences(of: root, with: "<root>") } == strings(item["result"]), "\(label)")

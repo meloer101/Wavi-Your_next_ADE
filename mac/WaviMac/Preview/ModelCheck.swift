@@ -200,7 +200,7 @@
     // MARK: Helpers
 
     private static var loginShell: String {
-      ProcessInfo.processInfo.environment["SHELL"].flatMap { $0.hasPrefix("/") ? $0 : nil } ?? "/bin/zsh"
+      AppEnvironment.current()["SHELL"].flatMap { $0.hasPrefix("/") ? $0 : nil } ?? "/bin/zsh"
     }
 
     private static func settle() async { try? await Task.sleep(for: .milliseconds(300)) }
