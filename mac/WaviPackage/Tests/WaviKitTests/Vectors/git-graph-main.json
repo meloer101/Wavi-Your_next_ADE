@@ -1,0 +1,7 @@
+{
+  "note": "git-graph.ts: texts[lang].notRepo",
+  "texts": {
+    "zh": "不是 git 仓库",
+    "en": "Not a git repository"
+  }
+}

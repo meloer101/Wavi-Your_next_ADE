@@ -14,9 +14,12 @@ struct TerminalSurface: NSViewRepresentable {
   let terminal: DaemonTerminal
   let request: HostSpawnRequest
   let held: Bool
+  /// Whether the terminal takes the keyboard when it comes on screen (the right panel's 终端 tab only when picked).
+  var takesFocus = true
 
   func makeNSView(context: Context) -> NSView {
     let engine = EngineView.view(for: terminal, request: request, held: held)
+    engine.takesFocus = takesFocus
     // SwiftUI sizes the container; the engine view moves between containers when sessions switch.
     let container = Container()
     engine.removeFromSuperview()
@@ -56,6 +59,22 @@ private final class Container: NSView {
   }
 }
 
+/// Forgets a closed session's terminal view (its scrollback) for good.
+@MainActor
+func dropTerminalView(_ id: String) { EngineView.drop(id) }
+
+/// A terminal's own title (OSC 0 / 2), by terminal id: the right panel's 终端 tabs show it.
+@MainActor
+enum TerminalTitles {
+  static var changed: ((_ id: String, _ title: String) -> Void)?
+}
+
+#if DEBUG
+  /// The text of a terminal's buffer (scrollback and screen), for the debug checks; nil when it has no view.
+  @MainActor
+  func terminalText(_ id: String) -> String? { EngineView.text(id) }
+#endif
+
 /// SwiftTerm's view bound to one daemon session.
 @MainActor
 private final class EngineView: TerminalView {
@@ -66,6 +85,18 @@ private final class EngineView: TerminalView {
     let view = EngineView(terminal: terminal, request: request, held: held)
     views[terminal.id] = view
     return view
+  }
+
+  #if DEBUG
+    static func text(_ id: String) -> String? {
+      views[id].map { String(decoding: $0.getTerminal().getBufferAsData(), as: UTF8.self) }
+    }
+  #endif
+
+  /// Drops a closed session's view and its scrollback.
+  static func drop(_ id: String) {
+    views[id]?.removeFromSuperview()
+    views[id] = nil
   }
 
   /// Drops the view of a session whose process has ended, once no pane shows it.
@@ -83,6 +114,8 @@ private final class EngineView: TerminalView {
   private let session: DaemonTerminal
   private var request: HostSpawnRequest
   private let held: Bool
+  /// Whether it takes the keyboard when it comes on screen.
+  var takesFocus = true
   /// What the input method is composing, drawn at the caret until it commits.
   private var marked = ""
   private lazy var markedLabel: NSTextField = {
@@ -141,7 +174,7 @@ private final class EngineView: TerminalView {
       return
     }
     session.setVisible(true)
-    window?.makeFirstResponder(self)
+    if takesFocus { window?.makeFirstResponder(self) }
   }
 
   override func setFrameSize(_ newSize: NSSize) {
@@ -250,7 +283,7 @@ extension EngineView: @preconcurrency TerminalViewDelegate {
     session.resize(cols: newCols, rows: newRows)
   }
 
-  func setTerminalTitle(source: TerminalView, title: String) {}
+  func setTerminalTitle(source: TerminalView, title: String) { TerminalTitles.changed?(session.id, title) }
 
   func hostCurrentDirectoryUpdate(source: TerminalView, directory: String?) {}
 

@@ -114,14 +114,30 @@ public enum AgentLaunch {
   /// Stands for Wavi's Pi gate extension until a launch puts its path in.
   static let piGate = "{waviPiGate}"
 
-  /// Single-quotes a word for POSIX shells.
+  /// Single-quotes a word for POSIX shells. Replaced per Unicode scalar: a `'` followed by a combining mark is one
+  /// Character, which a Character-wise replace would leave unquoted.
   public static func shellQuote(_ value: String) -> String {
-    "'" + value.replacing("'", with: "'\\''") + "'"
+    var out = String.UnicodeScalarView()
+    out.append("'")
+    for scalar in value.unicodeScalars {
+      if scalar == "'" { out.append(contentsOf: "'\\''".unicodeScalars) } else { out.append(scalar) }
+    }
+    out.append("'")
+    return String(out)
   }
 
   /// TOML basic string.
   public static func tomlString(_ value: String) -> String {
-    "\"" + value.replacing("\\", with: "\\\\").replacing("\"", with: "\\\"") + "\""
+    // Per Unicode scalar: a `"` or `\` followed by a combining mark is one Character, which Character-wise
+    // replacing would leave unescaped.
+    var out = String.UnicodeScalarView()
+    out.append("\"")
+    for scalar in value.unicodeScalars {
+      if scalar == "\\" || scalar == "\"" { out.append("\\") }
+      out.append(scalar)
+    }
+    out.append("\"")
+    return String(out)
   }
 
   /// Agent conversation ids are UUID-like; this also keeps them safe as a shell word and as a CLI argument.

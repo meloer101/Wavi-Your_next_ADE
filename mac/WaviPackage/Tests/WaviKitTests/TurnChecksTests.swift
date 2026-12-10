@@ -4,10 +4,10 @@ import Testing
 
 @testable import WaviKit
 
-private let scenarios = OrderedCase.list("turn-checks", "scenarios") { v, _ in v["name"]?.string ?? "" }
-private let kindStatusCases = OrderedCase.list("turn-checks", "kindStatus") { _, i in "kindStatus \(i)" }
-private let viewCases = OrderedCase.list("turn-checks", "views") { v, _ in v["name"]?.string ?? "" }
-private let noteCases = OrderedCase.list("turn-checks", "runNote") { _, i in "runNote \(i)" }
+private let scenarios = OrderedCase.list("turn-checks", "scenarios")
+private let kindStatusCases = OrderedCase.list("turn-checks", "kindStatus")
+private let viewCases = OrderedCase.list("turn-checks", "views")
+private let noteCases = OrderedCase.list("turn-checks", "runNote")
 
 private func runs(_ json: OrderedJSON?) throws -> [CheckRun] {
   try (json?.array ?? []).map { try #require(CheckRun(json: $0)) }

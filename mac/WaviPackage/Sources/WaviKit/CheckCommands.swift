@@ -204,9 +204,8 @@ public enum CheckCommands {
   }
 
   private static func base(_ word: String) -> String {
-    let units = word.utf16
-    guard let slash = units.lastIndex(of: 0x2F) else { return word }
-    return JSText.string(units[units.index(after: slash)...])
+    guard let slash = word.jsLastIndex(of: 0x2F) else { return word }
+    return word.jsSlice(slash + 1)
   }
 
   // MARK: - Wrappers
@@ -536,7 +535,7 @@ public enum CheckCommands {
     if name == "bun" && first == "build" { return hit(.build) }
 
     if let script = packageScript(words, ctx.dir) {
-      let key = Array("\(script.dir)#\(script.script)".utf16)
+      let key = "\(script.dir)#\(script.script)".jsKey
       if let body = ctx.scripts?(script.dir)?[script.script], ctx.depth < maxScriptDepth, !ctx.seen.contains(key) {
         var inner = ctx
         inner.dir = script.dir
@@ -651,8 +650,9 @@ public enum CheckCommands {
     return f >= 0 && (f > p || p - f < sameSummary) ? .fail : .pass
   }
 
+  /// The TS sources with their flags (`m`, `i`).
   private static func patterns(_ sources: [(String, String)]) -> [JSRegex] {
-    sources.map { JSRegex($0.0, flags: $0.1) }
+    sources.map { JSRegex($0.0, ignoreCase: $0.1.contains("i"), multiline: $0.1.contains("m")) }
   }
 
   private static let testFail = patterns([
@@ -705,7 +705,7 @@ public enum CheckCommands {
     (#"✓ built in "#, ""), (#"Compiled successfully"#, ""), (#"compiled successfully"#, ""),
     (#"^\s*Finished .* target\(s\) in"#, "m"), (#"\*\* BUILD SUCCEEDED \*\*"#, ""), (#"Build succeeded"#, "i"),
   ])
-  private static let ansi = JSRegex(#"\x1b\[[0-9;?]*[A-Za-z]"#, flags: "g")
+  private static let ansi = JSRegex(#"\x1b\[[0-9;?]*[A-Za-z]"#)
 
   /// What a runner's own summary says about a kind of check, if anything: `.pass`, `.fail` or nil (never `.unknown`).
   public static func outputVerdict(_ kind: CheckKind, _ output: String) -> CheckOutcome? {
@@ -722,9 +722,7 @@ public enum CheckCommands {
 
   /// One simple command as shown and as the identity of a check: one line, no env or redirections, at most 120 units.
   private static func commandText(_ words: [String]) -> String {
-    let text = words.map { needsQuotes.test($0) ? "'\($0)'" : $0 }.joined(separator: " ")
-    let units = Array(text.utf16)
-    return units.count > maxCommand ? JSText.string(units.prefix(maxCommand - 1)) + "…" : text
+    words.map { needsQuotes.test($0) ? "'\($0)'" : $0 }.joined(separator: " ").jsTruncated(maxCommand)
   }
 
   /// `env A=b cmd` shows as `cmd`.

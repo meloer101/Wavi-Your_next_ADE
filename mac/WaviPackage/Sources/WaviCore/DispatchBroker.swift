@@ -43,14 +43,7 @@ public struct InboxStore: Sendable {
   /// Written whole to a temporary file (0600) and renamed into place.
   public func save(_ inboxes: JSONObject) {
     do {
-      try FileManager.default.createDirectory(
-        atPath: (file as NSString).deletingLastPathComponent, withIntermediateDirectories: true,
-        attributes: [.posixPermissions: 0o700])
-      let tmp = file + ".tmp"
-      try WaviRequestServer.writePrivate(OrderedJSON.object(inboxes).stringify(), to: tmp)
-      // The mode applies only to a file being made: a temporary file left by a crash keeps its own.
-      chmod(tmp, 0o600)
-      try AtomicFile.rename(from: tmp, to: file)
+      try AtomicFile.writePrivate(OrderedJSON.object(inboxes).stringify(), to: file)
     } catch {
       FileHandle.standardError.write(Data("[dispatch] could not save the inboxes\n".utf8))
     }
@@ -187,8 +180,6 @@ public final class DispatchBroker<Owner: Hashable & Sendable>: Sendable {
   }
 
   static func randomHex(bytes count: Int) -> String {
-    var bytes = [UInt8](repeating: 0, count: count)
-    for i in bytes.indices { bytes[i] = UInt8.random(in: 0...255) }
-    return bytes.map { String(format: "%02x", $0) }.joined()
+    RemoteCrypto.random(count).map { String(format: "%02x", $0) }.joined()
   }
 }

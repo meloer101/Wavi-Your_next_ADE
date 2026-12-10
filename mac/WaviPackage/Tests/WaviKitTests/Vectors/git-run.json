@@ -1,0 +1,522 @@
+{
+  "note": "run.ts (src/main/git/run.ts): lastLines(text, lines, max) with null for a default; appPath / gitEnv / sshCommandFor read `env` as process.env; gitEnv lists the keys git gets (sorted); the texts are what the runner adds to stderr for a 1.4 s timeout (rounds to 1 s) and a 2 MiB stdout cap",
+  "lastLines": [
+    {
+      "text": "",
+      "lines": null,
+      "max": null,
+      "out": ""
+    },
+    {
+      "text": "   \n\n  ",
+      "lines": null,
+      "max": null,
+      "out": ""
+    },
+    {
+      "text": "one",
+      "lines": null,
+      "max": null,
+      "out": "one"
+    },
+    {
+      "text": "a\nb\nc\nd",
+      "lines": null,
+      "max": null,
+      "out": "b c d"
+    },
+    {
+      "text": "a\nb\nc\nd",
+      "lines": 2,
+      "max": null,
+      "out": "c d"
+    },
+    {
+      "text": "a\nb\nc\nd",
+      "lines": 0,
+      "max": null,
+      "out": "a b c d"
+    },
+    {
+      "text": "\n\nfatal: x\nhint: y\n\n",
+      "lines": null,
+      "max": null,
+      "out": "fatal: x hint: y"
+    },
+    {
+      "text": "error: 合并冲突\n提示：中文\n",
+      "lines": null,
+      "max": null,
+      "out": "error: 合并冲突 提示：中文"
+    },
+    {
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nlast",
+      "lines": 1,
+      "max": null,
+      "out": "last"
+    },
+    {
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nlast",
+      "lines": 2,
+      "max": null,
+      "out": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "text": "abcdef",
+      "lines": 3,
+      "max": 4,
+      "out": "abcd"
+    },
+    {
+      "text": " 　padded line　",
+      "lines": null,
+      "max": null,
+      "out": "padded line"
+    }
+  ],
+  "appPath": [
+    {
+      "name": "no PATH",
+      "env": {},
+      "out": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+    },
+    {
+      "name": "empty PATH",
+      "env": {
+        "PATH": ""
+      },
+      "out": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+    },
+    {
+      "name": "PATH with empty entries",
+      "env": {
+        "PATH": "/a::/b:"
+      },
+      "out": "/a:/b:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+    },
+    {
+      "name": "Finder PATH",
+      "env": {
+        "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"
+      },
+      "out": "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+    }
+  ],
+  "gitEnv": [
+    {
+      "name": "no PATH, none",
+      "env": {},
+      "extra": {},
+      "out": {
+        "GIT_TERMINAL_PROMPT": "0",
+        "LANG": "en_US.UTF-8",
+        "LANGUAGE": "en",
+        "LC_ALL": "en_US.UTF-8",
+        "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+      }
+    },
+    {
+      "name": "no PATH, editor and locks",
+      "env": {},
+      "extra": {
+        "GIT_EDITOR": "true",
+        "GIT_OPTIONAL_LOCKS": "0"
+      },
+      "out": {
+        "GIT_EDITOR": "true",
+        "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_TERMINAL_PROMPT": "0",
+        "LANG": "en_US.UTF-8",
+        "LANGUAGE": "en",
+        "LC_ALL": "en_US.UTF-8",
+        "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+      }
+    },
+    {
+      "name": "no PATH, locale and prompt overridden",
+      "env": {},
+      "extra": {
+        "LANG": "de_DE.UTF-8",
+        "LC_ALL": "de_DE.UTF-8",
+        "LANGUAGE": "de",
+        "GIT_TERMINAL_PROMPT": "1",
+        "PATH": "/only"
+      },
+      "out": {
+        "GIT_TERMINAL_PROMPT": "1",
+        "LANG": "en_US.UTF-8",
+        "LANGUAGE": "en",
+        "LC_ALL": "en_US.UTF-8",
+        "PATH": "/only"
+      }
+    },
+    {
+      "name": "empty PATH, none",
+      "env": {
+        "PATH": ""
+      },
+      "extra": {},
+      "out": {
+        "GIT_TERMINAL_PROMPT": "0",
+        "LANG": "en_US.UTF-8",
+        "LANGUAGE": "en",
+        "LC_ALL": "en_US.UTF-8",
+        "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+      }
+    },
+    {
+      "name": "empty PATH, editor and locks",
+      "env": {
+        "PATH": ""
+      },
+      "extra": {
+        "GIT_EDITOR": "true",
+        "GIT_OPTIONAL_LOCKS": "0"
+      },
+      "out": {
+        "GIT_EDITOR": "true",
+        "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_TERMINAL_PROMPT": "0",
+        "LANG": "en_US.UTF-8",
+        "LANGUAGE": "en",
+        "LC_ALL": "en_US.UTF-8",
+        "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+      }
+    },
+    {
+      "name": "empty PATH, locale and prompt overridden",
+      "env": {
+        "PATH": ""
+      },
+      "extra": {
+        "LANG": "de_DE.UTF-8",
+        "LC_ALL": "de_DE.UTF-8",
+        "LANGUAGE": "de",
+        "GIT_TERMINAL_PROMPT": "1",
+        "PATH": "/only"
+      },
+      "out": {
+        "GIT_TERMINAL_PROMPT": "1",
+        "LANG": "en_US.UTF-8",
+        "LANGUAGE": "en",
+        "LC_ALL": "en_US.UTF-8",
+        "PATH": "/only"
+      }
+    },
+    {
+      "name": "PATH with empty entries, none",
+      "env": {
+        "PATH": "/a::/b:"
+      },
+      "extra": {},
+      "out": {
+        "GIT_TERMINAL_PROMPT": "0",
+        "LANG": "en_US.UTF-8",
+        "LANGUAGE": "en",
+        "LC_ALL": "en_US.UTF-8",
+        "PATH": "/a:/b:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+      }
+    },
+    {
+      "name": "PATH with empty entries, editor and locks",
+      "env": {
+        "PATH": "/a::/b:"
+      },
+      "extra": {
+        "GIT_EDITOR": "true",
+        "GIT_OPTIONAL_LOCKS": "0"
+      },
+      "out": {
+        "GIT_EDITOR": "true",
+        "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_TERMINAL_PROMPT": "0",
+        "LANG": "en_US.UTF-8",
+        "LANGUAGE": "en",
+        "LC_ALL": "en_US.UTF-8",
+        "PATH": "/a:/b:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+      }
+    },
+    {
+      "name": "PATH with empty entries, locale and prompt overridden",
+      "env": {
+        "PATH": "/a::/b:"
+      },
+      "extra": {
+        "LANG": "de_DE.UTF-8",
+        "LC_ALL": "de_DE.UTF-8",
+        "LANGUAGE": "de",
+        "GIT_TERMINAL_PROMPT": "1",
+        "PATH": "/only"
+      },
+      "out": {
+        "GIT_TERMINAL_PROMPT": "1",
+        "LANG": "en_US.UTF-8",
+        "LANGUAGE": "en",
+        "LC_ALL": "en_US.UTF-8",
+        "PATH": "/only"
+      }
+    },
+    {
+      "name": "Finder PATH, none",
+      "env": {
+        "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"
+      },
+      "extra": {},
+      "out": {
+        "GIT_TERMINAL_PROMPT": "0",
+        "LANG": "en_US.UTF-8",
+        "LANGUAGE": "en",
+        "LC_ALL": "en_US.UTF-8",
+        "PATH": "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+      }
+    },
+    {
+      "name": "Finder PATH, editor and locks",
+      "env": {
+        "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"
+      },
+      "extra": {
+        "GIT_EDITOR": "true",
+        "GIT_OPTIONAL_LOCKS": "0"
+      },
+      "out": {
+        "GIT_EDITOR": "true",
+        "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_TERMINAL_PROMPT": "0",
+        "LANG": "en_US.UTF-8",
+        "LANGUAGE": "en",
+        "LC_ALL": "en_US.UTF-8",
+        "PATH": "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+      }
+    },
+    {
+      "name": "Finder PATH, locale and prompt overridden",
+      "env": {
+        "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"
+      },
+      "extra": {
+        "LANG": "de_DE.UTF-8",
+        "LC_ALL": "de_DE.UTF-8",
+        "LANGUAGE": "de",
+        "GIT_TERMINAL_PROMPT": "1",
+        "PATH": "/only"
+      },
+      "out": {
+        "GIT_TERMINAL_PROMPT": "1",
+        "LANG": "en_US.UTF-8",
+        "LANGUAGE": "en",
+        "LC_ALL": "en_US.UTF-8",
+        "PATH": "/only"
+      }
+    }
+  ],
+  "sshCommand": [
+    {
+      "name": "nothing set",
+      "env": {},
+      "core": "",
+      "out": "ssh -o BatchMode=yes"
+    },
+    {
+      "name": "GIT_SSH_COMMAND",
+      "env": {
+        "GIT_SSH_COMMAND": "ssh -i ~/.ssh/work"
+      },
+      "core": "ssh -i ~/.ssh/other",
+      "out": "ssh -i ~/.ssh/work -o BatchMode=yes"
+    },
+    {
+      "name": "empty GIT_SSH_COMMAND",
+      "env": {
+        "GIT_SSH_COMMAND": ""
+      },
+      "core": "ssh -F cfg",
+      "out": "ssh -F cfg -o BatchMode=yes"
+    },
+    {
+      "name": "core.sshCommand",
+      "env": {},
+      "core": "ssh -F cfg",
+      "out": "ssh -F cfg -o BatchMode=yes"
+    },
+    {
+      "name": "GIT_SSH program",
+      "env": {
+        "GIT_SSH": "/usr/local/bin/plink"
+      },
+      "core": "",
+      "out": null
+    },
+    {
+      "name": "empty GIT_SSH",
+      "env": {
+        "GIT_SSH": ""
+      },
+      "core": "",
+      "out": "ssh -o BatchMode=yes"
+    },
+    {
+      "name": "GIT_SSH and core.sshCommand",
+      "env": {
+        "GIT_SSH": "/x"
+      },
+      "core": "ssh -v",
+      "out": "ssh -v -o BatchMode=yes"
+    }
+  ],
+  "pinned": [
+    {
+      "args": [],
+      "merge": [
+        "-c",
+        "merge.autoStash=false",
+        "merge",
+        "--no-squash",
+        "--commit",
+        "--no-log"
+      ],
+      "rebase": [
+        "-c",
+        "rebase.autoStash=false",
+        "-c",
+        "rebase.updateRefs=false",
+        "-c",
+        "rebase.rebaseMerges=false",
+        "-c",
+        "rebase.backend=merge",
+        "rebase",
+        "--no-autosquash",
+        "--no-autostash"
+      ],
+      "fetch": [
+        "fetch",
+        "--no-prune",
+        "--no-prune-tags",
+        "--no-recurse-submodules",
+        "--no-tags"
+      ],
+      "push": [
+        "-c",
+        "push.pushOption=",
+        "push",
+        "--no-follow-tags"
+      ]
+    },
+    {
+      "args": [
+        "--ff-only",
+        "refs/heads/main"
+      ],
+      "merge": [
+        "-c",
+        "merge.autoStash=false",
+        "merge",
+        "--no-squash",
+        "--commit",
+        "--no-log",
+        "--ff-only",
+        "refs/heads/main"
+      ],
+      "rebase": [
+        "-c",
+        "rebase.autoStash=false",
+        "-c",
+        "rebase.updateRefs=false",
+        "-c",
+        "rebase.rebaseMerges=false",
+        "-c",
+        "rebase.backend=merge",
+        "rebase",
+        "--no-autosquash",
+        "--no-autostash",
+        "--ff-only",
+        "refs/heads/main"
+      ],
+      "fetch": [
+        "fetch",
+        "--no-prune",
+        "--no-prune-tags",
+        "--no-recurse-submodules",
+        "--no-tags",
+        "--ff-only",
+        "refs/heads/main"
+      ],
+      "push": [
+        "-c",
+        "push.pushOption=",
+        "push",
+        "--no-follow-tags",
+        "--ff-only",
+        "refs/heads/main"
+      ]
+    },
+    {
+      "args": [
+        "--quiet",
+        "--",
+        "origin",
+        "refs/heads/a:refs/heads/a"
+      ],
+      "merge": [
+        "-c",
+        "merge.autoStash=false",
+        "merge",
+        "--no-squash",
+        "--commit",
+        "--no-log",
+        "--quiet",
+        "--",
+        "origin",
+        "refs/heads/a:refs/heads/a"
+      ],
+      "rebase": [
+        "-c",
+        "rebase.autoStash=false",
+        "-c",
+        "rebase.updateRefs=false",
+        "-c",
+        "rebase.rebaseMerges=false",
+        "-c",
+        "rebase.backend=merge",
+        "rebase",
+        "--no-autosquash",
+        "--no-autostash",
+        "--quiet",
+        "--",
+        "origin",
+        "refs/heads/a:refs/heads/a"
+      ],
+      "fetch": [
+        "fetch",
+        "--no-prune",
+        "--no-prune-tags",
+        "--no-recurse-submodules",
+        "--no-tags",
+        "--quiet",
+        "--",
+        "origin",
+        "refs/heads/a:refs/heads/a"
+      ],
+      "push": [
+        "-c",
+        "push.pushOption=",
+        "push",
+        "--no-follow-tags",
+        "--quiet",
+        "--",
+        "origin",
+        "refs/heads/a:refs/heads/a"
+      ]
+    }
+  ],
+  "stopped": {
+    "zh": {
+      "timedOut": "\n超过 1 秒没有结束，已停止",
+      "tooMuchOutput": "\n输出超过 2 MiB，已停止"
+    },
+    "en": {
+      "timedOut": "\nStill running after 1 s; stopped",
+      "tooMuchOutput": "\nOutput over 2 MiB; stopped"
+    }
+  }
+}

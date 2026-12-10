@@ -1,0 +1,912 @@
+{
+ "note": "texts: every message of ship.ts in main (M) and the operation names (operations), a function text lists its outputs per argument list; blockerMessage with base main, and pushFailure (remote absent: the default), in both languages; encodeURIComponent of branch-name parts",
+ "texts": [
+  {
+   "key": "invalid",
+   "args": null,
+   "zh": "请求无效",
+   "en": "Invalid request"
+  },
+  {
+   "key": "notWorktree",
+   "args": null,
+   "zh": "不是这个项目的 worktree",
+   "en": "Not a worktree of this project"
+  },
+  {
+   "key": "detachedMerge",
+   "args": null,
+   "zh": "处于分离 HEAD，没有分支可以合并",
+   "en": "Detached HEAD: no branch to merge"
+  },
+  {
+   "key": "isBaseMerge",
+   "args": null,
+   "zh": "这是基线分支本身，没有可以合并的改动",
+   "en": "This is the base branch itself: no changes to merge"
+  },
+  {
+   "key": "noBase",
+   "outputs": [
+    {
+     "args": [
+      "main"
+     ],
+     "zh": "找不到基线分支 main",
+     "en": "Can't find the base branch main"
+    }
+   ]
+  },
+  {
+   "key": "countFailed",
+   "outputs": [
+    {
+     "args": [
+      "release/1.0"
+     ],
+     "zh": "没能数出分支比 release/1.0 新的提交",
+     "en": "Couldn't count the branch's commits newer than release/1.0"
+    }
+   ]
+  },
+  {
+   "key": "noBaseToMerge",
+   "args": null,
+   "zh": "找不到要合并进的基线分支",
+   "en": "Can't find the base branch to merge into"
+  },
+  {
+   "key": "baseNotLocal",
+   "outputs": [
+    {
+     "args": [
+      "main"
+     ],
+     "zh": "基线分支 main 不在本地",
+     "en": "The base branch main isn't local"
+    }
+   ]
+  },
+  {
+   "key": "busyIn",
+   "outputs": [
+    {
+     "args": [
+      "这个 worktree",
+      "合并"
+     ],
+     "zh": "这个 worktree里有进行中的合并：先完成或放弃它",
+     "en": "这个 worktree has a 合并 in progress: finish or abort it first"
+    },
+    {
+     "args": [
+      "This worktree",
+      "rebase"
+     ],
+     "zh": "This worktree里有进行中的rebase：先完成或放弃它",
+     "en": "This worktree has a rebase in progress: finish or abort it first"
+    }
+   ]
+  },
+  {
+   "key": "thisWorktree",
+   "args": null,
+   "zh": "这个 worktree",
+   "en": "This worktree"
+  },
+  {
+   "key": "baseTree",
+   "outputs": [
+    {
+     "args": [
+      "main"
+     ],
+     "zh": "main 的工作区",
+     "en": "main's working tree"
+    }
+   ]
+  },
+  {
+   "key": "allMerged",
+   "outputs": [
+    {
+     "args": [
+      "main"
+     ],
+     "zh": "分支已经全部合并到 main",
+     "en": "The branch is fully merged into main"
+    }
+   ]
+  },
+  {
+   "key": "nothingAhead",
+   "outputs": [
+    {
+     "args": [
+      "main"
+     ],
+     "zh": "分支没有比 main 新的提交",
+     "en": "The branch has no commits newer than main"
+    }
+   ]
+  },
+  {
+   "key": "oldGit",
+   "args": null,
+   "zh": "git 版本低于 2.38，没法预检合并",
+   "en": "git is older than 2.38: can't precheck the merge"
+  },
+  {
+   "key": "baseDirty",
+   "outputs": [
+    {
+     "args": [
+      "main",
+      [
+       "a.ts"
+      ]
+     ],
+     "zh": "main 的工作区在 a.ts 上有未提交的改动，合并会碰到它们",
+     "en": "main's working tree has uncommitted changes in a.ts that the merge would touch"
+    },
+    {
+     "args": [
+      "main",
+      [
+       "a.ts",
+       "src/中文 名.ts",
+       "c"
+      ]
+     ],
+     "zh": "main 的工作区在 a.ts、src/中文 名.ts、c 上有未提交的改动，合并会碰到它们",
+     "en": "main's working tree has uncommitted changes in a.ts, src/中文 名.ts, c that the merge would touch"
+    }
+   ]
+  },
+  {
+   "key": "mainCheckout",
+   "args": null,
+   "zh": "这是主工作区（已经在基线分支上），没有可以合并的分支",
+   "en": "This is the main checkout (already on the base branch): no branch to merge"
+  },
+  {
+   "key": "worktreeDirty",
+   "args": null,
+   "zh": "这个 worktree 有未提交的改动：变基前先提交",
+   "en": "This worktree has uncommitted changes: commit before rebasing"
+  },
+  {
+   "key": "checkFailed",
+   "outputs": [
+    {
+     "args": [
+      "fatal: bad object"
+     ],
+     "zh": "没能检查合并：fatal: bad object",
+     "en": "Couldn't check the merge: fatal: bad object"
+    }
+   ]
+  },
+  {
+   "key": "rebaseGaveUp",
+   "args": null,
+   "zh": "变基时遇到冲突，已放弃，分支没有变化：改用「压缩」或「合并」",
+   "en": "The rebase hit conflicts and was given up; the branch is unchanged: use Squash or Merge instead"
+  },
+  {
+   "key": "staleMerge",
+   "outputs": [
+    {
+     "args": [
+      "main"
+     ],
+     "zh": "分支或 main 在检查之后又变了：再试一次",
+     "en": "The branch or main changed after the check: try again"
+    }
+   ]
+  },
+  {
+   "key": "conflicts",
+   "outputs": [
+    {
+     "args": [
+      1,
+      "main"
+     ],
+     "zh": "1 个文件和 main 冲突",
+     "en": "1 file conflicts with main"
+    },
+    {
+     "args": [
+      3,
+      "release/1.0"
+     ],
+     "zh": "3 个文件和 release/1.0 冲突",
+     "en": "3 files conflict with release/1.0"
+    },
+    {
+     "args": [
+      0,
+      "main"
+     ],
+     "zh": "0 个文件和 main 冲突",
+     "en": "0 files conflict with main"
+    }
+   ]
+  },
+  {
+   "key": "cantMerge",
+   "args": null,
+   "zh": "现在合并不了",
+   "en": "Can't merge right now"
+  },
+  {
+   "key": "mergeFailed",
+   "outputs": [
+    {
+     "args": [
+      null,
+      "boom"
+     ],
+     "zh": "合并没有成功：boom",
+     "en": "The merge failed: boom"
+    },
+    {
+     "args": [
+      "main",
+      "boom"
+     ],
+     "zh": "合并没有成功（分支已变基到 main 上）：boom",
+     "en": "The merge failed (the branch was rebased onto main): boom"
+    },
+    {
+     "args": [
+      "",
+      "x"
+     ],
+     "zh": "合并没有成功：x",
+     "en": "The merge failed: x"
+    }
+   ]
+  },
+  {
+   "key": "gitError",
+   "args": null,
+   "zh": "git 报错",
+   "en": "git reported an error"
+  },
+  {
+   "key": "protectedPush",
+   "outputs": [
+    {
+     "args": [
+      "main",
+      "origin",
+      "remote: error: GH006: Protected branch update failed for refs/heads/main."
+     ],
+     "zh": "main 受保护，origin 不收直接推送：改为创建 PR（合并已留在本地 main 上）。remote: error: GH006: Protected branch update failed for refs/heads/main.",
+     "en": "main is protected; origin doesn't accept direct pushes: create a PR instead (the merge stays on the local main). remote: error: GH006: Protected branch update failed for refs/heads/main."
+    }
+   ]
+  },
+  {
+   "key": "pushFailed",
+   "outputs": [
+    {
+     "args": [
+      "main",
+      "upstream",
+      "! [rejected]        main -> main (fetch first)"
+     ],
+     "zh": "推送到 upstream 失败（合并已留在本地 main 上）：! [rejected]        main -> main (fetch first)",
+     "en": "Push to upstream failed (the merge stays on the local main): ! [rejected]        main -> main (fetch first)"
+    }
+   ]
+  },
+  {
+   "key": "merging",
+   "args": null,
+   "zh": "正在合并这个分支",
+   "en": "Merging this branch"
+  },
+  {
+   "key": "staleBranch",
+   "args": null,
+   "zh": "分支在检查之后又变了：重新检查",
+   "en": "The branch changed after the check: check again"
+  },
+  {
+   "key": "noTarget",
+   "args": null,
+   "zh": "不知道这个分支合并进哪个分支",
+   "en": "Don't know which branch this branch merges into"
+  },
+  {
+   "key": "pushError",
+   "outputs": [
+    {
+     "args": [
+      "ENOENT"
+     ],
+     "zh": "推送没有成功：ENOENT",
+     "en": "The push failed: ENOENT"
+    }
+   ]
+  },
+  {
+   "key": "handling",
+   "args": null,
+   "zh": "正在处理这个分支",
+   "en": "Handling this branch"
+  },
+  {
+   "key": "detachedSync",
+   "args": null,
+   "zh": "处于分离 HEAD，没有分支可以同步",
+   "en": "Detached HEAD: no branch to sync"
+  },
+  {
+   "key": "isBaseSync",
+   "args": null,
+   "zh": "这是基线分支本身，没有可以同步的分支",
+   "en": "This is the base branch itself: no branch to sync"
+  },
+  {
+   "key": "cantRead",
+   "outputs": [
+    {
+     "args": [
+      "origin",
+      "feat"
+     ],
+     "zh": "没能读到 origin 上的 feat",
+     "en": "Couldn't read feat on origin"
+    }
+   ]
+  },
+  {
+   "key": "detachedPull",
+   "args": null,
+   "zh": "处于分离 HEAD，没有分支可以拉取",
+   "en": "Detached HEAD: no branch to pull"
+  },
+  {
+   "key": "gone",
+   "outputs": [
+    {
+     "args": [
+      "origin",
+      "feat/x"
+     ],
+     "zh": "origin 上已经没有分支 feat/x",
+     "en": "origin no longer has the branch feat/x"
+    }
+   ]
+  },
+  {
+   "key": "baseBehindDirty",
+   "outputs": [
+    {
+     "args": [
+      "main",
+      "origin/main",
+      1
+     ],
+     "zh": "main 落后 origin/main 1 个提交，要先把 main 的提交变基上去，但 main 的工作区有未提交的改动：先提交或放弃它们",
+     "en": "main is 1 commit behind origin/main, so its commits have to be rebased onto it first, but main's working tree has uncommitted changes: commit or discard them first"
+    },
+    {
+     "args": [
+      "main",
+      "origin/main",
+      4
+     ],
+     "zh": "main 落后 origin/main 4 个提交，要先把 main 的提交变基上去，但 main 的工作区有未提交的改动：先提交或放弃它们",
+     "en": "main is 4 commits behind origin/main, so its commits have to be rebased onto it first, but main's working tree has uncommitted changes: commit or discard them first"
+    }
+   ]
+  },
+  {
+   "key": "rebaseConflict",
+   "outputs": [
+    {
+     "args": [
+      "main",
+      "origin/main",
+      [],
+      "CONFLICT (content): Merge conflict in a.ts"
+     ],
+     "zh": "把 main 的提交变基到 origin/main 时冲突：CONFLICT (content): Merge conflict in a.ts，已放弃，main 没有变化",
+     "en": "Rebasing main's commits onto origin/main hit conflicts: CONFLICT (content): Merge conflict in a.ts; gave up, main is unchanged"
+    },
+    {
+     "args": [
+      "main",
+      "origin/main",
+      [
+       "a.ts"
+      ],
+      "x"
+     ],
+     "zh": "把 main 的提交变基到 origin/main 时冲突（a.ts），已放弃，main 没有变化",
+     "en": "Rebasing main's commits onto origin/main hit conflicts (a.ts); gave up, main is unchanged"
+    },
+    {
+     "args": [
+      "main",
+      "origin/main",
+      [
+       "a.ts",
+       "b.ts",
+       "c.ts"
+      ],
+      "x"
+     ],
+     "zh": "把 main 的提交变基到 origin/main 时冲突（a.ts、b.ts、c.ts），已放弃，main 没有变化",
+     "en": "Rebasing main's commits onto origin/main hit conflicts (a.ts, b.ts, c.ts); gave up, main is unchanged"
+    },
+    {
+     "args": [
+      "main",
+      "origin/main",
+      [
+       "a.ts",
+       "b.ts",
+       "c.ts",
+       "d.ts",
+       "e.ts"
+      ],
+      "x"
+     ],
+     "zh": "把 main 的提交变基到 origin/main 时冲突（a.ts、b.ts、c.ts 等 5 个文件），已放弃，main 没有变化",
+     "en": "Rebasing main's commits onto origin/main hit conflicts (a.ts, b.ts, c.ts and 2 more); gave up, main is unchanged"
+    }
+   ]
+  },
+  {
+   "key": "movedDuringRebase",
+   "outputs": [
+    {
+     "args": [
+      "main"
+     ],
+     "zh": "main 在变基时又变了：再试一次",
+     "en": "main changed during the rebase: try again"
+    }
+   ]
+  },
+  {
+   "key": "headMoved",
+   "args": null,
+   "zh": "这次提交之后又有了别的提交，没有撤销",
+   "en": "There are newer commits, so nothing was undone"
+  },
+  {
+   "key": "alreadyPushed",
+   "args": null,
+   "zh": "这次提交已经推送过，没有撤销",
+   "en": "The commit was already pushed, so nothing was undone"
+  },
+  {
+   "key": "noOperation",
+   "args": null,
+   "zh": "没有进行中的合并、rebase 或 cherry-pick",
+   "en": "No merge, rebase or cherry-pick in progress"
+  },
+  {
+   "key": "base",
+   "args": null,
+   "zh": "基线",
+   "en": "base"
+  }
+ ],
+ "operations": [
+  {
+   "key": "merge",
+   "args": null,
+   "zh": "合并",
+   "en": "merge"
+  },
+  {
+   "key": "rebase",
+   "args": null,
+   "zh": "变基",
+   "en": "rebase"
+  },
+  {
+   "key": "cherry-pick",
+   "args": null,
+   "zh": "cherry-pick",
+   "en": "cherry-pick"
+  },
+  {
+   "key": "revert",
+   "args": null,
+   "zh": "撤销",
+   "en": "revert"
+  }
+ ],
+ "blockerMessage": [
+  {
+   "blocker": {
+    "kind": "detached"
+   },
+   "zh": "处于分离 HEAD，没有分支可以合并",
+   "en": "Detached HEAD: no branch to merge"
+  },
+  {
+   "blocker": {
+    "kind": "no-base"
+   },
+   "zh": "找不到要合并进的基线分支",
+   "en": "Can't find the base branch to merge into"
+  },
+  {
+   "blocker": {
+    "kind": "base-missing",
+    "base": "release/1.0"
+   },
+   "zh": "基线分支 release/1.0 不在本地",
+   "en": "The base branch release/1.0 isn't local"
+  },
+  {
+   "blocker": {
+    "kind": "busy",
+    "where": "worktree",
+    "operation": "merge"
+   },
+   "zh": "这个 worktree里有进行中的合并：先完成或放弃它",
+   "en": "This worktree has a merge in progress: finish or abort it first"
+  },
+  {
+   "blocker": {
+    "kind": "busy",
+    "where": "worktree",
+    "operation": "cherry-pick"
+   },
+   "zh": "这个 worktree里有进行中的cherry-pick：先完成或放弃它",
+   "en": "This worktree has a cherry-pick in progress: finish or abort it first"
+  },
+  {
+   "blocker": {
+    "kind": "busy",
+    "where": "base",
+    "operation": "rebase"
+   },
+   "zh": "main 的工作区里有进行中的变基：先完成或放弃它",
+   "en": "main's working tree has a rebase in progress: finish or abort it first"
+  },
+  {
+   "blocker": {
+    "kind": "busy",
+    "where": "base",
+    "operation": "revert"
+   },
+   "zh": "main 的工作区里有进行中的撤销：先完成或放弃它",
+   "en": "main's working tree has a revert in progress: finish or abort it first"
+  },
+  {
+   "blocker": {
+    "kind": "nothing",
+    "merged": true
+   },
+   "zh": "分支已经全部合并到 main",
+   "en": "The branch is fully merged into main"
+  },
+  {
+   "blocker": {
+    "kind": "nothing",
+    "merged": false
+   },
+   "zh": "分支没有比 main 新的提交",
+   "en": "The branch has no commits newer than main"
+  },
+  {
+   "blocker": {
+    "kind": "old-git"
+   },
+   "zh": "git 版本低于 2.38，没法预检合并",
+   "en": "git is older than 2.38: can't precheck the merge"
+  },
+  {
+   "blocker": {
+    "kind": "base-dirty",
+    "files": [
+     "a.ts"
+    ]
+   },
+   "zh": "main 的工作区在 a.ts 上有未提交的改动，合并会碰到它们",
+   "en": "main's working tree has uncommitted changes in a.ts that the merge would touch"
+  },
+  {
+   "blocker": {
+    "kind": "base-dirty",
+    "files": [
+     "a",
+     "b",
+     "c",
+     "d",
+     "e",
+     "f",
+     "g"
+    ]
+   },
+   "zh": "main 的工作区在 a、b、c、d、e 上有未提交的改动，合并会碰到它们",
+   "en": "main's working tree has uncommitted changes in a, b, c, d, e that the merge would touch"
+  },
+  {
+   "blocker": {
+    "kind": "main"
+   },
+   "zh": "这是主工作区（已经在基线分支上），没有可以合并的分支",
+   "en": "This is the main checkout (already on the base branch): no branch to merge"
+  },
+  {
+   "blocker": {
+    "kind": "worktree-dirty"
+   },
+   "zh": "这个 worktree 有未提交的改动：变基前先提交",
+   "en": "This worktree has uncommitted changes: commit before rebasing"
+  },
+  {
+   "blocker": {
+    "kind": "unverified",
+    "message": "fatal: not a git repository"
+   },
+   "zh": "没能检查合并：fatal: not a git repository",
+   "en": "Couldn't check the merge: fatal: not a git repository"
+  }
+ ],
+ "pushFailure": [
+  {
+   "commit": "c1",
+   "base": "main",
+   "push": "remote: error: GH006: Protected branch update failed for refs/heads/main.\nremote: error: Changes must be made through a pull request.\nTo github.com:o/r.git\n ! [remote rejected] main -> main (protected branch hook declined)\nerror: failed to push some refs to 'github.com:o/r.git'",
+   "zh": {
+    "ok": true,
+    "commit": "c1",
+    "pushed": false,
+    "pushError": "main 受保护，origin 不收直接推送：改为创建 PR（合并已留在本地 main 上）。To github.com:o/r.git  ! [remote rejected] main -> main (protected branch hook declined) error: failed to push some refs to 'github.com:o/r.git'",
+    "failure": {
+     "kind": "protected-branch",
+     "message": "main 受保护",
+     "next": "create-pr",
+     "tail": "remote: error: GH006: Protected branch update failed for refs/heads/main.\nremote: error: Changes must be made through a pull request.\nTo github.com:o/r.git\n ! [remote rejected] main -> main (protected branch hook declined)\nerror: failed to push some refs to 'github.com:o/r.git'"
+    },
+    "pushRefused": true
+   },
+   "en": {
+    "ok": true,
+    "commit": "c1",
+    "pushed": false,
+    "pushError": "main is protected; origin doesn't accept direct pushes: create a PR instead (the merge stays on the local main). To github.com:o/r.git  ! [remote rejected] main -> main (protected branch hook declined) error: failed to push some refs to 'github.com:o/r.git'",
+    "failure": {
+     "kind": "protected-branch",
+     "message": "main is protected",
+     "next": "create-pr",
+     "tail": "remote: error: GH006: Protected branch update failed for refs/heads/main.\nremote: error: Changes must be made through a pull request.\nTo github.com:o/r.git\n ! [remote rejected] main -> main (protected branch hook declined)\nerror: failed to push some refs to 'github.com:o/r.git'"
+    },
+    "pushRefused": true
+   }
+  },
+  {
+   "commit": "c1",
+   "base": "main",
+   "push": "remote: error: GH006: Protected branch update failed for refs/heads/main.\nremote: error: Changes must be made through a pull request.\nTo github.com:o/r.git\n ! [remote rejected] main -> main (protected branch hook declined)\nerror: failed to push some refs to 'github.com:o/r.git'",
+   "remote": "upstream",
+   "zh": {
+    "ok": true,
+    "commit": "c1",
+    "pushed": false,
+    "pushError": "main 受保护，upstream 不收直接推送：改为创建 PR（合并已留在本地 main 上）。To github.com:o/r.git  ! [remote rejected] main -> main (protected branch hook declined) error: failed to push some refs to 'github.com:o/r.git'",
+    "failure": {
+     "kind": "protected-branch",
+     "message": "main 受保护",
+     "next": "create-pr",
+     "tail": "remote: error: GH006: Protected branch update failed for refs/heads/main.\nremote: error: Changes must be made through a pull request.\nTo github.com:o/r.git\n ! [remote rejected] main -> main (protected branch hook declined)\nerror: failed to push some refs to 'github.com:o/r.git'"
+    },
+    "pushRefused": true
+   },
+   "en": {
+    "ok": true,
+    "commit": "c1",
+    "pushed": false,
+    "pushError": "main is protected; upstream doesn't accept direct pushes: create a PR instead (the merge stays on the local main). To github.com:o/r.git  ! [remote rejected] main -> main (protected branch hook declined) error: failed to push some refs to 'github.com:o/r.git'",
+    "failure": {
+     "kind": "protected-branch",
+     "message": "main is protected",
+     "next": "create-pr",
+     "tail": "remote: error: GH006: Protected branch update failed for refs/heads/main.\nremote: error: Changes must be made through a pull request.\nTo github.com:o/r.git\n ! [remote rejected] main -> main (protected branch hook declined)\nerror: failed to push some refs to 'github.com:o/r.git'"
+    },
+    "pushRefused": true
+   }
+  },
+  {
+   "commit": "c2",
+   "base": "main",
+   "push": "To https://github.com/o/r.git\n ! [rejected]        main -> main (fetch first)\nerror: failed to push some refs to 'https://github.com/o/r.git'\nhint: Updates were rejected because the remote contains work that you do not\nhint: have locally. This is usually caused by another repository pushing to\nhint: the same ref.",
+   "zh": {
+    "ok": true,
+    "commit": "c2",
+    "pushed": false,
+    "pushError": "推送到 origin 失败（合并已留在本地 main 上）：hint: Updates were rejected because the remote contains work that you do not hint: have locally. This is usually caused by another repository pushing to hint: the same ref.",
+    "failure": {
+     "kind": "non-fast-forward",
+     "message": "远程有本地没有的提交",
+     "next": null,
+     "tail": "To https://github.com/o/r.git\n ! [rejected]        main -> main (fetch first)\nerror: failed to push some refs to 'https://github.com/o/r.git'\nhint: Updates were rejected because the remote contains work that you do not\nhint: have locally. This is usually caused by another repository pushing to\nhint: the same ref."
+    }
+   },
+   "en": {
+    "ok": true,
+    "commit": "c2",
+    "pushed": false,
+    "pushError": "Push to origin failed (the merge stays on the local main): hint: Updates were rejected because the remote contains work that you do not hint: have locally. This is usually caused by another repository pushing to hint: the same ref.",
+    "failure": {
+     "kind": "non-fast-forward",
+     "message": "The remote has commits the local branch lacks",
+     "next": null,
+     "tail": "To https://github.com/o/r.git\n ! [rejected]        main -> main (fetch first)\nerror: failed to push some refs to 'https://github.com/o/r.git'\nhint: Updates were rejected because the remote contains work that you do not\nhint: have locally. This is usually caused by another repository pushing to\nhint: the same ref."
+    }
+   }
+  },
+  {
+   "commit": "c3",
+   "base": "main",
+   "push": "ssh: Could not resolve hostname github.com: nodename nor servname provided, or not known\nfatal: Could not read from remote repository.",
+   "zh": {
+    "ok": true,
+    "commit": "c3",
+    "pushed": false,
+    "pushError": "推送到 origin 失败（合并已留在本地 main 上）：ssh: Could not resolve hostname github.com: nodename nor servname provided, or not known fatal: Could not read from remote repository.",
+    "failure": {
+     "kind": "network",
+     "message": "连不上远程仓库：检查网络后重试",
+     "next": null,
+     "tail": "ssh: Could not resolve hostname github.com: nodename nor servname provided, or not known\nfatal: Could not read from remote repository."
+    }
+   },
+   "en": {
+    "ok": true,
+    "commit": "c3",
+    "pushed": false,
+    "pushError": "Push to origin failed (the merge stays on the local main): ssh: Could not resolve hostname github.com: nodename nor servname provided, or not known fatal: Could not read from remote repository.",
+    "failure": {
+     "kind": "network",
+     "message": "Can't reach the remote: check the network and retry",
+     "next": null,
+     "tail": "ssh: Could not resolve hostname github.com: nodename nor servname provided, or not known\nfatal: Could not read from remote repository."
+    }
+   }
+  },
+  {
+   "commit": "c4",
+   "base": "develop",
+   "push": "remote: error: GH006: Protected branch update failed for refs/heads/main.\nremote: error: Changes must be made through a pull request.\nTo github.com:o/r.git\n ! [remote rejected] main -> main (protected branch hook declined)\nerror: failed to push some refs to 'github.com:o/r.git'",
+   "zh": {
+    "ok": true,
+    "commit": "c4",
+    "pushed": false,
+    "pushError": "推送到 origin 失败（合并已留在本地 develop 上）：To github.com:o/r.git  ! [remote rejected] main -> main (protected branch hook declined) error: failed to push some refs to 'github.com:o/r.git'",
+    "failure": {
+     "kind": "protected-branch",
+     "message": "main 被仓库规则拒绝",
+     "next": null,
+     "tail": "remote: error: GH006: Protected branch update failed for refs/heads/main.\nremote: error: Changes must be made through a pull request.\nTo github.com:o/r.git\n ! [remote rejected] main -> main (protected branch hook declined)\nerror: failed to push some refs to 'github.com:o/r.git'"
+    }
+   },
+   "en": {
+    "ok": true,
+    "commit": "c4",
+    "pushed": false,
+    "pushError": "Push to origin failed (the merge stays on the local develop): To github.com:o/r.git  ! [remote rejected] main -> main (protected branch hook declined) error: failed to push some refs to 'github.com:o/r.git'",
+    "failure": {
+     "kind": "protected-branch",
+     "message": "main refused by a repository rule",
+     "next": null,
+     "tail": "remote: error: GH006: Protected branch update failed for refs/heads/main.\nremote: error: Changes must be made through a pull request.\nTo github.com:o/r.git\n ! [remote rejected] main -> main (protected branch hook declined)\nerror: failed to push some refs to 'github.com:o/r.git'"
+    }
+   }
+  },
+  {
+   "commit": "c5",
+   "base": "main",
+   "push": "main 跟踪的是 origin/trunk，不是同名分支，没有推送",
+   "zh": {
+    "ok": true,
+    "commit": "c5",
+    "pushed": false,
+    "pushError": "推送到 origin 失败（合并已留在本地 main 上）：main 跟踪的是 origin/trunk，不是同名分支，没有推送",
+    "failure": {
+     "kind": "unknown",
+     "message": "推送失败：main 跟踪的是 origin/trunk，不是同名分支，没有推送",
+     "next": null,
+     "tail": "main 跟踪的是 origin/trunk，不是同名分支，没有推送"
+    }
+   },
+   "en": {
+    "ok": true,
+    "commit": "c5",
+    "pushed": false,
+    "pushError": "Push to origin failed (the merge stays on the local main): main 跟踪的是 origin/trunk，不是同名分支，没有推送",
+    "failure": {
+     "kind": "unknown",
+     "message": "Push failed: main 跟踪的是 origin/trunk，不是同名分支，没有推送",
+     "next": null,
+     "tail": "main 跟踪的是 origin/trunk，不是同名分支，没有推送"
+    }
+   }
+  },
+  {
+   "commit": "c6",
+   "base": "main",
+   "push": "",
+   "zh": {
+    "ok": true,
+    "commit": "c6",
+    "pushed": false,
+    "pushError": "推送到 origin 失败（合并已留在本地 main 上）：",
+    "failure": {
+     "kind": "unknown",
+     "message": "推送失败",
+     "next": null,
+     "tail": ""
+    }
+   },
+   "en": {
+    "ok": true,
+    "commit": "c6",
+    "pushed": false,
+    "pushError": "Push to origin failed (the merge stays on the local main): ",
+    "failure": {
+     "kind": "unknown",
+     "message": "Push failed",
+     "next": null,
+     "tail": ""
+    }
+   }
+  }
+ ],
+ "encodeURIComponent": [
+  {
+   "part": "main",
+   "out": "main"
+  },
+  {
+   "part": "feat",
+   "out": "feat"
+  },
+  {
+   "part": "a b",
+   "out": "a%20b"
+  },
+  {
+   "part": "中文",
+   "out": "%E4%B8%AD%E6%96%87"
+  },
+  {
+   "part": "x?y#z&w=v",
+   "out": "x%3Fy%23z%26w%3Dv"
+  },
+  {
+   "part": "-_.!~*'()",
+   "out": "-_.!~*'()"
+  },
+  {
+   "part": "%2F",
+   "out": "%252F"
+  },
+  {
+   "part": "😀",
+   "out": "%F0%9F%98%80"
+  },
+  {
+   "part": "é",
+   "out": "e%CC%81"
+  },
+  {
+   "part": "",
+   "out": ""
+  }
+ ]
+}

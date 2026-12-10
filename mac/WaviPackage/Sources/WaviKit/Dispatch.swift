@@ -393,19 +393,9 @@ extension Dispatch {
     case error(String)
   }
 
-  private static let taskTitleMax = 120
-  private static let taskBodyMax = 8_000
-  private static let taskNoteMax = 500
   private static let noCard = "Pass the number of a card (wavi task ls shows them)."
   private static let noSession = "Pass the id of a session you started (wavi ls shows them)."
   private static let agentIds = CliAgent.allCases.map(\.rawValue).joined(separator: ", ")
-
-  /// `/^[A-Za-z0-9_-]{1,80}$/` (schedule.ts `isScheduleId`).
-  static func isScheduleId(_ value: OrderedJSON?) -> String? {
-    guard let s = value?.string, (1...80).contains(s.utf16.count), s.utf16.allSatisfy(JSCheck.alnum(or: "_-"))
-    else { return nil }
-    return s
-  }
 
   /// A card number: a whole number from 1, or `#12` / `12` as text.
   static func seqOf(_ value: OrderedJSON?) -> Int? {
@@ -505,18 +495,18 @@ extension Dispatch {
     case "schedules":
       return .ok(.schedules)
     case "unschedule":
-      return isScheduleId(v["id"]).map { .ok(.unschedule(id: $0)) }
+      return v["id"]?.string.flatMap { Schedule.isId($0) ? $0 : nil }.map { .ok(.unschedule(id: $0)) }
         ?? .error("Pass the id of a scheduled task you made (wavi schedules shows them).")
     case "task-add":
       let title = v["title"]?.string.map { JSText.string(JSText.collapseWhitespace($0.utf16)) } ?? ""
-      if title.isEmpty || title.utf16.count > taskTitleMax || title.utf16.contains(0) {
+      if title.isEmpty || title.utf16.count > TaskLimits.title || title.utf16.contains(0) {
         return .error(
-          "The title is empty or longer than \(taskTitleMax) characters; the longer text goes in --body.")
+          "The title is empty or longer than \(TaskLimits.title) characters; the longer text goes in --body.")
       }
       if let body = v["body"],
-        body.string.map({ $0.utf16.count > taskBodyMax || $0.utf16.contains(0) }) != false
+        body.string.map({ $0.utf16.count > TaskLimits.body || $0.utf16.contains(0) }) != false
       {
-        return .error("--body is text of at most \(taskBodyMax) characters.")
+        return .error("--body is text of at most \(TaskLimits.body) characters.")
       }
       if v["parent"] != nil, seqOf(v["parent"]) == nil { return .error("--parent: \(noCard)") }
       let body = v["body"]?.string.flatMap { JSText.trim($0).isEmpty ? nil : JSText.trim($0) }
@@ -524,12 +514,12 @@ extension Dispatch {
     case "task-update":
       guard let seq = seqOf(v["seq"]) else { return .error(noCard) }
       if let title = v["title"],
-        title.string.map({ JSText.trim($0).isEmpty || $0.utf16.count > taskTitleMax }) != false
+        title.string.map({ JSText.trim($0).isEmpty || $0.utf16.count > TaskLimits.title }) != false
       {
-        return .error("--title is text of at most \(taskTitleMax) characters.")
+        return .error("--title is text of at most \(TaskLimits.title) characters.")
       }
-      if let note = v["note"], note.string.map({ $0.utf16.count > taskNoteMax }) != false {
-        return .error("--note is one sentence of at most \(taskNoteMax) characters.")
+      if let note = v["note"], note.string.map({ $0.utf16.count > TaskLimits.note }) != false {
+        return .error("--note is one sentence of at most \(TaskLimits.note) characters.")
       }
       let done = v["done"] == .bool(true)
       let cancel = v["cancel"] == .bool(true)
@@ -576,7 +566,7 @@ extension Dispatch {
     } else if w["daily"] != nil || w["weekdays"] != nil {
       // `w.daily ?? w.weekdays`: a null daily falls through to weekdays.
       let daily = w["daily"].flatMap { $0 == .null ? nil : $0 }
-      guard let time = (daily ?? w["weekdays"])?.string, isClock(time) else {
+      guard let time = (daily ?? w["weekdays"])?.string, Schedule.isClockTime(time) else {
         return .error("The time is HH:MM, 24-hour (e.g. 09:00).")
       }
       when = w["daily"] != nil ? .daily(time) : .weekdays(time)
@@ -596,25 +586,16 @@ extension Dispatch {
     return .ok(.schedule(text: message, when: when, title: title, agent: agent))
   }
 
-  /// `/^([01]\d|2[0-3]):[0-5]\d$/`.
-  static func isClock(_ s: String) -> Bool {
-    let u = Array(s.utf16)
-    guard u.count == 5, u[2] == 0x3A, u.indices.filter({ $0 != 2 }).allSatisfy({ JSCheck.isDigit(u[$0]) })
-    else { return false }
-    let hour = Int(u[0] - 0x30) * 10 + Int(u[1] - 0x30)
-    return hour <= 23 && u[3] <= 0x35
-  }
-
   /// `/^(\d{4}-\d{2}-\d{2}T)?([01]\d|2[0-3]):[0-5]\d$/`.
   static func isAt(_ s: String) -> Bool {
     let u = Array(s.utf16)
-    if u.count == 5 { return isClock(s) }
+    if u.count == 5 { return Schedule.isClockTime(s) }
     guard u.count == 16 else { return false }
     let digits = [0, 1, 2, 3, 5, 6, 8, 9]
     guard digits.allSatisfy({ JSCheck.isDigit(u[$0]) }), u[4] == 0x2D, u[7] == 0x2D, u[10] == 0x54 else {
       return false
     }
-    return isClock(JSText.string(u[11...]))
+    return Schedule.isClockTime(JSText.string(u[11...]))
   }
 
   private static func parseBrowserOp(_ raw: OrderedJSON?) -> Parsed {

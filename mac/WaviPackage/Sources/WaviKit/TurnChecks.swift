@@ -168,7 +168,7 @@ public struct TurnChecks: Hashable, Sendable {
     if new.isEmpty { return self }
     var list = runs
     for run in new {
-      list = list.filter { $0.kind != run.kind || !$0.command.utf16.elementsEqual(run.command.utf16) } + [run]
+      list = list.filter { $0.kind != run.kind || !$0.command.jsEquals(run.command) } + [run]
     }
     var out = self
     out.previous = nil
@@ -205,7 +205,7 @@ public struct TurnChecks: Hashable, Sendable {
   }
 
   /// The JSON value of `json`, for `AgentEvent.checks` while that still carries a JSONValue.
-  public var jsonValue: JSONValue { Self.value(json) }
+  public var jsonValue: JSONValue { json.jsonValue }
 
   /// The TS object back; nil when a field is missing or of the wrong type (an absent `previous` is none).
   public init?(json: OrderedJSON) {
@@ -220,29 +220,7 @@ public struct TurnChecks: Hashable, Sendable {
     self.init(since: record.since, edited: record.edited, runs: record.runs, known: known, previous: previous)
   }
 
-  public init?(json: JSONValue) { self.init(json: Self.ordered(json)) }
-
-  private static func value(_ json: OrderedJSON) -> JSONValue {
-    switch json {
-    case .null: .null
-    case .bool(let b): .bool(b)
-    case .number(let n): .number(n)
-    case .string(let s): .string(s)
-    case .array(let a): .array(a.map(value))
-    case .object(let o): .object(Dictionary(o.entries.map { ($0.key, value($0.value)) }, uniquingKeysWith: { $1 }))
-    }
-  }
-
-  private static func ordered(_ json: JSONValue) -> OrderedJSON {
-    switch json {
-    case .null: .null
-    case .bool(let b): .bool(b)
-    case .number(let n): .number(n)
-    case .string(let s): .string(s)
-    case .array(let a): .array(a.map(ordered))
-    case .object(let o): .object(JSONObject(o.map { ($0.key, ordered($0.value)) }))
-    }
-  }
+  public init?(json: JSONValue) { self.init(json: OrderedJSON(json)) }
 }
 
 public enum KindStatus: String, Hashable, Sendable {

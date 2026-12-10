@@ -1,47 +1,14 @@
 // Replays Vectors/check-commands.json (src/shared/check-commands.vectors.test.ts) against CheckCommands, and checks
-// JSRegex on the JavaScript rules the vectors lean on. The file is read with OrderedJSON so outputs compare as the TS
-// `JSON.stringify` text, key order included.
-import Foundation
+// JSRegex on the JavaScript rules the vectors lean on. The file is read with OrderedJSON (OrderedVectors.swift) so outputs
+// compare as the TS `JSON.stringify` text, key order included.
 import Testing
 
 @testable import WaviKit
 
-/// One vector read with key order kept, named by `name` in the test report.
-struct OrderedCase: Sendable, CustomTestStringConvertible {
-  let name: String
-  let value: OrderedJSON
-  var testDescription: String { name }
-
-  static func list(_ file: String, _ section: String, name: (OrderedJSON, Int) -> String) -> [OrderedCase] {
-    guard let url = Bundle.module.url(forResource: file, withExtension: "json", subdirectory: "Vectors"),
-      let data = try? Data(contentsOf: url), let json = OrderedJSON.parse(String(decoding: data, as: UTF8.self))
-    else { fatalError("Vectors/\(file).json is missing or not JSON") }
-    let items = json[section]?.array ?? []
-    return items.enumerated().map { OrderedCase(name: name($1, $0), value: $1.expandingRuns) }
-  }
-}
-
-extension OrderedJSON {
-  /// The vector files store runs of 1000 or more of one UTF-16 unit as `⟦<count>×<unit>⟧`.
-  var expandingRuns: OrderedJSON {
-    switch self {
-    case .string(let s): .string(JSONValue.expand(s))
-    case .array(let a): .array(a.map(\.expandingRuns))
-    case .object(let o): .object(JSONObject(o.entries.map { ($0.key, $0.value.expandingRuns) }))
-    default: self
-    }
-  }
-}
-
-private func short(_ s: String?) -> String { String((s ?? "").prefix(60)) }
-
-private let splitCases = OrderedCase.list("check-commands", "splitShell") { v, _ in short(v["command"]?.string) }
-private let nameCases = OrderedCase.list("check-commands", "kindOfName") { v, _ in v["name"]?.string ?? "" }
-private let verdictCases = OrderedCase.list("check-commands", "outputVerdict") { v, i in
-  "\(i) \(v["kind"]?.string ?? ""): \(short(v["output"]?.string))"
-}
-private let runCases = OrderedCase.list("check-commands", "checkRunsOf") { v, i in "\(i) \(short(v["command"]?.string))"
-}
+private let splitCases = OrderedCase.list("check-commands", "splitShell")
+private let nameCases = OrderedCase.list("check-commands", "kindOfName")
+private let verdictCases = OrderedCase.list("check-commands", "outputVerdict")
+private let runCases = OrderedCase.list("check-commands", "checkRunsOf")
 
 @Test(arguments: splitCases)
 func splitShell(_ c: OrderedCase) throws {
@@ -98,13 +65,13 @@ func checkRunsOf(_ c: OrderedCase) throws {
   #expect(JSRegex(#"a\b"#).test("aé") && !JSRegex(#"\w"#).test("é"))
   // `.` stops at \n, \r, U+2028, U+2029 only; `^` / `$` under m see the same four.
   #expect(JSRegex(#"a.b"#).test("a\u{0085}b") && !JSRegex(#"a.b"#).test("a\u{2028}b"))
-  #expect(JSRegex(#"^b"#, flags: "m").test("a\u{2029}b") && !JSRegex(#"^b"#, flags: "m").test("a\u{0085}b"))
-  #expect(!JSRegex(#"^b"#).test("a\nb") && JSRegex(#"a$"#, flags: "m").test("a\r\nb"))
+  #expect(JSRegex(#"^b"#, multiline: true).test("a\u{2029}b") && !JSRegex(#"^b"#, multiline: true).test("a\u{0085}b"))
+  #expect(!JSRegex(#"^b"#).test("a\nb") && JSRegex(#"a$"#, multiline: true).test("a\r\nb"))
   // Units, not graphemes: a combining mark after `e` does not hide it.
   #expect(JSRegex(#"^e"#).test("e\u{0301}"))
   // `i` folds ASCII only: the Kelvin sign and the long s stay themselves.
-  #expect(JSRegex("build", flags: "i").test("BUILD") && !JSRegex("k", flags: "i").test("\u{212A}"))
-  #expect(!JSRegex("s", flags: "i").test("ſ"))
+  #expect(JSRegex("build", ignoreCase: true).test("BUILD") && !JSRegex("k", ignoreCase: true).test("\u{212A}"))
+  #expect(!JSRegex("s", ignoreCase: true).test("ſ"))
   // Backtracking, lookaheads, alternation order, lazy and counted repeats, the empty-iteration rule.
   #expect(JSRegex(#"^a.*b$"#).firstMatch(Array("axbyb".utf16), from: 0) == 0..<5)
   #expect(JSRegex(#"a.*?b"#).firstMatch(Array("axbyb".utf16), from: 0) == 0..<3)
@@ -118,4 +85,16 @@ func checkRunsOf(_ c: OrderedCase) throws {
   #expect(JSRegex(#"^.*!"#).test(long))
   #expect(
     JSRegex(#"\x1b\[[0-9;?]*[A-Za-z]"#).removingMatches(Array("a\u{1B}[1;2mb\u{1B}[?25l".utf16)) == Array("ab".utf16))
+}
+
+@Test func jsRegexCaptures() {
+  // Expected values are what node 24 prints for the same `exec` / `matchAll` / `search` calls.
+  #expect(JSRegex("(a)|b").exec("b") == ["b", nil])
+  // ECMAScript clears a repeated group's captures on each iteration; a negative lookahead keeps none.
+  #expect(JSRegex("(?:(a)|b)+").exec("ab") == ["ab", nil])
+  #expect(JSRegex("(?!(a))b").exec("b") == ["b", nil])
+  #expect(JSRegex("(?=(a))a").exec("a") == ["a", "a"])
+  #expect(JSRegex("[a-c]+", ignoreCase: true).exec("xABCy") == ["ABC"])
+  #expect(JSRegex(#"#(\d+)"#).execAll("#1 #22") == [["#1", "1"], ["#22", "22"]])
+  #expect(JSRegex("b+").firstRange("abbc") == 1..<3)
 }

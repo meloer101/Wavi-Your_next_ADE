@@ -1,5 +1,6 @@
 // JavaScript's string rules where the TS reference depends on them: `\s` / `trim()` whitespace and lengths counted in
 // UTF-16 code units. Every JavaScript whitespace character is in the BMP, so working on UTF-16 units is exact.
+import Foundation
 
 enum JSText {
   /// JavaScript's WhiteSpace and LineTerminator (`\s`, `String.prototype.trim`).
@@ -43,5 +44,30 @@ enum JSText {
   /// A lone surrogate (a cut inside a pair) becomes U+FFFD, where JavaScript would keep it.
   static func string(_ units: some Collection<UInt16>) -> String {
     String(decoding: units, as: UTF16.self)
+  }
+}
+
+extension String {
+  /// `String.prototype.trim()`: JavaScript's whitespace and line terminators off both ends.
+  public var jsTrimmed: String { JSText.trim(self) }
+
+  /// `encodeURIComponent`: UTF-8 bytes percent-encoded (upper-case hex), except ASCII letters, digits and
+  /// `-_.!~*'()`. A Swift String holds no lone surrogate (on which JavaScript throws).
+  public var jsEncodedURIComponent: String {
+    var out = ""
+    for byte in utf8 {
+      let keep =
+        (0x41...0x5A).contains(byte) || (0x61...0x7A).contains(byte) || (0x30...0x39).contains(byte)
+        || "-_.!~*'()".utf8.contains(byte)
+      if keep {
+        out.unicodeScalars.append(Unicode.Scalar(byte))
+      } else {
+        let hex = Array("0123456789ABCDEF".unicodeScalars)
+        out.unicodeScalars.append("%")
+        out.unicodeScalars.append(hex[Int(byte >> 4)])
+        out.unicodeScalars.append(hex[Int(byte & 0x0F)])
+      }
+    }
+    return out
   }
 }

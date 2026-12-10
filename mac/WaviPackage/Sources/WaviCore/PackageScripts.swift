@@ -35,11 +35,11 @@ public final class PackageScriptsReader: Sendable {
       return nil
     }
     let mtime = Double(info.st_mtimespec.tv_sec) * 1000 + Double(info.st_mtimespec.tv_nsec) / 1_000_000
-    let held = cache.withLock { list in list.first { $0.file.utf16.elementsEqual(file.utf16) } }
+    let held = cache.withLock { list in list.first { $0.file.jsEquals(file) } }
     if let held, held.mtime == mtime { return held.scripts }
     let scripts = Self.parse(file)
     cache.withLock { list in
-      list.removeAll { $0.file.utf16.elementsEqual(file.utf16) }
+      list.removeAll { $0.file.jsEquals(file) }
       list.append(Entry(file: file, mtime: mtime, scripts: scripts))
       if list.count > Self.maxCached { list.removeFirst() }
     }

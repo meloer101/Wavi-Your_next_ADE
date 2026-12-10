@@ -5,10 +5,11 @@
 // ICU's classes, line ends and case folding, so the TS sources are parsed and run here instead (check-commands.ts).
 //
 // Covers the syntax those sources use: literals and escapes, classes with ranges, `.`, `\d \D \s \S \w \W`, `^ $ \b \B`,
-// groups (captures are not kept), `(?: )`, lookaheads, alternation and the quantifiers `* + ? {n} {n,} {n,m}` (lazy
-// too). Anything else (backreferences, lookbehind, named groups) stops at parse: a programmer error the tests catch.
-// Under `i` only ASCII literals are allowed: JavaScript's non-unicode case folding never maps a non-ASCII unit onto an
-// ASCII one, so for ASCII literals it is exactly A–Z ↔ a–z.
+// capturing groups (`exec`, with ECMAScript's reset of a repeated group's captures), `(?: )`, lookaheads, alternation
+// and the quantifiers `* + ? {n} {n,} {n,m}` (lazy too). Anything else (backreferences, lookbehind, named groups)
+// stops at parse: a programmer error the tests catch. Under `i`, literals and class ranges must be ASCII: JavaScript's
+// non-unicode case folding never maps a non-ASCII unit onto an ASCII one, and the built-in classes are closed under
+// case, so for these it is exactly A–Z ↔ a–z.
 //
 // Speed without changing the result: a quantified single unit (`\s*`, `.*`) is a run whose end is looked up, not
 // walked, and when the node after it must start with a known unit, backtracking only stops where that unit is (the
@@ -24,20 +25,32 @@ struct JSRegex: Sendable {
   /// Every alternative starts with `^`.
   private let anchored: Bool
   private let runs: Int
+  private let groups: Int
 
-  /// `flags` may hold `i`, `m` and `g` (`g` changes nothing here: `matches` is the global walk).
-  init(_ source: String, flags: String = "") {
-    precondition(flags.allSatisfy { "img".contains($0) }, "JSRegex: unsupported flags \(flags)")
-    multiline = flags.contains("m")
-    var parser = Parser(units: Array(source.utf16), ignoreCase: flags.contains("i"))
+  /// The flags `i` and `m`; `g` changes nothing here (`matches` is the global walk).
+  init(_ source: String, ignoreCase: Bool = false, multiline: Bool = false) {
+    self.multiline = multiline
+    var parser = Parser(units: Array(source.utf16), ignoreCase: ignoreCase)
     root = Self.link(parser.parse())
     runs = parser.runs
+    groups = parser.groups
     startUnits = Self.firstUnits(root)
     anchored = Self.startsAnchored(root)
   }
 
   /// `re.test(text)`.
   func test(_ text: String) -> Bool { test(Array(text.utf16)) }
+
+  /// `re.exec(text)`: the whole match and each group's text (nil for a group that took no part).
+  func exec(_ text: String) -> [String?]? {
+    let units = Array(text.utf16)
+    let matcher = Matcher(self, units)
+    guard let range = firstMatch(matcher, from: 0) else { return nil }
+    return [JSText.string(units[range])] + matcher.captures.dropFirst().map { $0.map { JSText.string(units[$0]) } }
+  }
+
+  /// Where the first match is, in UTF-16 units (`text.search(re)` and the match's length).
+  func firstRange(_ text: String) -> Range<Int>? { firstMatch(Array(text.utf16), from: 0) }
 
   func test(_ units: [UInt16]) -> Bool { firstMatch(Matcher(self, units), from: 0) != nil }
 
@@ -46,6 +59,7 @@ struct JSRegex: Sendable {
 
   private func firstMatch(_ matcher: Matcher, from: Int) -> Range<Int>? {
     let input = matcher.input
+    matcher.clearCaptures()
     var start = from
     while start <= input.count {
       defer { start += 1 }
@@ -80,6 +94,20 @@ struct JSRegex: Sendable {
     return out
   }
 
+  /// `[...text.matchAll(/…/g)]`: each match's text and its groups' (nil for a group that took no part).
+  func execAll(_ text: String) -> [[String?]] {
+    let units = Array(text.utf16)
+    let matcher = Matcher(self, units)
+    var out: [[String?]] = []
+    var at = 0
+    while at <= units.count, let range = firstMatch(matcher, from: at) {
+      out.append(
+        [JSText.string(units[range])] + matcher.captures.dropFirst().map { $0.map { JSText.string(units[$0]) } })
+      at = range.isEmpty ? range.upperBound + 1 : range.upperBound
+    }
+    return out
+  }
+
   /// `units.replace(/…/g, '')`.
   func removingMatches(_ units: [UInt16]) -> [UInt16] {
     var out: [UInt16] = []
@@ -104,8 +132,11 @@ extension JSRegex {
     case wordBoundary(negated: Bool)
     case sequence([Node])
     case alternation([Node])
+    /// A capturing group, numbered from 1.
+    indirect case group(Node, index: Int)
     indirect case lookahead(Node, negated: Bool)
-    indirect case repetition(Node, min: Int, max: Int?, greedy: Bool)
+    /// `captures`: the numbers of the groups inside, cleared before each iteration.
+    indirect case repetition(Node, min: Int, max: Int?, greedy: Bool, captures: Range<Int>)
     /// A quantified single unit, numbered for the matcher's caches.
     case run(Run)
   }
@@ -132,9 +163,10 @@ extension JSRegex {
       for u in UInt16(0)..<128 where ignoreCase ? folded(u) == folded(unit) : u == unit { mark(u) }
     }
 
-    init(_ set: UnitSet) {
+    /// A class; under `i` an ASCII letter also matches when its other case is in the class (`[^a]` refuses both).
+    init(_ set: UnitSet, ignoreCase: Bool = false) {
       sets = [set]
-      for u in UInt16(0)..<128 where set.contains(u) { mark(u) }
+      for u in UInt16(0)..<128 where set.contains(u, ignoreCase: ignoreCase) { mark(u) }
     }
 
     private init() {}
@@ -174,8 +206,14 @@ extension JSRegex {
     var items: [Item]
     var negated: Bool
 
-    func contains(_ unit: UInt16) -> Bool {
-      let hit = items.contains { item in
+    func contains(_ unit: UInt16, ignoreCase: Bool = false) -> Bool {
+      var hit = has(unit)
+      if ignoreCase && !hit, let other = otherCase(unit) { hit = has(other) }
+      return hit != negated
+    }
+
+    private func has(_ unit: UInt16) -> Bool {
+      items.contains { item in
         switch item {
         case .range(let low, let high): low <= unit && unit <= high
         case .digit(let negated): isDigit(unit) != negated
@@ -183,7 +221,6 @@ extension JSRegex {
         case .word(let negated): isWordUnit(unit) != negated
         }
       }
-      return hit != negated
     }
 
     /// `.`: anything but a line terminator.
@@ -203,6 +240,15 @@ private func isLineTerminator(_ unit: UInt16) -> Bool {
 /// ASCII case folding, the whole of JavaScript's non-unicode `i` for ASCII literals.
 private func folded(_ unit: UInt16) -> UInt16 { (0x61...0x7A).contains(unit) ? unit - 0x20 : unit }
 
+/// The other case of an ASCII letter.
+private func otherCase(_ unit: UInt16) -> UInt16? {
+  switch unit {
+  case 0x41...0x5A: unit + 0x20
+  case 0x61...0x7A: unit - 0x20
+  default: nil
+  }
+}
+
 // MARK: - Parsing
 
 extension JSRegex {
@@ -211,6 +257,7 @@ extension JSRegex {
     let ignoreCase: Bool
     var at = 0
     var runs = 0
+    var groups = 0
 
     init(units: [UInt16], ignoreCase: Bool) {
       self.units = units
@@ -267,7 +314,9 @@ extension JSRegex {
         if !take(0x29) { fail("unclosed lookahead") }
         return .lookahead(inner, negated: negated)
       default:
-        return quantified(atom())
+        let before = groups
+        let node = atom()
+        return quantified(node, captures: (before + 1)..<(groups + 1))
       }
     }
 
@@ -277,13 +326,17 @@ extension JSRegex {
       switch unit {
       case 0x2E: return .oneOf(UnitClass(.dot))  // .
       case 0x28:  // (
+        var index: Int?
         if take(0x3F) {  // ?
           if !take(0x3A) { fail("unsupported group") }  // only (?:
+        } else {
+          groups += 1
+          index = groups
         }
         let inner = disjunction()
         if !take(0x29) { fail("unclosed group") }
-        return inner
-      case 0x5B: return .oneOf(UnitClass(characterClass()))  // [
+        return index.map { .group(inner, index: $0) } ?? inner
+      case 0x5B: return .oneOf(UnitClass(characterClass(), ignoreCase: ignoreCase))  // [
       case 0x5C:  // \
         switch escape() {
         case .unit(let u): return literal(u)
@@ -299,7 +352,7 @@ extension JSRegex {
       return .oneOf(UnitClass(unit: unit, ignoreCase: ignoreCase))
     }
 
-    private mutating func quantified(_ node: Node) -> Node {
+    private mutating func quantified(_ node: Node, captures: Range<Int>) -> Node {
       guard let unit = peek else { return node }
       var bounds: (Int, Int?)
       switch unit {
@@ -322,7 +375,7 @@ extension JSRegex {
         runs += 1
         return .run(Run(unit: unit, min: bounds.0, max: bounds.1, greedy: greedy, id: runs - 1))
       default:
-        return .repetition(node, min: bounds.0, max: bounds.1, greedy: greedy)
+        return .repetition(node, min: bounds.0, max: bounds.1, greedy: greedy, captures: captures)
       }
     }
 
@@ -391,7 +444,6 @@ extension JSRegex {
 
     /// After a `[`.
     private mutating func characterClass() -> UnitSet {
-      if ignoreCase { fail("a class under i") }
       let negated = take(0x5E)  // ^
       var items: [UnitSet.Item] = []
       while true {
@@ -401,10 +453,12 @@ extension JSRegex {
           return UnitSet(items: items, negated: negated)
         }
         let low = classAtom()
+        if ignoreCase, case .unit(let u) = low, u >= 0x80 { fail("a non-ASCII class member under i") }
         // `a-z`; a `-` first, last or after a range is itself.
         if case .unit(let from) = low, peek == 0x2D, at + 1 < units.count, units[at + 1] != 0x5D {
           at += 1
           guard case .unit(let to) = classAtom(), from <= to else { fail("bad class range") }
+          if ignoreCase && to >= 0x80 { fail("a non-ASCII class member under i") }
           items.append(.range(from, to))
           continue
         }
@@ -439,9 +493,10 @@ extension JSRegex {
       }
       return .sequence(linked)
     case .alternation(let nodes): return .alternation(nodes.map(link))
+    case .group(let inner, let index): return .group(link(inner), index: index)
     case .lookahead(let inner, let negated): return .lookahead(link(inner), negated: negated)
-    case .repetition(let inner, let min, let max, let greedy):
-      return .repetition(link(inner), min: min, max: max, greedy: greedy)
+    case .repetition(let inner, let min, let max, let greedy, let captures):
+      return .repetition(link(inner), min: min, max: max, greedy: greedy, captures: captures)
     default: return node
     }
   }
@@ -451,7 +506,8 @@ extension JSRegex {
     switch node {
     case .oneOf(let unit): return unit
     case .run(let run): return run.min >= 1 ? run.unit : nil
-    case .repetition(let inner, let min, _, _): return min >= 1 ? firstUnits(inner) : nil
+    case .group(let inner, _): return firstUnits(inner)
+    case .repetition(let inner, let min, _, _, _): return min >= 1 ? firstUnits(inner) : nil
     case .sequence(let nodes):
       // Assertions consume nothing: the first unit is the first consuming node's.
       guard let consuming = nodes.first(where: { !isAssertion($0) }) else { return nil }
@@ -477,6 +533,7 @@ extension JSRegex {
   fileprivate static func startsAnchored(_ node: Node) -> Bool {
     switch node {
     case .lineStart: true
+    case .group(let inner, _): startsAnchored(inner)
     case .sequence(let nodes): nodes.first.map(startsAnchored) ?? false
     case .alternation(let nodes): nodes.allSatisfy(startsAnchored)
     default: false
@@ -496,12 +553,17 @@ extension JSRegex {
     private var runEnds: [[Int]?]
     /// Per run with a `next`: the last position at or before each one whose unit can start the next node (-1: none).
     private var stops: [[Int]?]
+    /// Each group's range in the match being tried (index 0 unused); a failed path puts back what it changed.
+    private(set) var captures: [Range<Int>?]
+
+    func clearCaptures() { captures = Array(repeating: nil, count: captures.count) }
 
     init(_ regex: JSRegex, _ input: [UInt16]) {
       self.input = input
       multiline = regex.multiline
       runEnds = Array(repeating: nil, count: regex.runs)
       stops = Array(repeating: nil, count: regex.runs)
+      captures = Array(repeating: nil, count: regex.groups + 1)
     }
 
     func match(_ node: Node, _ at: Int, _ next: (Int) -> Bool) -> Bool {
@@ -520,14 +582,26 @@ extension JSRegex {
         return sequence(nodes[...], at, next)
       case .alternation(let nodes):
         return nodes.contains { match($0, at, next) }
+      case .group(let inner, let index):
+        return match(inner, at) { end in
+          let saved = captures[index]
+          captures[index] = at..<end
+          if next(end) { return true }
+          captures[index] = saved
+          return false
+        }
       case .lookahead(let inner, let negated):
-        // Atomic: once the inside matched, the outside does not backtrack into it.
+        // Atomic: once the inside matched, the outside does not backtrack into it. A negative one keeps no captures.
+        let saved = captures
         let found = match(inner, at) { _ in true }
-        return found != negated && next(at)
+        if negated { captures = saved }
+        if found != negated && next(at) { return true }
+        captures = saved
+        return false
       case .run(let run):
         return repeatUnits(run, at, next)
-      case .repetition(let inner, let min, let max, let greedy):
-        return repeatNode(inner, min, max, greedy, count: 0, at, next)
+      case .repetition(let inner, let min, let max, let greedy, let groups):
+        return repeatNode(Repeat(node: inner, min: min, max: max, greedy: greedy, groups: groups), count: 0, at, next)
       }
     }
 
@@ -577,20 +651,31 @@ extension JSRegex {
       return stops
     }
 
-    /// ECMAScript's RepeatMatcher: past the minimum, an iteration that matched nothing fails.
-    private func repeatNode(
-      _ node: Node, _ min: Int, _ max: Int?, _ greedy: Bool, count: Int, _ at: Int, _ next: (Int) -> Bool
-    ) -> Bool {
-      if max == count { return next(at) }
-      if count < min {
-        return match(node, at) { end in repeatNode(node, min, max, greedy, count: count + 1, end, next) }
+    private struct Repeat {
+      let node: Node
+      let min: Int
+      let max: Int?
+      let greedy: Bool
+      let groups: Range<Int>
+    }
+
+    /// ECMAScript's RepeatMatcher: past the minimum, an iteration that matched nothing fails, and each iteration starts
+    /// with the captures of the groups inside cleared.
+    private func repeatNode(_ r: Repeat, count: Int, _ at: Int, _ next: (Int) -> Bool) -> Bool {
+      if r.max == count { return next(at) }
+      if count < r.min { return iterate(r, count: count, at, next) }
+      if r.greedy { return iterate(r, count: count, at, next) || next(at) }
+      return next(at) || iterate(r, count: count, at, next)
+    }
+
+    private func iterate(_ r: Repeat, count: Int, _ at: Int, _ next: (Int) -> Bool) -> Bool {
+      let saved = captures[r.groups]
+      for k in r.groups { captures[k] = nil }
+      let found = match(r.node, at) { end in
+        (count < r.min || end != at) && repeatNode(r, count: count + 1, end, next)
       }
-      if greedy {
-        return match(node, at) { end in end != at && repeatNode(node, min, max, greedy, count: count + 1, end, next) }
-          || next(at)
-      }
-      return next(at)
-        || match(node, at) { end in end != at && repeatNode(node, min, max, greedy, count: count + 1, end, next) }
+      if !found { captures.replaceSubrange(r.groups, with: saved) }
+      return found
     }
   }
 }

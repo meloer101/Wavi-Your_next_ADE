@@ -1,5 +1,5 @@
-// Debug builds only: `-WaviSnapshot <path.png>` brings the main window forward, writes it, as the window server
-// composites it, to a PNG and quits. Screenshots for the Figma comparison without Screen Recording permission or
+// Debug builds only: `-WaviSnapshot <path.png>` brings the main window (the settings window while it is open) forward,
+// writes it with any sheet on it, as the window server composites it, to a PNG and quits. Screenshots for the Figma comparison without Screen Recording permission or
 // clicks: an app may always capture its own windows. `-WaviKeys down,down,up` first sends those keys to the window
 // from inside the app (no system-wide input), to check keyboard navigation; `panel` is ⇧⌘B. `-WaviType 'ls\n'` then
 // types that text into the focused view the same way (through its text input, so no input method gets in between), and
@@ -18,7 +18,7 @@
       let keys = defaults.string(forKey: "WaviKeys")?.split(separator: ",").map(String.init) ?? []
       let typed = defaults.string(forKey: "WaviType")?.replacingOccurrences(of: "\\n", with: "\r") ?? ""
       DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-        guard let window = mainWindow else { return }
+        guard let window = shotWindow else { return }
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
       }
@@ -39,14 +39,22 @@
       }
       DispatchQueue.main.asyncAfter(deadline: .now() + typedAt + (typed.isEmpty && marked.isEmpty ? 1 : 2.5)) {
         // 2: the window is not key (another app kept the focus), so it would be drawn inactive; the caller retries.
-        guard mainWindow?.isKeyWindow == true else { exit(2) }
+        guard shotWindow?.isKeyWindow == true || mainWindow?.attachedSheet?.isKeyWindow == true else { exit(2) }
         let code: Int32 = write(to: URL(fileURLWithPath: path)) ? 0 : 1
         exit(code)
       }
     }
 
     @MainActor
-    private static var mainWindow: NSWindow? { NSApp.windows.first { $0.isVisible && $0.canBecomeMain } }
+    private static var mainWindow: NSWindow? {
+      NSApp.windows.first { $0.isVisible && $0.canBecomeMain && $0.identifier?.rawValue.hasPrefix("settings") != true }
+    }
+
+    /// The window shot: the settings window while it is open (138N), otherwise the main window.
+    @MainActor
+    private static var shotWindow: NSWindow? {
+      NSApp.windows.first { $0.isVisible && $0.identifier?.rawValue.hasPrefix(SettingsScene.id) == true } ?? mainWindow
+    }
 
     /// One key, down and up, delivered through the app's own event queue to the key window.
     @MainActor
@@ -103,13 +111,23 @@
     private static func write(to url: URL) -> Bool {
       // CGWindowListCreateImage is unavailable in the macOS 26 SDK but still exported; ScreenCaptureKit would need
       // the permission this exists to avoid.
-      guard let window = mainWindow,
+      guard let window = shotWindow,
         let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage")
       else { return false }
       let create = unsafeBitCast(symbol, to: CreateImage.self)
-      // .optionIncludingWindow, .boundsIgnoreFraming | .bestResolution
-      guard let image = create(.null, 1 << 3, UInt32(window.windowNumber), 1 << 0 | 1 << 3)?.takeRetainedValue()
-      else { return false }
+      let image: CGImage?
+      if window.attachedSheet != nil, let screen = NSScreen.screens.first {
+        // A sheet is its own window: the window and what lies above it in its frame (.optionOnScreenAboveWindow |
+        // .optionIncludingWindow), in the window server's top-left coordinates; this app is in front, so that is ours.
+        let frame = window.frame
+        let bounds = CGRect(
+          x: frame.minX, y: screen.frame.maxY - frame.maxY, width: frame.width, height: frame.height)
+        image = create(bounds, 1 << 1 | 1 << 3, UInt32(window.windowNumber), 1 << 0 | 1 << 3)?.takeRetainedValue()
+      } else {
+        // .optionIncludingWindow, .boundsIgnoreFraming | .bestResolution
+        image = create(.null, 1 << 3, UInt32(window.windowNumber), 1 << 0 | 1 << 3)?.takeRetainedValue()
+      }
+      guard let image else { return false }
       let rep = NSBitmapImageRep(cgImage: image)
       guard let data = rep.representation(using: .png, properties: [:]) else { return false }
       return (try? data.write(to: url)) != nil
