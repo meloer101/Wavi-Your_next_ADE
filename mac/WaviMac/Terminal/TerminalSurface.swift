@@ -81,6 +81,23 @@ enum TerminalTitles {
   /// A terminal's view, for the debug checks (whether it is the same view after a split moved it).
   @MainActor
   func terminalView(_ id: String) -> NSView? { EngineView.existing(id) }
+
+  /// The rows on a terminal's screen, for the debug checks (cheaper than the whole buffer while text streams).
+  @MainActor
+  func terminalScreen(_ id: String) -> String? {
+    guard let terminal = EngineView.existing(id)?.getTerminal() else { return nil }
+    return (0..<terminal.rows).compactMap { terminal.getLine(row: $0)?.translateToString(trimRight: true) }
+      .joined(separator: "\n")
+  }
+
+  /// Told the terminal id each time a terminal's screen changed (the split check's input latency).
+  @MainActor
+  enum TerminalChanges {
+    static var changed: ((String) -> Void)?
+
+    /// Makes a terminal report its display updates to `changed`.
+    static func watch(_ id: String) { EngineView.existing(id)?.notifyUpdateChanges = true }
+  }
 #endif
 
 /// SwiftTerm's view bound to one daemon session.
@@ -319,5 +336,9 @@ extension EngineView: @preconcurrency TerminalViewDelegate {
 
   func iTermContent(source: TerminalView, content: ArraySlice<UInt8>) {}
 
-  func rangeChanged(source: TerminalView, startY: Int, endY: Int) {}
+  func rangeChanged(source: TerminalView, startY: Int, endY: Int) {
+    #if DEBUG
+      TerminalChanges.changed?(session.id)
+    #endif
+  }
 }

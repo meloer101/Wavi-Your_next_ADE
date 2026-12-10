@@ -137,6 +137,7 @@ struct MainWindow: View {
       panes.active = { tab.wrappedValue.isEmpty ? nil : tab.wrappedValue }
       panes.setActive = { tab.wrappedValue = $0 }
       #if DEBUG
+        SplitCheck.layout = panes
         if launchSplit == "139K", let left = state.worktrees.first?.tabs.first?.id {
           // Figma 139K: the shown session, beside it a session above a new pane picking its session.
           let other = state.groups.lazy.flatMap(\.rows).map(\.id).first { $0 != left } ?? left

@@ -24,6 +24,13 @@ struct WelcomeView: View {
 
   var body: some View {
     let hasProjects = !store.shell.groups.isEmpty
+    #if DEBUG
+      let _ = WelcomeCheck.note(
+        WelcomeCheck.Drawn(
+          greeting: String(localized: Welcome.hello(hour: hour)), name: name, shortcuts: hasProjects,
+          install: needsInstall, shown: shown, dragging: dragging),
+        opener: opener)
+    #endif
     VStack(spacing: 0) {
       HStack(spacing: 12) {
         Image("WaviMark")
@@ -99,9 +106,7 @@ struct WelcomeView: View {
     }
     .dropDestination(for: URL.self) { urls, _ in
       dragging = false
-      guard let folder = urls.first(where: Self.isFolder) else { return false }
-      opener.open(folder.path, agent: ProjectOpener.defaultAgent(store.agents))
-      return true
+      return Self.drop(urls, store: store, opener: opener)
     } isTargeted: {
       dragging = $0
     }
@@ -115,6 +120,10 @@ struct WelcomeView: View {
       show()
     }
     .accessibilityElement(children: .contain)
+    #if DEBUG
+      .onAppear { WelcomeCheck.visible = true }
+      .onDisappear { WelcomeCheck.visible = false }
+    #endif
   }
 
   /// The hour the greeting is for: 3 pm in the preview (Figma 139L / 139N).
@@ -132,6 +141,13 @@ struct WelcomeView: View {
   static func greeting(hour: Int, name: String) -> Text {
     let hello = String(localized: Welcome.hello(hour: hour))
     return name.isEmpty ? Text(verbatim: hello) : Text("\(hello)，\(name)")
+  }
+
+  /// A folder dropped in opens as a project with the default agent; anything else is not taken.
+  static func drop(_ urls: [URL], store: WorkspaceStore, opener: ProjectOpener) -> Bool {
+    guard let folder = urls.first(where: isFolder) else { return false }
+    opener.open(folder.path, agent: ProjectOpener.defaultAgent(store.agents))
+    return true
   }
 
   private static func isFolder(_ url: URL) -> Bool {

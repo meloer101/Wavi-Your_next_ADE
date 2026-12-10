@@ -14,7 +14,13 @@ enum AgentDetection {
     let ran = await ProcessRunner.run(
       shell, ["-l", "-i", "-c", "env"],
       RunOptions(cwd: NSHomeDirectory(), env: env, timeoutMs: 5000, lang: .en))
-    return available(on: path(fromEnv: ran.stdout) ?? env["PATH"] ?? "")
+    let path = path(fromEnv: ran.stdout) ?? env["PATH"] ?? ""
+    #if DEBUG
+      // `-WaviNoAgentApps YES`: only the login shell's PATH counts, not agents installed as apps (WelcomeCheck needs a
+      // machine with no agent).
+      if UserDefaults.standard.bool(forKey: "WaviNoAgentApps") { return available(on: path, fallbacks: false) }
+    #endif
+    return available(on: path)
   }
 
   /// PATH from `env` output; rc files may print noise before it, so the last `PATH=` line wins.
@@ -24,13 +30,15 @@ enum AgentDetection {
     return value.isEmpty ? nil : value
   }
 
-  static func available(on path: String, home: String = NSHomeDirectory()) -> AgentAvailability {
+  static func available(on path: String, home: String = NSHomeDirectory(), fallbacks: Bool = true) -> AgentAvailability
+  {
     let dirs = path.split(separator: ":").map(String.init).filter { $0.hasPrefix("/") }
     func found(_ name: String) -> Bool { dirs.contains { executable(($0 as NSString).appendingPathComponent(name)) } }
     func fallback(_ agent: CliAgent) -> Bool {
-      (agent.spec.fallbackPaths ?? []).contains { path in
-        executable(path.hasPrefix("~/") ? (home as NSString).appendingPathComponent(String(path.dropFirst(2))) : path)
-      }
+      fallbacks
+        && (agent.spec.fallbackPaths ?? []).contains { path in
+          executable(path.hasPrefix("~/") ? (home as NSString).appendingPathComponent(String(path.dropFirst(2))) : path)
+        }
     }
     return AgentAvailability(
       agents: Set(CliAgent.allCases.filter { found($0.spec.binary) || fallback($0) }),

@@ -77,6 +77,8 @@ struct WaviMacApp: App {
       WorktreeCheck.scheduleIfRequested(store, terminals, overlays)
       SimulatorPanelCheck.scheduleIfRequested(terminals)
       GuiCheck.scheduleIfRequested(store, terminals, guis, chats, prompts)
+      SplitCheck.scheduleIfRequested(store, terminals)
+      WelcomeCheck.scheduleIfRequested(store)
     #endif
   }
 

@@ -18,6 +18,9 @@ struct PanePicker: View {
   var body: some View {
     let rows = rows
     let at = min(layout.pickerAt, max(0, rows.count - 1))
+    #if DEBUG
+      let _ = SplitCheck.notePicker(rows.map(\.id))
+    #endif
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 8) {
         Text("选一个会话")
