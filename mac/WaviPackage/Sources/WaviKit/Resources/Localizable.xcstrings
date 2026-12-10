@@ -145,6 +145,17 @@
         }
       }
     },
+    "Claude 没有完成初始化：%@" : {
+      "comment" : "claude-driver: shown above the composer when Claude's handshake fails (PRD F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude didn't finish starting up: %@"
+          }
+        }
+      }
+    },
     "Codex 出错" : {
       "comment" : "codex app-server: a line of a conversation Wavi writes itself (PRD F23 / §6.17)",
       "localizations" : {
@@ -322,6 +333,17 @@
         }
       }
     },
+    "免费账户不能用" : {
+      "comment" : "claude-stream: why 快速 is on but not taking effect, the button's tooltip (Figma 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not available on a free account"
+          }
+        }
+      }
+    },
     "关" : {
       "comment" : "gui-chat: the composer's pickers (Figma 56, 65)",
       "localizations" : {
@@ -362,6 +384,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Something went wrong"
+          }
+        }
+      }
+    },
+    "只在直接连 Anthropic API 时可用" : {
+      "comment" : "claude-stream: why 快速 is on but not taking effect, the button's tooltip (Figma 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only available when connected directly to the Anthropic API"
           }
         }
       }
@@ -527,6 +560,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fast"
+          }
+        }
+      }
+    },
+    "快速没有生效：%@" : {
+      "comment" : "claude-stream: why 快速 is on but not taking effect, the button's tooltip (Figma 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast mode is not on: %@"
           }
         }
       }
@@ -718,6 +762,17 @@
         }
       }
     },
+    "查不到是否可用（网络错误）" : {
+      "comment" : "claude-stream: why 快速 is on but not taking effect, the button's tooltip (Figma 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't check whether it's available (network error)"
+          }
+        }
+      }
+    },
     "模型" : {
       "comment" : "pi-rpc: the composer's pickers of a Pi session (Figma 56)",
       "localizations" : {
@@ -828,6 +883,17 @@
         }
       }
     },
+    "环境变量关掉了快速模式" : {
+      "comment" : "claude-stream: why 快速 is on but not taking effect, the button's tooltip (Figma 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast mode is turned off by an environment variable"
+          }
+        }
+      }
+    },
     "确认计划" : {
       "comment" : "current-action: what an agent is doing (PRD §3.2)",
       "localizations" : {
@@ -912,6 +978,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Confirm: update notice"
+          }
+        }
+      }
+    },
+    "组织不允许这个模型" : {
+      "comment" : "claude-stream: why 快速 is on but not taking effect, the button's tooltip (Figma 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The organization doesn't allow this model"
+          }
+        }
+      }
+    },
+    "组织设置关掉了快速模式" : {
+      "comment" : "claude-stream: why 快速 is on but not taking effect, the button's tooltip (Figma 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast mode is turned off in the organization settings"
           }
         }
       }
@@ -1022,6 +1110,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Calling %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "账户没有开启额外用量" : {
+      "comment" : "claude-stream: why 快速 is on but not taking effect, the button's tooltip (Figma 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extra usage isn't turned on for the account"
           }
         }
       }
