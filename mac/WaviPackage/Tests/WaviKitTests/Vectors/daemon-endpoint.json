@@ -1,0 +1,270 @@
+{
+  "relay": [
+    {
+      "none": true,
+      "holdMs": 120000,
+      "out": true
+    },
+    {
+      "holdMs": 120000,
+      "out": false
+    },
+    {
+      "permissionRelayMs": 10000,
+      "holdMs": 120000,
+      "out": false
+    },
+    {
+      "permissionRelayMs": 120000,
+      "holdMs": 120000,
+      "out": false
+    },
+    {
+      "permissionRelayMs": 120001,
+      "holdMs": 120000,
+      "out": true
+    },
+    {
+      "permissionRelayMs": 125000,
+      "holdMs": 120000,
+      "out": true
+    },
+    {
+      "permissionRelayMs": 0,
+      "holdMs": 0,
+      "out": false
+    },
+    {
+      "permissionRelayMs": 1,
+      "holdMs": 0,
+      "out": true
+    },
+    {
+      "holdMs": -1,
+      "out": true
+    }
+  ],
+  "health": [
+    {
+      "steps": [
+        {
+          "step": "up",
+          "health": {
+            "ok": true
+          },
+          "announced": {
+            "ok": true
+          }
+        }
+      ],
+      "initial": {
+        "ok": false,
+        "detail": "not checked yet"
+      }
+    },
+    {
+      "steps": [
+        {
+          "step": "down",
+          "health": {
+            "ok": false,
+            "detail": "the pty daemon hook socket does not answer"
+          },
+          "announced": {
+            "ok": false,
+            "detail": "the pty daemon hook socket does not answer"
+          }
+        }
+      ],
+      "initial": {
+        "ok": false,
+        "detail": "not checked yet"
+      }
+    },
+    {
+      "steps": [
+        {
+          "step": "up",
+          "health": {
+            "ok": true
+          },
+          "announced": {
+            "ok": true
+          }
+        },
+        {
+          "step": "up",
+          "health": {
+            "ok": true
+          },
+          "announced": null
+        },
+        {
+          "step": "down",
+          "health": {
+            "ok": false,
+            "detail": "the pty daemon hook socket does not answer"
+          },
+          "announced": {
+            "ok": false,
+            "detail": "the pty daemon hook socket does not answer"
+          }
+        },
+        {
+          "step": "down",
+          "health": {
+            "ok": false,
+            "detail": "the pty daemon hook socket does not answer"
+          },
+          "announced": null
+        },
+        {
+          "step": "up",
+          "health": {
+            "ok": true
+          },
+          "announced": {
+            "ok": true
+          }
+        }
+      ],
+      "initial": {
+        "ok": false,
+        "detail": "not checked yet"
+      }
+    },
+    {
+      "steps": [
+        {
+          "step": "down",
+          "health": {
+            "ok": false,
+            "detail": "the pty daemon hook socket does not answer"
+          },
+          "announced": {
+            "ok": false,
+            "detail": "the pty daemon hook socket does not answer"
+          }
+        },
+        {
+          "step": "down",
+          "health": {
+            "ok": false,
+            "detail": "the pty daemon hook socket does not answer"
+          },
+          "announced": null
+        },
+        {
+          "step": {
+            "fails": "EACCES"
+          },
+          "health": {
+            "ok": false,
+            "detail": "EACCES"
+          },
+          "announced": {
+            "ok": false,
+            "detail": "EACCES"
+          }
+        },
+        {
+          "step": {
+            "fails": "EACCES"
+          },
+          "health": {
+            "ok": false,
+            "detail": "EACCES"
+          },
+          "announced": null
+        },
+        {
+          "step": {
+            "fails": "ENOSPC"
+          },
+          "health": {
+            "ok": false,
+            "detail": "ENOSPC"
+          },
+          "announced": {
+            "ok": false,
+            "detail": "ENOSPC"
+          }
+        },
+        {
+          "step": "down",
+          "health": {
+            "ok": false,
+            "detail": "the pty daemon hook socket does not answer"
+          },
+          "announced": {
+            "ok": false,
+            "detail": "the pty daemon hook socket does not answer"
+          }
+        },
+        {
+          "step": "up",
+          "health": {
+            "ok": true
+          },
+          "announced": {
+            "ok": true
+          }
+        },
+        {
+          "step": "up",
+          "health": {
+            "ok": true
+          },
+          "announced": null
+        }
+      ],
+      "initial": {
+        "ok": false,
+        "detail": "not checked yet"
+      }
+    },
+    {
+      "steps": [
+        {
+          "step": {
+            "fails": "EACCES"
+          },
+          "health": {
+            "ok": false,
+            "detail": "EACCES"
+          },
+          "announced": {
+            "ok": false,
+            "detail": "EACCES"
+          }
+        },
+        {
+          "step": "up",
+          "health": {
+            "ok": true
+          },
+          "announced": {
+            "ok": true
+          }
+        },
+        {
+          "step": {
+            "fails": "EACCES"
+          },
+          "health": {
+            "ok": false,
+            "detail": "EACCES"
+          },
+          "announced": {
+            "ok": false,
+            "detail": "EACCES"
+          }
+        }
+      ],
+      "initial": {
+        "ok": false,
+        "detail": "not checked yet"
+      }
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+[
+  {
+    "name": "scripts",
+    "text": "{\"name\":\"x\",\"scripts\":{\"check\":\"npm run typecheck && npm run lint\",\"test\":\"vitest run\"}}",
+    "out": {
+      "check": "npm run typecheck && npm run lint",
+      "test": "vitest run"
+    }
+  },
+  {
+    "name": "non-string values are dropped",
+    "text": "{\"scripts\":{\"a\":\"x\",\"b\":1,\"c\":null,\"d\":{\"e\":\"f\"},\"g\":[\"h\"],\"i\":true,\"j\":\"\"}}",
+    "out": {
+      "a": "x",
+      "j": ""
+    }
+  },
+  {
+    "name": "duplicate keys: the last one",
+    "text": "{\"scripts\":{\"a\":\"first\",\"b\":\"x\",\"a\":\"second\"}}",
+    "out": {
+      "a": "second",
+      "b": "x"
+    }
+  },
+  {
+    "name": "scripts as an array",
+    "text": "{\"scripts\":[\"a\",1,\"b\"]}",
+    "out": {
+      "0": "a",
+      "2": "b"
+    }
+  },
+  {
+    "name": "empty scripts",
+    "text": "{\"scripts\":{}}",
+    "out": {}
+  },
+  {
+    "name": "no scripts",
+    "text": "{\"name\":\"x\"}",
+    "out": null
+  },
+  {
+    "name": "scripts null",
+    "text": "{\"scripts\":null}",
+    "out": null
+  },
+  {
+    "name": "scripts a string",
+    "text": "{\"scripts\":\"npm test\"}",
+    "out": null
+  },
+  {
+    "name": "top-level array",
+    "text": "[{\"scripts\":{\"a\":\"b\"}}]",
+    "out": null
+  },
+  {
+    "name": "top-level null",
+    "text": "null",
+    "out": null
+  },
+  {
+    "name": "broken JSON",
+    "text": "{\"scripts\":{\"a\":\"b\"",
+    "out": null
+  },
+  {
+    "name": "BOM",
+    "text": "﻿{\"scripts\":{\"a\":\"b\"}}",
+    "out": null
+  },
+  {
+    "name": "unicode",
+    "text": "{\"scripts\":{\"构建\":\"tsc -p .\",\"emoji\":\"echo 🚀\",\"esc\":\"a\\u0000b\\n\"}}",
+    "out": {
+      "构建": "tsc -p .",
+      "emoji": "echo 🚀",
+      "esc": "a\u0000b\n"
+    }
+  },
+  {
+    "name": "whitespace around",
+    "text": "\n\t {\"scripts\":{\"a\":\"b\"}} \n",
+    "out": {
+      "a": "b"
+    }
+  },
+  {
+    "name": "__proto__ key",
+    "text": "{\"scripts\":{\"__proto__\":\"x\",\"constructor\":\"y\"}}",
+    "out": {
+      "__proto__": "x",
+      "constructor": "y"
+    }
+  },
+  {
+    "name": "empty file",
+    "text": "",
+    "out": null
+  },
+  {
+    "name": "no package.json",
+    "out": null
+  },
+  {
+    "name": "package.json is a folder",
+    "folder": true,
+    "out": null
+  },
+  {
+    "name": "too large",
+    "big": true,
+    "out": null
+  },
+  {
+    "name": "relative folder",
+    "relative": true,
+    "out": null
+  }
+]
