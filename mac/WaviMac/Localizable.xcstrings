@@ -5840,6 +5840,24 @@
         }
       }
     },
+    "终端无法启动：%@" : {
+      "comment" : "Launch-issue bar: the pty daemon could not start the process (error-next-steps.ts spawnFailed)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminal couldn't start: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终端无法启动：%@"
+          }
+        }
+      }
+    },
     "终端服务意外停止了。" : {
       "comment" : "Terminal failure: the daemon connection was lost.",
       "localizations" : {
@@ -6906,6 +6924,24 @@
         }
       }
     },
+    "重新启动" : {
+      "comment" : "Launch-issue bar: start the session again (SessionErrorBar.tsx restart)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新启动"
+          }
+        }
+      }
+    },
     "铺满" : {
       "comment" : "Chat width choice: fill the window.",
       "localizations" : {
@@ -6970,6 +7006,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "项目文件夹不是 git 仓库"
+          }
+        }
+      }
+    },
+    "项目目录不存在：%@" : {
+      "comment" : "Launch-issue bar: the session folder is gone (error-next-steps.ts cwdMissing)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project folder not found: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "项目目录不存在：%@"
           }
         }
       }

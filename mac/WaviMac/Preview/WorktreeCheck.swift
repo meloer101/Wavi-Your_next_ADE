@@ -7,7 +7,13 @@
 // controls and ⌘⏎ (keys sent to the window, nothing system-wide): the repository offers 新 worktree and preselects it,
 // the other folder has it off with the reason; ⌘⏎ makes the worktree (`git worktree list`, `branch.<b>.base`), the
 // workspace saves it with the session, which is shown and whose terminal runs in it; 当前目录 is then remembered for
-// the project on the next opening and in workspace.json. The sessions are ended and the daemon shut down at the end.
+// the project on the next opening and in workspace.json. The repository's `.tr/settings.toml` has a setup script, so
+// 准备 names it (RepoScriptsService.hasSetupScript). The right panel's + 新建会话 (`Overlays.newSessionWorktree` on the
+// new worktree) opens the sheet on that worktree: 当前目录 there, and 创建 adds the session to it; the preset is cleared
+// when the sheet closes. Launch issues (launch-issues.ts, SessionErrorBar.tsx): a worktree git refuses (its branch made
+// behind the sheet's back) shows the bar with Electron's line and no action, and nothing starts; an agent session the
+// daemon refuses to start (a spawn with no size) shows 终端无法启动 with 重新启动, which spawns it. The sessions are ended
+// and the daemon shut down at the end.
 #if DEBUG
   import AppKit
   import SwiftTerm
@@ -23,12 +29,13 @@
     }
 
     static func scheduleIfRequested(
-      _ store: WorkspaceStore, _ terminals: Terminals, _ defaults: UserDefaults = .standard
+      _ store: WorkspaceStore, _ terminals: Terminals, _ overlays: Overlays, _ defaults: UserDefaults = .standard
     ) {
       guard let path = defaults.string(forKey: "WaviWorktreeCheck") else { return }
       DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
         Task { @MainActor in
-          let results = await run(store, terminals, profiled: defaults.string(forKey: "WaviProfile") != nil)
+          let results = await run(
+            store, terminals, overlays, profiled: defaults.string(forKey: "WaviProfile") != nil)
           let encoder = JSONEncoder()
           encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
           try? encoder.encode(results).write(to: URL(fileURLWithPath: path))
@@ -37,7 +44,9 @@
       }
     }
 
-    private static func run(_ store: WorkspaceStore, _ terminals: Terminals, profiled: Bool) async -> [Result] {
+    private static func run(_ store: WorkspaceStore, _ terminals: Terminals, _ overlays: Overlays, profiled: Bool)
+      async -> [Result]
+    {
       guard profiled, !store.isPreview else {
         return [Result(check: "worktrees", pass: false, detail: "launch with -WaviProfile")]
       }
@@ -85,6 +94,11 @@
         "project \(form.projectID ?? "nil"), 工作目录 \(form.workdir) segment \(workdir?.selectedSegment ?? -1) "
           + "enabled \(workdir?.isEnabled(forSegment: 0) ?? false), 基于 \(base?.titleOfSelectedItem ?? "nil"), "
           + "branch \(form.branch), plan \(String(describing: form.plan))")
+
+      check(
+        "the main checkout's .tr/settings.toml setup script is read: 准备 names it",
+        form.git?.hasSetup == true && form.prepareText?.contains("运行 setup 脚本") == true,
+        "hasSetup \(form.git?.hasSetup ?? false), 准备 \(form.prepareText ?? "nil")")
 
       pick(popUp(sheet, "newSession.project"), plain.id)
       _ = await wait(seconds: 15) { form.projectID == plain.id && form.git != nil }
@@ -179,9 +193,108 @@
         "project \(again.projectID ?? "nil"), 工作目录 \(again.workdir), saved \(remembered ?? "nil"), "
           + "second session in main checkout \(store.worktree(of: inMain ?? "")?.isMain ?? false)")
       press(third, code: 53, "\u{1b}")
-      await settle()
+      _ = await wait(seconds: 5) { window.attachedSheet == nil }
 
-      let ids = [id, inMain].compactMap { $0 }
+      // (5) The right panel's + 新建会话 on the new worktree: the sheet opens on it, 当前目录 is its folder.
+      NewSessionCheck.form = nil
+      overlays.newSessionWorktree = path
+      overlays.newSession = true
+      _ = await wait(seconds: 5) { window.attachedSheet != nil && NewSessionCheck.form != nil }
+      guard let fourth = window.attachedSheet, let preset = NewSessionCheck.form else {
+        check("+ 新建会话 opens 新建会话 on the worktree", false, "no sheet")
+        return results
+      }
+      _ = await wait(seconds: 15) { preset.git != nil }
+      await settle()
+      let presetBase = popUp(fourth, "newSession.base")?.title ?? ""
+      check(
+        "+ 新建会话 on a worktree preselects its project and 当前目录 in that worktree",
+        preset.projectID == repo.id && preset.workdir == .current
+          && preset.plan == .existing(path: path, branch: branch)
+          && segments(fourth, "newSession.workdir")?.selectedSegment == 1 && presetBase == "\(branch)（当前分支）",
+        "project \(preset.projectID ?? "nil"), 工作目录 \(preset.workdir), plan \(String(describing: preset.plan)), "
+          + "基于 \(presetBase)")
+      pick(popUp(fourth, "newSession.agent"), AgentKind.shell.rawValue)
+      await settle()
+      press(fourth, code: 36, "\r", [.command])
+      _ = await wait(seconds: 5) { window.attachedSheet == nil }
+      let inWorktree = store.activeSession
+      let cleared = overlays.newSessionWorktree == nil
+      guard let fifth = await open(window), let plainOpen = NewSessionCheck.form else {
+        check("⌘N opens 新建会话 after + 新建会话", false, "no sheet")
+        return results
+      }
+      check(
+        "创建 adds the session to that worktree; closing clears the preset, so ⌘N opens without it",
+        inWorktree != inMain && store.worktree(of: inWorktree ?? "")?.path == path && cleared
+          && plainOpen.source.worktree == nil && plainOpen.presetWorktree == nil,
+        "session in \(store.worktree(of: inWorktree ?? "")?.path ?? "none"), cleared \(cleared), "
+          + "next opening's preset \(plainOpen.source.worktree?.path ?? "none")")
+      press(fifth, code: 53, "\u{1b}")
+      _ = await wait(seconds: 5) { window.attachedSheet == nil }
+
+      // (6) A worktree git refuses: the launch-issue bar says why, nothing starts.
+      guard let sixth = await open(window), let failing = NewSessionCheck.form else {
+        check("⌘N opens 新建会话 for the failing worktree", false, "no sheet")
+        return results
+      }
+      _ = await wait(seconds: 15) { failing.git != nil }
+      choose(segments(sixth, "newSession.workdir"), 0)
+      pick(popUp(sixth, "newSession.agent"), AgentKind.shell.rawValue)
+      await settle()
+      let taken = failing.branch
+      _ = git(repo.rootPath, ["branch", taken])
+      press(sixth, code: 36, "\r", [.command])
+      _ = await wait(seconds: 5) { window.attachedSheet == nil }
+      let failed = store.activeSession ?? ""
+      let line = "没能创建 worktree：分支已经存在"
+      let reported = await wait(seconds: 20) { terminals.issues.issues[failed] == .worktreeFailed(line) }
+      let barText = await waitText(failed)
+      check(
+        "a worktree git refuses shows the launch-issue bar with Electron's line, no action, and nothing starts",
+        reported && barText == line && LaunchIssueBar.drawn[failed]?.restart == nil
+          && store.spawnRequest(failed) == nil && failed != inWorktree,
+        "branch \(taken), issue \(String(describing: terminals.issues.issues[failed])), bar \(barText ?? "none"), "
+          + "spawned \(store.spawnRequest(failed) != nil)")
+
+      // (7) The daemon refuses to start an agent session: 终端无法启动 with 重新启动, which starts it.
+      let agent = CliAgent.allCases.first { !store.agents.agents.contains($0) && $0 != .claude && $0 != .codex }
+      var refused: String?
+      if let agent {
+        refused = store.create(
+          NewSessionRequest(project: repo.id, plan: .current, agent: .agent(agent), ui: nil, task: nil))
+      }
+      if let refused {
+        daemon.terminal(refused).start(
+          HostSpawnRequest(
+            id: refused, cwd: repo.rootPath, agent: "shell", baseEnv: ProcessInfo.processInfo.environment, cols: 0,
+            rows: 0),
+          held: false)
+        _ = await wait(seconds: 10) { terminals.issues.issues[refused] != nil }
+        StatusPreview.window?.selectedTab.wrappedValue = refused
+      }
+      let spawnLine = "终端无法启动：invalid terminal size 0x0"
+      let spawnText = await waitText(refused ?? "", equal: spawnLine)
+      let restart = LaunchIssueBar.drawn[refused ?? ""]?.restart
+      check(
+        "a spawn the daemon refuses shows 终端无法启动 with the daemon's message and 重新启动, and is not retried alone",
+        refused != nil && spawnText == spawnLine && restart != nil && store.spawnRequest(refused ?? "") == nil,
+        "agent \(agent?.rawValue ?? "none uninstalled"), issue \(String(describing: terminals.issues.issues[refused ?? ""])), "
+          + "bar \(spawnText ?? "none"), 重新启动 \(restart != nil)")
+      await restart?()
+      let restarted = await wait(seconds: 20) {
+        refused.map { id in
+          if case .running = daemon.terminal(id).state { terminals.issues.issues[id] == nil } else { false }
+        } ?? false
+      }
+      await settle()
+      check(
+        "重新启动 spawns the session again and the bar goes",
+        restarted && LaunchIssueBar.drawn[refused ?? ""] == nil,
+        "state \(refused.map { "\(daemon.terminal($0).state)" } ?? "none"), "
+          + "bar \(LaunchIssueBar.drawn[refused ?? ""] != nil)")
+
+      let ids = [id, inMain, inWorktree, failed, refused].compactMap { $0 }
       for id in ids { daemon.terminal(id).kill() }
       _ = await wait(seconds: 10) {
         ids.allSatisfy { if case .running = daemon.terminal($0).state { false } else { true } }
@@ -193,6 +306,14 @@
     }
 
     // MARK: Helpers
+
+    /// The line of the session's launch-issue bar once it is on screen (`equal`: once it shows that line).
+    private static func waitText(_ session: String, equal: String? = nil) async -> String? {
+      _ = await wait(seconds: 10) {
+        LaunchIssueBar.drawn[session].map { equal == nil || $0.summary == equal } ?? false
+      }
+      return LaunchIssueBar.drawn[session]?.summary
+    }
 
     private static func open(_ window: NSWindow) async -> NSWindow? {
       NewSessionCheck.form = nil

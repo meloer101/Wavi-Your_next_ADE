@@ -3,7 +3,7 @@
 // status) and are not saved in the workspace: they run in the pty daemon under `panel-<worktreeId>-<n>`
 // (PanelTerminalId), so after a relaunch the view takes in the ones still running (they reattach with their screen).
 // A shell starts like a terminal session (AgentHooks.prepare(.shell…): the agent shims, so an agent started in it by
-// hand reports). Its tab goes when its process ends; closing a tab kills its shell; when a worktree leaves the
+// hand reports) and gets the worktree's TR_PORT. Its tab goes when its process ends; closing a tab kills its shell; when a worktree leaves the
 // workspace (removed, archived, its project removed) its shells end, and at launch the ones of a worktree no longer
 // there are ended.
 import Foundation
@@ -155,6 +155,8 @@ final class PanelTerminals {
     preparing.insert(id)
     Task {
       let launch = await terminals.hooks.prepare(.shell, id, cwd)
+      // The worktree's TR_PORT, as every terminal of it gets (PRD F4).
+      let env = launch.env.merging(await workspace?.portEnv(cwd) ?? [:]) { $1 }
       preparing.remove(id)
       // Closed while it was being prepared.
       guard let worktreeId = PanelTerminalId.parse(id)?.worktreeId, tabs(worktreeId).ids.contains(id),
@@ -162,7 +164,7 @@ final class PanelTerminals {
       else { return }
       requests[id] = HostSpawnRequest(
         id: id, cwd: cwd, agent: AgentKind.shell.rawValue, command: program, args: Array(launch.argv.dropFirst()),
-        env: launch.env.isEmpty ? nil : launch.env, baseEnv: ProcessInfo.processInfo.environment, cols: 80, rows: 24)
+        env: env.isEmpty ? nil : env, baseEnv: ProcessInfo.processInfo.environment, cols: 80, rows: 24)
     }
   }
 

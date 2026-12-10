@@ -44,6 +44,11 @@ final class WorkspaceStore {
 
   /// How a CLI session is started; replaced by the launch with hooks.
   @ObservationIgnored var prepareLaunch: LaunchPreparation = { PlainLaunch.prepare($0, $1, $2) }
+  /// `.tr/settings.toml` scripts and the worktrees' TR_PORT blocks (PRD F4 · 脚本与端口): WaviMacApp's one service;
+  /// nil for the preview.
+  @ObservationIgnored var repoScripts: RepoScriptsService?
+  /// Why sessions' terminals are not running (Terminals'): a worktree that could not be made, a missing folder.
+  @ObservationIgnored var launchIssues: LaunchIssues?
   /// The window's live status: told about sessions added, seeded with the saved ones.
   @ObservationIgnored private var status: StatusStore?
   @ObservationIgnored var now: () -> Double = WallClock.milliseconds
@@ -97,9 +102,7 @@ final class WorkspaceStore {
       print("[workspace] could not import the Electron workspace:", error)
     }
     let file = await disk.load() ?? WorkspaceImport.empty(now: now)
-    for entry in file.newSessionWorkdir.entries {
-      NewSessionMemory.workdir[entry.key] = Workdir(rawValue: entry.value.rawValue)
-    }
+    for entry in file.newSessionWorkdir.entries { NewSessionMemory.workdir[entry.key] = entry.value }
     for entry in file.newSessionAgent.entries { NewSessionMemory.agent[entry.key] = entry.value }
     set(file, save: false)
     loaded = true
@@ -168,19 +171,51 @@ final class WorkspaceStore {
     return requests[id]
   }
 
-  /// Prepares the session's launch (its hooks included), once per run of the app.
+  /// Prepares the session's launch (its hooks included), once per run of the app; not while it has a launch issue
+  /// (重新启动 clears it). An agent whose folder is gone is not started (src/main/pty/index.ts `assertCwdExists`).
   func prepare(_ id: String) async {
-    guard !isPreview, requests[id] == nil, !preparing.contains(id), !held.contains(id), let session = session(id),
-      !session.gui, let worktree = worktree(of: id)
+    guard !isPreview, requests[id] == nil, !preparing.contains(id), !held.contains(id),
+      launchIssues?.issues[id] == nil, let session = session(id), !session.gui, let worktree = worktree(of: id)
     else { return }
+    if session.kind != .shell, !FileManager.default.fileExists(atPath: worktree.path) {
+      launchIssues?.report(id, .cwdMissing(worktree.path))
+      return
+    }
     preparing.insert(id)
     defer { preparing.remove(id) }
     let launch = await prepareLaunch(session.kind, id, worktree.path)
+    let env = launch.env.merging(await portEnv(worktree.path)) { $1 }
     // Closed while it was being prepared.
     guard self.session(id) != nil, let program = launch.argv.first else { return }
     requests[id] = HostSpawnRequest(
       id: id, cwd: worktree.path, agent: session.kind.rawValue, command: program, args: Array(launch.argv.dropFirst()),
-      env: launch.env.isEmpty ? nil : launch.env, baseEnv: ProcessInfo.processInfo.environment, cols: 80, rows: 24)
+      env: env.isEmpty ? nil : env, baseEnv: ProcessInfo.processInfo.environment, cols: 80, rows: 24)
+  }
+
+  /// What every terminal started in `cwd` gets on top of its launch (src/main/pty/index.ts `spawnSession`): TR_PORT,
+  /// the first port of the block of the folder's real path. Nothing when the folder cannot be resolved or every block
+  /// is taken (the terminal then starts without it), and nothing in the preview.
+  func portEnv(_ cwd: String) async -> [String: String] {
+    guard let repoScripts, let real = try? FileSystem.realPath(cwd),
+      let port = await repoScripts.portFor(real, base: Self.portBase)
+    else { return [:] }
+    return ["TR_PORT": OrderedJSON.number(port).stringify()]
+  }
+
+  /// 设置's TR_PORT base (`ports.base`, Electron's `getSettings().ports.base`); the default (41000) while no 设置 pane
+  /// sets it or the stored value is out of range.
+  static var portBase: Double {
+    guard let stored = (UserDefaults.standard.object(forKey: "ports.base") as? NSNumber)?.doubleValue,
+      AppSettings.portBaseRange.contains(stored)
+    else { return AppSettings.defaults.portBase }
+    return stored.rounded()
+  }
+
+  /// 重新启动 on the launch-issue bar: the issue is cleared and the launch prepared again, so its pane spawns it.
+  func restart(_ id: String) async {
+    requests[id] = nil
+    launchIssues?.clear(id)
+    await prepare(id)
   }
 
   /// The session that shows first: the one saved as shown.
@@ -192,11 +227,16 @@ final class WorkspaceStore {
   }
 
   /// What 新建会话 is opened with: the projects, whose git state the sheet reads when it shows one (`newSessionGit`),
-  /// and the agents found.
-  func newSessionSource() -> NewSessionSource {
+  /// the agents found, and the worktree folder it opens on (`Overlays.newSessionWorktree`) when that is the
+  /// workspace's.
+  func newSessionSource(worktree path: String? = nil) -> NewSessionSource {
     var source = NewSessionSource(
       projects: file.projects.map { NewSessionSource.Project(id: $0.id, name: $0.name, git: nil) }, agents: agents,
       guiSessions: false, firstMessage: false)
+    if let path, let worktree = file.worktrees.first(where: { $0.path == path && $0.archived == nil }) {
+      source.worktree = PresetWorktree(
+        projectID: worktree.projectId, path: worktree.path, branch: worktree.branch, isMain: worktree.isMain)
+    }
     source.readGit = { [weak self] id in await self?.newSessionGit(id) ?? .unreadableState }
     return source
   }
@@ -217,10 +257,8 @@ final class WorkspaceStore {
   /// WaviCore's worktree creation, accepting only the workspace's project roots as they are now.
   private func worktreeService() -> WorktreeCreateService {
     let roots = Set(file.projects.map(\.rootPath))
-    return WorktreeCreateService(
-      runner: GitRunner(lang: status?.lang ?? .zh), isProjectRoot: { roots.contains($0) },
-      // `.tr/settings.toml`'s setup script is not read yet: 准备 only copies the `.worktreeinclude` files.
-      hasSetupScript: { _ in false })
+    // `hasSetupScript` is RepoScriptsService's: the sheet's 准备 names the setup script when the main checkout has one.
+    return WorktreeCreateService(runner: GitRunner(lang: status?.lang ?? .zh), isProjectRoot: { roots.contains($0) })
   }
 
   // MARK: - Changes
@@ -331,6 +369,7 @@ final class WorkspaceStore {
       await prepare(id)
       return
     }
+    launchIssues?.report(id, .worktreeFailed(failure))
     let now = now()
     status?.track(
       id,
@@ -352,6 +391,7 @@ final class WorkspaceStore {
     for id in ids {
       requests[id] = nil
       held.remove(id)
+      launchIssues?.clear(id)
     }
     set(clean)
   }
