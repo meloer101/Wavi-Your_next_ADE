@@ -2,8 +2,8 @@
 // in one place): attach to a session the daemon still holds, or spawn it; on attach, the daemon's screen first and then
 // the live stream from exactly its `seq`; output acknowledged in batches once the view has taken it (flow control:
 // only what the daemon counted, so not the attach screen); writes, resizes, visibility and kill. Acks and visibility
-// from before the process runs wait for it. `DaemonTerminals` routes one connection's events to its terminals and
-// forgets a terminal once its process is gone.
+// from before the process runs wait for it. `DaemonTerminals` routes one connection's events to its terminals (and
+// GUI sessions' pipe events to its `pipes` link) and forgets a terminal once its process is gone.
 import Foundation
 import WaviKit
 
@@ -21,12 +21,17 @@ public final class DaemonTerminals {
   }
 
   public let connection: DaemonConnection
+  /// GUI sessions' agent processes in this daemon (`durable` when its `welcome` announces `pipes`). Call its `lost()`
+  /// when the connection is lost.
+  public let pipes: HostPipeLink
   /// Called after the terminal has taken the event.
   public var onLifecycle: ((String, Lifecycle) -> Void)?
   private var terminals: [String: DaemonTerminal] = [:]
 
   public init(connection: DaemonConnection) {
     self.connection = connection
+    pipes = HostPipeLink(
+      post: { [weak connection] in connection?.post($0) }, durable: connection.welcome?.pipes == true)
     connection.onEvent = { [weak self] event in self?.route(event) }
   }
 
@@ -42,6 +47,8 @@ public final class DaemonTerminals {
   }
 
   private func route(_ event: HostEvent) {
+    // Pipe sessions' events first (a spawn error or attach miss is theirs only while a pipe request waits for it).
+    if pipes.handleEvent(event) { return }
     let id: String
     switch event {
     case .spawned(let i, _), .spawnError(let i, _), .data(let i, _, _), .exit(let i, _), .attachMiss(let i),

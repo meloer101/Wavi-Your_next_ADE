@@ -154,7 +154,8 @@ function setup(options: { mode?: 'members' | 'all'; accept?: string; settings?: 
           timeoutMs
         )
     },
-    acceptTimeoutMs: () => 1500,
+    // Long enough for a login shell to start on a loaded machine (1500 ms failed passing commands under load).
+    acceptTimeoutMs: () => 8000,
     fire: (fire) => {
       if (!windowUp) return false
       fires.push(fire)
@@ -567,7 +568,7 @@ describe('状态机 through the window’s reports', () => {
   })
 
   it('stops a command that runs too long and keeps the last 4 KB as failed', async () => {
-    // Much more than 4 KB, then it hangs: stopped at the acceptance's time (1500 ms in setup).
+    // Much more than 4 KB, then it hangs: stopped at the acceptance's time (8000 ms in setup).
     const t = await claimed({ accept: 'yes wavi | head -c 12000; sleep 30' })
     t.watcher.report({ key: t.key(1), type: 'opened', sessionId: 's1' })
     const result = await t.watcher.accept({ key: t.key(1), root: t.root, worktree: t.worktree })
