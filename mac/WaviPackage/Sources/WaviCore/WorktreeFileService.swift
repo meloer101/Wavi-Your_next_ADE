@@ -14,6 +14,15 @@ public struct WorktreeFileService: Sendable {
 
   public init(runner: GitRunner) { self.runner = runner }
 
+  /// protected-folders.ts `protectedFolders()`: Desktop, Documents and Downloads under the home directory (`$HOME`,
+  /// else the account's), also under its real path.
+  public static func protectedFolders(
+    environment: [String: String] = ProcessInfo.processInfo.environment
+  ) -> [String] {
+    let home = environment["HOME"].flatMap { $0.isEmpty ? nil : $0 } ?? NSHomeDirectory()
+    return WorktreeFiles.protectedFolders(home: home, realHome: FileSystem.realPath)
+  }
+
   /// git for the file view (worktree-files.ts `git`): stdout, or a `GitCommandError` with what git printed on stderr.
   public func git(_ cwd: String, _ args: [String]) async throws -> String {
     try await runner.gitText(

@@ -1,0 +1,89 @@
+[
+  {
+    "home": "/Users/me",
+    "real": "/Users/me",
+    "out": [
+      "/Users/me/Desktop",
+      "/Users/me/Documents",
+      "/Users/me/Downloads"
+    ]
+  },
+  {
+    "home": "/Users/me",
+    "real": "/Volumes/Data/me",
+    "out": [
+      "/Users/me/Desktop",
+      "/Users/me/Documents",
+      "/Users/me/Downloads",
+      "/Volumes/Data/me/Desktop",
+      "/Volumes/Data/me/Documents",
+      "/Volumes/Data/me/Downloads"
+    ]
+  },
+  {
+    "home": "/Users/me",
+    "real": null,
+    "out": [
+      "/Users/me/Desktop",
+      "/Users/me/Documents",
+      "/Users/me/Downloads"
+    ]
+  },
+  {
+    "home": "/Users/me/",
+    "real": "/Users/me",
+    "out": [
+      "/Users/me/Desktop",
+      "/Users/me/Documents",
+      "/Users/me/Downloads"
+    ]
+  },
+  {
+    "home": "/Users/me/",
+    "real": "/Users/me/",
+    "out": [
+      "/Users/me/Desktop",
+      "/Users/me/Documents",
+      "/Users/me/Downloads"
+    ]
+  },
+  {
+    "home": "/Users/me/./x/..",
+    "real": "/Users/me",
+    "out": [
+      "/Users/me/Desktop",
+      "/Users/me/Documents",
+      "/Users/me/Downloads"
+    ]
+  },
+  {
+    "home": "/",
+    "real": "/",
+    "out": [
+      "/Desktop",
+      "/Documents",
+      "/Downloads"
+    ]
+  },
+  {
+    "home": "",
+    "real": "/cwd",
+    "out": [
+      "Desktop",
+      "Documents",
+      "Downloads",
+      "/cwd/Desktop",
+      "/cwd/Documents",
+      "/cwd/Downloads"
+    ]
+  },
+  {
+    "home": "/Users/中文",
+    "real": "/Users/中文",
+    "out": [
+      "/Users/中文/Desktop",
+      "/Users/中文/Documents",
+      "/Users/中文/Downloads"
+    ]
+  }
+]

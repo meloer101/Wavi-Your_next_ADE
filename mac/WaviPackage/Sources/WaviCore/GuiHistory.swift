@@ -280,3 +280,61 @@ public enum GuiHistory {
     s.utf8.reversed().starts(with: suffix.utf8.reversed())
   }
 }
+
+/// Where a GUI session reads its agent's own transcripts (the `history`, `resumePoint` and `branches` of
+/// src/main/gui/index.ts): the folders come in, so tests point them at a temp home.
+public struct GuiTranscripts: Sendable {
+  public var dirs: AgentDataDirs
+  public var piSessionsDir: String
+  public var keepImage: KeepImage?
+  public var lang: Lang
+
+  public init(dirs: AgentDataDirs, piSessionsDir: String, keepImage: KeepImage? = nil, lang: Lang) {
+    self.dirs = dirs
+    self.piSessionsDir = piSessionsDir
+    self.keepImage = keepImage
+    self.lang = lang
+  }
+
+  /// The earlier conversation `agentSessionId` names (Claude, Codex, Pi); nil when there is none.
+  public func history(_ agent: CliAgent, cwd: String, agentSessionId: String) async -> [ChatItem]? {
+    switch agent {
+    case .claude:
+      guard let path = GuiHistory.claudeTranscriptFor(cwd, agentSessionId: agentSessionId, dirs: dirs) else {
+        return nil
+      }
+      return await GuiHistory.readTranscript(
+        TranscriptSource(agent: .claude, path: path), keepImage: keepImage, lang: lang)
+    case .codex:
+      guard let path = await GuiHistory.codexRolloutFor(agentSessionId, codexHome: dirs.codexHome) else { return nil }
+      return await GuiHistory.readTranscript(
+        TranscriptSource(agent: .codex, path: path), keepImage: keepImage, lang: lang)
+    case .pi:
+      guard let path = await GuiHistory.piSessionFileFor(agentSessionId, sessionsDir: piSessionsDir, cwd: cwd) else {
+        return nil
+      }
+      return await GuiHistory.readPiHistory(path, cwd: cwd, keep: keepImage, lang: lang)
+    default:
+      return nil
+    }
+  }
+
+  /// Claude: where an edit of the prompt `messageId` resumes to; `.unknown` for the other agents.
+  public func resumePoint(_ agent: CliAgent, cwd: String, agentSessionId: String, messageId: String) async
+    -> ClaudeResumePoint
+  {
+    guard agent == .claude, let path = GuiHistory.claudeTranscriptFor(cwd, agentSessionId: agentSessionId, dirs: dirs)
+    else { return .unknown }
+    return await GuiHistory.claudeResumePoint(path, messageId: messageId)
+  }
+
+  /// Claude: the edited messages with their earlier versions (Figma 90G′); none for the other agents.
+  public func branches(_ agent: CliAgent, cwd: String, agentSessionId: String) async -> [GuiBranch] {
+    guard agent == .claude, let path = GuiHistory.claudeTranscriptFor(cwd, agentSessionId: agentSessionId, dirs: dirs)
+    else { return [] }
+    // A message without a uuid is no chat message to match (the TS filters `undefined` out the same way).
+    return await GuiHistory.claudeBranches(path, keepImage: keepImage, lang: lang).compactMap { branch in
+      branch.messageId.map { GuiBranch(messageId: $0, older: branch.older) }
+    }
+  }
+}

@@ -34,8 +34,12 @@ public final class ScriptRun: @unchecked Sendable {
 
   private let lock = NSLock()
   private var jobs: [String: ScriptJob] = [:]
+  /// `kill(2)` for a lone process; the tests watch it.
+  private let killProcess: @Sendable (pid_t, Int32) -> Int32
 
-  public init() {}
+  public init() { killProcess = { Darwin.kill($0, $1) } }
+
+  init(killProcess: @escaping @Sendable (pid_t, Int32) -> Int32) { self.killProcess = killProcess }
 
   /// Runs `script` in `cwd`. A second start for the same `key` cancels the first. `baseEnv` is the app environment
   /// (the user's SHELL); `extraEnv` wins, which is how TR_PORT is injected.
@@ -44,7 +48,7 @@ public final class ScriptRun: @unchecked Sendable {
   ) -> CapturedScriptRun {
     cancel(key)
     let env = buildPtyEnv(baseEnv, extraEnv)
-    let job = ScriptJob { [weak self] job in self?.finished(key, job) }
+    let job = ScriptJob(killProcess: killProcess) { [weak self] job in self?.finished(key, job) }
     lock.lock()
     jobs[key] = job
     lock.unlock()
@@ -80,7 +84,10 @@ private final class ScriptJob: @unchecked Sendable {
   private let lock = NSLock()
   private let queue = DispatchQueue(label: "app.wavi.script-run")
   private let onFinish: (ScriptJob) -> Void
+  private let killProcess: @Sendable (pid_t, Int32) -> Int32
   private var pid: pid_t = 0
+  /// The process exited (it is reaped right after): from then on its pid may be another process's.
+  private var exited = false
   private var cancelled = false
   private var output = ""
   private var decoder = UTF8Chunks()
@@ -90,7 +97,10 @@ private final class ScriptJob: @unchecked Sendable {
   private var outcome: CapturedRun?
   private var waiters: [CheckedContinuation<CapturedRun, Never>] = []
 
-  init(onFinish: @escaping (ScriptJob) -> Void) { self.onFinish = onFinish }
+  init(killProcess: @escaping @Sendable (pid_t, Int32) -> Int32, onFinish: @escaping (ScriptJob) -> Void) {
+    self.killProcess = killProcess
+    self.onFinish = onFinish
+  }
 
   func result() async -> CapturedRun {
     await withCheckedContinuation { continuation in
@@ -156,6 +166,13 @@ private final class ScriptJob: @unchecked Sendable {
     for source in sources { source.resume() }
     let child = spawned
     Thread.detachNewThread { [self] in
+      // Seen exited before it is reaped, so `signal` (which holds the lock while it signals) never sends to the pid
+      // after the reap.
+      var info = siginfo_t()
+      while waitid(P_PID, id_t(child), &info, WEXITED | WNOWAIT) < 0 && errno == EINTR {}
+      lock.lock()
+      exited = true
+      lock.unlock()
       var status: Int32 = 0
       while waitpid(child, &status, 0) < 0 && errno == EINTR {}
       // WIFEXITED / WEXITSTATUS; a signal leaves no code (Node's null).
@@ -185,12 +202,12 @@ private final class ScriptJob: @unchecked Sendable {
     }
   }
 
+  /// The group; the process alone only while it has not exited (a reaped pid may be reused).
   private func signal(_ signal: Int32) {
     lock.lock()
-    let group = pid
-    lock.unlock()
-    guard group > 0 else { return }
-    if killpg(group, signal) != 0 { kill(group, signal) }
+    defer { lock.unlock() }
+    guard pid > 0 else { return }
+    if killpg(pid, signal) != 0 && !exited { _ = killProcess(pid, signal) }
   }
 
   private func read(_ fd: Int32) -> DispatchSourceRead {

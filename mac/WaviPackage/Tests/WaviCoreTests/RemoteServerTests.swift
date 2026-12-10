@@ -146,7 +146,12 @@ private struct Paired {
 /// A server on a free port of 127.0.0.1 with an in-memory device list.
 private final class Rig: @unchecked Sendable {
   let identity = RemoteCrypto.newIdentity()
-  let devices = DeviceStore(io: DeviceIo(load: { nil }, save: { _ in }))
+  let devices: DeviceStore
+  /// Set to make every save of the device list fail.
+  final class Switch: Sendable {
+    let on = Mutex(false)
+  }
+  let failSaves = Switch()
   /// What the server reported.
   final class Events: Sendable {
     let changes = Mutex(0)
@@ -162,6 +167,12 @@ private final class Rig: @unchecked Sendable {
     }
   ) {
     let events = self.events
+    let failSaves = self.failSaves
+    devices = DeviceStore(
+      io: DeviceIo(
+        load: { nil },
+        save: { _ in if failSaves.on.withLock({ $0 }) { throw POSIXError(.ENOSPC) } }))
+    let devices = self.devices
     server = RemoteServer(
       RemoteServerOptions(
         identity: identity, devices: devices, name: { "Test Mac" }, urls: { ["ws://127.0.0.1:1"] }, version: "0.0.0",
@@ -438,10 +449,58 @@ private func nextEvent(_ socket: TestSocket, _ cipher: inout FrameCipher) async 
     defer { Task { await rig.server.stop() } }
     let paired = try await rig.pair(code: try #require(rig.server.pairing()).code)
     let (socket, _, _) = try await rig.connect(paired)
-    #expect(rig.server.revoke(paired.device))
+    #expect(try rig.server.revoke(paired.device))
     #expect(await socket.closeCode() == 4003)
-    #expect(!rig.server.revoke(paired.device))
+    #expect(try !rig.server.revoke(paired.device))
     await #expect(throws: Refused(reason: "unknown device")) { _ = try await rig.connect(paired) }
+  }
+
+  @Test func aRevokeThatCannotBeSavedThrowsAndLeavesThePhonePairedAndConnected() async throws {
+    let rig = Rig()
+    try await rig.start()
+    defer { Task { await rig.server.stop() } }
+    let paired = try await rig.pair(code: try #require(rig.server.pairing()).code)
+    let (socket, _, _) = try await rig.connect(paired)
+    let changes = rig.events.changes.withLock { $0 }
+    rig.failSaves.on.withLock { $0 = true }
+    #expect(throws: POSIXError(.ENOSPC)) { try rig.server.revoke(paired.device) }
+    #expect(rig.devices.get(paired.device) != nil)
+    #expect(rig.server.online() == [paired.device])
+    #expect(rig.events.changes.withLock { $0 } == changes)
+    rig.failSaves.on.withLock { $0 = false }
+    #expect(try rig.server.revoke(paired.device))
+    #expect(await socket.closeCode() == 4003)
+  }
+
+  @Test func aPairingThatCannotBeSavedAddsNobody() async throws {
+    let rig = Rig()
+    try await rig.start()
+    defer { Task { await rig.server.stop() } }
+    rig.failSaves.on.withLock { $0 = true }
+    await #expect(throws: Refused(reason: "bad message")) {
+      _ = try await rig.pair(code: try #require(rig.server.pairing()).code)
+    }
+    #expect(rig.devices.list().isEmpty)
+  }
+
+  @Test func aListenerOutlivesANetworkWaitAndCanStartAgainAfterItFailed() async throws {
+    let rig = Rig()
+    try await rig.start()
+    defer { Task { await rig.server.stop() } }
+    let listener = try #require(rig.server.currentListener)
+    // A network change after it was ready: waited out, still listening.
+    rig.server.listenerChanged(listener, .waiting(.posix(.ENETDOWN)))
+    #expect(rig.server.listening)
+    _ = try await rig.socket()
+    // Failed: forgotten (the app is told), so start listens again.
+    let changes = rig.events.changes.withLock { $0 }
+    rig.server.listenerChanged(listener, .failed(.posix(.ENETDOWN)))
+    #expect(!rig.server.listening)
+    #expect(rig.events.changes.withLock { $0 } == changes + 1)
+    try await rig.start()
+    #expect(rig.server.listening)
+    #expect(rig.server.currentListener !== listener)
+    _ = try await rig.socket()
   }
 
   @Test func dropsASocketWhoseFirstMessageIsBad() async throws {

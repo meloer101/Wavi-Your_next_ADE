@@ -1,5 +1,5 @@
 // Node's `path.posix` as the main process's git and file modules use it (`normalize`, `join`, `resolve`, `relative`,
-// `dirname`, `isAbsolute`; PRD §6.21): the same strings out, read in UTF-16 units like JavaScript's. Port of Node's
+// `dirname`, `extname`, `isAbsolute`; PRD §6.21): the same strings out, read in UTF-16 units like JavaScript's. Port of Node's
 // lib/path.js (MIT); Tests/WaviKitTests/Vectors/worktree-files-main.json replays Node's own outputs.
 import Foundation
 
@@ -178,5 +178,49 @@ public enum NodePath {
     if end == -1 { return hasRoot ? "/" : "." }
     if hasRoot && end == 1 { return "//" }
     return JSText.string(units[..<end])
+  }
+
+  /// `path.posix.extname(p)`: from the last `.` of the last segment to its end; '' when that segment has no dot, starts
+  /// with its only dot, or is `..`.
+  public static func extname(_ path: String) -> String {
+    let units = Array(path.utf16)
+    var startDot = -1
+    var startPart = 0
+    var end = -1
+    var matchedSlash = true
+    // 0: no dot seen yet; 1: a dot before the last one; -1: a non-dot before the last dot.
+    var preDotState = 0
+    var i = units.count - 1
+    while i >= 0 {
+      let code = units[i]
+      if code == slash {
+        if !matchedSlash {
+          startPart = i + 1
+          break
+        }
+        i -= 1
+        continue
+      }
+      if end == -1 {
+        matchedSlash = false
+        end = i + 1
+      }
+      if code == dot {
+        if startDot == -1 {
+          startDot = i
+        } else if preDotState != 1 {
+          preDotState = 1
+        }
+      } else if startDot != -1 {
+        preDotState = -1
+      }
+      i -= 1
+    }
+    if startDot == -1 || end == -1 || preDotState == 0
+      || (preDotState == 1 && startDot == end - 1 && startDot == startPart + 1)
+    {
+      return ""
+    }
+    return JSText.string(units[startDot..<end])
   }
 }
