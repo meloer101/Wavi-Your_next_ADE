@@ -339,7 +339,8 @@
         [idle, load, busy].allSatisfy { $0.missing == 0 },
         "key-down → display update, ms: idle p50 \(idle.p50) / p95 \(idle.p95) / max \(idle.max); "
           + "three streaming p50 \(load.p50) / p95 \(load.p95) / max \(load.max); "
-          + "all four p50 \(busy.p50) / p95 \(busy.p95) / max \(busy.max); unanswered \(idle.missing + load.missing + busy.missing)"
+          + "all four p50 \(busy.p50) / p95 \(busy.p95) / max \(busy.max); unanswered \(idle.missing + load.missing + busy.missing); "
+          + "longest main-thread stall \(idle.stall) / \(load.stall) / \(busy.stall)"
       )
     }
 
@@ -348,10 +349,12 @@
       var p95 = 0
       var max = 0
       var missing = 0
+      /// The longest the main thread went without running a 5 ms timer, in ms.
+      var stall = 0
     }
 
     /// 40 `k`s at 120 ms into the pane; the agent answers each with `@@key n@@`. Key-down → the display update that
-    /// shows the answer.
+    /// shows the answer; answers up to 4 s after the last key count (e2e waits 500 ms: the max shows the difference).
     private static func latency(_ window: NSWindow, _ id: String, typed: inout Int) async -> Latency {
       let base = typed
       typed += 40
@@ -370,17 +373,30 @@
           seen[last] = now
         }
       }
+      var stall = 0.0
+      var tick = CACurrentMediaTime()
+      let timer = Timer(timeInterval: 0.005, repeats: true) { _ in
+        let now = CACurrentMediaTime()
+        MainActor.assumeIsolated {
+          stall = Swift.max(stall, now - tick)
+          tick = now
+        }
+      }
+      RunLoop.main.add(timer, forMode: .common)
+      defer { timer.invalidate() }
       for _ in 0..<40 {
         down.append(CACurrentMediaTime())
         press(window, code: 40, "k")
         try? await Task.sleep(for: .milliseconds(120))
       }
-      try? await Task.sleep(for: .milliseconds(500))
+      for _ in 0..<40 where last < base + 40 { try? await Task.sleep(for: .milliseconds(100)) }
       TerminalChanges.changed = nil
       let samples = down.enumerated().compactMap { index, t in seen[base + index + 1].map { ($0 - t) * 1000 } }.sorted()
-      guard !samples.isEmpty else { return Latency(missing: 40) }
+      let stalled = Int((stall * 1000).rounded())
+      guard !samples.isEmpty else { return Latency(missing: 40, stall: stalled) }
       func at(_ q: Double) -> Int { Int(samples[min(samples.count - 1, Int(q * Double(samples.count)))].rounded()) }
-      return Latency(p50: at(0.5), p95: at(0.95), max: Int(samples.last!.rounded()), missing: 40 - samples.count)
+      return Latency(
+        p50: at(0.5), p95: at(0.95), max: Int(samples.last!.rounded()), missing: 40 - samples.count, stall: stalled)
     }
 
     // MARK: Helpers
