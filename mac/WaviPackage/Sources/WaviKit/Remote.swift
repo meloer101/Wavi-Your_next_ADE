@@ -1,0 +1,599 @@
+// 手机远程 (PRD F22): what the phone and Wavi say to each other and the validation applied to everything the phone
+// sends. The port of src/shared/remote.ts (the window's session list is in RemoteSessions.swift); replayed against
+// Tests/WaviKitTests/Vectors/remote.json. The transport and its encryption are WaviCore's (RemoteServer, RemoteCrypto).
+import Foundation
+
+public enum Remote {
+  /// Default port of the phone server (设置 · 手机); one per Mac, the dev profile included.
+  public static let defaultPort = 7429
+  /// What the phone and the Mac speak: bumped when a change would break the other side. A Mac without it in hello
+  /// speaks 1.
+  public static let protocolVersion = 1
+
+  public enum Limits {
+    /// A pairing code is good for this long and this many wrong tries.
+    public static let codeMs = 5 * 60_000
+    public static let codeTries = 5
+    public static let textChars = 32_000
+    public static let photos = 6
+    public static let photoBytes = 10 * 1024 * 1024
+    /// One WebSocket message, photos included (base64 adds a third).
+    public static let frameBytes = 90 * 1024 * 1024
+    /// Feed items per page.
+    public static let feedPage = 200
+    /// The window must answer a forwarded request within this.
+    public static let windowAnswerMs = 8_000
+    public static let answers = 8
+    public static let answerChars = 2_000
+  }
+
+  /// Letters and digits nobody misreads (no 0/O, 1/I/L).
+  public static let pairingAlphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
+  public static let pairingCodeLength = 6
+
+  /// `4KX92Q` → `4KX-92Q`, how 设置 · 手机 shows it.
+  public static func formatPairingCode(_ code: String) -> String {
+    code.jsLength == 6 ? "\(code.jsSlice(0, 3))-\(code.jsSlice(3))" : code
+  }
+
+  /// base64url without padding (`Buffer.toString('base64url')`).
+  public static func base64url(_ data: Data) -> String {
+    var text = data.base64EncodedString()
+    text = text.replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
+    while text.hasSuffix("=") { text.removeLast() }
+    return text
+  }
+
+  /// What the QR code holds: `wavi://pair?d=` and the offer's JSON in base64url.
+  public static func pairingLink(_ offer: PairingOffer) -> String {
+    "wavi://pair?d=\(base64url(Data(offer.json.stringify().utf8)))"
+  }
+
+  /// `Buffer.from(text, 'base64')`: Node's lenient decoder. Characters outside the alphabet are skipped (`-` and `_`
+  /// read as `+` and `/`), it stops at the first `=`, and a last group of one character is dropped.
+  public static func decodeBase64(_ text: String) -> Data {
+    var values: [UInt8] = []
+    values.reserveCapacity(text.utf8.count)
+    for byte in text.utf8 {
+      switch byte {
+      case UInt8(ascii: "A")...UInt8(ascii: "Z"): values.append(byte - UInt8(ascii: "A"))
+      case UInt8(ascii: "a")...UInt8(ascii: "z"): values.append(byte - UInt8(ascii: "a") + 26)
+      case UInt8(ascii: "0")...UInt8(ascii: "9"): values.append(byte - UInt8(ascii: "0") + 52)
+      case UInt8(ascii: "+"), UInt8(ascii: "-"): values.append(62)
+      case UInt8(ascii: "/"), UInt8(ascii: "_"): values.append(63)
+      case UInt8(ascii: "="): break
+      default: continue
+      }
+      if byte == UInt8(ascii: "=") { break }
+    }
+    var out = Data(capacity: values.count * 3 / 4)
+    var i = 0
+    while i + 4 <= values.count {
+      let n = UInt32(values[i]) << 18 | UInt32(values[i + 1]) << 12 | UInt32(values[i + 2]) << 6 | UInt32(values[i + 3])
+      out.append(UInt8(n >> 16))
+      out.append(UInt8(n >> 8 & 0xFF))
+      out.append(UInt8(n & 0xFF))
+      i += 4
+    }
+    let rest = values.count - i
+    if rest >= 2 {
+      out.append(values[i] << 2 | values[i + 1] >> 4)
+      if rest == 3 { out.append((values[i + 1] & 0x0F) << 4 | values[i + 2] >> 2) }
+    }
+    return out
+  }
+}
+
+/// What the QR code carries: where to connect, the one-time code and the Mac's public key (X25519, base64url).
+public struct PairingOffer: Hashable, Sendable {
+  public var name: String
+  public var urls: [String]
+  public var code: String
+  public var key: String
+
+  public init(name: String, urls: [String], code: String, key: String) {
+    self.name = name
+    self.urls = urls
+    self.code = code
+    self.key = key
+  }
+
+  public var json: OrderedJSON {
+    .fields([
+      ("v", .number(1)), ("name", .string(name)), ("urls", .strings(urls)), ("code", .string(code)),
+      ("key", .string(key)),
+    ])
+  }
+}
+
+// MARK: - Phone → Wavi
+
+public enum RemoteExitKind: String, Hashable, Sendable {
+  case main, pr
+  case pushPr = "push-pr"
+  case pushBase = "push-base"
+}
+
+public enum RemoteShipField: String, Hashable, Sendable {
+  case commit, title, body, draft
+}
+
+/// What the phone may do to an exit (the Ship block's buttons).
+public enum RemoteShipAction: Hashable, Sendable {
+  case start(exit: RemoteExitKind)
+  /// Only the texts the phone sent.
+  case edit(commit: String?, title: String?, body: String?, draft: Bool?)
+  case submit, retry, cancel, conflicts
+  case switchPr
+
+  public var json: OrderedJSON {
+    switch self {
+    case .start(let exit): .fields([("do", .string("start")), ("exit", .string(exit.rawValue))])
+    case .edit(let commit, let title, let body, let draft):
+      .fields([
+        ("do", .string("edit")),
+        (
+          "texts",
+          .fields([
+            ("commit", commit.map(OrderedJSON.string)), ("title", title.map(OrderedJSON.string)),
+            ("body", body.map(OrderedJSON.string)), ("draft", draft.map(OrderedJSON.bool)),
+          ])
+        ),
+      ])
+    case .submit: .fields([("do", .string("submit"))])
+    case .retry: .fields([("do", .string("retry"))])
+    case .cancel: .fields([("do", .string("cancel"))])
+    case .conflicts: .fields([("do", .string("conflicts"))])
+    case .switchPr: .fields([("do", .string("switch-pr"))])
+    }
+  }
+}
+
+/// 看板 · GitHub's 交给 agent: the item a new session works on.
+public struct RemoteTask: Hashable, Sendable {
+  public var link: GitHubLink
+  /// `#139 结算页在 Safari 17 上白屏`: the session's title.
+  public var title: String
+  /// A PR's head, where the worktree starts.
+  public var startAt: String?
+
+  public var json: OrderedJSON {
+    .fields([("link", link.remoteJSON), ("title", .string(title)), ("startAt", startAt.map(OrderedJSON.string))])
+  }
+}
+
+extension GitHubLink {
+  var remoteJSON: OrderedJSON {
+    .fields([("repo", .string(repo)), ("kind", .string(kind.rawValue)), ("number", .number(Double(number)))])
+  }
+}
+
+public enum RemoteWorkdir: String, Hashable, Sendable {
+  case worktree, current
+}
+
+/// 新建会话 from the phone.
+public struct RemoteNewSession: Hashable, Sendable {
+  public var project: String
+  public var workdir: RemoteWorkdir
+  public var agent: CliAgent
+  public var base: String?
+  public var branch: String?
+  /// Present only when it has something besides whitespace.
+  public var prompt: String?
+  /// The agent's own model id, used when the session runs as GUI.
+  public var model: String?
+  public var task: RemoteTask?
+}
+
+public enum PermissionDecision: String, Hashable, Sendable {
+  case allowOnce = "allow-once"
+  case allowAlways = "allow-always"
+  case deny
+}
+
+public enum PlanDecision: String, Hashable, Sendable {
+  case keepPlanning = "keep-planning"
+  case approveAsk = "approve-ask"
+  case approveAuto = "approve-auto"
+}
+
+public enum RemoteDiffScope: String, Hashable, Sendable {
+  case uncommitted, committed
+}
+
+public enum PhoneCommand: Hashable, Sendable {
+  case snapshot
+  /// The phone opened a session (nil: left it).
+  case watch(session: String?)
+  /// A page of the session's conversation ending before item `before` (the newest page without it).
+  case feed(session: String, before: Int?)
+  /// `photos`: base64 of each file as the phone has it.
+  case send(session: String, text: String, photos: [String])
+  case interrupt(session: String)
+  case permission(prompt: String, decision: PermissionDecision, message: String?)
+  case plan(prompt: String, decision: PlanDecision, message: String?)
+  /// AskUserQuestion: question text → the chosen label (or what the user wrote).
+  case answer(prompt: String, answers: JSRecord<String>)
+  case newSessionInfo(project: String)
+  case agentModels(agent: CliAgent)
+  case newSession(RemoteNewSession)
+  case githubBoard(scope: BoardScope, force: Bool)
+  case githubDetail(project: String, kind: GitHubItemKind, number: Int)
+  case githubStart(project: String, kind: GitHubItemKind, number: Int)
+  case changes(session: String)
+  /// The file a reply's chip names, as written.
+  case file(session: String, path: String)
+  case diff(session: String, path: String, scope: RemoteDiffScope, oldPath: String?, untracked: Bool)
+  case exits(session: String)
+  case ship(session: String, action: RemoteShipAction)
+  case archive(session: String)
+  case setSetting(session: String, kind: SettingKind, value: String)
+}
+
+public struct PhoneRequest: Hashable, Sendable {
+  public var id: Int
+  public var command: PhoneCommand
+
+  /// The TS `PhoneRequest` object, in its property order.
+  public var json: OrderedJSON {
+    let id: (String, OrderedJSON?) = ("id", .number(Double(self.id)))
+    func of(_ type: String, _ fields: [(String, OrderedJSON?)] = []) -> OrderedJSON {
+      .fields([id, ("type", .string(type))] + fields)
+    }
+    func str(_ s: String?) -> OrderedJSON? { s.map(OrderedJSON.string) }
+    switch command {
+    case .snapshot: return of("snapshot")
+    case .watch(let session): return of("watch", [("session", session.map(OrderedJSON.string) ?? .null)])
+    case .feed(let session, let before):
+      return of("feed", [("session", .string(session)), ("before", before.map { .number(Double($0)) })])
+    case .send(let session, let text, let photos):
+      return of(
+        "send",
+        [
+          ("session", .string(session)), ("text", .string(text)),
+          ("photos", .array(photos.map { .fields([("data", .string($0))]) })),
+        ])
+    case .interrupt(let session): return of("interrupt", [("session", .string(session))])
+    case .permission(let prompt, let decision, let message):
+      return of(
+        "permission",
+        [("prompt", .string(prompt)), ("decision", .string(decision.rawValue)), ("message", str(message))])
+    case .plan(let prompt, let decision, let message):
+      return of(
+        "plan", [("prompt", .string(prompt)), ("decision", .string(decision.rawValue)), ("message", str(message))])
+    case .answer(let prompt, let answers):
+      return of("answer", [("prompt", .string(prompt)), ("answers", answers.json { .string($0) })])
+    case .newSessionInfo(let project): return of("new-session-info", [("project", .string(project))])
+    case .agentModels(let agent): return of("agent-models", [("agent", .string(agent.rawValue))])
+    case .newSession(let s):
+      return of(
+        "new-session",
+        [
+          ("project", .string(s.project)), ("workdir", .string(s.workdir.rawValue)),
+          ("agent", .string(s.agent.rawValue)),
+          ("base", str(s.base)), ("branch", str(s.branch)), ("prompt", str(s.prompt)), ("model", str(s.model)),
+          ("task", s.task?.json),
+        ])
+    case .githubBoard(let scope, let force):
+      return of("github-board", [("scope", .string(scope.rawValue)), ("force", force ? .bool(true) : nil)])
+    case .githubDetail(let project, let kind, let number):
+      return of(
+        "github-detail",
+        [("project", .string(project)), ("kind", .string(kind.rawValue)), ("number", .number(Double(number)))])
+    case .githubStart(let project, let kind, let number):
+      return of(
+        "github-start",
+        [("project", .string(project)), ("kind", .string(kind.rawValue)), ("number", .number(Double(number)))])
+    case .changes(let session): return of("changes", [("session", .string(session))])
+    case .file(let session, let path): return of("file", [("session", .string(session)), ("path", .string(path))])
+    case .diff(let session, let path, let scope, let oldPath, let untracked):
+      return of(
+        "diff",
+        [
+          ("session", .string(session)), ("path", .string(path)), ("scope", .string(scope.rawValue)),
+          ("oldPath", str(oldPath)), ("untracked", untracked ? .bool(true) : nil),
+        ])
+    case .exits(let session): return of("exits", [("session", .string(session))])
+    case .ship(let session, let action): return of("ship", [("session", .string(session)), ("action", action.json)])
+    case .archive(let session): return of("archive", [("session", .string(session))])
+    case .setSetting(let session, let kind, let value):
+      return of(
+        "set-setting", [("session", .string(session)), ("kind", .string(kind.rawValue)), ("value", .string(value))])
+    }
+  }
+}
+
+// MARK: - Validation helpers (shared with RemoteSessions.swift)
+
+enum RemoteCheck {
+  /// `^[A-Za-z0-9_-]{1,128}$`.
+  static func id(_ v: OrderedJSON?) -> String? {
+    guard let s = v?.string, JSCheck.matches(s, all: JSCheck.alnum(or: "_-"), min: 1, max: 128) else { return nil }
+    return s
+  }
+
+  /// A prompt id: a hook prompt's uuid, or a GUI prompt's `<sessionId>:<digest>`: `^[A-Za-z0-9_:-]{1,200}$`.
+  static func promptId(_ v: OrderedJSON?) -> String? {
+    guard let s = v?.string, JSCheck.matches(s, all: JSCheck.alnum(or: "_:-"), min: 1, max: 200) else { return nil }
+    return s
+  }
+
+  /// An issue or PR number, as gh accepts it.
+  static func itemNumber(_ v: OrderedJSON?) -> Int? {
+    guard let n = safeInteger(v), n > 0, n < 1_000_000_000 else { return nil }
+    return n
+  }
+
+  /// `typeof v === 'number' && Number.isSafeInteger(v)`.
+  static func safeInteger(_ v: OrderedJSON?) -> Int? {
+    guard let n = v?.number, JSCheck.isInteger(n), abs(n) <= 9_007_199_254_740_991 else { return nil }
+    return Int(n)
+  }
+
+  /// `typeof v === 'string' && v.length <= max && !v.includes('\0')`.
+  static func text(_ v: OrderedJSON?, _ max: Int) -> String? { JSCheck.text(v, max: max) }
+
+  /// `v === undefined ? undefined : cleanText(v, max)`: `.absent`, `.invalid` or the text.
+  static func optText(_ v: OrderedJSON?, _ max: Int) -> Opt<String> {
+    guard let v else { return .absent }
+    return text(v, max).map(Opt.value) ?? .invalid
+  }
+
+  /// `v === undefined ? undefined : typeof v === 'number' && Number.isFinite(v) ? v : null`.
+  static func optTime(_ v: OrderedJSON?) -> Opt<Double> {
+    guard let v else { return .absent }
+    return JSCheck.finite(v).map(Opt.value) ?? .invalid
+  }
+
+  /// `^[A-Za-z0-9+/]*={0,2}$`.
+  static func isBase64(_ s: String) -> Bool {
+    var units = Array(s.utf16)
+    var pad = 0
+    while units.last == 0x3D && pad < 2 {
+      units.removeLast()
+      pad += 1
+    }
+    return units.allSatisfy(JSCheck.alnum(or: "+/"))
+  }
+
+  /// `^[A-Za-z0-9._/-]{1,200}$`.
+  static func isBranch(_ s: String) -> Bool { JSCheck.matches(s, all: JSCheck.alnum(or: "._/-"), min: 1, max: 200) }
+
+  /// A path inside the worktree, as git prints it.
+  static func relPath(_ v: OrderedJSON?) -> String? {
+    guard let path = text(v, 4096), !path.isEmpty, !path.jsStarts(with: "/"), !path.jsSplit("/").contains("..")
+    else { return nil }
+    return path
+  }
+
+  /// An absolute path without `..` segments.
+  static func absolute(_ v: OrderedJSON?) -> String? {
+    guard let path = text(v, 4096), path.jsStarts(with: "/"), !path.jsSplit("/").contains("..") else { return nil }
+    return path
+  }
+}
+
+/// A TS optional field read as `undefined` (absent), `null` (present but invalid) or a value.
+enum Opt<T> {
+  case absent, invalid
+  case value(T)
+
+  var isInvalid: Bool {
+    if case .invalid = self { return true }
+    return false
+  }
+
+  var value: T? {
+    if case .value(let v) = self { return v }
+    return nil
+  }
+}
+
+extension Remote {
+  static let shipText = (commit: 20_000, title: 500, body: 60_000)
+
+  static func photos(_ raw: OrderedJSON?) -> [String]? {
+    guard let raw else { return [] }
+    guard let list = raw.array, list.count <= Limits.photos else { return nil }
+    var out: [String] = []
+    for item in list {
+      guard let data = item.object?["data"]?.string, !data.isEmpty,
+        data.jsLength <= (Limits.photoBytes + 2) / 3 * 4, RemoteCheck.isBase64(data)
+      else { return nil }
+      out.append(data)
+    }
+    return out
+  }
+
+  static func shipAction(_ raw: OrderedJSON?) -> RemoteShipAction? {
+    guard let a = raw?.object else { return nil }
+    switch a["do"]?.string {
+    case "start":
+      return a["exit"]?.string.flatMap(RemoteExitKind.init(rawValue:)).map { .start(exit: $0) }
+    case "edit":
+      guard let t = a["texts"]?.object else { return nil }
+      var texts: [String?] = [nil, nil, nil]
+      for (i, (key, max)) in [("commit", shipText.commit), ("title", shipText.title), ("body", shipText.body)]
+        .enumerated()
+      {
+        guard let value = t[key] else { continue }
+        guard let text = RemoteCheck.text(value, max) else { return nil }
+        texts[i] = text
+      }
+      var draft: Bool?
+      if let d = t["draft"] {
+        guard let b = d.bool else { return nil }
+        draft = b
+      }
+      guard texts.contains(where: { $0 != nil }) || draft != nil else { return nil }
+      return .edit(commit: texts[0], title: texts[1], body: texts[2], draft: draft)
+    case "submit": return .submit
+    case "retry": return .retry
+    case "cancel": return .cancel
+    case "conflicts": return .conflicts
+    case "switch-pr": return .switchPr
+    default: return nil
+    }
+  }
+
+  static func answers(_ raw: OrderedJSON?) -> JSRecord<String>? {
+    guard let a = raw?.object, (1...Limits.answers).contains(a.count) else { return nil }
+    var out = JSRecord<String>()
+    for (question, answer) in a.entries {
+      guard let q = RemoteCheck.text(.string(question), Limits.answerChars), !q.isEmpty,
+        let v = RemoteCheck.text(answer, Limits.answerChars), !v.jsTrimmed.isEmpty
+      else { return nil }
+      out[q] = v
+    }
+    return out
+  }
+
+  /// `.absent`: not sent; `.invalid`: present but off.
+  static func task(_ raw: OrderedJSON?) -> Opt<RemoteTask> {
+    guard let raw else { return .absent }
+    let t = raw.object
+    let link = GitHubLink.parse(t?["link"])
+    let title = RemoteCheck.text(t?["title"], 300)
+    let startAt: Opt<String> =
+      t?["startAt"] == nil ? .absent : RemoteCheck.text(t?["startAt"], 500).map(Opt.value) ?? .invalid
+    guard t != nil, let link, let title, !title.isEmpty, !startAt.isInvalid else { return .invalid }
+    if let ref = startAt.value, !NewSession.isStartAt(ref) { return .invalid }
+    let kept = startAt.value.flatMap { $0.isEmpty ? nil : $0 }
+    return .value(RemoteTask(link: link, title: title, startAt: kept))
+  }
+
+  /// A decrypted message from the phone → a request, or nil when anything about it is off.
+  public static func parsePhoneRequest(_ raw: OrderedJSON?) -> PhoneRequest? {
+    guard let v = raw?.object, let id = RemoteCheck.safeInteger(v["id"]), id >= 0 else { return nil }
+    guard let command = command(v) else { return nil }
+    return PhoneRequest(id: id, command: command)
+  }
+
+  private static func command(_ v: JSONObject) -> PhoneCommand? {
+    let session = RemoteCheck.id(v["session"])
+    switch v["type"]?.string {
+    case "snapshot": return .snapshot
+    case "watch":
+      if v["session"] == .null { return .watch(session: nil) }
+      return session.map { .watch(session: $0) }
+    case "feed":
+      guard let session else { return nil }
+      guard let before = v["before"] else { return .feed(session: session, before: nil) }
+      guard let n = RemoteCheck.safeInteger(before), n >= 0 else { return nil }
+      return .feed(session: session, before: n)
+    case "send":
+      let raw: OrderedJSON = v["text"] == nil || v["text"] == .null ? .string("") : v["text"]!
+      guard let session, let text = RemoteCheck.text(raw, Limits.textChars), let list = photos(v["photos"]),
+        !(text.jsTrimmed.isEmpty && list.isEmpty)
+      else { return nil }
+      return .send(session: session, text: text, photos: list)
+    case "interrupt": return session.map { .interrupt(session: $0) }
+    case "set-setting":
+      guard let session, let kind = v["kind"]?.string.flatMap(SettingKind.init(rawValue:)),
+        let value = SessionSettings.settingValue(v["value"])
+      else { return nil }
+      return .setSetting(session: session, kind: kind, value: value)
+    case "permission":
+      guard let prompt = RemoteCheck.promptId(v["prompt"]),
+        let decision = v["decision"]?.string.flatMap(PermissionDecision.init(rawValue:))
+      else { return nil }
+      let message = RemoteCheck.optText(v["message"], Limits.answerChars)
+      if message.isInvalid { return nil }
+      return .permission(prompt: prompt, decision: decision, message: message.value.flatMap { $0.isEmpty ? nil : $0 })
+    case "plan":
+      guard let prompt = RemoteCheck.promptId(v["prompt"]),
+        let decision = v["decision"]?.string.flatMap(PlanDecision.init(rawValue:))
+      else { return nil }
+      let message = RemoteCheck.optText(v["message"], Limits.answerChars)
+      if message.isInvalid { return nil }
+      return .plan(prompt: prompt, decision: decision, message: message.value.flatMap { $0.isEmpty ? nil : $0 })
+    case "answer":
+      guard let prompt = RemoteCheck.promptId(v["prompt"]), let a = answers(v["answers"]) else { return nil }
+      return .answer(prompt: prompt, answers: a)
+    case "new-session-info": return RemoteCheck.id(v["project"]).map { .newSessionInfo(project: $0) }
+    case "agent-models": return v["agent"]?.string.flatMap(CliAgent.init(rawValue:)).map { .agentModels(agent: $0) }
+    case "new-session": return newSession(v).map(PhoneCommand.newSession)
+    case "github-board":
+      guard let scope = v["scope"]?.string.flatMap(BoardScope.init(rawValue:)) else { return nil }
+      if let force = v["force"], force.bool == nil { return nil }
+      return .githubBoard(scope: scope, force: v["force"] == .bool(true))
+    case "github-detail", "github-start":
+      guard let project = RemoteCheck.id(v["project"]),
+        let kind = v["kind"]?.string.flatMap(GitHubItemKind.init(rawValue:)),
+        let number = RemoteCheck.itemNumber(v["number"])
+      else { return nil }
+      return v["type"] == .string("github-detail")
+        ? .githubDetail(project: project, kind: kind, number: number)
+        : .githubStart(project: project, kind: kind, number: number)
+    case "changes": return session.map { .changes(session: $0) }
+    case "diff":
+      let path = RemoteCheck.relPath(v["path"])
+      let oldPath: Opt<String> =
+        v["oldPath"] == nil ? .absent : RemoteCheck.relPath(v["oldPath"]).map(Opt.value) ?? .invalid
+      guard let session, let path, !oldPath.isInvalid,
+        let scope = v["scope"]?.string.flatMap(RemoteDiffScope.init(rawValue:))
+      else { return nil }
+      if let untracked = v["untracked"], untracked.bool == nil { return nil }
+      return .diff(
+        session: session, path: path, scope: scope, oldPath: oldPath.value, untracked: v["untracked"] == .bool(true))
+    case "file":
+      guard let session, let path = RemoteCheck.text(v["path"], 1000), !path.isEmpty else { return nil }
+      return .file(session: session, path: path)
+    case "exits": return session.map { .exits(session: $0) }
+    case "ship":
+      guard let session, let action = shipAction(v["action"]) else { return nil }
+      return .ship(session: session, action: action)
+    case "archive": return session.map { .archive(session: $0) }
+    default: return nil
+    }
+  }
+
+  private static func newSession(_ v: JSONObject) -> RemoteNewSession? {
+    guard let project = RemoteCheck.id(v["project"]),
+      let workdir = v["workdir"]?.string.flatMap(RemoteWorkdir.init(rawValue:)),
+      let agent = v["agent"]?.string.flatMap(CliAgent.init(rawValue:))
+    else { return nil }
+    if let model = v["model"], !(model.string.map(JSCheck.isModelName) ?? false) { return nil }
+    if let base = v["base"], !(base.string.map(RemoteCheck.isBranch) ?? false) { return nil }
+    if let branch = v["branch"], !(branch.string.map(RemoteCheck.isBranch) ?? false) { return nil }
+    let prompt = RemoteCheck.optText(v["prompt"], Limits.textChars)
+    if prompt.isInvalid { return nil }
+    let task = task(v["task"])
+    if task.isInvalid { return nil }
+    return RemoteNewSession(
+      project: project, workdir: workdir, agent: agent, base: v["base"]?.string, branch: v["branch"]?.string,
+      prompt: prompt.value.flatMap { $0.jsTrimmed.isEmpty ? nil : $0 }, model: v["model"]?.string, task: task.value)
+  }
+}
+
+// MARK: - Wavi → phone
+
+/// A window's (or the handler's) answer to a request.
+public enum RemoteResult: Hashable, Sendable {
+  case ok(OrderedJSON?)
+  case failed(String)
+
+  public var json: OrderedJSON {
+    switch self {
+    case .ok(let data): .fields([("ok", .bool(true)), ("data", data)])
+    case .failed(let error): .fields([("ok", .bool(false)), ("error", .string(error))])
+    }
+  }
+
+  /// `{ re, ...result }`: the answer to the phone's request `id`.
+  public func response(to id: Int) -> OrderedJSON {
+    guard case .object(let fields) = json else { return json }
+    return .object(JSONObject([("re", .number(Double(id)))] + fields.entries.map { ($0.key, $0.value) }))
+  }
+}
+
+extension Remote {
+  /// A window's answer to a forwarded request → a result (anything else reads as a failure).
+  public static func parseRemoteResult(_ raw: OrderedJSON?) -> RemoteResult? {
+    guard let v = raw?.object else { return nil }
+    if v["ok"] == .bool(true) { return .ok(v["data"]) }
+    if v["ok"] == .bool(false), let error = v["error"]?.string { return .failed(error.jsSlice(0, 500)) }
+    return nil
+  }
+}
