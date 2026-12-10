@@ -1,0 +1,831 @@
+{
+ "note": "groups: each group and row (keys, range) with each key drawn for each words set; accelerators: formatAccelerator",
+ "words": [
+  {
+   "click": "点击",
+   "space": "空格"
+  },
+  {
+   "click": "click",
+   "space": "Space"
+  }
+ ],
+ "groups": [
+  {
+   "id": "sessions",
+   "rows": [
+    {
+     "id": "new-session",
+     "keys": [
+      "CmdOrCtrl+N"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌘N"
+      ],
+      [
+       "⌘N"
+      ]
+     ]
+    },
+    {
+     "id": "close-session",
+     "keys": [
+      "CmdOrCtrl+W"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌘W"
+      ],
+      [
+       "⌘W"
+      ]
+     ]
+    },
+    {
+     "id": "new-tab",
+     "keys": [
+      "CmdOrCtrl+T"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌘T"
+      ],
+      [
+       "⌘T"
+      ]
+     ]
+    },
+    {
+     "id": "switch-tab",
+     "keys": [
+      "Shift+CmdOrCtrl+]",
+      "Shift+CmdOrCtrl+[",
+      "Ctrl+Tab",
+      "Ctrl+Shift+Tab"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⇧⌘]",
+       "⇧⌘[",
+       "⌃Tab",
+       "⌃⇧Tab"
+      ],
+      [
+       "⇧⌘]",
+       "⇧⌘[",
+       "⌃Tab",
+       "⌃⇧Tab"
+      ]
+     ]
+    },
+    {
+     "id": "command-palette",
+     "keys": [
+      "CmdOrCtrl+K"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌘K"
+      ],
+      [
+       "⌘K"
+      ]
+     ]
+    },
+    {
+     "id": "nth",
+     "keys": [
+      "CmdOrCtrl+1",
+      "CmdOrCtrl+9"
+     ],
+     "range": true,
+     "drawn": [
+      [
+       "⌘1",
+       "⌘9"
+      ],
+      [
+       "⌘1",
+       "⌘9"
+      ]
+     ]
+    },
+    {
+     "id": "next-attention",
+     "keys": [
+      "CmdOrCtrl+J"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌘J"
+      ],
+      [
+       "⌘J"
+      ]
+     ]
+    },
+    {
+     "id": "toggle-overview",
+     "keys": [
+      "CmdOrCtrl+Shift+A"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⇧⌘A"
+      ],
+      [
+       "⇧⌘A"
+      ]
+     ]
+    },
+    {
+     "id": "find",
+     "keys": [
+      "CmdOrCtrl+F"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌘F"
+      ],
+      [
+       "⌘F"
+      ]
+     ]
+    },
+    {
+     "id": "merge-worktree",
+     "keys": [
+      "Shift+CmdOrCtrl+M"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⇧⌘M"
+      ],
+      [
+       "⇧⌘M"
+      ]
+     ]
+    },
+    {
+     "id": "quit-all",
+     "keys": [
+      "Alt+CmdOrCtrl+Q"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌥⌘Q"
+      ],
+      [
+       "⌥⌘Q"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "window",
+   "rows": [
+    {
+     "id": "open-project",
+     "keys": [
+      "CmdOrCtrl+O"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌘O"
+      ],
+      [
+       "⌘O"
+      ]
+     ]
+    },
+    {
+     "id": "open-project-in-window",
+     "keys": [
+      "Shift+CmdOrCtrl+O"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⇧⌘O"
+      ],
+      [
+       "⇧⌘O"
+      ]
+     ]
+    },
+    {
+     "id": "toggle-sidebar",
+     "keys": [
+      "CmdOrCtrl+B"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌘B"
+      ],
+      [
+       "⌘B"
+      ]
+     ]
+    },
+    {
+     "id": "toggle-right-panel",
+     "keys": [
+      "Shift+CmdOrCtrl+B"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⇧⌘B"
+      ],
+      [
+       "⇧⌘B"
+      ]
+     ]
+    },
+    {
+     "id": "settings",
+     "keys": [
+      "CmdOrCtrl+,"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌘,"
+      ],
+      [
+       "⌘,"
+      ]
+     ]
+    },
+    {
+     "id": "open-usage",
+     "keys": [
+      "Shift+CmdOrCtrl+U"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⇧⌘U"
+      ],
+      [
+       "⇧⌘U"
+      ]
+     ]
+    },
+    {
+     "id": "open-schedules",
+     "keys": [
+      "Shift+CmdOrCtrl+T"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⇧⌘T"
+      ],
+      [
+       "⇧⌘T"
+      ]
+     ]
+    },
+    {
+     "id": "font-size",
+     "keys": [
+      "CmdOrCtrl+Plus",
+      "CmdOrCtrl+-",
+      "CmdOrCtrl+0"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌘+",
+       "⌘-",
+       "⌘0"
+      ],
+      [
+       "⌘+",
+       "⌘-",
+       "⌘0"
+      ]
+     ]
+    },
+    {
+     "id": "fullscreen",
+     "keys": [
+      "Ctrl+CmdOrCtrl+F"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌃⌘F"
+      ],
+      [
+       "⌃⌘F"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "split",
+   "rows": [
+    {
+     "id": "split-right",
+     "keys": [
+      "CmdOrCtrl+D"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌘D"
+      ],
+      [
+       "⌘D"
+      ]
+     ]
+    },
+    {
+     "id": "split-down",
+     "keys": [
+      "Shift+CmdOrCtrl+D"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⇧⌘D"
+      ],
+      [
+       "⇧⌘D"
+      ]
+     ]
+    },
+    {
+     "id": "close-pane",
+     "keys": [
+      "Alt+CmdOrCtrl+W"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌥⌘W"
+      ],
+      [
+       "⌥⌘W"
+      ]
+     ]
+    },
+    {
+     "id": "focus-pane",
+     "keys": [
+      "Alt+CmdOrCtrl+Left",
+      "Alt+CmdOrCtrl+Right",
+      "Alt+CmdOrCtrl+Up",
+      "Alt+CmdOrCtrl+Down"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌥⌘←",
+       "⌥⌘→",
+       "⌥⌘↑",
+       "⌥⌘↓"
+      ],
+      [
+       "⌥⌘←",
+       "⌥⌘→",
+       "⌥⌘↑",
+       "⌥⌘↓"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "terminal",
+   "rows": [
+    {
+     "id": "delete-line",
+     "keys": [
+      "CmdOrCtrl+Backspace"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌘⌫"
+      ],
+      [
+       "⌘⌫"
+      ]
+     ]
+    },
+    {
+     "id": "line-ends",
+     "keys": [
+      "CmdOrCtrl+Left",
+      "CmdOrCtrl+Right"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌘←",
+       "⌘→"
+      ],
+      [
+       "⌘←",
+       "⌘→"
+      ]
+     ]
+    },
+    {
+     "id": "word",
+     "keys": [
+      "Alt+Left",
+      "Alt+Right"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌥←",
+       "⌥→"
+      ],
+      [
+       "⌥←",
+       "⌥→"
+      ]
+     ]
+    },
+    {
+     "id": "find-steps",
+     "keys": [
+      "Enter",
+      "Shift+Enter",
+      "Escape"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "↵",
+       "⇧↵",
+       "esc"
+      ],
+      [
+       "↵",
+       "⇧↵",
+       "esc"
+      ]
+     ]
+    },
+    {
+     "id": "open-link",
+     "keys": [
+      "click:CmdOrCtrl"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌘ 点击"
+      ],
+      [
+       "⌘ click"
+      ]
+     ]
+    },
+    {
+     "id": "paste-file",
+     "keys": [
+      "CmdOrCtrl+V"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌘V"
+      ],
+      [
+       "⌘V"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "browser",
+   "rows": [
+    {
+     "id": "address",
+     "keys": [
+      "CmdOrCtrl+L"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌘L"
+      ],
+      [
+       "⌘L"
+      ]
+     ]
+    },
+    {
+     "id": "reload",
+     "keys": [
+      "CmdOrCtrl+R",
+      "Shift+CmdOrCtrl+R"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌘R",
+       "⇧⌘R"
+      ],
+      [
+       "⌘R",
+       "⇧⌘R"
+      ]
+     ]
+    },
+    {
+     "id": "history",
+     "keys": [
+      "CmdOrCtrl+[",
+      "CmdOrCtrl+]"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌘[",
+       "⌘]"
+      ],
+      [
+       "⌘[",
+       "⌘]"
+      ]
+     ]
+    },
+    {
+     "id": "annotate",
+     "keys": [
+      "Shift+CmdOrCtrl+E"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⇧⌘E"
+      ],
+      [
+       "⇧⌘E"
+      ]
+     ]
+    },
+    {
+     "id": "port-outside",
+     "keys": [
+      "click:Alt"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌥ 点击"
+      ],
+      [
+       "⌥ click"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "files",
+   "rows": [
+    {
+     "id": "file-preview",
+     "keys": [
+      "Enter"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "↵"
+      ],
+      [
+       "↵"
+      ]
+     ]
+    },
+    {
+     "id": "file-open",
+     "keys": [
+      "CmdOrCtrl+Enter"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌘↵"
+      ],
+      [
+       "⌘↵"
+      ]
+     ]
+    },
+    {
+     "id": "file-reveal",
+     "keys": [
+      "CmdOrCtrl+Shift+R"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⇧⌘R"
+      ],
+      [
+       "⇧⌘R"
+      ]
+     ]
+    },
+    {
+     "id": "file-insert",
+     "keys": [
+      "CmdOrCtrl+Shift+I"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⇧⌘I"
+      ],
+      [
+       "⇧⌘I"
+      ]
+     ]
+    },
+    {
+     "id": "file-copy",
+     "keys": [
+      "Alt+CmdOrCtrl+C"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌥⌘C"
+      ],
+      [
+       "⌥⌘C"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sheets",
+   "rows": [
+    {
+     "id": "sheet-confirm",
+     "keys": [
+      "CmdOrCtrl+Enter"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌘↵"
+      ],
+      [
+       "⌘↵"
+      ]
+     ]
+    },
+    {
+     "id": "sheet-cancel",
+     "keys": [
+      "Escape"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "esc"
+      ],
+      [
+       "esc"
+      ]
+     ]
+    },
+    {
+     "id": "chat",
+     "keys": [
+      "Enter",
+      "Shift+Enter",
+      "Escape"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "↵",
+       "⇧↵",
+       "esc"
+      ],
+      [
+       "↵",
+       "⇧↵",
+       "esc"
+      ]
+     ]
+    },
+    {
+     "id": "board",
+     "keys": [
+      "/",
+      "Space",
+      "Enter"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "/",
+       "空格",
+       "↵"
+      ],
+      [
+       "/",
+       "Space",
+       "↵"
+      ]
+     ]
+    },
+    {
+     "id": "multi-pick",
+     "keys": [
+      "click:CmdOrCtrl",
+      "click:Shift"
+     ],
+     "range": false,
+     "drawn": [
+      [
+       "⌘ 点击",
+       "⇧ 点击"
+      ],
+      [
+       "⌘ click",
+       "⇧ click"
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "accelerators": [
+  {
+   "accelerator": "",
+   "out": ""
+  },
+  {
+   "accelerator": "A",
+   "out": "A"
+  },
+  {
+   "accelerator": "a",
+   "out": "A"
+  },
+  {
+   "accelerator": "Shift+Ctrl+Alt+Cmd+x",
+   "out": "⌃⌥⇧⌘X"
+  },
+  {
+   "accelerator": "Command+Option+Control+Tab",
+   "out": "⌃⌥⌘Tab"
+  },
+  {
+   "accelerator": "Foo+CmdOrCtrl+Plus",
+   "out": "⌘+"
+  },
+  {
+   "accelerator": "CmdOrCtrl+",
+   "out": "⌘"
+  },
+  {
+   "accelerator": "F12",
+   "out": "F12"
+  },
+  {
+   "accelerator": "shift+escape",
+   "out": "⇧esc"
+  },
+  {
+   "accelerator": "Return",
+   "out": "↵"
+  },
+  {
+   "accelerator": "CommandOrControl+delete",
+   "out": "⌘⌦"
+  }
+ ]
+}

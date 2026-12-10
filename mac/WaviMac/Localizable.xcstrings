@@ -1170,6 +1170,23 @@
         }
       }
     },
+    "一个都没有找到。" : {
+      "comment" : "Settings · Agents (Figma 139A): no agent CLI is installed",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None found."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一个都没有找到。"
+          }
+        }
+      }
+    },
     "上一次删除还没结束" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -1184,6 +1201,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上一次删除还没结束"
+          }
+        }
+      }
+    },
+    "下一个 / 上一个标签" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next / previous tab"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一个 / 上一个标签"
+          }
+        }
+      }
+    },
+    "下一个等你处理的会话" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next session that needs you"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一个等你处理的会话"
           }
         }
       }
@@ -1500,6 +1551,23 @@
         }
       }
     },
+    "会话头 git 按钮的下一步（提交、推送、创建 PR…）" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next step of the session header’s git button (commit, push, create PR…)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会话头 git 按钮的下一步（提交、推送、创建 PR…）"
+          }
+        }
+      }
+    },
     "低" : {
       "comment" : "A reasoning effort level.",
       "localizations" : {
@@ -1513,6 +1581,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "低"
+          }
+        }
+      }
+    },
+    "侧栏、看板多选" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick several in the sidebar or board"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "侧栏、看板多选"
+          }
+        }
+      }
+    },
+    "保存失败" : {
+      "comment" : "Settings · Instructions (Figma 139E): the file could not be written",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save failed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存失败"
           }
         }
       }
@@ -1611,6 +1713,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "允许"
+          }
+        }
+      }
+    },
+    "全屏" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full screen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全屏"
           }
         }
       }
@@ -1806,6 +1925,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关闭设置"
+          }
+        }
+      }
+    },
+    "关闭这一格" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close pane"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭这一格"
           }
         }
       }
@@ -2020,6 +2156,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "出错了"
+          }
+        }
+      }
+    },
+    "分屏" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): group title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Split"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分屏"
           }
         }
       }
@@ -2244,6 +2397,23 @@
         }
       }
     },
+    "切换到第 1–9 个会话" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to session 1–9"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换到第 1–9 个会话"
+          }
+        }
+      }
+    },
     "切换模式" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -2291,6 +2461,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "创建并发送"
+          }
+        }
+      }
+    },
+    "删到行首" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete to line start"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删到行首"
           }
         }
       }
@@ -2437,6 +2624,23 @@
         }
       }
     },
+    "到行首 / 行尾" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Line start / end"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到行首 / 行尾"
+          }
+        }
+      }
+    },
     "刷新" : {
       "comment" : "Pane header: reload the view",
       "localizations" : {
@@ -2454,6 +2658,23 @@
         }
       }
     },
+    "刷新 / 强制刷新" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reload / hard reload"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刷新 / 强制刷新"
+          }
+        }
+      }
+    },
     "包含改动" : {
       "comment" : "A folder’s • mark: files below it changed.",
       "localizations" : {
@@ -2467,6 +2688,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "包含改动"
+          }
+        }
+      }
+    },
+    "升级到 %@ 以上才有准确状态" : {
+      "comment" : "Settings · Agents (Figma 139A): an installed CLI too old for precise status",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update to %@ or later for precise status"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "升级到 %@ 以上才有准确状态"
           }
         }
       }
@@ -2535,6 +2773,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "取消"
+          }
+        }
+      }
+    },
+    "取消 / 关闭面板" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel / close a sheet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消 / 关闭面板"
           }
         }
       }
@@ -2690,6 +2945,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "合并到 %@…"
+          }
+        }
+      }
+    },
+    "合并后自动归档" : {
+      "comment" : "Settings · Worktree (Figma 139C): switch",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archive after merge"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合并后自动归档"
+          }
+        }
+      }
+    },
+    "后退 / 前进" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back / forward"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "后退 / 前进"
+          }
+        }
+      }
+    },
+    "向下分屏" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Split down"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向下分屏"
+          }
+        }
+      }
+    },
+    "向右分屏" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Split right"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向右分屏"
           }
         }
       }
@@ -2853,6 +3176,23 @@
         }
       }
     },
+    "在新窗口打开项目…" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open project in new window…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在新窗口打开项目…"
+          }
+        }
+      }
+    },
     "在此新建会话" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -2871,6 +3211,23 @@
         }
       }
     },
+    "在终端里查找" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find in terminal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在终端里查找"
+          }
+        }
+      }
+    },
     "在终端里解决冲突后重新打开" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: merge sheet footer with conflicts",
       "localizations" : {
@@ -2884,6 +3241,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在终端里解决冲突后重新打开"
+          }
+        }
+      }
+    },
+    "在这个 worktree 新开标签" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New tab in this worktree"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在这个 worktree 新开标签"
+          }
+        }
+      }
+    },
+    "地址栏" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Address bar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地址栏"
           }
         }
       }
@@ -3192,6 +3583,23 @@
         }
       }
     },
+    "定时任务" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scheduled tasks"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "定时任务"
+          }
+        }
+      }
+    },
     "对话" : {
       "comment" : "Settings · Appearance group: GUI sessions.",
       "localizations" : {
@@ -3239,6 +3647,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "对话宽度"
+          }
+        }
+      }
+    },
+    "对话：发送 / 换行 / 停止" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat: send / new line / stop"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对话：发送 / 换行 / 停止"
           }
         }
       }
@@ -3686,6 +4111,23 @@
         }
       }
     },
+    "归档" : {
+      "comment" : "Settings · Worktree (Figma 139C): group title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archive"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "归档"
+          }
+        }
+      }
+    },
     "当前目录" : {
       "comment" : "New-session sheet (Figma 138F): segment",
       "localizations" : {
@@ -3903,6 +4345,23 @@
         }
       }
     },
+    "打开项目…" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open project…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开项目…"
+          }
+        }
+      }
+    },
     "批准并自动接受编辑" : {
       "comment" : "Plan card: approve and accept edits",
       "extractionState" : "manual",
@@ -3974,6 +4433,23 @@
         }
       }
     },
+    "把路径插入终端" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insert path into terminal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把路径插入终端"
+          }
+        }
+      }
+    },
     "拉取" : {
       "comment" : "Git pane header: git fetch",
       "localizations" : {
@@ -4038,6 +4514,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "指令"
+          }
+        }
+      }
+    },
+    "按词移动" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move by word"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按词移动"
           }
         }
       }
@@ -4267,6 +4760,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "操作"
+          }
+        }
+      }
+    },
+    "收起" : {
+      "comment" : "Settings · Agents (Figma 139A): folds the missing CLIs again",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show less"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起"
+          }
+        }
+      }
+    },
+    "收起 / 展开侧栏" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide / show sidebar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起 / 展开侧栏"
+          }
+        }
+      }
+    },
+    "收起 / 展开右侧栏" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide / show right panel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起 / 展开右侧栏"
           }
         }
       }
@@ -4754,6 +5298,23 @@
         }
       }
     },
+    "显示其余 %lld 家" : {
+      "comment" : "Settings · Agents (Figma 139A): unfolds the other missing CLIs",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show %lld more"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示其余 %lld 家"
+          }
+        }
+      }
+    },
     "显示或隐藏侧栏" : {
       "comment" : "The ⌘K palette: shows or hides the sidebar",
       "localizations" : {
@@ -5110,6 +5671,23 @@
         }
       }
     },
+    "未创建" : {
+      "comment" : "Settings · Instructions (Figma 139E): the agent's instruction file does not exist yet",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not created"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未创建"
+          }
+        }
+      }
+    },
     "未找到 git。安装 Xcode 命令行工具（xcode-select --install）或 Homebrew 的 git 后重新打开。" : {
       "comment" : "Git graph: git is not installed",
       "localizations" : {
@@ -5207,6 +5785,23 @@
         }
       }
     },
+    "查找：上一个 / 下一个 / 关闭" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find: previous / next / close"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查找：上一个 / 下一个 / 关闭"
+          }
+        }
+      }
+    },
     "查看图片" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -5220,6 +5815,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查看图片"
+          }
+        }
+      }
+    },
+    "标注页面" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annotate the page"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标注页面"
           }
         }
       }
@@ -5784,6 +6396,23 @@
         }
       }
     },
+    "没装 · %lld 家" : {
+      "comment" : "Settings · Agents (Figma 139A): group title with the number of missing CLIs",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not installed · %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没装 · %lld 家"
+          }
+        }
+      }
+    },
     "浅色" : {
       "comment" : "Theme choice.",
       "localizations" : {
@@ -5896,6 +6525,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清理 %lld 个 worktree？"
+          }
+        }
+      }
+    },
+    "点击" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): a modified click, after the modifier (⌘ click)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "click"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击"
+          }
+        }
+      }
+    },
+    "状态 估计" : {
+      "comment" : "Settings · Agents (Figma 139A): Wavi estimates the CLI's state from the terminal title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status: estimated"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "状态 估计"
+          }
+        }
+      }
+    },
+    "状态 准确" : {
+      "comment" : "Settings · Agents (Figma 139A): Wavi knows the CLI's state from hooks or its status protocol",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status: precise"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "状态 准确"
           }
         }
       }
@@ -6089,6 +6769,57 @@
         }
       }
     },
+    "看板" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Board"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看板"
+          }
+        }
+      }
+    },
+    "看板：筛选 / 预览 / 进入会话" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Board: filter / peek / enter session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看板：筛选 / 预览 / 进入会话"
+          }
+        }
+      }
+    },
+    "移到左 / 右 / 上 / 下一格" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move to the pane left / right / above / below"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移到左 / 右 / 上 / 下一格"
+          }
+        }
+      }
+    },
     "移动" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -6152,6 +6883,23 @@
         }
       }
     },
+    "空格" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): the space bar",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空格"
+          }
+        }
+      }
+    },
     "空闲" : {
       "comment" : "overview column, status (PRD §3.2)",
       "localizations" : {
@@ -6165,6 +6913,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "空闲"
+          }
+        }
+      }
+    },
+    "窗口与面板" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): group title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Window and panels"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窗口与面板"
+          }
+        }
+      }
+    },
+    "端口" : {
+      "comment" : "Settings · Worktree (Figma 139C): group title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ports"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "端口"
+          }
+        }
+      }
+    },
+    "端口用系统浏览器打开" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open a port in the system browser"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "端口用系统浏览器打开"
           }
         }
       }
@@ -6256,6 +7055,23 @@
         }
       }
     },
+    "粘贴截图或文件" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste a screenshot or files"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴截图或文件"
+          }
+        }
+      }
+    },
     "细" : {
       "comment" : "Chat font weight choice (300).",
       "localizations" : {
@@ -6286,6 +7102,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "终端"
+          }
+        }
+      }
+    },
+    "终端字号放大 / 缩小 / 还原" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminal font bigger / smaller / default"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终端字号放大 / 缩小 / 还原"
           }
         }
       }
@@ -6755,6 +7588,23 @@
         }
       }
     },
+    "读取失败" : {
+      "comment" : "Settings · Instructions (Figma 139E): the file could not be read",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not read"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读取失败"
+          }
+        }
+      }
+    },
     "读取输出" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -6789,6 +7639,23 @@
         }
       }
     },
+    "起始端口" : {
+      "comment" : "Settings · Worktree (Figma 139C): row: where new port blocks start",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First port"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起始端口"
+          }
+        }
+      }
+    },
     "跟随系统" : {
       "comment" : "Choice: follow the macOS setting (language or theme).",
       "localizations" : {
@@ -6802,6 +7669,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "跟随系统"
+          }
+        }
+      }
+    },
+    "跳转到…" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jump to…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳转到…"
           }
         }
       }
@@ -7393,6 +8277,23 @@
         }
       }
     },
+    "退出并结束所有会话" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit and end all sessions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出并结束所有会话"
+          }
+        }
+      }
+    },
     "选择设备" : {
       "comment" : "iOS Simulator view: the device pop-up with no device chosen",
       "extractionState" : "manual",
@@ -7481,6 +8382,23 @@
         }
       }
     },
+    "链接用系统浏览器或默认编辑器打开" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open a link in the system browser or default editor"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "链接用系统浏览器或默认编辑器打开"
+          }
+        }
+      }
+    },
     "隐藏侧栏" : {
       "comment" : "Sidebar toggle while the sidebar shows",
       "localizations" : {
@@ -7512,6 +8430,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "需要 Xcode"
+          }
+        }
+      }
+    },
+    "面板、看板与对话" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): group title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sheets, board and chat"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "面板、看板与对话"
+          }
+        }
+      }
+    },
+    "面板的主按钮（合并、归档、创建…）" : {
+      "comment" : "Settings · Shortcuts (Figma 139G): row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A sheet's primary button (merge, archive, create…)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "面板的主按钮（合并、归档、创建…）"
           }
         }
       }

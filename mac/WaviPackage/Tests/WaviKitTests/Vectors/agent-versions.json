@@ -1,0 +1,69 @@
+{
+ "note": "versionFromOutput: a --version output → the version (null: none)",
+ "outputs": [
+  {
+   "output": "",
+   "out": null
+  },
+  {
+   "output": "2.1.330 (Claude Code)\n",
+   "out": "2.1.330"
+  },
+  {
+   "output": "codex-cli 0.170.0\n",
+   "out": "0.170.0"
+  },
+  {
+   "output": "v1.4.2",
+   "out": "1.4.2"
+  },
+  {
+   "output": "gemini 0.31.0-nightly.20261201.abc\n",
+   "out": "0.31.0-nightly.20261201.abc"
+  },
+  {
+   "output": "opencode version 1.0\n",
+   "out": "1.0"
+  },
+  {
+   "output": "grok-cli/1.0.81 darwin-arm64 node-v24.14.0",
+   "out": "1.0.81"
+  },
+  {
+   "output": "Version: 2026.10.22-5f1b2c3",
+   "out": "2026.10.22-5f1b2c3"
+  },
+  {
+   "output": "no version here",
+   "out": null
+  },
+  {
+   "output": "release 12",
+   "out": null
+  },
+  {
+   "output": "abc1.2.3",
+   "out": "2.3"
+  },
+  {
+   "output": "1.2.3.4.5",
+   "out": "1.2.3"
+  },
+  {
+   "output": "中文 3.4.5 结束",
+   "out": "3.4.5"
+  },
+  {
+   "output": "warning: deprecated\n0.84.1+build.7\n",
+   "out": "0.84.1+build.7"
+  },
+  {
+   "output": "1.2-",
+   "out": "1.2"
+  },
+  {
+   "output": "x v2.0.0_rc",
+   "out": "2.0"
+  }
+ ]
+}

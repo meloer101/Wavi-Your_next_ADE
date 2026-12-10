@@ -1,0 +1,1002 @@
+{
+ "note": "parts: versionParts (null when not a version); below: versionBelow(a, b); agents: each agent and version (null: unknown) → belowStatusVersion, statusAccuracy (zh words), agentStatusNote (zh)",
+ "parts": [
+  {
+   "version": "",
+   "out": null
+  },
+  {
+   "version": "x",
+   "out": null
+  },
+  {
+   "version": "v1.2",
+   "out": null
+  },
+  {
+   "version": "1",
+   "out": [
+    1
+   ]
+  },
+  {
+   "version": "1.",
+   "out": [
+    1
+   ]
+  },
+  {
+   "version": "1.2.3",
+   "out": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "version": "1.2.3-beta.1",
+   "out": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "version": "0012.4",
+   "out": [
+    12,
+    4
+   ]
+  },
+  {
+   "version": "2.0.0",
+   "out": [
+    2,
+    0,
+    0
+   ]
+  },
+  {
+   "version": "1.9.99",
+   "out": [
+    1,
+    9,
+    99
+   ]
+  },
+  {
+   "version": "2.0",
+   "out": [
+    2,
+    0
+   ]
+  },
+  {
+   "version": "2.0.1",
+   "out": [
+    2,
+    0,
+    1
+   ]
+  },
+  {
+   "version": "10.0.0",
+   "out": [
+    10,
+    0,
+    0
+   ]
+  },
+  {
+   "version": "99999999999999999999.1",
+   "out": [
+    100000000000000000000,
+    1
+   ]
+  }
+ ],
+ "below": [
+  {
+   "a": "1.2.3",
+   "b": "1.2.4",
+   "out": true
+  },
+  {
+   "a": "1.2",
+   "b": "1.2.0",
+   "out": false
+  },
+  {
+   "a": "1.2.0",
+   "b": "1.2",
+   "out": false
+  },
+  {
+   "a": "1.10",
+   "b": "1.9",
+   "out": false
+  },
+  {
+   "a": "0.9",
+   "b": "1",
+   "out": true
+  },
+  {
+   "a": "abc",
+   "b": "1.0",
+   "out": false
+  },
+  {
+   "a": "1.0",
+   "b": "abc",
+   "out": false
+  },
+  {
+   "a": "2.0.0-rc.1",
+   "b": "2.0.0",
+   "out": false
+  },
+  {
+   "a": "1.",
+   "b": "1.0",
+   "out": false
+  },
+  {
+   "a": "1e400",
+   "b": "1",
+   "out": false
+  },
+  {
+   "a": "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999.1",
+   "b": "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999.2",
+   "out": false
+  },
+  {
+   "a": "3.1.4",
+   "b": "3.1.4",
+   "out": false
+  }
+ ],
+ "agents": [
+  {
+   "agent": "claude",
+   "version": null,
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "claude",
+   "version": "0.1.0",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "claude",
+   "version": "1.9.99",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "claude",
+   "version": "2.0.0",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "claude",
+   "version": "2.1.330",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "claude",
+   "version": "nonsense",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "codex",
+   "version": null,
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "codex",
+   "version": "0.1.0",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "codex",
+   "version": "1.9.99",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "codex",
+   "version": "2.0.0",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "codex",
+   "version": "2.1.330",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "codex",
+   "version": "nonsense",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "opencode",
+   "version": null,
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "opencode",
+   "version": "0.1.0",
+   "below": true,
+   "accuracy": "估计",
+   "note": "升级到 2.0.0 以上才有准确状态"
+  },
+  {
+   "agent": "opencode",
+   "version": "1.9.99",
+   "below": true,
+   "accuracy": "估计",
+   "note": "升级到 2.0.0 以上才有准确状态"
+  },
+  {
+   "agent": "opencode",
+   "version": "2.0.0",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "opencode",
+   "version": "2.1.330",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "opencode",
+   "version": "nonsense",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "gemini",
+   "version": null,
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "gemini",
+   "version": "0.1.0",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "gemini",
+   "version": "1.9.99",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "gemini",
+   "version": "2.0.0",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "gemini",
+   "version": "2.1.330",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "gemini",
+   "version": "nonsense",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "qwen",
+   "version": null,
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "qwen",
+   "version": "0.1.0",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "qwen",
+   "version": "1.9.99",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "qwen",
+   "version": "2.0.0",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "qwen",
+   "version": "2.1.330",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "qwen",
+   "version": "nonsense",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "pi",
+   "version": null,
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "pi",
+   "version": "0.1.0",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "pi",
+   "version": "1.9.99",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "pi",
+   "version": "2.0.0",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "pi",
+   "version": "2.1.330",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "pi",
+   "version": "nonsense",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "copilot",
+   "version": null,
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "copilot",
+   "version": "0.1.0",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "copilot",
+   "version": "1.9.99",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "copilot",
+   "version": "2.0.0",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "copilot",
+   "version": "2.1.330",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "copilot",
+   "version": "nonsense",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "cursor",
+   "version": null,
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "cursor",
+   "version": "0.1.0",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "cursor",
+   "version": "1.9.99",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "cursor",
+   "version": "2.0.0",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "cursor",
+   "version": "2.1.330",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "cursor",
+   "version": "nonsense",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "grok",
+   "version": null,
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "grok",
+   "version": "0.1.0",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "grok",
+   "version": "1.9.99",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "grok",
+   "version": "2.0.0",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "grok",
+   "version": "2.1.330",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "grok",
+   "version": "nonsense",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "kimi",
+   "version": null,
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "kimi",
+   "version": "0.1.0",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "kimi",
+   "version": "1.9.99",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "kimi",
+   "version": "2.0.0",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "kimi",
+   "version": "2.1.330",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "kimi",
+   "version": "nonsense",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "droid",
+   "version": null,
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "droid",
+   "version": "0.1.0",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "droid",
+   "version": "1.9.99",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "droid",
+   "version": "2.0.0",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "droid",
+   "version": "2.1.330",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "droid",
+   "version": "nonsense",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "amp",
+   "version": null,
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "amp",
+   "version": "0.1.0",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "amp",
+   "version": "1.9.99",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "amp",
+   "version": "2.0.0",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "amp",
+   "version": "2.1.330",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "amp",
+   "version": "nonsense",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "kiro",
+   "version": null,
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "kiro",
+   "version": "0.1.0",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "kiro",
+   "version": "1.9.99",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "kiro",
+   "version": "2.0.0",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "kiro",
+   "version": "2.1.330",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "kiro",
+   "version": "nonsense",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "crush",
+   "version": null,
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "crush",
+   "version": "0.1.0",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "crush",
+   "version": "1.9.99",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "crush",
+   "version": "2.0.0",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "crush",
+   "version": "2.1.330",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "crush",
+   "version": "nonsense",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "goose",
+   "version": null,
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "goose",
+   "version": "0.1.0",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "goose",
+   "version": "1.9.99",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "goose",
+   "version": "2.0.0",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "goose",
+   "version": "2.1.330",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "goose",
+   "version": "nonsense",
+   "below": false,
+   "accuracy": "准确",
+   "note": null
+  },
+  {
+   "agent": "cline",
+   "version": null,
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "cline",
+   "version": "0.1.0",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "cline",
+   "version": "1.9.99",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "cline",
+   "version": "2.0.0",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "cline",
+   "version": "2.1.330",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "cline",
+   "version": "nonsense",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "antigravity",
+   "version": null,
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "antigravity",
+   "version": "0.1.0",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "antigravity",
+   "version": "1.9.99",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "antigravity",
+   "version": "2.0.0",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "antigravity",
+   "version": "2.1.330",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "antigravity",
+   "version": "nonsense",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "auggie",
+   "version": null,
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "auggie",
+   "version": "0.1.0",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "auggie",
+   "version": "1.9.99",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "auggie",
+   "version": "2.0.0",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "auggie",
+   "version": "2.1.330",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "auggie",
+   "version": "nonsense",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "codebuddy",
+   "version": null,
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "codebuddy",
+   "version": "0.1.0",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "codebuddy",
+   "version": "1.9.99",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "codebuddy",
+   "version": "2.0.0",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "codebuddy",
+   "version": "2.1.330",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "codebuddy",
+   "version": "nonsense",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "dsh",
+   "version": null,
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "dsh",
+   "version": "0.1.0",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "dsh",
+   "version": "1.9.99",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "dsh",
+   "version": "2.0.0",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "dsh",
+   "version": "2.1.330",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  },
+  {
+   "agent": "dsh",
+   "version": "nonsense",
+   "below": false,
+   "accuracy": "估计",
+   "note": null
+  }
+ ]
+}

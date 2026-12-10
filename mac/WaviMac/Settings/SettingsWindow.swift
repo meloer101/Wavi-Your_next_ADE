@@ -1,6 +1,6 @@
 // Settings (Figma 138N): a window of its own, the section list in the floating glass sidebar and the section on the
 // right (src/renderer/settings/SettingsApp.tsx). ⌘, and the sidebar's 设置 ask for it through `Overlays.settings`; Esc
-// and ⌘W close it; it opens again on the section it was closed on (as System Settings). Only 外观 has its content yet.
+// and ⌘W close it; it opens again on the section it was closed on (as System Settings). 额度, 自动化 and 手机 have no content yet.
 import SwiftUI
 
 /// The settings window's scene: one window, opened on request, never reopened at launch.
@@ -89,6 +89,10 @@ struct SettingsWindow: View {
         Group {
           switch section {
           case .appearance: AppearancePane()
+          case .agents: AgentsPane()
+          case .instructions: InstructionsPane()
+          case .worktree: WorktreePane()
+          case .shortcuts: ShortcutsPane()
           default: SettingsPane(title: section.title) {}
           }
         }
