@@ -39,6 +39,28 @@ targets:
       - path: ../resources/hooks
         type: folder
         buildPhase: resources
+      # The iOS 模拟器 view's helper (PRD F17, THIRD_PARTY_NOTICES.md): serve-sim from the repository's node_modules
+      # (`npm install` at the root) as Contents/Resources/serve-sim, run by the user's Node.js (SimulatorHostDeps.live).
+      # Only what its CLI loads: package.json (ESM), dist (serve-sim.js, its N-API addon and helper executables, modes
+      # kept) and `ws`, which it imports and ESM resolution finds in serve-sim/node_modules; not its Swift and TypeScript
+      # sources or its nested node_modules. Copy Files phases, since a script may write only its declared files.
+      - path: ../node_modules/serve-sim/package.json
+        buildPhase:
+          copyFiles:
+            destination: resources
+            subpath: serve-sim
+      - path: ../node_modules/serve-sim/dist
+        type: folder
+        buildPhase:
+          copyFiles:
+            destination: resources
+            subpath: serve-sim
+      - path: ../node_modules/ws
+        type: folder
+        buildPhase:
+          copyFiles:
+            destination: resources
+            subpath: serve-sim/node_modules
     dependencies:
       - package: WaviPackage
         product: WaviCore

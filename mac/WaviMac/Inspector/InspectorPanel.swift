@@ -1,7 +1,8 @@
 // The right panel (Figma 138H–M, frame and pane header): a floating Liquid Glass panel, 320 wide and resizable from its leading edge.
 // Its first row is the pane header of the Electron app (src/renderer/panels/PaneHeader.tsx): the view's title, the
 // project, the view's own actions and × . The toolbar's panel buttons and … menu are the only switcher between views.
-// The views work on the selected session's worktree (InspectorContext); the browser and the simulator are placeholders.
+// The views work on the selected session's worktree (InspectorContext); the simulator is the window's one (SimulatorView);
+// the browser is a placeholder.
 import SwiftUI
 
 struct InspectorPanel: View {
@@ -14,6 +15,8 @@ struct InspectorPanel: View {
   static let widths: ClosedRange<CGFloat> = 280...560
 
   @State private var dragStart: CGFloat?
+  /// The window's iOS 模拟器 view: its device and feed live as long as the panel.
+  @State private var simulator = SimulatorPanelModel()
 
   var body: some View {
     GlassEffectContainer {
@@ -21,7 +24,7 @@ struct InspectorPanel: View {
         if let view {
           PaneHeader(
             view: view, project: [.browser, .simulator].contains(view) ? nil : context.projectName,
-            gitRoot: context.preview ? nil : context.worktreePath, context: context
+            gitRoot: context.preview ? nil : context.worktreePath, context: context, simulator: simulator
           ) {
             self.view = nil
           }
@@ -45,7 +48,8 @@ struct InspectorPanel: View {
     case .worktree: WorktreeView(context: context)
     case .files: FilesView(context: context)
     case .terminal: PanelTerminalView(context: context)
-    case .browser, .simulator: Spacer(minLength: 0)
+    case .simulator: SimulatorView(model: simulator)
+    case .browser: Spacer(minLength: 0)
     }
   }
 
@@ -76,6 +80,8 @@ private struct PaneHeader: View {
   let gitRoot: String?
   /// The terminal view's + opens another shell in this worktree (Electron's 新建终端).
   let context: InspectorContext
+  /// The simulator view's 主屏幕 and 旋转.
+  let simulator: SimulatorPanelModel
   let close: () -> Void
 
   var body: some View {
@@ -93,6 +99,7 @@ private struct PaneHeader: View {
       if view == .git { GitPaneActions(root: gitRoot) }
       if view == .terminal { PanelTerminalNew(context: context) }
       if view == .worktree && !context.preview { WorktreePaneActions(context: context) }
+      if view == .simulator { SimulatorPaneActions(model: simulator) }
       PaneAction(title: "关闭右侧栏", symbol: "xmark", action: close)
     }
     .frame(height: 24)
