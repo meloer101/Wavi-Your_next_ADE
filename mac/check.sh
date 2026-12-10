@@ -90,4 +90,49 @@ xcodegen --quiet
 # Unsigned here (CI has no certificate); the linker still signs ad hoc, so the built app opens on this Mac.
 xcodebuild build -quiet -project WaviMac.xcodeproj -scheme WaviMac -destination "$destination" \
   -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO
+echo "== periphery (unused code in WaviKit, WaviCore, WaviDaemon)"
+# Two scans, because the ported logic the app does not call yet is read by the package's tests until N3 wires it: the
+# app with the daemon (Xcode project), and the package with its tests (SwiftPM). A declaration unused in both is dead.
+# Codable and Hashable properties are the wire's and the keys': read by synthesized code periphery does not see.
+# mac/periphery-baseline.json holds the USRs already known (mostly app-facing API N3 has not wired yet);
+# WAVI_WRITE_PERIPHERY_BASELINE=1 rewrites it from this run. The app's own findings are printed, not failed (N3).
+if command -v periphery >/dev/null; then
+  flags=(--format json --relative-results --disable-update-check --quiet --retain-codable-properties
+    --retain-hashable-properties)
+  periphery scan --project WaviMac.xcodeproj --schemes WaviMac WaviDaemon "${flags[@]}" -- -destination "$destination" \
+    >DerivedData/periphery-app.json 2>DerivedData/periphery.log || {
+    tail -20 DerivedData/periphery.log
+    exit 1
+  }
+  (cd WaviPackage && periphery scan "${flags[@]}") >DerivedData/periphery-package.json 2>>DerivedData/periphery.log || {
+    tail -20 DerivedData/periphery.log
+    exit 1
+  }
+  node -e '
+    const fs = require("fs")
+    const [app, pkg] = ["DerivedData/periphery-app.json", "DerivedData/periphery-package.json"].map((f) =>
+      JSON.parse(fs.readFileSync(f, "utf8")))
+    const dead = (r) => r.hints.some((h) => h === "unused" || h === "assignOnlyProperty")
+    const line = (r) => `${r.hints.join(",")} ${r.kind} ${r.name} ${r.location}`
+    const inApp = new Set(app.filter(dead).map((r) => r.location.replace(/^WaviPackage\//, "")))
+    const both = pkg.filter((r) => dead(r) && r.location.startsWith("Sources/") && inApp.has(r.location))
+    const baselinePath = "periphery-baseline.json"
+    if (process.env.WAVI_WRITE_PERIPHERY_BASELINE === "1") {
+      const usrs = [...new Set(both.flatMap((r) => r.ids))].sort()
+      fs.writeFileSync(baselinePath, JSON.stringify({ v1: { usrs } }, null, 2) + "\n")
+      console.log(`wrote ${usrs.length} USRs to mac/${baselinePath}`)
+    }
+    const known = new Set(JSON.parse(fs.readFileSync(baselinePath, "utf8")).v1.usrs)
+    const fresh = both.filter((r) => !r.ids.some((id) => known.has(id)))
+    const appOnly = app.filter((r) => dead(r) && r.location.startsWith("WaviMac/"))
+    if (appOnly.length) console.log(`app (N3, not failed):\n  ${appOnly.map(line).join("\n  ")}`)
+    if (fresh.length) {
+      console.log(`unused in the app and the tests:\n  ${fresh.map(line).join("\n  ")}`)
+      process.exit(1)
+    }
+  '
+else
+  echo "periphery is not installed (brew install periphery): skipped"
+fi
+
 echo "check:mac passed: mac/DerivedData/Build/Products/Debug/WaviMac.app"

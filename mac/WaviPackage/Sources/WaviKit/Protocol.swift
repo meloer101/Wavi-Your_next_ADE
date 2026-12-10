@@ -234,12 +234,6 @@ public enum HostRequest: Codable, Equatable, Sendable {
   case pipeWrite(id: String, line: String)
   case pipeAttach(id: String)
 
-  /// The wire names of every request type, as the TS daemon's REQUEST_TYPES.
-  public static let types: Set<String> = [
-    "spawn", "write", "resize", "kill", "ack", "visible", "attach", "detach", "list", "killAll", "pipe-spawn",
-    "pipe-write", "pipe-attach",
-  ]
-
   public var type: String {
     switch self {
     case .spawn: "spawn"
@@ -340,11 +334,6 @@ public enum HostEvent: Codable, Equatable, Sendable {
   case pipeLine(id: String, line: String, seq: Int)
   case pipeExit(id: String, exit: HostPipeExit)
   case pipeAttached(HostPipeAttached)
-
-  public static let types: Set<String> = [
-    "spawned", "spawn-error", "data", "exit", "attached", "attach-miss", "sessions", "pipe-spawned", "pipe-line",
-    "pipe-exit", "pipe-attached",
-  ]
 
   public var type: String {
     switch self {
