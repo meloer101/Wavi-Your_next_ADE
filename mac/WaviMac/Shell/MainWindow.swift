@@ -23,6 +23,7 @@ struct MainWindow: View {
   private let launchScreen: ShellScreen
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(Terminals.self) private var terminals
+  @Environment(GuiSessions.self) private var guis
   @Environment(\.openWindow) private var openWindow
   @Environment(Overlays.self) private var overlays
 
@@ -84,8 +85,8 @@ struct MainWindow: View {
       if store.isPreview {
         NewSessionSheet(state: state, project: state.group(of: selectedTab)?.id)
       } else {
-        NewSessionSheet(source: store.newSessionSource(), project: store.project(of: selectedTab)?.id) { request in
-          guard let id = store.create(request) else { return }
+        NewSessionSheet(source: guiSource, project: store.project(of: selectedTab)?.id) { request in
+          guard let id = request.ui == .gui ? guis.create(request) : store.create(request) else { return }
           selectedTab = id
           selection = .session(id)
         }
@@ -106,9 +107,14 @@ struct MainWindow: View {
     .environment(sessionTabs)
     .environment(\.chatWeight, chatWeight)
     .onAppear {
-      sessionTabs.endTerminal = { [terminals] in terminals.close($0) }
+      sessionTabs.endTerminal = { [terminals, guis] id in
+        if guis.isGui(id) { guis.close(id) } else { terminals.close(id) }
+      }
       // The preview's statuses are drawn data: no process or hook changes them.
-      if !store.isPreview { terminals.hooks.status = status }
+      if !store.isPreview {
+        terminals.hooks.status = status
+        guis.status = status
+      }
       NotificationClicks.shared.openMain = { [openWindow] in openWindow(id: "main") }
     }
   }
@@ -130,6 +136,13 @@ struct MainWindow: View {
       projectRoot: project?.rootPath, worktreePath: worktree?.path, branch: worktree?.branch,
       baseBranch: worktree?.baseBranch, isMain: worktree?.isMain ?? true, preview: false,
       worktrees: project.map { store.worktreeSessions($0.id) } ?? [])
+  }
+
+  /// What 新建会话 is opened with: 界面 offered, GUI sessions made by GuiSessions (PRD F23).
+  private var guiSource: NewSessionSource {
+    var source = store.newSessionSource()
+    source.guiSessions = true
+    return source
   }
 
   /// The right panel's way back to the window: show a session, open the new-session sheet on a worktree.

@@ -384,6 +384,48 @@ final class WorkspaceStore {
     set(next)
   }
 
+  // MARK: - GUI sessions (PRD F23)
+
+  /// 创建 with 界面 GUI: the session `create` adds, saved as a GUI session (`ui: "gui"`, workspace-model.ts
+  /// `addSession`); its agent is started by GuiSessions once the session is shown.
+  @discardableResult
+  func createGui(_ request: NewSessionRequest) -> String? {
+    guard let id = create(request) else { return nil }
+    var next = file
+    guard let at = next.sessions.firstIndex(where: { $0.id == id }), next.sessions[at].kind != .shell else { return id }
+    next.sessions[at].gui = true
+    set(next)
+    return id
+  }
+
+  /// The GUI sessions of the workspace, by id.
+  var guiSessionIds: Set<String> { Set(file.sessions.filter(\.gui).map(\.id)) }
+
+  /// Whether the session's worktree is still being made (or could not be): its agent must not start yet.
+  func isMakingWorktree(_ id: String) -> Bool { held.contains(id) }
+
+  /// What a GUI session's agent reported, saved on the session so a restarted agent resumes its conversation with the
+  /// 权限 and 计划 it had (gui/store.ts `rememberPicks`, the status bridge's `agentSessionId`).
+  func noteGui(_ id: String, agentSessionId: String?, permission: GuiPermission?, plan: Bool?) {
+    guard !isPreview, let at = file.sessions.firstIndex(where: { $0.id == id && $0.gui }) else { return }
+    var session = file.sessions[at]
+    if let agentSessionId, AgentLaunch.isSafeAgentSessionId(agentSessionId) { session.agentSessionId = agentSessionId }
+    if let permission { session.guiPermission = permission }
+    if let plan { session.guiPlan = plan }
+    guard session != file.sessions[at] else { return }
+    var next = file
+    next.sessions[at] = session
+    set(next)
+  }
+
+  /// Figma 65: what the user last chose with an agent, for its next new GUI session (`rememberGuiPicks`).
+  func noteGuiPicks(_ agent: CliAgent, _ picks: GuiPicks) {
+    guard !isPreview, file.guiPicks[agent.rawValue] != picks else { return }
+    var next = file
+    next.guiPicks[agent.rawValue] = picks.isEmpty ? nil : picks
+    set(next)
+  }
+
   // MARK: - Internals
 
   private func set(_ next: WorkspaceFile, save: Bool = true) {

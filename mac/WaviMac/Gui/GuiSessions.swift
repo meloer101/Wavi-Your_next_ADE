@@ -1,0 +1,322 @@
+// GUI sessions in the app (PRD F23; src/main/gui/index.ts with src/renderer/gui/launch.ts and store.ts): one WaviCore
+// GuiSession per GUI session of the workspace, started when the session is shown (GuiPane opening it) or, at launch,
+// when the pty daemon still holds its agent (`adoptGuiSessions`). Its state goes into the chat's view state
+// (GuiChatMap), its prompts into the prompt bar (answered through `GuiSession.answer`), its status into the StatusStore
+// (rows, tabs, overview, Dock badge, notifications) as AgentHooks does for CLI sessions, and what it reports (its
+// conversation id, 权限, 计划) is saved on the session. The agent runs in the daemon (PipeLink): quitting the app leaves
+// it running, as a CLI session's, and the next launch reattaches; only when the daemon no longer holds it is the agent
+// started again on its conversation (resume). Closing the session ends it.
+import AppKit
+import Foundation
+import Observation
+import WaviCore
+import WaviKit
+
+@MainActor
+@Observable
+final class GuiSessions {
+  /// The window's live status; nil until the window is up.
+  @ObservationIgnored var status: StatusStore?
+  @ObservationIgnored private let store: WorkspaceStore
+  @ObservationIgnored private let terminals: Terminals
+  @ObservationIgnored private let chats: ChatStore
+  @ObservationIgnored private let prompts: PromptStore
+  @ObservationIgnored private var entries: [String: GuiEntry] = [:]
+  /// The daemon once connected; nil when it could not be (agents then run as the app's children).
+  @ObservationIgnored private var daemon: DaemonTerminals?
+  @ObservationIgnored private var settled = false
+  @ObservationIgnored private var waiting: [CheckedContinuation<Void, Never>] = []
+  /// Sessions 创建 made in this run: their agent starts (`launch`), a saved one's is reattached or resumed.
+  @ObservationIgnored private var created: Set<String> = []
+  /// 创建's first message, by session, sent once its agent is up.
+  @ObservationIgnored private var firstMessages: [String: String] = [:]
+  /// The agents' models before a session's agent lists its own (Figma 65B).
+  @ObservationIgnored let catalog: GuiCatalogProbe
+
+  init(store: WorkspaceStore, terminals: Terminals, chats: ChatStore, prompts: PromptStore) {
+    let env = ProcessInfo.processInfo.environment
+    catalog = GuiCatalogProbe(
+      loginPath: { await LoginPath.once() },
+      binaryPath: { agent, path in AgentsInstalled.agentBinaryPath(agent, path, home: AgentsInstalled.home(env)) },
+      env: env, lang: GuiLaunchPrep.lang, schedule: GuiSessionDeps.mainScheduler)
+    self.store = store
+    self.terminals = terminals
+    self.chats = chats
+    self.prompts = prompts
+    guard !store.isPreview else { return }
+    prompts.respond = { [weak self] session, answer in self?.answer(session, answer) }
+    NotificationCenter.default.addObserver(
+      forName: NSApplication.willTerminateNotification, object: nil, queue: .main
+    ) { [weak self] _ in
+      // An agent in the daemon goes on (PRD §6.8); one that is the app's own child would be left without its app.
+      MainActor.assumeIsolated { self?.stopChildren() }
+    }
+  }
+
+  // MARK: - Starting
+
+  /// The daemon is connected (or could not be): from now on agents run in it. Then, once the workspace is read, its
+  /// GUI sessions whose agent the daemon still holds are reattached, so their status flows before they are shown; a
+  /// held agent of no GUI session (closed while the app was away) is ended (launch.ts `adoptGuiSessions`).
+  func connected() async {
+    if case .ready(let daemon) = terminals.phase { self.daemon = daemon }
+    settled = true
+    for continuation in waiting { continuation.resume() }
+    waiting = []
+    guard let link = durableLink() else { return }
+    while !store.loaded { try? await Task.sleep(for: .milliseconds(100)) }
+    let gui = store.guiSessionIds
+    for held in await link.list() {
+      if gui.contains(held.id) {
+        Task { await open(held.id) }
+      } else {
+        link.kill(held.id)
+      }
+    }
+  }
+
+  /// 创建 with 界面 GUI (NewSessionSheet): the session added and saved as a GUI session; its agent starts when it is
+  /// shown, with `request.task` as its first message.
+  @discardableResult
+  func create(_ request: NewSessionRequest) -> String? {
+    guard let id = store.createGui(request) else { return nil }
+    created.insert(id)
+    if let task = request.task, !task.isEmpty { firstMessages[id] = task }
+    return id
+  }
+
+  /// Opens the session's agent once: started, or reattached to the process the daemon kept. A session whose worktree
+  /// is still being made waits for it.
+  func open(_ id: String) async {
+    guard !store.isPreview, entries[id] == nil, store.session(id)?.gui == true else { return }
+    if !settled { await withCheckedContinuation { waiting.append($0) } }
+    while store.isMakingWorktree(id) {
+      try? await Task.sleep(for: .milliseconds(300))
+      if Task.isCancelled { return }
+    }
+    guard entries[id] == nil, let saved = store.session(id), saved.gui, case .agent(let agent) = saved.kind,
+      let worktree = store.worktree(of: id)
+    else { return }
+    let entry = GuiEntry(id: id, agent: agent, owner: self)
+    let session = GuiSession(launch: launch(saved, agent: agent, cwd: worktree.path), deps: deps(entry))
+    entry.session = session
+    entry.chat = chats.attach(id, backend: entry)
+    entries[id] = entry
+    follow(entry)
+    Task { [weak entry] in
+      guard case .ok(let models) = await self.catalog.models(agent), let entry else { return }
+      entry.catalog = models
+      self.apply(entry)
+    }
+    let fresh = created.remove(id) != nil
+    if fresh { status?.signal(id, .launch) }
+    switch await session.start() {
+    case .ok(_, let exited):
+      // Up: no screen or title says so for a GUI session (controller.ts `opened`); a saved one counts as reattached.
+      status?.signal(id, fresh ? .opened : .reattached(exited: exited))
+    case .failed(let reason):
+      entry.failure = reason
+      apply(entry)
+      status?.signal(id, .launchFailed)
+    }
+    firstMessages[id] = nil
+  }
+
+  /// The launch for a session (launch.ts `guiLaunch`): its conversation, 权限 and 计划 once it has run; a new one the
+  /// model, effort, 快速, 权限 and 计划 its agent last ran with (Figma 65).
+  private func launch(_ saved: PersistedSession, agent: CliAgent, cwd: String) -> GuiLaunch {
+    let resume = saved.agentSessionId.flatMap { $0.isEmpty ? nil : $0 }
+    let fresh = resume == nil && saved.dispatchedBy == nil
+    let picks: GuiPicks? = fresh ? store.file.guiPicks[agent.rawValue] : nil
+    let own = saved.guiPermission != nil
+    let plan = own ? saved.guiPlan == true : picks?.plan == true
+    return GuiLaunch(
+      sessionId: saved.id, cwd: cwd, agent: agent, resumeAgentSessionId: resume, model: picks?.model,
+      initialPrompt: fresh ? firstMessages[saved.id] : nil, dispatched: saved.dispatchedBy != nil ? true : nil,
+      permission: saved.guiPermission ?? picks?.permission, plan: plan ? true : nil,
+      effort: picks?.effort, fast: picks?.fast)
+  }
+
+  private func deps(_ entry: GuiEntry) -> GuiSessionDeps {
+    let id = entry.id
+    let agent = entry.agent
+    let claude = agent == .claude
+    let idle = ProcessInfo.processInfo.environment["TR_GUI_IDLE_RELEASE_MS"].flatMap(Int.init).flatMap {
+      $0 > 0 ? $0 : nil
+    }
+    let link = durableLink()
+    var linked: (@MainActor () -> PipeLink)?
+    if let link { linked = { link } }
+    return GuiSessionDeps(
+      prepare: { [hooks = terminals.hooks] launch, resume in
+        try await GuiLaunchPrep.prepare(launch, resume: resume, hooks: hooks, durable: link != nil)
+      },
+      makeDriver: { _, io, options, schedule in
+        GuiDrivers.make(
+          agent: agent, io: io, options: options, schedule: schedule, env: ProcessInfo.processInfo.environment)
+      },
+      status: { [weak self] events in
+        for event in events { self?.status?.handle(id, event) }
+      },
+      clientVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0",
+      lang: GuiLaunchPrep.lang,
+      link: linked,
+      adopted: { [hooks = terminals.hooks] journal in
+        if claude { hooks.adoptGui(id, journal) }
+      },
+      prompts: { [weak self, weak entry] open in
+        entry?.prompts = open
+        self?.prompts.set(id, open.map(GuiChatMap.prompt))
+      },
+      ended: { [hooks = terminals.hooks] in
+        if claude { hooks.closed(id) }
+      },
+      // The killed Claude still runs its SessionEnd hook: it must find no session to report to.
+      released: { [hooks = terminals.hooks] in
+        if claude { hooks.closed(id) }
+      },
+      history: { agent, cwd, agentSessionId in
+        await GuiLaunchPrep.history(agent, cwd: cwd, agentSessionId: agentSessionId)
+      },
+      image: { await GuiLaunchPrep.image($0) },
+      idleReleaseMs: idle ?? GuiSession.idleReleaseMs)
+  }
+
+  /// The daemon's pipe sessions, when it hosts them (its `welcome` announces `pipes`).
+  private func durableLink() -> HostPipeLink? {
+    guard let pipes = daemon?.pipes, pipes.durable else { return nil }
+    return pipes
+  }
+
+  // MARK: - State
+
+  /// Maps the session's state into the chat each time it changes.
+  private func follow(_ entry: GuiEntry) {
+    guard entries[entry.id] === entry else { return }
+    withObservationTracking {
+      apply(entry)
+    } onChange: { [weak self, weak entry] in
+      Task { @MainActor in
+        guard let self, let entry else { return }
+        self.follow(entry)
+      }
+    }
+  }
+
+  private func apply(_ entry: GuiEntry) {
+    guard let session = entry.session, let chat = entry.chat else { return }
+    let state = session.state
+    entry.map.apply(state, context: session.context, failure: entry.failure, catalog: entry.catalog, to: chat)
+    // Saved on the session, so a restarted agent resumes its conversation with them (store.ts `rememberPicks`).
+    let picks = GuiChat.picksOf(state.config)
+    store.noteGui(entry.id, agentSessionId: session.agentSessionId, permission: picks.permission, plan: picks.plan)
+    // Figma 65: what the user just chose is what the agent's next new session starts with.
+    if let at = entry.pickedAt, Date().timeIntervalSince(at) < 10, !state.config.isEmpty {
+      store.noteGuiPicks(entry.agent, picks)
+    }
+  }
+
+  // MARK: - Actions
+
+  fileprivate func send(_ entry: GuiEntry, _ text: String, _ attachments: [String]) {
+    guard let session = entry.session else { return }
+    Task {
+      if case .failed(let reason) = await session.send(text, attachments: attachments) {
+        print("[gui] \(entry.id) could not send:", reason)
+      }
+    }
+  }
+
+  /// A picker: the agent's option for it set to `value`.
+  fileprivate func set(_ entry: GuiEntry, _ category: GuiConfigOption.Category, _ value: String) {
+    guard let session = entry.session,
+      let option = session.state.config.first(where: { $0.category == category }), option.current != value
+    else { return }
+    entry.pickedAt = Date()
+    Task { _ = await session.setConfig(option.id, value: value) }
+  }
+
+  /// 模式: 计划 on, or a 权限 level with 计划 off.
+  fileprivate func choose(_ entry: GuiEntry, mode: ModeChoice) {
+    if mode == .plan {
+      set(entry, .plan, "on")
+      return
+    }
+    guard let session = entry.session else { return }
+    let config = session.state.config
+    let plan = config.first { $0.category == .plan }
+    let permission = config.first { $0.category == .permission }
+    entry.pickedAt = Date()
+    Task {
+      if let plan, plan.current == "on" { _ = await session.setConfig(plan.id, value: "off") }
+      if let permission, permission.current != mode.rawValue {
+        _ = await session.setConfig(permission.id, value: mode.rawValue)
+      }
+    }
+  }
+
+  private func answer(_ id: String, _ answer: PromptAnswer) {
+    guard let entry = entries[id], let session = entry.session,
+      let reply = GuiChatMap.answer(answer, open: entry.prompts)
+    else { return }
+    if !session.answer(reply) { print("[gui] \(id) took no answer for", answer.id) }
+  }
+
+  // MARK: - Ending
+
+  /// The session was closed: its agent is ended (in the daemon too), its chat and prompts go.
+  func close(_ id: String) {
+    created.remove(id)
+    firstMessages[id] = nil
+    prompts.set(id, [])
+    chats.forget(id)
+    if let entry = entries.removeValue(forKey: id), let session = entry.session {
+      Task { await session.end() }
+    } else if let link = durableLink() {
+      link.kill(id)
+    }
+    terminals.hooks.closed(id)
+  }
+
+  /// Whether `id` is a GUI session (open or saved).
+  func isGui(_ id: String) -> Bool { entries[id] != nil || store.session(id)?.gui == true }
+
+  /// The session's agent, for the checks.
+  func session(_ id: String) -> GuiSession? { entries[id]?.session }
+
+  private func stopChildren() {
+    guard durableLink() == nil else { return }
+    for entry in entries.values { entry.session?.stop() }
+  }
+}
+
+/// One open GUI session: its GuiSession and chat, and what the chat's composer and the prompt bar reach.
+@MainActor
+final class GuiEntry: ChatBackend {
+  let id: String
+  let agent: CliAgent
+  var session: GuiSession?
+  var chat: ChatSession?
+  let map = GuiChatMap()
+  /// What the agent waits on now, to map the prompt bar's answers back.
+  var prompts: [GuiPrompt] = []
+  /// Why the agent could not be started (shown in the chat).
+  var failure: String?
+  /// The catalog's models, before the agent lists its own.
+  var catalog: GuiModelCatalog?
+  /// When the user last changed a picker.
+  var pickedAt: Date?
+  private weak var owner: GuiSessions?
+
+  init(id: String, agent: CliAgent, owner: GuiSessions) {
+    self.id = id
+    self.agent = agent
+    self.owner = owner
+  }
+
+  func send(_ text: String, attachments: [String]) { owner?.send(self, text, attachments) }
+  func stop() { _ = session?.interrupt() }
+  func choose(model: String) { owner?.set(self, .model, model) }
+  func choose(effort: String) { owner?.set(self, .thoughtLevel, effort) }
+  func choose(mode: ModeChoice) { owner?.choose(self, mode: mode) }
+}

@@ -44,7 +44,9 @@ final class Terminals {
         panel.lifecycle(id, event)
       }
       hooks.connected(connection)
-      connection.onLost = { [weak self] in
+      connection.onLost = { [weak self, weak terminals] in
+        // GUI sessions' agents in the daemon: their pending requests fail and their transports end (PipeLink).
+        terminals?.pipes.lost()
         self?.phase = .failed(reason: String(localized: "终端服务意外停止了。"), detail: nil)
       }
       phase = .ready(terminals)
