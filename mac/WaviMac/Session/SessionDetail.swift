@@ -35,9 +35,13 @@ struct SessionDetail: View {
         }
       }
       .frame(maxWidth: columnWidth)
-      .padding(.bottom, 8)
+      // 16 above the window's bottom edge, as the composer in 138A (y 804–884 of 900).
+      .padding(.bottom, 16)
       .frame(maxWidth: .infinity)
     }
+    // The transcript scrolls under the toolbar's glass with the soft edge a macOS 26 window gives a scroll view, which
+    // the hidden toolbar background would otherwise leave hard.
+    .scrollEdgeEffectStyle(.soft, for: .top)
     // Without an explicit zero minimum the split view sized this column past the window once a panel took part of it,
     // clipping the sidebar by about 17 pt (measured with the system inspector; a List-backed detail did not do it).
     .frame(minWidth: 0, maxWidth: .infinity)

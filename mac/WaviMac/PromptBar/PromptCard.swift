@@ -64,13 +64,13 @@ private struct PermissionCard: View {
   var body: some View {
     PromptFrame(title: title, label: "等你确认") {
       if !detail.isEmpty {
-        // A long command scrolls inside the block, 160 high at most (Chat.module.css `.cardDetail`).
-        ViewThatFits(in: .vertical) {
-          command
-          ScrollView { command }
-        }
-        .frame(maxHeight: 160)
-        .background(.fill.quinary, in: .rect(cornerRadius: 8))
+        // A long command scrolls inside the block, 160 high at most (Chat.module.css `.cardDetail`); a short one is as
+        // high as its lines (138C: one line, 32 high). The fixed size asks the scroll view for its content's height.
+        ScrollView { command }
+          .scrollBounceBehavior(.basedOnSize)
+          .frame(maxHeight: 160)
+          .fixedSize(horizontal: false, vertical: true)
+          .background(.fill.quinary, in: .rect(cornerRadius: 8))
       }
       HStack(spacing: 8) {
         Spacer(minLength: 0)
