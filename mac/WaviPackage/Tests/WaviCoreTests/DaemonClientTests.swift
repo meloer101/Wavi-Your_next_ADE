@@ -82,6 +82,19 @@ private final class WireTap: @unchecked Sendable {
 
   deinit { Darwin.close(listener) }
 
+  /// The frames of `type` the client sent, parsed.
+  func frames(_ type: String) -> [[String: Any]] {
+    lock.lock()
+    let data = sent
+    lock.unlock()
+    return data.split(separator: UInt8(ascii: "\n")).compactMap { line in
+      guard let frame = try? JSONSerialization.jsonObject(with: Data(line)) as? [String: Any],
+        frame["type"] as? String == type
+      else { return nil }
+      return frame
+    }
+  }
+
   /// The units the client acknowledged for `id`.
   func acked(_ id: String) -> Int {
     lock.lock()
@@ -336,6 +349,22 @@ private func script(_ id: String, _ body: String, cols: Int = 40, rows: Int = 8)
     #expect(!text.contains("end"))
     terminal.setVisible(true)
     try await waitFor("the rest once visible") { text.contains("end") }
+  }
+}
+
+@MainActor
+@Test func wakeReachesTheDaemon() async throws {
+  try await withDaemon { daemon in
+    daemon.disconnect()
+    let tap = try WireTap(upstream: daemon.location.socketPath, dir: daemon.root)
+    try await daemon.connect(through: tap)
+    daemon.connection.wake(at: 1_800_000_000_000, app: "/Applications/Wavi.app")
+    daemon.connection.wake(at: nil, app: nil)
+    try await waitFor("both wake frames") { tap.frames("wake").count == 2 }
+    let frames = tap.frames("wake")
+    #expect(frames[0]["at"] as? Double == 1_800_000_000_000)
+    #expect(frames[0]["app"] as? String == "/Applications/Wavi.app")
+    #expect(frames[1]["at"] == nil || frames[1]["at"] is NSNull)
   }
 }
 

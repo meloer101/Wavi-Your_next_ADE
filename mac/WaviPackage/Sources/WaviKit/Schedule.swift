@@ -254,10 +254,17 @@ extension Schedule {
   }
 
   /// An edit from the sheet: the history stays; a changed time starts counting again from now (`updateSchedule`).
-  public func updating(_ draft: ScheduleDraft, now: Double) -> Schedule {
+  /// `replacingUntil`: the draft's `until` replaces the task's, so a draft without one clears it (the native sheet);
+  /// without it a draft that has none leaves the task's own, as the TS's spread does, and the end date cannot be
+  /// cleared (ScheduleSheet.tsx).
+  public func updating(_ draft: ScheduleDraft, now: Double, replacingUntil: Bool = false) -> Schedule {
     let retimed = timing != draft.timing || until != draft.until
     var next = self
     next.apply(draft)
+    if replacingUntil, draft.until == nil {
+      next.until = nil
+      next.keyOrder.removeAll { $0 == .until }
+    }
     if retimed {
       next.anchor = now
       next.handledThrough = Swift.max(handledThrough, now)

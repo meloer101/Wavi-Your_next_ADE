@@ -93,6 +93,10 @@ public final class DaemonConnection {
 
   public func post(_ request: HostRequest) { send(.request(request)) }
 
+  /// PRD F24: the daemon opens `app` (a bundle path) in the background at `at` (epoch ms) if no app is connected then;
+  /// nil clears it (src/main/pty/index.ts `setDaemonWake`).
+  public func wake(at: Double?, app: String?) { send(.wake(at: at, app: app)) }
+
   /// Disconnects; the daemon keeps every session running, detached.
   public func close() {
     guard !closed else { return }

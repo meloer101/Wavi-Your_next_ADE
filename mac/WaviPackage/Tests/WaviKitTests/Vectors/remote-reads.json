@@ -1,0 +1,337 @@
+{
+ "newSessionInfo": [
+  {
+   "repo": false,
+   "currentBranch": null,
+   "defaultBranch": null,
+   "branches": [],
+   "prefix": "",
+   "worktreesDir": "",
+   "takenFolders": [],
+   "includeFiles": [],
+   "includeCount": 0,
+   "hasSetup": false
+  },
+  {
+   "repo": true,
+   "currentBranch": "main",
+   "defaultBranch": "main",
+   "branches": [
+    {
+     "name": "main",
+     "remote": false,
+     "worktreePath": "/Users/me/acme",
+     "inMainCheckout": true
+    },
+    {
+     "name": "feat/x",
+     "remote": false,
+     "worktreePath": "/Users/me/.tr/worktrees/acme/x",
+     "inMainCheckout": false
+    },
+    {
+     "name": "wip",
+     "remote": false,
+     "worktreePath": null,
+     "inMainCheckout": false
+    },
+    {
+     "name": "origin/main",
+     "remote": true,
+     "worktreePath": null,
+     "inMainCheckout": false
+    }
+   ],
+   "prefix": "me/",
+   "worktreesDir": "/Users/me/.tr/worktrees/acme",
+   "takenFolders": [
+    "x",
+    "登录"
+   ],
+   "includeFiles": [
+    ".env.local"
+   ],
+   "includeCount": 3,
+   "hasSetup": true
+  }
+ ],
+ "boardProject": [
+  {
+   "state": "ok",
+   "repo": {
+    "host": "github.com",
+    "owner": "acme",
+    "name": "web"
+   },
+   "issues": [
+    {
+     "kind": "issue",
+     "number": 7,
+     "title": "Crash on start",
+     "url": "https://github.com/acme/web/issues/7",
+     "author": "ann",
+     "labels": [
+      "bug"
+     ],
+     "comments": 2,
+     "updatedAt": 1793606400000
+    },
+    {
+     "kind": "issue",
+     "number": 8,
+     "title": "中文标题",
+     "url": "",
+     "author": "ghost",
+     "labels": [],
+     "comments": 0,
+     "updatedAt": 0
+    }
+   ],
+   "prs": [
+    {
+     "kind": "pr",
+     "number": 140,
+     "title": "Add the board",
+     "url": "https://github.com/acme/web/pull/140",
+     "author": "bo",
+     "labels": [
+      "ui",
+      "p1"
+     ],
+     "comments": 0,
+     "updatedAt": 1793698200000,
+     "draft": true,
+     "review": "changes-requested",
+     "reviewRequestedFromMe": true,
+     "checks": {
+      "state": "failing",
+      "total": 3,
+      "passed": 1,
+      "pending": 1,
+      "failing": [
+       {
+        "name": "test"
+       }
+      ]
+     }
+    },
+    {
+     "kind": "pr",
+     "number": 141,
+     "title": "Docs",
+     "url": "https://github.com/acme/web/pull/141",
+     "author": "cy",
+     "labels": [],
+     "comments": 0,
+     "updatedAt": 1793750400000,
+     "draft": false,
+     "review": null,
+     "reviewRequestedFromMe": false,
+     "checks": {
+      "state": "none",
+      "total": 0,
+      "passed": 0,
+      "pending": 0,
+      "failing": []
+     }
+    }
+   ]
+  },
+  {
+   "state": "ok",
+   "repo": {
+    "host": "git.acme.dev",
+    "owner": "team",
+    "name": "svc"
+   },
+   "issues": [],
+   "prs": []
+  },
+  {
+   "state": "not-github"
+  },
+  {
+   "state": "error",
+   "message": "gh: HTTP 502"
+  }
+ ],
+ "boardDetail": [
+  {
+   "ok": true,
+   "detail": {
+    "kind": "issue",
+    "repo": {
+     "host": "github.com",
+     "owner": "acme",
+     "name": "web"
+    },
+    "number": 7,
+    "title": "Crash on start",
+    "url": "https://github.com/acme/web/issues/7",
+    "state": "open",
+    "author": "ann",
+    "createdAt": 1793527200000,
+    "labels": [
+     "bug"
+    ],
+    "assignees": [
+     "me"
+    ],
+    "body": "It crashes.\n\nSteps: open it.",
+    "comments": [
+     {
+      "author": "bo",
+      "createdAt": 1793530800000,
+      "body": "Same here"
+     }
+    ],
+    "commentCount": 1
+   }
+  },
+  {
+   "ok": true,
+   "detail": {
+    "kind": "pr",
+    "repo": {
+     "host": "github.com",
+     "owner": "acme",
+     "name": "web"
+    },
+    "number": 140,
+    "title": "Add the board",
+    "url": "https://github.com/acme/web/pull/140",
+    "state": "merged",
+    "author": "bo",
+    "createdAt": 1793613600000,
+    "labels": [],
+    "assignees": [],
+    "body": "",
+    "comments": [],
+    "commentCount": 0,
+    "pr": {
+     "draft": false,
+     "headRef": "feat/board",
+     "baseRef": "main",
+     "crossRepo": true,
+     "additions": 120,
+     "deletions": 4,
+     "changedFiles": 6,
+     "review": "approved",
+     "checks": [
+      {
+       "name": "test",
+       "verdict": "passed",
+       "startedAt": 1793613660000,
+       "completedAt": 1793613900000
+      },
+      {
+       "name": "ci/build",
+       "verdict": "pending",
+       "startedAt": null,
+       "completedAt": null
+      }
+     ]
+    }
+   }
+  },
+  {
+   "ok": false,
+   "message": "gh: not found"
+  }
+ ],
+ "changes": [
+  {
+   "branch": null,
+   "base": null,
+   "baseRef": null,
+   "ahead": 0,
+   "behind": 0,
+   "uncommitted": [],
+   "untrackedOmitted": 0,
+   "committed": [],
+   "head": null
+  },
+  {
+   "branch": "feat/x",
+   "base": "main",
+   "baseRef": "refs/heads/main",
+   "ahead": 2,
+   "behind": 1,
+   "uncommitted": [
+    {
+     "path": "src/a.ts",
+     "status": "M",
+     "added": 3,
+     "removed": 1
+    },
+    {
+     "path": "img.png",
+     "status": "A",
+     "added": null,
+     "removed": null
+    },
+    {
+     "path": "new.txt",
+     "status": "A",
+     "added": 4,
+     "removed": 0,
+     "untracked": true
+    },
+    {
+     "path": "vendor/",
+     "status": "A",
+     "added": null,
+     "removed": null,
+     "untracked": true,
+     "nested": true
+    },
+    {
+     "path": "big.bin",
+     "status": "A",
+     "added": null,
+     "removed": null,
+     "untracked": true,
+     "tooLarge": true
+    }
+   ],
+   "untrackedOmitted": 12,
+   "committed": [
+    {
+     "path": "src/b.ts",
+     "oldPath": "src/old-b.ts",
+     "status": "R",
+     "added": 0,
+     "removed": 0
+    },
+    {
+     "path": "gone.md",
+     "status": "D",
+     "added": 0,
+     "removed": 9
+    },
+    {
+     "path": "both.ts",
+     "status": "U",
+     "added": 1,
+     "removed": 1
+    }
+   ],
+   "head": "0123456789abcdef0123456789abcdef01234567"
+  }
+ ],
+ "filePreview": [
+  {
+   "kind": "text",
+   "text": "line 1\n中文 2\n"
+  },
+  {
+   "kind": "binary"
+  },
+  {
+   "kind": "too-large"
+  },
+  {
+   "kind": "missing"
+  }
+ ]
+}
