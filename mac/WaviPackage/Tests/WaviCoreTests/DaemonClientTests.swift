@@ -359,3 +359,39 @@ private func script(_ id: String, _ body: String, cols: Int = 40, rows: Int = 8)
   #expect(long.socketPath.hasPrefix("/tmp/tr-501-ptyd-"))
   #expect(long.socketPath.hasSuffix("/ptyd-v1.sock"))
 }
+
+/// End to end (PRD §6.8): resources/hooks/tr-hook.sh posts a PermissionRequest to the daemon's hook socket, the daemon
+/// relays it to this connection, HookRelay holds it and the app's answer comes back as the hook's stdout.
+@MainActor
+@Test func aRelayedPermissionRequestIsHeldAndTheAppsAnswerIsTheHooksOutput() async throws {
+  try await withDaemon { daemon in
+    let endpoint = try #require(daemon.connection.welcome?.hooks)
+    let relay = HookRelay(endpoint: endpoint, lang: .en)
+    relay.holdPermissions = { _, _ in true }
+    var prompts = 0
+    relay.onSignal = { signal in
+      guard case .prompt(.permission(let prompt)) = signal else { return }
+      prompts += 1
+      relay.respond(prompt.id, .allowOnce)
+    }
+    daemon.connection.onHook = { relay.handle($0, reply: $1) }
+    relay.attach("hook")
+    let hookScript = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+      .appendingPathComponent("resources/hooks/tr-hook.sh").path
+    let payload = #"{"tool_name":"Bash","tool_input":{"command":"ls"}}"#
+    let terminal = daemon.terminals.terminal("hook")
+    let screen = Screen(terminal)
+    var request = script(
+      "hook",
+      "printf '%s' '\(payload)' | /bin/sh '\(hookScript)' PermissionRequest claude; printf '\\n[done]\\n'; sleep 30",
+      cols: 200)
+    request.env = ["TR_SESSION_ID": "hook", "TR_HOOK_SOCK": endpoint.socketPath, "TR_HOOK_TOKEN": endpoint.token]
+    terminal.start(request, held: false)
+    try await waitFor("the hook's output") { screen.text.contains("[done]") }
+    #expect(prompts == 1)
+    #expect(
+      screen.text.contains(
+        #"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}"#))
+  }
+}
