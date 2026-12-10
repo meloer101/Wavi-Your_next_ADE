@@ -1,0 +1,41 @@
+// Git's actions in the right panel's pane header (Figma 138H; GitView.tsx): 拉取 (`git fetch --all --prune`), 刷新
+// (the graph from the top) and 更多, whose menu shows or hides the remote-tracking branches of 全部分支.
+import SwiftUI
+
+struct GitPaneActions: View {
+  /// The worktree the actions work on; nil in the preview, where they do nothing.
+  let root: String?
+
+  private var store: GitGraphStore { .shared }
+
+  var body: some View {
+    let state = root.map(store.state) ?? RootGraph()
+    PaneAction(title: state.fetching ? "正在拉取…" : "拉取", symbol: "arrow.down.circle") {
+      if let root { Task { await store.fetch(root) } }
+    }
+    .disabled(state.fetching)
+    PaneAction(title: "刷新", symbol: "arrow.clockwise") {
+      if let root { Task { await store.refresh(root) } }
+    }
+    Menu {
+      Toggle(
+        "显示远程分支",
+        isOn: Binding(
+          get: { state.remotes },
+          set: { remotes in if let root { store.setRemotes(root, remotes) } })
+      )
+      .disabled(state.scope != .all)
+    } label: {
+      Image(systemName: "ellipsis")
+        .foregroundStyle(.secondary)
+        .frame(minWidth: 16, minHeight: 24)
+        .contentShape(.rect)
+    }
+    .menuStyle(.button)
+    .buttonStyle(.plain)
+    .menuIndicator(.hidden)
+    .fixedSize()
+    .help(Text("更多"))
+    .accessibilityLabel(Text("更多"))
+  }
+}

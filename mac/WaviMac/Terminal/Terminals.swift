@@ -21,6 +21,8 @@ final class Terminals {
   private(set) var phase = Phase.connecting
   /// The agents' hooks and what the processes do, for the live status.
   @ObservationIgnored let hooks = AgentHooks()
+  /// The right panel's 终端 shells (PRD F17), in the same daemon.
+  @ObservationIgnored let panel = PanelTerminals()
   /// The sessions the daemon held when the app connected: these attach, the others spawn.
   private var held: Set<String> = []
 
@@ -37,12 +39,16 @@ final class Terminals {
       let connection = try await DaemonLauncher.open(Self.location, executable: executable)
       let terminals = DaemonTerminals(connection: connection)
       held = Set(terminals.held.map(\.id))
-      terminals.onLifecycle = { [hooks] id, event in hooks.lifecycle(id, event) }
+      terminals.onLifecycle = { [hooks, panel] id, event in
+        hooks.lifecycle(id, event)
+        panel.lifecycle(id, event)
+      }
       hooks.connected(connection)
       connection.onLost = { [weak self] in
         self?.phase = .failed(reason: String(localized: "终端服务意外停止了。"), detail: nil)
       }
       phase = .ready(terminals)
+      panel.connected(self, terminals)
     } catch {
       hooks.connected(nil)
       phase = .failed(reason: String(localized: "连不上终端服务。"), detail: "\(error)")
