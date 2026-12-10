@@ -12,6 +12,62 @@
         }
       }
     },
+    "%lld 项" : {
+      "comment" : "transcript-chat: a line of a conversation Wavi writes itself (PRD F22 / F23); a task list's length",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "API 出错" : {
+      "comment" : "transcript-chat: a line of a conversation Wavi writes itself (PRD F22 / F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API error"
+          }
+        }
+      }
+    },
+    "Antigravity 的 ACP 服务要另外下载，Wavi 还不支持" : {
+      "comment" : "gui-agents: why an agent has no GUI (Figma 49″B)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antigravity's ACP server is a separate download that Wavi does not support yet"
+          }
+        }
+      }
+    },
+    "Crush 没有 ACP，只能用 CLI" : {
+      "comment" : "gui-agents: why an agent has no GUI (Figma 49″B)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crush has no ACP, so it only works as a CLI"
+          }
+        }
+      }
+    },
     "normalize.confirmPlan" : {
       "comment" : "hook normalize: the summary of a plan approval (current-action's 确认计划 has another English text)",
       "localizations" : {
@@ -29,6 +85,28 @@
         }
       }
     },
+    "中" : {
+      "comment" : "gui-chat: the composer's pickers (Figma 56, 65); reasoning effort",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium"
+          }
+        }
+      }
+    },
+    "低" : {
+      "comment" : "gui-chat: the composer's pickers (Figma 56, 65); reasoning effort",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low"
+          }
+        }
+      }
+    },
     "使用 %@" : {
       "comment" : "hook normalize: one-line summary of a tool call in the permission prompt (PRD F3)",
       "localizations" : {
@@ -36,6 +114,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Using %@"
+          }
+        }
+      }
+    },
+    "关" : {
+      "comment" : "gui-chat: the composer's pickers (Figma 56, 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
           }
         }
       }
@@ -73,6 +162,28 @@
         }
       }
     },
+    "后台任务%@" : {
+      "comment" : "transcript-chat: a line of a conversation Wavi writes itself (PRD F22 / F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Background task %@"
+          }
+        }
+      }
+    },
+    "后台任务「%@」%@" : {
+      "comment" : "transcript-chat: a line of a conversation Wavi writes itself (PRD F22 / F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Background task “%1$@” %2$@"
+          }
+        }
+      }
+    },
     "启动子任务" : {
       "comment" : "hook normalize: one-line summary of a tool call in the permission prompt (PRD F3)",
       "localizations" : {
@@ -80,6 +191,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Starting a subtask"
+          }
+        }
+      }
+    },
+    "失败" : {
+      "comment" : "transcript-chat: a line of a conversation Wavi writes itself (PRD F22 / F23); a background task's end",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "failed"
           }
         }
       }
@@ -106,6 +228,94 @@
         }
       }
     },
+    "完全访问" : {
+      "comment" : "gui-chat: the composer's pickers (Figma 56, 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full access"
+          }
+        }
+      }
+    },
+    "对话已压缩" : {
+      "comment" : "transcript-chat: a line of a conversation Wavi writes itself (PRD F22 / F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversation compacted"
+          }
+        }
+      }
+    },
+    "已中断" : {
+      "comment" : "transcript-chat: a line of a conversation Wavi writes itself (PRD F22 / F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interrupted"
+          }
+        }
+      }
+    },
+    "已停止" : {
+      "comment" : "transcript-chat: a line of a conversation Wavi writes itself (PRD F22 / F23); a background task's end",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stopped"
+          }
+        }
+      }
+    },
+    "已完成" : {
+      "comment" : "transcript-chat: a line of a conversation Wavi writes itself (PRD F22 / F23); a background task's end",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "completed"
+          }
+        }
+      }
+    },
+    "已结束" : {
+      "comment" : "transcript-chat: a line of a conversation Wavi writes itself (PRD F22 / F23); a background task's end",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ended"
+          }
+        }
+      }
+    },
+    "开" : {
+      "comment" : "gui-chat: the composer's pickers (Figma 56, 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        }
+      }
+    },
+    "快速" : {
+      "comment" : "gui-chat: the composer's pickers (Figma 56, 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast"
+          }
+        }
+      }
+    },
     "抓取 %@" : {
       "comment" : "current-action: what an agent is doing (PRD §3.2)",
       "localizations" : {
@@ -124,6 +334,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fetching a web page"
+          }
+        }
+      }
+    },
+    "接受编辑" : {
+      "comment" : "gui-chat: the composer's pickers (Figma 56, 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accept edits"
           }
         }
       }
@@ -179,6 +400,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Searching files"
+          }
+        }
+      }
+    },
+    "更高" : {
+      "comment" : "gui-chat: the composer's pickers (Figma 56, 65); reasoning effort",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extra high"
+          }
+        }
+      }
+    },
+    "最低" : {
+      "comment" : "gui-chat: the composer's pickers (Figma 56, 65); reasoning effort",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minimal"
+          }
+        }
+      }
+    },
+    "最高" : {
+      "comment" : "gui-chat: the composer's pickers (Figma 56, 65); reasoning effort",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Max"
+          }
+        }
+      }
+    },
+    "权限" : {
+      "comment" : "gui-chat: the composer's pickers (Figma 56, 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permissions"
           }
         }
       }
@@ -370,6 +635,39 @@
         }
       }
     },
+    "自动" : {
+      "comment" : "gui-chat: the composer's pickers (Figma 56, 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto"
+          }
+        }
+      }
+    },
+    "计划" : {
+      "comment" : "gui-chat: the composer's pickers (Figma 56, 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan"
+          }
+        }
+      }
+    },
+    "询问" : {
+      "comment" : "gui-chat: the composer's pickers (Figma 56, 65)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask"
+          }
+        }
+      }
+    },
     "读取 %@" : {
       "comment" : "current-action: what an agent is doing (PRD §3.2)",
       "localizations" : {
@@ -425,6 +723,17 @@
         }
       }
     },
+    "这个智能体只能用 CLI" : {
+      "comment" : "gui-agents: why an agent has no GUI (Figma 49″B)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This agent only works as a CLI"
+          }
+        }
+      }
+    },
     "进程异常退出，退出码 %lld" : {
       "comment" : "session-state-machine: a session's status line (PRD §3.1)",
       "localizations" : {
@@ -432,6 +741,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Process exited abnormally, exit code %lld"
+          }
+        }
+      }
+    },
+    "高" : {
+      "comment" : "gui-chat: the composer's pickers (Figma 56, 65); reasoning effort",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High"
           }
         }
       }
