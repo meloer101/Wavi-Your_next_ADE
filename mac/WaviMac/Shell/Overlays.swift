@@ -1,6 +1,7 @@
 // What opens over or beside the main window: the ⌘K palette (Figma 138E), the new-session sheet (138F) and the
-// settings window (138N; `settings` is a request the window clears once open). One object in the environment, so the
-// sidebar, the toolbar, the menus and the palette open them the same way.
+// settings window (138N; `settings` is a request the window clears once open), and a clicked notification's session
+// (`notice`, cleared the same way). One object in the environment, so the sidebar, the toolbar, the menus and the
+// palette open them the same way.
 import SwiftUI
 
 @MainActor
@@ -9,6 +10,9 @@ final class Overlays {
   var palette = false
   var newSession = false
   var settings = false
+  /// A clicked system notification's tag (a session id, or StatusRules.overviewTag): the main window shows it, comes
+  /// to the front and clears this.
+  var notice: String?
 
   init(launch: LaunchPreview = LaunchPreview()) {
     palette = launch.overlay == .palette

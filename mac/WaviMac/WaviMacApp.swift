@@ -20,6 +20,7 @@ struct WaviMacApp: App {
     let overlays = Overlays(launch: launch)
     _overlays = State(initialValue: overlays)
     NSApplication.shared.appearance = AppTheme.atLaunch(override: launch.appearance)
+    NotificationClicks.install(overlays)
     Task.detached(priority: .background) { PastedImages.sweep() }
     #if DEBUG
       WindowSnapshot.scheduleIfRequested()

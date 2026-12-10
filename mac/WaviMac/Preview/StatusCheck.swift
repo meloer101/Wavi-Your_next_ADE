@@ -3,7 +3,8 @@
 // events (status, badge, which changes notify, coalesced finishes); and the main window itself: a status change
 // redraws only its row and tab, the Dock badge counts the preview's sessions that need you, and the tab keys (⌃Tab,
 // ⌃⇧Tab, ⇧⌘] / ⇧⌘[, ⌘1–⌘9, ⌘W with its confirmation) sent to the window move and close as the Electron app does. Keys go
-// to `window.sendEvent`; nothing needs focus, and nothing is posted to Notification Center.
+// to `window.sendEvent`; nothing needs focus, and nothing is posted to Notification Center. A notification click goes in
+// where the notification centre's delegate hands it on, and shows its session (or the overview) in front.
 #if DEBUG
   import AppKit
   import SwiftUI
@@ -291,6 +292,24 @@
       press(window, 48, "\t", [.control])
       await settle()
       check("⌃Tab with one tab left stays", shown() == "cookie", "shown \(shown())")
+
+      // A notification click, as the notification centre's delegate passes it on, with the window sent to the back.
+      window.orderBack(nil)
+      NotificationClicks.shared.open("storage")
+      await settle()
+      let front = NSApp.orderedWindows.first === window
+      check(
+        "clicking a session's notification shows it and brings the window to the front",
+        shown() == "storage" && main.selection.wrappedValue == .session("storage") && front,
+        "shown \(shown()), selection \(String(describing: main.selection.wrappedValue)), front \(front)")
+      NotificationClicks.shared.open("review")
+      await settle()
+      check("a closed session's notification changes nothing", shown() == "storage", "shown \(shown())")
+      NotificationClicks.shared.open(StatusRules.overviewTag)
+      await settle()
+      check(
+        "clicking a merged notification opens the overview", main.selection.wrappedValue == .overview,
+        "selection \(String(describing: main.selection.wrappedValue))")
       return results
     }
 

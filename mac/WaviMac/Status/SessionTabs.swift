@@ -88,6 +88,7 @@ struct SessionKeys: ViewModifier {
   @Binding var selectedTab: String
   @Environment(SessionTabs.self) private var tabs
   @Environment(StatusStore.self) private var status
+  @Environment(Overlays.self) private var overlays
   @Environment(\.appearsActive) private var active
 
   func body(content: Content) -> some View {
@@ -127,6 +128,11 @@ struct SessionKeys: ViewModifier {
       }
       // A badge set while the app was still launching does not show: set it again once the window is up.
       .onAppear { status.showBadge() }
+      .onChange(of: overlays.notice, initial: true) { _, tag in
+        guard let tag else { return }
+        overlays.notice = nil
+        openNotice(tag)
+      }
       #if DEBUG
         .onAppear {
           StatusPreview.attach(
@@ -169,6 +175,20 @@ struct SessionKeys: ViewModifier {
 
   private func step(_ delta: Int) {
     show(TabRules.step(tabs.tabs(of: selectedTab), from: selectedTab, by: delta))
+  }
+
+  /// A clicked notification: its session (when still open) or, for a merged one, the overview; the window comes to the
+  /// front, out of the Dock when minimised.
+  private func openNotice(_ tag: String) {
+    if tag == StatusRules.overviewTag {
+      selection = .overview
+    } else if tabs.all.contains(tag) {
+      show(tag)
+    }
+    NSApp.activate()
+    guard let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("main") == true }) else { return }
+    if window.isMiniaturized { window.deminiaturize(nil) }
+    window.makeKeyAndOrderFront(nil)
   }
 
   /// Shows a session in the session screen; with none left, the overview.

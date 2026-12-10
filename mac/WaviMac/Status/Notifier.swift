@@ -1,5 +1,6 @@
 // Posts a session's notification through the system, only when the user has already allowed Wavi's notifications.
-// It never asks for that permission: when to ask is not decided yet.
+// It never asks for that permission: when to ask is not decided yet. A click shows the notification's session, or the
+// overview for a merged one, in the main window (the Electron app's handleNotificationClick).
 import UserNotifications
 
 enum Notifier {
@@ -16,5 +17,27 @@ enum Notifier {
       content.threadIdentifier = tag
       try? await center.add(UNNotificationRequest(identifier: tag, content: content, trigger: nil))
     }
+  }
+}
+
+/// The notification centre's delegate: a click hands the notification's tag (its request identifier) to `Overlays`.
+/// Set at launch, so a click that launches the app is seen too.
+@MainActor
+final class NotificationClicks: NSObject, UNUserNotificationCenterDelegate {
+  static let shared = NotificationClicks()
+  weak var overlays: Overlays?
+
+  static func install(_ overlays: Overlays) {
+    shared.overlays = overlays
+    UNUserNotificationCenter.current().delegate = shared
+  }
+
+  func open(_ tag: String) { overlays?.notice = tag }
+
+  nonisolated func userNotificationCenter(
+    _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
+  ) async {
+    let tag = response.notification.request.identifier
+    await open(tag)
   }
 }
