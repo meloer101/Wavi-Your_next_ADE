@@ -117,6 +117,8 @@ struct TerminalPane: View {
   let session: String
   /// What starts the session when the daemon does not hold it.
   let request: HostSpawnRequest
+  /// Inside a split pane: the surface's text inset in the pane (Figma 139K), and whether it takes the keyboard.
+  var inPane: (insets: EdgeInsets, takesFocus: Bool)?
   @Environment(Terminals.self) private var terminals
 
   var body: some View {
@@ -126,7 +128,8 @@ struct TerminalPane: View {
         TerminalSurface(
           terminal: daemon.terminal(session),
           request: request,
-          held: terminals.isHeld(session)
+          held: terminals.isHeld(session),
+          takesFocus: inPane?.takesFocus ?? true
         )
         .id(session)
       case .connecting:
@@ -148,7 +151,7 @@ struct TerminalPane: View {
     }
     // The surface sits 20 pt from the column's sides, 8 below the toolbar and 16 above the window's bottom; its text
     // 14 / 12 pt inside it.
-    .padding(EdgeInsets(top: 8 + 12, leading: 20 + 14, bottom: 16 + 12, trailing: 20 + 14))
+    .padding(inPane?.insets ?? EdgeInsets(top: 8 + 12, leading: 20 + 14, bottom: 16 + 12, trailing: 20 + 14))
     .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
   }
 }

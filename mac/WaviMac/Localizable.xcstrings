@@ -1368,6 +1368,24 @@
         }
       }
     },
+    "一次只做一件事，但可以同时开很多个会话。" : {
+      "comment" : "Welcome quote",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One thing at a time, but as many sessions as you like."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一次只做一件事，但可以同时开很多个会话。"
+          }
+        }
+      }
+    },
     "上一次删除还没结束" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -1386,6 +1404,24 @@
         }
       }
     },
+    "下一个等你处理" : {
+      "comment" : "Welcome shortcut",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next that needs you"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一个等你处理"
+          }
+        }
+      }
+    },
     "下一题" : {
       "comment" : "A question prompt's primary button while more questions follow.",
       "localizations" : {
@@ -1399,6 +1435,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下一题"
+          }
+        }
+      }
+    },
+    "下午好" : {
+      "comment" : "Welcome greeting 13-18",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good afternoon"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下午好"
           }
         }
       }
@@ -1521,6 +1575,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中"
+          }
+        }
+      }
+    },
+    "中午好" : {
+      "comment" : "Welcome greeting 11-13",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hello"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中午好"
           }
         }
       }
@@ -1957,6 +2029,42 @@
         }
       }
     },
+    "先让它跑起来，再让它跑对，最后让它跑快" : {
+      "comment" : "Welcome quote",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make it work, make it right, make it fast"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先让它跑起来，再让它跑对，最后让它跑快"
+          }
+        }
+      }
+    },
+    "先读懂 diff，再按合并。" : {
+      "comment" : "Welcome quote",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read the diff before you press merge."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先读懂 diff，再按合并。"
+          }
+        }
+      }
+    },
     "全部分支" : {
       "comment" : "Git graph scope pop-up",
       "localizations" : {
@@ -1988,6 +2096,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全部清理"
+          }
+        }
+      }
+    },
+    "关掉这一格" : {
+      "comment" : "View menu and pane header",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Pane"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关掉这一格"
+          }
+        }
+      }
+    },
+    "关掉这一格，会话继续运行" : {
+      "comment" : "Pane header close button help",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close this pane; the session keeps running"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关掉这一格，会话继续运行"
           }
         }
       }
@@ -2899,6 +3043,24 @@
         }
       }
     },
+    "取消这一格" : {
+      "comment" : "Closes the split picker pane",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel this pane"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消这一格"
+          }
+        }
+      }
+    },
     "变基中" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: a worktree in the middle of a rebase",
       "localizations" : {
@@ -3050,6 +3212,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "合并到 %@…"
+          }
+        }
+      }
+    },
+    "向下拆分" : {
+      "comment" : "View menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Split Down"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向下拆分"
+          }
+        }
+      }
+    },
+    "向右拆分" : {
+      "comment" : "View menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Split Right"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向右拆分"
           }
         }
       }
@@ -3301,6 +3499,24 @@
         }
       }
     },
+    "复制" : {
+      "comment" : "Welcome install command copy button",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制"
+          }
+        }
+      }
+    },
     "复制 %@" : {
       "comment" : "New-session sheet (Figma 138F): Prepare row: the files to copy",
       "localizations" : {
@@ -3314,6 +3530,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "复制 %@"
+          }
+        }
+      }
+    },
+    "复制 %@ 安装命令" : {
+      "comment" : "Welcome install copy accessibility label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy the %@ install command"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制 %@ 安装命令"
           }
         }
       }
@@ -3450,6 +3684,24 @@
         }
       }
     },
+    "夜深了" : {
+      "comment" : "Welcome greeting 23-5",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up late"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜深了"
+          }
+        }
+      }
+    },
     "失败" : {
       "comment" : "A tool row's mark when the call failed.",
       "localizations" : {
@@ -3481,6 +3733,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "好"
+          }
+        }
+      }
+    },
+    "好的提交说明，是写给三个月后的自己。" : {
+      "comment" : "Welcome quote",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A good commit message is a note to yourself three months from now."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "好的提交说明，是写给三个月后的自己。"
           }
         }
       }
@@ -3568,6 +3838,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "它的提交都已在其他分支上"
+          }
+        }
+      }
+    },
+    "安装 agent" : {
+      "comment" : "Welcome install block accessibility label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install an agent"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装 agent"
           }
         }
       }
@@ -4572,6 +4860,24 @@
         }
       }
     },
+    "或把文件夹拖进窗口" : {
+      "comment" : "Welcome page next step",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "or drag a folder into the window"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "或把文件夹拖进窗口"
+          }
+        }
+      }
+    },
     "手机" : {
       "comment" : "Settings section: the iPhone app.",
       "localizations" : {
@@ -4637,6 +4943,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开设置"
+          }
+        }
+      }
+    },
+    "打开项目" : {
+      "comment" : "Welcome shortcut",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open project"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开项目"
+          }
+        }
+      }
+    },
+    "打开项目…" : {
+      "comment" : "Welcome page button and File menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open project…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开项目…"
           }
         }
       }
@@ -4781,6 +5123,24 @@
         }
       }
     },
+    "拖动调整大小，双击两边等分" : {
+      "comment" : "Split divider help",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag to resize, double-click to share evenly"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖动调整大小，双击两边等分"
+          }
+        }
+      }
+    },
     "指令" : {
       "comment" : "Settings section: the agents' instruction files.",
       "localizations" : {
@@ -4846,6 +5206,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "推理强度"
+          }
+        }
+      }
+    },
+    "推送" : {
+      "comment" : "git split button in the toolbar",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "推送"
           }
         }
       }
@@ -4973,6 +5350,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜索了 %lld 次网页"
+          }
+        }
+      }
+    },
+    "搜索会话" : {
+      "comment" : "Accessibility label of the split picker's filter",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search sessions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索会话"
           }
         }
       }
@@ -5513,6 +5908,24 @@
         }
       }
     },
+    "早上好" : {
+      "comment" : "Welcome greeting 5-11",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good morning"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "早上好"
+          }
+        }
+      }
+    },
     "昨天" : {
       "comment" : "Git graph row: the commit is one day old",
       "localizations" : {
@@ -5635,6 +6048,24 @@
         }
       }
     },
+    "晚上好" : {
+      "comment" : "Welcome greeting 18-23",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good evening"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "晚上好"
+          }
+        }
+      }
+    },
     "智能体" : {
       "comment" : "New-session sheet (Figma 138F): row label",
       "localizations" : {
@@ -5750,6 +6181,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最低"
+          }
+        }
+      }
+    },
+    "最多 4 格 · 放到格子中间来替换" : {
+      "comment" : "Split drop refused",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4 panes at most · drop in the middle of a pane to replace it"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最多 4 格 · 放到格子中间来替换"
           }
         }
       }
@@ -6033,6 +6482,96 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "来自「%@」"
+          }
+        }
+      }
+    },
+    "松开交换这两格" : {
+      "comment" : "Split drop target",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Release to swap these panes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "松开交换这两格"
+          }
+        }
+      }
+    },
+    "松开在这里显示这个会话" : {
+      "comment" : "Split drop target",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Release to show the session here"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "松开在这里显示这个会话"
+          }
+        }
+      }
+    },
+    "松开就打开这个文件夹" : {
+      "comment" : "Welcome page while a folder is dragged over",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Release to open this folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "松开就打开这个文件夹"
+          }
+        }
+      }
+    },
+    "松开把这一格挪到这里" : {
+      "comment" : "Split drop target",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Release to move the pane here"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "松开把这一格挪到这里"
+          }
+        }
+      }
+    },
+    "松开换掉这一格" : {
+      "comment" : "Split drop target",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Release to replace this pane"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "松开换掉这一格"
           }
         }
       }
@@ -6401,6 +6940,24 @@
         }
       }
     },
+    "没有其他会话了。⌘N 新建一个" : {
+      "comment" : "Split picker, nothing to pick",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No other sessions. ⌘N to start one"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有其他会话了。⌘N 新建一个"
+          }
+        }
+      }
+    },
     "没有删除 %@：%@" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -6432,6 +6989,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有匹配“%@”的会话。"
+          }
+        }
+      }
+    },
+    "没有匹配的会话" : {
+      "comment" : "Split picker, filter matches nothing",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No matching sessions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配的会话"
           }
         }
       }
@@ -7080,6 +7655,96 @@
         }
       }
     },
+    "看板" : {
+      "comment" : "Welcome shortcut",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Board"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看板"
+          }
+        }
+      }
+    },
+    "移到上面的格" : {
+      "comment" : "View menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move to Upper Pane"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移到上面的格"
+          }
+        }
+      }
+    },
+    "移到下面的格" : {
+      "comment" : "View menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move to Lower Pane"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移到下面的格"
+          }
+        }
+      }
+    },
+    "移到右边的格" : {
+      "comment" : "View menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move to Right Pane"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移到右边的格"
+          }
+        }
+      }
+    },
+    "移到左边的格" : {
+      "comment" : "View menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move to Left Pane"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移到左边的格"
+          }
+        }
+      }
+    },
     "移动" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -7247,6 +7912,24 @@
         }
       }
     },
+    "筛选" : {
+      "comment" : "The split picker's filter field",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "筛选"
+          }
+        }
+      }
+    },
     "筛选文件名" : {
       "comment" : "The Files view's filter field.",
       "extractionState" : "manual",
@@ -7261,6 +7944,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "筛选文件名"
+          }
+        }
+      }
+    },
+    "简单是可靠的前提" : {
+      "comment" : "Welcome quote",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simplicity is prerequisite for reliability"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "简单是可靠的前提"
           }
         }
       }
@@ -7593,6 +8294,24 @@
         }
       }
     },
+    "让 agent 去写，你来决定写什么。" : {
+      "comment" : "Welcome quote",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let the agent write; you decide what gets written."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让 agent 去写，你来决定写什么。"
+          }
+        }
+      }
+    },
     "设置" : {
       "comment" : "sidebar item",
       "localizations" : {
@@ -7834,6 +8553,42 @@
         }
       }
     },
+    "调整宽度" : {
+      "comment" : "Split divider accessibility label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resize width"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "调整宽度"
+          }
+        }
+      }
+    },
+    "调整高度" : {
+      "comment" : "Split divider accessibility label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resize height"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "调整高度"
+          }
+        }
+      }
+    },
     "跟随系统" : {
       "comment" : "Choice: follow the macOS setting (language or theme).",
       "localizations" : {
@@ -7847,6 +8602,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "跟随系统"
+          }
+        }
+      }
+    },
+    "跳转到" : {
+      "comment" : "Welcome shortcut",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jump to"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳转到"
           }
         }
       }
@@ -7916,6 +8689,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "辅助功能"
+          }
+        }
+      }
+    },
+    "过早优化是万恶之源" : {
+      "comment" : "Welcome quote",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premature optimization is the root of all evil"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过早优化是万恶之源"
           }
         }
       }
@@ -8207,6 +8998,42 @@
         }
       }
     },
+    "还没有装任何 agent，选一个装上：" : {
+      "comment" : "Welcome install block",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No agent installed yet. Pick one to install:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有装任何 agent，选一个装上："
+          }
+        }
+      }
+    },
+    "还没有项目" : {
+      "comment" : "Sidebar with no project",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No projects yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有项目"
+          }
+        }
+      }
+    },
     "还没读完它的状态，稍后再试" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -8343,6 +9170,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这是项目主目录，没有要合并到的分支"
+          }
+        }
+      }
+    },
+    "这里放不下新的一格 · 放到格子中间来替换" : {
+      "comment" : "Split drop refused",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No room for a new pane here · drop in the middle of a pane to replace it"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这里放不下新的一格 · 放到格子中间来替换"
           }
         }
       }
@@ -8528,6 +9373,42 @@
         }
       }
     },
+    "选一个会话" : {
+      "comment" : "The split picker pane's title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选一个会话"
+          }
+        }
+      }
+    },
+    "选择 agent" : {
+      "comment" : "Welcome install picker accessibility label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose an agent"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择 agent"
+          }
+        }
+      }
+    },
     "选择设备" : {
       "comment" : "iOS Simulator view: the device pop-up with no device chosen",
       "extractionState" : "manual",
@@ -8542,6 +9423,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择设备"
+          }
+        }
+      }
+    },
+    "选择这一格显示的会话" : {
+      "comment" : "Accessibility label of the split picker pane",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the session for this pane"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择这一格显示的会话"
           }
         }
       }
@@ -8612,6 +9511,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "铺满"
+          }
+        }
+      }
+    },
+    "键盘不在" : {
+      "comment" : "Pane header of a pane without the keyboard",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not focused"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "键盘不在"
           }
         }
       }

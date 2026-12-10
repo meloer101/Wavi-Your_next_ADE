@@ -91,6 +91,8 @@ struct WaviMacApp: App {
       GitButtonCheck.scheduleIfRequested(store, gitButtons)
       ArchiveCheck.scheduleIfRequested(store, gitButtons, overlays)
       DispatchCheck.scheduleIfRequested(store, terminals, guis, chats, dispatch)
+      SplitCheck.scheduleIfRequested(store, terminals)
+      WelcomeCheck.scheduleIfRequested(store)
     #endif
   }
 
@@ -122,7 +124,11 @@ struct WaviMacApp: App {
     }
     .defaultSize(width: 1440, height: 900)
     .windowToolbarStyle(.unified)
-    .commands { OverlayCommands(overlays: overlays) }
+    .commands {
+      OverlayCommands(overlays: overlays)
+      OpenProjectCommands()
+      SplitCommands()
+    }
     SettingsScene()
   }
 }

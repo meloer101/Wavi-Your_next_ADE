@@ -43,6 +43,8 @@ final class WorkspaceStore {
   private(set) var loaded: Bool
   /// The agent CLIs found on the login shell's PATH; Claude Code and Codex are listed either way.
   private(set) var agents = AgentAvailability()
+  /// The agents have been looked for (the welcome page's install block waits for it, empty-main.ts needsAgentInstall).
+  private(set) var agentsKnown = false
   let isPreview: Bool
 
   /// How a CLI session is started; replaced by the launch with hooks.
@@ -92,7 +94,15 @@ final class WorkspaceStore {
   }
 
   static func atLaunch() -> WorkspaceStore {
-    AppProfile.preview
+    #if DEBUG
+      // `-WaviWelcome empty`: the preview of a first launch, no project and no agent found (Figma 139N).
+      if AppProfile.preview, UserDefaults.standard.string(forKey: "WaviWelcome") == "empty" {
+        let store = WorkspaceStore(preview: ShellState(groups: [], worktrees: [], board: [], usage: nil))
+        store.agentsKnown = true
+        return store
+      }
+    #endif
+    return AppProfile.preview
       ? WorkspaceStore(preview: ShellState.preview.prompted()) : WorkspaceStore(profile: AppProfile.dir)
   }
 
@@ -128,6 +138,7 @@ final class WorkspaceStore {
       }
     }
     agents = await AgentDetection.detect()
+    agentsKnown = true
   }
 
   /// Writes a pending save now.
@@ -480,6 +491,52 @@ final class WorkspaceStore {
     set(next)
     for session in next.sessions where back.contains(session.worktreeId) { track(session) }
     return first?.id
+  }
+
+  // MARK: - Split and projects (PRD F20, F18)
+
+  /// The main window's split (without its picker) and the session with the keyboard, saved for the next launch
+  /// (workspace.ts `split`).
+  func noteSplit(_ split: SplitNode?, active: String) {
+    let saved = SplitNode.persisted(split)
+    guard !isPreview, file.split != saved || (session(active) != nil && file.activeSessionId != active) else { return }
+    var next = file
+    next.split = saved
+    if session(active) != nil { next.activeSessionId = active }
+    set(next)
+  }
+
+  /// A folder added as a project with its main checkout (workspace-model.ts `addProject`; the colour is the next free
+  /// one, given by sanitize). The project's id; an existing project's when the folder is already one.
+  func addProject(_ path: String) -> String? {
+    guard !isPreview else { return nil }
+    if let known = file.projects.first(where: { $0.rootPath == path }) { return known.id }
+    var json = file.json.object ?? JSONObject()
+    let id = Self.makeId("p")
+    json["projects"] = .array(
+      (json["projects"]?.array ?? []) + [
+        Self.object([
+          ("id", .string(id)), ("name", .string((path as NSString).lastPathComponent)), ("rootPath", .string(path)),
+        ])
+      ])
+    // Branch stays empty until git is read (syncWorktreeBranches).
+    json["worktrees"] = .array(
+      (json["worktrees"]?.array ?? []) + [
+        Self.object([
+          ("id", .string(Self.makeId("w"))), ("projectId", .string(id)), ("branch", .string("")),
+          ("path", .string(path)), ("isMain", .bool(true)),
+        ])
+      ])
+    guard let next = WorkspaceFile.sanitize(.object(json), now: now()), next.projects.contains(where: { $0.id == id })
+    else { return nil }
+    set(next)
+    return id
+  }
+
+  /// The project's session that was active last (session-actions.ts `openProjectPath`).
+  func latestSession(of projectId: String) -> String? {
+    let worktrees = Set(file.worktrees.filter { $0.projectId == projectId }.map(\.id))
+    return file.sessions.filter { worktrees.contains($0.worktreeId) }.max { $0.lastActivityAt < $1.lastActivityAt }?.id
   }
 
   // MARK: - GUI sessions (PRD F23)
