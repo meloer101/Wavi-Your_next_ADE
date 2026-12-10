@@ -503,3 +503,16 @@ private final class Harness {
     #expect(h.io.turnEnds.count == 1)
   }
 }
+
+extension PiDriverTests {
+  @Test func holdsItsHostWeakly() async {
+    var io: FakeIO? = FakeIO()
+    weak var gone = io
+    let driver = createPiDriver(
+      io: io!, options: DriverOptions(cwd: "/w", clientVersion: "0.26.0", lang: .zh), schedule: { _, _ in {} })
+    io = nil
+    #expect(gone == nil)
+    driver.start()
+    #expect(!(await driver.send("x", attachments: [])))
+  }
+}

@@ -323,7 +323,7 @@
       }
     },
     "允许" : {
-      "comment" : "pi-rpc: what Pi waits on, a permission or question card (Figma 49″D–F)",
+      "comment" : "GUI drivers (Claude, Codex, ACP, Pi): a permission card's option (Figma 49″D–F)",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -576,7 +576,7 @@
       }
     },
     "总是允许" : {
-      "comment" : "pi-rpc: what Pi waits on, a permission or question card (Figma 49″D–F)",
+      "comment" : "GUI drivers (Claude, Codex, ACP, Pi): a permission card's option (Figma 49″D–F)",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -620,7 +620,7 @@
       }
     },
     "拒绝" : {
-      "comment" : "pi-rpc: what Pi waits on, a permission or question card (Figma 49″D–F)",
+      "comment" : "GUI drivers (Claude, Codex, ACP, Pi): a permission card's option (Figma 49″D–F)",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -642,7 +642,7 @@
       }
     },
     "推理强度" : {
-      "comment" : "pi-rpc: the composer's pickers of a Pi session (Figma 56)",
+      "comment" : "GUI drivers (Claude, Codex, ACP, Pi): the composer's pickers (Figma 56)",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -774,7 +774,7 @@
       }
     },
     "模型" : {
-      "comment" : "pi-rpc: the composer's pickers of a Pi session (Figma 56)",
+      "comment" : "GUI drivers (Claude, Codex, ACP, Pi): the composer's pickers (Figma 56)",
       "localizations" : {
         "en" : {
           "stringUnit" : {

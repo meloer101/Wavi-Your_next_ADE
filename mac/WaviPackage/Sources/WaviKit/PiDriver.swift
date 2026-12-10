@@ -26,7 +26,8 @@ public final class PiDriver: GuiDriver {
     var cancel: (@MainActor () -> Void)?
   }
 
-  private let io: any DriverIO
+  /// Held weakly: the host session is the IO and holds the driver.
+  private weak var io: (any DriverIO)?
   private let options: DriverOptions
   private let schedule: RpcScheduler
   private let normalizer: PiNormalizer
@@ -78,7 +79,7 @@ public final class PiDriver: GuiDriver {
     }
     var message = JSONObject([("id", .string(id)), ("type", .string(type))])
     for (key, value) in fields { message[key] = value }
-    if !io.write(message) { finish(id, .failed("the agent is not running")) }
+    if io?.write(message) != true { finish(id, .failed("the agent is not running")) }
   }
 
   private func finish(_ id: String, _ outcome: Outcome) {
@@ -94,7 +95,7 @@ public final class PiDriver: GuiDriver {
       if option.id == "model" { picks.model = option.current }
       if option.id == "effort" { picks.effort = option.current }
     }
-    io.emit([.config(config)])
+    io?.emit([.config(config)])
   }
 
   private func takeState(_ data: OrderedJSON?) {
@@ -103,7 +104,7 @@ public final class PiDriver: GuiDriver {
     if let level = data["thinkingLevel"]?.string { picks.effort = level }
     if let id = data["sessionId"]?.string, !id.isEmpty, id != sessionId {
       sessionId = id
-      io.agentSession(id)
+      io?.agentSession(id)
     }
   }
 
@@ -116,7 +117,7 @@ public final class PiDriver: GuiDriver {
   }
 
   private func takeCommands(_ data: OrderedJSON?) {
-    if let data = data?.object { io.emit([.commands(PiRpc.commands(data["commands"]))]) }
+    if let data = data?.object { io?.emit([.commands(PiRpc.commands(data["commands"]))]) }
   }
 
   private func handshake() {
@@ -134,7 +135,7 @@ public final class PiDriver: GuiDriver {
 
   private func handshakeDone(_ outcomes: [Outcome]) {
     guard case .ok(let state) = outcomes[0] else {
-      if case .failed(let message) = outcomes[0] { io.fail(localized("Pi 没有回应：\(message)", lang)) }
+      if case .failed(let message) = outcomes[0] { io?.fail(localized("Pi 没有回应：\(message)", lang)) }
       return
     }
     takeState(state)
@@ -143,11 +144,11 @@ public final class PiDriver: GuiDriver {
     if case .ok(let commands) = outcomes[3] { takeCommands(commands) }
     emitConfig()
     guard sessionId != nil else {
-      io.fail(localized("Pi 没有返回会话 id", lang))
+      io?.fail(localized("Pi 没有返回会话 id", lang))
       return
     }
     isReady = true
-    io.ready()
+    io?.ready()
     readContext()
   }
 
@@ -155,7 +156,7 @@ public final class PiDriver: GuiDriver {
   private func readContext() {
     request("get_session_stats", timeoutMs: Self.handshakeTimeoutMs) { [weak self] outcome in
       guard let self, case .ok(let data) = outcome, let context = SessionMeta.parsePiContextUsage(data) else { return }
-      io.context(context)
+      io?.context(context)
     }
   }
 
@@ -170,7 +171,7 @@ public final class PiDriver: GuiDriver {
   private func respond(_ id: String, _ fields: JSONObject) -> Bool {
     var message = JSONObject([("type", .string("extension_ui_response")), ("id", .string(id))])
     for entry in fields.entries { message[entry.key] = entry.value }
-    return io.write(message)
+    return io?.write(message) ?? false
   }
 
   /// Shown confirms the level now lets through (接受编辑 chosen while an edit waits; a reattach found one asked while
@@ -179,7 +180,7 @@ public final class PiDriver: GuiDriver {
     for pending in normalizer.waitingCalls() {
       guard let call = pending.call, allowedNow(call), respond(pending.id, JSONObject([("confirmed", .bool(true))]))
       else { continue }
-      io.emit(normalizer.settle(pending.id))
+      io?.emit(normalizer.settle(pending.id))
     }
   }
 
@@ -192,7 +193,7 @@ public final class PiDriver: GuiDriver {
     // Another model's levels are its own until Pi runs it.
     if let model, !model.isEmpty { levels = nil }
     emitConfig()
-    if await io.relaunch(RelaunchChange(permission: picks.permission, plan: false)) { return true }
+    if await io?.relaunch(RelaunchChange(permission: picks.permission, plan: false)) == true { return true }
     picks = before
     levels = levelsBefore
     emitConfig()
@@ -237,7 +238,7 @@ public final class PiDriver: GuiDriver {
         respond(id, JSONObject([("confirmed", .bool(true))]))
         return
       }
-      io.emit(normalizer.request(message))
+      io?.emit(normalizer.request(message))
       return
     }
     if type == "message_end", let m = message["message"]?.object, m["role"]?.string == "assistant" {
@@ -245,10 +246,10 @@ public final class PiDriver: GuiDriver {
         m["stopReason"]?.string == "error" ? (m["errorMessage"]?.string ?? localized("Pi 出错了", lang)) : nil
     }
     let events = normalizer.event(message)
-    if !events.isEmpty { io.emit(events) }
+    if !events.isEmpty { io?.emit(events) }
     let turnEnded = type == "agent_end" && message["willRetry"] != .bool(true)
     if turnEnded {
-      if !replay { io.turnEnd(TurnOutcome(failed: turnError != nil, message: turnError)) }
+      if !replay { io?.turnEnd(TurnOutcome(failed: turnError != nil, message: turnError)) }
       turnError = nil
     }
     if !replay && (turnEnded || type == "compaction_end") { readContext() }
@@ -259,7 +260,7 @@ public final class PiDriver: GuiDriver {
       if !models.isEmpty { emitConfig() }
       releaseAllowed()
       isReady = true
-      io.ready()
+      io?.ready()
       readContext()
     } else {
       handshake()
@@ -268,21 +269,20 @@ public final class PiDriver: GuiDriver {
 
   public func send(_ text: String, attachments: [String]) async -> Bool {
     guard isReady else { return false }
-    let io = io
     var image: (@MainActor (String) async -> ImageBlock?)?
-    if imagesTaken() { image = { await io.image($0) } }
+    if imagesTaken() { image = { [weak io] in await io?.image($0) } }
     let split = await GuiAttachments.split(attachments, image: image)
     let images: [OrderedJSON] = split.images.map { image in
       .fields([("type", .string("image")), ("data", .string(image.data)), ("mimeType", .string(image.mediaType))])
     }
-    io.emit([.busy(true, at: nil)])
+    io?.emit([.busy(true, at: nil)])
     var fields: [(String, OrderedJSON)] = [("message", .string(GuiAttachments.withPaths(text, split.paths)))]
     if !images.isEmpty { fields.append(("images", .array(images))) }
     request("prompt", fields) { [weak self] outcome in
       guard let self, case .failed(let message) = outcome else { return }
       // Refused before it began: there is no agent_end to end it.
-      io.emit(normalizer.failed(message))
-      io.turnEnd(TurnOutcome(failed: true, message: message))
+      io?.emit(normalizer.failed(message))
+      io?.turnEnd(TurnOutcome(failed: true, message: message))
     }
     return true
   }
@@ -294,7 +294,7 @@ public final class PiDriver: GuiDriver {
     if let call = pending.call, case .permission(_, "always", _) = answer {
       allowed.insert(PiRpc.callKey(call.tool, call.input))
     }
-    io.emit(normalizer.settle(answer.id))
+    io?.emit(normalizer.settle(answer.id))
     return true
   }
 
@@ -305,7 +305,7 @@ public final class PiDriver: GuiDriver {
     for event in dropped {
       if case .promptDone(let id) = event { respond(id, JSONObject([("cancelled", .bool(true))])) }
     }
-    if !dropped.isEmpty { io.emit(dropped) }
+    if !dropped.isEmpty { io?.emit(dropped) }
     request("abort", timeoutMs: Self.abortTimeoutMs)
     return true
   }
