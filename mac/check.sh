@@ -22,12 +22,12 @@ layer_imports() { # <folder> <module|module…>
     --include='*.swift' "$1" || true
 }
 violations="$(
-  layer_imports WaviPackage/Sources/WaviKit 'AppKit|SwiftUI|UIKit|WaviCore'
-  layer_imports WaviPackage/Sources/WaviDaemon 'AppKit|SwiftUI|WaviCore'
+  layer_imports WaviPackage/Sources/WaviKit 'AppKit|SwiftUI|UIKit|WaviCore|CRistretto255'
+  layer_imports WaviPackage/Sources/WaviDaemon 'AppKit|SwiftUI|WaviCore|CRistretto255'
 )"
 if [ -n "$violations" ]; then
   echo "$violations"
-  echo "layer imports: WaviKit imports no AppKit / SwiftUI / UIKit / WaviCore, WaviDaemon no AppKit / SwiftUI / WaviCore"
+  echo "layer imports: WaviKit imports no AppKit / SwiftUI / UIKit / WaviCore / CRistretto255, WaviDaemon no AppKit / SwiftUI / WaviCore / CRistretto255"
   exit 1
 fi
 

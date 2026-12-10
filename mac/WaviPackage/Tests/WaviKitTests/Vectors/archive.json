@@ -1,0 +1,355 @@
+{
+ "archiveRefName": [
+  {
+   "id": "a1",
+   "out": "refs/wavi/archive/a1"
+  },
+  {
+   "id": "mi0abc-3f2k",
+   "out": "refs/wavi/archive/mi0abc-3f2k"
+  },
+  {
+   "id": "../heads/main",
+   "out": null
+  },
+  {
+   "id": "",
+   "out": null
+  },
+  {
+   "id": ".x",
+   "out": null
+  },
+  {
+   "id": "-x",
+   "out": null
+  },
+  {
+   "id": "x.",
+   "out": null
+  },
+  {
+   "id": "x.lock",
+   "out": null
+  },
+  {
+   "id": "a..b",
+   "out": null
+  },
+  {
+   "id": "a.b_c-D9",
+   "out": "refs/wavi/archive/a.b_c-D9"
+  },
+  {
+   "id": "a/b",
+   "out": null
+  },
+  {
+   "id": "a b",
+   "out": null
+  },
+  {
+   "id": "abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "out": "refs/wavi/archive/abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  {
+   "id": "abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "out": null
+  },
+  {
+   "id": "é",
+   "out": null
+  },
+  {
+   "id": "x\n",
+   "out": null
+  }
+ ],
+ "newArchiveId": [
+  {
+   "now": 1760000000000,
+   "random": 0.5,
+   "out": "mgj6k3cw-4zsov"
+  },
+  {
+   "now": 0,
+   "random": 0,
+   "out": "0-0"
+  },
+  {
+   "now": 1,
+   "random": 0.999999999,
+   "out": "1-9zldq"
+  },
+  {
+   "now": 1765324800000,
+   "random": 0.123456,
+   "out": "miz8t1c0-18e6n"
+  },
+  {
+   "now": 35,
+   "random": 5.960464832810452e-8,
+   "out": "z-1"
+  }
+ ],
+ "archiveBlocker": [
+  {
+   "sessions": [
+    "idle",
+    "exited"
+   ],
+   "isMain": false,
+   "zh": null,
+   "en": null
+  },
+  {
+   "sessions": [
+    "done_unread"
+   ],
+   "isMain": false,
+   "zh": null,
+   "en": null
+  },
+  {
+   "sessions": [
+    "running"
+   ],
+   "isMain": false,
+   "zh": "会话还在运行，先停下来再归档",
+   "en": "A session is still running. Stop it before archiving"
+  },
+  {
+   "sessions": [
+    "error",
+    "needs_you"
+   ],
+   "isMain": false,
+   "zh": "会话还在运行，先停下来再归档",
+   "en": "A session is still running. Stop it before archiving"
+  },
+  {
+   "sessions": [],
+   "isMain": true,
+   "zh": "项目主目录不能归档",
+   "en": "The project's main folder can't be archived"
+  },
+  {
+   "sessions": [
+    "running"
+   ],
+   "isMain": true,
+   "zh": "项目主目录不能归档",
+   "en": "The project's main folder can't be archived"
+  },
+  {
+   "sessions": [],
+   "isMain": false,
+   "zh": null,
+   "en": null
+  }
+ ],
+ "sessionIdsToStop": [
+  {
+   "sessions": [
+    {
+     "id": "s1",
+     "worktreeId": "w1"
+    },
+    {
+     "id": "s2",
+     "worktreeId": "w2"
+    },
+    {
+     "id": "s3",
+     "worktreeId": "w1b"
+    },
+    {
+     "id": "s4",
+     "worktreeId": "w1"
+    }
+   ],
+   "worktreeIds": [
+    "w1",
+    "w1b"
+   ],
+   "out": [
+    "s1",
+    "s3",
+    "s4"
+   ]
+  },
+  {
+   "sessions": [
+    {
+     "id": "s1",
+     "worktreeId": "w1"
+    },
+    {
+     "id": "s2",
+     "worktreeId": "w2"
+    },
+    {
+     "id": "s3",
+     "worktreeId": "w1b"
+    },
+    {
+     "id": "s4",
+     "worktreeId": "w1"
+    }
+   ],
+   "worktreeIds": [
+    "missing"
+   ],
+   "out": []
+  },
+  {
+   "sessions": [
+    {
+     "id": "s1",
+     "worktreeId": "w1"
+    },
+    {
+     "id": "s2",
+     "worktreeId": "w2"
+    },
+    {
+     "id": "s3",
+     "worktreeId": "w1b"
+    },
+    {
+     "id": "s4",
+     "worktreeId": "w1"
+    }
+   ],
+   "worktreeIds": [],
+   "out": []
+  },
+  {
+   "sessions": [
+    {
+     "id": "s1",
+     "worktreeId": "w1"
+    },
+    {
+     "id": "s2",
+     "worktreeId": "w2"
+    },
+    {
+     "id": "s3",
+     "worktreeId": "w1b"
+    },
+    {
+     "id": "s4",
+     "worktreeId": "w1"
+    }
+   ],
+   "worktreeIds": [
+    "w2",
+    "w2"
+   ],
+   "out": [
+    "s2"
+   ]
+  }
+ ],
+ "shouldRunArchiveScript": [
+  {
+   "approval": "approved",
+   "out": true
+  },
+  {
+   "approval": "declined",
+   "out": false
+  },
+  {
+   "approval": "none",
+   "out": false
+  }
+ ],
+ "archivedAgo": [
+  {
+   "at": 0,
+   "now": 0,
+   "zh": "刚刚归档",
+   "en": "Archived just now"
+  },
+  {
+   "at": 0,
+   "now": 30000,
+   "zh": "刚刚归档",
+   "en": "Archived just now"
+  },
+  {
+   "at": 0,
+   "now": 59999,
+   "zh": "刚刚归档",
+   "en": "Archived just now"
+  },
+  {
+   "at": 0,
+   "now": 60000,
+   "zh": "1 分钟前归档",
+   "en": "Archived 1 min ago"
+  },
+  {
+   "at": 0,
+   "now": 300000,
+   "zh": "5 分钟前归档",
+   "en": "Archived 5 min ago"
+  },
+  {
+   "at": 0,
+   "now": 3599999,
+   "zh": "59 分钟前归档",
+   "en": "Archived 59 min ago"
+  },
+  {
+   "at": 0,
+   "now": 3600000,
+   "zh": "1 小时前归档",
+   "en": "Archived 1 h ago"
+  },
+  {
+   "at": 0,
+   "now": 10800000,
+   "zh": "3 小时前归档",
+   "en": "Archived 3 h ago"
+  },
+  {
+   "at": 0,
+   "now": 86399999,
+   "zh": "23 小时前归档",
+   "en": "Archived 23 h ago"
+  },
+  {
+   "at": 0,
+   "now": 86400000,
+   "zh": "1 天前归档",
+   "en": "Archived 1 day ago"
+  },
+  {
+   "at": 0,
+   "now": 172800000,
+   "zh": "2 天前归档",
+   "en": "Archived 2 days ago"
+  },
+  {
+   "at": 0,
+   "now": 34560000000,
+   "zh": "400 天前归档",
+   "en": "Archived 400 days ago"
+  },
+  {
+   "at": 10000,
+   "now": 0,
+   "zh": "刚刚归档",
+   "en": "Archived just now"
+  },
+  {
+   "at": 1765324800000,
+   "now": 1765330200000,
+   "zh": "1 小时前归档",
+   "en": "Archived 1 h ago"
+  }
+ ]
+}

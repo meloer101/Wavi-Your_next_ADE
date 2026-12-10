@@ -1,0 +1,293 @@
+// Debug builds only: `-WaviWorktreeCheck <out.json>` with `-WaviProfile <dir>` checks 新建会话's 新 worktree on real
+// data (PRD F4, WaviCore's WorktreeCreateService), then quits (0 when every check passed). The profile's workspace.json
+// has two projects and no sessions: the first a git repository with one commit on `main`, the second a folder that is
+// not one (run with `GIT_CEILING_DIRECTORIES` at the check's folder when that sits inside a checkout). The app runs
+// with `HOME` inside the check's own folder, so worktrees go to `<HOME>/.tr/worktrees/<repo>` there; the check
+// refuses to create anything when `HOME` is not a sibling of the repository. Through the sheet's own
+// controls and ⌘⏎ (keys sent to the window, nothing system-wide): the repository offers 新 worktree and preselects it,
+// the other folder has it off with the reason; ⌘⏎ makes the worktree (`git worktree list`, `branch.<b>.base`), the
+// workspace saves it with the session, which is shown and whose terminal runs in it; 当前目录 is then remembered for
+// the project on the next opening and in workspace.json. The sessions are ended and the daemon shut down at the end.
+#if DEBUG
+  import AppKit
+  import SwiftTerm
+  import WaviCore
+  import WaviKit
+
+  @MainActor
+  enum WorktreeCheck {
+    private struct Result: Encodable {
+      let check: String
+      let pass: Bool
+      let detail: String
+    }
+
+    static func scheduleIfRequested(
+      _ store: WorkspaceStore, _ terminals: Terminals, _ defaults: UserDefaults = .standard
+    ) {
+      guard let path = defaults.string(forKey: "WaviWorktreeCheck") else { return }
+      DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+        Task { @MainActor in
+          let results = await run(store, terminals, profiled: defaults.string(forKey: "WaviProfile") != nil)
+          let encoder = JSONEncoder()
+          encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
+          try? encoder.encode(results).write(to: URL(fileURLWithPath: path))
+          exit(results.allSatisfy(\.pass) ? 0 : 1)
+        }
+      }
+    }
+
+    private static func run(_ store: WorkspaceStore, _ terminals: Terminals, profiled: Bool) async -> [Result] {
+      guard profiled, !store.isPreview else {
+        return [Result(check: "worktrees", pass: false, detail: "launch with -WaviProfile")]
+      }
+      _ = await wait(seconds: 10) { store.loaded }
+      var daemon: DaemonTerminals?
+      for _ in 0..<50 where daemon == nil {
+        if case .ready(let ready) = terminals.phase { daemon = ready } else { await settle() }
+      }
+      let projects = store.file.projects
+      let home = ProcessInfo.processInfo.environment["HOME"] ?? ""
+      guard let daemon, projects.count == 2, store.file.sessions.isEmpty,
+        let window = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain })
+      else {
+        return [
+          Result(
+            check: "worktrees", pass: false,
+            detail: "daemon \(daemon != nil), projects \(projects.count), sessions \(store.file.sessions.count)")
+        ]
+      }
+      let (repo, plain) = (projects[0], projects[1])
+      let checkRoot = (repo.rootPath as NSString).deletingLastPathComponent
+      guard home.hasPrefix(checkRoot + "/") else {
+        return [
+          Result(check: "HOME is the check's own", pass: false, detail: "HOME \(home), repository \(repo.rootPath)")
+        ]
+      }
+      var results: [Result] = []
+      func check(_ name: String, _ pass: Bool, _ detail: String) {
+        results.append(Result(check: name, pass: pass, detail: detail))
+      }
+
+      // (1) The repository preselects 新 worktree; the plain folder has it off, with the reason.
+      guard let sheet = await open(window), let form = NewSessionCheck.form else {
+        check("⌘N opens 新建会话", false, "sheet \(window.attachedSheet != nil)")
+        return results
+      }
+      _ = await wait(seconds: 15) { form.git != nil }
+      let workdir = segments(sheet, "newSession.workdir")
+      let base = popUp(sheet, "newSession.base")
+      check(
+        "a git repository offers 新 worktree and preselects it the first time",
+        form.projectID == repo.id && form.workdir == .worktree && workdir?.selectedSegment == 0
+          && workdir?.isEnabled(forSegment: 0) == true && base?.titleOfSelectedItem == "main（当前分支）"
+          && form.git?.suggestedBranch.isEmpty == false && form.canCreate,
+        "project \(form.projectID ?? "nil"), 工作目录 \(form.workdir) segment \(workdir?.selectedSegment ?? -1) "
+          + "enabled \(workdir?.isEnabled(forSegment: 0) ?? false), 基于 \(base?.titleOfSelectedItem ?? "nil"), "
+          + "branch \(form.branch), plan \(String(describing: form.plan))")
+
+      pick(popUp(sheet, "newSession.project"), plain.id)
+      _ = await wait(seconds: 15) { form.projectID == plain.id && form.git != nil }
+      await settle()
+      let off = segments(sheet, "newSession.workdir")
+      check(
+        "a folder that is not a git repository has 新 worktree off, with the reason",
+        form.notRepo && form.git?.unreadable == false && form.workdir == .current && form.plan == .current
+          && off?.isEnabled(forSegment: 0) == false && off?.selectedSegment == 1
+          && popUp(sheet, "newSession.base") == nil,
+        "project \(form.projectID ?? "nil"), not a repo \(form.notRepo), unreadable \(form.git?.unreadable ?? true), 工作目录 \(form.workdir), "
+          + "segment \(off?.selectedSegment ?? -1) enabled \(off?.isEnabled(forSegment: 0) ?? true)")
+
+      // (2) ⌘⏎ on the repository, as a terminal: the worktree is made.
+      pick(popUp(sheet, "newSession.project"), repo.id)
+      _ = await wait(seconds: 15) { form.projectID == repo.id && form.git != nil }
+      pick(popUp(sheet, "newSession.agent"), AgentKind.shell.rawValue)
+      await settle()
+      press(sheet, code: 36, "\r", [.command])
+      _ = await wait(seconds: 5) { window.attachedSheet == nil }
+      guard case .worktree(let path, let branch, let baseName, _, _) = NewSessionRequests.last?.plan,
+        path.hasPrefix(home + "/.tr/worktrees/"), let id = store.activeSession
+      else {
+        check(
+          "⌘⏎ creates a session in a new worktree", false,
+          "open \(window.attachedSheet != nil), request \(String(describing: NewSessionRequests.last)), "
+            + "shown \(store.activeSession ?? "none")")
+        return results
+      }
+      let spawn = await wait(seconds: 30) { store.spawnRequest(id) != nil }
+      let listing = git(repo.rootPath, ["worktree", "list", "--porcelain"])
+      let configured = git(repo.rootPath, ["config", "branch.\(branch).base"]).trimmingCharacters(in: .newlines)
+      check(
+        "⌘⏎ makes the worktree: git lists it and records its base",
+        window.attachedSheet == nil && spawn && listing.contains("worktree \(path)\n")
+          && listing.contains("branch refs/heads/\(branch)") && baseName == "main" && configured == "main",
+        "path \(path), branch \(branch), listed \(listing.contains("worktree \(path)\n")), base config \(configured)")
+
+      // (3) Saved with its session, shown, and its terminal runs there.
+      await store.flush()
+      let file = disk()
+      let saved = file?.worktrees.first { $0.path == path }
+      let session = file?.sessions.first { $0.id == id }
+      let request = store.spawnRequest(id)
+      check(
+        "workspace.json has the worktree (with its base) and the session in it, and the session is shown",
+        saved?.projectId == repo.id && saved?.branch == branch && saved?.baseBranch == "main" && saved?.isMain == false
+          && session?.worktreeId == saved?.id && session?.kind == .shell && file?.activeSessionId == id
+          && store.activeSession == id && request?.cwd == path,
+        "worktree \(saved.map { "\($0.id) \($0.branch) base \($0.baseBranch ?? "nil")" } ?? "none"), "
+          + "session in \(session?.worktreeId ?? "none"), active \(file?.activeSessionId ?? "none"), "
+          + "spawn cwd \(request?.cwd ?? "none")")
+      let terminal = daemon.terminal(id)
+      let running = await wait(seconds: 15) { if case .running = terminal.state { true } else { false } }
+      let marker = (path as NSString).appendingPathComponent(".wavi-pwd")
+      terminal.write("pwd -P > .wavi-pwd\r")
+      let wrote = await wait(seconds: 10) { FileManager.default.fileExists(atPath: marker) }
+      try? await Task.sleep(for: .milliseconds(300))
+      let pwd = (try? String(contentsOfFile: marker, encoding: .utf8))?.trimmingCharacters(in: .newlines) ?? ""
+      check(
+        "its terminal runs in the worktree", running && wrote && pwd == path && screen().contains("pwd -P"),
+        "state \(terminal.state), pwd \(pwd)")
+
+      // (4) The 工作目录 is remembered per project: 当前目录 this time, then a new opening starts on it.
+      check(
+        "新 worktree is remembered for the project, the folder that is not a repository is not",
+        file?.newSessionWorkdir[repo.id]?.rawValue == "worktree" && file?.newSessionWorkdir[plain.id] == nil,
+        "saved \(file?.newSessionWorkdir.entries.map { "\($0.key) \($0.value.rawValue)" } ?? [])")
+      guard let second = await open(window), let reopened = NewSessionCheck.form else {
+        check("⌘N opens 新建会话 again", false, "no sheet")
+        return results
+      }
+      _ = await wait(seconds: 15) { reopened.git != nil }
+      choose(segments(second, "newSession.workdir"), 1)
+      pick(popUp(second, "newSession.agent"), AgentKind.shell.rawValue)
+      await settle()
+      press(second, code: 36, "\r", [.command])
+      _ = await wait(seconds: 5) { window.attachedSheet == nil }
+      let inMain = store.activeSession
+      guard let third = await open(window), let again = NewSessionCheck.form else {
+        check("⌘N opens 新建会话 a third time", false, "no sheet")
+        return results
+      }
+      _ = await wait(seconds: 15) { again.git != nil }
+      await store.flush()
+      let remembered = disk()?.newSessionWorkdir[repo.id]?.rawValue
+      check(
+        "当前目录 is remembered for the project on the next opening",
+        again.projectID == repo.id && again.workdir == .current
+          && segments(third, "newSession.workdir")?.selectedSegment == 1
+          && remembered == "current" && store.worktree(of: inMain ?? "")?.isMain == true,
+        "project \(again.projectID ?? "nil"), 工作目录 \(again.workdir), saved \(remembered ?? "nil"), "
+          + "second session in main checkout \(store.worktree(of: inMain ?? "")?.isMain ?? false)")
+      press(third, code: 53, "\u{1b}")
+      await settle()
+
+      let ids = [id, inMain].compactMap { $0 }
+      for id in ids { daemon.terminal(id).kill() }
+      _ = await wait(seconds: 10) {
+        ids.allSatisfy { if case .running = daemon.terminal($0).state { false } else { true } }
+      }
+      store.remove(ids)
+      await store.flush()
+      await daemon.connection.shutdown(killSessions: true)
+      return results
+    }
+
+    // MARK: Helpers
+
+    private static func open(_ window: NSWindow) async -> NSWindow? {
+      NewSessionCheck.form = nil
+      if let event = NSEvent.keyEvent(
+        with: .keyDown, location: .zero, modifierFlags: [.command], timestamp: 0, windowNumber: window.windowNumber,
+        context: nil, characters: "n", charactersIgnoringModifiers: "n", isARepeat: false, keyCode: 45)
+      {
+        _ = NSApp.mainMenu?.performKeyEquivalent(with: event)
+      }
+      _ = await wait(seconds: 3) { window.attachedSheet != nil && NewSessionCheck.form != nil }
+      return window.attachedSheet
+    }
+
+    /// git in the check's own repository.
+    private static func git(_ cwd: String, _ args: [String]) -> String {
+      let process = Process()
+      process.executableURL = URL(fileURLWithPath: "/usr/bin/git")
+      process.arguments = ["-C", cwd] + args
+      let pipe = Pipe()
+      process.standardOutput = pipe
+      process.standardError = FileHandle.nullDevice
+      guard (try? process.run()) != nil else { return "" }
+      let data = pipe.fileHandleForReading.readDataToEndOfFile()
+      process.waitUntilExit()
+      return String(decoding: data, as: UTF8.self)
+    }
+
+    private static func disk() -> WorkspaceFile? {
+      let path = (AppProfile.dir as NSString).appendingPathComponent(WorkspaceImport.workspaceName)
+      return (try? String(contentsOfFile: path, encoding: .utf8)).flatMap(OrderedJSON.parse).flatMap {
+        WorkspaceFile.sanitize($0, now: 0)
+      }
+    }
+
+    /// The text of the terminals on screen.
+    private static func screen() -> String {
+      NSApp.windows.compactMap(\.contentView).compactMap { find($0, TerminalView.self) { _ in true } }
+        .map { String(decoding: $0.getTerminal().getBufferAsData(), as: UTF8.self) }.joined()
+    }
+
+    private static func popUp(_ sheet: NSWindow, _ id: String) -> NSPopUpButton? {
+      find(sheet.contentView, NSPopUpButton.self) { $0.identifier?.rawValue == id }
+    }
+
+    private static func segments(_ sheet: NSWindow, _ id: String) -> NSSegmentedControl? {
+      find(sheet.contentView, NSSegmentedControl.self) { $0.identifier?.rawValue == id }
+    }
+
+    private static func find<View: NSView>(_ view: NSView?, _ type: View.Type, _ match: (View) -> Bool) -> View? {
+      guard let view else { return nil }
+      if let found = view as? View, match(found) { return found }
+      for subview in view.subviews {
+        if let found = find(subview, type, match) { return found }
+      }
+      return nil
+    }
+
+    /// A menu pick, as the pop-up does it: select the item, send the action.
+    private static func pick(_ button: NSPopUpButton?, _ id: String) {
+      guard let button else { return }
+      let index = button.indexOfItem(withRepresentedObject: id)
+      guard index >= 0 else { return }
+      button.selectItem(at: index)
+      button.sendAction(button.action, to: button.target)
+    }
+
+    private static func choose(_ control: NSSegmentedControl?, _ segment: Int) {
+      guard let control else { return }
+      control.selectedSegment = segment
+      control.sendAction(control.action, to: control.target)
+    }
+
+    /// One key, down and up, straight to the window, so it reaches the focused view as a typed key does.
+    private static func press(
+      _ window: NSWindow, code: UInt16, _ characters: String, _ modifiers: NSEvent.ModifierFlags = []
+    ) {
+      for type in [NSEvent.EventType.keyDown, .keyUp] {
+        if let event = NSEvent.keyEvent(
+          with: type, location: .zero, modifierFlags: modifiers, timestamp: 0, windowNumber: window.windowNumber,
+          context: nil, characters: characters, charactersIgnoringModifiers: characters, isARepeat: false,
+          keyCode: code)
+        {
+          window.sendEvent(event)
+        }
+      }
+    }
+
+    private static func wait(seconds: Int, _ done: () -> Bool) async -> Bool {
+      for _ in 0..<(seconds * 10) {
+        if done() { return true }
+        try? await Task.sleep(for: .milliseconds(100))
+      }
+      return done()
+    }
+
+    private static func settle() async { try? await Task.sleep(for: .milliseconds(400)) }
+  }
+#endif

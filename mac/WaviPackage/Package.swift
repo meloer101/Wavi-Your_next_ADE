@@ -1,7 +1,8 @@
 // swift-tools-version: 6.2
 // The native Mac app's code below the interface (PRD §6.21). The dependency direction is these target dependencies and
-// nothing else: WaviKit (pure logic) ← WaviCore (system work) ← the WaviMac app (mac/project.yml); WaviDaemon (the PTY
-// daemon) depends on WaviKit only. Do not add other edges.
+// nothing else: WaviKit (pure logic) ← WaviCore (system work) ← the WaviMac app (mac/project.yml); WaviCore also depends
+// on the iPhone app's local Ristretto255 package (the PAKE group, one copy of libsodium's sources for both apps);
+// WaviDaemon (the PTY daemon) depends on WaviKit only. Do not add other edges.
 //
 // Tests run through Xcode's build system (`xcodebuild test -scheme WaviPackage-Package`, `npm run check:mac`): plain
 // `swift test` copies WaviKit's String Catalog without compiling it, so the English vectors would see the Chinese keys.
@@ -24,9 +25,11 @@ let package = Package(
     .library(name: "WaviCore", targets: ["WaviCore"]),
     .executable(name: "WaviDaemon", targets: ["WaviDaemon"]),
   ],
+  dependencies: [.package(path: "../../ios/Packages/Ristretto255")],
   targets: [
     .target(name: "WaviKit", resources: [.process("Resources")]),
-    .target(name: "WaviCore", dependencies: ["WaviKit"]),
+    .target(
+      name: "WaviCore", dependencies: ["WaviKit", .product(name: "CRistretto255", package: "Ristretto255")]),
     .systemLibrary(name: "CGhosttyVt", path: "Sources/CGhosttyVt"),
     .executableTarget(
       name: "WaviDaemon",

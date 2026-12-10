@@ -139,9 +139,15 @@ struct PickOption: Identifiable, Hashable {
 @MainActor
 @Observable
 final class ChatSession {
-  var items: [ChatItemState]
+  var items: [ChatItemState] {
+    didSet { blockCache = nil }
+  }
   /// A turn is running: the composer shows stop instead of send.
-  var busy: Bool
+  var busy: Bool {
+    didSet { if busy != oldValue { blockCache = nil } }
+  }
+  /// The transcript's blocks, worked out once per change of the items or of `busy`, not on every draw.
+  @ObservationIgnored private var blockCache: [TranscriptBlock]?
   var picks: PicksState
   /// The models the agent offers (its `model` config option).
   let models: [PickOption]
@@ -162,6 +168,16 @@ final class ChatSession {
     self.models = models
     self.efforts = efforts
     self.contextUsed = contextUsed
+  }
+
+  /// The transcript's blocks (model.ts `buildFeed`); reading it observes `items` and `busy`.
+  var blocks: [TranscriptBlock] {
+    let items = items
+    let busy = busy
+    if let blockCache { return blockCache }
+    let blocks = TranscriptBlock.blocks(of: items, busy: busy)
+    blockCache = blocks
+    return blocks
   }
 
   /// Sends the draft: your message joins the transcript and the composer empties; nothing when there is nothing to

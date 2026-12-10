@@ -55,7 +55,7 @@ struct ComposerView: View {
           if session.busy { session.stop() } else { session.send() }
         }
       }
-      .font(ChatFont.body)
+      .chatBodyFont()
     }
     .padding(.horizontal, 10)
     .padding(.top, 14)

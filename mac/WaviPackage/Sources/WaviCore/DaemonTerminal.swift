@@ -9,7 +9,20 @@ import WaviKit
 
 @MainActor
 public final class DaemonTerminals {
+  /// What became of a terminal's process, for the session's status and its hooks.
+  public enum Lifecycle: Equatable, Sendable {
+    /// A new process started (a spawn, or a re-spawn after the daemon no longer held it).
+    case spawned
+    /// Reattached to the process the daemon kept (or to its last screen when it had ended), with the hook events the
+    /// daemon journaled while no app streamed it, oldest first.
+    case attached(exited: Bool, hooks: [HookJournalEntry])
+    case exited(HostExit)
+    case failed(String)
+  }
+
   public let connection: DaemonConnection
+  /// Called after the terminal has taken the event.
+  public var onLifecycle: ((String, Lifecycle) -> Void)?
   private var terminals: [String: DaemonTerminal] = [:]
 
   public init(connection: DaemonConnection) {
@@ -40,6 +53,13 @@ public final class DaemonTerminals {
     }
     guard let terminal = terminals[id] else { return }
     terminal.receive(event)
+    switch event {
+    case .spawned: onLifecycle?(id, .spawned)
+    case .attached(let attached): onLifecycle?(id, .attached(exited: attached.exit != nil, hooks: attached.hooks ?? []))
+    case .exit(_, let exit): onLifecycle?(id, .exited(exit))
+    case .spawnError(_, let message): onLifecycle?(id, .failed(message))
+    default: break
+    }
     switch terminal.state {
     case .exited, .failed: terminals[id] = nil
     default: break

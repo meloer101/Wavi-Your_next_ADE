@@ -1,0 +1,574 @@
+{
+ "note": "texts: every message of pull-requests.ts (pr) and github-board.ts (board) in main; a function text lists its outputs per argument list (`behind` with one argument: count undefined)",
+ "texts": {
+  "pr": [
+   {
+    "key": "noDetails",
+    "outputs": [
+     {
+      "args": [
+       7
+      ],
+      "zh": "没能读到 PR #7 的详情",
+      "en": "Couldn't read the details of PR #7"
+     },
+     {
+      "args": [
+       1234567
+      ],
+      "zh": "没能读到 PR #1234567 的详情",
+      "en": "Couldn't read the details of PR #1234567"
+     }
+    ]
+   },
+   {
+    "key": "invalid",
+    "args": null,
+    "zh": "请求无效",
+    "en": "Invalid request"
+   },
+   {
+    "key": "ghMissing",
+    "args": null,
+    "zh": "没有找到 gh：装好 GitHub CLI 并运行 gh auth login",
+    "en": "Can't find gh: install GitHub CLI and run gh auth login"
+   },
+   {
+    "key": "ghSignedOut",
+    "args": null,
+    "zh": "gh 还没有登录：在终端运行 gh auth login",
+    "en": "gh is not signed in: run gh auth login in a terminal"
+   },
+   {
+    "key": "creating",
+    "args": null,
+    "zh": "正在创建 PR",
+    "en": "Creating the PR"
+   },
+   {
+    "key": "notWorktree",
+    "args": null,
+    "zh": "不是这个项目的 worktree",
+    "en": "Not a worktree of this project"
+   },
+   {
+    "key": "detachedPr",
+    "args": null,
+    "zh": "处于分离 HEAD，没有分支可以提 PR",
+    "en": "Detached HEAD: no branch to open a PR from"
+   },
+   {
+    "key": "isBasePr",
+    "args": null,
+    "zh": "这是基线分支本身，没有可以提 PR 的改动",
+    "en": "This is the base branch itself: no changes to open a PR for"
+   },
+   {
+    "key": "noRemote",
+    "args": null,
+    "zh": "没有远程仓库，没法推送分支",
+    "en": "No remote: the branch has nowhere to push"
+   },
+   {
+    "key": "notGitHub",
+    "outputs": [
+     {
+      "args": [
+       "origin"
+      ],
+      "zh": "远程仓库 origin 不在 GitHub 上",
+      "en": "The remote origin isn't on GitHub"
+     }
+    ]
+   },
+   {
+    "key": "noBase",
+    "outputs": [
+     {
+      "args": [
+       "main"
+      ],
+      "zh": "找不到基线分支 main",
+      "en": "Can't find the base branch main"
+     }
+    ]
+   },
+   {
+    "key": "nothingAhead",
+    "outputs": [
+     {
+      "args": [
+       "release/1.0"
+      ],
+      "zh": "分支没有比 release/1.0 新的提交",
+      "en": "The branch has no commits newer than release/1.0"
+     }
+    ]
+   },
+   {
+    "key": "pushTitle",
+    "outputs": [
+     {
+      "args": [
+       "feat",
+       "origin"
+      ],
+      "zh": "把分支 feat 推送到 origin？",
+      "en": "Push the branch feat to origin?"
+     }
+    ]
+   },
+   {
+    "key": "pushDetail",
+    "outputs": [
+     {
+      "args": [
+       "origin",
+       "feat"
+      ],
+      "zh": "这个分支还没有推送过，创建 PR 前要先推送（git push -u origin feat）。",
+      "en": "This branch hasn't been pushed yet; it has to be pushed before a PR can be created (git push -u origin feat)."
+     }
+    ]
+   },
+   {
+    "key": "pushAndCreate",
+    "args": null,
+    "zh": "推送并创建 PR",
+    "en": "Push and create PR"
+   },
+   {
+    "key": "declined",
+    "args": null,
+    "zh": "没有推送，也没有创建 PR",
+    "en": "Nothing pushed and no PR created"
+   },
+   {
+    "key": "pushFailed",
+    "args": null,
+    "zh": "推送失败",
+    "en": "Push failed"
+   },
+   {
+    "key": "pushFailedWith",
+    "outputs": [
+     {
+      "args": [
+       "! [rejected] feat -> feat (fetch first)"
+      ],
+      "zh": "推送失败：! [rejected] feat -> feat (fetch first)",
+      "en": "Push failed: ! [rejected] feat -> feat (fetch first)"
+     }
+    ]
+   },
+   {
+    "key": "createFailed",
+    "outputs": [
+     {
+      "args": [
+       "HTTP 422: Validation Failed"
+      ],
+      "zh": "gh 没能创建 PR：HTTP 422: Validation Failed",
+      "en": "gh couldn't create the PR: HTTP 422: Validation Failed"
+     }
+    ]
+   },
+   {
+    "key": "exitCode",
+    "outputs": [
+     {
+      "args": [
+       1
+      ],
+      "zh": "退出码 1",
+      "en": "exit code 1"
+     },
+     {
+      "args": [
+       -1
+      ],
+      "zh": "退出码 -1",
+      "en": "exit code -1"
+     }
+    ]
+   },
+   {
+    "key": "busy",
+    "args": null,
+    "zh": "正在提交或推送",
+    "en": "Committing or pushing"
+   },
+   {
+    "key": "detachedCommit",
+    "args": null,
+    "zh": "处于分离 HEAD：先切到一个分支再提交",
+    "en": "Detached HEAD: switch to a branch before committing"
+   },
+   {
+    "key": "conflicts",
+    "args": null,
+    "zh": "有没解决的冲突：先解决再提交",
+    "en": "There are unresolved conflicts: resolve them before committing"
+   },
+   {
+    "key": "nothingTicked",
+    "args": null,
+    "zh": "勾选的文件已经没有改动了",
+    "en": "The ticked files no longer have changes"
+   },
+   {
+    "key": "stageFailed",
+    "args": null,
+    "zh": "没能暂存勾选的文件",
+    "en": "Couldn't stage the ticked files"
+   },
+   {
+    "key": "commitFailed",
+    "args": null,
+    "zh": "提交没有成功（git hook 或 git 报错）",
+    "en": "The commit failed (a git hook or git reported an error)"
+   },
+   {
+    "key": "detachedPush",
+    "args": null,
+    "zh": "处于分离 HEAD，没有分支可以推送",
+    "en": "Detached HEAD: no branch to push"
+   },
+   {
+    "key": "isBasePush",
+    "args": null,
+    "zh": "这是基线分支本身：Wavi 不往基线分支推送",
+    "en": "This is the base branch itself: Wavi doesn't push to the base branch"
+   },
+   {
+    "key": "behind",
+    "outputs": [
+     {
+      "args": [
+       "origin"
+      ],
+      "zh": "origin 上的分支有本地没有的提交：先拉取或 rebase，再推送",
+      "en": "The branch on origin has commits you don't have locally: pull or rebase, then push"
+     },
+     {
+      "args": [
+       "origin",
+       1
+      ],
+      "zh": "origin 上的分支有 1 个本地没有的提交：先拉取或 rebase，再推送",
+      "en": "The branch on origin has 1 commit you don't have locally: pull or rebase, then push"
+     },
+     {
+      "args": [
+       "upstream",
+       3
+      ],
+      "zh": "upstream 上的分支有 3 个本地没有的提交：先拉取或 rebase，再推送",
+      "en": "The branch on upstream has 3 commits you don't have locally: pull or rebase, then push"
+     },
+     {
+      "args": [
+       "origin",
+       0
+      ],
+      "zh": "origin 上的分支有 0 个本地没有的提交：先拉取或 rebase，再推送",
+      "en": "The branch on origin has 0 commits you don't have locally: pull or rebase, then push"
+     }
+    ]
+   },
+   {
+    "key": "nothingToPush",
+    "args": null,
+    "zh": "没有要推送的提交",
+    "en": "No commits to push"
+   },
+   {
+    "key": "pushedTo",
+    "outputs": [
+     {
+      "args": [
+       "origin/feat"
+      ],
+      "zh": "已推送到 origin/feat",
+      "en": "Pushed to origin/feat"
+     }
+    ]
+   },
+   {
+    "key": "failedWith",
+    "outputs": [
+     {
+      "args": [
+       "GitHub 没有合并",
+       "x y"
+      ],
+      "zh": "GitHub 没有合并：x y",
+      "en": "GitHub 没有合并: x y"
+     }
+    ]
+   },
+   {
+    "key": "notShown",
+    "args": null,
+    "zh": "这个 worktree 没有在 Wavi 里显示",
+    "en": "This worktree isn't shown in Wavi"
+   },
+   {
+    "key": "fetchFailed",
+    "outputs": [
+     {
+      "args": [
+       "origin/main",
+       "没有网络"
+      ],
+      "zh": "没能获取 origin/main：没有网络",
+      "en": "Couldn't fetch origin/main: 没有网络"
+     }
+    ]
+   },
+   {
+    "key": "handlingPr",
+    "args": null,
+    "zh": "正在处理这个 PR",
+    "en": "Handling this PR"
+   },
+   {
+    "key": "noOpenPr",
+    "args": null,
+    "zh": "这个分支没有打开的 PR",
+    "en": "This branch has no open PR"
+   },
+   {
+    "key": "listSeparator",
+    "args": null,
+    "zh": "；",
+    "en": "; "
+   },
+   {
+    "key": "autoMergeFailed",
+    "args": null,
+    "zh": "没能打开自动合并",
+    "en": "Couldn't turn on auto-merge"
+   },
+   {
+    "key": "queued",
+    "outputs": [
+     {
+      "args": [
+       7
+      ],
+      "zh": "PR #7 已进入合并队列",
+      "en": "PR #7 is in the merge queue"
+     }
+    ]
+   },
+   {
+    "key": "autoMerge",
+    "outputs": [
+     {
+      "args": [
+       12
+      ],
+      "zh": "检查通过后 GitHub 会合并 PR #12",
+      "en": "GitHub will merge PR #12 once the checks pass"
+     }
+    ]
+   },
+   {
+    "key": "mergeFailed",
+    "args": null,
+    "zh": "GitHub 没有合并",
+    "en": "GitHub didn't merge"
+   },
+   {
+    "key": "branchSwitched",
+    "args": null,
+    "zh": "worktree 已经切到别的分支",
+    "en": "The worktree has switched to another branch"
+   },
+   {
+    "key": "otherUpstream",
+    "args": null,
+    "zh": "分支的上游不是同名的远程分支",
+    "en": "The branch's upstream is not the remote branch of the same name"
+   },
+   {
+    "key": "branchMoved",
+    "args": null,
+    "zh": "远程分支有别人推的新提交",
+    "en": "The remote branch has new commits from someone else"
+   },
+   {
+    "key": "alreadyMerged",
+    "outputs": [
+     {
+      "args": [
+       7
+      ],
+      "zh": "PR #7 已经合并",
+      "en": "PR #7 is already merged"
+     }
+    ]
+   },
+   {
+    "key": "notThisPr",
+    "outputs": [
+     {
+      "args": [
+       8
+      ],
+      "zh": "PR #8 不是这个分支打开的 PR",
+      "en": "PR #8 is not this branch's open PR"
+     }
+    ]
+   },
+   {
+    "key": "merged",
+    "outputs": [
+     {
+      "args": [
+       1234
+      ],
+      "zh": "已合并 PR #1234",
+      "en": "Merged PR #1234"
+     }
+    ]
+   }
+  ],
+  "board": [
+   {
+    "key": "rateLimited",
+    "args": null,
+    "zh": "到了 GitHub 的请求上限，稍后再试",
+    "en": "Hit the GitHub rate limit; try again later"
+   },
+   {
+    "key": "signedOut",
+    "args": null,
+    "zh": "gh 还没有登录：在终端运行 gh auth login",
+    "en": "gh is not signed in: run gh auth login in a terminal"
+   },
+   {
+    "key": "ghExit",
+    "outputs": [
+     {
+      "args": [
+       1
+      ],
+      "zh": "gh 退出码 1",
+      "en": "gh exit code 1"
+     },
+     {
+      "args": [
+       -1
+      ],
+      "zh": "gh 退出码 -1",
+      "en": "gh exit code -1"
+     }
+    ]
+   },
+   {
+    "key": "noJson",
+    "args": null,
+    "zh": "gh 没有输出 JSON",
+    "en": "gh didn't print JSON"
+   },
+   {
+    "key": "invalid",
+    "args": null,
+    "zh": "请求无效",
+    "en": "Invalid request"
+   },
+   {
+    "key": "notGitHub",
+    "args": null,
+    "zh": "这个项目不在 GitHub 上",
+    "en": "This project isn't on GitHub"
+   },
+   {
+    "key": "unreadable",
+    "args": null,
+    "zh": "gh 的输出读不懂",
+    "en": "Can't read gh's output"
+   },
+   {
+    "key": "headUnreadable",
+    "args": null,
+    "zh": "PR 的分支名读不懂",
+    "en": "Can't read the PR's branch name"
+   },
+   {
+    "key": "fetchFailed",
+    "outputs": [
+     {
+      "args": [
+       "fatal: couldn't find remote ref refs/pull/7/head"
+      ],
+      "zh": "没能拉取 PR 的分支：fatal: couldn't find remote ref refs/pull/7/head",
+      "en": "Couldn't fetch the PR's branch: fatal: couldn't find remote ref refs/pull/7/head"
+     }
+    ]
+   },
+   {
+    "key": "gitExit",
+    "outputs": [
+     {
+      "args": [
+       128
+      ],
+      "zh": "git 退出码 128",
+      "en": "git exit code 128"
+     }
+    ]
+   }
+  ]
+ },
+ "ghLoggedInHosts": [
+  {
+   "printed": "github.com\n  ✓ Logged in to github.com account t (keyring)\n",
+   "out": [
+    "github.com"
+   ]
+  },
+  {
+   "printed": "github.com\n  ✓ Logged in to github.com account t (keyring)\nghe.corp\n  ✓ Logged in to GHE.Corp account t (keyring)\n",
+   "out": [
+    "github.com",
+    "ghe.corp"
+   ]
+  },
+  {
+   "printed": "github.com\n  ✓ Logged in to github.com as t (oauth_token)\n",
+   "out": [
+    "github.com"
+   ]
+  },
+  {
+   "printed": "You are not logged into any GitHub hosts. To log in, run: gh auth login\n",
+   "out": []
+  },
+  {
+   "printed": "  X Failed to log in to github.com account t (keyring)\n  - The token in keyring is invalid.\n",
+   "out": []
+  },
+  {
+   "printed": "Logged in to  as t ",
+   "out": []
+  },
+  {
+   "printed": "Logged in to a\tb account x\nLogged in to c account\n",
+   "out": []
+  },
+  {
+   "printed": "xLogged in to h1 as y Logged in to h2 account z ",
+   "out": [
+    "h1",
+    "h2"
+   ]
+  },
+  {
+   "printed": "",
+   "out": []
+  }
+ ]
+}
