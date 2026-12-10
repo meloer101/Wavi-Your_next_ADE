@@ -93,6 +93,9 @@ struct BoardTileState: Identifiable {
   let action: String
   /// Project · branch · time.
   let meta: String
+
+  /// The project, the first part of `meta`: what the overview filter's `p:` matches.
+  var project: String { meta.components(separatedBy: " · ").first ?? "" }
 }
 
 /// The usage meter in the toolbar: how much of the plan window is used and when it resets.

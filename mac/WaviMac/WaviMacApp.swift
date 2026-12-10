@@ -22,6 +22,7 @@ struct WaviMacApp: App {
     #if DEBUG
       WindowSnapshot.scheduleIfRequested()
       KeyCheck.scheduleIfRequested(chats, session: launch.session ?? "cookie")
+      OverviewCheck.scheduleIfRequested(chats)
     #endif
   }
 

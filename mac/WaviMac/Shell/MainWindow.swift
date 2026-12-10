@@ -12,6 +12,7 @@ struct MainWindow: View {
   @State private var lastInspector: InspectorView
   @State private var panelWidth: CGFloat = 320
   @State private var columns = NavigationSplitViewVisibility.all
+  @State private var overview = OverviewModel()
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(Overlays.self) private var overlays
 
@@ -33,7 +34,7 @@ struct MainWindow: View {
     } detail: {
       Group {
         if selection == .overview {
-          OverviewBoard(tiles: state.board)
+          OverviewBoard(tiles: state.board, model: overview, selection: $selection, selectedTab: $selectedTab)
         } else {
           session
         }
