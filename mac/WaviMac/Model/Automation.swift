@@ -31,6 +31,8 @@ final class Automation {
 
   nonisolated let scheduleService: ScheduleService
   nonisolated let issueService: IssueWatchService
+  /// GitHub reads (a claimed issue's detail for its first message).
+  @ObservationIgnored private nonisolated let board: GitHubBoardService
   nonisolated let remoteService: RemoteService
   let lang: Lang
 
@@ -45,11 +47,16 @@ final class Automation {
     /// The transcript each session's hooks named, noted on its hook events (the phone's feed reads it off the main
     /// actor).
     let transcripts = Mutex<[String: FeedSource]>([:])
+    /// The main window shows a loaded workspace: a due run or a claimed issue can be handed to it.
+    let ready = Mutex(false)
   }
 
   /// The app's hooks, for the phone's answers (set by `connect`).
   private final class HookLink: Sendable {
     @MainActor weak var hooks: AgentHooks?
+    /// The window side of a 定时任务 run and of a claimed issue (set by `attach`).
+    @MainActor var schedules: ScheduleRunner?
+    @MainActor var issues: IssueRunner?
   }
 
   private enum Event: Sendable {
@@ -82,6 +89,7 @@ final class Automation {
     self.lang = lang
     let shared = Shared()
     self.shared = shared
+    let link = link
     let (stream, events) = AsyncStream<Event>.makeStream()
     self.stream = stream
     let profile = AppProfile.dir
@@ -96,17 +104,26 @@ final class Automation {
     }
     scheduleService = ScheduleService(
       path: NodePath.join(profile, "schedules.json"), projectRoot: { roots($0) },
-      // The window side of a run is not native yet: the run waits (tried again each tick).
-      fire: { _ in false }, changed: { events.yield(.schedules($0)) },
+      // Handed to the window once it is ready; until then the run waits (tried again each tick).
+      fire: { [link] fire in
+        guard shared.ready.withLock({ $0 }) else { return false }
+        Task { @MainActor in await link.schedules?.run(fire) }
+        return true
+      }, changed: { events.yield(.schedules($0)) },
       paused: { shared.settings.withLock { $0.schedules.paused } },
       agentsMayCreate: { shared.settings.withLock { $0.schedules.agents } }, lang: { lang })
     let runner = GitRunner(lang: lang)
     let board = GitHubBoardService(gh: gh, runner: runner, lang: lang, isProjectRoot: isProjectRoot)
+    self.board = board
     issueService = IssueWatchService(
       userData: profile, board: board, scripts: ScriptRun(), lang: { lang }, rootOf: roots,
       workspaceOk: { projectId, root, worktree in roots(projectId) == root && isFolder(worktree) },
-      // Claims wait for a window that can open their session (windowReady is not called yet).
-      fire: { _ in false }, changed: { events.yield(.issues($0)) })
+      // Claims wait for a window that can open their session (the watcher holds them until `windowReady`).
+      fire: { [link] fire in
+        guard shared.ready.withLock({ $0 }) else { return false }
+        Task { @MainActor in await link.issues?.open(fire) }
+        return true
+      }, changed: { events.yield(.issues($0)) })
     let graph = GitGraphService(runner: runner)
     let files = WorktreeFileService(runner: runner)
     let create = WorktreeCreateService(runner: runner, isProjectRoot: isProjectRoot)
@@ -138,7 +155,6 @@ final class Automation {
       encodeNewSessionInfo: { $0.wireJSON }, encodeBoard: { $0.wireJSON }, encodeDetail: { $0.wireJSON },
       encodeChanges: { $0.wireJSON })
     let home = NSHomeDirectory()
-    let link = link
     let agents = RemoteAgents(
       transcriptSource: { id in shared.transcripts.withLock { $0[id] } },
       dataDirs: GuiHistoryPaths.defaultAgentDataDirs(env: AppEnvironment.current(), home: home),
@@ -175,6 +191,8 @@ final class Automation {
     remote = await remoteService.status(withCode: false)
     observe(store)
     observe(terminals)
+    link.schedules?.followAutoArchive()
+    link.issues?.follow()
     Task { installed = await AgentDetection.detect() }
     let center = NotificationCenter.default
     let woke = NSWorkspace.shared.notificationCenter.addObserver(
@@ -293,6 +311,20 @@ final class Automation {
     hooks.remote = { [weak self] signal in self?.hookSignal(signal) }
   }
 
+  /// The window side of a 定时任务 run and of a claimed issue: their sessions open through `driver`, 自动归档 through
+  /// the git button's archive.
+  func attach(_ store: WorkspaceStore, _ terminals: Terminals, driver: SessionDriver, gitButtons: GitButtons) {
+    guard !store.isPreview, link.schedules == nil else { return }
+    let schedules = ScheduleRunner(
+      service: scheduleService, store: store, terminals: terminals, driver: driver, gitButtons: gitButtons, lang: lang)
+    schedules.schedules = { [weak self] in self?.schedules ?? [] }
+    let issues = IssueRunner(
+      watcher: issueService.watcher, board: board, store: store, terminals: terminals, driver: driver, lang: lang)
+    issues.state = { [weak self] in self?.issueWatch }
+    link.schedules = schedules
+    link.issues = issues
+  }
+
   private func hookSignal(_ signal: HookSignal) {
     let service = remoteService
     let send: @Sendable () async -> Void
@@ -356,6 +388,7 @@ final class Automation {
     let ready = started && windowShown && store.loaded && !store.isPreview
     guard ready != windowReady else { return }
     windowReady = ready
+    shared.ready.withLock { $0 = ready }
     #if DEBUG
       AutomationProbe.windowReady = ready
     #endif

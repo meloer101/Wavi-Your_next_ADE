@@ -35,6 +35,8 @@ struct ProjectGitState {
   var hasSetup = false
   /// The generated `<prefix>/<two words>` name, until the user types one.
   var suggestedBranch = ""
+  /// The user's branch prefix (`jacoy/`): 定时任务's and 自动领取's branches start with it.
+  var prefix = ""
 
   init(
     repo: Bool = true, unreadable: Bool = false, defaultBranch: String? = nil, currentBranch: String? = nil,
@@ -68,6 +70,7 @@ struct ProjectGitState {
         ? NewSession.generateBranchName(
           prefix: info.prefix, taken: Set(info.branches.filter { !$0.remote }.map(\.name))) : "")
     includeCount = info.includeCount
+    prefix = info.prefix
   }
 
   /// A folder whose git state could not be read.

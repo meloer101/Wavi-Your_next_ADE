@@ -75,6 +75,8 @@ struct WaviMacApp: App {
     let gitButtons = GitButtons(
       services: worktreeServices, store: store, terminals: terminals, guis: guis, chats: chats)
     _gitButtons = State(initialValue: gitButtons)
+    automation.attach(
+      store, terminals, driver: SessionDriver(store: store, terminals: terminals, guis: guis), gitButtons: gitButtons)
     var simulators = store.isPreview ? Simulators.preview() : Simulators.live(userData: AppProfile.dir)
     #if DEBUG
       if let check = SimulatorPanelCheck.simulatorsIfRequested() { simulators = check }

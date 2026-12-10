@@ -7,7 +7,13 @@
 // PermissionRequest from the fake is held by the relay, reaches the phone server's prompt list, and its hook traffic
 // reaches the phone's feed (`activity`); an answer from the phone's side resolves it and the list empties; a listener
 // started in `s-shell` shows in that session's ports, and goes when it stops; with the main window closed the services
-// hear it is gone and a schedule change still arrives, and opened again it is ready. The daemon of the profile is shut down
+// hear it is gone and a schedule change still arrives, and opened again it is ready. Dispatch (`-WaviCliScript` names
+// wavi-cli.js): the fake's argv has dispatch's system prompt and the fake runs `wavi ls` (a `{"sh": …}` step the
+// fixture adds to the fake), which the hub answers. A task due in two seconds opens its run's session in a new worktree
+// with the task's message as the first one and reports it; that session's turn ends with nothing changed and 自动归档
+// archives it. With `issue-watch.json` on 全部直接领 and a fake `gh` listing issue #7 (TR_FAKE_GH_DIR, the project's
+// origin naming github.com/acme/widget), #7 is claimed and its session starts with the issue's link in its first
+// message. The app's HOME is the caller's temp folder, where the worktrees go. The daemon of the profile is shut down
 // at the end, its sessions with it.
 #if DEBUG
   import AppKit
@@ -134,6 +140,10 @@
       let gone = await waitFor(15) { !ports.ports(shellId).contains { $0.port == port } }
       check("the port goes when the listener stops", gone, "ports \(ports.ports(shellId).map(\.port))")
 
+      await dispatchSteps(folder, check)
+      await scheduleSteps(automation, store, check)
+      await issueSteps(automation, store, check)
+
       // The services outlive the main window: closed (⌘W), a schedule change still arrives; opened again, it is ready.
       let main = NSApp.windows.first { $0.isVisible && $0.identifier?.rawValue.hasPrefix("main") == true }
       main?.close()
@@ -160,6 +170,117 @@
       return results
     }
 
+    /// The fake's argv carries dispatch's system prompt; `wavi ls` run by the fake is answered by the hub.
+    private static func dispatchSteps(_ folder: String, _ check: (String, Bool, String) -> Void) async {
+      let argv = (try? String(contentsOfFile: folder + "/.fake-argv", encoding: .utf8)) ?? ""
+      check(
+        "a launched agent gets dispatch's system prompt", argv.contains("--append-system-prompt"),
+        "argv \(argv.prefix(160))")
+      let exitFile = folder + "/.wavi-exit"
+      try? FileManager.default.removeItem(atPath: exitFile)
+      step(folder, #"{"sh":"env | grep -c '^WAVI_' > .wavi-env; wavi ls > .wavi-out 2>&1; echo $? > .wavi-exit"}"#)
+      let ran = await waitFor(30) { FileManager.default.fileExists(atPath: exitFile) }
+      func read(_ name: String) -> String {
+        ((try? String(contentsOfFile: folder + "/" + name, encoding: .utf8)) ?? "")
+          .trimmingCharacters(in: .whitespacesAndNewlines)
+      }
+      check(
+        "the agent runs `wavi` (WAVI_DIR / WAVI_TOKEN / WAVI_BIN, the wrapper on PATH) and the hub answers it",
+        ran && read(".wavi-exit") == "0" && read(".wavi-env") == "3",
+        "ran \(ran), exit \(read(".wavi-exit")), WAVI_ variables \(read(".wavi-env")), out \(read(".wavi-out").prefix(200))"
+      )
+    }
+
+    /// A task due in two seconds opens its session with its message; the session's unchanged first turn is archived.
+    private static func scheduleSteps(
+      _ automation: Automation, _ store: WorkspaceStore, _ check: (String, Bool, String) -> Void
+    ) async {
+      let now = Date().timeIntervalSince1970 * 1000
+      let made = try? await automation.scheduleService.create(dueDraft(at: now + 2000))
+      func runs() -> [ScheduleRun] { automation.schedules.first { $0.id == made?.id }?.runs ?? [] }
+      let opened = await waitFor(60) { runs().contains { $0.outcome == .opened && $0.sessionId != nil } }
+      let id = runs().first { $0.outcome == .opened }?.sessionId
+      let folder = id.flatMap { store.worktree(of: $0)?.path }
+      let argvFile = (folder ?? "/nonexistent") + "/.fake-argv"
+      let sent = await waitFor(30) {
+        ((try? String(contentsOfFile: argvFile, encoding: .utf8)) ?? "").contains(dueMessage)
+      }
+      let session = id.flatMap { store.session($0) }
+      check(
+        "a task that is due opens its session in a new worktree, with its message first, and the run is reported",
+        made != nil && opened && sent && session?.scheduledBy?.id == made?.id
+          && folder != store.worktree(of: claudeId)?.path,
+        "made \(made?.id ?? "none"), runs \(runs().map { "\($0.outcome.rawValue) \($0.reason ?? "")" }), folder \(folder ?? "none"), "
+          + "argv has the message \(sent)")
+      guard let folder, sent else { return }
+      step(folder, #"{"hook":"UserPromptSubmit","payload":{"prompt":"go"}}"#)
+      try? await Task.sleep(for: .milliseconds(800))
+      step(folder, #"{"hook":"Stop","payload":{}}"#)
+      let archived = await waitFor(40) { runs().contains { $0.outcome == .archived } }
+      check(
+        "自动归档: the run's first turn ends with nothing changed and its worktree is archived",
+        archived,
+        "runs \(runs().map(\.outcome.rawValue)), folder there \(FileManager.default.fileExists(atPath: folder))")
+      if let made { try? await automation.scheduleService.remove(made.id) }
+    }
+
+    /// 自动领取 claims #7 from the fake gh and starts its session with the issue's link in the first message.
+    private static func issueSteps(
+      _ automation: Automation, _ store: WorkspaceStore, _ check: (String, Bool, String) -> Void
+    ) async {
+      let link = "https://github.com/acme/widget/issues/7"
+      var found: String?
+      let started = await waitFor(60) {
+        found =
+          store.file.sessions.first { session in
+            guard let path = store.worktree(of: session.id)?.path else { return false }
+            return ((try? String(contentsOfFile: path + "/.fake-argv", encoding: .utf8)) ?? "").contains(link)
+          }?.id
+        return found != nil
+      }
+      let calls =
+        AppEnvironment.current()["TR_FAKE_GH_DIR"].flatMap {
+          try? String(contentsOfFile: $0 + "/calls", encoding: .utf8)
+        } ?? ""
+      check(
+        "an issue on 全部直接领 is claimed through gh and its session starts with the issue in its first message",
+        started && calls.contains("--add-assignee=@me"),
+        "session \(found ?? "none"), gh claimed \(calls.contains("--add-assignee=@me")), "
+          + "sessions \(store.file.sessions.map(\.title))")
+      // The turn ends with nothing changed and no 验收命令: the issue waits for 批准.
+      guard let found, let path = store.worktree(of: found)?.path else { return }
+      _ = await waitFor(10) { FileManager.default.fileExists(atPath: path + "/.fake-pid") }
+      step(path, #"{"hook":"UserPromptSubmit","payload":{"prompt":"go"}}"#)
+      try? await Task.sleep(for: .milliseconds(800))
+      step(path, #"{"hook":"Stop","payload":{}}"#)
+      func record() -> IssueRecord? { automation.issueWatch?.issues.first { $0.number == 7 } }
+      let awaiting = await waitFor(30) { record()?.state == .awaiting }
+      check(
+        "the claimed issue's turn ends with nothing changed and it waits for 批准", awaiting,
+        "state \(record()?.state.rawValue ?? "none")")
+    }
+
+    private static let dueMessage = "scheduled-hello"
+
+    /// A task due once at `at`, in the fixture's project, archived when its run changes nothing.
+    private static func dueDraft(at: Double) -> OrderedJSON {
+      .object(
+        JSONObject([
+          ("name", .string("Due now")), ("enabled", .bool(true)),
+          (
+            "action",
+            .object(
+              JSONObject([
+                ("kind", .string("new")), ("projectId", .string("p-fire")), ("base", .string("main")),
+                ("agent", .string("claude")), ("ui", .string("cli")), ("autoArchive", .bool(true)),
+              ]))
+          ),
+          ("prompt", .string(dueMessage)),
+          ("timing", .object(JSONObject([("kind", .string("once")), ("at", .number(at))]))),
+          ("missed", .string("skip")),
+        ]))
+    }
+
     /// A task that never runs (off), in the fixture's project.
     private static let disabledDraft: OrderedJSON = .object(
       JSONObject([
@@ -178,7 +299,9 @@
       ]))
 
     private static func step(_ folder: String, _ line: String) {
-      guard let handle = FileHandle(forWritingAtPath: folder + "/.fake-steps") else { return }
+      let file = folder + "/.fake-steps"
+      if !FileManager.default.fileExists(atPath: file) { FileManager.default.createFile(atPath: file, contents: nil) }
+      guard let handle = FileHandle(forWritingAtPath: file) else { return }
       handle.seekToEndOfFile()
       handle.write(Data((line + "\n").utf8))
       try? handle.close()

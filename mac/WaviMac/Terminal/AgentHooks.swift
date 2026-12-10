@@ -6,7 +6,9 @@
 // sessions. Only while a paired phone is connected is a Claude terminal session's permission request held, so the phone
 // can answer it (PRD F22, hooks/index.ts `holdsFor`); every signal also goes to the phone server (`remote`). What the
 // terminal's process does (spawned, reattached with the hooks the daemon journaled meanwhile, exited) reaches the same
-// status.
+// status. Every agent launch also gets `wavi` (PRD F21, pty/index.ts `dispatchLaunchFor`): its session's WAVI_* variables,
+// the wrapper's folder first on PATH and the system prompt or a leader's flags (`dispatch`, set by DispatchHub); the
+// relay's dispatch events (Claude's inbox report, Pi's message requests) go to DispatchHub (`onDispatch`).
 import Foundation
 import WaviCore
 import WaviKit
@@ -25,7 +27,28 @@ final class AgentHooks {
   var phonesConnected: () -> Bool = { false }
   /// GUI Claude sessions: their permissions are answered by the GUI's own card, never held for a phone.
   private var guiSessions: Set<String> = []
+  /// What a launch adds for `wavi`; nil while dispatch is off. `gui`: a GUI session's launch (no leader flags).
+  var dispatch: ((_ sessionId: String, _ agent: CliAgent, _ gui: Bool) -> DispatchExtra?)?
+  /// The relay's dispatch events; answered empty while nothing takes them.
+  var onDispatch: ((RelayedHook, @escaping HookReply) -> Void)?
   private var waiting: [CheckedContinuation<Void, Never>] = []
+  /// DispatchHub has started or given up: launches wait for it, so a session restored at launch gets `wavi` too.
+  private var dispatchSettled = false
+  private var dispatchWaiting: [CheckedContinuation<Void, Never>] = []
+
+  /// DispatchHub.start is over (`dispatch` is set when it started).
+  func dispatchStarted() {
+    guard !dispatchSettled else { return }
+    dispatchSettled = true
+    for continuation in dispatchWaiting { continuation.resume() }
+    dispatchWaiting = []
+  }
+
+  /// What a launch adds for `wavi`, once DispatchHub has started; nil while dispatch is off.
+  func dispatchExtra(_ id: String, _ agent: CliAgent, gui: Bool) async -> DispatchExtra? {
+    if !dispatchSettled { await withCheckedContinuation { dispatchWaiting.append($0) } }
+    return dispatch?(id, agent, gui)
+  }
 
   /// The daemon is connected (nil: it could not be): from now on its relayed hooks are taken and launches carry hooks.
   func connected(_ connection: DaemonConnection?) {
@@ -33,6 +56,10 @@ final class AgentHooks {
       if let endpoint = connection.welcome?.hooks, let dir = HookResources.directory() {
         let relay = HookRelay(endpoint: endpoint, lang: status?.lang ?? .zh)
         relay.onSignal = { [weak self] in self?.receive($0) }
+        relay.onDispatch = { [weak self] hook, reply in
+          guard let take = self?.onDispatch else { return reply(200, "") }
+          take(hook, reply)
+        }
         relay.holdPermissions = { [weak self] agent, id in
           guard let self else { return false }
           return agent == .claude && !self.guiSessions.contains(id) && self.phonesConnected()
@@ -58,8 +85,19 @@ final class AgentHooks {
     async -> (argv: [String], env: [String: String])
   {
     if !settled { await withCheckedContinuation { waiting.append($0) } }
-    let plain = PlainLaunch.prepare(kind, id, cwd, options: options)
-    guard let launcher else { return plain }
+    // `wavi` for an agent: its flags after the hooks' own, its variables over theirs (pty/index.ts `spawnSession`).
+    let extra: DispatchExtra? = if let agent = kind.agent { await dispatchExtra(id, agent, gui: false) } else { nil }
+    func withDispatch(_ options: AgentLaunchOptions) -> AgentLaunchOptions {
+      guard let extra else { return options }
+      var options = options
+      if let prefix = extra.pathPrefix { options.pathPrefix = prefix }
+      let args = (options.extraArgs ?? []) + extra.extraArgs
+      options.extraArgs = args.isEmpty ? nil : args
+      return options
+    }
+    let dispatchEnv = extra?.env ?? [:]
+    let plain = PlainLaunch.prepare(kind, id, cwd, options: withDispatch(options))
+    guard let launcher else { return (plain.argv, plain.env.merging(dispatchEnv) { $1 }) }
     let realCwd = URL(fileURLWithPath: cwd).resolvingSymlinksInPath().path
     if kind == .shell {
       let env = await launcher.prepareShell(
@@ -68,12 +106,13 @@ final class AgentHooks {
     }
     switch await launcher.prepareAgent(kind, sessionId: id, cwd: realCwd) {
     case .ready(let hooks):
-      return (PlainLaunch.prepare(kind, id, cwd, options: hooks.applied(to: options)).argv, hooks.env)
+      let argv = PlainLaunch.prepare(kind, id, cwd, options: withDispatch(hooks.applied(to: options))).argv
+      return (argv, hooks.env.merging(dispatchEnv) { $1 })
     case .unavailable(let detail):
       print("[hooks] \(id) starts without hooks:", detail)
-      return plain
+      return (plain.argv, plain.env.merging(dispatchEnv) { $1 })
     case .none:
-      return plain
+      return (plain.argv, plain.env.merging(dispatchEnv) { $1 })
     }
   }
 
@@ -143,4 +182,11 @@ final class AgentHooks {
     guard case .event(let envelope) = signal else { return }
     status?.handle(envelope.sessionId, envelope.event)
   }
+}
+
+/// What an agent launch adds for `wavi` (DispatchService's DispatchLaunch with a leader's flags first).
+struct DispatchExtra {
+  var env: [String: String]
+  var pathPrefix: String?
+  var extraArgs: [String]
 }

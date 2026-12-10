@@ -2,7 +2,8 @@
 // `readImage` of src/main/gui/index.ts. The argument vector and environment are WaviKit's GuiLaunchCommand; Claude gets
 // its per-launch hooks (AgentHooks) and CLAUDE_CODE_ENTRYPOINT=wavi. In the pty daemon the agent runs inside the login
 // shell, which finds it on its PATH; as the app's child (no daemon) it is looked up on that PATH first.
-// Not ported yet: dispatch (`wavi` on PATH, the system prompt, PRD F21) and the worktree's TR_PORT.
+// Dispatch (`wavi` on PATH, the system prompt, PRD F21) comes from DispatchHub through `hooks.dispatch`.
+// Not ported yet: the worktree's TR_PORT.
 import Foundation
 import WaviCore
 import WaviKit
@@ -32,6 +33,7 @@ enum GuiLaunchPrep {
     // Claude keeps its hooks under -p (PRD §6.17): status, titles and the phone work as for a TUI.
     let version = claude ? await claudeVersion(loginPath, env: base) : nil
     let hookSet = claude ? await hooks.prepareGui(launch.sessionId, cwd: realCwd) : nil
+    let dispatch = await hooks.dispatchExtra(launch.sessionId, agent, gui: true)
     let piExtension =
       driver == .piRpc
       ? HookResources.directory().map { ($0 as NSString).appendingPathComponent("wavi-pi-gui.js") } : nil
@@ -39,12 +41,14 @@ enum GuiLaunchPrep {
       var argv = GuiLaunchCommand.argv(
         GuiArgvInput(
           agent: agent, realCwd: realCwd, launch: launch, resume: resume, piExtensionPath: piExtension,
-          claudeSettingsPath: hookSet?.settingsPath, claudeVersion: version)),
+          claudeSettingsPath: hookSet?.settingsPath, claudeVersion: version,
+          extraArgs: GuiAttachments.takesSystemPromptArgs(driver.guiProtocol) ? dispatch?.extraArgs ?? [] : [])),
       !argv.isEmpty
     else { throw GuiLaunchFailure(String(localized: "这个智能体只能用 CLI")) }
     var env = base
     for variable in GuiLaunchCommand.env(agent, permission: launch.permission) { env[variable.name] = variable.value }
     for (name, value) in hookSet?.env ?? [:] { env[name] = value }
+    for (name, value) in dispatch?.env ?? [:] { env[name] = value }
     // Mandatory (PRD F23 / §6.17): the GUI's own label, not the `sdk-cli` one -p would otherwise report.
     if claude { env["CLAUDE_CODE_ENTRYPOINT"] = "wavi" }
     let home = AgentsInstalled.home(base)
@@ -64,7 +68,7 @@ enum GuiLaunchPrep {
       }
       if !loginPath.isEmpty { env["PATH"] = loginPath }
     }
-    let (command, args) = GuiLaunchCommand.command(argv)
+    let (command, args) = GuiLaunchCommand.command(argv, pathPrefix: dispatch?.pathPrefix)
     // Claude's hooks carry its status only when they reach this app: through the daemon's hook socket, for a process
     // the daemon hosts. Otherwise the status comes from the stream, so it is never reported twice.
     let synthStatus = claude && (hookSet == nil || !durable)

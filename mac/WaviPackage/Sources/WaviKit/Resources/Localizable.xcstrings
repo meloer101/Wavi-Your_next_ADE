@@ -7028,6 +7028,215 @@
           }
         }
       }
+    },
+    "%@ 额度用完" : {
+      "comment" : "Scheduled runs and auto-claimed issues opened by the window (PRD F24, F26)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ out of usage"
+          }
+        }
+      }
+    },
+    "%@ 额度用完，%@ 恢复" : {
+      "comment" : "Scheduled runs and auto-claimed issues opened by the window (PRD F24, F26)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ out of usage, resets %@"
+          }
+        }
+      }
+    },
+    "会话已关闭或归档" : {
+      "comment" : "Scheduled runs and auto-claimed issues opened by the window (PRD F24, F26)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The session is closed or archived"
+          }
+        }
+      }
+    },
+    "看不出空闲" : {
+      "comment" : "Scheduled runs and auto-claimed issues opened by the window (PRD F24, F26)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t tell when it’s idle"
+          }
+        }
+      }
+    },
+    "agent 已经退出" : {
+      "comment" : "Scheduled runs and auto-claimed issues opened by the window (PRD F24, F26)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent has exited"
+          }
+        }
+      }
+    },
+    "会话在等你处理" : {
+      "comment" : "Scheduled runs and auto-claimed issues opened by the window (PRD F24, F26)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The session needs you"
+          }
+        }
+      }
+    },
+    "任务内容不对" : {
+      "comment" : "Scheduled runs and auto-claimed issues opened by the window (PRD F24, F26)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The task is malformed"
+          }
+        }
+      }
+    },
+    "上次开的会话还没完" : {
+      "comment" : "Scheduled runs and auto-claimed issues opened by the window (PRD F24, F26)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The session from the last run isn’t done yet"
+          }
+        }
+      }
+    },
+    "项目不是 git 仓库" : {
+      "comment" : "Scheduled runs and auto-claimed issues opened by the window (PRD F24, F26)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The project isn’t a Git repository"
+          }
+        }
+      }
+    },
+    "没能建 worktree" : {
+      "comment" : "Scheduled runs and auto-claimed issues opened by the window (PRD F24, F26)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t create the worktree"
+          }
+        }
+      }
+    },
+    "没能新建会话" : {
+      "comment" : "Scheduled runs and auto-claimed issues opened by the window (PRD F24, F26)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t create the session"
+          }
+        }
+      }
+    },
+    "下一次到点时还没发出" : {
+      "comment" : "Scheduled runs and auto-claimed issues opened by the window (PRD F24, F26)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Still not sent when the next run came due"
+          }
+        }
+      }
+    },
+    "等这一轮结束再发" : {
+      "comment" : "Scheduled runs and auto-claimed issues opened by the window (PRD F24, F26)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sends when this turn ends"
+          }
+        }
+      }
+    },
+    "会话又开始跑了" : {
+      "comment" : "Scheduled runs and auto-claimed issues opened by the window (PRD F24, F26)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The session started running again"
+          }
+        }
+      }
+    },
+    "找不到项目的基线分支" : {
+      "comment" : "Scheduled runs and auto-claimed issues opened by the window (PRD F24, F26)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The project has no base branch to start from"
+          }
+        }
+      }
+    },
+    "没有安装 %@" : {
+      "comment" : "Scheduled runs and auto-claimed issues opened by the window (PRD F24, F26)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ isn’t installed"
+          }
+        }
+      }
+    },
+    "分支 %@ 在另一个 worktree 里打开着" : {
+      "comment" : "Scheduled runs and auto-claimed issues opened by the window (PRD F24, F26)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch %@ is open in another worktree"
+          }
+        }
+      }
+    },
+    "找不到分支 %@" : {
+      "comment" : "Scheduled runs and auto-claimed issues opened by the window (PRD F24, F26)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t find branch %@"
+          }
+        }
+      }
+    },
+    "开了「%@」" : {
+      "comment" : "Scheduled runs and auto-claimed issues opened by the window (PRD F24, F26)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opened “%@”"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

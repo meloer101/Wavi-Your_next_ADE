@@ -519,6 +519,7 @@ private struct BoardTile: View {
       Text(verbatim: tile.meta)
         .foregroundStyle(.tertiary)
       if let checks { TurnChecksLine(view: checks) }
+      PortTags(sessionId: tile.id)
       if let team, !team.members.isEmpty { TeamMembersLine(team: team) }
     }
     .font(.system(size: 10))

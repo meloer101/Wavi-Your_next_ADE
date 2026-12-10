@@ -46,6 +46,9 @@ final class StatusStore {
   @ObservationIgnored var noticeTitle: (String) -> String = { $0 }
   /// Every change of a session's state, with the signal that made it: dispatch's reports (DispatchHub, PRD F21).
   @ObservationIgnored var onChange: ((String, SessionState, SessionState, Signal) -> Void)?
+  /// More listeners of the same changes (自动化's runners), told after `onChange`.
+  @ObservationIgnored private var listeners: [(_ id: String, _ previous: SessionState, _ next: SessionState) -> Void] =
+    []
   @ObservationIgnored var post: (StatusNotification) -> Void = { Notifier.post($0) }
   @ObservationIgnored var setBadge: (Int) -> Void = { NSApp.dockTile.badgeLabel = StatusRules.badgeLabel($0) }
   /// Runs a closure after a delay in seconds; replaced in checks so time is theirs.
@@ -66,6 +69,11 @@ final class StatusStore {
   }
 
   func state(_ id: String) -> SessionState? { states[id] }
+
+  /// Told of every change of a session's state from now on (the states are not observed).
+  func listen(_ listener: @escaping (_ id: String, _ previous: SessionState, _ next: SessionState) -> Void) {
+    listeners.append(listener)
+  }
 
   /// Starts tracking a session in the state it was saved in.
   func track(_ id: String, state: SessionState, fallback: String) {
@@ -111,6 +119,7 @@ final class StatusStore {
     guard next != previous else { return }
     states[id] = next
     onChange?(id, previous, next, signal)
+    for listener in listeners { listener(id, previous, next) }
     publish(id, next)
     guard next.status != previous.status else { return }
     updateBadge()

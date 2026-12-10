@@ -35,6 +35,8 @@ final class DispatchHub {
   @ObservationIgnored private let store: WorkspaceStore
   @ObservationIgnored private let terminals: Terminals
   @ObservationIgnored private let guis: GuiSessions
+  /// Starting a child without showing it and typing into a terminal (shared with 定时任务 and 自动领取).
+  @ObservationIgnored private let driver: SessionDriver
   @ObservationIgnored private var queues: [String: ReportQueue] = [:]
   /// Each session's last full message (its Stop's), for `wavi read` and reports.
   @ObservationIgnored private var messages: [String: String] = [:]
@@ -49,6 +51,7 @@ final class DispatchHub {
     self.store = store
     self.terminals = terminals
     self.guis = guis
+    driver = SessionDriver(store: store, terminals: terminals, guis: guis)
     #if DEBUG
       if store.isPreview, UserDefaults.standard.bool(forKey: "WaviDispatchPreview") { confirms = Self.previewConfirms }
     #endif
@@ -69,6 +72,8 @@ final class DispatchHub {
   /// Serves this profile's `wavi` and takes up what the workspace saved. Nothing in the preview; nothing when the CLI
   /// script or Node cannot be found (dispatch is then off for this run).
   func start() async {
+    // Launches wait for this, whatever comes of it (on success, as soon as `dispatch` is set below).
+    defer { terminals.hooks.dispatchStarted() }
     guard !store.isPreview, service == nil else { return }
     guard let command = await Self.cliCommand() else {
       FileHandle.standardError.write(Data("[dispatch] no wavi CLI (node and out/main/wavi-cli.js): off\n".utf8))
@@ -88,6 +93,14 @@ final class DispatchHub {
       return
     }
     self.service = service
+    // Every agent launch from now on gets `wavi` (its session's folder, the wrapper on PATH, the system prompt; a
+    // leader's flags), and the relay's dispatch events are answered here.
+    terminals.hooks.dispatch = { [weak self] id, agent, gui in self?.launchExtra(id, agent: agent, gui: gui) }
+    terminals.hooks.onDispatch = { hook, reply in
+      let payload = OrderedJSON(hook.payload)
+      reply(200, service.hookEvent(hook.event, agent: hook.agent, sessionId: hook.sessionId, payload: payload))
+    }
+    terminals.hooks.dispatchStarted()
     restore()
     for _ in 0..<100 where terminals.hooks.status == nil { try? await Task.sleep(for: .milliseconds(100)) }
     terminals.hooks.status?.onChange = { [weak self] id, previous, next, signal in
@@ -97,6 +110,19 @@ final class DispatchHub {
 
   /// `node <repo>/out/main/wavi-cli.js`: `-WaviCliScript <path>`, else the checkout this app was built from (the
   /// TS CLI, built by `npx electron-vite build`); Node from the user's login shell.
+  /// pty/index.ts `dispatchLaunchFor` + `leaderArgsFor`: a dispatched child gets no system prompt (its brief says
+  /// it); a task card's leader gets its own flags; nil when neither adds anything.
+  private func launchExtra(_ id: String, agent: CliAgent, gui: Bool) -> DispatchExtra? {
+    guard let service else { return nil }
+    let child = store.session(id)?.dispatchedBy != nil
+    let leader = !gui && isLeader(id)
+    let launch = service.launch(sessionId: id, agent: agent, child: child, leader: leader)
+    let leaderArgs = gui ? [] : service.leaderArgs(agent: agent, leader: leader, dispatch: launch)
+    guard launch != nil || !leaderArgs.isEmpty else { return nil }
+    return DispatchExtra(
+      env: launch?.env ?? [:], pathPrefix: launch?.pathPrefix, extraArgs: leaderArgs + (launch?.extraArgs ?? []))
+  }
+
   static func cliCommand() async -> [String]? {
     var scripts: [String] = []
     #if DEBUG
@@ -460,25 +486,8 @@ final class DispatchHub {
         launch: AgentLaunchOptions(
           model: plan.item.model, permission: ui == .cli ? permission : nil, initialPrompt: brief)) != nil
     else { return nil }
-    Task { await startEagerly(childId, gui: ui == .gui) }
+    Task { [driver] in await driver.startEagerly(childId, gui: ui == .gui) }
     return StartedChild(id: childId, agent: plan.item.agent, title: plan.item.title, branch: plan.branch)
-  }
-
-  /// creation.ts `startEagerly`: once its worktree exists, the child's agent starts without being shown.
-  private func startEagerly(_ id: String, gui: Bool) async {
-    for _ in 0..<1200 {
-      guard store.session(id) != nil else { return }
-      if gui {
-        if !store.isMakingWorktree(id) {
-          await guis.open(id)
-          return
-        }
-      } else if let request = store.spawnRequest(id) {
-        terminals.startHeadless(id, request)
-        return
-      }
-      try? await Task.sleep(for: .milliseconds(100))
-    }
   }
 
   // MARK: wavi adopt (PRD F21 v1.198 · 接管)
@@ -908,7 +917,7 @@ final class DispatchHub {
       guard let state = state(id), state.phase == .ready,
         Dispatch.maySendNow(status: state.status, lastKeyAt: nil, draft: false, now: now())
       else { return .noChannel }
-      return await typeIn(id, text) ? .delivered : .failed
+      return await driver.typeIn(id, text) ? .delivered : .failed
     case .claudeInbox, .codexQueue, .piExtension:
       var fields: [(String, OrderedJSON)] = [("sessionId", .string(id)), ("agent", .string(agent.rawValue))]
       if let thread = session.agentSessionId { fields.append(("agentSessionId", .string(thread))) }
@@ -919,17 +928,6 @@ final class DispatchHub {
   }
 
   private func guiDeliver(_ id: String, _ text: String) async -> Bool? { await guis.deliver(id, text) }
-
-  /// A simplified §6.9 send: the text as one bracketed paste, then Enter.
-  private func typeIn(_ id: String, _ text: String) async -> Bool {
-    guard case .ready(let daemon) = terminals.phase else { return false }
-    let terminal = daemon.terminal(id)
-    guard case .running = terminal.state else { return false }
-    terminal.write("\u{1b}[200~" + text.replacingOccurrences(of: "\r\n", with: "\n") + "\u{1b}[201~")
-    try? await Task.sleep(for: .milliseconds(150))
-    terminal.write("\r")
-    return true
-  }
 
   private func addHeld(_ id: String, _ items: [HeldItem]) {
     guard !items.isEmpty else { return }
@@ -951,7 +949,7 @@ final class DispatchHub {
     }
     let lead = reports.isEmpty ? [] : [Dispatch.reportText(reports, running: stillRunning(id, reports), lang: lang)]
     let text = (lead + texts).joined(separator: "\n\n")
-    let sent = store.session(id)?.gui == true ? await guiDeliver(id, text) == true : await typeIn(id, text)
+    let sent = store.session(id)?.gui == true ? await guiDeliver(id, text) == true : await driver.typeIn(id, text)
     if !sent { held[id] = items + (held[id] ?? []) }
     persist()
     return sent
