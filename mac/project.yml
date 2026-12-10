@@ -34,6 +34,11 @@ targets:
     platform: macOS
     sources:
       - path: WaviMac
+      # The hook scripts the agents' per-launch settings point at (PRD §6.2), copied as Contents/Resources/hooks;
+      # WaviCore's HookResources.directory() finds them.
+      - path: ../resources/hooks
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: WaviPackage
         product: WaviCore
