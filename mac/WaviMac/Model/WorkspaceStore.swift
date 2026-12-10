@@ -56,6 +56,9 @@ final class WorkspaceStore {
   /// Each session's launch, prepared once per run of the app; its pane waits for it.
   private var requests: [String: HostSpawnRequest] = [:]
   @ObservationIgnored private var preparing: Set<String> = []
+  /// Sessions whose worktree is being made, or could not be: their terminal must not start (creation.ts's `held`).
+  /// Not saved.
+  @ObservationIgnored private var held: Set<String> = []
 
   /// The preview: PreviewData, nothing read or written.
   init(preview: ShellState) {
@@ -94,6 +97,9 @@ final class WorkspaceStore {
       print("[workspace] could not import the Electron workspace:", error)
     }
     let file = await disk.load() ?? WorkspaceImport.empty(now: now)
+    for entry in file.newSessionWorkdir.entries {
+      NewSessionMemory.workdir[entry.key] = Workdir(rawValue: entry.value.rawValue)
+    }
     for entry in file.newSessionAgent.entries { NewSessionMemory.agent[entry.key] = entry.value }
     set(file, save: false)
     loaded = true
@@ -150,8 +156,8 @@ final class WorkspaceStore {
 
   /// Prepares the session's launch (its hooks included), once per run of the app.
   func prepare(_ id: String) async {
-    guard !isPreview, requests[id] == nil, !preparing.contains(id), let session = session(id), !session.gui,
-      let worktree = worktree(of: id)
+    guard !isPreview, requests[id] == nil, !preparing.contains(id), !held.contains(id), let session = session(id),
+      !session.gui, let worktree = worktree(of: id)
     else { return }
     preparing.insert(id)
     defer { preparing.remove(id) }
@@ -171,32 +177,51 @@ final class WorkspaceStore {
     StatusRules.noticeTitle(session: session(id)?.title ?? id, project: project(of: id)?.name)
   }
 
-  /// What 新建会话 is opened with: the projects, each with its main checkout's branch and its linked worktrees (no
-  /// git is read yet: new worktrees wait for a later unit), and the agents found.
+  /// What 新建会话 is opened with: the projects, whose git state the sheet reads when it shows one (`newSessionGit`),
+  /// and the agents found.
   func newSessionSource() -> NewSessionSource {
-    let projects = file.projects.map { project in
-      let worktrees = file.worktrees.filter { $0.projectId == project.id && $0.archived == nil }
-      let main = worktrees.first { $0.isMain }
-      let git = ProjectGitState(
-        repo: !(main?.branch ?? "").isEmpty || worktrees.contains { !$0.isMain },
-        currentBranch: main.flatMap { $0.branch.isEmpty ? nil : $0.branch },
-        branches: worktrees.filter { !$0.isMain }.map { BranchState(name: $0.branch, worktreePath: $0.path) })
-      return NewSessionSource.Project(id: project.id, name: project.name, git: git)
+    var source = NewSessionSource(
+      projects: file.projects.map { NewSessionSource.Project(id: $0.id, name: $0.name, git: nil) }, agents: agents,
+      guiSessions: false, firstMessage: false)
+    source.readGit = { [weak self] id in await self?.newSessionGit(id) ?? .unreadableState }
+    return source
+  }
+
+  /// A project's branches, worktrees, default base and branch prefix as WaviCore reads them, off the main actor; a
+  /// project root git cannot be read in gets only 当前目录 (NewSessionSheet.tsx's `'error'`).
+  func newSessionGit(_ projectID: String) async -> ProjectGitState {
+    guard let root = file.projects.first(where: { $0.id == projectID })?.rootPath else { return .unreadableState }
+    let service = worktreeService()
+    do {
+      let info = try await Task.detached { try await service.newSessionInfo(.string(root)) }.value
+      return ProjectGitState(info)
+    } catch {
+      return .unreadableState
     }
-    return NewSessionSource(
-      projects: projects, agents: agents, newWorktrees: false, guiSessions: false, firstMessage: false)
+  }
+
+  /// WaviCore's worktree creation, accepting only the workspace's project roots as they are now.
+  private func worktreeService() -> WorktreeCreateService {
+    let roots = Set(file.projects.map(\.rootPath))
+    return WorktreeCreateService(
+      runner: GitRunner(lang: status?.lang ?? .zh), isProjectRoot: { roots.contains($0) },
+      // `.tr/settings.toml`'s setup script is not read yet: 准备 only copies the `.worktreeinclude` files.
+      hasSetupScript: { _ in false })
   }
 
   // MARK: - Changes
 
-  /// Adds the session 创建 asked for, in the project's main checkout or an existing worktree, and makes it the one
-  /// shown. Returns its id; nil for what this unit cannot do yet (a new worktree) or a project that is gone.
+  /// Adds the session 创建 asked for, in the project's main checkout, an existing worktree or a new one, and makes it
+  /// the one shown. A new worktree is added at once with the session and made in the background (creation.ts
+  /// `runCreatePlan`): the session's terminal starts once the folder exists; a failure is shown on the session. Returns
+  /// its id; nil for a project that is gone.
   @discardableResult
   func create(_ request: NewSessionRequest) -> String? {
     guard !isPreview, let project = file.projects.first(where: { $0.id == request.project }) else { return nil }
     var json = file.json.object ?? JSONObject()
     var worktrees = json["worktrees"]?.array ?? []
     let worktreeId: String
+    var make: JSONValue?
     switch request.plan {
     case .current:
       if let main = file.worktrees.first(where: { $0.projectId == project.id && $0.isMain }) {
@@ -221,8 +246,21 @@ final class WorkspaceStore {
             ("path", .string(path)), ("isMain", .bool(false)),
           ]))
       }
-    case .worktree:
-      return nil
+    case .worktree(let path, let branch, let base, let folder, let prepare):
+      if let known = file.worktrees.first(where: { $0.projectId == project.id && $0.path == path }) {
+        worktreeId = known.id
+      } else {
+        worktreeId = Self.makeId("w")
+        worktrees.append(
+          Self.object([
+            ("id", .string(worktreeId)), ("projectId", .string(project.id)), ("branch", .string(branch)),
+            ("path", .string(path)), ("isMain", .bool(false)), ("baseBranch", .string(base)),
+          ]))
+      }
+      make = .object([
+        "root": .string(project.rootPath), "branch": .string(branch), "base": .string(base),
+        "folder": .string(folder), "prepare": .bool(prepare),
+      ])
     }
     let id = Self.makeId("s")
     let now = now()
@@ -242,11 +280,52 @@ final class WorkspaceStore {
     var agents = json["newSessionAgent"]?.object ?? JSONObject()
     agents[project.id] = .string(request.agent.rawValue)
     json["newSessionAgent"] = .object(agents)
+    // The sheet has already noted the 工作目录 it remembers (none for a folder that is not a repository).
+    if let workdir = NewSessionMemory.workdir[project.id] {
+      var workdirs = json["newSessionWorkdir"]?.object ?? JSONObject()
+      workdirs[project.id] = .string(workdir.rawValue)
+      json["newSessionWorkdir"] = .object(workdirs)
+    }
     guard let next = WorkspaceFile.sanitize(.object(json), now: now), next.sessions.contains(where: { $0.id == id })
     else { return nil }
+    if make != nil { held.insert(id) }
     set(next)
     if let session = session(id) { track(session) }
+    if let make { Task { await makeWorktree(id, make) } }
     return id
+  }
+
+  /// Makes the worktree a just-added session waits for (creation.ts `createWorktreeFor`), off the main actor, then lets
+  /// its pane start it there; a failure is reported on the session itself: error, with why as its line.
+  private func makeWorktree(_ id: String, _ raw: JSONValue) async {
+    let service = worktreeService()
+    let failure: String?
+    do {
+      switch try await Task.detached(operation: { try await service.createWorktree(raw) }).value {
+      case .created: failure = nil
+      case .refused(let reason, let message): failure = worktreeFailureText(reason, message: message)
+      }
+    } catch {
+      failure = worktreeFailureText(nil, message: String(describing: error))
+    }
+    guard let session = session(id) else {
+      held.remove(id)
+      return
+    }
+    guard let failure else {
+      held.remove(id)
+      await prepare(id)
+      return
+    }
+    let now = now()
+    status?.track(
+      id,
+      state: SessionState(
+        kind: session.kind, now: now,
+        options: SessionState.Options(
+          status: .error, currentAction: failure, lastActivityAt: now,
+          phase: session.kind == .shell ? nil : .exited)),
+      fallback: failure)
   }
 
   /// Removes closed sessions from the workspace (their processes are Terminals' to end).
@@ -256,7 +335,10 @@ final class WorkspaceStore {
     next.sessions.removeAll { ids.contains($0.id) }
     // The sanitizer drops what pointed at them: tabs, panels, drafts, leaders, dispatch links.
     guard let clean = WorkspaceFile.sanitize(next.json, now: now()) else { return }
-    for id in ids { requests[id] = nil }
+    for id in ids {
+      requests[id] = nil
+      held.remove(id)
+    }
     set(clean)
   }
 

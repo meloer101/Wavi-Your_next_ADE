@@ -4,8 +4,8 @@
 // project and no sessions:
 // - First run: the sidebar draws the profile's projects; a terminal and a Claude Code session made through the store
 //   in the first project's main checkout are saved, are tabs of one worktree row, start in its folder (Claude Code
-//   through AgentLaunch inside the login shell) and leave the file when closed; then ⌘N opens 新建会话 without
-//   新 worktree, 界面 and 任务, and ⌘⏎ on 终端 adds a session the window shows, whose pane spawns it in the daemon. That
+//   through AgentLaunch inside the login shell) and leave the file when closed; then ⌘N opens 新建会话 without 界面
+//   and 任务, and ⌘⏎ on 当前目录 and 终端 adds a session the window shows, whose pane spawns it in the daemon. That
 //   session is left running.
 // - Second run (the file has that session): it is shown again and its pane attaches to the daemon's process instead of
 //   starting another; then it is ended and closed, and leaves the file.
@@ -139,10 +139,13 @@
         check("⌘N opens 新建会话", false, "sheet \(window.attachedSheet != nil)")
         return
       }
-      let hidden = ["newSession.workdir", "newSession.ui", "newSession.task"].filter { find(sheet.contentView, $0) }
+      let hidden = ["newSession.ui", "newSession.task"].filter { find(sheet.contentView, $0) }
+      // 新 worktree is WorktreeCheck's: this run stays in the main checkout.
+      form.workdirChoice = .current
+      await settle()
       check(
-        "新建会话 offers no new worktree, no 界面 and no 任务; it opens on 当前目录",
-        hidden.isEmpty && !form.source.newWorktrees && form.workdir == .current && form.plan == .current
+        "新建会话 offers no 界面 and no 任务; 当前目录 is a choice",
+        hidden.isEmpty && find(sheet.contentView, "newSession.workdir") && form.plan == .current
           && find(sheet.contentView, "newSession.agent"),
         "shown \(hidden), plan \(String(describing: form.plan))")
       pick(sheet, "newSession.agent", AgentKind.shell.rawValue)
