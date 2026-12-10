@@ -53,6 +53,42 @@
         }
       }
     },
+    "%@ 个文件" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ files"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 个文件"
+          }
+        }
+      }
+    },
+    "%@ 停在冲突上" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ stopped on conflicts"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 停在冲突上"
+          }
+        }
+      }
+    },
     "%@ 屏幕" : {
       "comment" : "iOS Simulator view: accessibility label of the device's screen; the argument is the device name",
       "extractionState" : "manual",
@@ -405,6 +441,24 @@
         }
       }
     },
+    "%@失败" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ failed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@失败"
+          }
+        }
+      }
+    },
     "%@失败：%@" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -488,6 +542,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@，%@"
+          }
+        }
+      }
+    },
+    "%@，还没归档" : {
+      "comment" : "archive (PRD F15)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Not archived yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@，还没归档"
           }
         }
       }
@@ -746,6 +818,24 @@
         }
       }
     },
+    "1 个文件" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 file"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 个文件"
+          }
+        }
+      }
+    },
     "Antigravity 的 ACP 服务要另外下载，Wavi 还不支持" : {
       "comment" : "New-session sheet (Figma 138F): hover on the disabled GUI segment",
       "localizations" : {
@@ -913,6 +1003,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "app 里缺少终端服务 WaviDaemon，请重新安装 Wavi。"
+          }
+        }
+      }
+    },
+    "archive 脚本没能运行" : {
+      "comment" : "archive (PRD F15)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The archive script could not run"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "archive 脚本没能运行"
+          }
+        }
+      }
+    },
+    "archive 脚本没通过（退出码 %@）" : {
+      "comment" : "archive (PRD F15)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The archive script failed (exit code %@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "archive 脚本没通过（退出码 %@）"
           }
         }
       }
@@ -1344,6 +1470,42 @@
         }
       }
     },
+    "中止" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abort"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中止"
+          }
+        }
+      }
+    },
+    "中止 %@ 会丢掉 %@ 个文件里已解决或改过的内容" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aborting the %1$@ discards what was resolved or changed in %2$@ files"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中止 %1$@ 会丢掉 %2$@ 个文件里已解决或改过的内容"
+          }
+        }
+      }
+    },
     "中等" : {
       "comment" : "Chat font weight choice (500).",
       "localizations" : {
@@ -1414,6 +1576,24 @@
         }
       }
     },
+    "之后可以在跳转（⌘K）的历史里恢复" : {
+      "comment" : "archive (PRD F15)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore it later from History in Jump (⌘K)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之后可以在跳转（⌘K）的历史里恢复"
+          }
+        }
+      }
+    },
     "二进制文件，无法预览" : {
       "comment" : "File preview of a binary file.",
       "localizations" : {
@@ -1444,6 +1624,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "仅 worktree"
+          }
+        }
+      }
+    },
+    "仍然归档" : {
+      "comment" : "archive (PRD F15)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archive Anyway"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仍然归档"
           }
         }
       }
@@ -1483,6 +1681,24 @@
         }
       }
     },
+    "会和 %@ 冲突" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Would conflict with %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会和 %@ 冲突"
+          }
+        }
+      }
+    },
     "会话" : {
       "comment" : "The ⌘K palette: heading of the sessions group",
       "localizations" : {
@@ -1496,6 +1712,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "会话"
+          }
+        }
+      }
+    },
+    "会话还没有启动" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The session has not started"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会话还没有启动"
           }
         }
       }
@@ -1594,6 +1828,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "停止了 %lld 条命令"
+          }
+        }
+      }
+    },
+    "停止这里的会话" : {
+      "comment" : "archive (PRD F15)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop the sessions here"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止这里的会话"
           }
         }
       }
@@ -2471,6 +2723,24 @@
         }
       }
     },
+    "历史" : {
+      "comment" : "⌘K palette section: archived worktrees",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "历史"
+          }
+        }
+      }
+    },
     "参数无效" : {
       "comment" : "New session: why the worktree could not be created",
       "localizations" : {
@@ -3071,6 +3341,24 @@
         }
       }
     },
+    "好" : {
+      "comment" : "archive (PRD F15)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "好"
+          }
+        }
+      }
+    },
     "子 agent" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -3243,6 +3531,24 @@
         }
       }
     },
+    "工作区（含未提交的改动）记在本地，侧栏里先收起来" : {
+      "comment" : "archive (PRD F15)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the workspace (uncommitted changes included) on this Mac and hide it from the sidebar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作区（含未提交的改动）记在本地，侧栏里先收起来"
+          }
+        }
+      }
+    },
     "工作目录" : {
       "comment" : "New-session sheet (Figma 138F): row label: new worktree or the current folder",
       "localizations" : {
@@ -3277,6 +3583,42 @@
         }
       }
     },
+    "已中止 %@" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aborted the %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已中止 %@"
+          }
+        }
+      }
+    },
+    "已从 %@ 更新" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updated from %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已从 %@ 更新"
+          }
+        }
+      }
+    },
     "已修改" : {
       "comment" : "A file’s git letter M, said in words (tooltip, VoiceOver).",
       "localizations" : {
@@ -3290,6 +3632,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已修改"
+          }
+        }
+      }
+    },
+    "已关闭 PR #%@" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closed PR #%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已关闭 PR #%@"
           }
         }
       }
@@ -3391,6 +3751,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已删除 %lld 个；没删掉：%@"
+          }
+        }
+      }
+    },
+    "已删除远程分支" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted the remote branch"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已删除远程分支"
+          }
+        }
+      }
+    },
+    "已取消创建 PR" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelled creating the PR"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取消创建 PR"
           }
         }
       }
@@ -3515,6 +3911,132 @@
         }
       }
     },
+    "已拉取" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulled"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已拉取"
+          }
+        }
+      }
+    },
+    "已拉取 %@ 个提交" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulled %@ commits"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已拉取 %@ 个提交"
+          }
+        }
+      }
+    },
+    "已推送" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pushed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已推送"
+          }
+        }
+      }
+    },
+    "已推送 %@ 个提交" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pushed %@ commits"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已推送 %@ 个提交"
+          }
+        }
+      }
+    },
+    "已提交 %@ 个文件" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Committed %@ files"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已提交 %@ 个文件"
+          }
+        }
+      }
+    },
+    "已提交 1 个文件" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Committed 1 file"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已提交 1 个文件"
+          }
+        }
+      }
+    },
+    "已撤销提交" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undid the commit"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已撤销提交"
+          }
+        }
+      }
+    },
     "已清理 %lld 个 worktree" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -3577,6 +4099,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已确认没有未提交的改动。强制删除会连同子模块的文件夹一起删掉。%@"
+          }
+        }
+      }
+    },
+    "已继续 %@" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continued the %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已继续 %@"
           }
         }
       }
@@ -3682,6 +4222,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "强制删除"
+          }
+        }
+      }
+    },
+    "归档" : {
+      "comment" : "archive (PRD F15)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archive"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "归档"
+          }
+        }
+      }
+    },
+    "归档 %@" : {
+      "comment" : "archive (PRD F15)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archive %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "归档 %@"
           }
         }
       }
@@ -3991,6 +4567,24 @@
         }
       }
     },
+    "拉取停在冲突上" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pull stopped on conflicts"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拉取停在冲突上"
+          }
+        }
+      }
+    },
     "拉取失败：%@" : {
       "comment" : "Git graph bar: 拉取 (git fetch) failed; the argument is git's first line",
       "localizations" : {
@@ -4072,23 +4666,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "推理强度"
-          }
-        }
-      }
-    },
-    "推送" : {
-      "comment" : "git split button in the toolbar",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Push"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "推送"
           }
         }
       }
@@ -4254,6 +4831,42 @@
         }
       }
     },
+    "撤销" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撤销"
+          }
+        }
+      }
+    },
+    "撤销失败" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo failed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撤销失败"
+          }
+        }
+      }
+    },
     "操作" : {
       "comment" : "The ⌘K palette: heading of the actions group",
       "localizations" : {
@@ -4285,6 +4898,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "改动和确认时不一样了，没有删除，再点一次删除"
+          }
+        }
+      }
+    },
+    "改动回到未提交" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The changes are uncommitted again"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改动回到未提交"
           }
         }
       }
@@ -5292,6 +5923,24 @@
         }
       }
     },
+    "正在创建 PR" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creating PR"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在创建 PR"
+          }
+        }
+      }
+    },
     "正在删除 %lld / %lld…" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -5750,6 +6399,24 @@
         }
       }
     },
+    "没能交给 %@" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not hand it to %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能交给 %@"
+          }
+        }
+      }
+    },
     "没能创建 worktree：%@" : {
       "comment" : "New session: the session line when its worktree could not be created; the argument is why",
       "localizations" : {
@@ -5767,6 +6434,24 @@
         }
       }
     },
+    "没能恢复这个归档" : {
+      "comment" : "archive (PRD F15)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not restore this archive"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能恢复这个归档"
+          }
+        }
+      }
+    },
     "没能检查：%@" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: merge sheet; the error",
       "localizations" : {
@@ -5780,6 +6465,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没能检查：%@"
+          }
+        }
+      }
+    },
+    "没能记下工作区：%@" : {
+      "comment" : "archive (PRD F15)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not keep the workspace: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能记下工作区：%@"
           }
         }
       }
@@ -5896,6 +6599,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清理 %lld 个 worktree？"
+          }
+        }
+      }
+    },
+    "现在不能这样做" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not possible right now"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在不能这样做"
           }
         }
       }
@@ -6165,6 +6886,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "空闲"
+          }
+        }
+      }
+    },
+    "等 %@ 个文件" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ files in all"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等 %@ 个文件"
           }
         }
       }
@@ -6549,6 +7288,24 @@
         }
       }
     },
+    "解决冲突" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resolve Conflicts"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解决冲突"
+          }
+        }
+      }
+    },
     "计划" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -6613,6 +7370,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "询问"
+          }
+        }
+      }
+    },
+    "说明放进了 %@ 的输入行" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put the instructions in %@’s input"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说明放进了 %@ 的输入行"
           }
         }
       }
@@ -6943,6 +7718,24 @@
         }
       }
     },
+    "运行 archive：%@" : {
+      "comment" : "archive (PRD F15)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run archive: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行 archive：%@"
+          }
+        }
+      }
+    },
     "运行 setup 脚本" : {
       "comment" : "New-session sheet (Figma 138F): Prepare row",
       "localizations" : {
@@ -7196,6 +7989,42 @@
         }
       }
     },
+    "这个仓库的 archive 脚本要先在 Mac 上批准一次" : {
+      "comment" : "archive (PRD F15)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approve this repository’s archive script on the Mac once first"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个仓库的 archive 脚本要先在 Mac 上批准一次"
+          }
+        }
+      }
+    },
+    "这个归档已经不在了" : {
+      "comment" : "archive (PRD F15)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This archive is gone"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个归档已经不在了"
+          }
+        }
+      }
+    },
     "这个文件夹不是 git 仓库，只能在当前目录里开" : {
       "comment" : "New-session sheet (Figma 138F): note under Folder",
       "localizations" : {
@@ -7325,6 +8154,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "远程分支"
+          }
+        }
+      }
+    },
+    "远程分支没删掉：%@" : {
+      "comment" : "git split button in the toolbar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The remote branch was not deleted: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程分支没删掉：%@"
           }
         }
       }

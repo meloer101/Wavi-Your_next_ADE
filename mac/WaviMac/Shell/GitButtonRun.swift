@@ -478,6 +478,8 @@ enum AgentInput {
   #if DEBUG
     /// What was written, by session (the checks read it).
     static var written: [(session: String, data: String)] = []
+    /// The checks keep the text from reaching an agent: it is only noted.
+    static var dryRun = false
   #endif
 
   static func insert(_ text: String, session: String, gitButtons: GitButtons) async throws {
@@ -492,6 +494,9 @@ enum AgentInput {
   }
 
   static func submit(_ text: String, session: String, gitButtons: GitButtons) async throws {
+    #if DEBUG
+      if dryRun { return note(session, text) }
+    #endif
     if gitButtons.store.session(session)?.gui == true {
       await gitButtons.guis.open(session)
       guard let backend = gitButtons.chats.session(session).backend else {
@@ -510,6 +515,9 @@ enum AgentInput {
 
   private static func write(_ session: String, _ data: String, _ gitButtons: GitButtons) async throws {
     note(session, data)
+    #if DEBUG
+      if dryRun { return }
+    #endif
     // The session's terminal starts once its pane is on screen and its launch is prepared.
     for _ in 0..<50 where gitButtons.store.spawnRequest(session) == nil {
       try? await Task.sleep(for: .milliseconds(100))
