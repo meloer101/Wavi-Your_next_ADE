@@ -69,10 +69,14 @@ enum TerminalTitles {
   static var changed: ((_ id: String, _ title: String) -> Void)?
 }
 
-/// The text of a terminal's buffer (scrollback and screen); nil when it has no view. 恢复后发送“继续” reads the bottom of
-/// the screen before it types (Usage/UsageModel), and the debug checks read it.
+/// The text of a terminal's buffer (scrollback and screen); nil when it has no view. The debug checks read it.
 @MainActor
 func terminalText(_ id: String) -> String? { EngineView.text(id) }
+
+/// The text of a terminal's viewport (its rows on screen, not the scrollback); nil when it has no view. 恢复后发送“继续”
+/// reads it while it types (Usage/UsageModel), every 100 ms, so it never copies the whole buffer.
+@MainActor
+func terminalScreen(_ id: String) -> String? { EngineView.screen(id) }
 
 /// The user's keys in a session's terminal, by terminal id: 恢复后发送“继续” calls its send off when the user types.
 @MainActor
@@ -94,6 +98,12 @@ private final class EngineView: TerminalView {
 
   static func text(_ id: String) -> String? {
     views[id].map { String(decoding: $0.getTerminal().getBufferAsData(), as: UTF8.self) }
+  }
+
+  static func screen(_ id: String) -> String? {
+    guard let terminal = views[id]?.getTerminal() else { return nil }
+    return (0..<terminal.rows).map { terminal.getLine(row: $0)?.translateToString(trimRight: true) ?? "" }
+      .joined(separator: "\n")
   }
 
   /// Drops a closed session's view and its scrollback.

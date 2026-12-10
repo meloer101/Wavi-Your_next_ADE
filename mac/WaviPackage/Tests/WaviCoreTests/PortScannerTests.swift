@@ -15,12 +15,20 @@ final class PortFakeTools {
   var lsof = ""
   var calls: [(program: String, args: [String])] = []
   var holdPs = false
+  /// Each call gives way a few times before it answers, so two passes in flight overlap.
+  var yields = false
+  private(set) var running = 0
+  private(set) var mostRunning = 0
   private var held: CheckedContinuation<Void, Never>?
 
   var programs: [String] { calls.map(\.program) }
 
   func answer(_ program: String, _ args: [String]) async -> String {
     calls.append((program, args))
+    running += 1
+    mostRunning = max(mostRunning, running)
+    defer { running -= 1 }
+    if yields { for _ in 0..<5 { await Task.yield() } }
     guard program == "/bin/ps" else { return lsof }
     if holdPs { await withCheckedContinuation { held = $0 } }
     return ps
@@ -217,6 +225,24 @@ private let httpServer = ListeningPort(port: 8000, pid: 600, host: "localhost", 
     #expect(tools.calls.count == 4)
     await advance(1)
     #expect(tools.calls.count == 6)
+  }
+
+  @Test func twoFreshScansNeverRunTwoPassesAtOnce() async {
+    tools.holdPs = true
+    scanner.rootsChanged()
+    scheduler.advance(50)
+    await tools.untilHeld()
+    tools.yields = true
+    // Both wait for the pass in flight; the one that resumes second finds the first one's pass running, not none.
+    let first = Task { await scanner.scanFresh() }
+    let second = Task { await scanner.scanFresh() }
+    for _ in 0..<10 { await Task.yield() }
+    tools.release()
+    await first.value
+    await second.value
+    #expect(tools.mostRunning == 1)
+    #expect(tools.programs == Array(repeating: ["/bin/ps", "/usr/sbin/lsof"], count: 3).flatMap { $0 })
+    #expect(scheduler.live == 1)
   }
 
   @Test func lsofIsNotRunWithoutPids() async {

@@ -82,7 +82,8 @@ public final class PortScanner {
 
   /// One pass that is not the one already in flight, so a confirm sheet sees a fresh scan (`scanPortsFresh`).
   public func scanFresh() async {
-    if let pending = inflight { await pending.value }
+    // A timer pass, or another fresh one, can start while this waits: wait until none is in flight.
+    while let pending = inflight { await pending.value }
     cancelTimer()
     soon = false
     let gen = generation

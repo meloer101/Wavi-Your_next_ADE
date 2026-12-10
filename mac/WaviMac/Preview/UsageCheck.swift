@@ -4,7 +4,8 @@
 // in `<profile>/usage-check/`. Steps: the accounts' figures reach the model; a reading crossing 75 % posts the
 // reminder; the toolbar meter shows the shown session's window; a Codex rollout and a Claude transcript named by hooks give the
 // context, the plan usage and the token spend; a usage notification's click opens the 139J popover with both vendors;
-// 恢复后发送“继续” is called off by typing, then types 继续 and Enter once the limit resets; 设置 · 额度 lists both vendors
+// 恢复后发送“继续” is called off by typing, then types 继续 once the limit resets, refuses a second send while that one
+// awaits its echo, and presses Enter only when a new 继续 shows (not one already on screen); 设置 · 额度 lists both vendors
 // with the logs' tokens; the 提醒 switch's value is written to settings.json. The settings section is put back.
 #if DEBUG
   import AppKit
@@ -193,7 +194,10 @@
       model.status = status
       model.timing = ResumeTiming(marginMs: 300, freshWaitMs: 3000, pollMs: 200)
       model.write = { _, data in writes.append(data) }
-      model.screen = { _ in "❯ " + (writes.isEmpty ? "" : LimitResume.prompt(lang)) }
+      // A 继续 typed before is still on screen: it is not the paste's echo, which shows only once `echo` is set.
+      var echo = false
+      let prompt = LimitResume.prompt(lang)
+      model.screen = { _ in "❯ \(prompt)\n⏺ You've hit your limit\n❯ " + (echo ? prompt : "") }
       model.receive(
         "limit", agent: .claude, .stopFailure(message: "You've hit your limit", reason: "rate_limit"))
       let resetsAt = now() + 1000
@@ -214,11 +218,28 @@
           vendor: .claude,
           windows: [UsageWindow(minutes: 10080, scope: "Opus", percent: 2, resetsAt: now() + 168 * hour)],
           at: now()))
+      let pasted = await until(5) { writes.count == 1 }
+      // While the paste awaits its echo another window is used up (a weekly Sonnet one: the Opus one's next period is
+      // already kept, an earlier reset of it would be an old reading): the button asks for no second send.
+      service.reading(
+        VendorUsage(
+          vendor: .claude,
+          windows: [UsageWindow(minutes: 10080, scope: "Sonnet", percent: 100, resetsAt: now() + 60_000)], at: now()))
+      let stoppedAgain = await until(2) { model.limitStop("limit", now: now()) != nil }
+      model.toggle("limit")
+      let refused = model.armed["limit"] == nil
+      try? await Task.sleep(for: .milliseconds(400))
+      let waited = writes.count == 1
+      echo = true
       let sent = await until(5) { writes.count == 2 }
-      let expected = ["\u{1b}[200~\(LimitResume.prompt(lang))\u{1b}[201~", "\r"]
+      let expected = ["\u{1b}[200~\(prompt)\u{1b}[201~", "\r"]
       check(
-        "limit resume", stopped && armed && calledOff && sent && writes == expected,
-        "stopped \(stopped) armed \(armed) typing cancels \(calledOff) writes \(writes.map { $0.debugDescription })")
+        "limit resume",
+        stopped && armed && calledOff && pasted && stoppedAgain && refused && waited && sent && writes == expected,
+        "stopped \(stopped) armed \(armed) typing cancels \(calledOff) pasted \(pasted) stopped again \(stoppedAgain) "
+          + "second toggle refused \(refused) Enter waited for the new echo \(waited) writes \(writes.map { $0.debugDescription })"
+      )
+      if model.armed["limit"] != nil { model.toggle("limit") }
       model.status = nil
       model.write = nil
       model.screen = savedScreen

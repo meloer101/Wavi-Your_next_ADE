@@ -43,13 +43,15 @@ final class UsageModel {
   @ObservationIgnored weak var status: StatusStore?
   /// Types into a session's terminal; nil until the daemon is connected.
   @ObservationIgnored var write: ((_ session: String, _ data: String) -> Void)?
-  /// The text at the bottom of a session's terminal.
-  @ObservationIgnored var screen: (String) -> String? = { terminalText($0) }
+  /// The text on a session's terminal screen (its viewport, not the scrollback).
+  @ObservationIgnored var screen: (String) -> String? = { terminalScreen($0) }
   @ObservationIgnored var timing = LimitResume.timing
   @ObservationIgnored private var service: PlanUsageService?
   /// Reads the agents' logs for 设置 · 额度; made on first use (the debug check gives one on sample logs).
   @ObservationIgnored var statsService: UsageStatsService?
   @ObservationIgnored private var nextCheck: [String: Double] = [:]
+  /// Sessions whose 继续 is being typed (pasted, its echo awaited): no second send starts until it is done.
+  @ObservationIgnored private var sending: Set<String> = []
   @ObservationIgnored private var timer: Task<Void, Never>?
 
   /// Reads the kept figures and starts the pollers; `service` replaces the live one (the debug check). Once.
@@ -190,7 +192,7 @@ final class UsageModel {
       cancel(id)
       return
     }
-    guard let stop = limitStop(id, now: now()) else { return }
+    guard !sending.contains(id), let stop = limitStop(id, now: now()) else { return }
     armed[id] = stop
     schedule()
   }
@@ -229,7 +231,7 @@ final class UsageModel {
   private func run() {
     let now = now()
     var refresh = false
-    for (id, plan) in armed {
+    for (id, plan) in armed where !sending.contains(id) {
       guard (nextCheck[id] ?? LimitResume.dueAt(plan.resetsAt, timing: timing)) <= now else { continue }
       let kind = status?.state(id)?.kind ?? .shell
       let check = ResumeCheck(
@@ -271,11 +273,14 @@ final class UsageModel {
       notify(id, Self.sendFailed(prompt))
       return
     }
+    sending.insert(id)
+    defer { sending.remove(id) }
+    let before = screen(id).map { LimitResume.promptCount(prompt, screen: $0) } ?? 0
     write(id, "\u{1b}[200~\(prompt)\u{1b}[201~")
     let deadline = Date().addingTimeInterval(5)
     var shown = false
     while Date() < deadline {
-      if let text = screen(id), Self.bottom(text).contains(prompt) {
+      if let text = screen(id), LimitResume.promptCount(prompt, screen: text) > before {
         shown = true
         break
       }
@@ -287,11 +292,6 @@ final class UsageModel {
     }
     try? await Task.sleep(for: .milliseconds(kind == .agent(.codex) ? 150 : 60))
     write(id, "\r")
-  }
-
-  /// The last lines of a terminal's text, where the input line is.
-  private static func bottom(_ text: String) -> String {
-    text.split(separator: "\n", omittingEmptySubsequences: true).suffix(12).joined(separator: "\n")
   }
 
   private static func sendFailed(_ prompt: String) -> String {

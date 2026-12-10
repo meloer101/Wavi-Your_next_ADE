@@ -174,6 +174,15 @@ public enum LimitResume {
   }
 
   static let screenTailLines = 12
+
+  /// How many times the prompt is on the bottom of a screen. The send's paste has echoed once there is one more than
+  /// before it, so a 继续 typed earlier and still on screen is not taken for it.
+  public static func promptCount(_ prompt: String, screen: String) -> Int {
+    guard !prompt.isEmpty else { return 0 }
+    let lines = screen.split(separator: "\n", omittingEmptySubsequences: true).suffix(screenTailLines)
+    return lines.joined(separator: "\n").components(separatedBy: prompt).count - 1
+  }
+
   static let claudeDialog = JSRegex("What do you want to do\\?|Esc to cancel|Enter to (?:select|confirm)")
   static let codexDialog = JSRegex("Press enter to confirm|esc to go back|Enter to confirm", ignoreCase: true)
   static let agentContinues = JSRegex(

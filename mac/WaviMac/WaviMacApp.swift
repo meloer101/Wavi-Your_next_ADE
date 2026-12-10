@@ -77,6 +77,16 @@ struct WaviMacApp: App {
     NSApplication.shared.appearance = AppTheme.atLaunch(override: launch.appearance)
     NotificationClicks.install(overlays)
     Task.detached(priority: .background) { PastedImages.sweep() }
+    // For as long as the app runs, not the main window: ⌘W closes the window (the Dock or a notification opens it
+    // again), and a `.task` on it would end the daemon connection, the workspace load and the services' event loops.
+    Task {
+      await terminals.connect()
+      await guis.connected()
+    }
+    Task { await store.load() }
+    Task { await worktreeServices.follow(store) }
+    Task { await automation.run(store, terminals) }
+    ports.follow(store, terminals)
     #if DEBUG
       WindowSnapshot.scheduleIfRequested()
       KeyCheck.scheduleIfRequested(chats, session: launch.session ?? "cookie")
@@ -117,16 +127,8 @@ struct WaviMacApp: App {
         .environment(store)
         .environment(automation)
         .environment(ports)
-        .task { await automation.run(store, terminals) }
-        .task { ports.follow(store, terminals) }
         .onAppear { automation.mainWindow(shown: true, store) }
         .onDisappear { automation.mainWindow(shown: false, store) }
-        .task {
-          await terminals.connect()
-          await guis.connected()
-        }
-        .task { await store.load() }
-        .task { await worktreeServices.follow(store) }
     }
     .defaultSize(width: 1440, height: 900)
     .windowToolbarStyle(.unified)

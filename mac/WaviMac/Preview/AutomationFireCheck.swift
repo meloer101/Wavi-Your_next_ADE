@@ -6,7 +6,8 @@
 // the services hear that the window is ready once the workspace is loaded; a phone counts as connected, so a
 // PermissionRequest from the fake is held by the relay, reaches the phone server's prompt list, and its hook traffic
 // reaches the phone's feed (`activity`); an answer from the phone's side resolves it and the list empties; a listener
-// started in `s-shell` shows in that session's ports, and goes when it stops. The daemon of the profile is shut down
+// started in `s-shell` shows in that session's ports, and goes when it stops; with the main window closed the services
+// hear it is gone and a schedule change still arrives, and opened again it is ready. The daemon of the profile is shut down
 // at the end, its sessions with it.
 #if DEBUG
   import AppKit
@@ -132,8 +133,49 @@
       shell.write("\u{03}")
       let gone = await waitFor(15) { !ports.ports(shellId).contains { $0.port == port } }
       check("the port goes when the listener stops", gone, "ports \(ports.ports(shellId).map(\.port))")
+
+      // The services outlive the main window: closed (⌘W), a schedule change still arrives; opened again, it is ready.
+      let main = NSApp.windows.first { $0.isVisible && $0.identifier?.rawValue.hasPrefix("main") == true }
+      main?.close()
+      let notReady = await waitFor(5) { !AutomationProbe.windowReady }
+      let made = try? await automation.scheduleService.create(disabledDraft)
+      let arrived = await waitFor(5) { automation.schedules.contains { $0.id == made?.id } }
+      check(
+        "with the main window closed the services are told it is gone and a schedule change still arrives",
+        main != nil && notReady && made != nil && arrived,
+        "window \(main?.identifier?.rawValue ?? "none"), ready \(AutomationProbe.windowReady), made \(made?.id ?? "none"), "
+          + "tasks \(automation.schedules.map(\.name))")
+      NotificationClicks.shared.openMain?()
+      let reopened = await waitFor(10) {
+        AutomationProbe.windowReady
+          && NSApp.windows.contains { $0.isVisible && $0.identifier?.rawValue.hasPrefix("main") == true }
+      }
+      let again = try? await automation.scheduleService.create(disabledDraft)
+      let arrivedAgain = await waitFor(5) { automation.schedules.contains { $0.id == again?.id } }
+      check(
+        "opened again the window is ready and the next schedule change arrives",
+        reopened && again != nil && arrivedAgain,
+        "ready \(AutomationProbe.windowReady), made \(again?.id ?? "none"), tasks \(automation.schedules.map(\.id))")
+      for id in [made?.id, again?.id].compactMap(\.self) { try? await automation.scheduleService.remove(id) }
       return results
     }
+
+    /// A task that never runs (off), in the fixture's project.
+    private static let disabledDraft: OrderedJSON = .object(
+      JSONObject([
+        ("name", .string("Closed window")), ("enabled", .bool(false)),
+        (
+          "action",
+          .object(
+            JSONObject([
+              ("kind", .string("new")), ("projectId", .string("p-fire")), ("base", .string("main")),
+              ("agent", .string("claude")), ("ui", .string("cli")), ("autoArchive", .bool(false)),
+            ]))
+        ),
+        ("prompt", .string("echo")),
+        ("timing", .object(JSONObject([("kind", .string("daily")), ("time", .string("09:00"))]))),
+        ("missed", .string("skip")),
+      ]))
 
     private static func step(_ folder: String, _ line: String) {
       guard let handle = FileHandle(forWritingAtPath: folder + "/.fake-steps") else { return }
