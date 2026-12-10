@@ -294,6 +294,29 @@ private func script(_ id: String, _ body: String, cols: Int = 40, rows: Int = 8)
 }
 
 @MainActor
+@Test func theRunningListFollowsTheProcessesAndSaysWhenItChanged() async throws {
+  try await withDaemon { daemon in
+    var changes = 0
+    daemon.terminals.onRunningChanged = { changes += 1 }
+    #expect(daemon.terminals.running.isEmpty)
+    let terminal = daemon.terminals.terminal("listed")
+    _ = Screen(terminal)
+    // A terminal made but not started is not running.
+    _ = daemon.terminals.terminal("idle")
+    terminal.start(script("listed", "sleep 30"), held: false)
+    try await waitFor("running") { if case .running = terminal.state { true } else { false } }
+    guard case .running(let pid) = terminal.state else { return }
+    #expect(daemon.terminals.running.map(\.id) == ["listed"])
+    #expect(daemon.terminals.running.first?.pid == pid)
+    #expect(changes == 1)
+    terminal.kill()
+    try await waitFor("exit") { if case .exited = terminal.state { true } else { false } }
+    #expect(daemon.terminals.running.isEmpty)
+    #expect(changes == 2)
+  }
+}
+
+@MainActor
 @Test func acksCoverTheLiveOutputButNotTheAttachScreen() async throws {
   try await withDaemon { daemon in
     // 3 000 short lines leave a screen with scrollback (under one ack batch); each line read prints 40 000 more units.

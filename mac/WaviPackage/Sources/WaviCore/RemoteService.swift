@@ -524,6 +524,9 @@ public actor RemoteService {
   /// `HookSignal.held`: a question became answerable outside the TUI.
   public func promptHeld() { broadcastPrompts() }
 
+  /// The ids of the hook prompts the phone's list holds now.
+  public func promptIds() -> [String] { prompts.map(\.id) }
+
   /// A hook of the session fired: its transcript may have grown.
   public func activity(_ sessionId: String) async { await feed.nudge(sessionId) }
 

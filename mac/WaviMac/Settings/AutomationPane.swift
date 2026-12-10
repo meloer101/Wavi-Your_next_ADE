@@ -361,5 +361,9 @@ private struct IssueProjectRows: View {
     /// 保存's action, for a check whose form window is not key (a key equivalent answers only there).
     static var save: (() -> Void)?
     static var qrShown = false
+    /// The sessions whose hook traffic reached the phone server (`activity`), and whether the services were last told
+    /// the window is ready.
+    static var activity: [String] = []
+    static var windowReady = false
   }
 #endif

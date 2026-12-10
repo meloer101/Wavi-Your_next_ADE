@@ -17,6 +17,8 @@ struct WaviMacApp: App {
   @State private var worktreeServices: WorktreeServices
   /// 设置 · 自动化 and 手机's services: settings, schedules, issue pickup, the phone server.
   @State private var automation: Automation
+  /// The sessions' listening ports (PRD F14).
+  @State private var ports: SessionPorts
   /// The iOS 模拟器 view's one service (helpers stop at quit).
   private let simulators: Simulators
   /// Keeps the environment the app gives its children on the system proxy (PRD §6.18); nil in the preview.
@@ -27,7 +29,7 @@ struct WaviMacApp: App {
       // A flag without a value (`-WaviPreview`) would leave the next word unpaired, and AppKit opens unpaired words as
       // documents, which keeps the main window from opening.
       UserDefaults.standard.register(defaults: ["NSTreatUnknownArgumentsAsOpen": "NO"])
-      let phoneHost = AutomationPhoneCheck.prepareIfRequested()
+      let phoneHost = AutomationPhoneCheck.prepareIfRequested() ?? AutomationFireCheck.prepareIfRequested()
     #else
       let phoneHost: String? = nil
     #endif
@@ -43,7 +45,10 @@ struct WaviMacApp: App {
     _store = State(initialValue: store)
     let terminals = Terminals()
     _terminals = State(initialValue: terminals)
+    let ports = SessionPorts()
+    _ports = State(initialValue: ports)
     store.prepareLaunch = { [hooks = terminals.hooks] in await hooks.prepare($0, $1, $2) }
+    automation.connect(terminals.hooks)
     // The one RepoScriptsService (`<profile>/repo-scripts.json`): every terminal's TR_PORT, the setup scripts.
     if !store.isPreview {
       store.repoScripts = RepoScriptsService(
@@ -93,6 +98,7 @@ struct WaviMacApp: App {
       SimulatorPanelCheck.scheduleIfRequested(terminals)
       GuiCheck.scheduleIfRequested(store, terminals, guis, chats, prompts)
       AutomationPhoneCheck.scheduleIfRequested(overlays, automation, store)
+      AutomationFireCheck.scheduleIfRequested(automation, store, terminals, ports)
     #endif
   }
 
@@ -110,7 +116,11 @@ struct WaviMacApp: App {
         .environment(\.simulators, simulators)
         .environment(store)
         .environment(automation)
+        .environment(ports)
         .task { await automation.run(store, terminals) }
+        .task { ports.follow(store, terminals) }
+        .onAppear { automation.mainWindow(shown: true, store) }
+        .onDisappear { automation.mainWindow(shown: false, store) }
         .task {
           await terminals.connect()
           await guis.connected()

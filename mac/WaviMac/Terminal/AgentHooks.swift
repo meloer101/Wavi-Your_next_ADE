@@ -1,8 +1,10 @@
 // Agent hooks in the app (PRD §6.2, F3; src/main/hooks/ + src/renderer/status/bridge.ts): a session launched here gets
 // Wavi's per-launch hooks (HookLauncher), the pty daemon relays each hook of a session this app streams, and the
 // HookRelay turns it into an AgentEvent for the window's live status (StatusStore: rows, notifications, Dock badge).
-// Nothing is held: for a CLI session a PermissionRequest or AskUserQuestion only marks it 等你处理, the hook is answered
-// at once and the TUI's own dialog takes the answer (PRD F3), so there is no prompt bar for CLI sessions. What the
+// On the desktop nothing is held: for a CLI session a PermissionRequest or AskUserQuestion only marks it 等你处理, the
+// hook is answered at once and the TUI's own dialog takes the answer (PRD F3), so there is no prompt bar for CLI
+// sessions. Only while a paired phone is connected is a Claude terminal session's permission request held, so the phone
+// can answer it (PRD F22, hooks/index.ts `holdsFor`); every signal also goes to the phone server (`remote`). What the
 // terminal's process does (spawned, reattached with the hooks the daemon journaled meanwhile, exited) reaches the same
 // status.
 import Foundation
@@ -17,6 +19,12 @@ final class AgentHooks {
   private var launcher: HookLauncher?
   /// Whether the daemon connection was made (or failed): launches wait for it, since the hooks need its socket.
   private var settled = false
+  /// The phone server's side of the hooks (hooks/index.ts `RemoteHookListener`): every signal, and whether a phone is
+  /// connected now (then a Claude terminal session's permission request is held for it).
+  var remote: ((HookSignal) -> Void)?
+  var phonesConnected: () -> Bool = { false }
+  /// GUI Claude sessions: their permissions are answered by the GUI's own card, never held for a phone.
+  private var guiSessions: Set<String> = []
   private var waiting: [CheckedContinuation<Void, Never>] = []
 
   /// The daemon is connected (nil: it could not be): from now on its relayed hooks are taken and launches carry hooks.
@@ -25,6 +33,10 @@ final class AgentHooks {
       if let endpoint = connection.welcome?.hooks, let dir = HookResources.directory() {
         let relay = HookRelay(endpoint: endpoint, lang: status?.lang ?? .zh)
         relay.onSignal = { [weak self] in self?.receive($0) }
+        relay.holdPermissions = { [weak self] agent, id in
+          guard let self else { return false }
+          return agent == .claude && !self.guiSessions.contains(id) && self.phonesConnected()
+        }
         connection.onHook = { [weak relay] hook, reply in
           guard let relay else { return reply(200, "") }
           relay.handle(hook, reply: reply)
@@ -82,7 +94,30 @@ final class AgentHooks {
   }
 
   /// The session was closed.
-  func closed(_ id: String) { relay?.detach(id) }
+  func closed(_ id: String) {
+    relay?.detach(id)
+    guiSessions.remove(id)
+  }
+
+  // MARK: - The phone (PRD F22)
+
+  /// Whether an answer from the phone would reach the agent (hooks/index.ts `promptHeld`).
+  func isHeld(_ promptId: String) -> Bool { relay?.isHeld(promptId) ?? false }
+
+  /// A permission answered on the phone; false when it is no longer pending (`respondFromRemote`).
+  func respond(_ promptId: String, _ decision: PermissionDecision) -> Bool {
+    relay?.respond(promptId, decision) ?? false
+  }
+
+  /// An AskUserQuestion answered on the phone (`answerFromRemote`).
+  func answer(_ promptId: String, _ answers: [(String, String)]) -> Bool {
+    relay?.answer(promptId, answers: answers) ?? false
+  }
+
+  /// The transcript a session's hooks named (`transcriptSource`).
+  func transcriptSource(_ sessionId: String) -> (agent: CliAgent, path: String)? {
+    relay?.transcriptSource(sessionId)
+  }
 
   /// A GUI Claude's hooks (src/main/gui/index.ts `prepare`): its `--settings` file and variables, the session attached
   /// to the relay; nil when hooks are unavailable (its status then comes from the stream).
@@ -90,6 +125,7 @@ final class AgentHooks {
     if !settled { await withCheckedContinuation { waiting.append($0) } }
     guard let launcher, case .ready(let hooks) = await launcher.prepareAgent(.agent(.claude), sessionId: id, cwd: cwd)
     else { return nil }
+    guiSessions.insert(id)
     return hooks
   }
 
@@ -101,6 +137,7 @@ final class AgentHooks {
   /// (their unit).
   private func receive(_ signal: HookSignal) {
     UsageModel.shared.receive(signal)
+    remote?(signal)
     guard case .event(let envelope) = signal else { return }
     status?.handle(envelope.sessionId, envelope.event)
   }

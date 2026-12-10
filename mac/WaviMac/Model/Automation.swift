@@ -3,9 +3,11 @@
 // (RemoteService), made once by WaviMacApp and passed through the environment, as src/main/index.ts registers them.
 // The app side the Electron main process kept: the daemon wake and the login item after each change (schedules/index.ts
 // `syncWake` / `syncLoginItem`; both only in a release build, as the TS only when packaged), 运行时阻止 Mac 睡眠
-// (KeepAwake), and the window's session list for the phone. Not here yet: the window side of a fire (a schedule's run,
-// a claimed issue, the phone's window commands), which needs the native send path (ROADMAP N4): fires wait, the
-// phone's window commands get 「Mac 上没有窗口打开这个会话」.
+// (KeepAwake), the window's session list for the phone, the hooks' side of the phone server (`connect`: prompts, holds,
+// answers, each session's hook traffic), and the window's readiness (`mainWindow`: ready once its workspace is loaded,
+// gone when it closes) with the issues sessions already work on. Not here yet: the window side of a fire (a schedule's
+// run, a claimed issue, the phone's window commands), which needs the native launch path (ROADMAP N4 A2): fires wait,
+// the phone's window commands get 「Mac 上没有窗口打开这个会话」.
 import AppKit
 import Observation
 import ServiceManagement
@@ -40,6 +42,14 @@ final class Automation {
     /// The project roots and every worktree folder, resolved paths too.
     let folders = Mutex<Set<String>>([])
     let gui = Mutex<Set<String>>([])
+    /// The transcript each session's hooks named, noted on its hook events (the phone's feed reads it off the main
+    /// actor).
+    let transcripts = Mutex<[String: FeedSource]>([:])
+  }
+
+  /// The app's hooks, for the phone's answers (set by `connect`).
+  private final class HookLink: Sendable {
+    @MainActor weak var hooks: AgentHooks?
   }
 
   private enum Event: Sendable {
@@ -49,10 +59,19 @@ final class Automation {
   }
 
   @ObservationIgnored private nonisolated let shared: Shared
+  @ObservationIgnored private nonisolated let link = HookLink()
+  /// Hook signals reach the phone server in the order they came.
+  @ObservationIgnored private var toRemote: Task<Void, Never>?
+  @ObservationIgnored private var toServices: Task<Void, Never>?
   @ObservationIgnored private let stream: AsyncStream<Event>
   @ObservationIgnored private let keepAwake = KeepAwake()
   @ObservationIgnored private var started = false
   @ObservationIgnored private var sentSessions = ""
+  @ObservationIgnored private var sentLinked: [String]?
+  /// The main window is on screen (MainWindow appeared and has not gone).
+  @ObservationIgnored private var windowShown = false
+  /// What the services were last told: the window can open sessions (shown, its workspace loaded).
+  @ObservationIgnored private var windowReady = false
   @ObservationIgnored private var sentWake: (at: Double?, app: String?)?
   /// 设置 · 手机 is on screen: its code stays current.
   @ObservationIgnored var phoneShown = false
@@ -119,10 +138,16 @@ final class Automation {
       encodeNewSessionInfo: { $0.wireJSON }, encodeBoard: { $0.wireJSON }, encodeDetail: { $0.wireJSON },
       encodeChanges: { $0.wireJSON })
     let home = NSHomeDirectory()
+    let link = link
     let agents = RemoteAgents(
-      transcriptSource: { _ in nil },
+      transcriptSource: { id in shared.transcripts.withLock { $0[id] } },
       dataDirs: GuiHistoryPaths.defaultAgentDataDirs(env: AppEnvironment.current(), home: home),
-      promptHeld: { _ in false }, respond: { _, _ in false }, answer: { _, _ in false },
+      promptHeld: { id in await MainActor.run { link.hooks?.isHeld(id) ?? false } },
+      respond: { id, decision in await MainActor.run { link.hooks?.respond(id, decision) ?? false } },
+      answer: { id, answers in
+        let pairs = answers.entries.map { ($0.key, $0.value) }
+        return await MainActor.run { link.hooks?.answer(id, pairs) ?? false }
+      },
       isGuiSession: { id in shared.gui.withLock { $0.contains(id) } }, answerGui: { _, _ in false })
     remoteService = RemoteService(
       RemoteServiceDeps(
@@ -259,6 +284,39 @@ final class Automation {
 
   // MARK: - 手机
 
+  /// The hooks' side of the phone server (hooks/index.ts `setRemoteHooks`): prompts, their answers and holds, and each
+  /// session's hook traffic (`activity`: its transcript may have grown). A Claude terminal session's permission request
+  /// is held while a phone is connected.
+  func connect(_ hooks: AgentHooks) {
+    link.hooks = hooks
+    hooks.phonesConnected = { [remoteService] in remoteService.phonesConnected() }
+    hooks.remote = { [weak self] signal in self?.hookSignal(signal) }
+  }
+
+  private func hookSignal(_ signal: HookSignal) {
+    let service = remoteService
+    let send: @Sendable () async -> Void
+    switch signal {
+    case .event(let envelope):
+      let id = envelope.sessionId
+      let source = link.hooks?.transcriptSource(id).map { FeedSource(agent: $0.agent, path: $0.path) }
+      shared.transcripts.withLock { $0[id] = source }
+      send = { await service.activity(id) }
+      #if DEBUG
+        AutomationProbe.activity.append(id)
+      #endif
+    case .prompt(let prompt): send = { await service.promptAppeared(prompt) }
+    case .resolved(let resolution): send = { await service.promptResolved(resolution.id) }
+    case .held: send = { await service.promptHeld() }
+    case .usage: return
+    }
+    let previous = toRemote
+    toRemote = Task {
+      await previous?.value
+      await send()
+    }
+  }
+
   private func showRemote(_ status: RemoteStatus) async {
     // A push carries no code; while the pane shows one, ask again for it.
     if phoneShown, status.listening, status.pairing == nil {
@@ -282,6 +340,46 @@ final class Automation {
 
   func revoke(_ id: String) async { remote = await remoteService.revoke(id) }
 
+  // MARK: - The window side
+
+  /// The main window appeared or closed (schedules/index.ts and issue-watch/index.ts follow the page: `ready` once its
+  /// workspace is loaded, `windowGone` when it closes or reloads).
+  func mainWindow(shown: Bool, _ store: WorkspaceStore) {
+    windowShown = shown
+    syncReady(store)
+  }
+
+  /// Ready when the window shows a loaded workspace: the scheduler records a send that waited in a window before as not
+  /// sent and runs what is due; the issue watcher hands over what it claimed. Gone: what was handed to the window is
+  /// offered to the next ready one.
+  private func syncReady(_ store: WorkspaceStore) {
+    let ready = started && windowShown && store.loaded && !store.isPreview
+    guard ready != windowReady else { return }
+    windowReady = ready
+    #if DEBUG
+      AutomationProbe.windowReady = ready
+    #endif
+    let schedules = scheduleService
+    let issues = issueService
+    if ready {
+      inOrder {
+        await schedules.windowReady()
+        await issues.windowReady()
+      }
+    } else {
+      inOrder { await issues.windowGone() }
+    }
+  }
+
+  /// The window side's calls into the services, in the order they were made (the linked issues before `ready`).
+  private func inOrder(_ call: @escaping @Sendable () async -> Void) {
+    let previous = toServices
+    toServices = Task {
+      await previous?.value
+      await call()
+    }
+  }
+
   // MARK: - The workspace
 
   private func observe(_ store: WorkspaceStore) {
@@ -295,6 +393,7 @@ final class Automation {
       }
     }
     sync(store)
+    syncReady(store)
   }
 
   /// The roots and folders the services accept, and the phone's session list (the window's `sessions` push).
@@ -311,6 +410,16 @@ final class Automation {
     }
     shared.folders.withLock { $0 = folders }
     shared.gui.withLock { $0 = store.guiSessionIds }
+    // The issues sessions already work on, so the watcher claims none of them again (runner.ts `reportLinked`).
+    let linked = file.sessions.compactMap { session -> String? in
+      guard let link = session.github, link.kind == .issue else { return nil }
+      return "\(link.repo.lowercased())#\(link.number)"
+    }.sorted()
+    if linked != sentLinked {
+      sentLinked = linked
+      let watcher = issueService.watcher
+      inOrder { await watcher.setLinked(.array(linked.map(OrderedJSON.string))) }
+    }
     let worktrees = Dictionary(file.worktrees.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
     var sessions: [OrderedJSON] = []
     var sessionFolders = JSONObject()

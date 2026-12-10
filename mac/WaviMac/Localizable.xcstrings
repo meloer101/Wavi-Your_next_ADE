@@ -492,6 +492,23 @@
         }
       }
     },
+    "%@（pid %lld）会收到 SIGTERM。" : {
+      "comment" : "Listening-port tags (PRD F14)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (pid %lld) will get SIGTERM."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（pid %lld）会收到 SIGTERM。"
+          }
+        }
+      }
+    },
     "%@（当前分支）" : {
       "comment" : "New-session sheet (Figma 138F): a branch name: the one checked out in the project folder",
       "localizations" : {
@@ -5318,6 +5335,23 @@
         }
       }
     },
+    "打开 %@" : {
+      "comment" : "Listening-port tags (PRD F14)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 %@"
+          }
+        }
+      }
+    },
     "打开 PR 面板时自动写" : {
       "comment" : "Settings · Automation (Figma 139D)",
       "localizations" : {
@@ -8718,6 +8752,57 @@
         }
       }
     },
+    "结束监听 :%lld 的进程？" : {
+      "comment" : "Listening-port tags (PRD F14)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End the process listening on :%lld?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束监听 :%lld 的进程？"
+          }
+        }
+      }
+    },
+    "结束进程" : {
+      "comment" : "Listening-port tags (PRD F14)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End process"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束进程"
+          }
+        }
+      }
+    },
+    "结束进程…" : {
+      "comment" : "Listening-port tags (PRD F14)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End Process…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束进程…"
+          }
+        }
+      }
+    },
     "统计周期" : {
       "comment" : "Plan usage (PRD F11): the usage meter, its popover, 恢复后继续 and Settings · Usage.",
       "extractionState" : "manual",
@@ -9946,6 +10031,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "进度"
+          }
+        }
+      }
+    },
+    "进程" : {
+      "comment" : "Listening-port tags (PRD F14)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The process"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进程"
           }
         }
       }

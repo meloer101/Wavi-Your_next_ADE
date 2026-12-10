@@ -26,7 +26,17 @@ public final class DaemonTerminals {
   public let pipes: HostPipeLink
   /// Called after the terminal has taken the event.
   public var onLifecycle: ((String, Lifecycle) -> Void)?
+  /// Called after a terminal's process started, came back or ended (the listening-port scan's sessions changed).
+  public var onRunningChanged: (() -> Void)?
   private var terminals: [String: DaemonTerminal] = [:]
+
+  /// The terminals whose process runs now, with its pid (ports.ts `sessionRoots`).
+  public var running: [(id: String, pid: Int)] {
+    terminals.compactMap { id, terminal in
+      guard case .running(let pid) = terminal.state else { return nil }
+      return (id, pid)
+    }
+  }
 
   public init(connection: DaemonConnection) {
     self.connection = connection
@@ -73,6 +83,10 @@ public final class DaemonTerminals {
     }
     switch terminal.state {
     case .exited, .failed: terminals[id] = nil
+    default: break
+    }
+    switch event {
+    case .spawned, .attached, .exit, .spawnError: onRunningChanged?()
     default: break
     }
   }
