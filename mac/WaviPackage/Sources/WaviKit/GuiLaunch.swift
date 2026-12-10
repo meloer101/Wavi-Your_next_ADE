@@ -285,4 +285,9 @@ public enum GuiHostText {
   public static func exited(_ lang: Lang) -> String { localized("智能体已经退出了", lang) }
   public static func sendFailed(_ lang: Lang) -> String { localized("没能发给智能体", lang) }
   public static func cantRewind(_ lang: Lang) -> String { localized("这个会话不能回退", lang) }
+  public static func cantEdit(_ lang: Lang) -> String { localized("这个会话不能改之前的消息", lang) }
+  public static func codeRewound(_ why: String, _ lang: Lang) -> String { localized("代码已回退，对话没有：\(why)", lang) }
+  public static func stopFirst(_ lang: Lang) -> String { localized("先停止这一轮再改", lang) }
+  public static func noMessage(_ lang: Lang) -> String { localized("找不到这条消息", lang) }
+  public static func notInTranscript(_ lang: Lang) -> String { localized("对话记录里找不到这条消息", lang) }
 }
