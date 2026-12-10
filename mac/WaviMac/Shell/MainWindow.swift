@@ -55,7 +55,8 @@ struct MainWindow: View {
     .frame(minWidth: 960, minHeight: 600)
     .overlay(alignment: .top) {
       if overlays.palette {
-        CommandPalette(state: state, selection: $selection, selectedTab: $selectedTab, inspector: $inspector)
+        CommandPalette(
+          state: state, selection: $selection, selectedTab: $selectedTab, inspector: $inspector, columns: $columns)
       }
     }
     .sheet(isPresented: Bindable(overlays).newSession) { NewSessionSheet(state: state) }
