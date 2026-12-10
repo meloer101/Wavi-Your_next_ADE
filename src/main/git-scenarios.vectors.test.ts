@@ -1,5 +1,5 @@
 // Real-git scenarios of the main process's git modules (git-graph, git-merge, git-worktrees, worktree-files, git/base,
-// git/remote, git/operation, worktree-create, archive, archive-ref) for the native app's Swift port to replay (PRD §6.21). Each scenario is a shell script that
+// git/remote, git/operation, worktree-create, archive, archive-ref, conflict-radar) for the native app's Swift port to replay (PRD §6.21). Each scenario is a shell script that
 // builds repos in a fresh temp folder with fixed identity and dates (so every hash is the same on every run), then a
 // list of calls: the arguments, a line summary of the result and every git command the call ran, as recorded by a `git`
 // shim at the front of PATH (working directory, argv, and the git variables the modules set). Paths under the temp
@@ -18,6 +18,7 @@ import type { GitWorktreeListing, WorktreeRemoveResult } from '@shared/git-workt
 import type { DirEntry, FilePreview, GitStatusSnapshot, LineMarkRange } from '@shared/worktree-files'
 import type { NewSessionInfo, WorktreeCreateResult } from '@shared/new-session'
 import type { ArchiveCaptureResult, ArchiveRestoreResult } from '@shared/archive'
+import type { RadarReport } from '@shared/conflict-radar'
 
 const handlers = vi.hoisted(() => new Map<string, (event: unknown, ...args: unknown[]) => unknown>())
 vi.mock('electron', () => ({
@@ -34,6 +35,13 @@ vi.mock('node:os', async (importOriginal) => {
   return { ...mocked, default: mocked }
 })
 
+// The conflict radar's ref watch (Swift: the injected `watch`): nothing changes behind the calls' back.
+vi.mock('node:fs', async (importOriginal) => {
+  const fs = await importOriginal<typeof import('node:fs')>()
+  const watch = () => ({ on: () => {}, close: () => {} })
+  return { ...fs, watch, default: { ...fs, watch } }
+})
+
 const FILE = join(__dirname, '../../mac/WaviPackage/Tests/WaviKitTests/Vectors/git-scenarios.json')
 
 const { IPC } = await import('@shared/ipc')
@@ -43,7 +51,11 @@ const worktrees = await import('./git-worktrees')
 const files = await import('./worktree-files')
 const create = await import('./worktree-create')
 const archive = await import('./archive')
+const radar = await import('./conflict-radar')
 files.registerWorktreeFileHandlers()
+/** The window watching the radar: counts the reports it was sent. */
+let radarSent = 0
+const radarWatcher = { send: () => void radarSent++, isDestroyed: () => false }
 
 /** The environment of the setup scripts and of every call: no user or system git config, fixed identity and dates. */
 const ENV: Record<string, string> = {
@@ -74,6 +86,16 @@ c() { s=$1; shift; GIT_AUTHOR_DATE="2026-01-01T00:00:\${s}Z" GIT_COMMITTER_DATE=
 
 type Call = { fn: string; args: unknown[]; before?: string }
 type Scenario = { name: string; setup: string; calls: Call[] }
+
+/**
+ * The radar's watch list: the main checkout (never a radar worktree) and four worktrees, wc's turn ended at `stamp`.
+ * wc's uncommitted edit changes a.txt's size: git trusts a same-size file whose mtime is in the second it was indexed.
+ */
+const RADAR_TARGETS = (stamp: number) => [
+  { root: '<root>/repo', worktree: '<root>/repo', stamp: 0 },
+  ...['wa', 'wb', 'idle'].map((name) => ({ root: '<root>/repo', worktree: `<root>/${name}`, stamp: 0 })),
+  { root: '<root>/repo', worktree: '<root>/wc', stamp }
+]
 
 /** A repo on main and a linked worktree on `feat` with its base recorded as Wavi does, two commits ahead. */
 const MERGE_SETUP = `git init -q -b main repo && cd repo
@@ -346,6 +368,30 @@ git worktree add -q -b jacob/gone ../gone && (cd ../gone && printf 'g\\n' > g.tx
       { fn: 'restoreArchive', args: [{ root: '<root>/repo', worktree: '<root>/wt', branch: 'x', id: '../x' }] },
       { fn: 'restoreArchive', args: [{ root: '<root>/missing', worktree: '<root>/wt', branch: 'x', id: 'occ' }] }
     ]
+  },
+  {
+    // One scenario: the radar's merge cache lives as long as the module (the Swift port: one radar per scenario).
+    name: 'conflict radar',
+    setup: `git init -q -b main repo && cd repo && printf '1\\n2\\n3\\n' > a.txt && printf 'b\\n' > b.txt && git add -A && c 10 -m init
+git worktree add -q -b wa ../wa && git config branch.wa.base main
+git worktree add -q -b wb ../wb && git config branch.wb.base main
+git worktree add -q -b wc ../wc
+git worktree add -q -b idle ../idle && git config branch.idle.base main
+cd ../wa && printf '1\\nA\\n3\\n' > a.txt && git add -A && c 11 -m 'wa edits a'
+cd ../wb && printf '1\\nB\\n3\\n' > a.txt && git add -A && c 12 -m 'wb edits a'
+cd ../wc && printf 'c\\n' > c.txt && git add -A && c 13 -m 'wc adds c'
+mkdir ../plain
+`,
+    calls: [
+      { fn: 'radar', args: [RADAR_TARGETS(0)] },
+      { fn: 'radar', args: [RADAR_TARGETS(1)], before: `cd wc && printf '1\\nCC\\n3\\n' > a.txt && printf 'u\\n' > u.txt` },
+      { fn: 'radar', args: [RADAR_TARGETS(1)], before: `cd repo && printf 'b2\\n' > b.txt && git add -A && c 14 -m 'main moves'` },
+      { fn: 'radar', args: [RADAR_TARGETS(1)], before: `cd repo && git merge -q --squash wa && c 15 -m 'squash wa'` },
+      { fn: 'radarUnwatch', args: [] },
+      { fn: 'radar', args: [RADAR_TARGETS(1)] },
+      { fn: 'radar', args: [[{ root: '<root>/plain', worktree: '<root>/plain', stamp: 0 }]] },
+      { fn: 'radarUnwatch', args: [] }
+    ]
   }
 ]
 
@@ -471,6 +517,18 @@ function summary(fn: string, result: unknown): string[] {
     }
     case 'sh':
       return (result as string).split('\n').filter((line, i, all) => !(line === '' && i === all.length - 1))
+    case 'radar': {
+      const { report, reports, sent } = result as { report: RadarReport | null; reports: number; sent: number }
+      const files = (list: readonly MergeConflict[]): string => list.map((c) => `${c.type}:${c.path}`).join(',')
+      return [
+        report ? `state ${report.state}` : 'report -',
+        ...(report?.worktrees ?? []).map(
+          (w) => `radar ${w.worktree} branch=${w.branch} base=${w.base} behind=${w.behind} uncommitted=${w.uncommitted} moved=${w.baseMoved} conflicts=${files(w.baseConflicts)}`
+        ),
+        ...(report?.pairs ?? []).map((p) => `pair ${p.a} ${p.b} ${files(p.conflicts)}`),
+        `reports ${reports} sent ${sent}`
+      ]
+    }
     default:
       return Array.isArray(result) ? result.map(String) : [String(result)]
   }
@@ -484,6 +542,17 @@ async function call(fn: string, args: unknown[], root: string): Promise<unknown>
     case 'captureArchive': return archive.captureArchive(args[0], args[1], args[2])
     case 'restoreArchive': return archive.restoreArchive(args[0])
     case 'sh': return execFileSync('/bin/sh', ['-c', str(0)], { cwd: root, env: process.env, encoding: 'utf8', stdio: 'pipe' })
+    case 'radar': {
+      // Watching a new repository schedules its first check; checking now (in the same tick) takes its place.
+      const targets = args[0] as { root: string }[]
+      radarSent = 0
+      radar.watchTargets(radarWatcher, targets)
+      const report = await radar.checkRepo(targets[0]!.root)
+      return { report, reports: radar.reportsFor(radarWatcher).length, sent: radarSent }
+    }
+    case 'radarUnwatch':
+      radar.unwatch(radarWatcher)
+      return 'ok'
     case 'logPage': return graph.logPage(args[0])
     case 'changes': return graph.changes(args[0], args[1])
     case 'fileDiff': return graph.fileDiff(args[0])

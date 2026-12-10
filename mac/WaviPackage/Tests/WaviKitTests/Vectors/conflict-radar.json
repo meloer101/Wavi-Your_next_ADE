@@ -1,0 +1,1906 @@
+{
+ "note": "parseTargets: raw → targets or null; pairKey: [x, y] → key; plan: nodes and cached keys → jobs and missing ({kind, …, key}); trackBase: a sequence of checks from no previous track → the track after each; mark: report index, worktree → {zh, en} (null: nothing to say; pairs as {worktree, name, conflicts}, self is the worktree), names from `names` (else the path itself); wantsRebase: each worktree of report 0",
+ "parseTargets": [
+  {
+   "raw": [
+    {
+     "root": "/r",
+     "worktree": "/r/w",
+     "stamp": 5
+    },
+    {
+     "root": "/r",
+     "worktree": "/w2",
+     "stamp": -1
+    }
+   ],
+   "out": [
+    {
+     "root": "/r",
+     "worktree": "/r/w",
+     "stamp": 5
+    },
+    {
+     "root": "/r",
+     "worktree": "/w2",
+     "stamp": 0
+    }
+   ]
+  },
+  {
+   "raw": [
+    {
+     "root": "/r",
+     "worktree": "/w",
+     "stamp": 1.5
+    },
+    {
+     "root": "/r",
+     "worktree": "/w",
+     "stamp": "3"
+    },
+    {
+     "root": "/r",
+     "worktree": "/w",
+     "stamp": null
+    },
+    {
+     "root": "/r",
+     "worktree": "/w"
+    }
+   ],
+   "out": [
+    {
+     "root": "/r",
+     "worktree": "/w",
+     "stamp": 1.5
+    },
+    {
+     "root": "/r",
+     "worktree": "/w",
+     "stamp": 0
+    },
+    {
+     "root": "/r",
+     "worktree": "/w",
+     "stamp": 0
+    },
+    {
+     "root": "/r",
+     "worktree": "/w",
+     "stamp": 0
+    }
+   ]
+  },
+  {
+   "raw": [
+    {
+     "root": "/r",
+     "worktree": "/w",
+     "stamp": 0
+    },
+    {
+     "root": "/r",
+     "worktree": "/w",
+     "stamp": 1e+300
+    },
+    {
+     "root": "/r",
+     "worktree": "/w",
+     "stamp": 0
+    }
+   ],
+   "out": [
+    {
+     "root": "/r",
+     "worktree": "/w",
+     "stamp": 0
+    },
+    {
+     "root": "/r",
+     "worktree": "/w",
+     "stamp": 1e+300
+    },
+    {
+     "root": "/r",
+     "worktree": "/w",
+     "stamp": 0
+    }
+   ]
+  },
+  {
+   "raw": [
+    {
+     "root": "/中文 路径",
+     "worktree": "/r/😀",
+     "stamp": 2,
+     "extra": true
+    }
+   ],
+   "out": [
+    {
+     "root": "/中文 路径",
+     "worktree": "/r/😀",
+     "stamp": 2
+    }
+   ]
+  },
+  {
+   "raw": [],
+   "out": []
+  },
+  {
+   "raw": "x",
+   "out": null
+  },
+  {
+   "raw": null,
+   "out": null
+  },
+  {
+   "raw": {},
+   "out": null
+  },
+  {
+   "raw": [
+    {
+     "root": "r",
+     "worktree": "/w"
+    }
+   ],
+   "out": null
+  },
+  {
+   "raw": [
+    {
+     "root": "/r",
+     "worktree": "/w\u0000"
+    }
+   ],
+   "out": null
+  },
+  {
+   "raw": [
+    {
+     "root": "/r",
+     "worktree": ""
+    }
+   ],
+   "out": null
+  },
+  {
+   "raw": [
+    {
+     "root": "/r",
+     "worktree": 7
+    }
+   ],
+   "out": null
+  },
+  {
+   "raw": [
+    null
+   ],
+   "out": null
+  },
+  {
+   "raw": [
+    [
+     "/r",
+     "/w"
+    ]
+   ],
+   "out": null
+  },
+  {
+   "raw": [
+    {
+     "root": "/⟦4095×p⟧",
+     "worktree": "/w"
+    }
+   ],
+   "out": [
+    {
+     "root": "/⟦4095×p⟧",
+     "worktree": "/w",
+     "stamp": 0
+    }
+   ]
+  },
+  {
+   "raw": [
+    {
+     "root": "/⟦4096×p⟧",
+     "worktree": "/w"
+    }
+   ],
+   "out": null
+  }
+ ],
+ "parseTargetsCount": [
+  {
+   "count": 1000,
+   "item": {
+    "root": "/r",
+    "worktree": "/w",
+    "stamp": 1
+   },
+   "out": 1000
+  },
+  {
+   "count": 1001,
+   "item": {
+    "root": "/r",
+    "worktree": "/w",
+    "stamp": 1
+   },
+   "out": null
+  }
+ ],
+ "pairKey": [
+  {
+   "x": "a",
+   "y": "b",
+   "out": "a:b"
+  },
+  {
+   "x": "b",
+   "y": "a",
+   "out": "a:b"
+  },
+  {
+   "x": "a",
+   "y": "a",
+   "out": "a:a"
+  },
+  {
+   "x": "～",
+   "y": "😀",
+   "out": "😀:～"
+  },
+  {
+   "x": "😀",
+   "y": "～",
+   "out": "😀:～"
+  },
+  {
+   "x": "abc",
+   "y": "ab",
+   "out": "ab:abc"
+  },
+  {
+   "x": "",
+   "y": "x",
+   "out": ":x"
+  }
+ ],
+ "plan": [
+  {
+   "nodes": [],
+   "cached": [],
+   "out": {
+    "jobs": [],
+    "missing": []
+   }
+  },
+  {
+   "nodes": [
+    {
+     "worktree": "/c",
+     "commit": "c1",
+     "baseHead": "base"
+    },
+    {
+     "worktree": "/a",
+     "commit": "a1",
+     "baseHead": "base"
+    },
+    {
+     "worktree": "/b",
+     "commit": "b1",
+     "baseHead": "base"
+    }
+   ],
+   "cached": [],
+   "out": {
+    "jobs": [
+     {
+      "kind": "base",
+      "worktree": "/a",
+      "key": "a1:base"
+     },
+     {
+      "kind": "base",
+      "worktree": "/b",
+      "key": "b1:base"
+     },
+     {
+      "kind": "base",
+      "worktree": "/c",
+      "key": "base:c1"
+     },
+     {
+      "kind": "pair",
+      "a": "/a",
+      "b": "/b",
+      "key": "a1:b1"
+     },
+     {
+      "kind": "pair",
+      "a": "/a",
+      "b": "/c",
+      "key": "a1:c1"
+     },
+     {
+      "kind": "pair",
+      "a": "/b",
+      "b": "/c",
+      "key": "b1:c1"
+     }
+    ],
+    "missing": [
+     {
+      "kind": "base",
+      "worktree": "/a",
+      "key": "a1:base"
+     },
+     {
+      "kind": "base",
+      "worktree": "/b",
+      "key": "b1:base"
+     },
+     {
+      "kind": "base",
+      "worktree": "/c",
+      "key": "base:c1"
+     },
+     {
+      "kind": "pair",
+      "a": "/a",
+      "b": "/b",
+      "key": "a1:b1"
+     },
+     {
+      "kind": "pair",
+      "a": "/a",
+      "b": "/c",
+      "key": "a1:c1"
+     },
+     {
+      "kind": "pair",
+      "a": "/b",
+      "b": "/c",
+      "key": "b1:c1"
+     }
+    ]
+   }
+  },
+  {
+   "nodes": [
+    {
+     "worktree": "/c",
+     "commit": "c1",
+     "baseHead": "base"
+    },
+    {
+     "worktree": "/a",
+     "commit": "a1",
+     "baseHead": "base"
+    },
+    {
+     "worktree": "/b",
+     "commit": "b1",
+     "baseHead": "base"
+    }
+   ],
+   "cached": [
+    "base:c1",
+    "a1:b1",
+    "a1:c1"
+   ],
+   "out": {
+    "jobs": [
+     {
+      "kind": "base",
+      "worktree": "/a",
+      "key": "a1:base"
+     },
+     {
+      "kind": "base",
+      "worktree": "/b",
+      "key": "b1:base"
+     },
+     {
+      "kind": "base",
+      "worktree": "/c",
+      "key": "base:c1"
+     },
+     {
+      "kind": "pair",
+      "a": "/a",
+      "b": "/b",
+      "key": "a1:b1"
+     },
+     {
+      "kind": "pair",
+      "a": "/a",
+      "b": "/c",
+      "key": "a1:c1"
+     },
+     {
+      "kind": "pair",
+      "a": "/b",
+      "b": "/c",
+      "key": "b1:c1"
+     }
+    ],
+    "missing": [
+     {
+      "kind": "base",
+      "worktree": "/a",
+      "key": "a1:base"
+     },
+     {
+      "kind": "base",
+      "worktree": "/b",
+      "key": "b1:base"
+     },
+     {
+      "kind": "pair",
+      "a": "/b",
+      "b": "/c",
+      "key": "b1:c1"
+     }
+    ]
+   }
+  },
+  {
+   "nodes": [
+    {
+     "worktree": "/a",
+     "commit": "same",
+     "baseHead": "base"
+    },
+    {
+     "worktree": "/b",
+     "commit": "same",
+     "baseHead": "other"
+    }
+   ],
+   "cached": [],
+   "out": {
+    "jobs": [
+     {
+      "kind": "base",
+      "worktree": "/a",
+      "key": "base:same"
+     },
+     {
+      "kind": "base",
+      "worktree": "/b",
+      "key": "other:same"
+     }
+    ],
+    "missing": [
+     {
+      "kind": "base",
+      "worktree": "/a",
+      "key": "base:same"
+     },
+     {
+      "kind": "base",
+      "worktree": "/b",
+      "key": "other:same"
+     }
+    ]
+   }
+  },
+  {
+   "nodes": [
+    {
+     "worktree": "/～",
+     "commit": "x",
+     "baseHead": "base"
+    },
+    {
+     "worktree": "/😀",
+     "commit": "y",
+     "baseHead": "base"
+    },
+    {
+     "worktree": "/Z",
+     "commit": "z",
+     "baseHead": "b2"
+    },
+    {
+     "worktree": "/a",
+     "commit": "w",
+     "baseHead": "b2"
+    }
+   ],
+   "cached": [
+    "b2:z"
+   ],
+   "out": {
+    "jobs": [
+     {
+      "kind": "base",
+      "worktree": "/Z",
+      "key": "b2:z"
+     },
+     {
+      "kind": "base",
+      "worktree": "/a",
+      "key": "b2:w"
+     },
+     {
+      "kind": "base",
+      "worktree": "/😀",
+      "key": "base:y"
+     },
+     {
+      "kind": "base",
+      "worktree": "/～",
+      "key": "base:x"
+     },
+     {
+      "kind": "pair",
+      "a": "/Z",
+      "b": "/a",
+      "key": "w:z"
+     },
+     {
+      "kind": "pair",
+      "a": "/Z",
+      "b": "/😀",
+      "key": "y:z"
+     },
+     {
+      "kind": "pair",
+      "a": "/Z",
+      "b": "/～",
+      "key": "x:z"
+     },
+     {
+      "kind": "pair",
+      "a": "/a",
+      "b": "/😀",
+      "key": "w:y"
+     },
+     {
+      "kind": "pair",
+      "a": "/a",
+      "b": "/～",
+      "key": "w:x"
+     },
+     {
+      "kind": "pair",
+      "a": "/😀",
+      "b": "/～",
+      "key": "x:y"
+     }
+    ],
+    "missing": [
+     {
+      "kind": "base",
+      "worktree": "/a",
+      "key": "b2:w"
+     },
+     {
+      "kind": "base",
+      "worktree": "/😀",
+      "key": "base:y"
+     },
+     {
+      "kind": "base",
+      "worktree": "/～",
+      "key": "base:x"
+     },
+     {
+      "kind": "pair",
+      "a": "/Z",
+      "b": "/a",
+      "key": "w:z"
+     },
+     {
+      "kind": "pair",
+      "a": "/Z",
+      "b": "/😀",
+      "key": "y:z"
+     },
+     {
+      "kind": "pair",
+      "a": "/Z",
+      "b": "/～",
+      "key": "x:z"
+     },
+     {
+      "kind": "pair",
+      "a": "/a",
+      "b": "/😀",
+      "key": "w:y"
+     },
+     {
+      "kind": "pair",
+      "a": "/a",
+      "b": "/～",
+      "key": "w:x"
+     },
+     {
+      "kind": "pair",
+      "a": "/😀",
+      "b": "/～",
+      "key": "x:y"
+     }
+    ]
+   }
+  },
+  {
+   "nodes": [
+    {
+     "worktree": "/dup",
+     "commit": "d1",
+     "baseHead": "base"
+    },
+    {
+     "worktree": "/dup",
+     "commit": "d2",
+     "baseHead": "base"
+    },
+    {
+     "worktree": "/a",
+     "commit": "a",
+     "baseHead": "base"
+    }
+   ],
+   "cached": [],
+   "out": {
+    "jobs": [
+     {
+      "kind": "base",
+      "worktree": "/a",
+      "key": "a:base"
+     },
+     {
+      "kind": "base",
+      "worktree": "/dup",
+      "key": "base:d1"
+     },
+     {
+      "kind": "base",
+      "worktree": "/dup",
+      "key": "base:d2"
+     },
+     {
+      "kind": "pair",
+      "a": "/a",
+      "b": "/dup",
+      "key": "a:d1"
+     },
+     {
+      "kind": "pair",
+      "a": "/a",
+      "b": "/dup",
+      "key": "a:d2"
+     },
+     {
+      "kind": "pair",
+      "a": "/dup",
+      "b": "/dup",
+      "key": "d1:d2"
+     }
+    ],
+    "missing": [
+     {
+      "kind": "base",
+      "worktree": "/a",
+      "key": "a:base"
+     },
+     {
+      "kind": "base",
+      "worktree": "/dup",
+      "key": "base:d1"
+     },
+     {
+      "kind": "base",
+      "worktree": "/dup",
+      "key": "base:d2"
+     },
+     {
+      "kind": "pair",
+      "a": "/a",
+      "b": "/dup",
+      "key": "a:d1"
+     },
+     {
+      "kind": "pair",
+      "a": "/a",
+      "b": "/dup",
+      "key": "a:d2"
+     },
+     {
+      "kind": "pair",
+      "a": "/dup",
+      "b": "/dup",
+      "key": "d1:d2"
+     }
+    ]
+   }
+  }
+ ],
+ "trackBase": [
+  {
+   "steps": [
+    {
+     "baseHead": "m1",
+     "behind": 0
+    },
+    {
+     "baseHead": "m2",
+     "behind": 1
+    },
+    {
+     "baseHead": "m3",
+     "behind": 2
+    },
+    {
+     "baseHead": "m3",
+     "behind": 0
+    },
+    {
+     "baseHead": "m3",
+     "behind": 0
+    }
+   ],
+   "out": [
+    {
+     "level": "m1",
+     "moved": false
+    },
+    {
+     "level": "m1",
+     "moved": true
+    },
+    {
+     "level": "m1",
+     "moved": true
+    },
+    {
+     "level": "m3",
+     "moved": false
+    },
+    {
+     "level": "m3",
+     "moved": false
+    }
+   ]
+  },
+  {
+   "steps": [
+    {
+     "baseHead": "m1",
+     "behind": 3
+    },
+    {
+     "baseHead": "m1",
+     "behind": 3
+    },
+    {
+     "baseHead": "m2",
+     "behind": 4
+    },
+    {
+     "baseHead": "m2",
+     "behind": 4
+    }
+   ],
+   "out": [
+    {
+     "level": "m1",
+     "moved": false
+    },
+    {
+     "level": "m1",
+     "moved": false
+    },
+    {
+     "level": "m1",
+     "moved": true
+    },
+    {
+     "level": "m1",
+     "moved": true
+    }
+   ]
+  },
+  {
+   "steps": [
+    {
+     "baseHead": "m1",
+     "behind": 2
+    },
+    {
+     "baseHead": "m1",
+     "behind": 0
+    },
+    {
+     "baseHead": "m2",
+     "behind": 1
+    },
+    {
+     "baseHead": "m1",
+     "behind": 1
+    }
+   ],
+   "out": [
+    {
+     "level": "m1",
+     "moved": false
+    },
+    {
+     "level": "m1",
+     "moved": false
+    },
+    {
+     "level": "m1",
+     "moved": true
+    },
+    {
+     "level": "m1",
+     "moved": true
+    }
+   ]
+  }
+ ],
+ "reports": [
+  {
+   "root": "/r",
+   "state": "ok",
+   "worktrees": [
+    {
+     "worktree": "/a",
+     "branch": "a",
+     "base": "main",
+     "behind": 0,
+     "uncommitted": true,
+     "baseConflicts": [],
+     "baseMoved": false
+    },
+    {
+     "worktree": "/b",
+     "branch": "b",
+     "base": "main",
+     "behind": 3,
+     "uncommitted": false,
+     "baseConflicts": [],
+     "baseMoved": true
+    },
+    {
+     "worktree": "/c",
+     "branch": "c",
+     "base": "main",
+     "behind": 1,
+     "uncommitted": false,
+     "baseConflicts": [
+      {
+       "path": "x.ts",
+       "type": "content"
+      },
+      {
+       "path": "y.ts",
+       "type": "add/add"
+      }
+     ],
+     "baseMoved": false
+    },
+    {
+     "worktree": "/d",
+     "branch": "d",
+     "base": "main",
+     "behind": 2,
+     "uncommitted": false,
+     "baseConflicts": [],
+     "baseMoved": false
+    },
+    {
+     "worktree": "/e",
+     "branch": "e",
+     "base": "main",
+     "behind": 1,
+     "uncommitted": true,
+     "baseConflicts": [],
+     "baseMoved": true
+    },
+    {
+     "worktree": "/f",
+     "branch": "f",
+     "base": "main",
+     "behind": 0,
+     "uncommitted": true,
+     "baseConflicts": [
+      {
+       "path": "f0",
+       "type": "content"
+      },
+      {
+       "path": "f1",
+       "type": "content"
+      },
+      {
+       "path": "f2",
+       "type": "content"
+      },
+      {
+       "path": "f3",
+       "type": "content"
+      },
+      {
+       "path": "f4",
+       "type": "content"
+      },
+      {
+       "path": "f5",
+       "type": "content"
+      },
+      {
+       "path": "f6",
+       "type": "content"
+      },
+      {
+       "path": "f7",
+       "type": "content"
+      },
+      {
+       "path": "f8",
+       "type": "content"
+      },
+      {
+       "path": "f9",
+       "type": "content"
+      },
+      {
+       "path": "f10",
+       "type": "content"
+      },
+      {
+       "path": "f11",
+       "type": "content"
+      }
+     ],
+     "baseMoved": false
+    },
+    {
+     "worktree": "/g",
+     "branch": "g",
+     "base": "main",
+     "behind": 1,
+     "uncommitted": false,
+     "baseConflicts": [
+      {
+       "path": "f0",
+       "type": "content"
+      },
+      {
+       "path": "f1",
+       "type": "content"
+      },
+      {
+       "path": "f2",
+       "type": "content"
+      },
+      {
+       "path": "f3",
+       "type": "content"
+      },
+      {
+       "path": "f4",
+       "type": "content"
+      },
+      {
+       "path": "f5",
+       "type": "content"
+      },
+      {
+       "path": "f6",
+       "type": "content"
+      },
+      {
+       "path": "f7",
+       "type": "content"
+      }
+     ],
+     "baseMoved": true
+    }
+   ],
+   "pairs": [
+    {
+     "a": "/a",
+     "b": "/b",
+     "conflicts": [
+      {
+       "path": "a.ts",
+       "type": "content"
+      }
+     ]
+    },
+    {
+     "a": "/a",
+     "b": "/c",
+     "conflicts": [
+      {
+       "path": "f0",
+       "type": "content"
+      },
+      {
+       "path": "f1",
+       "type": "content"
+      },
+      {
+       "path": "f2",
+       "type": "content"
+      },
+      {
+       "path": "f3",
+       "type": "content"
+      },
+      {
+       "path": "f4",
+       "type": "content"
+      },
+      {
+       "path": "f5",
+       "type": "content"
+      },
+      {
+       "path": "f6",
+       "type": "content"
+      },
+      {
+       "path": "f7",
+       "type": "content"
+      },
+      {
+       "path": "f8",
+       "type": "content"
+      }
+     ]
+    },
+    {
+     "a": "/a",
+     "b": "/d",
+     "conflicts": [
+      {
+       "path": "d.ts",
+       "type": "modify/delete"
+      }
+     ]
+    },
+    {
+     "a": "/b",
+     "b": "/c",
+     "conflicts": [
+      {
+       "path": "bc.ts",
+       "type": "content"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "root": "/r",
+   "state": "unsupported",
+   "worktrees": [
+    {
+     "worktree": "/a",
+     "branch": "a",
+     "base": "main",
+     "behind": 0,
+     "uncommitted": false,
+     "baseConflicts": [],
+     "baseMoved": false
+    }
+   ],
+   "pairs": [
+    {
+     "a": "/a",
+     "b": "/b",
+     "conflicts": [
+      {
+       "path": "a.ts",
+       "type": "content"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "names": {
+  "/a": "jacob/otter",
+  "/b": "jacob/fox",
+  "/c": "release/1.4",
+  "/d": "中文分支"
+ },
+ "mark": [
+  {
+   "report": 0,
+   "worktree": "/a",
+   "out": {
+    "zh": {
+     "tone": "conflict",
+     "label": "和 jacob/fox 等 3 个会冲突",
+     "detail": "和 jacob/fox 会冲突：a.ts\n和 release/1.4 会冲突：f0、f1、f2、f3、f4、f5、f6、f7 等 9 个文件\n和 中文分支 会冲突：d.ts\n含未提交的改动",
+     "pairs": [
+      {
+       "worktree": "/b",
+       "name": "jacob/fox",
+       "conflicts": [
+        {
+         "path": "a.ts",
+         "type": "content"
+        }
+       ]
+      },
+      {
+       "worktree": "/c",
+       "name": "release/1.4",
+       "conflicts": [
+        {
+         "path": "f0",
+         "type": "content"
+        },
+        {
+         "path": "f1",
+         "type": "content"
+        },
+        {
+         "path": "f2",
+         "type": "content"
+        },
+        {
+         "path": "f3",
+         "type": "content"
+        },
+        {
+         "path": "f4",
+         "type": "content"
+        },
+        {
+         "path": "f5",
+         "type": "content"
+        },
+        {
+         "path": "f6",
+         "type": "content"
+        },
+        {
+         "path": "f7",
+         "type": "content"
+        },
+        {
+         "path": "f8",
+         "type": "content"
+        }
+       ]
+      },
+      {
+       "worktree": "/d",
+       "name": "中文分支",
+       "conflicts": [
+        {
+         "path": "d.ts",
+         "type": "modify/delete"
+        }
+       ]
+      }
+     ],
+     "self": {
+      "worktree": "/a",
+      "branch": "a",
+      "base": "main",
+      "behind": 0,
+      "uncommitted": true,
+      "baseConflicts": [],
+      "baseMoved": false
+     }
+    },
+    "en": {
+     "tone": "conflict",
+     "label": "Conflicts with jacob/fox and 2 more",
+     "detail": "Conflicts with jacob/fox: a.ts\nConflicts with release/1.4: f0, f1, f2, f3, f4, f5, f6, f7 and 9 files in all\nConflicts with 中文分支: d.ts\nIncludes uncommitted changes",
+     "pairs": [
+      {
+       "worktree": "/b",
+       "name": "jacob/fox",
+       "conflicts": [
+        {
+         "path": "a.ts",
+         "type": "content"
+        }
+       ]
+      },
+      {
+       "worktree": "/c",
+       "name": "release/1.4",
+       "conflicts": [
+        {
+         "path": "f0",
+         "type": "content"
+        },
+        {
+         "path": "f1",
+         "type": "content"
+        },
+        {
+         "path": "f2",
+         "type": "content"
+        },
+        {
+         "path": "f3",
+         "type": "content"
+        },
+        {
+         "path": "f4",
+         "type": "content"
+        },
+        {
+         "path": "f5",
+         "type": "content"
+        },
+        {
+         "path": "f6",
+         "type": "content"
+        },
+        {
+         "path": "f7",
+         "type": "content"
+        },
+        {
+         "path": "f8",
+         "type": "content"
+        }
+       ]
+      },
+      {
+       "worktree": "/d",
+       "name": "中文分支",
+       "conflicts": [
+        {
+         "path": "d.ts",
+         "type": "modify/delete"
+        }
+       ]
+      }
+     ],
+     "self": {
+      "worktree": "/a",
+      "branch": "a",
+      "base": "main",
+      "behind": 0,
+      "uncommitted": true,
+      "baseConflicts": [],
+      "baseMoved": false
+     }
+    }
+   }
+  },
+  {
+   "report": 0,
+   "worktree": "/b",
+   "out": {
+    "zh": {
+     "tone": "conflict",
+     "label": "和 jacob/otter 等 2 个会冲突",
+     "detail": "和 jacob/otter 会冲突：a.ts\n和 release/1.4 会冲突：bc.ts\nmain 已前进，b 落后 3 个提交",
+     "pairs": [
+      {
+       "worktree": "/a",
+       "name": "jacob/otter",
+       "conflicts": [
+        {
+         "path": "a.ts",
+         "type": "content"
+        }
+       ]
+      },
+      {
+       "worktree": "/c",
+       "name": "release/1.4",
+       "conflicts": [
+        {
+         "path": "bc.ts",
+         "type": "content"
+        }
+       ]
+      }
+     ],
+     "self": {
+      "worktree": "/b",
+      "branch": "b",
+      "base": "main",
+      "behind": 3,
+      "uncommitted": false,
+      "baseConflicts": [],
+      "baseMoved": true
+     }
+    },
+    "en": {
+     "tone": "conflict",
+     "label": "Conflicts with jacob/otter and 1 more",
+     "detail": "Conflicts with jacob/otter: a.ts\nConflicts with release/1.4: bc.ts\nmain moved ahead; b is 3 commits behind",
+     "pairs": [
+      {
+       "worktree": "/a",
+       "name": "jacob/otter",
+       "conflicts": [
+        {
+         "path": "a.ts",
+         "type": "content"
+        }
+       ]
+      },
+      {
+       "worktree": "/c",
+       "name": "release/1.4",
+       "conflicts": [
+        {
+         "path": "bc.ts",
+         "type": "content"
+        }
+       ]
+      }
+     ],
+     "self": {
+      "worktree": "/b",
+      "branch": "b",
+      "base": "main",
+      "behind": 3,
+      "uncommitted": false,
+      "baseConflicts": [],
+      "baseMoved": true
+     }
+    }
+   }
+  },
+  {
+   "report": 0,
+   "worktree": "/c",
+   "out": {
+    "zh": {
+     "tone": "conflict",
+     "label": "和 jacob/otter 等 2 个会冲突",
+     "detail": "和 jacob/otter 会冲突：f0、f1、f2、f3、f4、f5、f6、f7 等 9 个文件\n和 jacob/fox 会冲突：bc.ts\n合并到 main 会冲突：x.ts、y.ts\nmain 已前进，c 落后 1 个提交",
+     "pairs": [
+      {
+       "worktree": "/a",
+       "name": "jacob/otter",
+       "conflicts": [
+        {
+         "path": "f0",
+         "type": "content"
+        },
+        {
+         "path": "f1",
+         "type": "content"
+        },
+        {
+         "path": "f2",
+         "type": "content"
+        },
+        {
+         "path": "f3",
+         "type": "content"
+        },
+        {
+         "path": "f4",
+         "type": "content"
+        },
+        {
+         "path": "f5",
+         "type": "content"
+        },
+        {
+         "path": "f6",
+         "type": "content"
+        },
+        {
+         "path": "f7",
+         "type": "content"
+        },
+        {
+         "path": "f8",
+         "type": "content"
+        }
+       ]
+      },
+      {
+       "worktree": "/b",
+       "name": "jacob/fox",
+       "conflicts": [
+        {
+         "path": "bc.ts",
+         "type": "content"
+        }
+       ]
+      }
+     ],
+     "self": {
+      "worktree": "/c",
+      "branch": "c",
+      "base": "main",
+      "behind": 1,
+      "uncommitted": false,
+      "baseConflicts": [
+       {
+        "path": "x.ts",
+        "type": "content"
+       },
+       {
+        "path": "y.ts",
+        "type": "add/add"
+       }
+      ],
+      "baseMoved": false
+     }
+    },
+    "en": {
+     "tone": "conflict",
+     "label": "Conflicts with jacob/otter and 1 more",
+     "detail": "Conflicts with jacob/otter: f0, f1, f2, f3, f4, f5, f6, f7 and 9 files in all\nConflicts with jacob/fox: bc.ts\nMerging into main conflicts: x.ts, y.ts\nmain moved ahead; c is 1 commit behind",
+     "pairs": [
+      {
+       "worktree": "/a",
+       "name": "jacob/otter",
+       "conflicts": [
+        {
+         "path": "f0",
+         "type": "content"
+        },
+        {
+         "path": "f1",
+         "type": "content"
+        },
+        {
+         "path": "f2",
+         "type": "content"
+        },
+        {
+         "path": "f3",
+         "type": "content"
+        },
+        {
+         "path": "f4",
+         "type": "content"
+        },
+        {
+         "path": "f5",
+         "type": "content"
+        },
+        {
+         "path": "f6",
+         "type": "content"
+        },
+        {
+         "path": "f7",
+         "type": "content"
+        },
+        {
+         "path": "f8",
+         "type": "content"
+        }
+       ]
+      },
+      {
+       "worktree": "/b",
+       "name": "jacob/fox",
+       "conflicts": [
+        {
+         "path": "bc.ts",
+         "type": "content"
+        }
+       ]
+      }
+     ],
+     "self": {
+      "worktree": "/c",
+      "branch": "c",
+      "base": "main",
+      "behind": 1,
+      "uncommitted": false,
+      "baseConflicts": [
+       {
+        "path": "x.ts",
+        "type": "content"
+       },
+       {
+        "path": "y.ts",
+        "type": "add/add"
+       }
+      ],
+      "baseMoved": false
+     }
+    }
+   }
+  },
+  {
+   "report": 0,
+   "worktree": "/d",
+   "out": {
+    "zh": {
+     "tone": "conflict",
+     "label": "和 jacob/otter 会冲突",
+     "detail": "和 jacob/otter 会冲突：d.ts",
+     "pairs": [
+      {
+       "worktree": "/a",
+       "name": "jacob/otter",
+       "conflicts": [
+        {
+         "path": "d.ts",
+         "type": "modify/delete"
+        }
+       ]
+      }
+     ],
+     "self": {
+      "worktree": "/d",
+      "branch": "d",
+      "base": "main",
+      "behind": 2,
+      "uncommitted": false,
+      "baseConflicts": [],
+      "baseMoved": false
+     }
+    },
+    "en": {
+     "tone": "conflict",
+     "label": "Conflicts with jacob/otter",
+     "detail": "Conflicts with jacob/otter: d.ts",
+     "pairs": [
+      {
+       "worktree": "/a",
+       "name": "jacob/otter",
+       "conflicts": [
+        {
+         "path": "d.ts",
+         "type": "modify/delete"
+        }
+       ]
+      }
+     ],
+     "self": {
+      "worktree": "/d",
+      "branch": "d",
+      "base": "main",
+      "behind": 2,
+      "uncommitted": false,
+      "baseConflicts": [],
+      "baseMoved": false
+     }
+    }
+   }
+  },
+  {
+   "report": 0,
+   "worktree": "/e",
+   "out": {
+    "zh": {
+     "tone": "behind",
+     "label": "main 已前进 · 落后 1",
+     "detail": "main 已前进，e 落后 1 个提交\n含未提交的改动",
+     "pairs": [],
+     "self": {
+      "worktree": "/e",
+      "branch": "e",
+      "base": "main",
+      "behind": 1,
+      "uncommitted": true,
+      "baseConflicts": [],
+      "baseMoved": true
+     }
+    },
+    "en": {
+     "tone": "behind",
+     "label": "main moved ahead · 1 behind",
+     "detail": "main moved ahead; e is 1 commit behind\nIncludes uncommitted changes",
+     "pairs": [],
+     "self": {
+      "worktree": "/e",
+      "branch": "e",
+      "base": "main",
+      "behind": 1,
+      "uncommitted": true,
+      "baseConflicts": [],
+      "baseMoved": true
+     }
+    }
+   }
+  },
+  {
+   "report": 0,
+   "worktree": "/f",
+   "out": {
+    "zh": {
+     "tone": "conflict",
+     "label": "和 main 会冲突",
+     "detail": "合并到 main 会冲突：f0、f1、f2、f3、f4、f5、f6、f7 等 12 个文件\n含未提交的改动",
+     "pairs": [],
+     "self": {
+      "worktree": "/f",
+      "branch": "f",
+      "base": "main",
+      "behind": 0,
+      "uncommitted": true,
+      "baseConflicts": [
+       {
+        "path": "f0",
+        "type": "content"
+       },
+       {
+        "path": "f1",
+        "type": "content"
+       },
+       {
+        "path": "f2",
+        "type": "content"
+       },
+       {
+        "path": "f3",
+        "type": "content"
+       },
+       {
+        "path": "f4",
+        "type": "content"
+       },
+       {
+        "path": "f5",
+        "type": "content"
+       },
+       {
+        "path": "f6",
+        "type": "content"
+       },
+       {
+        "path": "f7",
+        "type": "content"
+       },
+       {
+        "path": "f8",
+        "type": "content"
+       },
+       {
+        "path": "f9",
+        "type": "content"
+       },
+       {
+        "path": "f10",
+        "type": "content"
+       },
+       {
+        "path": "f11",
+        "type": "content"
+       }
+      ],
+      "baseMoved": false
+     }
+    },
+    "en": {
+     "tone": "conflict",
+     "label": "Conflicts with main",
+     "detail": "Merging into main conflicts: f0, f1, f2, f3, f4, f5, f6, f7 and 12 files in all\nIncludes uncommitted changes",
+     "pairs": [],
+     "self": {
+      "worktree": "/f",
+      "branch": "f",
+      "base": "main",
+      "behind": 0,
+      "uncommitted": true,
+      "baseConflicts": [
+       {
+        "path": "f0",
+        "type": "content"
+       },
+       {
+        "path": "f1",
+        "type": "content"
+       },
+       {
+        "path": "f2",
+        "type": "content"
+       },
+       {
+        "path": "f3",
+        "type": "content"
+       },
+       {
+        "path": "f4",
+        "type": "content"
+       },
+       {
+        "path": "f5",
+        "type": "content"
+       },
+       {
+        "path": "f6",
+        "type": "content"
+       },
+       {
+        "path": "f7",
+        "type": "content"
+       },
+       {
+        "path": "f8",
+        "type": "content"
+       },
+       {
+        "path": "f9",
+        "type": "content"
+       },
+       {
+        "path": "f10",
+        "type": "content"
+       },
+       {
+        "path": "f11",
+        "type": "content"
+       }
+      ],
+      "baseMoved": false
+     }
+    }
+   }
+  },
+  {
+   "report": 0,
+   "worktree": "/g",
+   "out": {
+    "zh": {
+     "tone": "conflict",
+     "label": "和 main 会冲突",
+     "detail": "合并到 main 会冲突：f0、f1、f2、f3、f4、f5、f6、f7\nmain 已前进，g 落后 1 个提交",
+     "pairs": [],
+     "self": {
+      "worktree": "/g",
+      "branch": "g",
+      "base": "main",
+      "behind": 1,
+      "uncommitted": false,
+      "baseConflicts": [
+       {
+        "path": "f0",
+        "type": "content"
+       },
+       {
+        "path": "f1",
+        "type": "content"
+       },
+       {
+        "path": "f2",
+        "type": "content"
+       },
+       {
+        "path": "f3",
+        "type": "content"
+       },
+       {
+        "path": "f4",
+        "type": "content"
+       },
+       {
+        "path": "f5",
+        "type": "content"
+       },
+       {
+        "path": "f6",
+        "type": "content"
+       },
+       {
+        "path": "f7",
+        "type": "content"
+       }
+      ],
+      "baseMoved": true
+     }
+    },
+    "en": {
+     "tone": "conflict",
+     "label": "Conflicts with main",
+     "detail": "Merging into main conflicts: f0, f1, f2, f3, f4, f5, f6, f7\nmain moved ahead; g is 1 commit behind",
+     "pairs": [],
+     "self": {
+      "worktree": "/g",
+      "branch": "g",
+      "base": "main",
+      "behind": 1,
+      "uncommitted": false,
+      "baseConflicts": [
+       {
+        "path": "f0",
+        "type": "content"
+       },
+       {
+        "path": "f1",
+        "type": "content"
+       },
+       {
+        "path": "f2",
+        "type": "content"
+       },
+       {
+        "path": "f3",
+        "type": "content"
+       },
+       {
+        "path": "f4",
+        "type": "content"
+       },
+       {
+        "path": "f5",
+        "type": "content"
+       },
+       {
+        "path": "f6",
+        "type": "content"
+       },
+       {
+        "path": "f7",
+        "type": "content"
+       }
+      ],
+      "baseMoved": true
+     }
+    }
+   }
+  },
+  {
+   "report": 0,
+   "worktree": "/missing",
+   "out": {
+    "zh": null,
+    "en": null
+   }
+  },
+  {
+   "report": 1,
+   "worktree": "/a",
+   "out": {
+    "zh": null,
+    "en": null
+   }
+  }
+ ],
+ "markWithoutReport": {
+  "zh": null,
+  "en": null
+ },
+ "wantsRebase": [
+  {
+   "worktree": "/a",
+   "out": false
+  },
+  {
+   "worktree": "/b",
+   "out": true
+  },
+  {
+   "worktree": "/c",
+   "out": true
+  },
+  {
+   "worktree": "/d",
+   "out": false
+  },
+  {
+   "worktree": "/e",
+   "out": true
+  },
+  {
+   "worktree": "/f",
+   "out": false
+  },
+  {
+   "worktree": "/g",
+   "out": true
+  }
+ ]
+}
