@@ -4751,6 +4751,61 @@
         }
       }
     },
+    "这个会话不能改之前的消息" : {
+      "comment" : "gui host: what a GUI session says above its composer (PRD F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earlier messages can't be edited in this session"
+          }
+        }
+      }
+    },
+    "代码已回退，对话没有：%@" : {
+      "comment" : "gui host: what a GUI session says above its composer (PRD F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The code went back, the conversation did not: %@"
+          }
+        }
+      }
+    },
+    "先停止这一轮再改" : {
+      "comment" : "gui host: what a GUI session says above its composer (PRD F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop this turn before editing"
+          }
+        }
+      }
+    },
+    "找不到这条消息" : {
+      "comment" : "gui host: what a GUI session says above its composer (PRD F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't find this message"
+          }
+        }
+      }
+    },
+    "对话记录里找不到这条消息" : {
+      "comment" : "gui host: what a GUI session says above its composer (PRD F23)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't find this message in the transcript"
+          }
+        }
+      }
+    },
     "这个分支没有打开的 PR" : {
       "comment" : "git button",
       "localizations" : {

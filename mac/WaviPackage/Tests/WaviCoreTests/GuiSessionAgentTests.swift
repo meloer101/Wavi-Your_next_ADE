@@ -84,6 +84,11 @@ private final class AgentHarness {
 
   private func deps(_ idleReleaseMs: Int) -> GuiSessionDeps {
     let agent = agent
+    // The transcripts the fakes write under this home, read the way the app reads the real ones.
+    let transcripts = GuiTranscripts(
+      dirs: GuiHistoryPaths.defaultAgentDataDirs(
+        env: ["CLAUDE_CONFIG_DIR": home + "/.claude", "CODEX_HOME": home + "/.codex"], home: home),
+      piSessionsDir: GuiHistoryPaths.piSessionsDir(env: ["PI_CODING_AGENT_DIR": home + "/.pi"], home: home), lang: .zh)
     return GuiSessionDeps(
       prepare: { [unowned self] launch, resume in
         let input = GuiArgvInput(agent: launch.agent, realCwd: launch.cwd, launch: launch, resume: resume)
@@ -110,6 +115,9 @@ private final class AgentHarness {
       link: link, adopted: { [unowned self] in self.adopted.append($0) },
       ended: { [unowned self] in self.ended += 1 },
       released: { [unowned self] in self.released += 1 },
+      history: { await transcripts.history($0, cwd: $1, agentSessionId: $2) },
+      resumePoint: { await transcripts.resumePoint($0, cwd: $1, agentSessionId: $2, messageId: $3) },
+      branches: { await transcripts.branches($0, cwd: $1, agentSessionId: $2) },
       idleReleaseMs: idleReleaseMs, batchMs: 5)
   }
 
@@ -260,6 +268,8 @@ struct GuiSessionClaudeTests {
     #expect(second.prepared[0].resume == id)
     #expect(second.prepared[0].args.split(separator: "--resume").count == 2)
     #expect(second.s.agentSessionId == id)
+    // The earlier conversation comes from the transcript.
+    #expect(second.texts == ["user:hello", "text:Hello: hello"])
     try await second.turn("again", reply: "text:Hello: again")
     // The transcript the fake writes under CLAUDE_CONFIG_DIR holds both runs' messages.
     let transcripts = try FileManager.default.subpathsOfDirectory(atPath: second.home + "/.claude/projects")
@@ -278,6 +288,146 @@ struct GuiSessionClaudeTests {
     #expect(h.prepared.count == 2)
     #expect(h.prepared[1].resume == "fake-claude-session")
     #expect(h.texts == ["user:hello", "text:Hello: hello", "user:again", "text:Hello: again"])
+    try await h.endAndFree()
+  }
+}
+
+// MARK: - Editing and 回退 (Claude, from the transcript the fake writes)
+
+private func chatTexts(_ items: [ChatItem]) -> [String] {
+  items.compactMap {
+    switch $0 {
+    case .user(let u): "user:\(u.text)"
+    case .text(let t): "text:\(t.text)"
+    default: nil
+    }
+  }
+}
+
+extension GuiOpenResult {
+  fileprivate var isOk: Bool { if case .ok = self { true } else { false } }
+}
+
+@MainActor
+@Suite(.timeLimit(.minutes(1)))
+struct GuiSessionEditTests {
+  private func userId(_ h: AgentHarness, _ text: String) throws -> String {
+    try #require(
+      h.state.items.lazy.compactMap { if case .user(let u) = $0, u.text == text { u.id } else { nil } }.first)
+  }
+
+  private func twoTurns() async throws -> AgentHarness {
+    let h = try AgentHarness(.claude)
+    try await h.ready()
+    try await h.turn("first", reply: "text:Hello: first")
+    try await h.turn("second", reply: "text:Hello: second")
+    return h
+  }
+
+  @Test func editsAnEarlierMessageAndKeepsItsEarlierVersionAsABranch() async throws {
+    let h = try await twoTurns()
+    let second = try userId(h, "second")
+    #expect(await h.s.branches() == [])
+    #expect(await h.s.edit(second, text: "second, edited").isOk)
+    try await until { h.texts.contains("text:Hello: second, edited") && !h.state.busy }
+    #expect(h.texts == ["user:first", "text:Hello: first", "user:second, edited", "text:Hello: second, edited"])
+    let last = try #require(h.prepared.last)
+    #expect(h.prepared.count == 2)
+    #expect(last.launch.resumeAgentSessionId == "fake-claude-session")
+    #expect(last.launch.initialPrompt == "second, edited")
+    let at = try #require(last.launch.resumeAt)
+    #expect(last.args.split(separator: "--resume-session-at").count == 2 && last.args.contains(at))
+    // The shorter conversation's context is not the longer one's: unknown until its next reply.
+    #expect(h.status.contains(.context(nil)))
+    // The edited message's earlier version, read back from the transcript.
+    let edited = try userId(h, "second, edited")
+    let branches = await h.s.branches()
+    #expect(branches.map(\.messageId) == [edited])
+    #expect(branches.first.map { $0.older.map(chatTexts) } == [["user:second", "text:Hello: second"]])
+    try await h.endAndFree()
+
+    // The next app run draws only the current branch of the conversation.
+    let next = try h.next { $0.resumeAgentSessionId = "fake-claude-session" }
+    try await next.ready()
+    #expect(next.texts == ["user:first", "text:Hello: first", "user:second, edited", "text:Hello: second, edited"])
+    #expect(await next.s.branches().map(\.messageId) == [edited])
+    try await next.endAndFree()
+  }
+
+  @Test func editingTheFirstMessageStartsANewConversation() async throws {
+    let h = try AgentHarness(.claude)
+    try await h.ready()
+    try await h.turn("only", reply: "text:Hello: only")
+    #expect(await h.s.edit(try userId(h, "only"), text: "again").isOk)
+    try await until { h.texts.contains("text:Hello: again") && !h.state.busy }
+    #expect(h.texts == ["user:again", "text:Hello: again"])
+    #expect(h.prepared.last?.launch.resumeAgentSessionId == nil)
+    #expect(h.prepared.last?.resume == nil)
+    try await h.endAndFree()
+  }
+
+  @Test func rewindsTheCodeAloneThenTheCodeAndTheConversation() async throws {
+    let h = try await twoTurns()
+    let second = try userId(h, "second")
+    #expect(await h.s.rewindInfo(second) == GuiRewindInfo(conversation: true, files: 1))
+    #expect(await h.s.rewindInfo("nope") == GuiRewindInfo(conversation: false, files: nil))
+    // The code alone: the conversation stays as it is.
+    #expect(await h.s.rewind(second, scope: .code).isOk)
+    #expect(h.texts == ["user:first", "text:Hello: first", "user:second", "text:Hello: second"])
+    #expect(h.prepared.count == 1)
+    // Both: the agent restarts at the message before it, and nothing is sent in its place.
+    #expect(await h.s.rewind(second, scope: .both).isOk)
+    #expect(h.texts == ["user:first", "text:Hello: first"])
+    #expect(h.prepared.count == 2)
+    #expect(h.prepared.last?.launch.resumeAt != nil)
+    #expect(h.prepared.last?.launch.initialPrompt == nil)
+    try await until { h.s.phase == .ready }
+    try await h.turn("third", reply: "text:Hello: third")
+    #expect(h.texts == ["user:first", "text:Hello: first", "user:third", "text:Hello: third"])
+    try await h.endAndFree()
+  }
+
+  @Test func refusesWhileATurnRunsForAnUnknownMessageAndWhenTheTranscriptLacksIt() async throws {
+    let h = try AgentHarness(.claude)
+    try await h.ready()
+    #expect(await h.s.send("slow") == .ok(queued: false))
+    try await until { h.state.busy && h.state.live != nil }
+    let sent = try userId(h, "slow")
+    #expect(await h.s.edit(sent, text: "x") == .failed(reason: GuiHostText.stopFirst(.zh)))
+    #expect(h.s.interrupt())
+    try await until { !h.state.busy }
+    #expect(await h.s.edit("nope", text: "x") == .failed(reason: GuiHostText.noMessage(.zh)))
+    try FileManager.default.removeItem(atPath: h.home + "/.claude/projects")
+    #expect(await h.s.edit(sent, text: "x") == .failed(reason: GuiHostText.notInTranscript(.zh)))
+    // Both: refused before any file is put back.
+    #expect(await h.s.rewind(sent, scope: .both) == .failed(reason: GuiHostText.notInTranscript(.zh)))
+    #expect(h.prepared.count == 1)
+    #expect(h.s.phase == .ready)
+    try await h.endAndFree()
+  }
+
+  @Test func theRewindMenuDoesNotWakeAReleasedAgent() async throws {
+    let h = try AgentHarness(.claude, idleReleaseMs: 300)
+    try await h.ready()
+    try await h.turn("hello", reply: "text:Hello: hello")
+    try await until { h.s.phase == .released }
+    #expect(await h.s.rewindInfo(try userId(h, "hello")) == GuiRewindInfo(conversation: true, files: nil))
+    #expect(h.prepared.count == 1)
+    #expect(h.s.phase == .released)
+    try await h.endAndFree()
+  }
+
+  @Test func otherAgentsCannotEditOrRewindTheConversation() async throws {
+    let h = try AgentHarness(.codex)
+    try await h.ready()
+    #expect(await h.s.send("go") == .ok(queued: false))
+    h.allow(try await h.permission())
+    try await until { !h.state.busy && h.texts.contains { $0.hasPrefix("text:Done") } }
+    let hello = try userId(h, "go")
+    #expect(await h.s.edit(hello, text: "x") == .failed(reason: GuiHostText.cantEdit(.zh)))
+    #expect(await h.s.rewindInfo(hello) == GuiRewindInfo(conversation: false, files: nil))
+    #expect(await h.s.branches() == [])
+    #expect(h.prepared.count == 1)
     try await h.endAndFree()
   }
 }
