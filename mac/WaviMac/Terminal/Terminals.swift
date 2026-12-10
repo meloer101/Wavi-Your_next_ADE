@@ -119,6 +119,9 @@ struct TerminalPane: View {
   let request: HostSpawnRequest
   /// Inside a split pane: the surface's text inset in the pane (Figma 139K), and whether it takes the keyboard.
   var inPane: (insets: EdgeInsets, takesFocus: Bool)?
+  /// Whether the terminal takes the keyboard when it comes on screen (not over the overview, where the keys stay the
+  /// board's until the terminal is clicked).
+  var takesFocus = true
   @Environment(Terminals.self) private var terminals
 
   var body: some View {
@@ -129,7 +132,7 @@ struct TerminalPane: View {
           terminal: daemon.terminal(session),
           request: request,
           held: terminals.isHeld(session),
-          takesFocus: inPane?.takesFocus ?? true
+          takesFocus: takesFocus && (inPane?.takesFocus ?? true)
         )
         .id(session)
       case .connecting:
