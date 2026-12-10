@@ -2496,6 +2496,17 @@
         }
       }
     },
+    "在干活" : {
+      "comment" : "agent-team: a teammate's second line (Figma 83″B)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Working"
+          }
+        }
+      }
+    },
     "基线" : {
       "comment" : "ship (main): the base branch when it has no name",
       "localizations" : {
@@ -4351,6 +4362,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Confirm: update notice"
+          }
+        }
+      }
+    },
+    "空闲" : {
+      "comment" : "agent-team: a teammate's second line (Figma 83″B)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idle"
           }
         }
       }

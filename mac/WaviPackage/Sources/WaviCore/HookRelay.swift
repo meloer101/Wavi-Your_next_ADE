@@ -4,10 +4,14 @@
 // `holdPermissions` says so (PRD F3 / F22: since v1.2 the TUI answers and the hook returns at once; a connected phone
 // holds Claude's); everything else is answered at once.
 //
+// After each hook the watchers of the agents' own files and of Claude's team look again (bridge.ts `options`): agent
+// titles (AgentTitleWatcher), subagents (SubagentWatcher), workflow runs (WorkflowWatcher) and the agent team
+// (WaviKit TeamWatcher); what they find comes out as AgentEvents like a hook's.
+//
 // Not ported yet (their WaviKit logic is not either): the todo list (todo-progress.ts `applyTodoTool`), the turn's checks
 // (turn-checks.ts, check-commands.ts), the "allow always" description (permission-scope.ts `describeAllowAlways`), and
-// the watchers that read the agents' own files after hooks (agent titles, subagents, teams, workflows, transcripts,
-// Codex rollouts).
+// the watchers of transcripts and Codex rollouts (transcript-meter.ts, codex-usage.ts `CodexUsageWatcher`): they need
+// N2b's UsageRecords (src/shared/usage-records.ts) and a port of codex-usage.ts `codexRolloutPath`.
 import Foundation
 import WaviKit
 
@@ -124,8 +128,10 @@ public final class HookRelay {
   public var holdPermissions: (HookAgent, String) -> Bool = { _, _ in false }
   /// False when nobody could answer a prompt for this session (its window closed): it is then neither shown nor held.
   public var canDeliver: (String) -> Bool = { _ in true }
-  /// The language of prompt summaries.
+  /// The language of prompt summaries and of the team's action lines.
   public var lang: Lang
+  /// GUI sessions (PRD F23): their stream-json carries their workflow runs, so the file watcher skips them.
+  public var isGuiSession: (String) -> Bool = { _ in false }
 
   /// What the session last reported; only changes are emitted.
   private struct Meta {
@@ -151,6 +157,10 @@ public final class HookRelay {
   /// Which agent last spoke for a session (metrics replayed on reattach carry it).
   private var agents: [String: HookAgent] = [:]
   private var registry: PermissionHolds!
+  private var titles: AgentTitleWatcher!
+  private var subagents: SubagentWatcher!
+  private var workflows: WorkflowWatcher!
+  private var teams: TeamWatcher!
   private let scheduler: any HookScheduler
   private let timeoutMs: Int
   /// False behind a daemon that answers a relayed PermissionRequest before the hold ends (`relayOutlastsHold`).
@@ -160,10 +170,11 @@ public final class HookRelay {
   private let newId: () -> String
 
   /// `endpoint`: the daemon's hook socket (nil when the app serves hooks itself); `rule`: Claude's auto-compaction rule
-  /// of the environment agents launch with.
+  /// of the environment agents launch with; `dataDirs`: where Claude and Codex keep their files.
   public init(
     endpoint: HookEndpointInfo?, lang: Lang,
     rule: AutoCompactRule = SessionMeta.autoCompactRuleFromEnv(ProcessInfo.processInfo.environment),
+    dataDirs: AgentDataDirs = HookRelay.defaultDataDirs(),
     timeoutMs: Int = HookRelay.permissionTimeoutMs, scheduler: any HookScheduler = TaskHookScheduler(),
     now: @escaping () -> Double = { Date().timeIntervalSince1970 * 1000 },
     newId: @escaping () -> String = { UUID().uuidString.lowercased() }
@@ -178,6 +189,32 @@ public final class HookRelay {
     registry = PermissionHolds(scheduler: scheduler, timeoutMs: timeoutMs) { [weak self] in
       self?.onSignal?(.resolved($0))
     }
+    titles = AgentTitleWatcher(dirs: dataDirs, scheduler: scheduler) { [weak self] sessionId, agent, title in
+      self?.emit(sessionId, agent, .agentTitle(title: title))
+    }
+    let teams = TeamWatcher { [weak self] sessionId, agent, team in self?.emit(sessionId, agent, .team(team)) }
+    self.teams = teams
+    subagents = SubagentWatcher(
+      dirs: dataDirs, scheduler: scheduler, now: now, isTeammate: { teams.isTeammate($0, $1) },
+      emit: { [weak self] sessionId, agent, items in self?.emit(sessionId, agent, .subagents(items)) })
+    workflows = WorkflowWatcher(
+      dirs: dataDirs, scheduler: scheduler, now: now, skip: { [weak self] in self?.isGuiSession($0) ?? false },
+      emit: { [weak self] sessionId, agent, runs in self?.emit(sessionId, agent, .workflows(runs)) })
+  }
+
+  /// Claude's projects folders and Codex's home from the app's environment ($CLAUDE_CONFIG_DIR, $CODEX_HOME, $HOME).
+  public nonisolated static func defaultDataDirs(
+    environment: [String: String] = ProcessInfo.processInfo.environment
+  ) -> AgentDataDirs {
+    let home = environment["HOME"].flatMap { $0.isEmpty ? nil : $0 } ?? NSHomeDirectory()
+    return GuiHistoryPaths.defaultAgentDataDirs(env: environment, home: home)
+  }
+
+  /// Waits for the file reads the watchers already started (tests).
+  func watchersSettled() async {
+    await titles.settled()
+    await subagents.settled()
+    await workflows.settled()
   }
 
   private func emit(_ signal: HookSignal) { onSignal?(signal) }
@@ -241,6 +278,10 @@ public final class HookRelay {
   }
 
   private func forget(_ sessionId: String) {
+    titles.forget(sessionId)
+    subagents.forget(sessionId)
+    workflows.forget(sessionId)
+    teams.forget(sessionId)
     meta[sessionId] = nil
     agents[sessionId] = nil
     sessions.remove(sessionId)
@@ -356,8 +397,12 @@ public final class HookRelay {
 
   private func route(_ hook: RelayedHook, agent: HookAgent, release: @escaping (String) -> Void) {
     let sessionId = hook.sessionId
+    titles.observe(sessionId, agent: agent, event: hook.event, payload: hook.payload)
+    subagents.observe(sessionId, agent: agent, event: hook.event, payload: hook.payload)
+    workflows.observe(sessionId, agent: agent, event: hook.event, payload: hook.payload)
     agents[sessionId] = agent
     let at = hook.receivedAt ?? now()
+    teams.observe(sessionId, agent: agent, event: hook.event, payload: hook.payload, at: at, lang: lang)
     if hook.event == Self.agentExitEvent {
       // Sent by the shim after an agent started by hand ended (Codex has no SessionEnd of its own).
       setContext(sessionId, agent, nil)

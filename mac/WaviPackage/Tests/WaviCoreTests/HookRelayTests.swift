@@ -89,7 +89,11 @@ private final class Harness {
     var ids = 0
     relay = HookRelay(
       endpoint: HookEndpointInfo(socketPath: "/tmp/h.sock", token: "t", permissionRelayMs: relayMs), lang: .zh,
-      rule: AutoCompactRule(enabled: true), scheduler: scheduler, now: { 1000 },
+      rule: AutoCompactRule(enabled: true),
+      // The file watchers look only here, never in the real ~/.claude or ~/.codex.
+      dataDirs: AgentDataDirs(
+        claudeProjects: [NSTemporaryDirectory() + "wavi-no-agent/projects"],
+        codexHome: NSTemporaryDirectory() + "wavi-no-agent/codex"), scheduler: scheduler, now: { 1000 },
       newId: {
         ids += 1
         return "p\(ids)"
@@ -233,14 +237,16 @@ private func sameJSON(_ a: String?, _ b: String) -> Bool {
     let h = Harness()
     let reply = h.send("UserPromptSubmit", Fixture.userPromptSubmit)
     #expect(reply.status == 200 && reply.body == "" && reply.count == 1)
+    // The subagent watcher reports the session's (empty) list once, before the hook's own events.
     #expect(
       h.events == [
+        .subagents([]),
         .promptSubmit(prompt: "Reply with only the word OK."),
         .agentSettings(model: nil, effort: nil, permission: "auto"),
       ])
-    // The same permission mode again is not sent again.
+    // The same permission mode again is not sent again, nor the same subagent list.
     h.send("UserPromptSubmit", Fixture.userPromptSubmit)
-    #expect(h.events.count == 3)
+    #expect(h.events.count == 4)
   }
 
   @Test func withoutHoldsAPermissionRequestIsAnnouncedAndAnsweredEmptyAtOnce() {
