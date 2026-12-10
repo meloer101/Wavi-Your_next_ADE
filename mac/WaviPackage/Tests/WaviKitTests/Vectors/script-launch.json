@@ -33,6 +33,26 @@
     {
       "script": "",
       "setupCommand": "/bin/sh -c 'trap : INT\nprintf '\\''\\033[2m[运行 setup 脚本 · .tr/settings.toml]\\033[0m\\n'\\''\n/bin/sh -ec \"$1\"\ncode=$?\nprintf '\\''\\033]7772;setup;%s\\007'\\'' \"$code\"\nif [ \"$code\" -ne 0 ]; then\n  printf '\\''\\n\\033[2m[setup 脚本失败，退出码 %s · 按回车继续]\\033[0m'\\'' \"$code\"\n  read -r _ || true\n  printf '\\''\\n'\\''\nfi\nprintf '\\''\\033]7772;setup-done\\007'\\''' tr-setup ''"
+    },
+    {
+      "script": "npm test",
+      "setupCommand": "/bin/sh -c 'trap : INT\nprintf '\\''\\033[2m[运行 setup 脚本 · .tr/settings.toml]\\033[0m\\n'\\''\n/bin/sh -ec \"$1\"\ncode=$?\nprintf '\\''\\033]7772;setup;%s\\007'\\'' \"$code\"\nif [ \"$code\" -ne 0 ]; then\n  printf '\\''\\n\\033[2m[setup 脚本失败，退出码 %s · 按回车继续]\\033[0m'\\'' \"$code\"\n  read -r _ || true\n  printf '\\''\\n'\\''\nfi\nprintf '\\''\\033]7772;setup-done\\007'\\''' tr-setup 'npm test'"
+    },
+    {
+      "script": "echo 'it''s'",
+      "setupCommand": "/bin/sh -c 'trap : INT\nprintf '\\''\\033[2m[运行 setup 脚本 · .tr/settings.toml]\\033[0m\\n'\\''\n/bin/sh -ec \"$1\"\ncode=$?\nprintf '\\''\\033]7772;setup;%s\\007'\\'' \"$code\"\nif [ \"$code\" -ne 0 ]; then\n  printf '\\''\\n\\033[2m[setup 脚本失败，退出码 %s · 按回车继续]\\033[0m'\\'' \"$code\"\n  read -r _ || true\n  printf '\\''\\n'\\''\nfi\nprintf '\\''\\033]7772;setup-done\\007'\\''' tr-setup 'echo '\\''it'\\'''\\''s'\\'''"
+    },
+    {
+      "script": "a && b; c | d",
+      "setupCommand": "/bin/sh -c 'trap : INT\nprintf '\\''\\033[2m[运行 setup 脚本 · .tr/settings.toml]\\033[0m\\n'\\''\n/bin/sh -ec \"$1\"\ncode=$?\nprintf '\\''\\033]7772;setup;%s\\007'\\'' \"$code\"\nif [ \"$code\" -ne 0 ]; then\n  printf '\\''\\n\\033[2m[setup 脚本失败，退出码 %s · 按回车继续]\\033[0m'\\'' \"$code\"\n  read -r _ || true\n  printf '\\''\\n'\\''\nfi\nprintf '\\''\\033]7772;setup-done\\007'\\''' tr-setup 'a && b; c | d'"
+    },
+    {
+      "script": "'",
+      "setupCommand": "/bin/sh -c 'trap : INT\nprintf '\\''\\033[2m[运行 setup 脚本 · .tr/settings.toml]\\033[0m\\n'\\''\n/bin/sh -ec \"$1\"\ncode=$?\nprintf '\\''\\033]7772;setup;%s\\007'\\'' \"$code\"\nif [ \"$code\" -ne 0 ]; then\n  printf '\\''\\n\\033[2m[setup 脚本失败，退出码 %s · 按回车继续]\\033[0m'\\'' \"$code\"\n  read -r _ || true\n  printf '\\''\\n'\\''\nfi\nprintf '\\''\\033]7772;setup-done\\007'\\''' tr-setup ''\\'''"
+    },
+    {
+      "script": "echo \"$HOME\" `x`",
+      "setupCommand": "/bin/sh -c 'trap : INT\nprintf '\\''\\033[2m[运行 setup 脚本 · .tr/settings.toml]\\033[0m\\n'\\''\n/bin/sh -ec \"$1\"\ncode=$?\nprintf '\\''\\033]7772;setup;%s\\007'\\'' \"$code\"\nif [ \"$code\" -ne 0 ]; then\n  printf '\\''\\n\\033[2m[setup 脚本失败，退出码 %s · 按回车继续]\\033[0m'\\'' \"$code\"\n  read -r _ || true\n  printf '\\''\\n'\\''\nfi\nprintf '\\''\\033]7772;setup-done\\007'\\''' tr-setup 'echo \"$HOME\" `x`'"
     }
   ],
   "en": [
@@ -67,6 +87,26 @@
     {
       "script": "",
       "setupCommand": "/bin/sh -c 'trap : INT\nprintf '\\''\\033[2m[Running setup script · .tr/settings.toml]\\033[0m\\n'\\''\n/bin/sh -ec \"$1\"\ncode=$?\nprintf '\\''\\033]7772;setup;%s\\007'\\'' \"$code\"\nif [ \"$code\" -ne 0 ]; then\n  printf '\\''\\n\\033[2m[setup script failed, exit code %s · press Return to continue]\\033[0m'\\'' \"$code\"\n  read -r _ || true\n  printf '\\''\\n'\\''\nfi\nprintf '\\''\\033]7772;setup-done\\007'\\''' tr-setup ''"
+    },
+    {
+      "script": "npm test",
+      "setupCommand": "/bin/sh -c 'trap : INT\nprintf '\\''\\033[2m[Running setup script · .tr/settings.toml]\\033[0m\\n'\\''\n/bin/sh -ec \"$1\"\ncode=$?\nprintf '\\''\\033]7772;setup;%s\\007'\\'' \"$code\"\nif [ \"$code\" -ne 0 ]; then\n  printf '\\''\\n\\033[2m[setup script failed, exit code %s · press Return to continue]\\033[0m'\\'' \"$code\"\n  read -r _ || true\n  printf '\\''\\n'\\''\nfi\nprintf '\\''\\033]7772;setup-done\\007'\\''' tr-setup 'npm test'"
+    },
+    {
+      "script": "echo 'it''s'",
+      "setupCommand": "/bin/sh -c 'trap : INT\nprintf '\\''\\033[2m[Running setup script · .tr/settings.toml]\\033[0m\\n'\\''\n/bin/sh -ec \"$1\"\ncode=$?\nprintf '\\''\\033]7772;setup;%s\\007'\\'' \"$code\"\nif [ \"$code\" -ne 0 ]; then\n  printf '\\''\\n\\033[2m[setup script failed, exit code %s · press Return to continue]\\033[0m'\\'' \"$code\"\n  read -r _ || true\n  printf '\\''\\n'\\''\nfi\nprintf '\\''\\033]7772;setup-done\\007'\\''' tr-setup 'echo '\\''it'\\'''\\''s'\\'''"
+    },
+    {
+      "script": "a && b; c | d",
+      "setupCommand": "/bin/sh -c 'trap : INT\nprintf '\\''\\033[2m[Running setup script · .tr/settings.toml]\\033[0m\\n'\\''\n/bin/sh -ec \"$1\"\ncode=$?\nprintf '\\''\\033]7772;setup;%s\\007'\\'' \"$code\"\nif [ \"$code\" -ne 0 ]; then\n  printf '\\''\\n\\033[2m[setup script failed, exit code %s · press Return to continue]\\033[0m'\\'' \"$code\"\n  read -r _ || true\n  printf '\\''\\n'\\''\nfi\nprintf '\\''\\033]7772;setup-done\\007'\\''' tr-setup 'a && b; c | d'"
+    },
+    {
+      "script": "'",
+      "setupCommand": "/bin/sh -c 'trap : INT\nprintf '\\''\\033[2m[Running setup script · .tr/settings.toml]\\033[0m\\n'\\''\n/bin/sh -ec \"$1\"\ncode=$?\nprintf '\\''\\033]7772;setup;%s\\007'\\'' \"$code\"\nif [ \"$code\" -ne 0 ]; then\n  printf '\\''\\n\\033[2m[setup script failed, exit code %s · press Return to continue]\\033[0m'\\'' \"$code\"\n  read -r _ || true\n  printf '\\''\\n'\\''\nfi\nprintf '\\''\\033]7772;setup-done\\007'\\''' tr-setup ''\\'''"
+    },
+    {
+      "script": "echo \"$HOME\" `x`",
+      "setupCommand": "/bin/sh -c 'trap : INT\nprintf '\\''\\033[2m[Running setup script · .tr/settings.toml]\\033[0m\\n'\\''\n/bin/sh -ec \"$1\"\ncode=$?\nprintf '\\''\\033]7772;setup;%s\\007'\\'' \"$code\"\nif [ \"$code\" -ne 0 ]; then\n  printf '\\''\\n\\033[2m[setup script failed, exit code %s · press Return to continue]\\033[0m'\\'' \"$code\"\n  read -r _ || true\n  printf '\\''\\n'\\''\nfi\nprintf '\\''\\033]7772;setup-done\\007'\\''' tr-setup 'echo \"$HOME\" `x`'"
     }
   ],
   "runShellArgs": [
@@ -140,6 +180,51 @@
         "-i",
         "-c",
         "/bin/sh -ec ''"
+      ]
+    },
+    {
+      "script": "npm test",
+      "out": [
+        "-l",
+        "-i",
+        "-c",
+        "/bin/sh -ec 'npm test'"
+      ]
+    },
+    {
+      "script": "echo 'it''s'",
+      "out": [
+        "-l",
+        "-i",
+        "-c",
+        "/bin/sh -ec 'echo '\\''it'\\'''\\''s'\\'''"
+      ]
+    },
+    {
+      "script": "a && b; c | d",
+      "out": [
+        "-l",
+        "-i",
+        "-c",
+        "/bin/sh -ec 'a && b; c | d'"
+      ]
+    },
+    {
+      "script": "'",
+      "out": [
+        "-l",
+        "-i",
+        "-c",
+        "/bin/sh -ec ''\\'''"
+      ]
+    },
+    {
+      "script": "echo \"$HOME\" `x`",
+      "out": [
+        "-l",
+        "-i",
+        "-c",
+        "/bin/sh -ec 'echo \"$HOME\" `x`'"
       ]
     }
   ],
@@ -264,6 +349,60 @@
       "current": "⟦4096×中⟧",
       "chunk": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\nok",
       "out": "ok"
+    },
+    {
+      "name": "empty current",
+      "current": "",
+      "chunk": "hello",
+      "out": "hello"
+    },
+    {
+      "name": "one under the limit",
+      "current": "⟦8000×a⟧",
+      "chunk": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "out": "⟦8000×a⟧bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "name": "one over the limit",
+      "current": "⟦8000×a⟧",
+      "chunk": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "out": "⟦7999×a⟧bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "name": "a newline in the chunk",
+      "current": "⟦8000×a⟧\n",
+      "chunk": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\nrest",
+      "out": "⟦8000×a⟧\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\nrest"
+    },
+    {
+      "name": "a newline at the very end",
+      "current": "⟦8190×a⟧",
+      "chunk": "\n",
+      "out": "⟦8190×a⟧\n"
+    },
+    {
+      "name": "an empty chunk past the limit",
+      "current": "⟦9000×a⟧",
+      "chunk": "",
+      "out": "⟦8192×a⟧"
+    },
+    {
+      "name": "the cut lands right after a newline",
+      "current": "xxxxx\n⟦8190×a⟧",
+      "chunk": "\n",
+      "out": "⟦8190×a⟧\n"
+    },
+    {
+      "name": "an emoji before the cut",
+      "current": "😀⟦8191×a⟧",
+      "chunk": "z",
+      "out": "⟦8191×a⟧z"
+    },
+    {
+      "name": "CJK with a newline",
+      "current": "⟦5000×中⟧\n",
+      "chunk": "⟦4000×文⟧",
+      "out": "⟦4000×文⟧"
     }
   ],
   "loneSurrogateOutputs": [

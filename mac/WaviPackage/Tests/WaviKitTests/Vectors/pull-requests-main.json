@@ -569,6 +569,52 @@
   {
    "printed": "",
    "out": []
+  },
+  {
+   "printed": "github.com\n  ✓ Logged in to github.com account me (keyring)\n  - Active account: true",
+   "out": [
+    "github.com"
+   ]
+  },
+  {
+   "printed": "github.com\n  ✓ Logged in to github.com as me (oauth_token)",
+   "out": [
+    "github.com"
+   ]
+  },
+  {
+   "printed": "✓ Logged in to GHE.Example.com account a\n✓ Logged in to github.com account b",
+   "out": [
+    "ghe.example.com",
+    "github.com"
+   ]
+  },
+  {
+   "printed": "Logged in to github.com\taccount me",
+   "out": []
+  },
+  {
+   "printed": "Logged in to github.com accountme",
+   "out": []
+  },
+  {
+   "printed": "Logged in to  github.com account me",
+   "out": []
+  },
+  {
+   "printed": "Logged in to github.com as",
+   "out": []
+  },
+  {
+   "printed": "Logged in to h1 account Logged in to h2 as x",
+   "out": [
+    "h1",
+    "h2"
+   ]
+  },
+  {
+   "printed": "not logged in",
+   "out": []
   }
  ]
 }
