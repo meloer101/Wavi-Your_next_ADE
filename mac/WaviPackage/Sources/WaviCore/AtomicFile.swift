@@ -10,6 +10,28 @@ enum AtomicFile {
     try rename(from: tmp, to: path)
   }
 
+  /// A file only this user may read: the folder made 0700 first, the text written to a temp file of its own
+  /// (`<path>.<pid>.<random>.tmp`, created O_EXCL with mode 0600, so two writes never share one), then renamed into
+  /// place; a failed write leaves no temp file. The mode is set again after the rename.
+  static func writePrivate(_ text: String, to path: String) throws {
+    try FileManager.default.createDirectory(
+      atPath: (path as NSString).deletingLastPathComponent, withIntermediateDirectories: true,
+      attributes: [.posixPermissions: 0o700])
+    let tmp = "\(path).\(getpid()).\(RemoteCrypto.b64u(RemoteCrypto.random(9))).tmp"
+    let fd = Darwin.open(tmp, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
+    guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+    do {
+      let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+      try handle.write(contentsOf: Data(text.utf8))
+      try handle.close()
+      guard Darwin.rename(tmp, path) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+    } catch {
+      unlink(tmp)
+      throw error
+    }
+    guard chmod(path, 0o600) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+  }
+
   static func rename(from: String, to: String) throws {
     guard Darwin.rename(from, to) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
   }

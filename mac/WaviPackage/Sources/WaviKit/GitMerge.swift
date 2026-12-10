@@ -213,30 +213,15 @@ public enum GitMerge {
   }
 
   /// A GitHub closing keyword and the issue it names ("Closes #12", "fixes: acme/web#3", "Resolves https://…/issues/4"),
-  /// anywhere in a line. The TS `/…/i` pattern with JavaScript's classes spelled out (ICU's `\b`, `\w`, `\s` and case
-  /// folding are Unicode-wide; JavaScript's without the `u` flag are not).
-  static let closingReference: NSRegularExpression = {
-    let word = "A-Za-z0-9_"
-    let space =
-      "\\t\\n\\x{0B}\\f\\r \\x{A0}\\x{1680}\\x{2000}-\\x{200A}\\x{2028}\\x{2029}\\x{202F}\\x{205F}\\x{3000}\\x{FEFF}"
-    func ci(_ text: String) -> String { text.map { "[\($0.uppercased())\($0)]" }.joined() }
-    let keyword = "(?:\(ci("close"))[sSdD]?|\(ci("fix"))(?:[eE][sSdD])?|\(ci("resolve"))[sSdD]?)"
-    let pattern =
-      "(?<![\(word)])\(keyword)(?![\(word)]):?[\(space)]+"
-      + "(?:(?:[\(word).-]+/[\(word).-]+)?#([0-9]+)|\(ci("http"))[sS]?://[^\(space)]+/\(ci("issues"))/([0-9]+))"
-    return try! NSRegularExpression(pattern: pattern)
-  }()
-
-  static func closingMatches(_ line: String) -> [NSTextCheckingResult] {
-    closingReference.matches(in: line, range: NSRange(location: 0, length: line.utf16.count))
-  }
+  /// anywhere in a line. git-merge.ts `CLOSING_SOURCE`, flag `i`.
+  static let closingReference = JSRegex(
+    "\\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\\b:?\\s+(?:(?:[\\w.-]+\\/[\\w.-]+)?#(\\d+)|https?:\\/\\/\\S+\\/issues\\/(\\d+))",
+    ignoreCase: true)
 
   /// Whether a line already closes issue `n` ("Closes #12", "fixes #12", "Resolves https://…/issues/12").
   static func closesIssue(_ line: String, _ n: Int) -> Bool {
-    let text = line as NSString
-    return closingMatches(line).contains { match in
-      let group = match.range(at: 1).location != NSNotFound ? match.range(at: 1) : match.range(at: 2)
-      return JSNumber.digits(text.substring(with: group)) == n
+    closingReference.execAll(line).contains { match in
+      (match[1] ?? match[2]).map { JSNumber.digits($0) == n } ?? false
     }
   }
 
@@ -270,7 +255,7 @@ public enum GitMerge {
         var closing: [String] = []
         var seen = Set<[UInt16]>()
         for commit in commits {
-          for line in commit.body.jsSplit("\n").dropFirst().map(\.jsTrimmed) where !closingMatches(line).isEmpty {
+          for line in commit.body.jsSplit("\n").dropFirst().map(\.jsTrimmed) where closingReference.test(line) {
             if seen.insert(line.jsKey).inserted { closing.append(line) }
           }
         }

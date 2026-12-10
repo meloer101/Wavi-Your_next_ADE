@@ -47,15 +47,6 @@ public actor GhClient {
     GitRun.searchPath(loginPath: await loginPath(), environment: environment)
   }
 
-  /// The executable `name` in the first absolute directory of `path` that has it (`executableOnPath`).
-  static func executableOnPath(_ path: String, _ name: String) -> String? {
-    for dir in path.jsSplit(":") where dir.hasPrefix("/") {
-      let candidate = dir.hasSuffix("/") ? dir + name : "\(dir)/\(name)"
-      if access(candidate, X_OK) == 0, FileSystem.isFile(candidate) { return candidate }
-    }
-    return nil
-  }
-
   /// Runs gh (at most two at once); code -1 "gh not found" before detect found it. `cwd` defaults to the home folder.
   public func run(
     _ args: [String], cwd: String? = nil, tail: Int? = nil, timeoutMs: Int = PullRequestRules.ghTimeoutMs,
@@ -96,7 +87,7 @@ public actor GhClient {
       bin = nil
       next = .missing
     } else {
-      bin = Self.executableOnPath(await searchPath(), "gh")
+      bin = AgentsInstalled.executableOnPath(await searchPath(), "gh")
       if bin == nil {
         next = .missing
       } else {

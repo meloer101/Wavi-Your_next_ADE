@@ -24,7 +24,7 @@ beforeAll(async () => {
 
 const x = (n: number, unit = 'x') => unit.repeat(n)
 
-const SCRIPTS = ['npm ci', "echo 'quoted' \"double\"", "a'́b", "end'", 'line1\nline2', '$HOME `id` $(id) \\', '中文 😀', '']
+const SCRIPTS = ['npm ci', "echo 'quoted' \"double\"", "a'́b", "end'", 'line1\nline2', '$HOME `id` $(id) \\', '中文 😀', '', 'npm test', "echo 'it''s'", 'a && b; c | d', "'", 'echo "$HOME" `x`']
 
 const MARKERS = ['setup-done', 'setup;0', 'setup;1', 'setup;255', 'setup;999', 'setup;1000', 'setup;', 'setup;-1', 'setup;1a', 'setup;٣', 'Setup;1', ' setup;1', 'setup;01', 'setup-done ', '']
 
@@ -36,7 +36,17 @@ const OUTPUTS: Array<[string, string, string]> = [
   ['cut without a newline keeps the tail', x(8 * 1024), 'yz'],
   ['cut whose only newline is the last unit keeps it', x(8 * 1024), 'abc\n'],
   ['cut right after a newline', `${x(10)}\n`, x(8 * 1024 - 1)],
-  ['CJK and emoji counted in UTF-16 units', x(4 * 1024, '中'), `${x(2 * 1024, '😀')}\nok`]
+  ['CJK and emoji counted in UTF-16 units', x(4 * 1024, '中'), `${x(2 * 1024, '😀')}\nok`],
+  // From the issue-watch acceptance's vectors (自动领取 PRD F26 keeps the acceptance output this way too).
+  ['empty current', '', 'hello'],
+  ['one under the limit', x(8000, 'a'), x(192, 'b')],
+  ['one over the limit', x(8000, 'a'), x(193, 'b')],
+  ['a newline in the chunk', `${x(8000, 'a')}\n`, `${x(100, 'b')}\nrest`],
+  ['a newline at the very end', x(8190, 'a'), '\n'],
+  ['an empty chunk past the limit', x(9000, 'a'), ''],
+  ['the cut lands right after a newline', `${x(5)}\n${x(8190, 'a')}`, '\n'],
+  ['an emoji before the cut', `😀${x(8191, 'a')}`, 'z'],
+  ['CJK with a newline', `${x(5000, '中')}\n`, x(4000, '文')]
 ]
 
 // The tail cut lands inside an emoji pair: the TS keeps a lone surrogate, Swift has U+FFFD (pinned with swiftStrings).

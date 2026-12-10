@@ -45,7 +45,7 @@ public enum GuiHistory {
     let folders = asGivenAndResolved(cwd)
     for root in dirs.claudeProjects {
       for folder in folders {
-        let raw = PosixPath.join(root, claudeProjectFolder(folder), "\(agentSessionId).jsonl")
+        let raw = NodePath.join(root, claudeProjectFolder(folder), "\(agentSessionId).jsonl")
         if let path = GuiHistoryPaths.claudeTranscriptPath(raw, dirs: dirs),
           FileManager.default.fileExists(atPath: path)
         {
@@ -69,19 +69,19 @@ public enum GuiHistory {
 
   /// Codex's rollout of a thread: `sessions/YYYY/MM/DD/rollout-<time>-<thread id>.jsonl`.
   @concurrent public static func codexRolloutFor(_ threadId: String, codexHome: String) async -> String? {
-    let root = PosixPath.join(codexHome, "sessions")
+    let root = NodePath.join(codexHome, "sessions")
     var looked = 0
     for year in numericDesc(root) {
-      for month in numericDesc(PosixPath.join(root, year)) {
-        for day in numericDesc(PosixPath.join(root, year, month)) {
+      for month in numericDesc(NodePath.join(root, year)) {
+        for day in numericDesc(NodePath.join(root, year, month)) {
           looked += 1
           if looked > maxDayDirs { return nil }
-          let folder = PosixPath.join(root, year, month, day)
+          let folder = NodePath.join(root, year, month, day)
           guard let entries = readdir(folder) else { continue }
           if let entry = entries.first(where: {
             hasPrefix($0.name, "rollout-") && hasSuffix($0.name, "-\(threadId).jsonl")
           }) {
-            return PosixPath.join(folder, entry.name)
+            return NodePath.join(folder, entry.name)
           }
         }
       }
@@ -96,11 +96,11 @@ public enum GuiHistory {
   {
     func find(_ folder: String) -> String? {
       guard
-        let entry = readdir(PosixPath.join(sessionsDir, folder))?.first(where: {
+        let entry = readdir(NodePath.join(sessionsDir, folder))?.first(where: {
           hasSuffix($0.name, "_\(sessionId).jsonl")
         })
       else { return nil }
-      return PosixPath.join(sessionsDir, folder, entry.name)
+      return NodePath.join(sessionsDir, folder, entry.name)
     }
     // `if (cwd)`: an empty folder is none.
     if let cwd, !cwd.isEmpty {
@@ -189,15 +189,15 @@ public enum GuiHistory {
 
   /// The folder as given and, when it resolves, as resolved (a JS Set: no duplicate, insertion order).
   static func asGivenAndResolved(_ cwd: String) -> [String] {
-    guard let real = realpath(cwd), !PosixPath.same(real, cwd) else { return [cwd] }
+    guard let real = realpath(cwd), !real.jsEquals(cwd) else { return [cwd] }
     return [cwd, real]
   }
 
   /// Node's `fs.realpathSync` (its JS implementation): symlinks resolved one part at a time, the case of each name kept
   /// as given (realpath(3) would change it to the case on disk). Nil when a part does not exist or links loop.
   static func realpath(_ path: String) -> String? {
-    let absolute = PosixPath.isAbsolute(path) ? path : FileManager.default.currentDirectoryPath + "/" + path
-    var parts = components(PosixPath.normalize(absolute))
+    let absolute = NodePath.isAbsolute(path) ? path : FileManager.default.currentDirectoryPath + "/" + path
+    var parts = components(NodePath.normalize(absolute))
     var resolved = ""
     var i = 0
     var links = 0
@@ -208,8 +208,8 @@ public enum GuiHistory {
       if info.st_mode & S_IFMT == S_IFLNK {
         links += 1
         guard links <= 64, let target = readlink(next) else { return nil }
-        let base = PosixPath.isAbsolute(target) ? target : (resolved.isEmpty ? "/" : resolved) + "/" + target
-        parts = components(PosixPath.normalize(base)) + parts[(i + 1)...]
+        let base = NodePath.isAbsolute(target) ? target : (resolved.isEmpty ? "/" : resolved) + "/" + target
+        parts = components(NodePath.normalize(base)) + parts[(i + 1)...]
         resolved = ""
         i = 0
         continue

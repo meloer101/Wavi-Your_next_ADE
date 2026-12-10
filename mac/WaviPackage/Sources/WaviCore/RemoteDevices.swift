@@ -11,27 +11,6 @@ public enum RemoteFiles {
   /// `<userData>/remote`.
   public static func dataDir(userData: String) -> String { (userData as NSString).appendingPathComponent("remote") }
 
-  /// Writes `content` through a temp file of its own (`<file>.<pid>.<random>.tmp`, so two writes never share one)
-  /// with mode 0600 (the folder made 0700 first), then renames it in place; a failed write leaves no temp file.
-  public static func writePrivate(_ file: String, _ content: String) throws {
-    let dir = (file as NSString).deletingLastPathComponent
-    try FileManager.default.createDirectory(
-      atPath: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-    let tmp = "\(file).\(getpid()).\(RemoteCrypto.b64u(RemoteCrypto.random(9))).tmp"
-    let fd = Darwin.open(tmp, O_WRONLY | O_CREAT | O_EXCL, 0o600)
-    guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-    do {
-      let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
-      try handle.write(contentsOf: Data(content.utf8))
-      try handle.close()
-      guard Darwin.rename(tmp, file) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-    } catch {
-      unlink(tmp)
-      throw error
-    }
-    guard chmod(file, 0o600) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-  }
-
   /// The Mac's X25519 key, made once per profile (an unreadable or foreign file is replaced).
   public static func loadIdentity(dir: String) throws -> RemoteCrypto.Identity {
     let file = (dir as NSString).appendingPathComponent("identity.pem")
@@ -39,7 +18,7 @@ public enum RemoteFiles {
       return kept
     }
     let identity = RemoteCrypto.newIdentity()
-    try writePrivate(file, RemoteCrypto.identityToPem(identity))
+    try AtomicFile.writePrivate(RemoteCrypto.identityToPem(identity), to: file)
     return identity
   }
 }
@@ -59,7 +38,7 @@ public struct DeviceIo: Sendable {
     let file = (dir as NSString).appendingPathComponent("devices.json")
     return DeviceIo(
       load: { (try? String(contentsOfFile: file, encoding: .utf8)).flatMap(OrderedJSON.parse) },
-      save: { devices in try RemoteFiles.writePrivate(file, OrderedJSON.array(devices.map(\.json)).stringify()) })
+      save: { devices in try AtomicFile.writePrivate(OrderedJSON.array(devices.map(\.json)).stringify(), to: file) })
   }
 }
 
