@@ -227,10 +227,11 @@ private struct CommitRow: View {
   var body: some View {
     HStack(spacing: 6) {
       if !pills.isEmpty {
-        PillsLayout(spacing: 6) {
+        // The cap is the layout's own: a frame(maxWidth:) around it took the whole half and left a gap before the
+        // subject (138H: 6 between the last pill and the subject).
+        PillsLayout(spacing: 6, maxWidth: max(0, (width - textLeft) / 2)) {
           ForEach(pills, id: \.self) { RefPill(pill: $0) }
         }
-        .frame(maxWidth: max(0, (width - textLeft) / 2), alignment: .leading)
         .layoutPriority(1)
       }
       Text(verbatim: commit.subject)
@@ -264,9 +265,11 @@ private struct CommitRow: View {
 /// truncates (GraphView.tsx `Pills`). Its width is that of the pills shown.
 private struct PillsLayout: Layout {
   var spacing: CGFloat
+  /// The most the pills take, whatever is offered.
+  var maxWidth: CGFloat = .infinity
 
   private func shown(_ proposal: ProposedViewSize, _ subviews: Subviews) -> (count: Int, widths: [CGFloat]) {
-    let limit = proposal.width ?? .infinity
+    let limit = min(proposal.width ?? .infinity, maxWidth)
     var widths: [CGFloat] = []
     var used: CGFloat = 0
     for subview in subviews {

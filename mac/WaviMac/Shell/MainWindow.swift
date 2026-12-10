@@ -117,8 +117,10 @@ struct MainWindow: View {
   private var inspectorContext: InspectorContext {
     if store.isPreview {
       let group = state.group(of: selectedTab)
+      // A drawn project has no folder (acme-web): the panel's views still need a root to key their drawn data on.
+      let folder = group?.folder ?? group.map { "/Users/preview/code/\($0.name)" }
       return InspectorContext(
-        sessionId: selectedTab, projectName: group?.name, projectRoot: group?.folder, worktreePath: group?.folder,
+        sessionId: selectedTab, projectName: group?.name, projectRoot: folder, worktreePath: folder,
         branch: nil, baseBranch: nil, isMain: true, preview: true)
     }
     let worktree = store.worktree(of: selectedTab)
