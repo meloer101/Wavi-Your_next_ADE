@@ -4,7 +4,8 @@
 // "helper" is an object whose frame stream and input socket the check drives. No real simulator is listed, booted or
 // shut down. The profile's simulator.json remembers the iPhone 17 Pro (the caller writes it). The check sends frames
 // and reads the drawn view's pixels, injects mouse and key events into the screen view and compares what reached the
-// socket with Simulator's mapping, presses the header's actions through the model, hides and shows the view, boots a
+// socket with Simulator's mapping, presses the header's actions through the model, hides and shows the view, covers
+// and uncovers the window (a Debug occlusion override, as the run is in the background), boots a
 // device, fails one for want of Node.js (the live start with an empty PATH), then lists nothing booted and no Xcode.
 // Last, the bundled serve-sim is where SimulatorHostDeps.live runs it.
 #if DEBUG
@@ -39,6 +40,9 @@
     static weak var surface: SimulatorScreenNSView?
     private static var scenario: Scenario?
     private static var simulators: Simulators?
+    /// The occlusion the screen view reads in place of its window's (nil: the real one). The check runs in the
+    /// background, so it starts visible and the occlusion step sets it.
+    static var occlusionVisible: Bool?
 
     nonisolated static let u1 = "11111111-1111-4111-8111-111111111111"
     nonisolated static let u2 = "22222222-2222-4222-8222-222222222222"
@@ -53,6 +57,7 @@
       let simulators = Simulators(userData: AppProfile.dir, deps: scenario.deps())
       self.scenario = scenario
       self.simulators = simulators
+      occlusionVisible = true
       return simulators
     }
 
@@ -251,6 +256,31 @@
         stopped && noFrame && reopened && resumed,
         "stream stopped \(stopped), frames while hidden \(surface.framesDrawn - hiddenFrames - (resumed ? 1 : 0)), "
           + "reopened \(reopened), resumed \(resumed)")
+
+      // 9b. The window fully covered (the occlusion notification's handler with a state without .visible): the
+      // stream stops and no frame is drawn; visible again, frames come back.
+      let coveredStream = scenario.streams(u1).last
+      occlusionVisible = false
+      surface.reportShown()
+      let covered = await wait(ms: 3000) { coveredStream?.stopped == true && model.screen == nil }
+      // Frames the previous step's show had in flight land first; counted from here on.
+      try? await Task.sleep(for: .milliseconds(300))
+      let coveredFrames = surface.framesDrawn
+      coveredStream?.push(frame)
+      try? await Task.sleep(for: .milliseconds(300))
+      let noCoveredFrame = surface.framesDrawn == coveredFrames
+      let coveredStreams = scenario.streams(u1).count
+      occlusionVisible = true
+      surface.reportShown()
+      let uncovered = await wait(ms: 3000) { scenario.streams(u1).count > coveredStreams }
+      scenario.streams(u1).last?.push(frame)
+      let coveredResumed = await wait(ms: 3000) { surface.framesDrawn > coveredFrames && model.live }
+      check(
+        "a fully covered window (occlusionState without .visible) stops the frame stream and no frame is drawn; "
+          + "visible again, frames resume",
+        covered && noCoveredFrame && uncovered && coveredResumed,
+        "stream stopped \(covered), no frame while covered \(noCoveredFrame), reopened \(uncovered), resumed "
+          + "\(coveredResumed)")
 
       // 10. A device that is shut down boots first (正在启动), then streams; it becomes the remembered one.
       scenario.holdBoot = true
