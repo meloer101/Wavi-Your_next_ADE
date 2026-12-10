@@ -42,8 +42,8 @@ public enum AgentEvent: Hashable, Sendable {
   case subagents([SubagentInfo])
   case crons([SessionCron])
   case workflows([WorkflowRun])
-  /// agent-team.ts `TeamState`, carried as JSON until that module is ported; nil once the team is gone.
-  case team(JSONValue?)
+  /// Claude's agent team in a terminal session (AgentTeam.swift); nil once the team is gone.
+  case team(TeamState?)
   case agentSettings(model: String?, effort: String?, permission: String?)
 }
 
