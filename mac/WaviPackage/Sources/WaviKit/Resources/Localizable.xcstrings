@@ -916,6 +916,39 @@
         }
       }
     },
+    "没有列出模型" : {
+      "comment" : "gui catalog: why an agent's models could not be listed (Figma 65, shown with 重试)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No models listed"
+          }
+        }
+      }
+    },
+    "没有在 15 秒内回答" : {
+      "comment" : "gui catalog: why an agent's models could not be listed (Figma 65, shown with 重试)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Didn't answer within 15 seconds"
+          }
+        }
+      }
+    },
+    "没有找到 %@" : {
+      "comment" : "gui catalog: why an agent's models could not be listed (Figma 65, shown with 重试)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't find %@"
+          }
+        }
+      }
+    },
     "没有返回 sessionId" : {
       "comment" : "acp-driver: why session/new failed",
       "localizations" : {
@@ -1264,6 +1297,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Process exited abnormally, exit code %lld"
+          }
+        }
+      }
+    },
+    "退出了（退出码 %@）" : {
+      "comment" : "gui catalog: why an agent's models could not be listed (Figma 65, shown with 重试)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exited (exit code %@)"
           }
         }
       }
