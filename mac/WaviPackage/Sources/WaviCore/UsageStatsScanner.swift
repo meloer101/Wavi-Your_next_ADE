@@ -34,7 +34,8 @@ public struct StatsDirs: Hashable, Sendable {
   /// Every log folder under one home; `TR_USAGE_STATS_HOME` puts them all there (e2e runs never read the real logs),
   /// and the agents' own overrides are ignored then.
   public static func defaults(
-    environment: [String: String] = ProcessInfo.processInfo.environment, realHome: String = NSHomeDirectory()
+    environment: [String: String] = ProcessInfo.processInfo.environment,
+    realHome: String = AgentsInstalled.home(ProcessInfo.processInfo.environment)
   ) -> StatsDirs {
     func absolute(_ key: String, _ env: [String: String]) -> String? {
       guard let value = env[key], value.hasPrefix("/") else { return nil }
@@ -55,31 +56,6 @@ public struct StatsDirs: Hashable, Sendable {
       piSessions: NodePath.join(
         absolute("PI_CODING_AGENT_DIR", env) ?? NodePath.join(home, ".pi", "agent"), "sessions"),
       grokSessions: NodePath.join(home, ".grok", "sessions"))
-  }
-}
-
-/// Node's `path.join` (POSIX): the parts joined with `/`, then `.`, `..` and repeated slashes resolved.
-enum NodePath {
-  static func join(_ parts: String...) -> String {
-    let joined = parts.filter { !$0.isEmpty }.joined(separator: "/")
-    guard !joined.isEmpty else { return "." }
-    let absolute = joined.hasPrefix("/")
-    var segments: [Substring] = []
-    for segment in joined.split(separator: "/", omittingEmptySubsequences: true) {
-      if segment == "." { continue }
-      if segment == ".." {
-        if let last = segments.last, last != ".." {
-          segments.removeLast()
-        } else if !absolute {
-          segments.append(segment)
-        }
-        continue
-      }
-      segments.append(segment)
-    }
-    let body = segments.joined(separator: "/")
-    let path = absolute ? "/" + body : (body.isEmpty ? "." : body)
-    return joined.hasSuffix("/") && !body.isEmpty ? path + "/" : path
   }
 }
 

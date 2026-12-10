@@ -49,7 +49,7 @@ public struct TaskAttachments: TaskAttachmentFiles {
       var taken: Set<[UInt16]> = []
       var copies: [String] = []
       for path in paths {
-        let copy = folder + "/" + TaskAttachmentPaths.freeName(TaskAttachmentPaths.basename(path), taken: &taken)
+        let copy = folder + "/" + TaskAttachmentPaths.freeName(NodePath.basename(path), taken: &taken)
         try Self.clone(path, to: copy)
         copies.append(copy)
       }

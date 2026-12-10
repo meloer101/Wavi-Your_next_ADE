@@ -1,0 +1,37 @@
+{
+  "note": "git-merge.ts: texts[lang].renamedUpstream(base, renamed) for textArgs; isOldGit(message)",
+  "textArgs": [
+    "main",
+    "origin/master"
+  ],
+  "texts": {
+    "zh": "main 跟踪的是 origin/master，不是同名分支，没有推送",
+    "en": "main tracks origin/master, not a branch of the same name; not pushed"
+  },
+  "isOldGit": [
+    {
+      "message": "usage: git merge-tree [--write-tree] [<options>] <branch1> <branch2>",
+      "out": true
+    },
+    {
+      "message": "error: unknown option `write-tree'",
+      "out": true
+    },
+    {
+      "message": "USAGE: GIT MERGE-TREE",
+      "out": true
+    },
+    {
+      "message": "fatal: Not a valid object name",
+      "out": false
+    },
+    {
+      "message": "write-tree",
+      "out": true
+    },
+    {
+      "message": "",
+      "out": false
+    }
+  ]
+}

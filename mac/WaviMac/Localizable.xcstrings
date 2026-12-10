@@ -18,6 +18,555 @@
         }
       }
     },
+    "%@ 不是本地分支" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge blocker; the base branch",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is not a local branch"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 不是本地分支"
+          }
+        }
+      }
+    },
+    "%@ 已经全部合并到 %@" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: nothing to merge; the branch, then the base",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is fully merged into %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 已经全部合并到 %2$@"
+          }
+        }
+      }
+    },
+    "%@ 所在的目录" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: where an operation is in progress; the base branch",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The folder of %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 所在的目录"
+          }
+        }
+      }
+    },
+    "%@ 所在的目录有未提交的改动，和这次合并改到了同样的文件：%@" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge blocker; the base, then the files",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The folder of %1$@ has uncommitted changes to the same files as this merge: %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 所在的目录有未提交的改动，和这次合并改到了同样的文件：%2$@"
+          }
+        }
+      }
+    },
+    "%@ 有 %lld 个提交还没拉到本地 %@" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge check; the upstream, the count, the base",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ has %#@commits@ not yet pulled into local %3$@"
+          },
+          "substitutions" : {
+            "commits" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg commit"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg commits"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 有 %2$lld 个提交还没拉到本地 %3$@"
+          }
+        }
+      }
+    },
+    "%@ 有 %lld 个新提交，与本分支冲突" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge check; the base, then the count",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ has %#@commits@ that conflict with this branch"
+          },
+          "substitutions" : {
+            "commits" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg new commit"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg new commits"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 有 %2$lld 个新提交，与本分支冲突"
+          }
+        }
+      }
+    },
+    "%@ 有 %lld 个新提交，可以自动合并" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge check; the base, then the count",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ has %#@commits@, merged automatically"
+          },
+          "substitutions" : {
+            "commits" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg new commit"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg new commits"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 有 %2$lld 个新提交，可以自动合并"
+          }
+        }
+      }
+    },
+    "%@ 要你确认" : {
+      "comment" : "A permission prompt's title when the agent names no tool.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ needs your confirmation"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 要你确认"
+          }
+        }
+      }
+    },
+    "%@ 要使用 %@" : {
+      "comment" : "A permission prompt's title; the agent's name, then the tool's.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ wants to use %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 要使用 %2$@"
+          }
+        }
+      }
+    },
+    "%@ 要修改文件" : {
+      "comment" : "A permission prompt's title; the argument is the agent's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wants to edit files"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 要修改文件"
+          }
+        }
+      }
+    },
+    "%@ 要访问网络" : {
+      "comment" : "A permission prompt's title; the argument is the agent's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wants to access the network"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 要访问网络"
+          }
+        }
+      }
+    },
+    "%@ 要读取文件" : {
+      "comment" : "A permission prompt's title; the argument is the agent's name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wants to read files"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 要读取文件"
+          }
+        }
+      }
+    },
+    "%@ 要运行一条命令" : {
+      "comment" : "A permission prompt's title; the argument is the agent's name (Claude).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wants to run a command"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 要运行一条命令"
+          }
+        }
+      }
+    },
+    "%@ 还没有自己的提交" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: nothing to merge; the branch",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ has no commits of its own yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 还没有自己的提交"
+          }
+        }
+      }
+    },
+    "%@ 预览" : {
+      "comment" : "VoiceOver name of a file preview; the argument is the file’s path.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ preview"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 预览"
+          }
+        }
+      }
+    },
+    "%@正在%@，先完成或中止它" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge blocker; the place, then the operation",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is in the middle of a %2$@. Finish or abort it first"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@正在%2$@，先完成或中止它"
+          }
+        }
+      }
+    },
+    "%@（当前分支）" : {
+      "comment" : "New-session sheet (Figma 138F): a branch name: the one checked out in the project folder",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (current branch)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（当前分支）"
+          }
+        }
+      }
+    },
+    "%@，%@" : {
+      "comment" : "New-session sheet (Figma 138F): Prepare row: what it copies, then the setup script",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@，%@"
+          }
+        }
+      }
+    },
+    "%lld 个会话" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: how many sessions a worktree has",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld session"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sessions"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个会话"
+          }
+        }
+      }
+    },
+    "%lld 个会话已完成" : {
+      "comment" : "Notification title when several sessions finish together.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld session done"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sessions done"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个会话已完成"
+          }
+        }
+      }
+    },
+    "%lld 个月" : {
+      "comment" : "Git graph row: the commit's age in months",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldmo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个月"
+          }
+        }
+      }
+    },
+    "%lld 分钟" : {
+      "comment" : "Sidebar row time column: minutes since the status changed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 分钟"
+          }
+        }
+      }
+    },
+    "%lld 周" : {
+      "comment" : "Git graph row: the commit's age in weeks",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldw"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 周"
+          }
+        }
+      }
+    },
+    "%lld 天" : {
+      "comment" : "Sidebar row time column: days since the status changed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldd"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 天"
+          }
+        }
+      }
+    },
+    "%lld 小时" : {
+      "comment" : "Sidebar row time column: hours since the status changed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldh"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 小时"
+          }
+        }
+      }
+    },
+    "%lld 年" : {
+      "comment" : "Git graph row: the commit's age in years",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 年"
+          }
+        }
+      }
+    },
+    "%lld 秒" : {
+      "comment" : "Sidebar row time column: seconds since the status changed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%llds"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 秒"
+          }
+        }
+      }
+    },
     "%lld 项" : {
       "comment" : "A task-list tool row's target: how many tasks.",
       "localizations" : {
@@ -43,6 +592,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 项"
+          }
+        }
+      }
+    },
+    "Antigravity 的 ACP 服务要另外下载，Wavi 还不支持" : {
+      "comment" : "New-session sheet (Figma 138F): hover on the disabled GUI segment",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antigravity's ACP server is a separate download that Wavi does not support yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antigravity 的 ACP 服务要另外下载，Wavi 还不支持"
+          }
+        }
+      }
+    },
+    "CLI 要先装 %@" : {
+      "comment" : "New-session sheet (Figma 138F): what to install before the CLI works (a terminal UI)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CLI needs %@ first"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CLI 要先装 %@"
+          }
+        }
+      }
+    },
+    "Crush 没有 ACP，只能用 CLI" : {
+      "comment" : "New-session sheet (Figma 138F): hover on the disabled GUI segment",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crush has no ACP, so it only works as a CLI"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crush 没有 ACP，只能用 CLI"
+          }
+        }
+      }
+    },
+    "GUI 要先装 %@" : {
+      "comment" : "New-session sheet (Figma 138F): what to install before the GUI works (an ACP adapter)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GUI needs %@ first"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GUI 要先装 %@"
           }
         }
       }
@@ -115,6 +732,23 @@
         }
       }
     },
+    "app 里缺少终端服务 WaviDaemon，请重新安装 Wavi。" : {
+      "comment" : "Terminal failure: the daemon executable is missing.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WaviDaemon, the terminal service, is missing from the app. Reinstall Wavi."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "app 里缺少终端服务 WaviDaemon，请重新安装 Wavi。"
+          }
+        }
+      }
+    },
     "context 已用 %lld%%" : {
       "comment" : "The composer's context ring: how much of the context window is used.",
       "localizations" : {
@@ -132,6 +766,256 @@
         }
       }
     },
+    "git 不接受这个分支名：不能有空格和 ~ ^ : ? * [ \\，不能以 - 开头" : {
+      "comment" : "New-session sheet (Figma 138F): error under the branch name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git won't take this branch name: no spaces or ~ ^ : ? * [ \\, and it can't start with -"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git 不接受这个分支名：不能有空格和 ~ ^ : ? * [ \\，不能以 - 开头"
+          }
+        }
+      }
+    },
+    "git 出错了" : {
+      "comment" : "New session: why the worktree could not be created",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git failed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git 出错了"
+          }
+        }
+      }
+    },
+    "git 版本太旧，需要 2.38 或更新" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge blocker",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git is too old: 2.38 or later is needed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git 版本太旧，需要 2.38 或更新"
+          }
+        }
+      }
+    },
+    "worktree 和分支都留着。" : {
+      "comment" : "Close confirmation detail: closing keeps the worktrees.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worktrees and branches stay."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "worktree 和分支都留着。"
+          }
+        }
+      }
+    },
+    "worktree 里有 %lld 个未提交的改动，不会合并进去" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge check",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The worktree has %lld uncommitted change, which won't be merged"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The worktree has %lld uncommitted changes, which won't be merged"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "worktree 里有 %lld 个未提交的改动，不会合并进去"
+          }
+        }
+      }
+    },
+    "worktree 里有未提交的改动，不能 rebase" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge blocker",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The worktree has uncommitted changes, so it can't rebase"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "worktree 里有未提交的改动，不能 rebase"
+          }
+        }
+      }
+    },
+    "worktree.operation.merge" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: an operation in progress, inside 'X is in the middle of a …'",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "merge"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合并"
+          }
+        }
+      }
+    },
+    "worktree.operation.rebase" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: an operation in progress, inside 'X is in the middle of a …'",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rebase"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "变基"
+          }
+        }
+      }
+    },
+    "、" : {
+      "comment" : "New-session sheet (Figma 138F): list separator in the Prepare row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ", "
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "、"
+          }
+        }
+      }
+    },
+    "「%@」正在运行或等你处理，关闭会中断它。" : {
+      "comment" : "Close confirmation for one session; the argument is its title.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is running or needs you. Closing will interrupt it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」正在运行或等你处理，关闭会中断它。"
+          }
+        }
+      }
+    },
+    "下一题" : {
+      "comment" : "A question prompt's primary button while more questions follow.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一题"
+          }
+        }
+      }
+    },
+    "不是 git 仓库" : {
+      "comment" : "Git graph: the session's folder is not a git repository",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not a git repository"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不是 git 仓库"
+          }
+        }
+      }
+    },
+    "不知道要合并到哪个分支" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge blocker",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't know which branch to merge into"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不知道要合并到哪个分支"
+          }
+        }
+      }
+    },
+    "与 %@ 冲突" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge check; the base",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflicts with %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与 %@ 冲突"
+          }
+        }
+      }
+    },
     "中" : {
       "comment" : "A reasoning effort level.",
       "localizations" : {
@@ -145,6 +1029,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中"
+          }
+        }
+      }
+    },
+    "中文字体" : {
+      "comment" : "Settings · Appearance row: the terminal's Chinese font.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chinese font"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中文字体"
+          }
+        }
+      }
+    },
+    "中等" : {
+      "comment" : "Chat font weight choice (500).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中等"
+          }
+        }
+      }
+    },
+    "主题" : {
+      "comment" : "Settings · Appearance row: light or dark.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Theme"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主题"
+          }
+        }
+      }
+    },
+    "二进制文件，无法预览" : {
+      "comment" : "File preview of a binary file.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Binary file, can't preview"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "二进制文件，无法预览"
           }
         }
       }
@@ -179,6 +1131,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "任务"
+          }
+        }
+      }
+    },
+    "会话" : {
+      "comment" : "The ⌘K palette: heading of the sessions group",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会话"
           }
         }
       }
@@ -263,6 +1232,23 @@
         }
       }
     },
+    "允许" : {
+      "comment" : "A permission prompt's primary button: allow this once (Return).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许"
+          }
+        }
+      }
+    },
     "全部分支" : {
       "comment" : "Git graph scope pop-up",
       "localizations" : {
@@ -280,6 +1266,115 @@
         }
       }
     },
+    "关闭" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge sheet button when there is nothing to merge",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
+          }
+        }
+      }
+    },
+    "关闭 %lld 个会话" : {
+      "comment" : "Close confirmation button for several sessions.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Close %lld Session"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Close %lld Sessions"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭 %lld 个会话"
+          }
+        }
+      }
+    },
+    "关闭 %lld 个会话？" : {
+      "comment" : "Close confirmation title for several sessions.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Close %lld session?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Close %lld sessions?"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭 %lld 个会话？"
+          }
+        }
+      }
+    },
+    "关闭会话" : {
+      "comment" : "Tab menu item, tab × and confirmation button: close the session.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭会话"
+          }
+        }
+      }
+    },
+    "关闭其他会话" : {
+      "comment" : "Tab menu item: close the worktree's other sessions.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Other Sessions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭其他会话"
+          }
+        }
+      }
+    },
     "关闭右侧栏" : {
       "comment" : "Pane header: closes the right panel",
       "localizations" : {
@@ -293,6 +1388,103 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关闭右侧栏"
+          }
+        }
+      }
+    },
+    "关闭终端" : {
+      "comment" : "Right panel, Terminal view: a tab’s × that ends its shell.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close terminal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭终端"
+          }
+        }
+      }
+    },
+    "关闭设置" : {
+      "comment" : "Hidden button behind Esc in the settings window.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭设置"
+          }
+        }
+      }
+    },
+    "其中 %lld 个正在运行或等你处理，关闭会中断它们。" : {
+      "comment" : "Close confirmation detail: how many of the sessions are running or need you.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld of them is running or needs you; closing interrupts it."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld of them are running or need you; closing interrupts them."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其中 %lld 个正在运行或等你处理，关闭会中断它们。"
+          }
+        }
+      }
+    },
+    "其他" : {
+      "comment" : "New-session sheet (Figma 138F): agent menu section",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他"
+          }
+        }
+      }
+    },
+    "其他…" : {
+      "comment" : "A question prompt's text field: an answer of your own instead of the options.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他…"
           }
         }
       }
@@ -343,6 +1535,188 @@
         }
       }
     },
+    "冲突的文件" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: accessibility label of the conflicted files",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conflicted files"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "冲突的文件"
+          }
+        }
+      }
+    },
+    "准备" : {
+      "comment" : "New-session sheet (Figma 138F): row label: copy ignored files and run the setup script",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prepare"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "准备"
+          }
+        }
+      }
+    },
+    "出错" : {
+      "comment" : "Session status: the agent failed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出错"
+          }
+        }
+      }
+    },
+    "分支 %@ 已经存在。换个名字，或在「基于」里直接选它" : {
+      "comment" : "New-session sheet (Figma 138F): error under the branch name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch %@ already exists. Pick another name, or choose it under “Based on”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分支 %@ 已经存在。换个名字，或在「基于」里直接选它"
+          }
+        }
+      }
+    },
+    "分支名" : {
+      "comment" : "New-session sheet (Figma 138F): row label and field placeholder",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch name"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分支名"
+          }
+        }
+      }
+    },
+    "分支名不能为空" : {
+      "comment" : "New-session sheet (Figma 138F): error under the branch name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch name can't be empty"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分支名不能为空"
+          }
+        }
+      }
+    },
+    "分支已经存在" : {
+      "comment" : "New session: why the worktree could not be created",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branch already exists"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分支已经存在"
+          }
+        }
+      }
+    },
+    "分支或基线在检查之后又变了，已重新检查" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge sheet note",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The branch or the base changed after the check; checked again"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分支或基线在检查之后又变了，已重新检查"
+          }
+        }
+      }
+    },
+    "分离的 HEAD" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: a worktree on no branch",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "detached HEAD"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分离的 HEAD"
+          }
+        }
+      }
+    },
+    "分离的 HEAD · %lld 个提交不在分支上" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: a detached worktree with commits on no branch",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "detached HEAD · %lld commit not on a branch"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "detached HEAD · %lld commits not on a branch"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分离的 HEAD · %lld 个提交不在分支上"
+          }
+        }
+      }
+    },
     "切换了模式" : {
       "comment" : "A step summary in the GUI transcript: what a run of tool calls did.",
       "localizations" : {
@@ -373,6 +1747,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "切换模式"
+          }
+        }
+      }
+    },
+    "创建" : {
+      "comment" : "New-session sheet (Figma 138F): button when there is no task to send",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建"
+          }
+        }
+      }
+    },
+    "创建并发送" : {
+      "comment" : "New-session sheet (Figma 138F): button when the task will be sent as the first message",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create and send"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建并发送"
           }
         }
       }
@@ -440,6 +1848,40 @@
         }
       }
     },
+    "包含改动" : {
+      "comment" : "A folder’s • mark: files below it changed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contains changes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "包含改动"
+          }
+        }
+      }
+    },
+    "参数无效" : {
+      "comment" : "New session: why the worktree could not be created",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid arguments"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "参数无效"
+          }
+        }
+      }
+    },
     "发送" : {
       "comment" : "The GUI composer.",
       "localizations" : {
@@ -470,6 +1912,159 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "发送 ↵"
+          }
+        }
+      }
+    },
+    "取消" : {
+      "comment" : "New-session sheet (Figma 138F): button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消"
+          }
+        }
+      }
+    },
+    "变基中" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: a worktree in the middle of a rebase",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rebasing"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "变基中"
+          }
+        }
+      }
+    },
+    "只显示前 %lld 行，用默认编辑器打开查看全部（⌘↩）" : {
+      "comment" : "Under a file preview cut at its line limit.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Showing the first %lld lines. Open in the default editor to see all (⌘↩)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只显示前 %lld 行，用默认编辑器打开查看全部（⌘↩）"
+          }
+        }
+      }
+    },
+    "可清理" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: group: merged worktrees without a session",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can clean up"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可清理"
+          }
+        }
+      }
+    },
+    "右侧栏" : {
+      "comment" : "The ⌘K palette: detail of a right-panel view entry",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right panel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "右侧栏"
+          }
+        }
+      }
+    },
+    "合并" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge sheet primary button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合并"
+          }
+        }
+      }
+    },
+    "合并到 %@" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge sheet title; the base",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge into %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合并到 %@"
+          }
+        }
+      }
+    },
+    "合并到 %@…" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: row action: opens the merge sheet; the base",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge into %@…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合并到 %@…"
+          }
+        }
+      }
+    },
+    "命令面板" : {
+      "comment" : "View menu item: opens the ⌘K palette.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command Palette"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "命令面板"
           }
         }
       }
@@ -508,6 +2103,171 @@
         }
       }
     },
+    "在终端里解决冲突后重新打开" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge sheet footer with conflicts",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resolve the conflicts in the terminal, then reopen"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在终端里解决冲突后重新打开"
+          }
+        }
+      }
+    },
+    "基于" : {
+      "comment" : "New-session sheet (Figma 138F): row label: the branch a new worktree starts from",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Based on"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基于"
+          }
+        }
+      }
+    },
+    "复制 %@" : {
+      "comment" : "New-session sheet (Figma 138F): Prepare row: the files to copy",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "copy %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制 %@"
+          }
+        }
+      }
+    },
+    "复制 %@ 等 %lld 项" : {
+      "comment" : "New-session sheet (Figma 138F): Prepare row: the first files and how many in all",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "copy %1$@ and more (%2$lld item in all)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "copy %1$@ and more (%2$lld items in all)"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制 %@ 等 %lld 项"
+          }
+        }
+      }
+    },
+    "复制 SHA" : {
+      "comment" : "Git graph row context menu: copy the commit's hash",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy SHA"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制 SHA"
+          }
+        }
+      }
+    },
+    "复制安装命令" : {
+      "comment" : "New-session sheet (Figma 138F): button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy install command"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制安装命令"
+          }
+        }
+      }
+    },
+    "复制提交说明" : {
+      "comment" : "Git graph row context menu: copy the commit's subject",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy commit message"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制提交说明"
+          }
+        }
+      }
+    },
+    "复制相对路径" : {
+      "comment" : "File tree right-click menu.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy relative path"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制相对路径"
+          }
+        }
+      }
+    },
+    "外观" : {
+      "comment" : "Settings section and its page title (Figma 138N).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appearance"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外观"
+          }
+        }
+      }
+    },
     "失败" : {
       "comment" : "A tool row's mark when the call failed.",
       "localizations" : {
@@ -542,6 +2302,40 @@
         }
       }
     },
+    "字号" : {
+      "comment" : "Settings · Appearance row: the terminal font size.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Size"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字号"
+          }
+        }
+      }
+    },
+    "字重" : {
+      "comment" : "Settings · Appearance row: the chat font weight.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weight"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字重"
+          }
+        }
+      }
+    },
     "完全访问" : {
       "comment" : "A permission mode in the composer.",
       "localizations" : {
@@ -555,6 +2349,91 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "完全访问"
+          }
+        }
+      }
+    },
+    "完成" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge sheet button after the merge",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成"
+          }
+        }
+      }
+    },
+    "对话" : {
+      "comment" : "Settings · Appearance group: GUI sessions.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对话"
+          }
+        }
+      }
+    },
+    "对话字号" : {
+      "comment" : "Settings · Appearance row: the chat font size.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat font size"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对话字号"
+          }
+        }
+      }
+    },
+    "对话宽度" : {
+      "comment" : "Settings · Appearance row: the chat column width.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat width"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对话宽度"
+          }
+        }
+      }
+    },
+    "工作目录" : {
+      "comment" : "New-session sheet (Figma 138F): row label: new worktree or the current folder",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作目录"
           }
         }
       }
@@ -576,6 +2455,125 @@
         }
       }
     },
+    "已修改" : {
+      "comment" : "A file’s git letter M, said in words (tooltip, VoiceOver).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modified"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已修改"
+          }
+        }
+      }
+    },
+    "已删除" : {
+      "comment" : "A file’s git letter D, said in words.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已删除"
+          }
+        }
+      }
+    },
+    "已合并" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: a worktree whose commits are all in its base",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merged"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已合并"
+          }
+        }
+      }
+    },
+    "已合并到 %@" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge result; the base",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merged into %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已合并到 %@"
+          }
+        }
+      }
+    },
+    "已在 worktree 里：会在 %@ 里再开一个会话" : {
+      "comment" : "New-session sheet (Figma 138F): note under Based on",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already in a worktree: another session opens in %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在 worktree 里：会在 %@ 里再开一个会话"
+          }
+        }
+      }
+    },
+    "已复制" : {
+      "comment" : "New-session sheet (Figma 138F): button after copying the install command",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已复制"
+          }
+        }
+      }
+    },
+    "已安装" : {
+      "comment" : "New-session sheet (Figma 138F): agent menu section",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已安装"
+          }
+        }
+      }
+    },
     "已完成" : {
       "comment" : "overview column, status (PRD §3.2)",
       "localizations" : {
@@ -589,6 +2587,91 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已完成"
+          }
+        }
+      }
+    },
+    "已退出" : {
+      "comment" : "Session status: the session's process ended.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exited"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已退出"
+          }
+        }
+      }
+    },
+    "已锁定" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: a worktree locked with git worktree lock",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "locked"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已锁定"
+          }
+        }
+      }
+    },
+    "常规" : {
+      "comment" : "Chat font weight choice (400).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regular"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "常规"
+          }
+        }
+      }
+    },
+    "当前目录" : {
+      "comment" : "New-session sheet (Figma 138F): segment",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前目录"
+          }
+        }
+      }
+    },
+    "快捷键" : {
+      "comment" : "Settings section: keyboard shortcuts.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shortcuts"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷键"
           }
         }
       }
@@ -673,6 +2756,23 @@
         }
       }
     },
+    "总是允许" : {
+      "comment" : "A permission prompt's button: allow this and stop asking for it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always allow"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "总是允许"
+          }
+        }
+      }
+    },
     "总览" : {
       "comment" : "sidebar item",
       "localizations" : {
@@ -690,6 +2790,74 @@
         }
       }
     },
+    "手机" : {
+      "comment" : "Settings section: the iPhone app.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phone"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手机"
+          }
+        }
+      }
+    },
+    "打开文件夹" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: row action: opens the worktree's folder in Finder",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开文件夹"
+          }
+        }
+      }
+    },
+    "打开设置" : {
+      "comment" : "The ⌘K palette: opens settings",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open settings"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开设置"
+          }
+        }
+      }
+    },
+    "找不到「基于」的分支" : {
+      "comment" : "New session: why the worktree could not be created",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The “Based on” branch was not found"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到「基于」的分支"
+          }
+        }
+      }
+    },
     "拉取" : {
       "comment" : "Git pane header: git fetch",
       "localizations" : {
@@ -703,6 +2871,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拉取"
+          }
+        }
+      }
+    },
+    "拉取失败：%@" : {
+      "comment" : "Git graph bar: 拉取 (git fetch) failed; the argument is git's first line",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetch failed: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拉取失败：%@"
+          }
+        }
+      }
+    },
+    "拒绝" : {
+      "comment" : "A permission prompt's button: refuse what the agent asks (Esc).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deny"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拒绝"
+          }
+        }
+      }
+    },
+    "指令" : {
+      "comment" : "Settings section: the agents' instruction files.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instructions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指令"
           }
         }
       }
@@ -765,6 +2984,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Commit"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提交"
+          }
+        }
+      }
+    },
+    "提交回答" : {
+      "comment" : "A question prompt's primary button on its last question. Its own key because 「提交」 is git's Commit.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Submit"
           }
         },
         "zh-Hans" : {
@@ -850,6 +3086,23 @@
         }
       }
     },
+    "搜索会话和操作" : {
+      "comment" : "The ⌘K palette: accessibility label of the search field",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search sessions and actions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索会话和操作"
+          }
+        }
+      }
+    },
     "搜索网页" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -863,6 +3116,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜索网页"
+          }
+        }
+      }
+    },
+    "操作" : {
+      "comment" : "The ⌘K palette: heading of the actions group",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作"
+          }
+        }
+      }
+    },
+    "改动的行" : {
+      "comment" : "VoiceOver value of a preview line that differs from git.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changed line"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改动的行"
           }
         }
       }
@@ -884,6 +3171,159 @@
         }
       }
     },
+    "文件夹" : {
+      "comment" : "New-session sheet (Figma 138F): row label: where the new worktree goes",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件夹"
+          }
+        }
+      }
+    },
+    "文件夹已不在" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: a worktree whose folder is gone",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "folder is gone"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件夹已不在"
+          }
+        }
+      }
+    },
+    "文件夹已经存在" : {
+      "comment" : "New session: why the worktree could not be created",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder already exists"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件夹已经存在"
+          }
+        }
+      }
+    },
+    "文件夹是空的" : {
+      "comment" : "The 文件 view on an empty worktree folder.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder is empty"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件夹是空的"
+          }
+        }
+      }
+    },
+    "文件已删除" : {
+      "comment" : "File preview of a file that is gone.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File deleted"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件已删除"
+          }
+        }
+      }
+    },
+    "文件超过 1 MB，用默认编辑器打开（⌘↩）" : {
+      "comment" : "File preview of a file over 1 MB.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File is over 1 MB. Open it in the default editor (⌘↩)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件超过 1 MB，用默认编辑器打开（⌘↩）"
+          }
+        }
+      }
+    },
+    "新 worktree" : {
+      "comment" : "New-session sheet (Figma 138F): segment",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New worktree"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新 worktree"
+          }
+        }
+      }
+    },
+    "新增" : {
+      "comment" : "A file’s git letter A, said in words.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增"
+          }
+        }
+      }
+    },
+    "新增的行" : {
+      "comment" : "VoiceOver value of a preview line git does not have yet.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added line"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增的行"
+          }
+        }
+      }
+    },
     "新建会话" : {
       "comment" : "sidebar and tab bar button",
       "localizations" : {
@@ -901,6 +3341,142 @@
         }
       }
     },
+    "新建终端" : {
+      "comment" : "Right panel, Terminal view: the pane header button that opens another shell in the worktree.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New terminal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建终端"
+          }
+        }
+      }
+    },
+    "无提交" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: a detached worktree without a commit",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no commits"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无提交"
+          }
+        }
+      }
+    },
+    "无法读取 git 历史：%@" : {
+      "comment" : "Git graph: git log failed; the argument is git's message",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't read the git history: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取 git 历史：%@"
+          }
+        }
+      }
+    },
+    "无法读取 worktree" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: the listing failed",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't read worktrees"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取 worktree"
+          }
+        }
+      }
+    },
+    "无法读取未提交的改动" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: the changed files could not be read",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't read the uncommitted changes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取未提交的改动"
+          }
+        }
+      }
+    },
+    "无法读取这个文件" : {
+      "comment" : "File preview of a file that cannot be read.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't read this file"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取这个文件"
+          }
+        }
+      }
+    },
+    "无法读取这个文件夹" : {
+      "comment" : "The 文件 view when the worktree folder cannot be listed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't read this folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取这个文件夹"
+          }
+        }
+      }
+    },
+    "昨天" : {
+      "comment" : "Git graph row: the commit is one day old",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1d"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨天"
+          }
+        }
+      }
+    },
     "显示侧栏" : {
       "comment" : "Sidebar toggle while the sidebar is hidden",
       "localizations" : {
@@ -914,6 +3490,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示侧栏"
+          }
+        }
+      }
+    },
+    "显示或隐藏侧栏" : {
+      "comment" : "The ⌘K palette: shows or hides the sidebar",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show or hide sidebar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示或隐藏侧栏"
+          }
+        }
+      }
+    },
+    "显示远程分支" : {
+      "comment" : "Git pane header 更多 menu: show the remote-tracking branches in 全部分支",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show remote branches"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示远程分支"
+          }
+        }
+      }
+    },
+    "智能体" : {
+      "comment" : "New-session sheet (Figma 138F): row label",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体"
+          }
+        }
+      }
+    },
+    "智能体设置" : {
+      "comment" : "Settings section (the key differs from the new-session row's 智能体, whose English is singular).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agents"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体"
           }
         }
       }
@@ -1020,6 +3664,86 @@
         }
       }
     },
+    "未找到 git。安装 Xcode 命令行工具（xcode-select --install）或 Homebrew 的 git 后重新打开。" : {
+      "comment" : "Git graph: git is not installed",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "git not found. Install the Xcode command line tools (xcode-select --install) or git from Homebrew, then reopen."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到 git。安装 Xcode 命令行工具（xcode-select --install）或 Homebrew 的 git 后重新打开。"
+          }
+        }
+      }
+    },
+    "未提交 %lld 个文件" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: the selected worktree's changed files",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld uncommitted file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld uncommitted files"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未提交 %lld 个文件"
+          }
+        }
+      }
+    },
+    "未跟踪" : {
+      "comment" : "A file’s git letter U, said in words.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untracked"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未跟踪"
+          }
+        }
+      }
+    },
+    "本地分支" : {
+      "comment" : "New-session sheet (Figma 138F): menu section",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local branches"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地分支"
+          }
+        }
+      }
+    },
     "查找文件" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -1050,6 +3774,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查看图片"
+          }
+        }
+      }
+    },
+    "检查失败：%@" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge blocker; git's error",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check failed: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查失败：%@"
           }
         }
       }
@@ -1105,6 +3846,227 @@
         }
       }
     },
+    "正在合并…" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge sheet button while merging",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merging…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在合并…"
+          }
+        }
+      }
+    },
+    "正在拉取…" : {
+      "comment" : "Git pane header: 拉取 (git fetch) is running",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetching…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在拉取…"
+          }
+        }
+      }
+    },
+    "正在检查…" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge sheet while the precheck runs",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查…"
+          }
+        }
+      }
+    },
+    "正在读取 worktree…" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: while the first listing loads",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading worktrees…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取 worktree…"
+          }
+        }
+      }
+    },
+    "正在读取提交…" : {
+      "comment" : "Git graph: the first page of commits is loading",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading commits…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取提交…"
+          }
+        }
+      }
+    },
+    "正在读取更多提交…" : {
+      "comment" : "Git graph: the next page of commits is loading",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading more commits…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取更多提交…"
+          }
+        }
+      }
+    },
+    "没有 .worktreeinclude 要复制的文件，也没有 setup 脚本" : {
+      "comment" : "New-session sheet (Figma 138F): Prepare row when there is nothing to do",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No .worktreeinclude files to copy and no setup script"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有 .worktreeinclude 要复制的文件，也没有 setup 脚本"
+          }
+        }
+      }
+    },
+    "没有会话" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: group: worktrees without a session",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有会话"
+          }
+        }
+      }
+    },
+    "没有匹配“%@”的会话。" : {
+      "comment" : "overview: the filter matches no card; the filter text",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No sessions match “%@”."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配“%@”的会话。"
+          }
+        }
+      }
+    },
+    "没有匹配项" : {
+      "comment" : "The ⌘K palette: no entry matches the query",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No matches"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配项"
+          }
+        }
+      }
+    },
+    "没能创建 worktree：%@" : {
+      "comment" : "New session: the session line when its worktree could not be created; the argument is why",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't create the worktree: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能创建 worktree：%@"
+          }
+        }
+      }
+    },
+    "没能检查：%@" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge sheet; the error",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't check: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能检查：%@"
+          }
+        }
+      }
+    },
+    "浅色" : {
+      "comment" : "Theme choice.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "浅色"
+          }
+        }
+      }
+    },
     "浏览器" : {
       "comment" : "right panel view",
       "localizations" : {
@@ -1118,6 +4080,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "浏览器"
+          }
+        }
+      }
+    },
+    "深色" : {
+      "comment" : "Theme choice.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "深色"
           }
         }
       }
@@ -1260,6 +4239,74 @@
         }
       }
     },
+    "用默认编辑器打开" : {
+      "comment" : "File tree menu and preview button.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in default editor"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用默认编辑器打开"
+          }
+        }
+      }
+    },
+    "用默认编辑器打开 · ⌘↩" : {
+      "comment" : "The file preview’s open button tooltip.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in default editor · ⌘↩"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用默认编辑器打开 · ⌘↩"
+          }
+        }
+      }
+    },
+    "界面" : {
+      "comment" : "New-session sheet (Figma 138F): row label: GUI or CLI",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interface"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "界面"
+          }
+        }
+      }
+    },
+    "界面语言" : {
+      "comment" : "Settings · Appearance row: the interface language.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interface language"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "界面语言"
+          }
+        }
+      }
+    },
     "移动" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -1340,6 +4387,23 @@
         }
       }
     },
+    "等你回答" : {
+      "comment" : "Accessibility label of a question prompt.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Answer"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等你回答"
+          }
+        }
+      }
+    },
     "等你处理" : {
       "comment" : "overview column, status (PRD §3.2)",
       "localizations" : {
@@ -1357,6 +4421,40 @@
         }
       }
     },
+    "等你确认" : {
+      "comment" : "Accessibility label of a permission prompt.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等你确认"
+          }
+        }
+      }
+    },
+    "细" : {
+      "comment" : "Chat font weight choice (300).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "细"
+          }
+        }
+      }
+    },
     "终端" : {
       "comment" : "right panel view",
       "localizations" : {
@@ -1370,6 +4468,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "终端"
+          }
+        }
+      }
+    },
+    "终端服务意外停止了。" : {
+      "comment" : "Terminal failure: the daemon connection was lost.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The terminal service stopped unexpectedly."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终端服务意外停止了。"
           }
         }
       }
@@ -1454,6 +4569,96 @@
         }
       }
     },
+    "自动化" : {
+      "comment" : "Settings section.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automation"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动化"
+          }
+        }
+      }
+    },
+    "英文字体" : {
+      "comment" : "Settings · Appearance row: the terminal's Latin font.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "English font"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "英文字体"
+          }
+        }
+      }
+    },
+    "落后 %@ %lld 个提交" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: row tooltip; the base, then the count",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@commits@ behind %1$@"
+          },
+          "substitutions" : {
+            "commits" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg commit"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg commits"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "落后 %1$@ %2$lld 个提交"
+          }
+        }
+      }
+    },
+    "行高" : {
+      "comment" : "Settings · Appearance row: the terminal line height.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Line height"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行高"
+          }
+        }
+      }
+    },
     "计划" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -1488,6 +4693,23 @@
         }
       }
     },
+    "设置…" : {
+      "comment" : "App menu item: opens settings (⌘,).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置…"
+          }
+        }
+      }
+    },
     "询问" : {
       "comment" : "A permission mode in the composer.",
       "localizations" : {
@@ -1501,6 +4723,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "询问"
+          }
+        }
+      }
+    },
+    "读不出 worktree 里有没有未提交的改动" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge check",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't tell whether the worktree has uncommitted changes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读不出 worktree 里有没有未提交的改动"
+          }
+        }
+      }
+    },
+    "读不出这个文件夹的 git 状态，只能在当前目录里开" : {
+      "comment" : "New-session sheet (Figma 138F): note under Folder when git cannot be read there",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't read this folder's git state; it can only open in the current folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读不出这个文件夹的 git 状态，只能在当前目录里开"
           }
         }
       }
@@ -1626,6 +4882,108 @@
         }
       }
     },
+    "读屏模式" : {
+      "comment" : "Settings · Appearance row: terminal screen reader mode.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen reader mode"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读屏模式"
+          }
+        }
+      }
+    },
+    "跟随系统" : {
+      "comment" : "Choice: follow the macOS setting (language or theme).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟随系统"
+          }
+        }
+      }
+    },
+    "跳转到会话或运行操作…" : {
+      "comment" : "The ⌘K palette: search field placeholder",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jump to a session or run an action…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳转到会话或运行操作…"
+          }
+        }
+      }
+    },
+    "跳过" : {
+      "comment" : "A question prompt's button: answer nothing (Esc).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳过"
+          }
+        }
+      }
+    },
+    "辅助功能" : {
+      "comment" : "Settings · Appearance group.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accessibility"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "辅助功能"
+          }
+        }
+      }
+    },
+    "过滤 #编号 标签" : {
+      "comment" : "overview filter field placeholder on the GitHub page",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter #number label"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过滤 #编号 标签"
+          }
+        }
+      }
+    },
     "过滤 p:项目 s:状态" : {
       "comment" : "overview filter field placeholder",
       "localizations" : {
@@ -1643,6 +5001,23 @@
         }
       }
     },
+    "过滤 标题 #编号 p:项目" : {
+      "comment" : "overview filter field placeholder on the 任务 page",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter title #number p:project"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过滤 标题 #编号 p:项目"
+          }
+        }
+      }
+    },
     "运行" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -1656,6 +5031,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "运行"
+          }
+        }
+      }
+    },
+    "运行 setup 脚本" : {
+      "comment" : "New-session sheet (Figma 138F): Prepare row",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "run the setup script"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行 setup 脚本"
           }
         }
       }
@@ -1706,6 +5098,229 @@
         }
       }
     },
+    "返回目录树" : {
+      "comment" : "The file preview’s back button (VoiceOver).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to file tree"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返回目录树"
+          }
+        }
+      }
+    },
+    "返回目录树 · Esc" : {
+      "comment" : "The file preview’s back button tooltip.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to file tree · Esc"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返回目录树 · Esc"
+          }
+        }
+      }
+    },
+    "还有 %lld 个" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: untracked files past the listed ones",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还有 %lld 个"
+          }
+        }
+      }
+    },
+    "还有 %lld 个文件" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: conflicted files past the listed ones",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more files"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还有 %lld 个文件"
+          }
+        }
+      }
+    },
+    "还有 %lld 家没装：在设置 · 智能体里看怎么装" : {
+      "comment" : "New-session sheet (Figma 138F): last line of the agent menu",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more not installed: see Settings · Agents for how to install"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more not installed: see Settings · Agents for how to install"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还有 %lld 家没装：在设置 · 智能体里看怎么装"
+          }
+        }
+      }
+    },
+    "还没有提交" : {
+      "comment" : "Git graph: the repository has no commits",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No commits yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有提交"
+          }
+        }
+      }
+    },
+    "这个 worktree" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: where an operation is in progress",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This worktree"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个 worktree"
+          }
+        }
+      }
+    },
+    "这个 worktree 不在任何分支上" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge blocker",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This worktree isn't on any branch"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个 worktree 不在任何分支上"
+          }
+        }
+      }
+    },
+    "这个文件夹不是 git 仓库，只能在当前目录里开" : {
+      "comment" : "New-session sheet (Figma 138F): note under Folder",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This folder is not a git repository; it can only open in the current folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个文件夹不是 git 仓库，只能在当前目录里开"
+          }
+        }
+      }
+    },
+    "这是项目主目录，没有要合并到的分支" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge blocker",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is the project's main folder; there is no branch to merge into"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是项目主目录，没有要合并到的分支"
+          }
+        }
+      }
+    },
+    "进入会话" : {
+      "comment" : "overview card's accessibility action: show this session",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进入会话"
+          }
+        }
+      }
+    },
     "进度" : {
       "comment" : "overview page",
       "localizations" : {
@@ -1719,6 +5334,91 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "进度"
+          }
+        }
+      }
+    },
+    "远程分支" : {
+      "comment" : "New-session sheet (Figma 138F): menu section",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remote branches"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程分支"
+          }
+        }
+      }
+    },
+    "连不上终端服务。" : {
+      "comment" : "Terminal failure: connecting to the daemon failed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't connect to the terminal service."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连不上终端服务。"
+          }
+        }
+      }
+    },
+    "连字" : {
+      "comment" : "Settings · Appearance row: font ligatures.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligatures"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连字"
+          }
+        }
+      }
+    },
+    "通用" : {
+      "comment" : "Settings · Appearance group.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "General"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通用"
+          }
+        }
+      }
+    },
+    "铺满" : {
+      "comment" : "Chat width choice: fill the window.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "铺满"
           }
         }
       }
@@ -1740,6 +5440,130 @@
         }
       }
     },
+    "项目" : {
+      "comment" : "New-session sheet (Figma 138F): row label",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Project"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "项目"
+          }
+        }
+      }
+    },
+    "项目文件夹不是 git 仓库" : {
+      "comment" : "New session: why the worktree could not be created",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The project folder is not a git repository"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "项目文件夹不是 git 仓库"
+          }
+        }
+      }
+    },
+    "预览" : {
+      "comment" : "File tree right-click menu: preview the file.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预览"
+          }
+        }
+      }
+    },
+    "领先 %@ %lld 个提交" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: merge check; the base, then the count",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@commits@ ahead of %1$@"
+          },
+          "substitutions" : {
+            "commits" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg commit"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg commits"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "领先 %1$@ %2$lld 个提交"
+          }
+        }
+      }
+    },
+    "领先 0" : {
+      "comment" : "Worktree view (Figma 138K) / merge sheet: nothing to merge: no commits ahead",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "0 ahead"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "领先 0"
+          }
+        }
+      }
+    },
+    "额度" : {
+      "comment" : "Settings section: usage limits.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usage"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "额度"
+          }
+        }
+      }
+    },
     "高" : {
       "comment" : "composer effort picker",
       "localizations" : {
@@ -1753,6 +5577,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "高"
+          }
+        }
+      }
+    },
+    "高级" : {
+      "comment" : "New-session sheet (Figma 138F): disclosure for branch name, folder and preparation",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advanced"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高级"
           }
         }
       }

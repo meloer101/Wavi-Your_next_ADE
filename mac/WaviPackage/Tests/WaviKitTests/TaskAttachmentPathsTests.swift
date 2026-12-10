@@ -57,6 +57,6 @@ private let vectors = Vectors.load("task-attachments", as: TaskAttachmentVectors
 
   @Test func basename() {
     let cases = [("/a/b.png", "b.png"), ("/a/b/", "b"), ("/", ""), ("b", "b"), ("//a//", "a")]
-    for (path, out) in cases { #expect(TaskAttachmentPaths.basename(path) == out, "\(path)") }
+    for (path, out) in cases { #expect(NodePath.basename(path) == out, "\(path)") }
   }
 }

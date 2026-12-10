@@ -13,6 +13,9 @@ public final class DaemonConnection {
   public var onEvent: ((HostEvent) -> Void)?
   /// The daemon went away without `close()` (it died or dropped us).
   public var onLost: (() -> Void)?
+  /// A hook the daemon relays from an agent of an attached session (`HookRelay.handle`); the reply goes back once.
+  /// Unset, every hook is answered 200 with an empty body, which lets the agent go on.
+  public var onHook: ((RelayedHook, @escaping HookReply) -> Void)?
 
   private let fd: Int32
   private let readSource: DispatchSourceRead
@@ -148,9 +151,13 @@ public final class DaemonConnection {
     }
     switch message {
     case .event(let event): onEvent?(event)
-    case .hook(let rid, _, _, _, _):
-      // No hooks are handled by this app yet (the daemon serves none either): an empty answer lets the agent go on.
-      send(.hookReply(rid: rid, status: 200, body: ""))
+    case .hook(let rid, let sessionId, let event, let agent, let payload):
+      guard let onHook else {
+        send(.hookReply(rid: rid, status: 200, body: ""))
+        return
+      }
+      let hook = RelayedHook(sessionId: sessionId, event: event, agent: agent, payload: payload)
+      onHook(hook) { [weak self] status, body in self?.send(.hookReply(rid: rid, status: status, body: body)) }
     case .welcome, .refused: break
     }
   }
@@ -209,6 +216,7 @@ public final class DaemonConnection {
     if !closedByUs { onLost?() }
     onEvent = nil
     onLost = nil
+    onHook = nil
   }
 }
 

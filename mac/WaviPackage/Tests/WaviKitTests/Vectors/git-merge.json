@@ -1,0 +1,1637 @@
+{
+  "constants": {
+    "MERGE_METHODS": [
+      "squash",
+      "merge",
+      "rebase"
+    ],
+    "MAX_MERGE_MESSAGE": 10000
+  },
+  "parseMergeRequest": [
+    {
+      "name": "valid",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false
+      },
+      "out": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false
+      }
+    },
+    {
+      "name": "title on one line",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "title": "x\ny"
+      },
+      "out": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "title": "x y"
+      }
+    },
+    {
+      "name": "null",
+      "raw": null,
+      "out": null
+    },
+    {
+      "name": "a string",
+      "raw": "request",
+      "out": null
+    },
+    {
+      "name": "an array",
+      "raw": [
+        {
+          "root": "/r",
+          "worktree": "/w",
+          "method": "squash",
+          "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "push": false
+        }
+      ],
+      "out": null
+    },
+    {
+      "name": "relative root",
+      "raw": {
+        "root": "relative",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false
+      },
+      "out": null
+    },
+    {
+      "name": "root with NUL",
+      "raw": {
+        "root": "/r\u0000x",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false
+      },
+      "out": null
+    },
+    {
+      "name": "root of 4096",
+      "raw": {
+        "root": "/⟦4095×r⟧",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false
+      },
+      "out": {
+        "root": "/⟦4095×r⟧",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false
+      }
+    },
+    {
+      "name": "root of 4097",
+      "raw": {
+        "root": "/⟦4096×r⟧",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false
+      },
+      "out": null
+    },
+    {
+      "name": "empty worktree",
+      "raw": {
+        "root": "/r",
+        "worktree": "",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false
+      },
+      "out": null
+    },
+    {
+      "name": "octopus",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "octopus",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false
+      },
+      "out": null
+    },
+    {
+      "name": "merge",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "merge",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false
+      },
+      "out": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "merge",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false
+      }
+    },
+    {
+      "name": "rebase, push",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "rebase",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": true
+      },
+      "out": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "rebase",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": true
+      }
+    },
+    {
+      "name": "method missing",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false
+      },
+      "out": null
+    },
+    {
+      "name": "head as an option",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "--force",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false
+      },
+      "out": null
+    },
+    {
+      "name": "head of 64",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false
+      },
+      "out": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false
+      }
+    },
+    {
+      "name": "head of 41",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "fffffffffffffffffffffffffffffffffffffffff",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false
+      },
+      "out": null
+    },
+    {
+      "name": "upper-case head",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false
+      },
+      "out": null
+    },
+    {
+      "name": "baseHead null",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": null,
+        "push": false
+      },
+      "out": null
+    },
+    {
+      "name": "push as a string",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": "yes"
+      },
+      "out": null
+    },
+    {
+      "name": "title as a number",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "title": 3
+      },
+      "out": null
+    },
+    {
+      "name": "title null",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "title": null
+      },
+      "out": null
+    },
+    {
+      "name": "title blank",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "title": " \t\n"
+      },
+      "out": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false
+      }
+    },
+    {
+      "name": "title cut to 200",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "title": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+      },
+      "out": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "title": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+      }
+    },
+    {
+      "name": "message as a number",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "message": 3
+      },
+      "out": null
+    },
+    {
+      "name": "message too long",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "message": "⟦10001×x⟧"
+      },
+      "out": null
+    },
+    {
+      "name": "message cleaned",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "message": "feat: x  \r\n\r\nBody\u0007 line\n\n\n\n\n- a\n"
+      },
+      "out": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "message": "feat: x\n\nBody line\n\n\n- a"
+      }
+    },
+    {
+      "name": "message blank",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "message": "  \n "
+      },
+      "out": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false
+      }
+    },
+    {
+      "name": "message of 10000",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "message": "⟦10000×x⟧"
+      },
+      "out": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "message": "⟦10000×x⟧"
+      }
+    },
+    {
+      "name": "closes 12",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "closes": 12
+      },
+      "out": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "closes": 12
+      }
+    },
+    {
+      "name": "closes 0",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "closes": 0
+      },
+      "out": null
+    },
+    {
+      "name": "closes 1.5",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "closes": 1.5
+      },
+      "out": null
+    },
+    {
+      "name": "closes 1e9",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "closes": 1000000000
+      },
+      "out": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "closes": 1000000000
+      }
+    },
+    {
+      "name": "closes 1e9 + 1",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "closes": 1000000001
+      },
+      "out": null
+    },
+    {
+      "name": "closes as a string",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "closes": "3"
+      },
+      "out": null
+    },
+    {
+      "name": "closes null",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "closes": null
+      },
+      "out": null
+    },
+    {
+      "name": "every option",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "title": " 标题 ",
+        "message": "m",
+        "closes": 7,
+        "extra": true
+      },
+      "out": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "title": "标题",
+        "message": "m",
+        "closes": 7
+      }
+    }
+  ],
+  "loneSurrogates": [
+    {
+      "name": "title cut inside a surrogate pair",
+      "raw": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀 rest"
+      },
+      "out": {
+        "root": "/r",
+        "worktree": "/w",
+        "method": "squash",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseHead": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "push": false,
+        "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx�"
+      }
+    }
+  ],
+  "multiLine": [
+    {
+      "text": "feat: x  \r\n\r\nBody\u0007 line\n\n\n\n\n- a\n",
+      "out": "feat: x\n\nBody line\n\n\n- a"
+    },
+    {
+      "text": "",
+      "out": ""
+    },
+    {
+      "text": "\r\r\r\r\rx",
+      "out": "x"
+    },
+    {
+      "text": "a\rb\r\nc\n\rd",
+      "out": "a\nb\nc\n\nd"
+    },
+    {
+      "text": "tab\tkept\t\n",
+      "out": "tab\tkept"
+    },
+    {
+      "text": "nelgone, c1, del",
+      "out": "nelgone, c1, del"
+    },
+    {
+      "text": "trailing nbsp \nline sep \nideographic　",
+      "out": "trailing nbsp\nline sep\nideographic"
+    },
+    {
+      "text": "\n\n\nlead",
+      "out": "lead"
+    },
+    {
+      "text": "a\n\n\n\nb",
+      "out": "a\n\n\nb"
+    },
+    {
+      "text": "a\n \n \n \n \nb",
+      "out": "a\n\n\nb"
+    },
+    {
+      "text": "vt\u000bff\fesc\u001b[31m",
+      "out": "vtffesc[31m"
+    },
+    {
+      "text": "  ",
+      "out": ""
+    }
+  ],
+  "oneLine": [
+    {
+      "text": " a\n\tb\u001b[31m c ",
+      "out": "a b [31m c"
+    },
+    {
+      "text": "x",
+      "out": "x"
+    },
+    {
+      "text": " ",
+      "out": ""
+    },
+    {
+      "text": "a　　b",
+      "out": "a b"
+    },
+    {
+      "text": "",
+      "out": ""
+    },
+    {
+      "text": "xy",
+      "out": "x y"
+    },
+    {
+      "text": "  many   spaces  ",
+      "out": "many spaces"
+    },
+    {
+      "text": "﻿bom",
+      "out": "bom"
+    }
+  ],
+  "parseMergeTree": [
+    {
+      "name": "clean",
+      "output": "57b76db8d5c0bd62fae19ce46bba606e51d5f3a7\n",
+      "conflicted": false,
+      "out": {
+        "tree": "57b76db8d5c0bd62fae19ce46bba606e51d5f3a7",
+        "conflicts": []
+      }
+    },
+    {
+      "name": "conflicts with types",
+      "output": "57b76db8d5c0bd62fae19ce46bba606e51d5f3a7\nd.txt\nf.txt\n中文.txt\n\nCONFLICT (modify/delete): d.txt deleted in feat and modified in main.  Version main of d.txt left in tree.\nAuto-merging f.txt\nCONFLICT (content): Merge conflict in f.txt\nAuto-merging 中文.txt\nCONFLICT (content): Merge conflict in 中文.txt\n",
+      "conflicted": true,
+      "out": {
+        "tree": "57b76db8d5c0bd62fae19ce46bba606e51d5f3a7",
+        "conflicts": [
+          {
+            "path": "d.txt",
+            "type": "modify/delete"
+          },
+          {
+            "path": "f.txt",
+            "type": "content"
+          },
+          {
+            "path": "中文.txt",
+            "type": "content"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a path inside a longer one",
+      "output": "t\na.ts\n\nCONFLICT (add/add): Merge conflict in data.ts\nCONFLICT (content): Merge conflict in a.ts",
+      "conflicted": true,
+      "out": {
+        "tree": "t",
+        "conflicts": [
+          {
+            "path": "a.ts",
+            "type": "content"
+          }
+        ]
+      }
+    },
+    {
+      "name": "odd messages",
+      "output": " t \np\nq\np\nr\ns\n\nCONFLICT (): p here\nCONFLICT (open q\nconflict (x): r\nCONFLICT (y) about r, and more\nCONFLICT (z): s",
+      "conflicted": true,
+      "out": {
+        "tree": "t",
+        "conflicts": [
+          {
+            "path": "p",
+            "type": "content"
+          },
+          {
+            "path": "q",
+            "type": "content"
+          },
+          {
+            "path": "r",
+            "type": "y"
+          },
+          {
+            "path": "s",
+            "type": "z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no blank line",
+      "output": "57b76db8d5c0bd62fae19ce46bba606e51d5f3a7\na\nb",
+      "conflicted": true,
+      "out": {
+        "tree": "57b76db8d5c0bd62fae19ce46bba606e51d5f3a7",
+        "conflicts": [
+          {
+            "path": "a",
+            "type": "content"
+          },
+          {
+            "path": "b",
+            "type": "content"
+          }
+        ]
+      }
+    },
+    {
+      "name": "empty",
+      "output": "",
+      "conflicted": true,
+      "out": {
+        "tree": "",
+        "conflicts": []
+      }
+    },
+    {
+      "name": "clean flag on conflict output",
+      "output": "57b76db8d5c0bd62fae19ce46bba606e51d5f3a7\na\n\nCONFLICT (content): Merge conflict in a",
+      "conflicted": false,
+      "out": {
+        "tree": "57b76db8d5c0bd62fae19ce46bba606e51d5f3a7",
+        "conflicts": []
+      }
+    },
+    {
+      "name": "merge-tree-clean",
+      "output": "b03666552eabbc68687709d9727ca5bb0d1d2ae0\n",
+      "conflicted": false,
+      "out": {
+        "tree": "b03666552eabbc68687709d9727ca5bb0d1d2ae0",
+        "conflicts": []
+      }
+    },
+    {
+      "name": "merge-tree-conflict",
+      "output": "6c49f64500fa3733ffe48499791a88fd80bed913\naddadd.txt\ncontent.txt\nmoddel.txt\nren-ours.txt\nren-theirs.txt\nren.txt\nrendel-moved.txt\nwith space.txt\n中文.txt\n\nAuto-merging addadd.txt\nCONFLICT (add/add): Merge conflict in addadd.txt\nAuto-merging content.txt\nCONFLICT (content): Merge conflict in content.txt\nCONFLICT (modify/delete): moddel.txt deleted in theirs and modified in ours.  Version ours of moddel.txt left in tree.\nCONFLICT (rename/rename): ren.txt renamed to ren-ours.txt in ours and to ren-theirs.txt in theirs.\nCONFLICT (rename/delete): rendel.txt renamed to rendel-moved.txt in theirs, but deleted in ours.\nAuto-merging with space.txt\nCONFLICT (content): Merge conflict in with space.txt\nAuto-merging 中文.txt\nCONFLICT (content): Merge conflict in 中文.txt\n",
+      "conflicted": true,
+      "out": {
+        "tree": "6c49f64500fa3733ffe48499791a88fd80bed913",
+        "conflicts": [
+          {
+            "path": "addadd.txt",
+            "type": "add/add"
+          },
+          {
+            "path": "content.txt",
+            "type": "content"
+          },
+          {
+            "path": "moddel.txt",
+            "type": "modify/delete"
+          },
+          {
+            "path": "ren-ours.txt",
+            "type": "rename/rename"
+          },
+          {
+            "path": "ren-theirs.txt",
+            "type": "rename/rename"
+          },
+          {
+            "path": "ren.txt",
+            "type": "rename/rename"
+          },
+          {
+            "path": "rendel-moved.txt",
+            "type": "rename/delete"
+          },
+          {
+            "path": "with space.txt",
+            "type": "content"
+          },
+          {
+            "path": "中文.txt",
+            "type": "content"
+          }
+        ]
+      }
+    }
+  ],
+  "mergeMessage": [
+    {
+      "branch": "jacob/x",
+      "base": "main",
+      "out": "Merge branch 'jacob/x'"
+    },
+    {
+      "branch": "jacob/x",
+      "base": "develop",
+      "out": "Merge branch 'jacob/x' into develop"
+    },
+    {
+      "branch": "a",
+      "base": "master",
+      "out": "Merge branch 'a'"
+    },
+    {
+      "branch": "a",
+      "base": "Main",
+      "out": "Merge branch 'a' into Main"
+    },
+    {
+      "branch": "",
+      "base": "",
+      "out": "Merge branch '' into "
+    }
+  ],
+  "withClosing": [
+    {
+      "message": "x",
+      "closes": 12,
+      "out": "x\n\nCloses #12"
+    },
+    {
+      "message": "x",
+      "closes": 3,
+      "out": "x\n\nCloses #3"
+    },
+    {
+      "message": "Closes #12",
+      "closes": 12,
+      "out": "Closes #12"
+    },
+    {
+      "message": "Closes #12",
+      "closes": 3,
+      "out": "Closes #12\n\nCloses #3"
+    },
+    {
+      "message": "fixes #12",
+      "closes": 12,
+      "out": "fixes #12"
+    },
+    {
+      "message": "fixes #12",
+      "closes": 3,
+      "out": "fixes #12\n\nCloses #3"
+    },
+    {
+      "message": "FIXES: acme/web#12",
+      "closes": 12,
+      "out": "FIXES: acme/web#12"
+    },
+    {
+      "message": "FIXES: acme/web#12",
+      "closes": 3,
+      "out": "FIXES: acme/web#12\n\nCloses #3"
+    },
+    {
+      "message": "Resolves https://github.com/a/b/issues/12",
+      "closes": 12,
+      "out": "Resolves https://github.com/a/b/issues/12"
+    },
+    {
+      "message": "Resolves https://github.com/a/b/issues/12",
+      "closes": 3,
+      "out": "Resolves https://github.com/a/b/issues/12\n\nCloses #3"
+    },
+    {
+      "message": "Closes #123",
+      "closes": 12,
+      "out": "Closes #123\n\nCloses #12"
+    },
+    {
+      "message": "Closes #123",
+      "closes": 3,
+      "out": "Closes #123\n\nCloses #3"
+    },
+    {
+      "message": "closes#12",
+      "closes": 12,
+      "out": "closes#12\n\nCloses #12"
+    },
+    {
+      "message": "closes#12",
+      "closes": 3,
+      "out": "closes#12\n\nCloses #3"
+    },
+    {
+      "message": "Closed #12",
+      "closes": 12,
+      "out": "Closed #12"
+    },
+    {
+      "message": "Closed #12",
+      "closes": 3,
+      "out": "Closed #12\n\nCloses #3"
+    },
+    {
+      "message": "fix #12",
+      "closes": 12,
+      "out": "fix #12"
+    },
+    {
+      "message": "fix #12",
+      "closes": 3,
+      "out": "fix #12\n\nCloses #3"
+    },
+    {
+      "message": "fixed #12",
+      "closes": 12,
+      "out": "fixed #12"
+    },
+    {
+      "message": "fixed #12",
+      "closes": 3,
+      "out": "fixed #12\n\nCloses #3"
+    },
+    {
+      "message": "prefixes #12",
+      "closes": 12,
+      "out": "prefixes #12\n\nCloses #12"
+    },
+    {
+      "message": "prefixes #12",
+      "closes": 3,
+      "out": "prefixes #12\n\nCloses #3"
+    },
+    {
+      "message": "xCloses #12",
+      "closes": 12,
+      "out": "xCloses #12\n\nCloses #12"
+    },
+    {
+      "message": "xCloses #12",
+      "closes": 3,
+      "out": "xCloses #12\n\nCloses #3"
+    },
+    {
+      "message": "Closes  #12",
+      "closes": 12,
+      "out": "Closes  #12"
+    },
+    {
+      "message": "Closes  #12",
+      "closes": 3,
+      "out": "Closes  #12\n\nCloses #3"
+    },
+    {
+      "message": "Closes:\t#12",
+      "closes": 12,
+      "out": "Closes:\t#12"
+    },
+    {
+      "message": "Closes:\t#12",
+      "closes": 3,
+      "out": "Closes:\t#12\n\nCloses #3"
+    },
+    {
+      "message": "Closes #12x",
+      "closes": 12,
+      "out": "Closes #12x"
+    },
+    {
+      "message": "Closes #12x",
+      "closes": 3,
+      "out": "Closes #12x\n\nCloses #3"
+    },
+    {
+      "message": "cloſes #12",
+      "closes": 12,
+      "out": "cloſes #12\n\nCloses #12"
+    },
+    {
+      "message": "cloſes #12",
+      "closes": 3,
+      "out": "cloſes #12\n\nCloses #3"
+    },
+    {
+      "message": "Closes acme/web#12",
+      "closes": 12,
+      "out": "Closes acme/web#12"
+    },
+    {
+      "message": "Closes acme/web#12",
+      "closes": 3,
+      "out": "Closes acme/web#12\n\nCloses #3"
+    },
+    {
+      "message": "Closes a/b/c#12",
+      "closes": 12,
+      "out": "Closes a/b/c#12\n\nCloses #12"
+    },
+    {
+      "message": "Closes a/b/c#12",
+      "closes": 3,
+      "out": "Closes a/b/c#12\n\nCloses #3"
+    },
+    {
+      "message": "Resolves https://x/issues/1 and closes #12",
+      "closes": 12,
+      "out": "Resolves https://x/issues/1 and closes #12"
+    },
+    {
+      "message": "Resolves https://x/issues/1 and closes #12",
+      "closes": 3,
+      "out": "Resolves https://x/issues/1 and closes #12\n\nCloses #3"
+    },
+    {
+      "message": "Resolves https://github.com/a/b/issues/12/issues/3",
+      "closes": 12,
+      "out": "Resolves https://github.com/a/b/issues/12/issues/3\n\nCloses #12"
+    },
+    {
+      "message": "Resolves https://github.com/a/b/issues/12/issues/3",
+      "closes": 3,
+      "out": "Resolves https://github.com/a/b/issues/12/issues/3"
+    },
+    {
+      "message": "Closes　#12",
+      "closes": 12,
+      "out": "Closes　#12"
+    },
+    {
+      "message": "Closes　#12",
+      "closes": 3,
+      "out": "Closes　#12\n\nCloses #3"
+    },
+    {
+      "message": "Closes#12",
+      "closes": 12,
+      "out": "Closes#12\n\nCloses #12"
+    },
+    {
+      "message": "Closes#12",
+      "closes": 3,
+      "out": "Closes#12\n\nCloses #3"
+    },
+    {
+      "message": "éCloses #12",
+      "closes": 12,
+      "out": "éCloses #12"
+    },
+    {
+      "message": "éCloses #12",
+      "closes": 3,
+      "out": "éCloses #12\n\nCloses #3"
+    },
+    {
+      "message": "中Closes #12",
+      "closes": 12,
+      "out": "中Closes #12"
+    },
+    {
+      "message": "中Closes #12",
+      "closes": 3,
+      "out": "中Closes #12\n\nCloses #3"
+    },
+    {
+      "message": "Closes_ #12",
+      "closes": 12,
+      "out": "Closes_ #12\n\nCloses #12"
+    },
+    {
+      "message": "Closes_ #12",
+      "closes": 3,
+      "out": "Closes_ #12\n\nCloses #3"
+    },
+    {
+      "message": "Resolve http://h/issues/12",
+      "closes": 12,
+      "out": "Resolve http://h/issues/12"
+    },
+    {
+      "message": "Resolve http://h/issues/12",
+      "closes": 3,
+      "out": "Resolve http://h/issues/12\n\nCloses #3"
+    },
+    {
+      "message": "resolves HTTPS://h/ISSUES/12",
+      "closes": 12,
+      "out": "resolves HTTPS://h/ISSUES/12"
+    },
+    {
+      "message": "resolves HTTPS://h/ISSUES/12",
+      "closes": 3,
+      "out": "resolves HTTPS://h/ISSUES/12\n\nCloses #3"
+    },
+    {
+      "message": "Closes #0012",
+      "closes": 12,
+      "out": "Closes #0012"
+    },
+    {
+      "message": "Closes #0012",
+      "closes": 3,
+      "out": "Closes #0012\n\nCloses #3"
+    },
+    {
+      "message": "Fixes acme.web/x-y#12",
+      "closes": 12,
+      "out": "Fixes acme.web/x-y#12"
+    },
+    {
+      "message": "Fixes acme.web/x-y#12",
+      "closes": 3,
+      "out": "Fixes acme.web/x-y#12\n\nCloses #3"
+    },
+    {
+      "message": "Fixe #12",
+      "closes": 12,
+      "out": "Fixe #12\n\nCloses #12"
+    },
+    {
+      "message": "Fixe #12",
+      "closes": 3,
+      "out": "Fixe #12\n\nCloses #3"
+    },
+    {
+      "message": "Fixd #12",
+      "closes": 12,
+      "out": "Fixd #12\n\nCloses #12"
+    },
+    {
+      "message": "Fixd #12",
+      "closes": 3,
+      "out": "Fixd #12\n\nCloses #3"
+    },
+    {
+      "message": "Closes 12",
+      "closes": 12,
+      "out": "Closes 12\n\nCloses #12"
+    },
+    {
+      "message": "Closes 12",
+      "closes": 3,
+      "out": "Closes 12\n\nCloses #3"
+    },
+    {
+      "message": "Closes #",
+      "closes": 12,
+      "out": "Closes #\n\nCloses #12"
+    },
+    {
+      "message": "Closes #",
+      "closes": 3,
+      "out": "Closes #\n\nCloses #3"
+    },
+    {
+      "message": "see Closes #12 later",
+      "closes": 12,
+      "out": "see Closes #12 later"
+    },
+    {
+      "message": "see Closes #12 later",
+      "closes": 3,
+      "out": "see Closes #12 later\n\nCloses #3"
+    },
+    {
+      "message": "x  \n\n",
+      "closes": 12,
+      "out": "x\n\nCloses #12"
+    },
+    {
+      "message": "a\nb",
+      "closes": null,
+      "out": "a\nb"
+    },
+    {
+      "message": "line\nCloses #4\nmore",
+      "closes": 4,
+      "out": "line\nCloses #4\nmore"
+    },
+    {
+      "message": "",
+      "closes": 1,
+      "out": "\n\nCloses #1"
+    }
+  ],
+  "squashMessage": [
+    {
+      "name": "one commit keeps its message",
+      "branch": "b",
+      "commits": [
+        {
+          "subject": "fix",
+          "body": "fix\n\ndetails\n"
+        }
+      ],
+      "title": null,
+      "closes": null,
+      "out": "fix\n\ndetails"
+    },
+    {
+      "name": "several commits listed",
+      "branch": "b",
+      "commits": [
+        {
+          "subject": "one",
+          "body": "one"
+        },
+        {
+          "subject": "two",
+          "body": "two"
+        }
+      ],
+      "title": null,
+      "closes": null,
+      "out": "Squash merge branch 'b'\n\n- one\n- two\n"
+    },
+    {
+      "name": "several with a title",
+      "branch": "b",
+      "commits": [
+        {
+          "subject": "one",
+          "body": "one"
+        },
+        {
+          "subject": "two",
+          "body": "two"
+        }
+      ],
+      "title": "标题",
+      "closes": null,
+      "out": "标题\n\n- one\n- two\n"
+    },
+    {
+      "name": "one commit with a title",
+      "branch": "b",
+      "commits": [
+        {
+          "subject": "fix",
+          "body": "fix\n\ndetails\n"
+        }
+      ],
+      "title": "修好登录",
+      "closes": null,
+      "out": "修好登录\n\n- fix\n"
+    },
+    {
+      "name": "blank title",
+      "branch": "b",
+      "commits": [
+        {
+          "subject": "fix",
+          "body": "fix\n\ndetails\n"
+        }
+      ],
+      "title": "  ",
+      "closes": null,
+      "out": "fix\n\ndetails"
+    },
+    {
+      "name": "closing lines kept",
+      "branch": "b",
+      "commits": [
+        {
+          "subject": "fix: login",
+          "body": "fix: login\n\nwhy it broke\nCloses #12\n"
+        },
+        {
+          "subject": "test: login",
+          "body": "test: login\n\nFixes: acme/web#3, fixes #12\nCloses #12"
+        },
+        {
+          "subject": "fixes #7 in the subject",
+          "body": "fixes #7 in the subject"
+        }
+      ],
+      "title": "修好登录",
+      "closes": null,
+      "out": "修好登录\n\n- fix: login\n- test: login\n- fixes #7 in the subject\n\nCloses #12\nFixes: acme/web#3, fixes #12\n"
+    },
+    {
+      "name": "no closing keyword",
+      "branch": "b",
+      "commits": [
+        {
+          "subject": "a",
+          "body": "a\n\nfixed the prefix (#4)\nprefix #5"
+        }
+      ],
+      "title": "t",
+      "closes": null,
+      "out": "t\n\n- a\n"
+    },
+    {
+      "name": "closing URL",
+      "branch": "b",
+      "commits": [
+        {
+          "subject": "a",
+          "body": "a\n\nResolves https://github.com/acme/web/issues/4"
+        }
+      ],
+      "title": "t",
+      "closes": null,
+      "out": "t\n\n- a\n\nResolves https://github.com/acme/web/issues/4\n"
+    },
+    {
+      "name": "no commits",
+      "branch": "b",
+      "commits": [],
+      "title": null,
+      "closes": null,
+      "out": "Squash merge branch 'b'"
+    },
+    {
+      "name": "no commits, a title",
+      "branch": "b",
+      "commits": [],
+      "title": "only",
+      "closes": null,
+      "out": "only"
+    },
+    {
+      "name": "empty body",
+      "branch": "b",
+      "commits": [
+        {
+          "subject": "subject",
+          "body": "  \n "
+        }
+      ],
+      "title": null,
+      "closes": null,
+      "out": "subject"
+    },
+    {
+      "name": "closes an issue",
+      "branch": "b",
+      "commits": [
+        {
+          "subject": "a",
+          "body": "a"
+        },
+        {
+          "subject": "b",
+          "body": "b"
+        }
+      ],
+      "title": "t",
+      "closes": 9,
+      "out": "t\n\n- a\n- b\n\nCloses #9"
+    },
+    {
+      "name": "closes an issue a commit already closes",
+      "branch": "b",
+      "commits": [
+        {
+          "subject": "a",
+          "body": "a\n\nCloses #9"
+        },
+        {
+          "subject": "b",
+          "body": "b"
+        }
+      ],
+      "title": "t",
+      "closes": 9,
+      "out": "t\n\n- a\n- b\n\nCloses #9\n"
+    },
+    {
+      "name": "one commit closing another issue",
+      "branch": "b",
+      "commits": [
+        {
+          "subject": "a",
+          "body": "a\n\nFixes #2\n\n"
+        }
+      ],
+      "title": null,
+      "closes": 3,
+      "out": "a\n\nFixes #2\n\nCloses #3"
+    },
+    {
+      "name": "indented closing lines, one twice",
+      "branch": "b",
+      "commits": [
+        {
+          "subject": "a",
+          "body": "a\n   Closes #1  \nCloses #1"
+        },
+        {
+          "subject": "b",
+          "body": "b\r\nCloses #1\r"
+        }
+      ],
+      "title": null,
+      "closes": null,
+      "out": "Squash merge branch 'b'\n\n- a\n- b\n\nCloses #1\n"
+    }
+  ],
+  "operationInProgress": [
+    {
+      "entries": [
+        "HEAD",
+        "rebase-merge"
+      ],
+      "out": "rebase"
+    },
+    {
+      "entries": [
+        "MERGE_HEAD"
+      ],
+      "out": "merge"
+    },
+    {
+      "entries": [
+        "CHERRY_PICK_HEAD"
+      ],
+      "out": "cherry-pick"
+    },
+    {
+      "entries": [
+        "REVERT_HEAD"
+      ],
+      "out": "revert"
+    },
+    {
+      "entries": [
+        "HEAD",
+        "index"
+      ],
+      "out": null
+    },
+    {
+      "entries": [
+        "rebase-apply",
+        "MERGE_HEAD"
+      ],
+      "out": "rebase"
+    },
+    {
+      "entries": [
+        "MERGE_HEAD",
+        "REVERT_HEAD",
+        "CHERRY_PICK_HEAD"
+      ],
+      "out": "merge"
+    },
+    {
+      "entries": [
+        "merge_head"
+      ],
+      "out": null
+    },
+    {
+      "entries": [],
+      "out": null
+    },
+    {
+      "entries": [
+        ".",
+        "..",
+        "AUTO_MERGE",
+        "COMMIT_EDITMSG",
+        "config",
+        "description",
+        "HEAD",
+        "hooks",
+        "index",
+        "info",
+        "logs",
+        "MERGE_HEAD",
+        "MERGE_MODE",
+        "MERGE_MSG",
+        "objects",
+        "ORIG_HEAD",
+        "refs"
+      ],
+      "out": "merge"
+    },
+    {
+      "entries": [
+        ".",
+        "..",
+        "AUTO_MERGE",
+        "commondir",
+        "gitdir",
+        "HEAD",
+        "index",
+        "logs",
+        "MERGE_MSG",
+        "ORIG_HEAD",
+        "REBASE_HEAD",
+        "rebase-merge",
+        "refs"
+      ],
+      "out": "rebase"
+    },
+    {
+      "entries": [
+        ".",
+        "..",
+        "AUTO_MERGE",
+        "CHERRY_PICK_HEAD",
+        "COMMIT_EDITMSG",
+        "config",
+        "description",
+        "HEAD",
+        "hooks",
+        "index",
+        "info",
+        "logs",
+        "MERGE_MSG",
+        "objects",
+        "ORIG_HEAD",
+        "refs",
+        "worktrees"
+      ],
+      "out": "cherry-pick"
+    }
+  ],
+  "trackedDirtyPaths": [
+    {
+      "input": " M a.ts\u0000?? new.ts\u0000R  b.ts\u0000old.ts\u0000",
+      "out": [
+        "a.ts",
+        "b.ts",
+        "old.ts"
+      ]
+    },
+    {
+      "input": "",
+      "out": []
+    },
+    {
+      "input": "R  a\u0000",
+      "out": [
+        "a"
+      ]
+    },
+    {
+      "input": "C  c\u0000src\u0000!! ign\u0000abc\u0000 M é\u0000",
+      "out": [
+        "c",
+        "src",
+        "é"
+      ]
+    },
+    {
+      "input": "MM x\u0000D  y\u0000 D z\u0000AM w\u0000",
+      "out": [
+        "x",
+        "y",
+        "z",
+        "w"
+      ]
+    },
+    {
+      "input": " M a\u0000RM\u0000",
+      "out": [
+        "a"
+      ]
+    },
+    {
+      "input": "R  dir with space/o2 moved.txt\u0000o2.txt\u0000 M img.bin\u0000 D o1.txt\u0000A  staged.txt\u0000 M tab\there.txt\u0000 M z.txt\u0000 M 中文/文件.txt\u0000",
+      "out": [
+        "dir with space/o2 moved.txt",
+        "o2.txt",
+        "img.bin",
+        "o1.txt",
+        "staged.txt",
+        "tab\there.txt",
+        "z.txt",
+        "中文/文件.txt"
+      ]
+    },
+    {
+      "input": "AA addadd.txt\u0000UU content.txt\u0000UD moddel.txt\u0000AU ren-ours.txt\u0000UA ren-theirs.txt\u0000DD ren.txt\u0000DU rendel-moved.txt\u0000UU with space.txt\u0000UU 中文.txt\u0000",
+      "out": [
+        "addadd.txt",
+        "content.txt",
+        "moddel.txt",
+        "ren-ours.txt",
+        "ren-theirs.txt",
+        "ren.txt",
+        "rendel-moved.txt",
+        "with space.txt",
+        "中文.txt"
+      ]
+    }
+  ]
+}

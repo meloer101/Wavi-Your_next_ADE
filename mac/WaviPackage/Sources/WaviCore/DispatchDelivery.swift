@@ -87,54 +87,11 @@ public enum DispatchDelivery {
   ) async -> Bool {
     var env = ProcessInfo.processInfo.environment
     env["PATH"] = path
-    let result = await ProcessRun.run(
-      executable: codex, arguments: ["queue", "--thread", threadId, "--message", text], environment: env,
-      timeout: timeout)
-    return result == 0
-  }
-}
-
-/// Runs a program to its end with stdio discarded; its exit status, or nil when it could not start or was killed at
-/// `timeout` (`execFile`'s `timeout`: SIGTERM).
-enum ProcessRun {
-  static func run(executable: String, arguments: [String], environment: [String: String], timeout: Duration) async
-    -> Int32?
-  {
-    let process = Process()
-    process.executableURL = URL(fileURLWithPath: executable)
-    process.arguments = arguments
-    process.environment = environment
-    process.standardInput = FileHandle.nullDevice
-    process.standardOutput = FileHandle.nullDevice
-    process.standardError = FileHandle.nullDevice
-    let run = Running(process)
-    return await withCheckedContinuation { resume in
-      process.terminationHandler = { done in
-        let timedOut = run.killed.withLock { $0 }
-        resume.resume(returning: timedOut || done.terminationReason != .exit ? nil : done.terminationStatus)
-      }
-      do {
-        try process.run()
-      } catch {
-        process.terminationHandler = nil
-        resume.resume(returning: nil)
-        return
-      }
-      Task {
-        try? await Task.sleep(for: timeout)
-        if run.process.isRunning {
-          run.killed.withLock { $0 = true }
-          run.process.terminate()
-        }
-      }
-    }
-  }
-
-  /// The process and whether the timeout stopped it, shared with its termination handler and the timer.
-  private final class Running: @unchecked Sendable {
-    let process: Process
-    let killed = Mutex(false)
-    init(_ process: Process) { self.process = process }
+    let ms = Int(timeout.components.seconds * 1000 + timeout.components.attoseconds / 1_000_000_000_000_000)
+    let ran = await ProcessRunner.run(
+      codex, ["queue", "--thread", threadId, "--message", text],
+      RunOptions(cwd: FileManager.default.currentDirectoryPath, env: env, timeoutMs: ms, lang: .en))
+    return ran.code == 0
   }
 }
 

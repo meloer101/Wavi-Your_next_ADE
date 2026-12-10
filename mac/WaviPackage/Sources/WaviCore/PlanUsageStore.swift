@@ -63,13 +63,8 @@ public final class PlanUsageStore: Sendable {
 
   /// `writeFileSync(<file>.<pid>.tmp, text, { mode: 0o600 })` then a rename.
   private func write(_ text: String, to path: String, what: String) {
-    let tmp = "\(path).\(getpid()).tmp"
     do {
-      guard
-        FileManager.default.createFile(
-          atPath: tmp, contents: Data(text.utf8), attributes: [.posixPermissions: 0o600])
-      else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-      try AtomicFile.rename(from: tmp, to: path)
+      try AtomicFile.writePrivate(text, to: path)
     } catch {
       log("could not save \(what): \(error)")
     }

@@ -381,7 +381,7 @@ private func fakeShell(_ dir: TempDir) throws -> String {
   let env = ["SHELL": try fakeShell(dir), "PATH": "/usr/bin:/bin"]
   let started = ContinuousClock.now
   let run = await PrecheckRun.run(
-    "sleep 30 & echo $! > child.pid; wait", cwd: dir.path, environment: env, timeout: .milliseconds(300))
+    "sleep 30 & echo $! > child.pid; wait", cwd: dir.path, environment: env, timeout: .seconds(1))
   #expect(run == PrecheckRun.Result(status: nil, timedOut: true))
   #expect(ContinuousClock.now - started < .seconds(5))
   // The background `sleep` was in the group: it is gone too.
@@ -410,8 +410,8 @@ private func fakeShell(_ dir: TempDir) throws -> String {
   #expect(missingFolder == PrecheckRun.Result(status: nil, timedOut: false))
 }
 
-@Test func theShellEnvironmentIsATerminals() {
-  let env = PrecheckRun.shellEnvironment([
+@Test func aPrecheckGetsATerminalsEnvironment() {
+  let env = buildPtyEnv([
     "CLAUDECODE": "1", "CLAUDE_CODE_SSE_PORT": "1", "CLAUDE_CONFIG_DIR": "/c", "ANTHROPIC_BASE_URL": "x",
     "GIT_EDITOR": "true", "LC_ALL": "C", "LANG": "zh_CN.UTF-8", "HOME": "/h",
   ])
@@ -421,7 +421,7 @@ private func fakeShell(_ dir: TempDir) throws -> String {
       "COLORTERM": "truecolor", "TERM_PROGRAM": "Wavi",
     ])
   // Outside a Claude session the user's own CLAUDE_ variables stay.
-  #expect(PrecheckRun.shellEnvironment(["CLAUDE_CODE_SSE_PORT": "1"])["CLAUDE_CODE_SSE_PORT"] == "1")
+  #expect(buildPtyEnv(["CLAUDE_CODE_SSE_PORT": "1"])["CLAUDE_CODE_SSE_PORT"] == "1")
 }
 
 // MARK: - ScheduleService (index.ts)

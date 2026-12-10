@@ -5,7 +5,6 @@
 // work (what each command does) is the app's: it gets `DispatchRequest`s through `send` and answers with `answer`.
 import CryptoKit
 import Foundation
-import Security
 import Synchronization
 import WaviKit
 
@@ -41,7 +40,7 @@ public final class DispatchService<Owner: Hashable & Sendable>: Sendable {
       userData: String, cliCommand: [String], cliEnv: [(String, String)] = [("ELECTRON_RUN_AS_NODE", "1")],
       toolsOn: @escaping @Sendable () -> Bool, loginPath: @escaping @Sendable () async -> String?,
       codexConfig: String = CodexSandboxMode.configPath(
-        env: ProcessInfo.processInfo.environment, home: NSHomeDirectory())
+        env: ProcessInfo.processInfo.environment, home: AgentsInstalled.home(ProcessInfo.processInfo.environment))
     ) {
       self.userData = userData
       self.cliCommand = cliCommand
@@ -143,7 +142,7 @@ public final class DispatchService<Owner: Hashable & Sendable>: Sendable {
       return await DispatchDelivery.writeClaudeInbox(inbox, text: request.text) ? .delivered : .failed
     case .codexQueue:
       guard let thread = request.agentSessionId, let path = await options.loginPath(),
-        let codex = Self.executable(onPath: path, named: "codex")
+        let codex = AgentsInstalled.executableOnPath(path, "codex")
       else { return .noChannel }
       return await DispatchDelivery.codexQueue(codex: codex, path: path, threadId: thread, text: request.text)
         ? .delivered : .failed
@@ -179,15 +178,8 @@ public final class DispatchService<Owner: Hashable & Sendable>: Sendable {
         return trimmed
       }
     }
-    var bytes = [UInt8](repeating: 0, count: 32)
-    guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else {
-      throw POSIXError(.EIO)
-    }
-    let secret = bytes.map { String(format: "%02x", $0) }.joined()
-    try FileManager.default.createDirectory(
-      atPath: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-    try WaviRequestServer.writePrivate(secret, to: file)
-    chmod(file, 0o600)
+    let secret = DispatchBroker<Owner>.randomHex(bytes: 32)
+    try AtomicFile.writePrivate(secret, to: file)
     return secret
   }
 
@@ -219,19 +211,5 @@ public final class DispatchService<Owner: Hashable & Sendable>: Sendable {
       return root + "-" + DispatchBroker<Owner>.randomHex(bytes: 6)
     }
     return root
-  }
-
-  /// The executable `name` in one of `path`'s absolute folders (agents-installed.ts `executableOnPath`).
-  static func executable(onPath path: String, named name: String) -> String? {
-    for dir in path.split(separator: ":", omittingEmptySubsequences: false) where dir.hasPrefix("/") {
-      let candidate = (String(dir) as NSString).appendingPathComponent(name)
-      var isDir: ObjCBool = false
-      if FileManager.default.fileExists(atPath: candidate, isDirectory: &isDir), !isDir.boolValue,
-        FileManager.default.isExecutableFile(atPath: candidate)
-      {
-        return candidate
-      }
-    }
-    return nil
   }
 }

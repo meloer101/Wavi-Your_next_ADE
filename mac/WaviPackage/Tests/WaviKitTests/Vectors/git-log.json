@@ -1,0 +1,2430 @@
+{
+  "constants": {
+    "GRAPH_PAGE_SIZE": 200,
+    "GRAPH_MAX_RELOAD": 20000,
+    "LOG_FORMAT": "%H%x1f%P%x1f%ct%x1f%an%x1f%s%x1e",
+    "REF_FORMAT": "%(objectname)%00%(*objectname)%00%(refname)",
+    "DETAIL_FORMAT": "%x1e%B%x1e%P%x1e%(trailers:only,unfold)%x1e%(trailers:key=Co-authored-by,valueonly,unfold)%x1e",
+    "COMMIT_CARD_FILES": 5
+  },
+  "parseLog": [
+    {
+      "name": "merge and root",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u001fbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb cccccccccccccccccccccccccccccccccccccccc\u001f1700000000\u001fJacob\u001fMerge branch 'x'\u001e\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\u001f\u001f1690000000\u001fJacob\u001fInitial commit\u001e\n",
+      "out": [
+        {
+          "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "parents": [
+            "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "cccccccccccccccccccccccccccccccccccccccc"
+          ],
+          "time": 1700000000,
+          "author": "Jacob",
+          "subject": "Merge branch 'x'"
+        },
+        {
+          "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "parents": [],
+          "time": 1690000000,
+          "author": "Jacob",
+          "subject": "Initial commit"
+        }
+      ]
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "out": []
+    },
+    {
+      "name": "junk",
+      "input": "not a commit\u001e",
+      "out": []
+    },
+    {
+      "name": "CJK subject",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u001f\u001f1\u001f作者\u001f修复 · 中文说明\u001e",
+      "out": [
+        {
+          "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "parents": [],
+          "time": 1,
+          "author": "作者",
+          "subject": "修复 · 中文说明"
+        }
+      ]
+    },
+    {
+      "name": "lines before a record",
+      "input": "No signature\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u001fbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\u001f2\u001fx\u001fsigned?\u001e\ngpg: Signature made …\ngpg: Good signature\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\u001f\u001f1\u001fx\u001froot\u001e\n",
+      "out": [
+        {
+          "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "parents": [
+            "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          ],
+          "time": 2,
+          "author": "x",
+          "subject": "signed?"
+        },
+        {
+          "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "parents": [],
+          "time": 1,
+          "author": "x",
+          "subject": "root"
+        }
+      ]
+    },
+    {
+      "name": "times as Number reads them",
+      "input": "abcdef00\u001f\u001f1e3\u001fa\u001fs0\u001e\nabcdef01\u001f\u001f 7 \u001fa\u001fs1\u001e\nabcdef02\u001f\u001f0x10\u001fa\u001fs2\u001e\nabcdef03\u001f\u001f\u001fa\u001fs3\u001e\nabcdef04\u001f\u001fabc\u001fa\u001fs4\u001e\nabcdef05\u001f\u001f-5\u001fa\u001fs5\u001e\nabcdef06\u001f\u001f1.e2\u001fa\u001fs6\u001e\nabcdef07\u001f\u001f0b11\u001fa\u001fs7\u001e\nabcdef08\u001f\u001f0o17\u001fa\u001fs8\u001e\nabcdef09\u001f\u001f 12 \u001fa\u001fs9\u001e\nabcdef010\u001f\u001f-0\u001fa\u001fs10\u001e\nabcdef011\u001f\u001f0x\u001fa\u001fs11\u001e\nabcdef012\u001f\u001f.5e1\u001fa\u001fs12\u001e\nabcdef013\u001f\u001f1_0\u001fa\u001fs13\u001e",
+      "out": [
+        {
+          "hash": "abcdef00",
+          "parents": [],
+          "time": 1000,
+          "author": "a",
+          "subject": "s0"
+        },
+        {
+          "hash": "abcdef01",
+          "parents": [],
+          "time": 7,
+          "author": "a",
+          "subject": "s1"
+        },
+        {
+          "hash": "abcdef02",
+          "parents": [],
+          "time": 16,
+          "author": "a",
+          "subject": "s2"
+        },
+        {
+          "hash": "abcdef03",
+          "parents": [],
+          "time": 0,
+          "author": "a",
+          "subject": "s3"
+        },
+        {
+          "hash": "abcdef04",
+          "parents": [],
+          "time": 0,
+          "author": "a",
+          "subject": "s4"
+        },
+        {
+          "hash": "abcdef05",
+          "parents": [],
+          "time": -5,
+          "author": "a",
+          "subject": "s5"
+        },
+        {
+          "hash": "abcdef06",
+          "parents": [],
+          "time": 100,
+          "author": "a",
+          "subject": "s6"
+        },
+        {
+          "hash": "abcdef07",
+          "parents": [],
+          "time": 3,
+          "author": "a",
+          "subject": "s7"
+        },
+        {
+          "hash": "abcdef08",
+          "parents": [],
+          "time": 15,
+          "author": "a",
+          "subject": "s8"
+        },
+        {
+          "hash": "abcdef09",
+          "parents": [],
+          "time": 12,
+          "author": "a",
+          "subject": "s9"
+        },
+        {
+          "hash": "abcdef010",
+          "parents": [],
+          "time": 0,
+          "author": "a",
+          "subject": "s10"
+        },
+        {
+          "hash": "abcdef011",
+          "parents": [],
+          "time": 0,
+          "author": "a",
+          "subject": "s11"
+        },
+        {
+          "hash": "abcdef012",
+          "parents": [],
+          "time": 5,
+          "author": "a",
+          "subject": "s12"
+        },
+        {
+          "hash": "abcdef013",
+          "parents": [],
+          "time": 0,
+          "author": "a",
+          "subject": "s13"
+        }
+      ]
+    },
+    {
+      "name": "hash shapes",
+      "input": "abcdef\u001f\u001f1\u001fa\u001fs\u001eabcdef1\u001f\u001f1\u001fa\u001fs\u001eABCDEF1\u001f\u001f1\u001fa\u001fs\u001effffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\u001f\u001f1\u001fa\u001fs\u001efffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\u001f\u001f1\u001fa\u001fs\u001eabcdefg\u001f\u001f1\u001fa\u001fs\u001e abcdef1\u001f\u001f1\u001fa\u001fs\u001e",
+      "out": [
+        {
+          "hash": "abcdef1",
+          "parents": [],
+          "time": 1,
+          "author": "a",
+          "subject": "s"
+        },
+        {
+          "hash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "parents": [],
+          "time": 1,
+          "author": "a",
+          "subject": "s"
+        }
+      ]
+    },
+    {
+      "name": "parents with a double space",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u001fbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb  cccccccccccccccccccccccccccccccccccccccc\u001f1\u001fa\u001fs\u001e",
+      "out": [
+        {
+          "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "parents": [
+            "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "",
+            "cccccccccccccccccccccccccccccccccccccccc"
+          ],
+          "time": 1,
+          "author": "a",
+          "subject": "s"
+        }
+      ]
+    },
+    {
+      "name": "fields missing",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u001ebbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\u001fcccccccccccccccccccccccccccccccccccccccc\u001e",
+      "out": [
+        {
+          "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "parents": [
+            "cccccccccccccccccccccccccccccccccccccccc"
+          ],
+          "time": 0,
+          "author": "",
+          "subject": ""
+        }
+      ]
+    },
+    {
+      "name": "extra fields and a separator in the subject",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u001f\u001f1\u001fa\u001fsub\u001fject\u001fmore\u001e",
+      "out": [
+        {
+          "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "parents": [],
+          "time": 1,
+          "author": "a",
+          "subject": "sub"
+        }
+      ]
+    },
+    {
+      "name": "emoji and CR",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u001f\u001f1\u001f😀 author\u001fline\rend 😀\u001e",
+      "out": [
+        {
+          "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "parents": [],
+          "time": 1,
+          "author": "😀 author",
+          "subject": "line\rend 😀"
+        }
+      ]
+    },
+    {
+      "name": "no record separator",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u001f\u001f5\u001fa\u001fs",
+      "out": [
+        {
+          "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "parents": [],
+          "time": 5,
+          "author": "a",
+          "subject": "s"
+        }
+      ]
+    },
+    {
+      "name": "log-all",
+      "input": "5ba927a732ffcc1ced3365503387eeb646d7508d\u001f1aab6bdd67c3d640b016f5d912b48e1105ac0756\u001f1700000960\u001fJacob\u001fonly here\u001e\n1aab6bdd67c3d640b016f5d912b48e1105ac0756\u001f33be367f361cc03d4a89fea6ec09ff08f5782f56\u001f1700000900\u001fWavi\u001fWavi snapshot\u001e\n9cd9a73c797e2474365cddc9d80c45b611c46701\u001f471685a03f6d8737b3befad71d7f17f070569a28\u001f1700000840\u001fJacob\u001ffeat: ahead of origin\u001e\nf957eef326cdd1e3aa68140df253ba9bc7c97a60\u001f6756baa8832db77e0a6e151e6ca9d9ff02ada0da\u001f1700000780\u001fJacob\u001fempty commit\u001e\n6756baa8832db77e0a6e151e6ca9d9ff02ada0da\u001f6b258dc96ced1aa58d3c592360f0bd4ae0fc6945\u001f1700000720\u001fJacob\u001fmany files\u001e\n6b258dc96ced1aa58d3c592360f0bd4ae0fc6945\u001fade7efbd33116063552742294505001644f17d41\u001f1700000660\u001fJacob\u001frefactor: rename a\u001e\nade7efbd33116063552742294505001644f17d41\u001f055b36c9132af2494e3adfaaa153c79ca6de7899 e08261c2daf2ccd8e16991718c78df419a828080 b5c9c6aa784f4d6864db448c2828ce7f6ddecb38\u001f1700000600\u001fJacob\u001fMerge branches o1, o2 and o3\u001e\nb5c9c6aa784f4d6864db448c2828ce7f6ddecb38\u001f33be367f361cc03d4a89fea6ec09ff08f5782f56\u001f1700000540\u001fJacob\u001fo3 work\u001e\ne08261c2daf2ccd8e16991718c78df419a828080\u001f33be367f361cc03d4a89fea6ec09ff08f5782f56\u001f1700000480\u001fJacob\u001fo2 work\u001e\n055b36c9132af2494e3adfaaa153c79ca6de7899\u001f33be367f361cc03d4a89fea6ec09ff08f5782f56\u001f1700000420\u001fJacob\u001fo1 work\u001e\n33be367f361cc03d4a89fea6ec09ff08f5782f56\u001f30a0bcb493c3b42354615a5e0cf55d953ce91b7f 471685a03f6d8737b3befad71d7f17f070569a28\u001f1700000360\u001fJacob\u001fMerge branch 'feature'\u001e\n471685a03f6d8737b3befad71d7f17f070569a28\u001fe1af6e3acfc22e498ead62f20345cfab49cecff0\u001f1700000240\u001fJacob\u001ffeat: f\u001e\ne1af6e3acfc22e498ead62f20345cfab49cecff0\u001fc765a77127effb2798f648e8966af12212faf902\u001f1700000180\u001fJacob\u001ffeat: four\u001e\n30a0bcb493c3b42354615a5e0cf55d953ce91b7f\u001fc765a77127effb2798f648e8966af12212faf902\u001f1700000300\u001fJacob\u001fmain: z\u001e\nc765a77127effb2798f648e8966af12212faf902\u001f\u001f1700000060\u001fJacob\u001finit\u001e\n",
+      "out": [
+        {
+          "hash": "5ba927a732ffcc1ced3365503387eeb646d7508d",
+          "parents": [
+            "1aab6bdd67c3d640b016f5d912b48e1105ac0756"
+          ],
+          "time": 1700000960,
+          "author": "Jacob",
+          "subject": "only here"
+        },
+        {
+          "hash": "1aab6bdd67c3d640b016f5d912b48e1105ac0756",
+          "parents": [
+            "33be367f361cc03d4a89fea6ec09ff08f5782f56"
+          ],
+          "time": 1700000900,
+          "author": "Wavi",
+          "subject": "Wavi snapshot"
+        },
+        {
+          "hash": "9cd9a73c797e2474365cddc9d80c45b611c46701",
+          "parents": [
+            "471685a03f6d8737b3befad71d7f17f070569a28"
+          ],
+          "time": 1700000840,
+          "author": "Jacob",
+          "subject": "feat: ahead of origin"
+        },
+        {
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60",
+          "parents": [
+            "6756baa8832db77e0a6e151e6ca9d9ff02ada0da"
+          ],
+          "time": 1700000780,
+          "author": "Jacob",
+          "subject": "empty commit"
+        },
+        {
+          "hash": "6756baa8832db77e0a6e151e6ca9d9ff02ada0da",
+          "parents": [
+            "6b258dc96ced1aa58d3c592360f0bd4ae0fc6945"
+          ],
+          "time": 1700000720,
+          "author": "Jacob",
+          "subject": "many files"
+        },
+        {
+          "hash": "6b258dc96ced1aa58d3c592360f0bd4ae0fc6945",
+          "parents": [
+            "ade7efbd33116063552742294505001644f17d41"
+          ],
+          "time": 1700000660,
+          "author": "Jacob",
+          "subject": "refactor: rename a"
+        },
+        {
+          "hash": "ade7efbd33116063552742294505001644f17d41",
+          "parents": [
+            "055b36c9132af2494e3adfaaa153c79ca6de7899",
+            "e08261c2daf2ccd8e16991718c78df419a828080",
+            "b5c9c6aa784f4d6864db448c2828ce7f6ddecb38"
+          ],
+          "time": 1700000600,
+          "author": "Jacob",
+          "subject": "Merge branches o1, o2 and o3"
+        },
+        {
+          "hash": "b5c9c6aa784f4d6864db448c2828ce7f6ddecb38",
+          "parents": [
+            "33be367f361cc03d4a89fea6ec09ff08f5782f56"
+          ],
+          "time": 1700000540,
+          "author": "Jacob",
+          "subject": "o3 work"
+        },
+        {
+          "hash": "e08261c2daf2ccd8e16991718c78df419a828080",
+          "parents": [
+            "33be367f361cc03d4a89fea6ec09ff08f5782f56"
+          ],
+          "time": 1700000480,
+          "author": "Jacob",
+          "subject": "o2 work"
+        },
+        {
+          "hash": "055b36c9132af2494e3adfaaa153c79ca6de7899",
+          "parents": [
+            "33be367f361cc03d4a89fea6ec09ff08f5782f56"
+          ],
+          "time": 1700000420,
+          "author": "Jacob",
+          "subject": "o1 work"
+        },
+        {
+          "hash": "33be367f361cc03d4a89fea6ec09ff08f5782f56",
+          "parents": [
+            "30a0bcb493c3b42354615a5e0cf55d953ce91b7f",
+            "471685a03f6d8737b3befad71d7f17f070569a28"
+          ],
+          "time": 1700000360,
+          "author": "Jacob",
+          "subject": "Merge branch 'feature'"
+        },
+        {
+          "hash": "471685a03f6d8737b3befad71d7f17f070569a28",
+          "parents": [
+            "e1af6e3acfc22e498ead62f20345cfab49cecff0"
+          ],
+          "time": 1700000240,
+          "author": "Jacob",
+          "subject": "feat: f"
+        },
+        {
+          "hash": "e1af6e3acfc22e498ead62f20345cfab49cecff0",
+          "parents": [
+            "c765a77127effb2798f648e8966af12212faf902"
+          ],
+          "time": 1700000180,
+          "author": "Jacob",
+          "subject": "feat: four"
+        },
+        {
+          "hash": "30a0bcb493c3b42354615a5e0cf55d953ce91b7f",
+          "parents": [
+            "c765a77127effb2798f648e8966af12212faf902"
+          ],
+          "time": 1700000300,
+          "author": "Jacob",
+          "subject": "main: z"
+        },
+        {
+          "hash": "c765a77127effb2798f648e8966af12212faf902",
+          "parents": [],
+          "time": 1700000060,
+          "author": "Jacob",
+          "subject": "init"
+        }
+      ]
+    },
+    {
+      "name": "log-page2",
+      "input": "6b258dc96ced1aa58d3c592360f0bd4ae0fc6945\u001fade7efbd33116063552742294505001644f17d41\u001f1700000660\u001fJacob\u001frefactor: rename a\u001e\nade7efbd33116063552742294505001644f17d41\u001f055b36c9132af2494e3adfaaa153c79ca6de7899 e08261c2daf2ccd8e16991718c78df419a828080 b5c9c6aa784f4d6864db448c2828ce7f6ddecb38\u001f1700000600\u001fJacob\u001fMerge branches o1, o2 and o3\u001e\nb5c9c6aa784f4d6864db448c2828ce7f6ddecb38\u001f33be367f361cc03d4a89fea6ec09ff08f5782f56\u001f1700000540\u001fJacob\u001fo3 work\u001e\ne08261c2daf2ccd8e16991718c78df419a828080\u001f33be367f361cc03d4a89fea6ec09ff08f5782f56\u001f1700000480\u001fJacob\u001fo2 work\u001e\n055b36c9132af2494e3adfaaa153c79ca6de7899\u001f33be367f361cc03d4a89fea6ec09ff08f5782f56\u001f1700000420\u001fJacob\u001fo1 work\u001e\n33be367f361cc03d4a89fea6ec09ff08f5782f56\u001f30a0bcb493c3b42354615a5e0cf55d953ce91b7f 471685a03f6d8737b3befad71d7f17f070569a28\u001f1700000360\u001fJacob\u001fMerge branch 'feature'\u001e\n",
+      "out": [
+        {
+          "hash": "6b258dc96ced1aa58d3c592360f0bd4ae0fc6945",
+          "parents": [
+            "ade7efbd33116063552742294505001644f17d41"
+          ],
+          "time": 1700000660,
+          "author": "Jacob",
+          "subject": "refactor: rename a"
+        },
+        {
+          "hash": "ade7efbd33116063552742294505001644f17d41",
+          "parents": [
+            "055b36c9132af2494e3adfaaa153c79ca6de7899",
+            "e08261c2daf2ccd8e16991718c78df419a828080",
+            "b5c9c6aa784f4d6864db448c2828ce7f6ddecb38"
+          ],
+          "time": 1700000600,
+          "author": "Jacob",
+          "subject": "Merge branches o1, o2 and o3"
+        },
+        {
+          "hash": "b5c9c6aa784f4d6864db448c2828ce7f6ddecb38",
+          "parents": [
+            "33be367f361cc03d4a89fea6ec09ff08f5782f56"
+          ],
+          "time": 1700000540,
+          "author": "Jacob",
+          "subject": "o3 work"
+        },
+        {
+          "hash": "e08261c2daf2ccd8e16991718c78df419a828080",
+          "parents": [
+            "33be367f361cc03d4a89fea6ec09ff08f5782f56"
+          ],
+          "time": 1700000480,
+          "author": "Jacob",
+          "subject": "o2 work"
+        },
+        {
+          "hash": "055b36c9132af2494e3adfaaa153c79ca6de7899",
+          "parents": [
+            "33be367f361cc03d4a89fea6ec09ff08f5782f56"
+          ],
+          "time": 1700000420,
+          "author": "Jacob",
+          "subject": "o1 work"
+        },
+        {
+          "hash": "33be367f361cc03d4a89fea6ec09ff08f5782f56",
+          "parents": [
+            "30a0bcb493c3b42354615a5e0cf55d953ce91b7f",
+            "471685a03f6d8737b3befad71d7f17f070569a28"
+          ],
+          "time": 1700000360,
+          "author": "Jacob",
+          "subject": "Merge branch 'feature'"
+        }
+      ]
+    },
+    {
+      "name": "log-signature",
+      "input": "f957eef326cdd1e3aa68140df253ba9bc7c97a60\u001f6756baa8832db77e0a6e151e6ca9d9ff02ada0da\u001f1700000780\u001fJacob\u001fempty commit\u001e\n6756baa8832db77e0a6e151e6ca9d9ff02ada0da\u001f6b258dc96ced1aa58d3c592360f0bd4ae0fc6945\u001f1700000720\u001fJacob\u001fmany files\u001e\n6b258dc96ced1aa58d3c592360f0bd4ae0fc6945\u001fade7efbd33116063552742294505001644f17d41\u001f1700000660\u001fJacob\u001frefactor: rename a\u001e\n",
+      "out": [
+        {
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60",
+          "parents": [
+            "6756baa8832db77e0a6e151e6ca9d9ff02ada0da"
+          ],
+          "time": 1700000780,
+          "author": "Jacob",
+          "subject": "empty commit"
+        },
+        {
+          "hash": "6756baa8832db77e0a6e151e6ca9d9ff02ada0da",
+          "parents": [
+            "6b258dc96ced1aa58d3c592360f0bd4ae0fc6945"
+          ],
+          "time": 1700000720,
+          "author": "Jacob",
+          "subject": "many files"
+        },
+        {
+          "hash": "6b258dc96ced1aa58d3c592360f0bd4ae0fc6945",
+          "parents": [
+            "ade7efbd33116063552742294505001644f17d41"
+          ],
+          "time": 1700000660,
+          "author": "Jacob",
+          "subject": "refactor: rename a"
+        }
+      ]
+    }
+  ],
+  "parseRefs": [
+    {
+      "name": "local, remote, tags, peeled, origin/HEAD",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u0000\u0000refs/heads/main\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\u0000\u0000refs/heads/jacob/nav\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u0000\u0000refs/remotes/origin/HEAD\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u0000\u0000refs/remotes/origin/main\ncccccccccccccccccccccccccccccccccccccccc\u0000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u0000refs/tags/v1.0\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\u0000\u0000refs/tags/light\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\u0000\u0000refs/stash",
+      "out": [
+        {
+          "name": "main",
+          "kind": "local",
+          "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "name": "jacob/nav",
+          "kind": "local",
+          "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "name": "origin/main",
+          "kind": "remote",
+          "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "name": "v1.0",
+          "kind": "tag",
+          "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "name": "light",
+          "kind": "tag",
+          "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ]
+    },
+    {
+      "name": "odd lines",
+      "input": "\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u0000bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n\u0000\u0000refs/heads/x\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u0000\u0000refs/remotes/x/HEADX\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u0000\u0000refs/remotes/HEAD\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u0000\u0000refs/heads/登录\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u0000bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\u0000refs/heads/x\u0000extra",
+      "out": [
+        {
+          "name": "x/HEADX",
+          "kind": "remote",
+          "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "name": "登录",
+          "kind": "local",
+          "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "name": "x",
+          "kind": "local",
+          "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ]
+    },
+    {
+      "name": "refs",
+      "input": "c765a77127effb2798f648e8966af12212faf902\u0000\u0000refs/heads/behind-local\n9cd9a73c797e2474365cddc9d80c45b611c46701\u0000\u0000refs/heads/feature\nf957eef326cdd1e3aa68140df253ba9bc7c97a60\u0000\u0000refs/heads/gone-local\nf957eef326cdd1e3aa68140df253ba9bc7c97a60\u0000\u0000refs/heads/gone-wt\nf957eef326cdd1e3aa68140df253ba9bc7c97a60\u0000\u0000refs/heads/jacob/wt\nf957eef326cdd1e3aa68140df253ba9bc7c97a60\u0000\u0000refs/heads/locked-branch\nf957eef326cdd1e3aa68140df253ba9bc7c97a60\u0000\u0000refs/heads/main\n055b36c9132af2494e3adfaaa153c79ca6de7899\u0000\u0000refs/heads/o1\ne08261c2daf2ccd8e16991718c78df419a828080\u0000\u0000refs/heads/o2\nb5c9c6aa784f4d6864db448c2828ce7f6ddecb38\u0000\u0000refs/heads/o3\nf957eef326cdd1e3aa68140df253ba9bc7c97a60\u0000\u0000refs/heads/登录\nf957eef326cdd1e3aa68140df253ba9bc7c97a60\u0000\u0000refs/remotes/origin/HEAD\n471685a03f6d8737b3befad71d7f17f070569a28\u0000\u0000refs/remotes/origin/feature\nf957eef326cdd1e3aa68140df253ba9bc7c97a60\u0000\u0000refs/remotes/origin/main\n055b36c9132af2494e3adfaaa153c79ca6de7899\u0000\u0000refs/remotes/origin/o1\ne08261c2daf2ccd8e16991718c78df419a828080\u0000\u0000refs/remotes/origin/o2\nb5c9c6aa784f4d6864db448c2828ce7f6ddecb38\u0000\u0000refs/remotes/origin/o3\nc765a77127effb2798f648e8966af12212faf902\u0000\u0000refs/tags/light\n622ad8a4ec339d2ce929d682bca9cb3ae10e94f0\u0000c765a77127effb2798f648e8966af12212faf902\u0000refs/tags/v1.0\n",
+      "out": [
+        {
+          "name": "behind-local",
+          "kind": "local",
+          "hash": "c765a77127effb2798f648e8966af12212faf902"
+        },
+        {
+          "name": "feature",
+          "kind": "local",
+          "hash": "9cd9a73c797e2474365cddc9d80c45b611c46701"
+        },
+        {
+          "name": "gone-local",
+          "kind": "local",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "gone-wt",
+          "kind": "local",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "jacob/wt",
+          "kind": "local",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "locked-branch",
+          "kind": "local",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "main",
+          "kind": "local",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "o1",
+          "kind": "local",
+          "hash": "055b36c9132af2494e3adfaaa153c79ca6de7899"
+        },
+        {
+          "name": "o2",
+          "kind": "local",
+          "hash": "e08261c2daf2ccd8e16991718c78df419a828080"
+        },
+        {
+          "name": "o3",
+          "kind": "local",
+          "hash": "b5c9c6aa784f4d6864db448c2828ce7f6ddecb38"
+        },
+        {
+          "name": "登录",
+          "kind": "local",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "origin/feature",
+          "kind": "remote",
+          "hash": "471685a03f6d8737b3befad71d7f17f070569a28"
+        },
+        {
+          "name": "origin/main",
+          "kind": "remote",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "origin/o1",
+          "kind": "remote",
+          "hash": "055b36c9132af2494e3adfaaa153c79ca6de7899"
+        },
+        {
+          "name": "origin/o2",
+          "kind": "remote",
+          "hash": "e08261c2daf2ccd8e16991718c78df419a828080"
+        },
+        {
+          "name": "origin/o3",
+          "kind": "remote",
+          "hash": "b5c9c6aa784f4d6864db448c2828ce7f6ddecb38"
+        },
+        {
+          "name": "light",
+          "kind": "tag",
+          "hash": "c765a77127effb2798f648e8966af12212faf902"
+        },
+        {
+          "name": "v1.0",
+          "kind": "tag",
+          "hash": "c765a77127effb2798f648e8966af12212faf902"
+        }
+      ]
+    },
+    {
+      "name": "refs-changes",
+      "input": "c765a77127effb2798f648e8966af12212faf902\u0000\u0000refs/heads/behind-local\n9cd9a73c797e2474365cddc9d80c45b611c46701\u0000\u0000refs/heads/feature\nf957eef326cdd1e3aa68140df253ba9bc7c97a60\u0000\u0000refs/heads/gone-local\nf957eef326cdd1e3aa68140df253ba9bc7c97a60\u0000\u0000refs/heads/gone-wt\nf957eef326cdd1e3aa68140df253ba9bc7c97a60\u0000\u0000refs/heads/jacob/wt\nf957eef326cdd1e3aa68140df253ba9bc7c97a60\u0000\u0000refs/heads/locked-branch\nf957eef326cdd1e3aa68140df253ba9bc7c97a60\u0000\u0000refs/heads/main\n055b36c9132af2494e3adfaaa153c79ca6de7899\u0000\u0000refs/heads/o1\ne08261c2daf2ccd8e16991718c78df419a828080\u0000\u0000refs/heads/o2\nb5c9c6aa784f4d6864db448c2828ce7f6ddecb38\u0000\u0000refs/heads/o3\nf957eef326cdd1e3aa68140df253ba9bc7c97a60\u0000\u0000refs/heads/登录\nf957eef326cdd1e3aa68140df253ba9bc7c97a60\u0000\u0000refs/remotes/origin/HEAD\n471685a03f6d8737b3befad71d7f17f070569a28\u0000\u0000refs/remotes/origin/feature\nf957eef326cdd1e3aa68140df253ba9bc7c97a60\u0000\u0000refs/remotes/origin/main\n055b36c9132af2494e3adfaaa153c79ca6de7899\u0000\u0000refs/remotes/origin/o1\ne08261c2daf2ccd8e16991718c78df419a828080\u0000\u0000refs/remotes/origin/o2\nb5c9c6aa784f4d6864db448c2828ce7f6ddecb38\u0000\u0000refs/remotes/origin/o3\n",
+      "out": [
+        {
+          "name": "behind-local",
+          "kind": "local",
+          "hash": "c765a77127effb2798f648e8966af12212faf902"
+        },
+        {
+          "name": "feature",
+          "kind": "local",
+          "hash": "9cd9a73c797e2474365cddc9d80c45b611c46701"
+        },
+        {
+          "name": "gone-local",
+          "kind": "local",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "gone-wt",
+          "kind": "local",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "jacob/wt",
+          "kind": "local",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "locked-branch",
+          "kind": "local",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "main",
+          "kind": "local",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "o1",
+          "kind": "local",
+          "hash": "055b36c9132af2494e3adfaaa153c79ca6de7899"
+        },
+        {
+          "name": "o2",
+          "kind": "local",
+          "hash": "e08261c2daf2ccd8e16991718c78df419a828080"
+        },
+        {
+          "name": "o3",
+          "kind": "local",
+          "hash": "b5c9c6aa784f4d6864db448c2828ce7f6ddecb38"
+        },
+        {
+          "name": "登录",
+          "kind": "local",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "origin/feature",
+          "kind": "remote",
+          "hash": "471685a03f6d8737b3befad71d7f17f070569a28"
+        },
+        {
+          "name": "origin/main",
+          "kind": "remote",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "origin/o1",
+          "kind": "remote",
+          "hash": "055b36c9132af2494e3adfaaa153c79ca6de7899"
+        },
+        {
+          "name": "origin/o2",
+          "kind": "remote",
+          "hash": "e08261c2daf2ccd8e16991718c78df419a828080"
+        },
+        {
+          "name": "origin/o3",
+          "kind": "remote",
+          "hash": "b5c9c6aa784f4d6864db448c2828ce7f6ddecb38"
+        }
+      ]
+    }
+  ],
+  "parseWorktreeList": [
+    {
+      "name": "branches, detached, prunable, unborn",
+      "input": "worktree /repo\u0000HEAD aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u0000branch refs/heads/main\u0000\u0000worktree /wt/nav\u0000HEAD bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\u0000detached\u0000\u0000worktree /wt/gone\u0000HEAD cccccccccccccccccccccccccccccccccccccccc\u0000branch refs/heads/old\u0000prunable gitdir file points to non-existent location\u0000\u0000worktree /wt/new\u0000HEAD 0000000000000000000000000000000000000000\u0000branch refs/heads/fresh\u0000\u0000",
+      "out": [
+        {
+          "path": "/repo",
+          "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "branch": "main"
+        },
+        {
+          "path": "/wt/nav",
+          "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "branch": null
+        },
+        {
+          "path": "/wt/new",
+          "head": null,
+          "branch": "fresh"
+        }
+      ]
+    },
+    {
+      "name": "bare and stray fields",
+      "input": "HEAD x\u0000worktree /bare.git\u0000bare\u0000\u0000worktree /a b\u0000HEAD 0\u0000branch main\u0000locked\u0000detached\u0000\u0000worktree\u0000HEAD \u0000",
+      "out": [
+        {
+          "path": "/a b",
+          "head": null,
+          "branch": "main"
+        },
+        {
+          "path": "",
+          "head": "",
+          "branch": null
+        }
+      ]
+    },
+    {
+      "name": "worktree-list-z",
+      "input": "worktree /tmp/capture/repo\u0000HEAD f957eef326cdd1e3aa68140df253ba9bc7c97a60\u0000branch refs/heads/main\u0000\u0000worktree /tmp/capture/wt feature\u0000HEAD f957eef326cdd1e3aa68140df253ba9bc7c97a60\u0000branch refs/heads/jacob/wt\u0000\u0000worktree /tmp/capture/wt-detached\u0000HEAD 5ba927a732ffcc1ced3365503387eeb646d7508d\u0000detached\u0000\u0000worktree /tmp/capture/wt-gone\u0000HEAD f957eef326cdd1e3aa68140df253ba9bc7c97a60\u0000branch refs/heads/gone-wt\u0000prunable gitdir file points to non-existent location\u0000\u0000worktree /tmp/capture/wt-locked\u0000HEAD f957eef326cdd1e3aa68140df253ba9bc7c97a60\u0000branch refs/heads/locked-branch\u0000locked on usb\u0000\u0000worktree /tmp/capture/wt-中文\u0000HEAD f957eef326cdd1e3aa68140df253ba9bc7c97a60\u0000branch refs/heads/登录\u0000\u0000",
+      "out": [
+        {
+          "path": "/tmp/capture/repo",
+          "head": "f957eef326cdd1e3aa68140df253ba9bc7c97a60",
+          "branch": "main"
+        },
+        {
+          "path": "/tmp/capture/wt feature",
+          "head": "f957eef326cdd1e3aa68140df253ba9bc7c97a60",
+          "branch": "jacob/wt"
+        },
+        {
+          "path": "/tmp/capture/wt-detached",
+          "head": "5ba927a732ffcc1ced3365503387eeb646d7508d",
+          "branch": null
+        },
+        {
+          "path": "/tmp/capture/wt-locked",
+          "head": "f957eef326cdd1e3aa68140df253ba9bc7c97a60",
+          "branch": "locked-branch"
+        },
+        {
+          "path": "/tmp/capture/wt-中文",
+          "head": "f957eef326cdd1e3aa68140df253ba9bc7c97a60",
+          "branch": "登录"
+        }
+      ]
+    }
+  ],
+  "pickTrunk": [
+    {
+      "name": "local master",
+      "refs": [
+        {
+          "name": "develop",
+          "kind": "local",
+          "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "name": "origin/develop",
+          "kind": "remote",
+          "hash": "cccccccccccccccccccccccccccccccccccccccc"
+        },
+        {
+          "name": "master",
+          "kind": "local",
+          "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "originHead": null,
+      "out": {
+        "name": "master",
+        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "name": "origin/HEAD names a local branch",
+      "refs": [
+        {
+          "name": "develop",
+          "kind": "local",
+          "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "name": "origin/develop",
+          "kind": "remote",
+          "hash": "cccccccccccccccccccccccccccccccccccccccc"
+        }
+      ],
+      "originHead": "refs/remotes/origin/develop",
+      "out": {
+        "name": "develop",
+        "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    },
+    {
+      "name": "origin/HEAD names a remote branch",
+      "refs": [
+        {
+          "name": "origin/develop",
+          "kind": "remote",
+          "hash": "cccccccccccccccccccccccccccccccccccccccc"
+        }
+      ],
+      "originHead": "refs/remotes/origin/develop",
+      "out": {
+        "name": "origin/develop",
+        "hash": "cccccccccccccccccccccccccccccccccccccccc"
+      }
+    },
+    {
+      "name": "origin/master",
+      "refs": [
+        {
+          "name": "develop",
+          "kind": "local",
+          "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "name": "origin/develop",
+          "kind": "remote",
+          "hash": "cccccccccccccccccccccccccccccccccccccccc"
+        },
+        {
+          "name": "origin/master",
+          "kind": "remote",
+          "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "originHead": null,
+      "out": {
+        "name": "origin/master",
+        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "name": "none",
+      "refs": [
+        {
+          "name": "develop",
+          "kind": "local",
+          "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "name": "origin/develop",
+          "kind": "remote",
+          "hash": "cccccccccccccccccccccccccccccccccccccccc"
+        }
+      ],
+      "originHead": null,
+      "out": null
+    },
+    {
+      "name": "main before master",
+      "refs": [
+        {
+          "name": "master",
+          "kind": "local",
+          "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "name": "main",
+          "kind": "local",
+          "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ],
+      "originHead": null,
+      "out": {
+        "name": "main",
+        "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    },
+    {
+      "name": "empty origin/HEAD",
+      "refs": [
+        {
+          "name": "origin/main",
+          "kind": "remote",
+          "hash": "cccccccccccccccccccccccccccccccccccccccc"
+        }
+      ],
+      "originHead": "",
+      "out": {
+        "name": "origin/main",
+        "hash": "cccccccccccccccccccccccccccccccccccccccc"
+      }
+    },
+    {
+      "name": "origin/HEAD without refs/remotes/",
+      "refs": [
+        {
+          "name": "develop",
+          "kind": "local",
+          "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ],
+      "originHead": "origin/develop",
+      "out": {
+        "name": "develop",
+        "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    },
+    {
+      "name": "a tag named main does not count",
+      "refs": [
+        {
+          "name": "main",
+          "kind": "tag",
+          "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "originHead": null,
+      "out": null
+    },
+    {
+      "name": "captured refs and origin/HEAD",
+      "refs": [
+        {
+          "name": "behind-local",
+          "kind": "local",
+          "hash": "c765a77127effb2798f648e8966af12212faf902"
+        },
+        {
+          "name": "feature",
+          "kind": "local",
+          "hash": "9cd9a73c797e2474365cddc9d80c45b611c46701"
+        },
+        {
+          "name": "gone-local",
+          "kind": "local",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "gone-wt",
+          "kind": "local",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "jacob/wt",
+          "kind": "local",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "locked-branch",
+          "kind": "local",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "main",
+          "kind": "local",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "o1",
+          "kind": "local",
+          "hash": "055b36c9132af2494e3adfaaa153c79ca6de7899"
+        },
+        {
+          "name": "o2",
+          "kind": "local",
+          "hash": "e08261c2daf2ccd8e16991718c78df419a828080"
+        },
+        {
+          "name": "o3",
+          "kind": "local",
+          "hash": "b5c9c6aa784f4d6864db448c2828ce7f6ddecb38"
+        },
+        {
+          "name": "登录",
+          "kind": "local",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "origin/feature",
+          "kind": "remote",
+          "hash": "471685a03f6d8737b3befad71d7f17f070569a28"
+        },
+        {
+          "name": "origin/main",
+          "kind": "remote",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "origin/o1",
+          "kind": "remote",
+          "hash": "055b36c9132af2494e3adfaaa153c79ca6de7899"
+        },
+        {
+          "name": "origin/o2",
+          "kind": "remote",
+          "hash": "e08261c2daf2ccd8e16991718c78df419a828080"
+        },
+        {
+          "name": "origin/o3",
+          "kind": "remote",
+          "hash": "b5c9c6aa784f4d6864db448c2828ce7f6ddecb38"
+        },
+        {
+          "name": "light",
+          "kind": "tag",
+          "hash": "c765a77127effb2798f648e8966af12212faf902"
+        },
+        {
+          "name": "v1.0",
+          "kind": "tag",
+          "hash": "c765a77127effb2798f648e8966af12212faf902"
+        }
+      ],
+      "originHead": "refs/remotes/origin/main",
+      "out": {
+        "name": "main",
+        "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+      }
+    },
+    {
+      "name": "captured refs without local main",
+      "refs": [
+        {
+          "name": "behind-local",
+          "kind": "local",
+          "hash": "c765a77127effb2798f648e8966af12212faf902"
+        },
+        {
+          "name": "feature",
+          "kind": "local",
+          "hash": "9cd9a73c797e2474365cddc9d80c45b611c46701"
+        },
+        {
+          "name": "gone-local",
+          "kind": "local",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "gone-wt",
+          "kind": "local",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "jacob/wt",
+          "kind": "local",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "locked-branch",
+          "kind": "local",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "o1",
+          "kind": "local",
+          "hash": "055b36c9132af2494e3adfaaa153c79ca6de7899"
+        },
+        {
+          "name": "o2",
+          "kind": "local",
+          "hash": "e08261c2daf2ccd8e16991718c78df419a828080"
+        },
+        {
+          "name": "o3",
+          "kind": "local",
+          "hash": "b5c9c6aa784f4d6864db448c2828ce7f6ddecb38"
+        },
+        {
+          "name": "登录",
+          "kind": "local",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "origin/feature",
+          "kind": "remote",
+          "hash": "471685a03f6d8737b3befad71d7f17f070569a28"
+        },
+        {
+          "name": "origin/main",
+          "kind": "remote",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "origin/o1",
+          "kind": "remote",
+          "hash": "055b36c9132af2494e3adfaaa153c79ca6de7899"
+        },
+        {
+          "name": "origin/o2",
+          "kind": "remote",
+          "hash": "e08261c2daf2ccd8e16991718c78df419a828080"
+        },
+        {
+          "name": "origin/o3",
+          "kind": "remote",
+          "hash": "b5c9c6aa784f4d6864db448c2828ce7f6ddecb38"
+        },
+        {
+          "name": "light",
+          "kind": "tag",
+          "hash": "c765a77127effb2798f648e8966af12212faf902"
+        },
+        {
+          "name": "v1.0",
+          "kind": "tag",
+          "hash": "c765a77127effb2798f648e8966af12212faf902"
+        }
+      ],
+      "originHead": "refs/remotes/origin/main",
+      "out": {
+        "name": "origin/main",
+        "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+      }
+    },
+    {
+      "name": "captured remote refs, origin/HEAD unset",
+      "refs": [
+        {
+          "name": "origin/feature",
+          "kind": "remote",
+          "hash": "471685a03f6d8737b3befad71d7f17f070569a28"
+        },
+        {
+          "name": "origin/main",
+          "kind": "remote",
+          "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+        },
+        {
+          "name": "origin/o1",
+          "kind": "remote",
+          "hash": "055b36c9132af2494e3adfaaa153c79ca6de7899"
+        },
+        {
+          "name": "origin/o2",
+          "kind": "remote",
+          "hash": "e08261c2daf2ccd8e16991718c78df419a828080"
+        },
+        {
+          "name": "origin/o3",
+          "kind": "remote",
+          "hash": "b5c9c6aa784f4d6864db448c2828ce7f6ddecb38"
+        }
+      ],
+      "originHead": null,
+      "out": {
+        "name": "origin/main",
+        "hash": "f957eef326cdd1e3aa68140df253ba9bc7c97a60"
+      }
+    }
+  ],
+  "isValidRefName": [
+    {
+      "name": "main",
+      "out": true
+    },
+    {
+      "name": "jacob/mobile-nav_2.1",
+      "out": true
+    },
+    {
+      "name": "origin/main",
+      "out": true
+    },
+    {
+      "name": "feature/登录",
+      "out": true
+    },
+    {
+      "name": "fix#12",
+      "out": true
+    },
+    {
+      "name": "a+b",
+      "out": true
+    },
+    {
+      "name": "v1.0-rc",
+      "out": true
+    },
+    {
+      "name": "x@y",
+      "out": true
+    },
+    {
+      "name": "",
+      "out": false
+    },
+    {
+      "name": "-x",
+      "out": false
+    },
+    {
+      "name": "--output=/tmp/x",
+      "out": false
+    },
+    {
+      "name": "a..b",
+      "out": false
+    },
+    {
+      "name": "a b",
+      "out": false
+    },
+    {
+      "name": "a~1",
+      "out": false
+    },
+    {
+      "name": "a^",
+      "out": false
+    },
+    {
+      "name": "a:b",
+      "out": false
+    },
+    {
+      "name": "a?",
+      "out": false
+    },
+    {
+      "name": "a*",
+      "out": false
+    },
+    {
+      "name": "a[",
+      "out": false
+    },
+    {
+      "name": "a\\b",
+      "out": false
+    },
+    {
+      "name": "a@{1}",
+      "out": false
+    },
+    {
+      "name": "@",
+      "out": false
+    },
+    {
+      "name": "/a",
+      "out": false
+    },
+    {
+      "name": "a/",
+      "out": false
+    },
+    {
+      "name": "a//b",
+      "out": false
+    },
+    {
+      "name": "a.",
+      "out": false
+    },
+    {
+      "name": ".a",
+      "out": false
+    },
+    {
+      "name": "a/.b",
+      "out": false
+    },
+    {
+      "name": "a.lock",
+      "out": false
+    },
+    {
+      "name": "a/b.lock/c",
+      "out": false
+    },
+    {
+      "name": "a\u0001",
+      "out": false
+    },
+    {
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "out": false
+    },
+    {
+      "name": 42,
+      "out": false
+    },
+    {
+      "name": null,
+      "out": false
+    },
+    {
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "out": true
+    },
+    {
+      "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "out": true
+    },
+    {
+      "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "out": false
+    },
+    {
+      "name": "a b",
+      "out": true
+    },
+    {
+      "name": "a",
+      "out": false
+    },
+    {
+      "name": "refs/heads/x",
+      "out": true
+    },
+    {
+      "name": "lock.a",
+      "out": true
+    },
+    {
+      "name": "a/.lock",
+      "out": false
+    },
+    {
+      "name": "é",
+      "out": true
+    },
+    {
+      "name": "tab\tx",
+      "out": false
+    },
+    {
+      "name": "a]b",
+      "out": true
+    },
+    {
+      "name": "a{b}",
+      "out": true
+    }
+  ],
+  "isBaseRef": [
+    {
+      "ref": "refs/heads/feature/登录",
+      "out": true
+    },
+    {
+      "ref": "refs/remotes/origin/main",
+      "out": true
+    },
+    {
+      "ref": "refs/tags/v1",
+      "out": false
+    },
+    {
+      "ref": "main",
+      "out": false
+    },
+    {
+      "ref": "refs/heads/a..b",
+      "out": false
+    },
+    {
+      "ref": "refs/heads/",
+      "out": false
+    },
+    {
+      "ref": "refs/heads/a b",
+      "out": false
+    },
+    {
+      "ref": "refs/remotes/origin/main\n",
+      "out": false
+    },
+    {
+      "ref": "refs/heads/-x",
+      "out": false
+    },
+    {
+      "ref": 7,
+      "out": false
+    },
+    {
+      "ref": "refs/headsx/y",
+      "out": false
+    },
+    {
+      "ref": "refs/remotes/a/b/c",
+      "out": true
+    }
+  ],
+  "isCommitId": [
+    {
+      "value": "abcdef1",
+      "out": true
+    },
+    {
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "out": true
+    },
+    {
+      "value": "abcdef",
+      "out": false
+    },
+    {
+      "value": "--output=x",
+      "out": false
+    },
+    {
+      "value": "ABCDEF1",
+      "out": false
+    },
+    {
+      "value": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "out": true
+    },
+    {
+      "value": "fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "out": false
+    },
+    {
+      "value": 12345678,
+      "out": false
+    },
+    {
+      "value": "",
+      "out": false
+    }
+  ],
+  "parseRawNumstat": [
+    {
+      "name": "status, renames, binaries",
+      "input": ":000000 100644 0000000 3e75765 A\u0000n.txt\u0000:100644 000000 45b983b 0000000 D\u0000y.txt\u0000:100644 100644 0fdf397 28c54b7 R070\u0000x.txt\u0000z.txt\u0000:100644 100644 1111111 2222222 M\u0000src/a.png\u0000:100644 100644 1111111 2222222 M\u0000app/[id]/page.tsx\u00001\t0\tn.txt\u00000\t1\ty.txt\u00001\t0\t\u0000x.txt\u0000z.txt\u0000-\t-\tsrc/a.png\u00003\t2\tapp/[id]/page.tsx\u0000",
+      "out": [
+        {
+          "path": "app/[id]/page.tsx",
+          "status": "M",
+          "added": 3,
+          "removed": 2
+        },
+        {
+          "path": "n.txt",
+          "status": "A",
+          "added": 1,
+          "removed": 0
+        },
+        {
+          "path": "src/a.png",
+          "status": "M",
+          "added": null,
+          "removed": null
+        },
+        {
+          "path": "y.txt",
+          "status": "D",
+          "added": 0,
+          "removed": 1
+        },
+        {
+          "path": "z.txt",
+          "oldPath": "x.txt",
+          "status": "R",
+          "added": 1,
+          "removed": 0
+        }
+      ]
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "out": []
+    },
+    {
+      "name": "copy, type change, unmerged, odd counts",
+      "input": ":100644 100644 1 2 C075\u0000src.ts\u0000copy.ts\u0000:100644 120000 1 2 T\u0000link\u0000:100644 100644 1 2 U\u0000u.ts\u0000:nospace\u0000x\u0000:100644 100644 1 2 \u0000blank-letter\u00001e3\t 7 \tcopy.ts\u00000x10\tabc\tlink\u0000\t\tu.ts\u0000garbage\u0000skipped-1\u0000skipped-2\u00004\t4\tx",
+      "out": [
+        {
+          "path": "blank-letter",
+          "status": "M",
+          "added": 0,
+          "removed": 0
+        },
+        {
+          "path": "copy.ts",
+          "status": "A",
+          "added": 1000,
+          "removed": 7
+        },
+        {
+          "path": "link",
+          "status": "M",
+          "added": 16,
+          "removed": 0
+        },
+        {
+          "path": "u.ts",
+          "status": "U",
+          "added": 0,
+          "removed": 0
+        },
+        {
+          "path": "x",
+          "status": "M",
+          "added": 4,
+          "removed": 4
+        }
+      ]
+    },
+    {
+      "name": "UTF-16 order",
+      "input": ":0 0 1 2 M\u0000é\u0000:0 0 1 2 M\u0000é\u0000:0 0 1 2 M\u0000ｚ\u0000:0 0 1 2 M\u0000😀\u0000:0 0 1 2 M\u0000Z\u0000:0 0 1 2 M\u0000a",
+      "out": [
+        {
+          "path": "Z",
+          "status": "M",
+          "added": 0,
+          "removed": 0
+        },
+        {
+          "path": "a",
+          "status": "M",
+          "added": 0,
+          "removed": 0
+        },
+        {
+          "path": "é",
+          "status": "M",
+          "added": 0,
+          "removed": 0
+        },
+        {
+          "path": "é",
+          "status": "M",
+          "added": 0,
+          "removed": 0
+        },
+        {
+          "path": "😀",
+          "status": "M",
+          "added": 0,
+          "removed": 0
+        },
+        {
+          "path": "ｚ",
+          "status": "M",
+          "added": 0,
+          "removed": 0
+        }
+      ]
+    },
+    {
+      "name": "diff-uncommitted",
+      "input": ":100644 100644 901e7a9 901e7a9 R100\u0000o2.txt\u0000dir with space/o2 moved.txt\u0000:100644 100644 7ae2678 0000000 M\u0000img.bin\u0000:100644 000000 34e9d85 0000000 D\u0000o1.txt\u0000:000000 100644 0000000 3e75765 A\u0000staged.txt\u0000:100644 100644 23a76a1 0000000 M\u0000tab\there.txt\u0000:100644 100644 26af6a8 0000000 M\u0000z.txt\u0000:100644 100644 e6076a0 0000000 M\u0000中文/文件.txt\u00000\t0\t\u0000o2.txt\u0000dir with space/o2 moved.txt\u0000-\t-\timg.bin\u00000\t1\to1.txt\u00001\t0\tstaged.txt\u00001\t0\ttab\there.txt\u00001\t0\tz.txt\u00001\t0\t中文/文件.txt\u0000",
+      "out": [
+        {
+          "path": "dir with space/o2 moved.txt",
+          "oldPath": "o2.txt",
+          "status": "R",
+          "added": 0,
+          "removed": 0
+        },
+        {
+          "path": "img.bin",
+          "status": "M",
+          "added": null,
+          "removed": null
+        },
+        {
+          "path": "o1.txt",
+          "status": "D",
+          "added": 0,
+          "removed": 1
+        },
+        {
+          "path": "staged.txt",
+          "status": "A",
+          "added": 1,
+          "removed": 0
+        },
+        {
+          "path": "tab\there.txt",
+          "status": "M",
+          "added": 0,
+          "removed": 0
+        },
+        {
+          "path": "z.txt",
+          "status": "M",
+          "added": 1,
+          "removed": 0
+        },
+        {
+          "path": "中文/文件.txt",
+          "status": "M",
+          "added": 1,
+          "removed": 0
+        }
+      ]
+    },
+    {
+      "name": "diff-committed",
+      "input": ":100644 100644 2c96d53 09bf4b0 M\u0000f.txt\u00001\t0\tf.txt\u0000",
+      "out": [
+        {
+          "path": "f.txt",
+          "status": "M",
+          "added": 1,
+          "removed": 0
+        }
+      ]
+    }
+  ],
+  "parseLeftRight": [
+    {
+      "input": "3\t5\n",
+      "out": {
+        "ahead": 5,
+        "behind": 3
+      }
+    },
+    {
+      "input": "",
+      "out": {
+        "ahead": 0,
+        "behind": 0
+      }
+    },
+    {
+      "input": "  4  ",
+      "out": {
+        "ahead": 0,
+        "behind": 4
+      }
+    },
+    {
+      "input": "1e3 0x10",
+      "out": {
+        "ahead": 16,
+        "behind": 1000
+      }
+    },
+    {
+      "input": "x y",
+      "out": {
+        "ahead": 0,
+        "behind": 0
+      }
+    },
+    {
+      "input": "7",
+      "out": {
+        "ahead": 0,
+        "behind": 7
+      }
+    },
+    {
+      "input": "2  3",
+      "out": {
+        "ahead": 3,
+        "behind": 2
+      }
+    },
+    {
+      "input": "-1\t+2",
+      "out": {
+        "ahead": 2,
+        "behind": -1
+      }
+    },
+    {
+      "input": "9\t1\n",
+      "out": {
+        "ahead": 1,
+        "behind": 9
+      }
+    }
+  ],
+  "parseCommitDetail": [
+    {
+      "name": "body, trailers, parents, files",
+      "input": "\u001efeat: x\n\nWhy it matters.\nSecond line.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nSigned-off-by: J <j@x.io>\n\u001ebbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\u001eCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nSigned-off-by: J <j@x.io>\n\u001eClaude Opus 5.5 <noreply@anthropic.com>\n\u001e\n3\t1\tsrc/a.ts\u0000-\t-\timg.png\u0000",
+      "out": {
+        "body": "Why it matters.\nSecond line.",
+        "coAuthors": [
+          {
+            "name": "Claude Opus 5.5",
+            "email": "noreply@anthropic.com"
+          }
+        ],
+        "parents": [
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        "files": [
+          {
+            "path": "src/a.ts",
+            "added": 3,
+            "removed": 1,
+            "binary": false
+          },
+          {
+            "path": "img.png",
+            "added": 0,
+            "removed": 0,
+            "binary": true
+          }
+        ],
+        "fileCount": 2,
+        "total": {
+          "added": 3,
+          "removed": 1
+        }
+      }
+    },
+    {
+      "name": "subject only, no parents",
+      "input": "\u001efix: thing\n\u001e\u001e\u001e\u001e",
+      "out": {
+        "body": "",
+        "coAuthors": [],
+        "parents": [],
+        "files": [],
+        "fileCount": 0,
+        "total": {
+          "added": 0,
+          "removed": 0
+        }
+      }
+    },
+    {
+      "name": "trailers on a subject-only message",
+      "input": "\u001es\n\nCo-authored-by: A <a@x>\nco-authored-by: Codex\n\u001ebbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\u001ex\n\u001eA <a@x>\nCodex\n\u001e",
+      "out": {
+        "body": "",
+        "coAuthors": [
+          {
+            "name": "A",
+            "email": "a@x"
+          },
+          {
+            "name": "Codex",
+            "email": ""
+          }
+        ],
+        "parents": [
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        "files": [],
+        "fileCount": 0,
+        "total": {
+          "added": 0,
+          "removed": 0
+        }
+      }
+    },
+    {
+      "name": "a last paragraph that is not trailers",
+      "input": "\u001es\n\nNote: but then\nmore text\n\u001ebbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\u001e\u001e\u001e",
+      "out": {
+        "body": "Note: but then\nmore text",
+        "coAuthors": [],
+        "parents": [
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        "files": [],
+        "fileCount": 0,
+        "total": {
+          "added": 0,
+          "removed": 0
+        }
+      }
+    },
+    {
+      "name": "renames, a tab in a path, merge parents",
+      "input": "\u001eMerge x\n\u001ebbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb cccccccccccccccccccccccccccccccccccccccc\u001e\u001e\u001e\u00002\t0\t\u0000old.ts\u0000new.ts\u00001\t1\ta\tb.ts\u0000",
+      "out": {
+        "body": "",
+        "coAuthors": [],
+        "parents": [
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "cccccccccccccccccccccccccccccccccccccccc"
+        ],
+        "files": [
+          {
+            "path": "new.ts",
+            "added": 2,
+            "removed": 0,
+            "binary": false
+          },
+          {
+            "path": "a\tb.ts",
+            "added": 1,
+            "removed": 1,
+            "binary": false
+          }
+        ],
+        "fileCount": 2,
+        "total": {
+          "added": 3,
+          "removed": 1
+        }
+      }
+    },
+    {
+      "name": "eight files",
+      "input": "\u001emany\n\u001ebbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\u001e\u001e\u001e1\t1\tf0.ts\u00002\t1\tf1.ts\u00003\t1\tf2.ts\u00004\t1\tf3.ts\u00005\t1\tf4.ts\u00006\t1\tf5.ts\u00007\t1\tf6.ts\u00008\t1\tf7.ts\u0000",
+      "out": {
+        "body": "",
+        "coAuthors": [],
+        "parents": [
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        "files": [
+          {
+            "path": "f0.ts",
+            "added": 1,
+            "removed": 1,
+            "binary": false
+          },
+          {
+            "path": "f1.ts",
+            "added": 2,
+            "removed": 1,
+            "binary": false
+          },
+          {
+            "path": "f2.ts",
+            "added": 3,
+            "removed": 1,
+            "binary": false
+          },
+          {
+            "path": "f3.ts",
+            "added": 4,
+            "removed": 1,
+            "binary": false
+          },
+          {
+            "path": "f4.ts",
+            "added": 5,
+            "removed": 1,
+            "binary": false
+          }
+        ],
+        "fileCount": 8,
+        "total": {
+          "added": 36,
+          "removed": 8
+        }
+      }
+    },
+    {
+      "name": "empty commit",
+      "input": "\u001eempty\n\u001ebbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\u001e\u001e\u001e",
+      "out": {
+        "body": "",
+        "coAuthors": [],
+        "parents": [
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        "files": [],
+        "fileCount": 0,
+        "total": {
+          "added": 0,
+          "removed": 0
+        }
+      }
+    },
+    {
+      "name": "people in odd shapes",
+      "input": "\u001es\n\u001ebbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\u001e\u001e  Sp  <  e  >  \n<only@email>\nName <a<b>\nX <a>b>\nN <e> trailing\nLine Sep <e@x>\nTab\t<t@x>\n   \nA > B <c@x>\n<>\nName\r <n@x>\u001e",
+      "out": {
+        "body": "",
+        "coAuthors": [
+          {
+            "name": "Sp",
+            "email": "e"
+          },
+          {
+            "name": "",
+            "email": "only@email"
+          },
+          {
+            "name": "Name <a",
+            "email": "b"
+          },
+          {
+            "name": "X <a>b>",
+            "email": ""
+          },
+          {
+            "name": "N <e> trailing",
+            "email": ""
+          },
+          {
+            "name": "Line Sep <e@x>",
+            "email": ""
+          },
+          {
+            "name": "Tab",
+            "email": "t@x"
+          },
+          {
+            "name": "A > B",
+            "email": "c@x"
+          },
+          {
+            "name": "Name",
+            "email": "n@x"
+          }
+        ],
+        "parents": [
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        "files": [],
+        "fileCount": 0,
+        "total": {
+          "added": 0,
+          "removed": 0
+        }
+      }
+    },
+    {
+      "name": "odd numstat fields",
+      "input": "\u001es\n\u001ebbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\u001e\u001e\u001e\n\u0000\n1\t2\u0000x\ty\tz\u000001\t-\tbin\u00001.5\t1\tf\u0000\t\tempty\u00003\t4\t\u0000old\u0000",
+      "out": {
+        "body": "",
+        "coAuthors": [],
+        "parents": [
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        "files": [
+          {
+            "path": "bin",
+            "added": 0,
+            "removed": 0,
+            "binary": true
+          }
+        ],
+        "fileCount": 1,
+        "total": {
+          "added": 0,
+          "removed": 0
+        }
+      }
+    },
+    {
+      "name": "paragraph runs",
+      "input": "\u001es\n\n\n\nbody one\n\n\n\nbody two\n\n\n\n\u001ebbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\u001e  \u001e\u001e",
+      "out": {
+        "body": "body one\n\nbody two",
+        "coAuthors": [],
+        "parents": [
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        "files": [],
+        "fileCount": 0,
+        "total": {
+          "added": 0,
+          "removed": 0
+        }
+      }
+    },
+    {
+      "name": "nothing at all",
+      "input": "",
+      "out": {
+        "body": "",
+        "coAuthors": [],
+        "parents": [],
+        "files": [],
+        "fileCount": 0,
+        "total": {
+          "added": 0,
+          "removed": 0
+        }
+      }
+    },
+    {
+      "name": "separators in the message",
+      "input": "\u001ea\u001eb\u001ec\u001ed\u001ee\u001ef",
+      "out": {
+        "body": "",
+        "coAuthors": [
+          {
+            "name": "d",
+            "email": ""
+          }
+        ],
+        "parents": [
+          "b"
+        ],
+        "files": [],
+        "fileCount": 0,
+        "total": {
+          "added": 0,
+          "removed": 0
+        }
+      }
+    },
+    {
+      "name": "detail-ROOT",
+      "input": "\u001einit\n\u001e\u001e\u001e\u001e\u0000\n2\t0\t.gitignore\u00003\t0\ta.txt\u00001\t0\tdir with space/b.txt\u0000-\t-\timg.bin\u00001\t0\ttab\there.txt\u00001\t0\t中文/文件.txt\u0000",
+      "out": {
+        "body": "",
+        "coAuthors": [],
+        "parents": [],
+        "files": [
+          {
+            "path": ".gitignore",
+            "added": 2,
+            "removed": 0,
+            "binary": false
+          },
+          {
+            "path": "a.txt",
+            "added": 3,
+            "removed": 0,
+            "binary": false
+          },
+          {
+            "path": "dir with space/b.txt",
+            "added": 1,
+            "removed": 0,
+            "binary": false
+          },
+          {
+            "path": "img.bin",
+            "added": 0,
+            "removed": 0,
+            "binary": true
+          },
+          {
+            "path": "tab\there.txt",
+            "added": 1,
+            "removed": 0,
+            "binary": false
+          }
+        ],
+        "fileCount": 6,
+        "total": {
+          "added": 8,
+          "removed": 0
+        }
+      }
+    },
+    {
+      "name": "detail-MERGE",
+      "input": "\u001eMerge branch 'feature'\n\u001e30a0bcb493c3b42354615a5e0cf55d953ce91b7f 471685a03f6d8737b3befad71d7f17f070569a28\u001e\u001e\u001e\u0000\n1\t0\ta.txt\u00001\t0\tf.txt\u0000",
+      "out": {
+        "body": "",
+        "coAuthors": [],
+        "parents": [
+          "30a0bcb493c3b42354615a5e0cf55d953ce91b7f",
+          "471685a03f6d8737b3befad71d7f17f070569a28"
+        ],
+        "files": [
+          {
+            "path": "a.txt",
+            "added": 1,
+            "removed": 0,
+            "binary": false
+          },
+          {
+            "path": "f.txt",
+            "added": 1,
+            "removed": 0,
+            "binary": false
+          }
+        ],
+        "fileCount": 2,
+        "total": {
+          "added": 2,
+          "removed": 0
+        }
+      }
+    },
+    {
+      "name": "detail-OCTOPUS",
+      "input": "\u001eMerge branches o1, o2 and o3\n\u001e055b36c9132af2494e3adfaaa153c79ca6de7899 e08261c2daf2ccd8e16991718c78df419a828080 b5c9c6aa784f4d6864db448c2828ce7f6ddecb38\u001e\u001e\u001e\u0000\n1\t0\to2.txt\u00001\t0\to3.txt\u0000",
+      "out": {
+        "body": "",
+        "coAuthors": [],
+        "parents": [
+          "055b36c9132af2494e3adfaaa153c79ca6de7899",
+          "e08261c2daf2ccd8e16991718c78df419a828080",
+          "b5c9c6aa784f4d6864db448c2828ce7f6ddecb38"
+        ],
+        "files": [
+          {
+            "path": "o2.txt",
+            "added": 1,
+            "removed": 0,
+            "binary": false
+          },
+          {
+            "path": "o3.txt",
+            "added": 1,
+            "removed": 0,
+            "binary": false
+          }
+        ],
+        "fileCount": 2,
+        "total": {
+          "added": 2,
+          "removed": 0
+        }
+      }
+    },
+    {
+      "name": "detail-RENAME",
+      "input": "\u001erefactor: rename a\n\nNote: but then\nmore text\n\u001eade7efbd33116063552742294505001644f17d41\u001e\u001e\u001e\u0000\n-\t-\timg.bin\u00001\t0\t\u0000a.txt\u0000renamed.txt\u00001\t1\ttab\there.txt\u0000",
+      "out": {
+        "body": "Note: but then\nmore text",
+        "coAuthors": [],
+        "parents": [
+          "ade7efbd33116063552742294505001644f17d41"
+        ],
+        "files": [
+          {
+            "path": "img.bin",
+            "added": 0,
+            "removed": 0,
+            "binary": true
+          },
+          {
+            "path": "renamed.txt",
+            "added": 1,
+            "removed": 0,
+            "binary": false
+          },
+          {
+            "path": "tab\there.txt",
+            "added": 1,
+            "removed": 1,
+            "binary": false
+          }
+        ],
+        "fileCount": 3,
+        "total": {
+          "added": 2,
+          "removed": 1
+        }
+      }
+    },
+    {
+      "name": "detail-MANY",
+      "input": "\u001emany files\n\u001e6b258dc96ced1aa58d3c592360f0bd4ae0fc6945\u001e\u001e\u001e\u0000\n1\t0\tmany1.txt\u00002\t0\tmany2.txt\u00003\t0\tmany3.txt\u00004\t0\tmany4.txt\u00005\t0\tmany5.txt\u00006\t0\tmany6.txt\u00007\t0\tmany7.txt\u0000",
+      "out": {
+        "body": "",
+        "coAuthors": [],
+        "parents": [
+          "6b258dc96ced1aa58d3c592360f0bd4ae0fc6945"
+        ],
+        "files": [
+          {
+            "path": "many1.txt",
+            "added": 1,
+            "removed": 0,
+            "binary": false
+          },
+          {
+            "path": "many2.txt",
+            "added": 2,
+            "removed": 0,
+            "binary": false
+          },
+          {
+            "path": "many3.txt",
+            "added": 3,
+            "removed": 0,
+            "binary": false
+          },
+          {
+            "path": "many4.txt",
+            "added": 4,
+            "removed": 0,
+            "binary": false
+          },
+          {
+            "path": "many5.txt",
+            "added": 5,
+            "removed": 0,
+            "binary": false
+          }
+        ],
+        "fileCount": 7,
+        "total": {
+          "added": 28,
+          "removed": 0
+        }
+      }
+    },
+    {
+      "name": "detail-EMPTY",
+      "input": "\u001eempty commit\n\u001e6756baa8832db77e0a6e151e6ca9d9ff02ada0da\u001e\u001e\u001e\u0000",
+      "out": {
+        "body": "",
+        "coAuthors": [],
+        "parents": [
+          "6756baa8832db77e0a6e151e6ca9d9ff02ada0da"
+        ],
+        "files": [],
+        "fileCount": 0,
+        "total": {
+          "added": 0,
+          "removed": 0
+        }
+      }
+    },
+    {
+      "name": "detail-coauthor",
+      "input": "\u001efeat: f\n\nWhy it matters.\nSecond line.\n\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>\nCo-authored-by: Codex\nSigned-off-by: J <j@x.io>\n\u001ee1af6e3acfc22e498ead62f20345cfab49cecff0\u001eCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com>\nCo-authored-by: Codex\nSigned-off-by: J <j@x.io>\n\u001eClaude Opus 5.5 <noreply@anthropic.com>\nCodex\n\u001e\u0000\n1\t0\tf.txt\u0000",
+      "out": {
+        "body": "Why it matters.\nSecond line.",
+        "coAuthors": [
+          {
+            "name": "Claude Opus 5.5",
+            "email": "noreply@anthropic.com"
+          },
+          {
+            "name": "Codex",
+            "email": ""
+          }
+        ],
+        "parents": [
+          "e1af6e3acfc22e498ead62f20345cfab49cecff0"
+        ],
+        "files": [
+          {
+            "path": "f.txt",
+            "added": 1,
+            "removed": 0,
+            "binary": false
+          }
+        ],
+        "fileCount": 1,
+        "total": {
+          "added": 1,
+          "removed": 0
+        }
+      }
+    }
+  ],
+  "parseUpstream": [
+    {
+      "input": "origin/x\u0000[ahead 2, behind 1]\n",
+      "out": {
+        "name": "origin/x",
+        "gone": false,
+        "ahead": 2,
+        "behind": 1
+      }
+    },
+    {
+      "input": "origin/x\u0000\n",
+      "out": {
+        "name": "origin/x",
+        "gone": false,
+        "ahead": 0,
+        "behind": 0
+      }
+    },
+    {
+      "input": "origin/x\u0000[gone]\n",
+      "out": {
+        "name": "origin/x",
+        "gone": true,
+        "ahead": 0,
+        "behind": 0
+      }
+    },
+    {
+      "input": "\u0000\n",
+      "out": null
+    },
+    {
+      "input": "origin/x\u0000[ahead 2a, ahead 3]",
+      "out": {
+        "name": "origin/x",
+        "gone": false,
+        "ahead": 2,
+        "behind": 0
+      }
+    },
+    {
+      "input": "origin/x\u0000[behind 1, gone]",
+      "out": {
+        "name": "origin/x",
+        "gone": true,
+        "ahead": 0,
+        "behind": 1
+      }
+    },
+    {
+      "input": "origin/x\u0000agone",
+      "out": {
+        "name": "origin/x",
+        "gone": false,
+        "ahead": 0,
+        "behind": 0
+      }
+    },
+    {
+      "input": "origin/x\u0000gone_",
+      "out": {
+        "name": "origin/x",
+        "gone": false,
+        "ahead": 0,
+        "behind": 0
+      }
+    },
+    {
+      "input": "origin/x",
+      "out": {
+        "name": "origin/x",
+        "gone": false,
+        "ahead": 0,
+        "behind": 0
+      }
+    },
+    {
+      "input": "origin/x\u0000[ahead 1]\n\n",
+      "out": {
+        "name": "origin/x",
+        "gone": false,
+        "ahead": 1,
+        "behind": 0
+      }
+    },
+    {
+      "input": "",
+      "out": null
+    },
+    {
+      "input": "o\u0000[ahead 007, behind 0]",
+      "out": {
+        "name": "o",
+        "gone": false,
+        "ahead": 7,
+        "behind": 0
+      }
+    },
+    {
+      "input": "origin/feature\u0000[ahead 1]\n",
+      "out": {
+        "name": "origin/feature",
+        "gone": false,
+        "ahead": 1,
+        "behind": 0
+      }
+    },
+    {
+      "input": "origin/main\u0000[behind 11]\n",
+      "out": {
+        "name": "origin/main",
+        "gone": false,
+        "ahead": 0,
+        "behind": 11
+      }
+    },
+    {
+      "input": "origin/gone-branch\u0000[gone]\n",
+      "out": {
+        "name": "origin/gone-branch",
+        "gone": true,
+        "ahead": 0,
+        "behind": 0
+      }
+    }
+  ]
+}

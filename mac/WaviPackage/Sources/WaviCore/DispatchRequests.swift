@@ -185,8 +185,7 @@ public final class WaviRequestServer: Sendable {
       guard let result else { return }
       let out = dir + "/res/" + name
       do {
-        try Self.writePrivate(result.json.stringify(), to: out + ".tmp")
-        try AtomicFile.rename(from: out + ".tmp", to: out)
+        try AtomicFile.writePrivate(result.json.stringify(), to: out)
       } catch {
         FileHandle.standardError.write(Data("[dispatch] could not answer a wavi request: \(error)\n".utf8))
       }
@@ -213,19 +212,5 @@ public final class WaviRequestServer: Sendable {
     let y = Array(b.utf8)
     guard x.count == y.count else { return false }
     return zip(x, y).reduce(0) { $0 | ($1.0 ^ $1.1) } == 0
-  }
-
-  /// A new file readable by this user only (`writeFile(path, text, { mode: 0o600 })`).
-  static func writePrivate(_ text: String, to path: String) throws {
-    let fd = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0o600)
-    guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-    defer { close(fd) }
-    let bytes = Array(text.utf8)
-    var written = 0
-    while written < bytes.count {
-      let n = bytes[written...].withUnsafeBytes { write(fd, $0.baseAddress, $0.count) }
-      guard n > 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-      written += n
-    }
   }
 }

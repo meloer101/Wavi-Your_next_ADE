@@ -45,9 +45,11 @@ public actor ScheduleService {
       print("[schedules] \(message)", error.map { "\($0)" } ?? "")
     }
   ) {
-    let precheck: @Sendable (String, String, String) async throws -> PrecheckResult = { projectId, command, _ in
+    let scripts = ScriptRun()
+    let precheck: @Sendable (String, String, String) async throws -> PrecheckResult = { projectId, command, key in
       guard let root = await projectRoot(projectId) else { return .error(ScheduleReason.projectGone.text(lang())) }
-      let run = await PrecheckRun.run(command, cwd: root, environment: environment, timeout: precheckTimeout)
+      let run = await PrecheckRun.run(
+        command, cwd: root, environment: environment, timeout: precheckTimeout, key: key, scripts: scripts)
       if run.timedOut { return .error(ScheduleReason.precheckTimedOut.text(lang())) }
       return .finished(passed: run.status == 0)
     }

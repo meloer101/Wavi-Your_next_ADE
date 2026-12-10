@@ -1,0 +1,1347 @@
+{
+  "constants": {
+    "WAVI_WORKTREES_DIR": [
+      ".tr",
+      "worktrees"
+    ],
+    "SNAPSHOT_AUTHOR_NAME": "Wavi",
+    "SNAPSHOT_AUTHOR_EMAIL": "wavi@localhost",
+    "SNAPSHOT_COMMITTER_NAME": "Wavi",
+    "SNAPSHOT_COMMITTER_EMAIL": "wavi@localhost",
+    "SNAPSHOT_SUBJECT": "Wavi snapshot",
+    "MAX_DIRTY_FILES": 50
+  },
+  "parseWorktreePorcelain": [
+    {
+      "name": "every attribute",
+      "input": "worktree /repo\nHEAD 1111111111111111111111111111111111111111\nbranch refs/heads/main\n\nworktree /wt/feature x\nHEAD 2222222222222222222222222222222222222222\nbranch refs/heads/jacob/feature\nlocked reason here\n\nworktree /wt/detached\nHEAD 3333333333333333333333333333333333333333\ndetached\nprunable gitdir file points to non-existent location\n\nworktree /repo.git\nbare\n",
+      "out": [
+        {
+          "path": "/repo",
+          "head": "1111111111111111111111111111111111111111",
+          "branch": "main",
+          "bare": false,
+          "locked": false,
+          "prunable": null
+        },
+        {
+          "path": "/wt/feature x",
+          "head": "2222222222222222222222222222222222222222",
+          "branch": "jacob/feature",
+          "bare": false,
+          "locked": true,
+          "prunable": null
+        },
+        {
+          "path": "/wt/detached",
+          "head": "3333333333333333333333333333333333333333",
+          "branch": null,
+          "bare": false,
+          "locked": false,
+          "prunable": "gitdir file points to non-existent location"
+        },
+        {
+          "path": "/repo.git",
+          "head": null,
+          "branch": null,
+          "bare": true,
+          "locked": false,
+          "prunable": null
+        }
+      ]
+    },
+    {
+      "name": "unborn branch",
+      "input": "worktree /r\nHEAD 0000000000000000000000000000000000000000\nbranch refs/heads/main\n",
+      "out": [
+        {
+          "path": "/r",
+          "head": null,
+          "branch": "main",
+          "bare": false,
+          "locked": false,
+          "prunable": null
+        }
+      ]
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "out": []
+    },
+    {
+      "name": "stray lines",
+      "input": "HEAD x\nlocked\nworktree \nprunable\nlocked\nbranch main\nHEAD 00x\nworktree  two spaces\nunknown key\nbare extra\nworktree\tno space",
+      "out": [
+        {
+          "path": "",
+          "head": "00x",
+          "branch": "main",
+          "bare": false,
+          "locked": true,
+          "prunable": ""
+        },
+        {
+          "path": " two spaces",
+          "head": null,
+          "branch": null,
+          "bare": true,
+          "locked": false,
+          "prunable": null
+        }
+      ]
+    },
+    {
+      "name": "worktree-list",
+      "input": "worktree /tmp/capture/repo\nHEAD f957eef326cdd1e3aa68140df253ba9bc7c97a60\nbranch refs/heads/main\n\nworktree /tmp/capture/wt feature\nHEAD f957eef326cdd1e3aa68140df253ba9bc7c97a60\nbranch refs/heads/jacob/wt\n\nworktree /tmp/capture/wt-detached\nHEAD 5ba927a732ffcc1ced3365503387eeb646d7508d\ndetached\n\nworktree /tmp/capture/wt-gone\nHEAD f957eef326cdd1e3aa68140df253ba9bc7c97a60\nbranch refs/heads/gone-wt\nprunable gitdir file points to non-existent location\n\nworktree /tmp/capture/wt-locked\nHEAD f957eef326cdd1e3aa68140df253ba9bc7c97a60\nbranch refs/heads/locked-branch\nlocked on usb\n\nworktree /tmp/capture/wt-中文\nHEAD f957eef326cdd1e3aa68140df253ba9bc7c97a60\nbranch refs/heads/登录\n\n",
+      "out": [
+        {
+          "path": "/tmp/capture/repo",
+          "head": "f957eef326cdd1e3aa68140df253ba9bc7c97a60",
+          "branch": "main",
+          "bare": false,
+          "locked": false,
+          "prunable": null
+        },
+        {
+          "path": "/tmp/capture/wt feature",
+          "head": "f957eef326cdd1e3aa68140df253ba9bc7c97a60",
+          "branch": "jacob/wt",
+          "bare": false,
+          "locked": false,
+          "prunable": null
+        },
+        {
+          "path": "/tmp/capture/wt-detached",
+          "head": "5ba927a732ffcc1ced3365503387eeb646d7508d",
+          "branch": null,
+          "bare": false,
+          "locked": false,
+          "prunable": null
+        },
+        {
+          "path": "/tmp/capture/wt-gone",
+          "head": "f957eef326cdd1e3aa68140df253ba9bc7c97a60",
+          "branch": "gone-wt",
+          "bare": false,
+          "locked": false,
+          "prunable": "gitdir file points to non-existent location"
+        },
+        {
+          "path": "/tmp/capture/wt-locked",
+          "head": "f957eef326cdd1e3aa68140df253ba9bc7c97a60",
+          "branch": "locked-branch",
+          "bare": false,
+          "locked": true,
+          "prunable": null
+        },
+        {
+          "path": "/tmp/capture/wt-中文",
+          "head": "f957eef326cdd1e3aa68140df253ba9bc7c97a60",
+          "branch": "登录",
+          "bare": false,
+          "locked": false,
+          "prunable": null
+        }
+      ]
+    }
+  ],
+  "parseUnreachableLog": [
+    {
+      "input": "Wavi\u0000wavi@localhost\u0000Wavi\u0000wavi@localhost\u0000Wavi snapshot\n",
+      "out": {
+        "commits": 0,
+        "headIsSnapshot": true
+      }
+    },
+    {
+      "input": "t\u0000t@t\u0000t\u0000t@t\u0000only here\nWavi\u0000wavi@localhost\u0000Wavi\u0000wavi@localhost\u0000Wavi snapshot\n",
+      "out": {
+        "commits": 1,
+        "headIsSnapshot": false
+      }
+    },
+    {
+      "input": "Wavi\u0000wavi@localhost\u0000Wavi\u0000wavi@localhost\u0000Wavi snapshot\nt\u0000t@t\u0000t\u0000t@t\u0000only here\n",
+      "out": {
+        "commits": 1,
+        "headIsSnapshot": true
+      }
+    },
+    {
+      "input": "t\u0000t@t\u0000t\u0000t@t\u0000Wavi snapshot\n",
+      "out": {
+        "commits": 1,
+        "headIsSnapshot": false
+      }
+    },
+    {
+      "input": "t\u0000t@t\u0000Wavi\u0000wavi@localhost\u0000Wavi snapshot\n",
+      "out": {
+        "commits": 1,
+        "headIsSnapshot": false
+      }
+    },
+    {
+      "input": "Wavi\u0000t@t\u0000Wavi\u0000wavi@localhost\u0000Wavi snapshot\n",
+      "out": {
+        "commits": 1,
+        "headIsSnapshot": false
+      }
+    },
+    {
+      "input": "Wavi\u0000wavi@localhost\u0000t\u0000t@t\u0000Wavi snapshot\n",
+      "out": {
+        "commits": 1,
+        "headIsSnapshot": false
+      }
+    },
+    {
+      "input": "Wavi\u0000wavi@localhost\u0000Wavi\u0000t@t\u0000Wavi snapshot\n",
+      "out": {
+        "commits": 1,
+        "headIsSnapshot": false
+      }
+    },
+    {
+      "input": "Wavi\u0000wavi@localhost\u0000Wavi\u0000wavi@localhost\u0000other\n",
+      "out": {
+        "commits": 1,
+        "headIsSnapshot": false
+      }
+    },
+    {
+      "input": "",
+      "out": {
+        "commits": 0,
+        "headIsSnapshot": false
+      }
+    },
+    {
+      "input": "abc123 main\n",
+      "throws": true
+    },
+    {
+      "input": "Wavi\u0000wavi@localhost\u0000Wavi\u0000wavi@localhost\u0000Wavi snapshot\n\n",
+      "throws": true
+    },
+    {
+      "input": "Wavi\u0000wavi@localhost\u0000Wavi\u0000wavi@localhost\u0000Wavi snapshot",
+      "out": {
+        "commits": 0,
+        "headIsSnapshot": true
+      }
+    },
+    {
+      "input": "Wavi\u0000wavi@localhost\u0000Wavi\u0000wavi@localhost\u0000Wavi snapshot\u0000extra\n",
+      "throws": true
+    },
+    {
+      "input": "\n",
+      "throws": true
+    },
+    {
+      "input": "Wavi\u0000wavi@localhost\u0000Wavi\u0000wavi@localhost\u0000Wavi snapshot\r\n",
+      "out": {
+        "commits": 1,
+        "headIsSnapshot": false
+      }
+    },
+    {
+      "input": "t\u0000t@t\u0000t\u0000t@t\u0000only here\nt\u0000t@t\u0000t\u0000t@t\u0000only here\nWavi\u0000wavi@localhost\u0000Wavi\u0000wavi@localhost\u0000Wavi snapshot",
+      "out": {
+        "commits": 2,
+        "headIsSnapshot": false
+      }
+    },
+    {
+      "input": "Jacob\u0000jacob@example.com\u0000Jacob\u0000jacob@example.com\u0000only here\nWavi\u0000wavi@localhost\u0000Wavi\u0000wavi@localhost\u0000Wavi snapshot\n",
+      "out": {
+        "commits": 1,
+        "headIsSnapshot": false
+      }
+    }
+  ],
+  "mainWorktreeIndex": [
+    {
+      "bare": [
+        false,
+        false
+      ],
+      "out": 0
+    },
+    {
+      "bare": [
+        true,
+        false
+      ],
+      "out": null
+    },
+    {
+      "bare": [],
+      "out": null
+    },
+    {
+      "bare": [
+        true
+      ],
+      "out": null
+    },
+    {
+      "bare": [
+        false
+      ],
+      "out": 0
+    }
+  ],
+  "parseNumstat": [
+    {
+      "input": "3\t1\tsrc/a.ts\n10\t0\tsrc/b.ts\n-\t-\timg.png\n",
+      "out": {
+        "added": 13,
+        "removed": 1
+      }
+    },
+    {
+      "input": "",
+      "out": {
+        "added": 0,
+        "removed": 0
+      }
+    },
+    {
+      "input": "  4\t 5x\tp\n-3\t+2\tq\n0x10\t1e3\tr\n\t\ts\nnotab\n1.9\t2.9",
+      "out": {
+        "added": 2,
+        "removed": 10
+      }
+    },
+    {
+      "input": "99999\t1\n7\t",
+      "out": {
+        "added": 100006,
+        "removed": 1
+      }
+    },
+    {
+      "input": "0\t0\to2.txt => dir with space/o2 moved.txt\n-\t-\timg.bin\n0\t1\to1.txt\n1\t0\tstaged.txt\n1\t0\t\"tab\\there.txt\"\n1\t0\tz.txt\n1\t0\t\"\\344\\270\\255\\346\\226\\207/\\346\\226\\207\\344\\273\\266.txt\"\n",
+      "out": {
+        "added": 4,
+        "removed": 1
+      }
+    }
+  ],
+  "parseAheadBehind": [
+    {
+      "input": "5\t2\n",
+      "out": {
+        "behind": 5,
+        "ahead": 2
+      }
+    },
+    {
+      "input": "",
+      "out": null
+    },
+    {
+      "input": "fatal: bad revision",
+      "out": null
+    },
+    {
+      "input": "  3 \t 4  ",
+      "out": {
+        "behind": 3,
+        "ahead": 4
+      }
+    },
+    {
+      "input": "3 4 5",
+      "out": null
+    },
+    {
+      "input": "1\n2",
+      "out": {
+        "behind": 1,
+        "ahead": 2
+      }
+    },
+    {
+      "input": " 7　8 ",
+      "out": {
+        "behind": 7,
+        "ahead": 8
+      }
+    },
+    {
+      "input": "07\t08",
+      "out": {
+        "behind": 7,
+        "ahead": 8
+      }
+    },
+    {
+      "input": "-1\t2",
+      "out": null
+    },
+    {
+      "input": "3\t",
+      "out": null
+    },
+    {
+      "input": "9\t1\n",
+      "out": {
+        "behind": 9,
+        "ahead": 1
+      }
+    }
+  ],
+  "parseForEachRefAheadBehind": [
+    {
+      "input": "main\u00000 0\njacob/x\u00003 1\n",
+      "out": {
+        "main": {
+          "ahead": 0,
+          "behind": 0
+        },
+        "jacob/x": {
+          "ahead": 3,
+          "behind": 1
+        }
+      }
+    },
+    {
+      "input": "main\u0000%(ahead-behind:abc)\n",
+      "out": null
+    },
+    {
+      "input": "",
+      "out": {}
+    },
+    {
+      "input": "a\u0000 1 2 \n",
+      "out": {
+        "a": {
+          "ahead": 1,
+          "behind": 2
+        }
+      }
+    },
+    {
+      "input": "a\u00001  2\n",
+      "out": null
+    },
+    {
+      "input": "\u00001 2\n",
+      "out": null
+    },
+    {
+      "input": "a\n",
+      "out": null
+    },
+    {
+      "input": "a\u0000\n",
+      "out": null
+    },
+    {
+      "input": "a\u00001 2\u0000x\n",
+      "out": {
+        "a": {
+          "ahead": 1,
+          "behind": 2
+        }
+      }
+    },
+    {
+      "input": "dup\u00001 1\ndup\u00002 2\n",
+      "out": {
+        "dup": {
+          "ahead": 2,
+          "behind": 2
+        }
+      }
+    },
+    {
+      "input": "\n\nb\u00004 5\n\n",
+      "out": {
+        "b": {
+          "ahead": 4,
+          "behind": 5
+        }
+      }
+    },
+    {
+      "input": "behind-local\u00000 11\nfeature\u00001 9\ngone-local\u00000 0\ngone-wt\u00000 0\njacob/wt\u00000 0\nlocked-branch\u00000 0\nmain\u00000 0\no1\u00000 6\no2\u00000 6\no3\u00000 6\n登录\u00000 0\n",
+      "out": {
+        "behind-local": {
+          "ahead": 0,
+          "behind": 11
+        },
+        "feature": {
+          "ahead": 1,
+          "behind": 9
+        },
+        "gone-local": {
+          "ahead": 0,
+          "behind": 0
+        },
+        "gone-wt": {
+          "ahead": 0,
+          "behind": 0
+        },
+        "jacob/wt": {
+          "ahead": 0,
+          "behind": 0
+        },
+        "locked-branch": {
+          "ahead": 0,
+          "behind": 0
+        },
+        "main": {
+          "ahead": 0,
+          "behind": 0
+        },
+        "o1": {
+          "ahead": 0,
+          "behind": 6
+        },
+        "o2": {
+          "ahead": 0,
+          "behind": 6
+        },
+        "o3": {
+          "ahead": 0,
+          "behind": 6
+        },
+        "登录": {
+          "ahead": 0,
+          "behind": 0
+        }
+      }
+    }
+  ],
+  "hadOwnCommits": [
+    {
+      "input": "commit: fix nav\nbranch: Created from HEAD\n",
+      "out": true
+    },
+    {
+      "input": "commit (amend): x\n",
+      "out": true
+    },
+    {
+      "input": "cherry-pick: y\n",
+      "out": true
+    },
+    {
+      "input": "merge main: Fast-forward\nreset: moving to main\nbranch: Created from HEAD\n",
+      "out": false
+    },
+    {
+      "input": "",
+      "out": false
+    },
+    {
+      "input": "revert: z",
+      "out": true
+    },
+    {
+      "input": "  commit (merge): m",
+      "out": true
+    },
+    {
+      "input": "commits: no",
+      "out": false
+    },
+    {
+      "input": "commit-x",
+      "out": true
+    },
+    {
+      "input": "Commit: x",
+      "out": false
+    },
+    {
+      "input": "cherry-picked",
+      "out": false
+    },
+    {
+      "input": "revert_x",
+      "out": false
+    },
+    {
+      "input": "committed",
+      "out": false
+    },
+    {
+      "input": "rebase (finish): x",
+      "out": false
+    },
+    {
+      "input": "commit: feat: ahead of origin\ncommit: feat: f\ncommit: feat: four\nbranch: Created from HEAD\n",
+      "out": true
+    },
+    {
+      "input": "branch: Created from main\n",
+      "out": false
+    }
+  ],
+  "isMergedInto": [
+    {
+      "ahead": 0,
+      "own": true,
+      "out": true
+    },
+    {
+      "ahead": 1,
+      "own": true,
+      "out": false
+    },
+    {
+      "ahead": 0,
+      "own": false,
+      "out": false
+    },
+    {
+      "ahead": null,
+      "own": true,
+      "out": false
+    },
+    {
+      "ahead": null,
+      "own": false,
+      "out": false
+    }
+  ],
+  "parseRebaseHeadName": [
+    {
+      "input": "refs/heads/jacob/x\n",
+      "out": "jacob/x"
+    },
+    {
+      "input": "detached HEAD\n",
+      "out": null
+    },
+    {
+      "input": "",
+      "out": null
+    },
+    {
+      "input": "  \n",
+      "out": null
+    },
+    {
+      "input": "refs/heads/",
+      "out": ""
+    },
+    {
+      "input": "main",
+      "out": "main"
+    },
+    {
+      "input": "refs/remotes/origin/x",
+      "out": "refs/remotes/origin/x"
+    },
+    {
+      "input": " detached HEAD ",
+      "out": null
+    },
+    {
+      "input": "refs/heads/rebasing\n",
+      "out": "rebasing"
+    }
+  ],
+  "classifyRemoveError": [
+    {
+      "input": "fatal: working trees containing submodules cannot be moved or removed",
+      "out": "submodules"
+    },
+    {
+      "input": "fatal: '../x' contains modified or untracked files, use --force to delete it",
+      "out": "dirty"
+    },
+    {
+      "input": "fatal: cannot remove a locked working tree;",
+      "out": "locked"
+    },
+    {
+      "input": "fatal: detected dubious ownership in repository",
+      "out": "git"
+    },
+    {
+      "input": "CONTAINING SUBMODULES",
+      "out": "submodules"
+    },
+    {
+      "input": "x Is Locked",
+      "out": "locked"
+    },
+    {
+      "input": "",
+      "out": "git"
+    },
+    {
+      "input": "locked",
+      "out": "git"
+    },
+    {
+      "input": "Locked Working Tree",
+      "out": "locked"
+    },
+    {
+      "input": "fatal: '/tmp/capture/wt feature' contains modified or untracked files, use --force to delete it\n",
+      "out": "dirty"
+    },
+    {
+      "input": "fatal: cannot remove a locked working tree, lock reason: on usb\nuse 'remove -f -f' to override or unlock first\n",
+      "out": "locked"
+    },
+    {
+      "input": "fatal: working trees containing submodules cannot be moved or removed\n",
+      "out": "submodules"
+    },
+    {
+      "input": "fatal: '/tmp/capture/not-a-worktree' is not a working tree\n",
+      "out": "git"
+    }
+  ],
+  "pickMainBranch": [
+    {
+      "local": [
+        "main",
+        "trunk"
+      ],
+      "originHead": "origin/trunk",
+      "mainCheckout": "main",
+      "out": "trunk"
+    },
+    {
+      "local": [
+        "master",
+        "main"
+      ],
+      "originHead": "origin/gone",
+      "mainCheckout": null,
+      "out": "main"
+    },
+    {
+      "local": [
+        "master"
+      ],
+      "originHead": null,
+      "mainCheckout": "dev",
+      "out": "master"
+    },
+    {
+      "local": [
+        "dev"
+      ],
+      "originHead": null,
+      "mainCheckout": "dev",
+      "out": "dev"
+    },
+    {
+      "local": [],
+      "originHead": null,
+      "mainCheckout": null,
+      "out": null
+    },
+    {
+      "local": [
+        "trunk"
+      ],
+      "originHead": "trunk",
+      "mainCheckout": null,
+      "out": "trunk"
+    },
+    {
+      "local": [
+        "x"
+      ],
+      "originHead": "origin/",
+      "mainCheckout": "y",
+      "out": "y"
+    },
+    {
+      "local": [
+        "origin/x",
+        "x"
+      ],
+      "originHead": "origin/origin/x",
+      "mainCheckout": null,
+      "out": "origin/x"
+    },
+    {
+      "local": [
+        "main"
+      ],
+      "originHead": "",
+      "mainCheckout": "z",
+      "out": "main"
+    },
+    {
+      "local": [
+        "behind-local",
+        "feature",
+        "gone-local",
+        "gone-wt",
+        "jacob/wt",
+        "locked-branch",
+        "main",
+        "o1",
+        "o2",
+        "o3",
+        "登录"
+      ],
+      "originHead": "origin/main",
+      "mainCheckout": "main",
+      "out": "main"
+    }
+  ],
+  "parseBaseConfig": [
+    {
+      "input": "branch.jacob/fix.base main\nbranch.v1.2.base refs/heads/release\n",
+      "out": {
+        "jacob/fix": "main",
+        "v1.2": "release"
+      }
+    },
+    {
+      "input": "",
+      "out": {}
+    },
+    {
+      "input": "branch.a.base.base b\n",
+      "out": {
+        "a.base": "b"
+      }
+    },
+    {
+      "input": "branch..base x\n",
+      "out": {}
+    },
+    {
+      "input": "branch.a.base \n",
+      "out": {}
+    },
+    {
+      "input": "  branch.t.base   main  \n",
+      "out": {
+        "t": "  main"
+      }
+    },
+    {
+      "input": "branch.x.base y z\n",
+      "out": {
+        "x": "y z"
+      }
+    },
+    {
+      "input": "branch.a\rb.base c\n",
+      "out": {}
+    },
+    {
+      "input": "branch.a.base b c\n",
+      "out": {}
+    },
+    {
+      "input": "remote.origin.url x\n",
+      "out": {}
+    },
+    {
+      "input": "branch.a.base refs/heads/refs/heads/b\n",
+      "out": {
+        "a": "refs/heads/b"
+      }
+    },
+    {
+      "input": "branch.a.base\n",
+      "out": {}
+    },
+    {
+      "input": "branch.a.base  two\n",
+      "out": {
+        "a": " two"
+      }
+    },
+    {
+      "input": "branch.dup.base one\nbranch.dup.base two\n",
+      "out": {
+        "dup": "two"
+      }
+    },
+    {
+      "input": "branch.feature.base main\nbranch.jacob/fix.base main\nbranch.v1.2.base refs/heads/release\n",
+      "out": {
+        "feature": "main",
+        "jacob/fix": "main",
+        "v1.2": "release"
+      }
+    }
+  ],
+  "affectsWorktreeList": [
+    {
+      "path": "worktrees",
+      "out": true
+    },
+    {
+      "path": "worktrees/x",
+      "out": true
+    },
+    {
+      "path": "worktrees/x/HEAD",
+      "out": true
+    },
+    {
+      "path": "refs/heads/jacob/x",
+      "out": true
+    },
+    {
+      "path": "packed-refs",
+      "out": true
+    },
+    {
+      "path": "HEAD",
+      "out": true
+    },
+    {
+      "path": "objects/ab/cdef",
+      "out": false
+    },
+    {
+      "path": "index",
+      "out": false
+    },
+    {
+      "path": "logs/HEAD",
+      "out": false
+    },
+    {
+      "path": "worktrees/x/index",
+      "out": false
+    },
+    {
+      "path": "refs/remotes/origin/main",
+      "out": false
+    },
+    {
+      "path": "worktrees\\x\\HEAD",
+      "out": true
+    },
+    {
+      "path": "refs\\heads\\x",
+      "out": true
+    },
+    {
+      "path": "worktrees/",
+      "out": false
+    },
+    {
+      "path": "worktrees//HEAD",
+      "out": false
+    },
+    {
+      "path": "worktrees/x/locked",
+      "out": true
+    },
+    {
+      "path": "worktrees/x/HEAD/y",
+      "out": false
+    },
+    {
+      "path": "worktrees/x/head",
+      "out": false
+    },
+    {
+      "path": "",
+      "out": false
+    },
+    {
+      "path": "refs/heads/",
+      "out": true
+    },
+    {
+      "path": "HEAD.lock",
+      "out": false
+    },
+    {
+      "path": "ORIG_HEAD",
+      "out": false
+    },
+    {
+      "path": "config",
+      "out": false
+    },
+    {
+      "path": "objects",
+      "out": false
+    },
+    {
+      "path": "info",
+      "out": false
+    },
+    {
+      "path": "info/exclude",
+      "out": false
+    },
+    {
+      "path": "logs",
+      "out": false
+    },
+    {
+      "path": "description",
+      "out": false
+    },
+    {
+      "path": "hooks",
+      "out": false
+    },
+    {
+      "path": "hooks/commit-msg.sample",
+      "out": false
+    },
+    {
+      "path": "hooks/pre-rebase.sample",
+      "out": false
+    },
+    {
+      "path": "hooks/sendemail-validate.sample",
+      "out": false
+    },
+    {
+      "path": "hooks/pre-commit.sample",
+      "out": false
+    },
+    {
+      "path": "hooks/applypatch-msg.sample",
+      "out": false
+    },
+    {
+      "path": "hooks/fsmonitor-watchman.sample",
+      "out": false
+    },
+    {
+      "path": "hooks/pre-receive.sample",
+      "out": false
+    },
+    {
+      "path": "hooks/prepare-commit-msg.sample",
+      "out": false
+    },
+    {
+      "path": "hooks/post-update.sample",
+      "out": false
+    },
+    {
+      "path": "hooks/pre-merge-commit.sample",
+      "out": false
+    },
+    {
+      "path": "hooks/pre-applypatch.sample",
+      "out": false
+    },
+    {
+      "path": "hooks/pre-push.sample",
+      "out": false
+    },
+    {
+      "path": "hooks/update.sample",
+      "out": false
+    },
+    {
+      "path": "hooks/push-to-checkout.sample",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-detached",
+      "out": true
+    },
+    {
+      "path": "worktrees/wt-detached/ORIG_HEAD",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-detached/commondir",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-detached/HEAD",
+      "out": true
+    },
+    {
+      "path": "worktrees/wt-detached/logs",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-detached/refs",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-detached/index",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-detached/COMMIT_EDITMSG",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-detached/gitdir",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-中文",
+      "out": true
+    },
+    {
+      "path": "worktrees/wt-中文/ORIG_HEAD",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-中文/commondir",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-中文/HEAD",
+      "out": true
+    },
+    {
+      "path": "worktrees/wt-中文/logs",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-中文/refs",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-中文/index",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-中文/gitdir",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-feature",
+      "out": true
+    },
+    {
+      "path": "worktrees/wt-feature/ORIG_HEAD",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-feature/commondir",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-feature/HEAD",
+      "out": true
+    },
+    {
+      "path": "worktrees/wt-feature/logs",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-feature/refs",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-feature/index",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-feature/gitdir",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-locked",
+      "out": true
+    },
+    {
+      "path": "worktrees/wt-locked/locked",
+      "out": true
+    },
+    {
+      "path": "worktrees/wt-locked/ORIG_HEAD",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-locked/commondir",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-locked/HEAD",
+      "out": true
+    },
+    {
+      "path": "worktrees/wt-locked/logs",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-locked/refs",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-locked/index",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-locked/gitdir",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-sub",
+      "out": true
+    },
+    {
+      "path": "worktrees/wt-sub/ORIG_HEAD",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-sub/commondir",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-sub/HEAD",
+      "out": true
+    },
+    {
+      "path": "worktrees/wt-sub/logs",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-sub/refs",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-sub/index",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-sub/modules",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-sub/COMMIT_EDITMSG",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-sub/gitdir",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-gone",
+      "out": true
+    },
+    {
+      "path": "worktrees/wt-gone/ORIG_HEAD",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-gone/commondir",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-gone/HEAD",
+      "out": true
+    },
+    {
+      "path": "worktrees/wt-gone/logs",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-gone/refs",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-gone/index",
+      "out": false
+    },
+    {
+      "path": "worktrees/wt-gone/gitdir",
+      "out": false
+    },
+    {
+      "path": "refs",
+      "out": false
+    },
+    {
+      "path": "refs/heads",
+      "out": false
+    },
+    {
+      "path": "refs/heads/gone-wt",
+      "out": true
+    },
+    {
+      "path": "refs/heads/登录",
+      "out": true
+    },
+    {
+      "path": "refs/heads/behind-local",
+      "out": true
+    },
+    {
+      "path": "refs/heads/o2",
+      "out": true
+    },
+    {
+      "path": "refs/heads/o3",
+      "out": true
+    },
+    {
+      "path": "refs/heads/with-sub",
+      "out": true
+    },
+    {
+      "path": "refs/heads/jacob",
+      "out": true
+    },
+    {
+      "path": "refs/heads/o1",
+      "out": true
+    },
+    {
+      "path": "refs/heads/feature",
+      "out": true
+    },
+    {
+      "path": "refs/heads/gone-local",
+      "out": true
+    },
+    {
+      "path": "refs/heads/main",
+      "out": true
+    },
+    {
+      "path": "refs/heads/locked-branch",
+      "out": true
+    },
+    {
+      "path": "refs/tags",
+      "out": false
+    },
+    {
+      "path": "refs/tags/v1.0",
+      "out": false
+    },
+    {
+      "path": "refs/tags/light",
+      "out": false
+    },
+    {
+      "path": "refs/remotes",
+      "out": false
+    },
+    {
+      "path": "refs/remotes/origin",
+      "out": false
+    },
+    {
+      "path": "COMMIT_EDITMSG",
+      "out": false
+    },
+    {
+      "path": "FETCH_HEAD",
+      "out": false
+    }
+  ]
+}

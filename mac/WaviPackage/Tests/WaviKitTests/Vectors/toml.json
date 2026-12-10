@@ -1,0 +1,3173 @@
+{
+  "valid": [
+    {
+      "name": "empty document",
+      "toml": "",
+      "out": {
+        "value": {
+          "table": []
+        }
+      }
+    },
+    {
+      "name": "only comments and blank lines",
+      "toml": "# a\n\n   # b\r\n\t\n",
+      "out": {
+        "value": {
+          "table": []
+        }
+      }
+    },
+    {
+      "name": "BOM then a key",
+      "toml": "﻿a = 1",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              1
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "a settings file",
+      "toml": "# Wavi scripts\n[scripts]\nsetup = \"npm install\"\nrun = [\"npm run dev\", \"echo done\"]\narchive = '''\nrm -rf node_modules\n'''\ntest = \"npm test\"\n\n[other]\nkey = 1\n",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "scripts",
+              {
+                "table": [
+                  [
+                    "setup",
+                    "npm install"
+                  ],
+                  [
+                    "run",
+                    [
+                      "npm run dev",
+                      "echo done"
+                    ]
+                  ],
+                  [
+                    "archive",
+                    "rm -rf node_modules\n"
+                  ],
+                  [
+                    "test",
+                    "npm test"
+                  ]
+                ]
+              }
+            ],
+            [
+              "other",
+              {
+                "table": [
+                  [
+                    "key",
+                    1
+                  ]
+                ]
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "CRLF line ends",
+      "toml": "a = 1\r\nb = \"x\"\r\n[t]\r\nc = true\r\n",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              1
+            ],
+            [
+              "b",
+              "x"
+            ],
+            [
+              "t",
+              {
+                "table": [
+                  [
+                    "c",
+                    true
+                  ]
+                ]
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "bare, quoted and literal keys",
+      "toml": "bare-key_1 = 1\n\"quoted key\" = 2\n'literal.key' = 3\n\"\" = 4\n\"é\" = 5\n\"中文\" = 6",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "bare-key_1",
+              1
+            ],
+            [
+              "quoted key",
+              2
+            ],
+            [
+              "literal.key",
+              3
+            ],
+            [
+              "",
+              4
+            ],
+            [
+              "é",
+              5
+            ],
+            [
+              "中文",
+              6
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "numeric keys come first, as JS orders them",
+      "toml": "b = 1\n1 = 2\n0 = 3\n\"01\" = 4\n4294967295 = 5\n4294967294 = 6",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "0",
+              3
+            ],
+            [
+              "1",
+              2
+            ],
+            [
+              "4294967294",
+              6
+            ],
+            [
+              "b",
+              1
+            ],
+            [
+              "01",
+              4
+            ],
+            [
+              "4294967295",
+              5
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "__proto__ and constructor keys",
+      "toml": "__proto__ = 1\nconstructor = 2\n[toString]\nvalueOf = 3",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "__proto__",
+              1
+            ],
+            [
+              "constructor",
+              2
+            ],
+            [
+              "toString",
+              {
+                "table": [
+                  [
+                    "valueOf",
+                    3
+                  ]
+                ]
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "dotted keys with spaces",
+      "toml": "a . b . c = 1\na.d = 2\n\"x.y\".z = 3",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              {
+                "table": [
+                  [
+                    "b",
+                    {
+                      "table": [
+                        [
+                          "c",
+                          1
+                        ]
+                      ]
+                    }
+                  ],
+                  [
+                    "d",
+                    2
+                  ]
+                ]
+              }
+            ],
+            [
+              "x.y",
+              {
+                "table": [
+                  [
+                    "z",
+                    3
+                  ]
+                ]
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "basic string escapes",
+      "toml": "a = \"tab\\tnew\\nret\\rback\\bform\\fesc\\equote\\\"slash\\\\\"",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              "tab\tnew\nret\rback\bform\fesc\u001bquote\"slash\\"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "unicode escapes",
+      "toml": "a = \"\\u00e9\\U0001F600\\x41\\u4E2D\"",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              "é😀A中"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "literal string keeps backslashes",
+      "toml": "a = 'C:\\path\\to\\n'",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              "C:\\path\\to\\n"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "multiline basic string trims the first newline",
+      "toml": "a = \"\"\"\nline1\nline2\"\"\"",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              "line1\nline2"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "multiline basic string with CRLF first newline",
+      "toml": "a = \"\"\"\r\nline1\r\nline2\"\"\"",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              "line1\r\nline2"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "line-ending backslash",
+      "toml": "a = \"\"\"\nThe quick \\\n\n   brown \\\n   fox.\"\"\"",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              "The quick brown fox."
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "line-ending backslash with trailing spaces",
+      "toml": "a = \"\"\"a \\   \n   b\"\"\"",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              "a b"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "multiline string ending in 4 and 5 quotes",
+      "toml": "a = \"\"\"x\"\"\"\"\nb = \"\"\"y\"\"\"\"\"",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              "x\""
+            ],
+            [
+              "b",
+              "y\"\""
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "multiline literal string",
+      "toml": "a = '''\nraw \\n text\n'''\nb = '''x''''",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              "raw \\n text\n"
+            ],
+            [
+              "b",
+              "x'"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "quotes inside strings",
+      "toml": "a = \"it's\"\nb = 'say \"hi\"'\nc = \"\"\"one \"\" two\"\"\"",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              "it's"
+            ],
+            [
+              "b",
+              "say \"hi\""
+            ],
+            [
+              "c",
+              "one \"\" two"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "tabs inside strings",
+      "toml": "a = \"a\tb\"",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              "a\tb"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "integers",
+      "toml": "a = 0\nb = +0\nc = -0\nd = 42\ne = -17\nf = +99\ng = 1_000\nh = 9007199254740991\ni = -9007199254740991",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              0
+            ],
+            [
+              "b",
+              0
+            ],
+            [
+              "c",
+              0
+            ],
+            [
+              "d",
+              42
+            ],
+            [
+              "e",
+              -17
+            ],
+            [
+              "f",
+              99
+            ],
+            [
+              "g",
+              1000
+            ],
+            [
+              "h",
+              9007199254740991
+            ],
+            [
+              "i",
+              -9007199254740991
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "hex, octal and binary",
+      "toml": "a = 0xDEADbeef\nb = 0xdead_beef\nc = 0o755\nd = 0b1101_0110\ne = 0x00000000000000000001\nf = 0x1FFFFFFFFFFFFF",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              3735928559
+            ],
+            [
+              "b",
+              3735928559
+            ],
+            [
+              "c",
+              493
+            ],
+            [
+              "d",
+              214
+            ],
+            [
+              "e",
+              1
+            ],
+            [
+              "f",
+              9007199254740991
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "floats",
+      "toml": "a = 3.14\nb = -0.01\nc = 5e+22\nd = 1e06\ne = -2E-2\nf = 6.626e-34\ng = 224_617.445_991\nh = 0.0\ni = -0.0\nj = 0e5\nk = 1e400\nl = 1.7976931348623157e308\nm = 0.1",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              3.14
+            ],
+            [
+              "b",
+              -0.01
+            ],
+            [
+              "c",
+              5e+22
+            ],
+            [
+              "d",
+              1000000
+            ],
+            [
+              "e",
+              -0.02
+            ],
+            [
+              "f",
+              6.626e-34
+            ],
+            [
+              "g",
+              224617.445991
+            ],
+            [
+              "h",
+              0
+            ],
+            [
+              "i",
+              {
+                "number": "-0"
+              }
+            ],
+            [
+              "j",
+              0
+            ],
+            [
+              "k",
+              {
+                "number": "Infinity"
+              }
+            ],
+            [
+              "l",
+              1.7976931348623157e+308
+            ],
+            [
+              "m",
+              0.1
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "infinities and NaN",
+      "toml": "a = inf\nb = +inf\nc = -inf\nd = nan\ne = +nan\nf = -nan",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              {
+                "number": "Infinity"
+              }
+            ],
+            [
+              "b",
+              {
+                "number": "Infinity"
+              }
+            ],
+            [
+              "c",
+              {
+                "number": "-Infinity"
+              }
+            ],
+            [
+              "d",
+              {
+                "number": "NaN"
+              }
+            ],
+            [
+              "e",
+              {
+                "number": "NaN"
+              }
+            ],
+            [
+              "f",
+              {
+                "number": "NaN"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "booleans",
+      "toml": "a = true\nb = false",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              true
+            ],
+            [
+              "b",
+              false
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "offset date-times",
+      "toml": "a = 1979-05-27T07:32:00Z\nb = 1979-05-27T00:32:00-07:00\nc = 1979-05-27T00:32:00.999999-07:00\nd = 1979-05-27 07:32:00Z\ne = 2024-01-01t10:00:00z\nf = 2024-01-01T10:00:00+23:59\ng = 2024-01-01T10:00:00-00:00\nh = 2024-01-01T10:00Z\ni = 2024-01-01T10:00+05:30",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              {
+                "date": "1979-05-27T07:32:00.000Z",
+                "kind": "offset-datetime"
+              }
+            ],
+            [
+              "b",
+              {
+                "date": "1979-05-27T00:32:00.000-07:00",
+                "kind": "offset-datetime"
+              }
+            ],
+            [
+              "c",
+              {
+                "date": "1979-05-27T00:32:00.999-07:00",
+                "kind": "offset-datetime"
+              }
+            ],
+            [
+              "d",
+              {
+                "date": "1979-05-27T07:32:00.000Z",
+                "kind": "offset-datetime"
+              }
+            ],
+            [
+              "e",
+              {
+                "date": "2024-01-01T10:00:00.000Z",
+                "kind": "offset-datetime"
+              }
+            ],
+            [
+              "f",
+              {
+                "date": "2024-01-01T10:00:00.000+23:59",
+                "kind": "offset-datetime"
+              }
+            ],
+            [
+              "g",
+              {
+                "date": "2024-01-01T10:00:00.000-00:00",
+                "kind": "offset-datetime"
+              }
+            ],
+            [
+              "h",
+              {
+                "date": "2024-01-01T10:00:00.000Z",
+                "kind": "offset-datetime"
+              }
+            ],
+            [
+              "i",
+              {
+                "date": "2024-01-01T10:00:00.000+05:30",
+                "kind": "offset-datetime"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "local date-times",
+      "toml": "a = 1979-05-27T07:32:00\nb = 1979-05-27T00:32:00.5\nc = 2024-01-01 10:00:00\nd = 2024-01-01T10:00\ne = 2024-01-01t10:00:00.123456",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              {
+                "date": "1979-05-27T07:32:00.000",
+                "kind": "local-datetime"
+              }
+            ],
+            [
+              "b",
+              {
+                "date": "1979-05-27T00:32:00.500",
+                "kind": "local-datetime"
+              }
+            ],
+            [
+              "c",
+              {
+                "date": "2024-01-01T10:00:00.000",
+                "kind": "local-datetime"
+              }
+            ],
+            [
+              "d",
+              {
+                "date": "2024-01-01T10:00:00.000",
+                "kind": "local-datetime"
+              }
+            ],
+            [
+              "e",
+              {
+                "date": "2024-01-01T10:00:00.123",
+                "kind": "local-datetime"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "local dates",
+      "toml": "a = 1979-05-27\nb = 0000-01-01\nc = 9999-12-31\nd = 2024-02-29",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              {
+                "date": "1979-05-27",
+                "kind": "local-date"
+              }
+            ],
+            [
+              "b",
+              {
+                "date": "0000-01-01",
+                "kind": "local-date"
+              }
+            ],
+            [
+              "c",
+              {
+                "date": "9999-12-31",
+                "kind": "local-date"
+              }
+            ],
+            [
+              "d",
+              {
+                "date": "2024-02-29",
+                "kind": "local-date"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "local times",
+      "toml": "a = 07:32:00\nb = 00:32:00.999999\nc = 10:00\nd = 23:59:59.5\ne = 00:00:00.000",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              {
+                "date": "07:32:00.000",
+                "kind": "local-time"
+              }
+            ],
+            [
+              "b",
+              {
+                "date": "00:32:00.999",
+                "kind": "local-time"
+              }
+            ],
+            [
+              "c",
+              {
+                "date": "10:00:00.000",
+                "kind": "local-time"
+              }
+            ],
+            [
+              "d",
+              {
+                "date": "23:59:59.500",
+                "kind": "local-time"
+              }
+            ],
+            [
+              "e",
+              {
+                "date": "00:00:00.000",
+                "kind": "local-time"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "days past the month end roll over",
+      "toml": "a = 2024-02-30\nb = 2023-02-29\nc = 2024-04-31\nd = 2024-02-31T10:00:00+05:00\ne = 2024-12-31\nf = 2100-02-29\ng = 2000-02-29T23:59:59.999-23:59",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              {
+                "date": "2024-03-01",
+                "kind": "local-date"
+              }
+            ],
+            [
+              "b",
+              {
+                "date": "2023-03-01",
+                "kind": "local-date"
+              }
+            ],
+            [
+              "c",
+              {
+                "date": "2024-05-01",
+                "kind": "local-date"
+              }
+            ],
+            [
+              "d",
+              {
+                "date": "2024-03-02T10:00:00.000+05:00",
+                "kind": "offset-datetime"
+              }
+            ],
+            [
+              "e",
+              {
+                "date": "2024-12-31",
+                "kind": "local-date"
+              }
+            ],
+            [
+              "f",
+              {
+                "date": "2100-03-01",
+                "kind": "local-date"
+              }
+            ],
+            [
+              "g",
+              {
+                "date": "2000-02-29T23:59:59.999-23:59",
+                "kind": "offset-datetime"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "a date then a space and a non-digit",
+      "toml": "a = 2024-01-01 # comment",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              {
+                "date": "2024-01-01",
+                "kind": "local-date"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "date-like heuristic falls back to a number",
+      "toml": "a = 1\n-------------- = 1",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              1
+            ],
+            [
+              "--------------",
+              1
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "arrays",
+      "toml": "a = []\nb = [1, 2, 3]\nc = [\"a\", 1, true, 1.5, 1979-05-27]\nd = [[1, 2], [\"x\"]]\ne = [\n  1,\n  2, # comment\n]\nf = [ { x = 1 }, { y = [2] } ]",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              []
+            ],
+            [
+              "b",
+              [
+                1,
+                2,
+                3
+              ]
+            ],
+            [
+              "c",
+              [
+                "a",
+                1,
+                true,
+                1.5,
+                {
+                  "date": "1979-05-27",
+                  "kind": "local-date"
+                }
+              ]
+            ],
+            [
+              "d",
+              [
+                [
+                  1,
+                  2
+                ],
+                [
+                  "x"
+                ]
+              ]
+            ],
+            [
+              "e",
+              [
+                1,
+                2
+              ]
+            ],
+            [
+              "f",
+              [
+                {
+                  "table": [
+                    [
+                      "x",
+                      1
+                    ]
+                  ]
+                },
+                {
+                  "table": [
+                    [
+                      "y",
+                      [
+                        2
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "inline tables",
+      "toml": "a = {}\nb = { x = 1, y = \"two\" }\nc = { a.b = 1, a.c = 2 }\nd = { x = 1, }\ne = {\n  x = 1, # c\n  y = 2\n}\nf = { x = { y = { z = 1 } } }",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              {
+                "table": []
+              }
+            ],
+            [
+              "b",
+              {
+                "table": [
+                  [
+                    "x",
+                    1
+                  ],
+                  [
+                    "y",
+                    "two"
+                  ]
+                ]
+              }
+            ],
+            [
+              "c",
+              {
+                "table": [
+                  [
+                    "a",
+                    {
+                      "table": [
+                        [
+                          "b",
+                          1
+                        ],
+                        [
+                          "c",
+                          2
+                        ]
+                      ]
+                    }
+                  ]
+                ]
+              }
+            ],
+            [
+              "d",
+              {
+                "table": [
+                  [
+                    "x",
+                    1
+                  ]
+                ]
+              }
+            ],
+            [
+              "e",
+              {
+                "table": [
+                  [
+                    "x",
+                    1
+                  ],
+                  [
+                    "y",
+                    2
+                  ]
+                ]
+              }
+            ],
+            [
+              "f",
+              {
+                "table": [
+                  [
+                    "x",
+                    {
+                      "table": [
+                        [
+                          "y",
+                          {
+                            "table": [
+                              [
+                                "z",
+                                1
+                              ]
+                            ]
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ]
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "tables and subtables",
+      "toml": "[a]\nx = 1\n[a.b]\ny = 2\n[a.b.c]\n[d.e]\nz = 3\n[d]\nw = 4",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              {
+                "table": [
+                  [
+                    "x",
+                    1
+                  ],
+                  [
+                    "b",
+                    {
+                      "table": [
+                        [
+                          "y",
+                          2
+                        ],
+                        [
+                          "c",
+                          {
+                            "table": []
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                ]
+              }
+            ],
+            [
+              "d",
+              {
+                "table": [
+                  [
+                    "e",
+                    {
+                      "table": [
+                        [
+                          "z",
+                          3
+                        ]
+                      ]
+                    }
+                  ],
+                  [
+                    "w",
+                    4
+                  ]
+                ]
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "array of tables",
+      "toml": "[[p]]\nname = \"a\"\n[[p]]\nname = \"b\"\n[p.sub]\nx = 1\n[[p.items]]\ny = 1\n[[p.items]]\ny = 2",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "p",
+              [
+                {
+                  "table": [
+                    [
+                      "name",
+                      "a"
+                    ]
+                  ]
+                },
+                {
+                  "table": [
+                    [
+                      "name",
+                      "b"
+                    ],
+                    [
+                      "sub",
+                      {
+                        "table": [
+                          [
+                            "x",
+                            1
+                          ]
+                        ]
+                      }
+                    ],
+                    [
+                      "items",
+                      [
+                        {
+                          "table": [
+                            [
+                              "y",
+                              1
+                            ]
+                          ]
+                        },
+                        {
+                          "table": [
+                            [
+                              "y",
+                              2
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "array of tables under dotted parents",
+      "toml": "[[a.b]]\nx = 1\n[a]\ny = 2\n[[a.b]]\nx = 3",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              {
+                "table": [
+                  [
+                    "b",
+                    [
+                      {
+                        "table": [
+                          [
+                            "x",
+                            1
+                          ]
+                        ]
+                      },
+                      {
+                        "table": [
+                          [
+                            "x",
+                            3
+                          ]
+                        ]
+                      }
+                    ]
+                  ],
+                  [
+                    "y",
+                    2
+                  ]
+                ]
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "dotted keys inside a table define subtables",
+      "toml": "[t]\na.b = 1\na.c = 2\n[t.x]\ny = 1",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "t",
+              {
+                "table": [
+                  [
+                    "a",
+                    {
+                      "table": [
+                        [
+                          "b",
+                          1
+                        ],
+                        [
+                          "c",
+                          2
+                        ]
+                      ]
+                    }
+                  ],
+                  [
+                    "x",
+                    {
+                      "table": [
+                        [
+                          "y",
+                          1
+                        ]
+                      ]
+                    }
+                  ]
+                ]
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "whitespace and comments around everything",
+      "toml": "  a   =   1   # c\n\t[ t ]  # c\n  [[ arr ]] # c\n b = 2",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              1
+            ],
+            [
+              "t",
+              {
+                "table": []
+              }
+            ],
+            [
+              "arr",
+              [
+                {
+                  "table": [
+                    [
+                      "b",
+                      2
+                    ]
+                  ]
+                }
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "table headers with quoted parts",
+      "toml": "[\"a.b\"]\nx = 1\n['c'.\"d e\"]\ny = 2",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a.b",
+              {
+                "table": [
+                  [
+                    "x",
+                    1
+                  ]
+                ]
+              }
+            ],
+            [
+              "c",
+              {
+                "table": [
+                  [
+                    "d e",
+                    {
+                      "table": [
+                        [
+                          "y",
+                          2
+                        ]
+                      ]
+                    }
+                  ]
+                ]
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "a key that is a number-like word",
+      "toml": "inf = 1\nnan = 2\ntrue = 3\n1979-05-27 = 4\n123 = 5",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "123",
+              5
+            ],
+            [
+              "inf",
+              1
+            ],
+            [
+              "nan",
+              2
+            ],
+            [
+              "true",
+              3
+            ],
+            [
+              "1979-05-27",
+              4
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "nesting 100 levels",
+      "toml": "a = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              [
+                [
+                  [
+                    [
+                      [
+                        [
+                          [
+                            [
+                              [
+                                [
+                                  [
+                                    [
+                                      [
+                                        [
+                                          [
+                                            [
+                                              [
+                                                [
+                                                  [
+                                                    [
+                                                      [
+                                                        [
+                                                          [
+                                                            [
+                                                              [
+                                                                [
+                                                                  [
+                                                                    [
+                                                                      [
+                                                                        [
+                                                                          [
+                                                                            [
+                                                                              [
+                                                                                [
+                                                                                  [
+                                                                                    [
+                                                                                      [
+                                                                                        [
+                                                                                          [
+                                                                                            [
+                                                                                              [
+                                                                                                [
+                                                                                                  [
+                                                                                                    [
+                                                                                                      [
+                                                                                                        [
+                                                                                                          [
+                                                                                                            [
+                                                                                                              [
+                                                                                                                [
+                                                                                                                  [
+                                                                                                                    [
+                                                                                                                      [
+                                                                                                                        [
+                                                                                                                          [
+                                                                                                                            [
+                                                                                                                              [
+                                                                                                                                [
+                                                                                                                                  [
+                                                                                                                                    [
+                                                                                                                                      [
+                                                                                                                                        [
+                                                                                                                                          [
+                                                                                                                                            [
+                                                                                                                                              [
+                                                                                                                                                [
+                                                                                                                                                  [
+                                                                                                                                                    [
+                                                                                                                                                      [
+                                                                                                                                                        [
+                                                                                                                                                          [
+                                                                                                                                                            [
+                                                                                                                                                              [
+                                                                                                                                                                [
+                                                                                                                                                                  [
+                                                                                                                                                                    [
+                                                                                                                                                                      [
+                                                                                                                                                                        [
+                                                                                                                                                                          [
+                                                                                                                                                                            [
+                                                                                                                                                                              [
+                                                                                                                                                                                [
+                                                                                                                                                                                  [
+                                                                                                                                                                                    [
+                                                                                                                                                                                      [
+                                                                                                                                                                                        [
+                                                                                                                                                                                          [
+                                                                                                                                                                                            [
+                                                                                                                                                                                              [
+                                                                                                                                                                                                [
+                                                                                                                                                                                                  [
+                                                                                                                                                                                                    [
+                                                                                                                                                                                                      [
+                                                                                                                                                                                                        [
+                                                                                                                                                                                                          [
+                                                                                                                                                                                                            [
+                                                                                                                                                                                                              [
+                                                                                                                                                                                                                [
+                                                                                                                                                                                                                  [
+                                                                                                                                                                                                                    []
+                                                                                                                                                                                                                  ]
+                                                                                                                                                                                                                ]
+                                                                                                                                                                                                              ]
+                                                                                                                                                                                                            ]
+                                                                                                                                                                                                          ]
+                                                                                                                                                                                                        ]
+                                                                                                                                                                                                      ]
+                                                                                                                                                                                                    ]
+                                                                                                                                                                                                  ]
+                                                                                                                                                                                                ]
+                                                                                                                                                                                              ]
+                                                                                                                                                                                            ]
+                                                                                                                                                                                          ]
+                                                                                                                                                                                        ]
+                                                                                                                                                                                      ]
+                                                                                                                                                                                    ]
+                                                                                                                                                                                  ]
+                                                                                                                                                                                ]
+                                                                                                                                                                              ]
+                                                                                                                                                                            ]
+                                                                                                                                                                          ]
+                                                                                                                                                                        ]
+                                                                                                                                                                      ]
+                                                                                                                                                                    ]
+                                                                                                                                                                  ]
+                                                                                                                                                                ]
+                                                                                                                                                              ]
+                                                                                                                                                            ]
+                                                                                                                                                          ]
+                                                                                                                                                        ]
+                                                                                                                                                      ]
+                                                                                                                                                    ]
+                                                                                                                                                  ]
+                                                                                                                                                ]
+                                                                                                                                              ]
+                                                                                                                                            ]
+                                                                                                                                          ]
+                                                                                                                                        ]
+                                                                                                                                      ]
+                                                                                                                                    ]
+                                                                                                                                  ]
+                                                                                                                                ]
+                                                                                                                              ]
+                                                                                                                            ]
+                                                                                                                          ]
+                                                                                                                        ]
+                                                                                                                      ]
+                                                                                                                    ]
+                                                                                                                  ]
+                                                                                                                ]
+                                                                                                              ]
+                                                                                                            ]
+                                                                                                          ]
+                                                                                                        ]
+                                                                                                      ]
+                                                                                                    ]
+                                                                                                  ]
+                                                                                                ]
+                                                                                              ]
+                                                                                            ]
+                                                                                          ]
+                                                                                        ]
+                                                                                      ]
+                                                                                    ]
+                                                                                  ]
+                                                                                ]
+                                                                              ]
+                                                                            ]
+                                                                          ]
+                                                                        ]
+                                                                      ]
+                                                                    ]
+                                                                  ]
+                                                                ]
+                                                              ]
+                                                            ]
+                                                          ]
+                                                        ]
+                                                      ]
+                                                    ]
+                                                  ]
+                                                ]
+                                              ]
+                                            ]
+                                          ]
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "control character in a comment",
+      "toml": "# a\u0001b",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 4,
+          "message": "Invalid TOML document: control characters are not allowed in comments\n\n1:  # a\u0001b\n       ^\n"
+        }
+      }
+    },
+    {
+      "name": "CR alone in a comment",
+      "toml": "# a\rb\na = 1",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 4,
+          "message": "Invalid TOML document: control characters are not allowed in comments\n\n1:  # a\rb\n       ^\n2:  a = 1\n"
+        }
+      }
+    },
+    {
+      "name": "DEL in a comment",
+      "toml": "a = 1 # ",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 9,
+          "message": "Invalid TOML document: control characters are not allowed in comments\n\n1:  a = 1 # \n            ^\n"
+        }
+      }
+    },
+    {
+      "name": "table defined twice",
+      "toml": "[a]\n[a]",
+      "out": {
+        "error": {
+          "line": 2,
+          "column": 2,
+          "message": "Invalid TOML document: trying to redefine an already defined table or value\n\n1:  [a]\n2:  [a]\n     ^\n"
+        }
+      }
+    },
+    {
+      "name": "key defined twice",
+      "toml": "a = 1\na = 2",
+      "out": {
+        "error": {
+          "line": 2,
+          "column": 1,
+          "message": "Invalid TOML document: trying to redefine an already defined table or value\n\n1:  a = 1\n2:  a = 2\n    ^\n"
+        }
+      }
+    },
+    {
+      "name": "value then a table of its name",
+      "toml": "a = 1\n[a]",
+      "out": {
+        "error": {
+          "line": 2,
+          "column": 2,
+          "message": "Invalid TOML document: trying to redefine an already defined table or value\n\n1:  a = 1\n2:  [a]\n     ^\n"
+        }
+      }
+    },
+    {
+      "name": "table then a dotted key into it from the root",
+      "toml": "[a.b]\n[x]\n[a]\nb.c = 1",
+      "out": {
+        "error": {
+          "line": 4,
+          "column": 1,
+          "message": "Invalid TOML document: trying to redefine an already defined table or value\n\n3:  [a]\n4:  b.c = 1\n    ^\n"
+        }
+      }
+    },
+    {
+      "name": "dotted key then the table header",
+      "toml": "a.b = 1\n[a]",
+      "out": {
+        "error": {
+          "line": 2,
+          "column": 2,
+          "message": "Invalid TOML document: trying to redefine an already defined table or value\n\n1:  a.b = 1\n2:  [a]\n     ^\n"
+        }
+      }
+    },
+    {
+      "name": "array of tables then a table of its name",
+      "toml": "[[a]]\n[a]",
+      "out": {
+        "error": {
+          "line": 2,
+          "column": 2,
+          "message": "Invalid TOML document: trying to redefine an already defined table or value\n\n1:  [[a]]\n2:  [a]\n     ^\n"
+        }
+      }
+    },
+    {
+      "name": "table then an array of tables of its name",
+      "toml": "[a]\n[[a]]",
+      "out": {
+        "error": {
+          "line": 2,
+          "column": 3,
+          "message": "Invalid TOML document: trying to redefine an already defined table or value\n\n1:  [a]\n2:  [[a]]\n      ^\n"
+        }
+      }
+    },
+    {
+      "name": "inline table then a table header into it",
+      "toml": "a = { b = 1 }\n[a.c]",
+      "out": {
+        "error": {
+          "line": 2,
+          "column": 2,
+          "message": "Invalid TOML document: trying to redefine an already defined table or value\n\n1:  a = { b = 1 }\n2:  [a.c]\n     ^\n"
+        }
+      }
+    },
+    {
+      "name": "inline table then a dotted key into it",
+      "toml": "a = { b = 1 }\na.c = 2",
+      "out": {
+        "error": {
+          "line": 2,
+          "column": 1,
+          "message": "Invalid TOML document: trying to redefine an already defined table or value\n\n1:  a = { b = 1 }\n2:  a.c = 2\n    ^\n"
+        }
+      }
+    },
+    {
+      "name": "static array then an array of tables",
+      "toml": "a = [1]\n[[a]]",
+      "out": {
+        "error": {
+          "line": 2,
+          "column": 3,
+          "message": "Invalid TOML document: trying to redefine an already defined table or value\n\n1:  a = [1]\n2:  [[a]]\n      ^\n"
+        }
+      }
+    },
+    {
+      "name": "unfinished array of tables header",
+      "toml": "[[a]\nx = 1",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: expected end of table array declaration\n\n1:  [[a]\n        ^\n2:  x = 1\n"
+        }
+      }
+    },
+    {
+      "name": "two values on one line",
+      "toml": "a = 1 b = 2",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 7,
+          "message": "Invalid TOML document: each key-value declaration must be followed by an end-of-line\n\n1:  a = 1 b = 2\n          ^\n"
+        }
+      }
+    },
+    {
+      "name": "table header then a value",
+      "toml": "[a] b = 1",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: each key-value declaration must be followed by an end-of-line\n\n1:  [a] b = 1\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "CR without LF after a value",
+      "toml": "a = 1\rb = 2",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 6,
+          "message": "Invalid TOML document: each key-value declaration must be followed by an end-of-line\n\n1:  a = 1\rb = 2\n         ^\n"
+        }
+      }
+    },
+    {
+      "name": "missing key",
+      "toml": "= 1",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 1,
+          "message": "Invalid TOML document: unexpected end of key\n\n1:  = 1\n    ^\n"
+        }
+      }
+    },
+    {
+      "name": "empty table header",
+      "toml": "[]",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 2,
+          "message": "Invalid TOML document: unexpected end of key\n\n1:  []\n     ^\n"
+        }
+      }
+    },
+    {
+      "name": "empty dotted part",
+      "toml": "a..b = 1",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 3,
+          "message": "Invalid TOML document: illegal empty bare key\n\n1:  a..b = 1\n      ^\n"
+        }
+      }
+    },
+    {
+      "name": "leading dot",
+      "toml": ".a = 1",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 1,
+          "message": "Invalid TOML document: illegal empty bare key\n\n1:  .a = 1\n    ^\n"
+        }
+      }
+    },
+    {
+      "name": "multiline quoted key",
+      "toml": "\"\"\"a\"\"\" = 1",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 1,
+          "message": "Invalid TOML document: illegal quoted key: multiline strings are not allowed\n\n1:  \"\"\"a\"\"\" = 1\n    ^\n"
+        }
+      }
+    },
+    {
+      "name": "space inside a bare key",
+      "toml": "a b = 1",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 3,
+          "message": "Invalid TOML document: illegal character in key\n\n1:  a b = 1\n      ^\n"
+        }
+      }
+    },
+    {
+      "name": "illegal character in a key",
+      "toml": "a$ = 1",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 2,
+          "message": "Invalid TOML document: illegal character in key\n\n1:  a$ = 1\n     ^\n"
+        }
+      }
+    },
+    {
+      "name": "unicode bare key",
+      "toml": "é = 1",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 1,
+          "message": "Invalid TOML document: illegal character in key\n\n1:  é = 1\n    ^\n"
+        }
+      }
+    },
+    {
+      "name": "NUL first in a key",
+      "toml": "\u0000 = 1",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 1,
+          "message": "Invalid TOML document: illegal character in key\n\n1:  \u0000 = 1\n    ^\n"
+        }
+      }
+    },
+    {
+      "name": "NUL later in a key",
+      "toml": "ab\u0000 = 1",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 1,
+          "message": "Invalid TOML document: incomplete key-value: cannot find end of key\n\n1:  ab\u0000 = 1\n    ^\n"
+        }
+      }
+    },
+    {
+      "name": "key without a value at the end",
+      "toml": "abc",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 1,
+          "message": "Invalid TOML document: incomplete key-value: cannot find end of key\n\n1:  abc\n    ^\n"
+        }
+      }
+    },
+    {
+      "name": "key without = on its line",
+      "toml": "abc\n",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 4,
+          "message": "Invalid TOML document: illegal character in key\n\n1:  abc\n       ^\n"
+        }
+      }
+    },
+    {
+      "name": "table header without ]",
+      "toml": "[abc",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 2,
+          "message": "Invalid TOML document: incomplete key-value: cannot find end of key\n\n1:  [abc\n     ^\n"
+        }
+      }
+    },
+    {
+      "name": "inline table key defined twice",
+      "toml": "a = { b = 1, b = 2 }",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 14,
+          "message": "Invalid TOML document: trying to redefine an already defined value\n\n1:  a = { b = 1, b = 2 }\n                 ^\n"
+        }
+      }
+    },
+    {
+      "name": "inline table dotted key into a value",
+      "toml": "a = { b = 1, b.c = 2 }",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 14,
+          "message": "Invalid TOML document: trying to redefine an already defined value\n\n1:  a = { b = 1, b.c = 2 }\n                 ^\n"
+        }
+      }
+    },
+    {
+      "name": "inline table dotted key into an inline table value",
+      "toml": "a = { b = { c = 1 }, b.d = 2 }",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 22,
+          "message": "Invalid TOML document: trying to redefine an already defined value\n\n1:  a = { b = { c = 1 }, b.d = 2 }\n                         ^\n"
+        }
+      }
+    },
+    {
+      "name": "inline table dotted key into an array",
+      "toml": "a = { b = [1], b.c = 2 }",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 16,
+          "message": "Invalid TOML document: trying to redefine an already defined value\n\n1:  a = { b = [1], b.c = 2 }\n                   ^\n"
+        }
+      }
+    },
+    {
+      "name": "inline table without a comma",
+      "toml": "a = { b = 1 c = 2 }",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 13,
+          "message": "Invalid TOML document: expected comma or end of structure\n\n1:  a = { b = 1 c = 2 }\n                ^\n"
+        }
+      }
+    },
+    {
+      "name": "array without a comma",
+      "toml": "a = [1 2]",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 8,
+          "message": "Invalid TOML document: expected comma or end of structure\n\n1:  a = [1 2]\n           ^\n"
+        }
+      }
+    },
+    {
+      "name": "unfinished inline table",
+      "toml": "a = { b = 1",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 12,
+          "message": "Invalid TOML document: expected comma or end of structure\n\n1:  a = { b = 1\n               ^\n"
+        }
+      }
+    },
+    {
+      "name": "unfinished array",
+      "toml": "a = [1, 2",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 10,
+          "message": "Invalid TOML document: expected comma or end of structure\n\n1:  a = [1, 2\n             ^\n"
+        }
+      }
+    },
+    {
+      "name": "unfinished nested array",
+      "toml": "a = [[1]",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 9,
+          "message": "Invalid TOML document: expected comma or end of structure\n\n1:  a = [[1]\n            ^\n"
+        }
+      }
+    },
+    {
+      "name": "inline table cut after {",
+      "toml": "a = {",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: unfinished table\n\n1:  a = {\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "inline table cut after a comma",
+      "toml": "a = { b = 1,",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: unfinished table\n\n1:  a = { b = 1,\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "array cut after [",
+      "toml": "a = [",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: unfinished array\n\n1:  a = [\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "array cut after a comma",
+      "toml": "a = [1,",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: unfinished array\n\n1:  a = [1,\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "bad word value",
+      "toml": "a = tru",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid value\n\n1:  a = tru\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "bad false",
+      "toml": "a = fals",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid value\n\n1:  a = fals\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "bare word value",
+      "toml": "a = hello",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid value\n\n1:  a = hello\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "no value",
+      "toml": "a =",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 4,
+          "message": "Invalid TOML document: invalid value\n\n1:  a =\n       ^\n"
+        }
+      }
+    },
+    {
+      "name": "no value then a newline",
+      "toml": "a =\nb = 1",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 4,
+          "message": "Invalid TOML document: invalid value\n\n1:  a =\n       ^\n2:  b = 1\n"
+        }
+      }
+    },
+    {
+      "name": "bad inf",
+      "toml": "a = +ing",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid value\n\n1:  a = +ing\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "bad nan",
+      "toml": "a = nax",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid value\n\n1:  a = nax\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "leading zero",
+      "toml": "a = 01",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: illegal leading zero\n\n1:  a = 01\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "signed hex",
+      "toml": "a = +0x1F",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: illegal leading zero\n\n1:  a = +0x1F\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "leading underscore",
+      "toml": "a = _1",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid value\n\n1:  a = _1\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "double underscore",
+      "toml": "a = 1__0",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 7,
+          "message": "Invalid TOML document: illegal underscore\n\n1:  a = 1__0\n          ^\n"
+        }
+      }
+    },
+    {
+      "name": "trailing underscore",
+      "toml": "a = 1_",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: unfinished numeric value\n\n1:  a = 1_\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "underscore after the dot",
+      "toml": "a = 1._5",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 7,
+          "message": "Invalid TOML document: illegal underscore\n\n1:  a = 1._5\n          ^\n"
+        }
+      }
+    },
+    {
+      "name": "letter in a number",
+      "toml": "a = 12a",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 7,
+          "message": "Invalid TOML document: illegal character in numeric literal\n\n1:  a = 12a\n          ^\n"
+        }
+      }
+    },
+    {
+      "name": "two dots",
+      "toml": "a = 1.2.3",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 8,
+          "message": "Invalid TOML document: illegal character in numeric literal\n\n1:  a = 1.2.3\n           ^\n"
+        }
+      }
+    },
+    {
+      "name": "dot without a fraction",
+      "toml": "a = 1.",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: unfinished numeric value\n\n1:  a = 1.\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "exponent without digits",
+      "toml": "a = 1e",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: unfinished numeric value\n\n1:  a = 1e\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "exponent sign without digits",
+      "toml": "a = 1e+",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: unfinished numeric value\n\n1:  a = 1e+\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "dot at the start",
+      "toml": "a = .5",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid value\n\n1:  a = .5\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "hex without digits",
+      "toml": "a = 0x",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 7,
+          "message": "Invalid TOML document: unfinished numeric value\n\n1:  a = 0x\n          ^\n"
+        }
+      }
+    },
+    {
+      "name": "hex with a bad digit",
+      "toml": "a = 0xG",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 7,
+          "message": "Invalid TOML document: illegal character in numeric literal\n\n1:  a = 0xG\n          ^\n"
+        }
+      }
+    },
+    {
+      "name": "octal with an 8",
+      "toml": "a = 0o8",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 7,
+          "message": "Invalid TOML document: illegal character in numeric literal\n\n1:  a = 0o8\n          ^\n"
+        }
+      }
+    },
+    {
+      "name": "binary with a 2",
+      "toml": "a = 0b102",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 9,
+          "message": "Invalid TOML document: illegal character in numeric literal\n\n1:  a = 0b102\n            ^\n"
+        }
+      }
+    },
+    {
+      "name": "hex leading underscore",
+      "toml": "a = 0x_1",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 7,
+          "message": "Invalid TOML document: illegal underscore\n\n1:  a = 0x_1\n          ^\n"
+        }
+      }
+    },
+    {
+      "name": "hex trailing underscore",
+      "toml": "a = 0x1_",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 9,
+          "message": "Invalid TOML document: unfinished numeric value\n\n1:  a = 0x1_\n            ^\n"
+        }
+      }
+    },
+    {
+      "name": "integer past 2^53",
+      "toml": "a = 9007199254740992",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: integer value cannot be represented losslessly\n\n1:  a = 9007199254740992\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "negative integer past 2^53",
+      "toml": "a = -9007199254740992",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: integer value cannot be represented losslessly\n\n1:  a = -9007199254740992\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "huge integer",
+      "toml": "a = 123456789012345678901234567890",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: integer value cannot be represented losslessly\n\n1:  a = 123456789012345678901234567890\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "hex past 2^53",
+      "toml": "a = 0x20000000000000",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: integer value cannot be represented losslessly\n\n1:  a = 0x20000000000000\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "date with a letter in the day",
+      "toml": "a = 2024-01-0x",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid date-time: date part is malformed\n\n1:  a = 2024-01-0x\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "date-time without the time colon",
+      "toml": "a = 2024-01-01T1000",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid date-time: time part is malformed\n\n1:  a = 2024-01-01T1000\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "date-time with a space and one digit",
+      "toml": "a = 2024-01-01 1",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid date-time: time part is malformed\n\n1:  a = 2024-01-01 1\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "month 13",
+      "toml": "a = 2024-13-01",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid date\n\n1:  a = 2024-13-01\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "month 0",
+      "toml": "a = 2024-00-10",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid date\n\n1:  a = 2024-00-10\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "day 0",
+      "toml": "a = 2024-01-00",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid date\n\n1:  a = 2024-01-00\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "day 32",
+      "toml": "a = 2024-01-32",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid date\n\n1:  a = 2024-01-32\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "hour 24",
+      "toml": "a = 2024-01-01T24:00:00Z",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid date\n\n1:  a = 2024-01-01T24:00:00Z\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "minute 60",
+      "toml": "a = 2024-01-01T10:60:00Z",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid date\n\n1:  a = 2024-01-01T10:60:00Z\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "second 60",
+      "toml": "a = 2024-01-01T10:00:60",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid date\n\n1:  a = 2024-01-01T10:00:60\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "offset hour 24",
+      "toml": "a = 2024-01-01T10:00:00+24:00",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid date\n\n1:  a = 2024-01-01T10:00:00+24:00\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "offset minute 60",
+      "toml": "a = 2024-01-01T10:00:00+05:60",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid date\n\n1:  a = 2024-01-01T10:00:00+05:60\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "offset without its last digit",
+      "toml": "a = 2024-01-01T10:00:00+05:0",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid date\n\n1:  a = 2024-01-01T10:00:00+05:0\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "fraction without digits",
+      "toml": "a = 2024-01-01T10:00:00.Z",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid date\n\n1:  a = 2024-01-01T10:00:00.Z\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "time fraction without digits",
+      "toml": "a = 10:00:00.",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid date\n\n1:  a = 10:00:00.\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "time with hour 24",
+      "toml": "a = 24:00:00",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid date\n\n1:  a = 24:00:00\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "time with minute 60",
+      "toml": "a = 23:60:00",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid date\n\n1:  a = 23:60:00\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "time with a letter",
+      "toml": "a = 10:0a",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid date\n\n1:  a = 10:0a\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "date with letters in the month",
+      "toml": "a = 2024-ab-c1",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: invalid date\n\n1:  a = 2024-ab-c1\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "date with a one-digit month",
+      "toml": "a = 2024-1-01",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 9,
+          "message": "Invalid TOML document: illegal character in numeric literal\n\n1:  a = 2024-1-01\n            ^\n"
+        }
+      }
+    },
+    {
+      "name": "time-like value not starting with a digit",
+      "toml": "a = x1:00",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 4,
+          "message": "Invalid TOML document: invalid value\n\n1:  a = x1:00\n       ^\n"
+        }
+      }
+    },
+    {
+      "name": "time-like value with one digit",
+      "toml": "a = 1a:00",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 6,
+          "message": "Invalid TOML document: illegal character in numeric literal\n\n1:  a = 1a:00\n         ^\n"
+        }
+      }
+    },
+    {
+      "name": "date-time with text after Z",
+      "toml": "a = 2024-01-01T10:00:00Zabc",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 25,
+          "message": "Invalid TOML document: each key-value declaration must be followed by an end-of-line\n\n1:  a = 2024-01-01T10:00:00Zabc\n                            ^\n"
+        }
+      }
+    },
+    {
+      "name": "control character in a string",
+      "toml": "a = \"a\u0001b\"",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 7,
+          "message": "Invalid TOML document: control characters are not allowed in strings\n\n1:  a = \"a\u0001b\"\n          ^\n"
+        }
+      }
+    },
+    {
+      "name": "newline in a basic string",
+      "toml": "a = \"a\nb\"",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 7,
+          "message": "Invalid TOML document: control characters are not allowed in strings\n\n1:  a = \"a\n          ^\n2:  b\"\n"
+        }
+      }
+    },
+    {
+      "name": "newline in a literal string",
+      "toml": "a = 'a\nb'",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 7,
+          "message": "Invalid TOML document: control characters are not allowed in strings\n\n1:  a = 'a\n          ^\n2:  b'\n"
+        }
+      }
+    },
+    {
+      "name": "CR alone in a multiline string",
+      "toml": "a = \"\"\"a\rb\"\"\"",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 9,
+          "message": "Invalid TOML document: control characters are not allowed in strings\n\n1:  a = \"\"\"a\rb\"\"\"\n            ^\n"
+        }
+      }
+    },
+    {
+      "name": "DEL in a string",
+      "toml": "a = \"\"",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 6,
+          "message": "Invalid TOML document: control characters are not allowed in strings\n\n1:  a = \"\"\n         ^\n"
+        }
+      }
+    },
+    {
+      "name": "bad hex in a unicode escape",
+      "toml": "a = \"\\u00G0\"",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 10,
+          "message": "Invalid TOML document: invalid non-hex character in unicode escape\n\n1:  a = \"\\u00G0\"\n             ^\n"
+        }
+      }
+    },
+    {
+      "name": "unicode escape cut by the end",
+      "toml": "a = \"\\u12",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 10,
+          "message": "Invalid TOML document: invalid non-hex character in unicode escape\n\n1:  a = \"\\u12\n             ^\n"
+        }
+      }
+    },
+    {
+      "name": "surrogate unicode escape",
+      "toml": "a = \"\\uD800\"",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 6,
+          "message": "Invalid TOML document: invalid unicode escape\n\n1:  a = \"\\uD800\"\n         ^\n"
+        }
+      }
+    },
+    {
+      "name": "unicode escape past U+10FFFF",
+      "toml": "a = \"\\U00110000\"",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 6,
+          "message": "Invalid TOML document: invalid unicode escape\n\n1:  a = \"\\U00110000\"\n         ^\n"
+        }
+      }
+    },
+    {
+      "name": "unicode escape with the sign bit",
+      "toml": "a = \"\\UFFFFFFFF\"",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 6,
+          "message": "Invalid TOML document: invalid unicode escape\n\n1:  a = \"\\UFFFFFFFF\"\n         ^\n"
+        }
+      }
+    },
+    {
+      "name": "unknown escape",
+      "toml": "a = \"\\q\"",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 7,
+          "message": "Invalid TOML document: unrecognised escape sequence\n\n1:  a = \"\\q\"\n          ^\n"
+        }
+      }
+    },
+    {
+      "name": "line-ending backslash in a basic string",
+      "toml": "a = \"a\\ \nb\"",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 8,
+          "message": "Invalid TOML document: unrecognised escape sequence\n\n1:  a = \"a\\ \n           ^\n2:  b\"\n"
+        }
+      }
+    },
+    {
+      "name": "backslash-space not at a line end",
+      "toml": "a = \"\"\"a\\ b\"\"\"",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 9,
+          "message": "Invalid TOML document: invalid escape: only line-ending whitespace may be escaped\n\n1:  a = \"\"\"a\\ b\"\"\"\n            ^\n"
+        }
+      }
+    },
+    {
+      "name": "unfinished basic string",
+      "toml": "a = \"abc",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: unfinished string\n\n1:  a = \"abc\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "unfinished literal string",
+      "toml": "a = 'abc",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: unfinished string\n\n1:  a = 'abc\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "unfinished multiline string",
+      "toml": "a = \"\"\"abc\n",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "message": "Invalid TOML document: unfinished string\n\n1:  a = \"\"\"abc\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "error on line 3 of a long document",
+      "toml": "x = 1\ny = 2\nz = @\nw = 4",
+      "out": {
+        "error": {
+          "line": 3,
+          "column": 5,
+          "message": "Invalid TOML document: invalid value\n\n2:  y = 2\n3:  z = @\n        ^\n4:  w = 4\n"
+        }
+      }
+    },
+    {
+      "name": "error on line 10, line numbers of two digits",
+      "toml": "k0 = 1\nk1 = 1\nk2 = 1\nk3 = 1\nk4 = 1\nk5 = 1\nk6 = 1\nk7 = 1\nk8 = 1\nbad = [1 2]",
+      "out": {
+        "error": {
+          "line": 10,
+          "column": 10,
+          "message": "Invalid TOML document: expected comma or end of structure\n\n9 :  k8 = 1\n10:  bad = [1 2]\n              ^\n"
+        }
+      }
+    },
+    {
+      "name": "error after blank lines (empty lines are left out of the code block)",
+      "toml": "\n\n\na = ?\n\n",
+      "out": {
+        "error": {
+          "line": 4,
+          "column": 5,
+          "message": "Invalid TOML document: invalid value\n\n4:  a = ?\n        ^\n"
+        }
+      }
+    },
+    {
+      "name": "error after a CJK and emoji line",
+      "toml": "a = \"中文 😀\"\nb = 1 c",
+      "out": {
+        "error": {
+          "line": 2,
+          "column": 7,
+          "message": "Invalid TOML document: each key-value declaration must be followed by an end-of-line\n\n1:  a = \"中文 😀\"\n2:  b = 1 c\n          ^\n"
+        }
+      }
+    },
+    {
+      "name": "error in a scripts table of a settings file",
+      "toml": "[scripts]\nsetup = \"npm install\nrun = \"x\"",
+      "out": {
+        "error": {
+          "line": 2,
+          "column": 21,
+          "message": "Invalid TOML document: control characters are not allowed in strings\n\n1:  [scripts]\n2:  setup = \"npm install\n                        ^\n3:  run = \"x\"\n"
+        }
+      }
+    }
+  ],
+  "divergent": [
+    {
+      "name": "offset without a colon",
+      "toml": "a = 2024-01-01T10:00:00+0500",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              {
+                "date": "2024-01-01T05:00:00.0000+0500",
+                "kind": "offset-datetime"
+              }
+            ]
+          ]
+        }
+      },
+      "swift": {
+        "error": {
+          "line": 1,
+          "column": 5,
+          "reason": "invalid date"
+        }
+      }
+    },
+    {
+      "name": "nesting 101 levels",
+      "toml": "a = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+      "out": {
+        "value": {
+          "table": [
+            [
+              "a",
+              [
+                [
+                  [
+                    [
+                      [
+                        [
+                          [
+                            [
+                              [
+                                [
+                                  [
+                                    [
+                                      [
+                                        [
+                                          [
+                                            [
+                                              [
+                                                [
+                                                  [
+                                                    [
+                                                      [
+                                                        [
+                                                          [
+                                                            [
+                                                              [
+                                                                [
+                                                                  [
+                                                                    [
+                                                                      [
+                                                                        [
+                                                                          [
+                                                                            [
+                                                                              [
+                                                                                [
+                                                                                  [
+                                                                                    [
+                                                                                      [
+                                                                                        [
+                                                                                          [
+                                                                                            [
+                                                                                              [
+                                                                                                [
+                                                                                                  [
+                                                                                                    [
+                                                                                                      [
+                                                                                                        [
+                                                                                                          [
+                                                                                                            [
+                                                                                                              [
+                                                                                                                [
+                                                                                                                  [
+                                                                                                                    [
+                                                                                                                      [
+                                                                                                                        [
+                                                                                                                          [
+                                                                                                                            [
+                                                                                                                              [
+                                                                                                                                [
+                                                                                                                                  [
+                                                                                                                                    [
+                                                                                                                                      [
+                                                                                                                                        [
+                                                                                                                                          [
+                                                                                                                                            [
+                                                                                                                                              [
+                                                                                                                                                [
+                                                                                                                                                  [
+                                                                                                                                                    [
+                                                                                                                                                      [
+                                                                                                                                                        [
+                                                                                                                                                          [
+                                                                                                                                                            [
+                                                                                                                                                              [
+                                                                                                                                                                [
+                                                                                                                                                                  [
+                                                                                                                                                                    [
+                                                                                                                                                                      [
+                                                                                                                                                                        [
+                                                                                                                                                                          [
+                                                                                                                                                                            [
+                                                                                                                                                                              [
+                                                                                                                                                                                [
+                                                                                                                                                                                  [
+                                                                                                                                                                                    [
+                                                                                                                                                                                      [
+                                                                                                                                                                                        [
+                                                                                                                                                                                          [
+                                                                                                                                                                                            [
+                                                                                                                                                                                              [
+                                                                                                                                                                                                [
+                                                                                                                                                                                                  [
+                                                                                                                                                                                                    [
+                                                                                                                                                                                                      [
+                                                                                                                                                                                                        [
+                                                                                                                                                                                                          [
+                                                                                                                                                                                                            [
+                                                                                                                                                                                                              [
+                                                                                                                                                                                                                [
+                                                                                                                                                                                                                  [
+                                                                                                                                                                                                                    [
+                                                                                                                                                                                                                      []
+                                                                                                                                                                                                                    ]
+                                                                                                                                                                                                                  ]
+                                                                                                                                                                                                                ]
+                                                                                                                                                                                                              ]
+                                                                                                                                                                                                            ]
+                                                                                                                                                                                                          ]
+                                                                                                                                                                                                        ]
+                                                                                                                                                                                                      ]
+                                                                                                                                                                                                    ]
+                                                                                                                                                                                                  ]
+                                                                                                                                                                                                ]
+                                                                                                                                                                                              ]
+                                                                                                                                                                                            ]
+                                                                                                                                                                                          ]
+                                                                                                                                                                                        ]
+                                                                                                                                                                                      ]
+                                                                                                                                                                                    ]
+                                                                                                                                                                                  ]
+                                                                                                                                                                                ]
+                                                                                                                                                                              ]
+                                                                                                                                                                            ]
+                                                                                                                                                                          ]
+                                                                                                                                                                        ]
+                                                                                                                                                                      ]
+                                                                                                                                                                    ]
+                                                                                                                                                                  ]
+                                                                                                                                                                ]
+                                                                                                                                                              ]
+                                                                                                                                                            ]
+                                                                                                                                                          ]
+                                                                                                                                                        ]
+                                                                                                                                                      ]
+                                                                                                                                                    ]
+                                                                                                                                                  ]
+                                                                                                                                                ]
+                                                                                                                                              ]
+                                                                                                                                            ]
+                                                                                                                                          ]
+                                                                                                                                        ]
+                                                                                                                                      ]
+                                                                                                                                    ]
+                                                                                                                                  ]
+                                                                                                                                ]
+                                                                                                                              ]
+                                                                                                                            ]
+                                                                                                                          ]
+                                                                                                                        ]
+                                                                                                                      ]
+                                                                                                                    ]
+                                                                                                                  ]
+                                                                                                                ]
+                                                                                                              ]
+                                                                                                            ]
+                                                                                                          ]
+                                                                                                        ]
+                                                                                                      ]
+                                                                                                    ]
+                                                                                                  ]
+                                                                                                ]
+                                                                                              ]
+                                                                                            ]
+                                                                                          ]
+                                                                                        ]
+                                                                                      ]
+                                                                                    ]
+                                                                                  ]
+                                                                                ]
+                                                                              ]
+                                                                            ]
+                                                                          ]
+                                                                        ]
+                                                                      ]
+                                                                    ]
+                                                                  ]
+                                                                ]
+                                                              ]
+                                                            ]
+                                                          ]
+                                                        ]
+                                                      ]
+                                                    ]
+                                                  ]
+                                                ]
+                                              ]
+                                            ]
+                                          ]
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        }
+      },
+      "swift": {
+        "error": {
+          "line": 1,
+          "column": 105,
+          "reason": "document contains excessively nested structures. aborting."
+        }
+      }
+    },
+    {
+      "name": "nesting 1001 levels",
+      "toml": "a = ⟦1001×[⟧⟦1001×]⟧",
+      "out": {
+        "error": {
+          "line": 1,
+          "column": 1005,
+          "message": "Invalid TOML document: document contains excessively nested structures. aborting.\n\n1:  a = ⟦1001×[⟧⟦1001×]⟧\n⟦1008× ⟧^\n"
+        }
+      },
+      "swift": {
+        "error": {
+          "line": 1,
+          "column": 105,
+          "reason": "document contains excessively nested structures. aborting."
+        }
+      }
+    }
+  ]
+}
