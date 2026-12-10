@@ -1,5 +1,5 @@
 // Node's `path.posix` as the main process's git and file modules use it (`normalize`, `join`, `resolve`, `relative`,
-// `dirname`, `isAbsolute`; PRD §6.21): the same strings out, read in UTF-16 units like JavaScript's. Port of Node's
+// `dirname`, `extname`, `isAbsolute`; PRD §6.21): the same strings out, read in UTF-16 units like JavaScript's. Port of Node's
 // lib/path.js (MIT); Tests/WaviKitTests/Vectors/worktree-files-main.json replays Node's own outputs.
 import Foundation
 
@@ -180,22 +180,40 @@ public enum NodePath {
     return JSText.string(units[..<end])
   }
 
-  /// `path.posix.basename(p)`: the last part, trailing slashes ignored.
-  public static func basename(_ path: String) -> String {
-    let parts = path.jsSplit("/")
-    return parts.last { !$0.isEmpty } ?? ""
+  /// `path.posix.basename(p, ext)`: the last part, trailing slashes ignored; `ext` is cut off its end unless it is the
+  /// whole part.
+  public static func basename(_ path: String, ext: String? = nil) -> String {
+    let base = path.jsSplit("/").last { !$0.isEmpty } ?? ""
+    guard let ext, !ext.isEmpty, !base.jsEquals(ext), base.jsEnds(with: ext) else { return base }
+    return JSText.string(base.utf16.dropLast(ext.utf16.count))
   }
 
-  /// `path.posix.extname(name)` for a name without slashes (a basename): from the last dot, unless the name starts with its only dots
-  /// (`.env`) or is `..`.
-  public static func extname(_ name: String) -> String {
-    let units = Array(name.utf16)
-    let dot: UInt16 = 0x2E
+  /// `path.posix.extname(p)`: from the last `.` of the last segment to its end; '' when that segment has no dot, starts
+  /// with its only dot, or is `..`.
+  public static func extname(_ path: String) -> String {
+    let units = Array(path.utf16)
     var startDot = -1
-    // 0: nothing before the dot yet, 1: only dots, -1: something else.
+    var startPart = 0
+    var end = -1
+    var matchedSlash = true
+    // 0: no dot seen yet; 1: a dot before the last one; -1: a non-dot before the last dot.
     var preDotState = 0
-    for i in units.indices.reversed() {
-      if units[i] == dot {
+    var i = units.count - 1
+    while i >= 0 {
+      let code = units[i]
+      if code == slash {
+        if !matchedSlash {
+          startPart = i + 1
+          break
+        }
+        i -= 1
+        continue
+      }
+      if end == -1 {
+        matchedSlash = false
+        end = i + 1
+      }
+      if code == dot {
         if startDot == -1 {
           startDot = i
         } else if preDotState != 1 {
@@ -204,11 +222,13 @@ public enum NodePath {
       } else if startDot != -1 {
         preDotState = -1
       }
+      i -= 1
     }
-    let end = units.count
-    if startDot == -1 || end == 0 || preDotState == 0 || (preDotState == 1 && startDot == end - 1 && startDot == 1) {
+    if startDot == -1 || end == -1 || preDotState == 0
+      || (preDotState == 1 && startDot == end - 1 && startDot == startPart + 1)
+    {
       return ""
     }
-    return name.jsSlice(startDot, end)
+    return JSText.string(units[startDot..<end])
   }
 }

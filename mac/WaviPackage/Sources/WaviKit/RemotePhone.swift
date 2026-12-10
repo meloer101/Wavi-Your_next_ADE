@@ -29,8 +29,9 @@ extension TranscriptChat {
   public static func forPhone(_ items: some Sequence<ChatItem>) -> [ChatItem] {
     items.map { item in
       switch item {
-      case .text(let id, let at, let text, let parent, .some):
-        return .text(id: id, at: at, text: text, parent: parent, images: nil)
+      case .text(var text) where text.images != nil:
+        text.images = nil
+        return .text(text)
       case .tool(var tool) where tool.input != nil || tool.images != nil:
         tool.input = nil
         tool.images = nil
@@ -77,66 +78,6 @@ extension Remote {
 }
 
 // MARK: - GUI prompts
-
-public typealias GuiQuestion = AgentQuestion
-
-/// One way to answer a permission request, as the agent offers it.
-public struct GuiPermissionOption: Hashable, Sendable {
-  public enum Kind: String, Hashable, Sendable {
-    case allowOnce = "allow_once"
-    case allowAlways = "allow_always"
-    case rejectOnce = "reject_once"
-    case rejectAlways = "reject_always"
-  }
-
-  public var id: String
-  public var label: String
-  public var kind: Kind
-
-  public init(id: String, label: String, kind: Kind) {
-    self.id = id
-    self.label = label
-    self.kind = kind
-  }
-}
-
-/// Something a GUI session's agent waits on (the fields the phone reads; src/shared/gui-chat.ts `GuiPrompt`).
-public enum GuiPrompt: Hashable, Sendable {
-  case permission(id: String, tool: String, detail: String, options: [GuiPermissionOption])
-  case question(id: String, questions: [GuiQuestion])
-  case plan(id: String, plan: String)
-
-  /// The driver's own id (a number a driver hands out is written as `String(n)`).
-  public var id: String {
-    switch self {
-    case .permission(let id, _, _, _), .question(let id, _), .plan(let id, _): id
-    }
-  }
-}
-
-/// The answer the desktop card would send back to the driver.
-public enum GuiAnswer: Hashable, Sendable {
-  case permission(id: String, optionId: String, message: String?)
-  case question(id: String, answers: JSRecord<String>)
-  case plan(id: String, decision: PlanDecision, message: String?)
-
-  public var json: OrderedJSON {
-    switch self {
-    case .permission(let id, let optionId, let message):
-      .fields([
-        ("kind", .string("permission")), ("id", .string(id)), ("optionId", .string(optionId)),
-        ("message", message.map(OrderedJSON.string)),
-      ])
-    case .question(let id, let answers):
-      .fields([("kind", .string("question")), ("id", .string(id)), ("answers", answers.json { .string($0) })])
-    case .plan(let id, let decision, let message):
-      .fields([
-        ("kind", .string("plan")), ("id", .string(id)), ("decision", .string(decision.rawValue)),
-        ("message", message.map(OrderedJSON.string)),
-      ])
-    }
-  }
-}
 
 extension AgentQuestion {
   var guiJSON: OrderedJSON {
@@ -235,27 +176,32 @@ public enum GuiPromptsLogic {
     let id = remotePromptId(sessionId, prompt.id)
     switch prompt {
     case .question(_, let questions):
-      return .question(id: id, sessionId: sessionId, questions: questions, createdAt: createdAt, answerable: true)
+      let asked = questions.map {
+        AgentQuestion(
+          header: $0.header, question: $0.question, multiSelect: $0.multiSelect,
+          options: $0.options.map { QuestionOption(label: $0.label, description: $0.description) })
+      }
+      return .question(id: id, sessionId: sessionId, questions: asked, createdAt: createdAt, answerable: true)
     case .plan(_, let plan):
       return .plan(id: id, sessionId: sessionId, plan: plan, createdAt: createdAt, answerable: true)
-    case .permission(_, let tool, let detail, let options):
+    case .permission(let p):
       return .permission(
-        id: id, sessionId: sessionId, tool: tool, input: toolInputOf(tool, detail), summary: detail,
-        canAllowAlways: options.contains { $0.kind == .allowAlways }, allowAlways: nil, createdAt: createdAt,
+        id: id, sessionId: sessionId, tool: p.tool, input: toolInputOf(p.tool, p.detail), summary: p.detail,
+        canAllowAlways: p.options.contains { $0.kind == .allowAlways }, allowAlways: nil, createdAt: createdAt,
         answerable: true)
     }
   }
 
   /// The option the phone's button picks, or nil when the agent offered none of that kind.
   public static func optionFor(_ prompt: GuiPrompt, _ decision: PermissionDecision) -> String? {
-    guard case .permission(_, _, _, let options) = prompt else { return nil }
+    guard case .permission(let p) = prompt else { return nil }
     let kind: GuiPermissionOption.Kind =
       switch decision {
       case .allowOnce: .allowOnce
       case .allowAlways: .allowAlways
       case .deny: .rejectOnce
       }
-    return options.first { $0.kind == kind }?.id
+    return p.options.first { $0.kind == kind }?.id
   }
 
   static func questionKey(_ text: String) -> [UInt16] { text.jsTrimmed.jsSlice(0, Remote.Limits.answerChars).jsKey }

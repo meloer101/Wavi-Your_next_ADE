@@ -194,10 +194,10 @@ public struct UsageLogParser {
     acc = UsageAccumulator(agent: agent, home: home)
     switch agent {
     case .grok:
-      session = PosixPath.basename(PosixPath.dirname(path))
-      cwd = Self.decodeURIComponent(PosixPath.basename(PosixPath.dirname(PosixPath.dirname(path)))) ?? ""
+      session = NodePath.basename(NodePath.dirname(path))
+      cwd = Self.decodeURIComponent(NodePath.basename(NodePath.dirname(NodePath.dirname(path)))) ?? ""
     default:
-      session = PosixPath.basename(path, ext: ".jsonl")
+      session = NodePath.basename(path, ext: ".jsonl")
     }
   }
 
@@ -440,37 +440,5 @@ public struct UsageLogParser {
       sessions.append(SessionSpan(agent: agent, id: id, start: start, end: end))
     }
     return UsageDataset(buckets: buckets, sessions: sessions, firstAt: firstAt)
-  }
-}
-
-/// Node's `path.basename` / `path.dirname` (POSIX) for the paths the sources take apart.
-enum PosixPath {
-  static func basename(_ path: String, ext: String? = nil) -> String {
-    let base = UsageStats.trimTrailingSlashes(path).jsSplit("/").last ?? ""
-    guard let ext, !ext.isEmpty, base != ext, base.jsEnds(with: ext) else { return base }
-    return JSText.string(base.utf16.dropLast(ext.utf16.count))
-  }
-
-  static func dirname(_ path: String) -> String {
-    let u = Array(path.utf16)
-    guard !u.isEmpty else { return "." }
-    let hasRoot = u[0] == 0x2F
-    var end = -1
-    var matchedSlash = true
-    var i = u.count - 1
-    while i >= 1 {
-      if u[i] == 0x2F {
-        if !matchedSlash {
-          end = i
-          break
-        }
-      } else {
-        matchedSlash = false
-      }
-      i -= 1
-    }
-    if end == -1 { return hasRoot ? "/" : "." }
-    if hasRoot && end == 1 { return "//" }
-    return JSText.string(u[..<end])
   }
 }

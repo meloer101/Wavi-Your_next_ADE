@@ -1,0 +1,590 @@
+{
+  "agents": [
+    "claude",
+    "codex",
+    "pi",
+    "cursor",
+    "grok"
+  ],
+  "claude": [
+    {
+      "input": {
+        "models": [
+          {
+            "value": "default",
+            "displayName": "Default (recommended)",
+            "resolvedModel": "claude-opus-5-5"
+          },
+          {
+            "value": "opus",
+            "displayName": "Opus 5.5",
+            "resolvedModel": "claude-opus-5-5"
+          },
+          {
+            "value": "sonnet",
+            "displayName": "Sonnet 5.5",
+            "resolvedModel": "claude-sonnet-5-5"
+          }
+        ]
+      },
+      "out": {
+        "models": [
+          {
+            "value": "opus",
+            "label": "Opus 5.5"
+          },
+          {
+            "value": "sonnet",
+            "label": "Sonnet 5.5"
+          }
+        ],
+        "current": "opus"
+      }
+    },
+    {
+      "input": {
+        "commands": [
+          {
+            "name": "review",
+            "description": "Review the diff (project)",
+            "argumentHint": "[path]"
+          }
+        ],
+        "models": [
+          {
+            "value": "default",
+            "displayName": "Default (recommended)",
+            "resolvedModel": "claude-opus-fake",
+            "supportsEffort": true,
+            "supportedEffortLevels": [
+              "low",
+              "high",
+              "max"
+            ],
+            "supportsFastMode": true
+          },
+          {
+            "value": "opus",
+            "displayName": "Opus",
+            "resolvedModel": "claude-opus-fake",
+            "supportsEffort": true,
+            "supportedEffortLevels": [
+              "low",
+              "high",
+              "max"
+            ],
+            "supportsFastMode": true
+          },
+          {
+            "value": "haiku",
+            "displayName": "Haiku"
+          }
+        ],
+        "current_permission_mode": "default"
+      },
+      "out": {
+        "models": [
+          {
+            "value": "opus",
+            "label": "Opus"
+          },
+          {
+            "value": "haiku",
+            "label": "Haiku"
+          }
+        ],
+        "current": "opus"
+      }
+    },
+    {
+      "input": {
+        "models": [
+          {
+            "value": "default",
+            "displayName": "Default (recommended)",
+            "resolvedModel": "claude-sonnet-5-5"
+          },
+          {
+            "value": "claude-opus-5-5[1m]"
+          }
+        ]
+      },
+      "out": {
+        "models": [
+          {
+            "value": "default",
+            "label": "Default (recommended)"
+          },
+          {
+            "value": "claude-opus-5-5[1m]",
+            "label": "claude-opus-5-5[1m]"
+          }
+        ],
+        "current": "default"
+      }
+    },
+    {
+      "input": {
+        "models": [
+          {
+            "value": "default",
+            "displayName": "Default (recommended)"
+          }
+        ]
+      },
+      "out": {
+        "models": [
+          {
+            "value": "default",
+            "label": "Default (recommended)"
+          }
+        ],
+        "current": "default"
+      }
+    },
+    {
+      "input": {
+        "models": []
+      },
+      "out": null
+    },
+    {
+      "input": {},
+      "out": null
+    }
+  ],
+  "codex": [
+    {
+      "input": [
+        {
+          "id": "gpt-a",
+          "displayName": "GPT A"
+        },
+        {
+          "id": "gpt-b",
+          "displayName": "GPT B",
+          "isDefault": true
+        },
+        {
+          "id": "h",
+          "hidden": true
+        }
+      ],
+      "out": {
+        "models": [
+          {
+            "value": "gpt-a",
+            "label": "GPT A"
+          },
+          {
+            "value": "gpt-b",
+            "label": "GPT B"
+          }
+        ],
+        "current": "gpt-b"
+      }
+    },
+    {
+      "input": [
+        {
+          "id": "gpt-a",
+          "displayName": "GPT A",
+          "isDefault": true,
+          "supportedReasoningEfforts": [
+            {
+              "reasoningEffort": "low"
+            },
+            {
+              "reasoningEffort": "high"
+            }
+          ],
+          "defaultReasoningEffort": "low",
+          "serviceTiers": [
+            {
+              "id": "priority",
+              "name": "Fast",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "id": "gpt-b",
+          "displayName": "GPT B",
+          "supportedReasoningEfforts": [
+            {
+              "reasoningEffort": "medium"
+            }
+          ],
+          "defaultReasoningEffort": "medium"
+        }
+      ],
+      "out": {
+        "models": [
+          {
+            "value": "gpt-a",
+            "label": "GPT A"
+          },
+          {
+            "value": "gpt-b",
+            "label": "GPT B"
+          }
+        ],
+        "current": "gpt-a"
+      }
+    },
+    {
+      "input": [
+        {
+          "model": "gpt-c"
+        },
+        {
+          "id": "",
+          "displayName": "nameless"
+        },
+        "x",
+        null
+      ],
+      "out": {
+        "models": [
+          {
+            "value": "gpt-c",
+            "label": "gpt-c"
+          }
+        ],
+        "current": "gpt-c"
+      }
+    },
+    {
+      "input": [
+        {
+          "id": "h",
+          "hidden": true
+        }
+      ],
+      "out": null
+    },
+    {
+      "input": [],
+      "out": null
+    }
+  ],
+  "grok": [
+    {
+      "input": {
+        "_meta": {
+          "modelState": {
+            "currentModelId": "grok-4.7",
+            "availableModels": [
+              {
+                "modelId": "grok-4.7",
+                "name": "Grok 4.7"
+              },
+              {
+                "modelId": "grok-4.6"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "models": [
+          {
+            "value": "grok-4.7",
+            "label": "Grok 4.7"
+          },
+          {
+            "value": "grok-4.6",
+            "label": "grok-4.6"
+          }
+        ],
+        "current": "grok-4.7"
+      }
+    },
+    {
+      "input": {},
+      "out": null
+    },
+    {
+      "input": {
+        "_meta": {
+          "modelState": {
+            "currentModelId": "",
+            "availableModels": [
+              {
+                "modelId": "a",
+                "name": ""
+              },
+              {
+                "modelId": ""
+              },
+              "x",
+              {
+                "name": "no id"
+              }
+            ]
+          }
+        }
+      },
+      "out": {
+        "models": [
+          {
+            "value": "a",
+            "label": "a"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "_meta": {
+          "modelState": {
+            "availableModels": []
+          }
+        }
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "_meta": {
+          "modelState": []
+        }
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "_meta": "x"
+      },
+      "out": null
+    }
+  ],
+  "cursor": [
+    {
+      "input": "Available models\n\nauto - Auto (default)\ngpt-5.3-codex - Codex 5.3\nsonnet-4.6 - Sonnet 4.6 (current)\n\nTip: use --model\n",
+      "out": {
+        "models": [
+          {
+            "value": "auto",
+            "label": "Auto"
+          },
+          {
+            "value": "gpt-5.3-codex",
+            "label": "Codex 5.3"
+          },
+          {
+            "value": "sonnet-4.6",
+            "label": "Sonnet 4.6"
+          }
+        ],
+        "current": "sonnet-4.6"
+      }
+    },
+    {
+      "input": "nothing here",
+      "out": null
+    },
+    {
+      "input": "",
+      "out": null
+    },
+    {
+      "input": "  opus-4.7 - Opus 4.7   (current)  (default)\r\n\tsonnet - Sonnet \n",
+      "out": {
+        "models": [
+          {
+            "value": "opus-4.7",
+            "label": "Opus 4.7"
+          },
+          {
+            "value": "sonnet",
+            "label": "Sonnet"
+          }
+        ],
+        "current": "opus-4.7"
+      }
+    },
+    {
+      "input": "a - x (default)\nb - y (default)\nc -  z",
+      "out": {
+        "models": [
+          {
+            "value": "a",
+            "label": "x"
+          },
+          {
+            "value": "b",
+            "label": "y"
+          },
+          {
+            "value": "c",
+            "label": "z"
+          }
+        ],
+        "current": "b"
+      }
+    },
+    {
+      "input": "a -\nb - \n - c\nd-e - f\nx -  (current)\ny - (current) tail\nz - Two  (default)words",
+      "out": {
+        "models": [
+          {
+            "value": "d-e",
+            "label": "f"
+          },
+          {
+            "value": "x",
+            "label": ""
+          },
+          {
+            "value": "y",
+            "label": "tail"
+          },
+          {
+            "value": "z",
+            "label": "Twowords"
+          }
+        ],
+        "current": "y"
+      }
+    },
+    {
+      "input": "only line - z\nk - v w",
+      "out": null
+    }
+  ],
+  "pi": [
+    {
+      "models": [
+        {
+          "provider": "deepseek",
+          "id": "deepseek-v4-flash"
+        },
+        {
+          "provider": "deepseek",
+          "id": "deepseek-v4-pro",
+          "name": "DeepSeek V4 Pro"
+        }
+      ],
+      "state": {
+        "model": {
+          "provider": "deepseek",
+          "id": "deepseek-v4-flash"
+        }
+      },
+      "out": {
+        "models": [
+          {
+            "value": "deepseek/deepseek-v4-flash",
+            "label": "deepseek-v4-flash"
+          },
+          {
+            "value": "deepseek/deepseek-v4-pro",
+            "label": "DeepSeek V4 Pro"
+          }
+        ],
+        "current": "deepseek/deepseek-v4-flash"
+      }
+    },
+    {
+      "models": [
+        {
+          "id": "deepseek-v4-flash",
+          "name": "DeepSeek V4 Flash",
+          "provider": "deepseek",
+          "reasoning": true,
+          "input": [
+            "text"
+          ]
+        },
+        {
+          "id": "deepseek-v4-pro",
+          "name": "DeepSeek V4 Pro",
+          "provider": "deepseek",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ]
+        }
+      ],
+      "state": {
+        "model": {
+          "id": "deepseek-v4-flash",
+          "name": "DeepSeek V4 Flash",
+          "provider": "deepseek"
+        },
+        "thinkingLevel": "high",
+        "isStreaming": false,
+        "sessionId": "fake-pi-session"
+      },
+      "out": {
+        "models": [
+          {
+            "value": "deepseek/deepseek-v4-flash",
+            "label": "DeepSeek V4 Flash"
+          },
+          {
+            "value": "deepseek/deepseek-v4-pro",
+            "label": "DeepSeek V4 Pro"
+          }
+        ],
+        "current": "deepseek/deepseek-v4-flash"
+      }
+    },
+    {
+      "models": [
+        {
+          "provider": "",
+          "id": "x"
+        },
+        {
+          "provider": "p"
+        },
+        "x",
+        {
+          "provider": "p",
+          "id": "q",
+          "name": ""
+        }
+      ],
+      "state": {
+        "model": {
+          "provider": "p"
+        }
+      },
+      "out": {
+        "models": [
+          {
+            "value": "p/q",
+            "label": "q"
+          }
+        ]
+      }
+    },
+    {
+      "models": [
+        {
+          "provider": "p",
+          "id": "q"
+        }
+      ],
+      "state": {
+        "model": "p/q"
+      },
+      "out": {
+        "models": [
+          {
+            "value": "p/q",
+            "label": "q"
+          }
+        ]
+      }
+    },
+    {
+      "models": [],
+      "state": {},
+      "out": null
+    }
+  ]
+}

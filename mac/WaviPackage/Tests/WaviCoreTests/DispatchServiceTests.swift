@@ -40,7 +40,7 @@ private func answer(_ dir: String, _ id: String, timeout: Duration = .seconds(3)
 
 private func json(_ text: String) -> OrderedJSON { OrderedJSON.parse(text)! }
 
-private final class Recorder<T: Sendable>: Sendable {
+private final class Captured<T: Sendable>: Sendable {
   let items = Mutex<[T]>([])
   func add(_ item: T) { items.withLock { $0.append(item) } }
   var all: [T] { items.withLock { $0 } }
@@ -49,7 +49,7 @@ private final class Recorder<T: Sendable>: Sendable {
 @Suite struct WaviRequestServerTests {
   @Test func answersTheRightTokenAfterCheckingTheCommand() async throws {
     let root = tempDir() + "/root"
-    let calls = Recorder<WaviCall>()
+    let calls = Captured<WaviCall>()
     let server = WaviRequestServer(root: root, secret: String(repeating: "f", count: 64)) {
       calls.add($0)
       return .ok("listed")
@@ -77,7 +77,7 @@ private final class Recorder<T: Sendable>: Sendable {
 
   @Test func refusesABadCommandAndStaysSilentForAWrongToken() async throws {
     let root = tempDir() + "/root"
-    let asked = Recorder<WaviCall>()
+    let asked = Captured<WaviCall>()
     let server = WaviRequestServer(root: root, secret: String(repeating: "f", count: 64)) {
       asked.add($0)
       return .ok("x")
@@ -130,9 +130,9 @@ private final class Recorder<T: Sendable>: Sendable {
 
 @Suite struct DispatchBrokerTests {
   private func setup(_ owners: [String: String], answerMs: Int = 200, store: InboxStore? = nil) -> (
-    DispatchBroker<String>, Recorder<(String, DispatchRequest)>
+    DispatchBroker<String>, Captured<(String, DispatchRequest)>
   ) {
-    let sent = Recorder<(String, DispatchRequest)>()
+    let sent = Captured<(String, DispatchRequest)>()
     let broker = DispatchBroker<String>(
       ownerOf: { owners[$0] }, send: { sent.add(($0, $1)) }, answerMs: answerMs, store: store)
     return (broker, sent)
@@ -174,7 +174,7 @@ private final class Recorder<T: Sendable>: Sendable {
   }
 
   @Test func deadlineIsUnderWavisOwnWait() async throws {
-    let sent = Recorder<(String, DispatchRequest)>()
+    let sent = Captured<(String, DispatchRequest)>()
     let broker = DispatchBroker<String>(ownerOf: { _ in "w" }, send: { sent.add(($0, $1)) }, now: { 1_000_000 })
     async let result = broker.call(WaviCall(sessionId: "s", command: .browser(.reload)))
     while sent.all.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
@@ -340,12 +340,12 @@ private func recordedArgs(_ dir: String) -> [String] {
     userData: String, tmp: String, toolsOn: Bool = true, loginPath: String? = nil, codexConfig: String = "/nonexistent",
     owners: [String: String] = [:], gui: [String: Bool] = [:],
     answer: @escaping @Sendable (DispatchRequest) -> WaviResult? = { _ in nil }
-  ) -> (DispatchService<String>, Recorder<DispatchRequest>) {
+  ) -> (DispatchService<String>, Captured<DispatchRequest>) {
     var options = DispatchService<String>.Options(
       userData: userData, cliCommand: ["/Applications/Wavi.app/Contents/MacOS/Wavi", "/x/out/main/wavi-cli.js"],
       toolsOn: { toolsOn }, loginPath: { loginPath }, codexConfig: codexConfig)
     options.tmpBase = tmp
-    let sent = Recorder<DispatchRequest>()
+    let sent = Captured<DispatchRequest>()
     let box = Mutex<DispatchService<String>?>(nil)
     let made = DispatchService<String>(
       options: options, ownerOf: { owners[$0] },

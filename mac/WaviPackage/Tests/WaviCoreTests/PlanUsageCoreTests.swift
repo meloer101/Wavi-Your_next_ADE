@@ -127,7 +127,7 @@ private func codexUsage(_ percent: Double, at: Double = 0, resetsAt: Double? = n
 }
 
 /// Collects what callbacks received.
-private final class Recorder<T: Sendable>: Sendable {
+private final class Captured<T: Sendable>: Sendable {
   private let items = Mutex<[T]>([])
   func add(_ item: T) { items.withLock { $0.append(item) } }
   var all: [T] { items.withLock { $0 } }
@@ -195,7 +195,7 @@ private final class Recorder<T: Sendable>: Sendable {
   @Test func codexReadsKeepsOneAppServerAndPassesOnPushes() async throws {
     let fake = try FakeCLIs()
     try fake.tool("codex", codexBody(reply: #""result":"# + codexResult, login: plusLogin))
-    let pushed = Recorder<VendorUsage>()
+    let pushed = Captured<VendorUsage>()
     let client = CodexAccountClient(shell: fake.shell, onUpdate: pushed.add, now: { at })
     let outcome = await client.read()
     guard case .ok(let usage?, let plan) = outcome else {
@@ -292,9 +292,9 @@ private final class PollerHarness: Sendable {
   }
 
   private let state: Mutex<State>
-  let applied = Recorder<VendorUsage>()
-  let shown = Recorder<VendorUsage>()
-  let accounts = Recorder<UsageAccount>()
+  let applied = Captured<VendorUsage>()
+  let shown = Captured<VendorUsage>()
+  let accounts = Captured<UsageAccount>()
   private let box = Mutex<PlanUsagePoller?>(nil)
 
   init(_ answers: [PollOutcome]) {
@@ -512,8 +512,8 @@ private final class DataDir: Sendable {
   @Test func keepsTheFiguresAndTheAlertsAcrossRestarts() throws {
     let dir = try DataDir()
     let now = 1_792_413_000_000.0
-    let usage = Recorder<VendorUsage>()
-    let alerts = Recorder<UsageAlert>()
+    let usage = Captured<VendorUsage>()
+    let alerts = Captured<UsageAlert>()
     let store = PlanUsageStore(directory: dir.path, now: { now }, onUsage: usage.add, onAlert: alerts.add)
     let reading = codexUsage(91, at: now, resetsAt: now + 3_600_000)
     store.update(reading)
@@ -537,7 +537,7 @@ private final class DataDir: Sendable {
     #expect(usage.all.count == 1)
 
     // After a restart: the figures are there, and 90 % is not announced again.
-    let again = Recorder<UsageAlert>()
+    let again = Captured<UsageAlert>()
     let restarted = PlanUsageStore(directory: dir.path, now: { now + 60_000 }, onUsage: { _ in }, onAlert: again.add)
     #expect(restarted.list() == store.list())
     restarted.update(codexUsage(92, at: now + 60_000, resetsAt: now + 3_600_000))
@@ -557,9 +557,9 @@ private final class DataDir: Sendable {
 @Suite struct PlanUsageServiceTests {
   @Test func keepsSessionReadingsAndShowsAOneOffAsk() async throws {
     let dir = try DataDir()
-    let usage = Recorder<VendorUsage>()
-    let accounts = Recorder<UsageAccount>()
-    let asks = Recorder<CliAgent>()
+    let usage = Captured<VendorUsage>()
+    let accounts = Captured<UsageAccount>()
+    let asks = Captured<CliAgent>()
     let now = 1_792_413_000_000.0
     let claude = SessionMeta.parseClaudeAccountUsage(
       .object([

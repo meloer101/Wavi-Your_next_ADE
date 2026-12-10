@@ -31,7 +31,9 @@ private func write(_ text: String, _ path: String) throws {
 
 /// A GitRunner whose `git` is a wrapper: a command whose arguments contain ` <match> ` runs, then touches `<dir>/held`
 /// and sleeps `hold` seconds (or exits 1 without running when `fail`); everything else is the real git.
-private func wrappedRunner(_ dir: String, match: String, hold: Int = 2, fail: Bool = false) throws -> GitRunner {
+private func wrappedRunner(
+  _ dir: String, match: String, hold: Int = 2, fail: Bool = false, alsoFail: String? = nil
+) throws -> GitRunner {
   let realGit = try #require(
     (environment["PATH"] ?? "").split(separator: ":").map { "\($0)/git" }.first {
       FileManager.default.isExecutableFile(atPath: $0)
@@ -47,6 +49,7 @@ private func wrappedRunner(_ dir: String, match: String, hold: Int = 2, fail: Bo
     #!/bin/sh
     case " $* " in
       *" \(match) "*) \(held) ;;
+      \(alsoFail.map { "*\" \($0) \"*) echo \"cannot: \($0)\" >&2; exit 1 ;;" } ?? "")
     esac
     exec "\(realGit)" "$@"
 
@@ -214,6 +217,40 @@ private func inRebase(_ worktree: String) async throws -> Bool {
     #expect(try String(contentsOfFile: worktree + "/f", encoding: .utf8) == "edited\n")
     #expect(try String(contentsOfFile: worktree + "/u", encoding: .utf8) == "new\n")
     #expect(await refExists(root) == false)
+  }
+
+  @Test func aFailedRestoreAlsoDeletesTheBranchItMade() async throws {
+    let dir = try tempDir()
+    defer { try? FileManager.default.removeItem(atPath: dir) }
+    let (root, worktree, request) = try await archived(dir)
+    try await sh(root, "branch", "-D", "keep")
+    let failing = ArchiveService(
+      runner: try wrappedRunner(dir, match: "stash apply", fail: true), lang: .en, isProjectRoot: { _ in true })
+    guard case .failed = await failing.restoreArchive(request) else {
+      Issue.record("restored")
+      return
+    }
+    #expect(await refExists(root))
+    #expect(!FileManager.default.fileExists(atPath: worktree))
+    #expect(await GitRunner(lang: .en).refExists(root, "refs/heads/keep") == false)
+    let archive = ArchiveService(runner: GitRunner(lang: .en), lang: .en, isProjectRoot: { _ in true })
+    #expect(await archive.restoreArchive(request) == .restored)
+    #expect(try String(contentsOfFile: worktree + "/u", encoding: .utf8) == "new\n")
+  }
+
+  @Test func aRollbackThatCannotRemoveTheWorktreeIsReportedAndKeepsTheRef() async throws {
+    let dir = try tempDir()
+    defer { try? FileManager.default.removeItem(atPath: dir) }
+    let (root, _, request) = try await archived(dir)
+    let failing = ArchiveService(
+      runner: try wrappedRunner(dir, match: "stash apply", fail: true, alsoFail: "remove"), lang: .en,
+      isProjectRoot: { _ in true })
+    guard case .failed(let message) = await failing.restoreArchive(request) else {
+      Issue.record("restored")
+      return
+    }
+    #expect(message.contains("cannot: remove"))
+    #expect(await refExists(root))
   }
 
   @Test func aCancelledRestoreStillBringsTheSnapshotBack() async throws {

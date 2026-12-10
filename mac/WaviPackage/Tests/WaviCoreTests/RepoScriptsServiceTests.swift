@@ -2,7 +2,9 @@
 // folders of Vectors/repo-scripts-main.json (src/main/repo-scripts.vectors.test.ts) rebuilt here, the repo-scripts.json
 // store and port blocks, finding a worktree's repository, and captured runs of real short shell scripts. Everything
 // in temp folders; git with no global config.
+import Darwin
 import Foundation
+import Synchronization
 import Testing
 
 @testable import WaviCore
@@ -315,6 +317,25 @@ private func makeFolders(_ base: String) async throws {
     let next = await second.result()
     #expect(next.code == 0 && !next.cancelled && next.output.contains("second\n"))
     #expect(Date().timeIntervalSince(started) < 5)
+  }
+
+  @Test func aCancelAfterTheShellExitedNeverSignalsItsPidAlone() async throws {
+    // The shell exits at once; what it started moved to a group of its own and holds the output, so the run is not
+    // over. The shell's group is empty and its pid reaped (it may be another process's now): nothing goes to it.
+    let cwd = try tempDir()
+    defer { try? FileManager.default.removeItem(atPath: cwd) }
+    let killed = Mutex<[Int32]>([])
+    let runs = ScriptRun(killProcess: { pid, signal in
+      killed.withLock { $0.append(pid) }
+      return Darwin.kill(pid, signal)
+    })
+    let run = runs.start(
+      key: "k", cwd: cwd, script: "/usr/bin/perl -e 'setpgrp(0, 0); sleep 2' &\necho started", baseEnv: environment)
+    try await Task.sleep(for: .milliseconds(500))
+    runs.cancel("k")
+    let result = await run.result()
+    #expect(result.cancelled && result.output.contains("started"))
+    #expect(killed.withLock { $0 } == [])
   }
 }
 

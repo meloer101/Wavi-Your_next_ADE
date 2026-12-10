@@ -1,0 +1,782 @@
+{
+  "scutil": [
+    {
+      "name": "all on",
+      "text": "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.local\n    1 : 169.254/16\n    2 : <local>\n    3 : my host\n  }\n  FTPPassive : 1\n  HTTPEnable : 1\n  HTTPPort : 7890\n  HTTPProxy : 127.0.0.1\n  HTTPSEnable : 1\n  HTTPSPort : 7890\n  HTTPSProxy : 127.0.0.1\n  SOCKSEnable : 1\n  SOCKSPort : 7891\n  SOCKSProxy : 127.0.0.1\n}\n",
+      "out": {
+        "https": "127.0.0.1:7890",
+        "http": "127.0.0.1:7890",
+        "socks": "127.0.0.1:7891",
+        "exceptions": [
+          "*.local",
+          "169.254/16",
+          "<local>",
+          "my host"
+        ],
+        "pacOnly": false
+      }
+    },
+    {
+      "name": "nothing",
+      "text": "<dictionary> {\n  FTPPassive : 1\n}\n",
+      "out": {
+        "exceptions": [],
+        "pacOnly": false
+      }
+    },
+    {
+      "name": "empty",
+      "text": "",
+      "out": {
+        "exceptions": [],
+        "pacOnly": false
+      }
+    },
+    {
+      "name": "https only",
+      "text": "<dictionary> {\n  HTTPSEnable : 1\n  HTTPSPort : 443\n  HTTPSProxy : proxy.corp\n}\n",
+      "out": {
+        "https": "proxy.corp:443",
+        "exceptions": [],
+        "pacOnly": false
+      }
+    },
+    {
+      "name": "http without a port",
+      "text": "<dictionary> {\n  HTTPEnable : 1\n  HTTPProxy : proxy.corp\n}\n",
+      "out": {
+        "http": "proxy.corp",
+        "exceptions": [],
+        "pacOnly": false
+      }
+    },
+    {
+      "name": "an empty port",
+      "text": "<dictionary> {\n  HTTPEnable : 1\n  HTTPPort :  \n  HTTPProxy : proxy.corp\n}\n",
+      "out": {
+        "http": "proxy.corp",
+        "exceptions": [],
+        "pacOnly": false
+      }
+    },
+    {
+      "name": "switched off",
+      "text": "<dictionary> {\n  HTTPEnable : 0\n  HTTPPort : 80\n  HTTPProxy : proxy.corp\n}\n",
+      "out": {
+        "exceptions": [],
+        "pacOnly": false
+      }
+    },
+    {
+      "name": "enabled without a host",
+      "text": "<dictionary> {\n  HTTPSEnable : 1\n  HTTPSPort : 80\n}\n",
+      "out": {
+        "exceptions": [],
+        "pacOnly": false
+      }
+    },
+    {
+      "name": "a blank host",
+      "text": "<dictionary> {\n  HTTPSEnable : 1\n  HTTPSProxy :    \n}\n",
+      "out": {
+        "exceptions": [],
+        "pacOnly": false
+      }
+    },
+    {
+      "name": "PAC only",
+      "text": "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.corp\n  }\n  ProxyAutoConfigEnable : 1\n  ProxyAutoConfigURLString : http://wpad/proxy.pac\n}\n",
+      "out": {
+        "exceptions": [
+          "*.corp"
+        ],
+        "pacOnly": true
+      }
+    },
+    {
+      "name": "PAC with a proxy too",
+      "text": "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.corp\n  }\n  ProxyAutoConfigEnable : 1\n  ProxyAutoConfigURLString : http://wpad/proxy.pac\n}\n\n  HTTPEnable : 1\n  HTTPProxy : h\n",
+      "out": {
+        "http": "h",
+        "exceptions": [
+          "*.corp"
+        ],
+        "pacOnly": false
+      }
+    },
+    {
+      "name": "PAC switched off",
+      "text": "<dictionary> {\n  ProxyAutoConfigEnable : 0\n}\n",
+      "out": {
+        "exceptions": [],
+        "pacOnly": false
+      }
+    },
+    {
+      "name": "carriage returns",
+      "text": "<dictionary> {\r\n  HTTPEnable : 1\r\n  HTTPPort : 8080\r\n  HTTPProxy : h\r\n}\r\n",
+      "out": {
+        "http": "h:8080",
+        "exceptions": [],
+        "pacOnly": false
+      }
+    },
+    {
+      "name": "tabs and wide spaces before keys",
+      "text": "\tHTTPEnable : 1\n　HTTPProxy : h \n",
+      "out": {
+        "http": "h",
+        "exceptions": [],
+        "pacOnly": false
+      }
+    },
+    {
+      "name": "the first of a repeated key",
+      "text": "HTTPEnable : 1\nHTTPProxy : first\nHTTPProxy : second\n",
+      "out": {
+        "http": "first",
+        "exceptions": [],
+        "pacOnly": false
+      }
+    },
+    {
+      "name": "a key inside another word",
+      "text": "XHTTPEnable : 1\nHTTPProxy : h\n",
+      "out": {
+        "exceptions": [],
+        "pacOnly": false
+      }
+    },
+    {
+      "name": "a different separator",
+      "text": "HTTPEnable: 1\nHTTPProxy : h\n",
+      "out": {
+        "exceptions": [],
+        "pacOnly": false
+      }
+    },
+    {
+      "name": "exceptions with blanks and odd lines",
+      "text": "ExceptionsList : <array> {   0 : same-line\n  1 :   \n  x : y\n  12 : twelve \n  3 :  spaced  \n}\nHTTPSEnable : 1\nHTTPSProxy : h\n",
+      "out": {
+        "https": "h",
+        "exceptions": [
+          "same-line",
+          "twelve",
+          "spaced"
+        ],
+        "pacOnly": false
+      }
+    },
+    {
+      "name": "exceptions cut at the first brace",
+      "text": "ExceptionsList : <array> {\n  0 : a}b\n  1 : c\n}\n",
+      "out": {
+        "exceptions": [
+          "a"
+        ],
+        "pacOnly": false
+      }
+    },
+    {
+      "name": "exceptions without a closing brace",
+      "text": "ExceptionsList : <array> {\n  0 : a\n",
+      "out": {
+        "exceptions": [],
+        "pacOnly": false
+      }
+    },
+    {
+      "name": "line separators",
+      "text": "HTTPEnable : 1 HTTPProxy : h HTTPPort : 1\n",
+      "out": {
+        "http": "h:1",
+        "exceptions": [],
+        "pacOnly": false
+      }
+    },
+    {
+      "name": "CJK host",
+      "text": "HTTPSEnable : 1\nHTTPSProxy : 代理.例子\n",
+      "out": {
+        "https": "代理.例子",
+        "exceptions": [],
+        "pacOnly": false
+      }
+    }
+  ],
+  "pac": [
+    {
+      "answer": "PROXY 10.0.0.1:8080; DIRECT",
+      "out": {
+        "https": "10.0.0.1:8080",
+        "http": "10.0.0.1:8080"
+      }
+    },
+    {
+      "answer": "DIRECT",
+      "out": {}
+    },
+    {
+      "answer": "",
+      "out": {}
+    },
+    {
+      "answer": "HTTPS secure:443",
+      "out": {
+        "https": "secure:443",
+        "http": "secure:443"
+      }
+    },
+    {
+      "answer": "SOCKS5 s:1080; PROXY p:1",
+      "out": {
+        "socks": "s:1080"
+      }
+    },
+    {
+      "answer": "SOCKS s:1080",
+      "out": {
+        "socks": "s:1080"
+      }
+    },
+    {
+      "answer": "DIRECT; PROXY p:2",
+      "out": {
+        "https": "p:2",
+        "http": "p:2"
+      }
+    },
+    {
+      "answer": "  PROXY   spaced:3  ;",
+      "out": {
+        "https": "spaced:3",
+        "http": "spaced:3"
+      }
+    },
+    {
+      "answer": "PROXY",
+      "out": {}
+    },
+    {
+      "answer": "proxy lower:1; PROXY upper:2",
+      "out": {
+        "https": "upper:2",
+        "http": "upper:2"
+      }
+    },
+    {
+      "answer": "PROXY\ttab:4",
+      "out": {
+        "https": "tab:4",
+        "http": "tab:4"
+      }
+    },
+    {
+      "answer": "PROXY a:1 extra",
+      "out": {
+        "https": "a:1",
+        "http": "a:1"
+      }
+    },
+    {
+      "answer": ";;PROXY late:5",
+      "out": {
+        "https": "late:5",
+        "http": "late:5"
+      }
+    }
+  ],
+  "env": [
+    {
+      "proxy": {},
+      "out": {}
+    },
+    {
+      "proxy": {
+        "exceptions": [
+          "*.local"
+        ]
+      },
+      "out": {}
+    },
+    {
+      "proxy": {
+        "https": "h:1"
+      },
+      "out": {
+        "HTTPS_PROXY": "http://h:1",
+        "https_proxy": "http://h:1",
+        "HTTP_PROXY": "http://h:1",
+        "http_proxy": "http://h:1",
+        "NO_PROXY": "localhost,127.0.0.1,::1",
+        "no_proxy": "localhost,127.0.0.1,::1"
+      }
+    },
+    {
+      "proxy": {
+        "http": "h:2"
+      },
+      "out": {
+        "HTTPS_PROXY": "http://h:2",
+        "https_proxy": "http://h:2",
+        "HTTP_PROXY": "http://h:2",
+        "http_proxy": "http://h:2",
+        "NO_PROXY": "localhost,127.0.0.1,::1",
+        "no_proxy": "localhost,127.0.0.1,::1"
+      }
+    },
+    {
+      "proxy": {
+        "https": "a:1",
+        "http": "b:2"
+      },
+      "out": {
+        "HTTPS_PROXY": "http://a:1",
+        "https_proxy": "http://a:1",
+        "HTTP_PROXY": "http://b:2",
+        "http_proxy": "http://b:2",
+        "NO_PROXY": "localhost,127.0.0.1,::1",
+        "no_proxy": "localhost,127.0.0.1,::1"
+      }
+    },
+    {
+      "proxy": {
+        "socks": "s:3"
+      },
+      "out": {
+        "ALL_PROXY": "socks5h://s:3",
+        "all_proxy": "socks5h://s:3",
+        "NO_PROXY": "localhost,127.0.0.1,::1",
+        "no_proxy": "localhost,127.0.0.1,::1"
+      }
+    },
+    {
+      "proxy": {
+        "https": "h:1",
+        "socks": "s:3",
+        "exceptions": [
+          "*.local",
+          "169.254/16",
+          "<local>",
+          "a b",
+          "localhost",
+          "*.local",
+          "",
+          "*.",
+          "x.*"
+        ]
+      },
+      "out": {
+        "HTTPS_PROXY": "http://h:1",
+        "https_proxy": "http://h:1",
+        "HTTP_PROXY": "http://h:1",
+        "http_proxy": "http://h:1",
+        "ALL_PROXY": "socks5h://s:3",
+        "all_proxy": "socks5h://s:3",
+        "NO_PROXY": "localhost,127.0.0.1,::1,.local,169.254/16,,.,x.*",
+        "no_proxy": "localhost,127.0.0.1,::1,.local,169.254/16,,.,x.*"
+      }
+    },
+    {
+      "proxy": {
+        "https": "",
+        "http": ""
+      },
+      "out": {}
+    }
+  ],
+  "apply": [
+    {
+      "name": "fills an empty env",
+      "env": {},
+      "next": {
+        "HTTPS_PROXY": "http://h:1",
+        "https_proxy": "http://h:1",
+        "HTTP_PROXY": "http://h:1",
+        "http_proxy": "http://h:1",
+        "NO_PROXY": "localhost,127.0.0.1,::1",
+        "no_proxy": "localhost,127.0.0.1,::1"
+      },
+      "out": {
+        "HTTPS_PROXY": "http://h:1",
+        "https_proxy": "http://h:1",
+        "HTTP_PROXY": "http://h:1",
+        "http_proxy": "http://h:1",
+        "NO_PROXY": "localhost,127.0.0.1,::1",
+        "no_proxy": "localhost,127.0.0.1,::1"
+      }
+    },
+    {
+      "name": "takes out what is gone",
+      "env": {
+        "HTTPS_PROXY": "http://h:1",
+        "https_proxy": "http://h:1",
+        "HTTP_PROXY": "http://h:1",
+        "http_proxy": "http://h:1",
+        "ALL_PROXY": "socks5h://s:2",
+        "all_proxy": "socks5h://s:2",
+        "NO_PROXY": "localhost,127.0.0.1,::1",
+        "no_proxy": "localhost,127.0.0.1,::1"
+      },
+      "next": {},
+      "out": {}
+    },
+    {
+      "name": "keeps other variables",
+      "env": {
+        "PATH": "/bin",
+        "HOME": "/h",
+        "HTTPS_PROXY": "old"
+      },
+      "next": {
+        "HTTPS_PROXY": "http://p:1",
+        "https_proxy": "http://p:1",
+        "HTTP_PROXY": "http://p:1",
+        "http_proxy": "http://p:1",
+        "NO_PROXY": "localhost,127.0.0.1,::1",
+        "no_proxy": "localhost,127.0.0.1,::1"
+      },
+      "out": {
+        "PATH": "/bin",
+        "HOME": "/h",
+        "HTTPS_PROXY": "http://p:1",
+        "https_proxy": "http://p:1",
+        "HTTP_PROXY": "http://p:1",
+        "http_proxy": "http://p:1",
+        "NO_PROXY": "localhost,127.0.0.1,::1",
+        "no_proxy": "localhost,127.0.0.1,::1"
+      }
+    },
+    {
+      "name": "merges the own bypass list",
+      "env": {},
+      "next": {
+        "HTTPS_PROXY": "http://h:1",
+        "https_proxy": "http://h:1",
+        "HTTP_PROXY": "http://h:1",
+        "http_proxy": "http://h:1",
+        "NO_PROXY": "localhost,127.0.0.1,::1",
+        "no_proxy": "localhost,127.0.0.1,::1"
+      },
+      "own": ".corp,10.0.0.0/8",
+      "out": {
+        "HTTPS_PROXY": "http://h:1",
+        "https_proxy": "http://h:1",
+        "HTTP_PROXY": "http://h:1",
+        "http_proxy": "http://h:1",
+        "NO_PROXY": ".corp,10.0.0.0/8,localhost,127.0.0.1,::1",
+        "no_proxy": ".corp,10.0.0.0/8,localhost,127.0.0.1,::1"
+      }
+    },
+    {
+      "name": "keeps the own bypass list with no proxy",
+      "env": {
+        "NO_PROXY": "x"
+      },
+      "next": {},
+      "own": "own",
+      "out": {
+        "NO_PROXY": "own",
+        "no_proxy": "own"
+      }
+    },
+    {
+      "name": "an empty own bypass list",
+      "env": {},
+      "next": {
+        "HTTPS_PROXY": "http://h:1",
+        "https_proxy": "http://h:1",
+        "HTTP_PROXY": "http://h:1",
+        "http_proxy": "http://h:1",
+        "NO_PROXY": "localhost,127.0.0.1,::1",
+        "no_proxy": "localhost,127.0.0.1,::1"
+      },
+      "own": "",
+      "out": {
+        "HTTPS_PROXY": "http://h:1",
+        "https_proxy": "http://h:1",
+        "HTTP_PROXY": "http://h:1",
+        "http_proxy": "http://h:1",
+        "NO_PROXY": "localhost,127.0.0.1,::1",
+        "no_proxy": "localhost,127.0.0.1,::1"
+      }
+    },
+    {
+      "name": "empty values are set",
+      "env": {},
+      "next": {
+        "HTTPS_PROXY": "",
+        "all_proxy": "a"
+      },
+      "out": {
+        "HTTPS_PROXY": "",
+        "all_proxy": "a"
+      }
+    }
+  ],
+  "has": [
+    {
+      "env": {},
+      "out": false
+    },
+    {
+      "env": {
+        "HTTPS_PROXY": "x"
+      },
+      "out": true
+    },
+    {
+      "env": {
+        "https_proxy": ""
+      },
+      "out": false
+    },
+    {
+      "env": {
+        "all_proxy": "y"
+      },
+      "out": true
+    },
+    {
+      "env": {
+        "NO_PROXY": "z"
+      },
+      "out": false
+    },
+    {
+      "env": {
+        "HTTP_PROXY": "",
+        "http_proxy": "p"
+      },
+      "out": true
+    }
+  ],
+  "follow": [
+    {
+      "name": "a proxy at launch",
+      "env": {},
+      "sync": "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.local\n    1 : 169.254/16\n    2 : <local>\n    3 : my host\n  }\n  FTPPassive : 1\n  HTTPEnable : 1\n  HTTPPort : 7890\n  HTTPProxy : 127.0.0.1\n  HTTPSEnable : 1\n  HTTPSPort : 7890\n  HTTPSProxy : 127.0.0.1\n  SOCKSEnable : 1\n  SOCKSPort : 7891\n  SOCKSProxy : 127.0.0.1\n}\n",
+      "later": "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.local\n    1 : 169.254/16\n    2 : <local>\n    3 : my host\n  }\n  FTPPassive : 1\n  HTTPEnable : 1\n  HTTPPort : 7890\n  HTTPProxy : 127.0.0.1\n  HTTPSEnable : 1\n  HTTPSPort : 7890\n  HTTPSProxy : 127.0.0.1\n  SOCKSEnable : 1\n  SOCKSPort : 7891\n  SOCKSProxy : 127.0.0.1\n}\n",
+      "afterLaunch": {
+        "HTTPS_PROXY": "http://127.0.0.1:7890",
+        "https_proxy": "http://127.0.0.1:7890",
+        "HTTP_PROXY": "http://127.0.0.1:7890",
+        "http_proxy": "http://127.0.0.1:7890",
+        "ALL_PROXY": "socks5h://127.0.0.1:7891",
+        "all_proxy": "socks5h://127.0.0.1:7891",
+        "NO_PROXY": "localhost,127.0.0.1,::1,.local,169.254/16",
+        "no_proxy": "localhost,127.0.0.1,::1,.local,169.254/16"
+      },
+      "afterRead": {
+        "HTTPS_PROXY": "http://127.0.0.1:7890",
+        "https_proxy": "http://127.0.0.1:7890",
+        "HTTP_PROXY": "http://127.0.0.1:7890",
+        "http_proxy": "http://127.0.0.1:7890",
+        "ALL_PROXY": "socks5h://127.0.0.1:7891",
+        "all_proxy": "socks5h://127.0.0.1:7891",
+        "NO_PROXY": "localhost,127.0.0.1,::1,.local,169.254/16",
+        "no_proxy": "localhost,127.0.0.1,::1,.local,169.254/16"
+      }
+    },
+    {
+      "name": "the proxy goes away",
+      "env": {},
+      "sync": "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.local\n    1 : 169.254/16\n    2 : <local>\n    3 : my host\n  }\n  FTPPassive : 1\n  HTTPEnable : 1\n  HTTPPort : 7890\n  HTTPProxy : 127.0.0.1\n  HTTPSEnable : 1\n  HTTPSPort : 7890\n  HTTPSProxy : 127.0.0.1\n  SOCKSEnable : 1\n  SOCKSPort : 7891\n  SOCKSProxy : 127.0.0.1\n}\n",
+      "later": "<dictionary> {\n}\n",
+      "afterLaunch": {
+        "HTTPS_PROXY": "http://127.0.0.1:7890",
+        "https_proxy": "http://127.0.0.1:7890",
+        "HTTP_PROXY": "http://127.0.0.1:7890",
+        "http_proxy": "http://127.0.0.1:7890",
+        "ALL_PROXY": "socks5h://127.0.0.1:7891",
+        "all_proxy": "socks5h://127.0.0.1:7891",
+        "NO_PROXY": "localhost,127.0.0.1,::1,.local,169.254/16",
+        "no_proxy": "localhost,127.0.0.1,::1,.local,169.254/16"
+      },
+      "afterRead": {}
+    },
+    {
+      "name": "the user set a proxy",
+      "env": {
+        "HTTPS_PROXY": "mine"
+      },
+      "sync": "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.local\n    1 : 169.254/16\n    2 : <local>\n    3 : my host\n  }\n  FTPPassive : 1\n  HTTPEnable : 1\n  HTTPPort : 7890\n  HTTPProxy : 127.0.0.1\n  HTTPSEnable : 1\n  HTTPSPort : 7890\n  HTTPSProxy : 127.0.0.1\n  SOCKSEnable : 1\n  SOCKSPort : 7891\n  SOCKSProxy : 127.0.0.1\n}\n",
+      "later": "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.local\n    1 : 169.254/16\n    2 : <local>\n    3 : my host\n  }\n  FTPPassive : 1\n  HTTPEnable : 1\n  HTTPPort : 7890\n  HTTPProxy : 127.0.0.1\n  HTTPSEnable : 1\n  HTTPSPort : 7890\n  HTTPSProxy : 127.0.0.1\n  SOCKSEnable : 1\n  SOCKSPort : 7891\n  SOCKSProxy : 127.0.0.1\n}\n",
+      "afterLaunch": {
+        "HTTPS_PROXY": "mine"
+      },
+      "afterRead": {
+        "HTTPS_PROXY": "mine"
+      }
+    },
+    {
+      "name": "an empty proxy variable does not count",
+      "env": {
+        "https_proxy": ""
+      },
+      "sync": "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.local\n    1 : 169.254/16\n    2 : <local>\n    3 : my host\n  }\n  FTPPassive : 1\n  HTTPEnable : 1\n  HTTPPort : 7890\n  HTTPProxy : 127.0.0.1\n  HTTPSEnable : 1\n  HTTPSPort : 7890\n  HTTPSProxy : 127.0.0.1\n  SOCKSEnable : 1\n  SOCKSPort : 7891\n  SOCKSProxy : 127.0.0.1\n}\n",
+      "later": "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.local\n    1 : 169.254/16\n    2 : <local>\n    3 : my host\n  }\n  FTPPassive : 1\n  HTTPEnable : 1\n  HTTPPort : 7890\n  HTTPProxy : 127.0.0.1\n  HTTPSEnable : 1\n  HTTPSPort : 7890\n  HTTPSProxy : 127.0.0.1\n  SOCKSEnable : 1\n  SOCKSPort : 7891\n  SOCKSProxy : 127.0.0.1\n}\n",
+      "afterLaunch": {
+        "https_proxy": "http://127.0.0.1:7890",
+        "HTTPS_PROXY": "http://127.0.0.1:7890",
+        "HTTP_PROXY": "http://127.0.0.1:7890",
+        "http_proxy": "http://127.0.0.1:7890",
+        "ALL_PROXY": "socks5h://127.0.0.1:7891",
+        "all_proxy": "socks5h://127.0.0.1:7891",
+        "NO_PROXY": "localhost,127.0.0.1,::1,.local,169.254/16",
+        "no_proxy": "localhost,127.0.0.1,::1,.local,169.254/16"
+      },
+      "afterRead": {
+        "https_proxy": "http://127.0.0.1:7890",
+        "HTTPS_PROXY": "http://127.0.0.1:7890",
+        "HTTP_PROXY": "http://127.0.0.1:7890",
+        "http_proxy": "http://127.0.0.1:7890",
+        "ALL_PROXY": "socks5h://127.0.0.1:7891",
+        "all_proxy": "socks5h://127.0.0.1:7891",
+        "NO_PROXY": "localhost,127.0.0.1,::1,.local,169.254/16",
+        "no_proxy": "localhost,127.0.0.1,::1,.local,169.254/16"
+      }
+    },
+    {
+      "name": "the user set a bypass list",
+      "env": {
+        "no_proxy": "own.corp"
+      },
+      "sync": "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.local\n    1 : 169.254/16\n    2 : <local>\n    3 : my host\n  }\n  FTPPassive : 1\n  HTTPEnable : 1\n  HTTPPort : 7890\n  HTTPProxy : 127.0.0.1\n  HTTPSEnable : 1\n  HTTPSPort : 7890\n  HTTPSProxy : 127.0.0.1\n  SOCKSEnable : 1\n  SOCKSPort : 7891\n  SOCKSProxy : 127.0.0.1\n}\n",
+      "later": "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.local\n    1 : 169.254/16\n    2 : <local>\n    3 : my host\n  }\n  FTPPassive : 1\n  HTTPEnable : 1\n  HTTPPort : 7890\n  HTTPProxy : 127.0.0.1\n  HTTPSEnable : 1\n  HTTPSPort : 7890\n  HTTPSProxy : 127.0.0.1\n  SOCKSEnable : 1\n  SOCKSPort : 7891\n  SOCKSProxy : 127.0.0.1\n}\n",
+      "afterLaunch": {
+        "no_proxy": "own.corp,localhost,127.0.0.1,::1,.local,169.254/16",
+        "HTTPS_PROXY": "http://127.0.0.1:7890",
+        "https_proxy": "http://127.0.0.1:7890",
+        "HTTP_PROXY": "http://127.0.0.1:7890",
+        "http_proxy": "http://127.0.0.1:7890",
+        "ALL_PROXY": "socks5h://127.0.0.1:7891",
+        "all_proxy": "socks5h://127.0.0.1:7891",
+        "NO_PROXY": "own.corp,localhost,127.0.0.1,::1,.local,169.254/16"
+      },
+      "afterRead": {
+        "no_proxy": "own.corp,localhost,127.0.0.1,::1,.local,169.254/16",
+        "HTTPS_PROXY": "http://127.0.0.1:7890",
+        "https_proxy": "http://127.0.0.1:7890",
+        "HTTP_PROXY": "http://127.0.0.1:7890",
+        "http_proxy": "http://127.0.0.1:7890",
+        "ALL_PROXY": "socks5h://127.0.0.1:7891",
+        "all_proxy": "socks5h://127.0.0.1:7891",
+        "NO_PROXY": "own.corp,localhost,127.0.0.1,::1,.local,169.254/16"
+      }
+    },
+    {
+      "name": "scutil fails at launch",
+      "env": {},
+      "sync": null,
+      "later": "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.local\n    1 : 169.254/16\n    2 : <local>\n    3 : my host\n  }\n  FTPPassive : 1\n  HTTPEnable : 1\n  HTTPPort : 7890\n  HTTPProxy : 127.0.0.1\n  HTTPSEnable : 1\n  HTTPSPort : 7890\n  HTTPSProxy : 127.0.0.1\n  SOCKSEnable : 1\n  SOCKSPort : 7891\n  SOCKSProxy : 127.0.0.1\n}\n",
+      "afterLaunch": {},
+      "afterRead": {
+        "HTTPS_PROXY": "http://127.0.0.1:7890",
+        "https_proxy": "http://127.0.0.1:7890",
+        "HTTP_PROXY": "http://127.0.0.1:7890",
+        "http_proxy": "http://127.0.0.1:7890",
+        "ALL_PROXY": "socks5h://127.0.0.1:7891",
+        "all_proxy": "socks5h://127.0.0.1:7891",
+        "NO_PROXY": "localhost,127.0.0.1,::1,.local,169.254/16",
+        "no_proxy": "localhost,127.0.0.1,::1,.local,169.254/16"
+      }
+    },
+    {
+      "name": "scutil fails later",
+      "env": {},
+      "sync": "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.local\n    1 : 169.254/16\n    2 : <local>\n    3 : my host\n  }\n  FTPPassive : 1\n  HTTPEnable : 1\n  HTTPPort : 7890\n  HTTPProxy : 127.0.0.1\n  HTTPSEnable : 1\n  HTTPSPort : 7890\n  HTTPSProxy : 127.0.0.1\n  SOCKSEnable : 1\n  SOCKSPort : 7891\n  SOCKSProxy : 127.0.0.1\n}\n",
+      "later": null,
+      "afterLaunch": {
+        "HTTPS_PROXY": "http://127.0.0.1:7890",
+        "https_proxy": "http://127.0.0.1:7890",
+        "HTTP_PROXY": "http://127.0.0.1:7890",
+        "http_proxy": "http://127.0.0.1:7890",
+        "ALL_PROXY": "socks5h://127.0.0.1:7891",
+        "all_proxy": "socks5h://127.0.0.1:7891",
+        "NO_PROXY": "localhost,127.0.0.1,::1,.local,169.254/16",
+        "no_proxy": "localhost,127.0.0.1,::1,.local,169.254/16"
+      },
+      "afterRead": {
+        "HTTPS_PROXY": "http://127.0.0.1:7890",
+        "https_proxy": "http://127.0.0.1:7890",
+        "HTTP_PROXY": "http://127.0.0.1:7890",
+        "http_proxy": "http://127.0.0.1:7890",
+        "ALL_PROXY": "socks5h://127.0.0.1:7891",
+        "all_proxy": "socks5h://127.0.0.1:7891",
+        "NO_PROXY": "localhost,127.0.0.1,::1,.local,169.254/16",
+        "no_proxy": "localhost,127.0.0.1,::1,.local,169.254/16"
+      }
+    },
+    {
+      "name": "PAC resolved",
+      "env": {},
+      "sync": "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.corp\n  }\n  ProxyAutoConfigEnable : 1\n  ProxyAutoConfigURLString : http://wpad/proxy.pac\n}\n",
+      "later": "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.corp\n  }\n  ProxyAutoConfigEnable : 1\n  ProxyAutoConfigURLString : http://wpad/proxy.pac\n}\n",
+      "pac": "PROXY pac:8080; DIRECT",
+      "afterLaunch": {},
+      "afterRead": {
+        "HTTPS_PROXY": "http://pac:8080",
+        "https_proxy": "http://pac:8080",
+        "HTTP_PROXY": "http://pac:8080",
+        "http_proxy": "http://pac:8080",
+        "NO_PROXY": "localhost,127.0.0.1,::1,.corp",
+        "no_proxy": "localhost,127.0.0.1,::1,.corp"
+      }
+    },
+    {
+      "name": "PAC resolved to direct",
+      "env": {
+        "HTTP_PROXY": ""
+      },
+      "sync": "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.corp\n  }\n  ProxyAutoConfigEnable : 1\n  ProxyAutoConfigURLString : http://wpad/proxy.pac\n}\n",
+      "later": "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.corp\n  }\n  ProxyAutoConfigEnable : 1\n  ProxyAutoConfigURLString : http://wpad/proxy.pac\n}\n",
+      "pac": "DIRECT",
+      "afterLaunch": {
+        "HTTP_PROXY": ""
+      },
+      "afterRead": {}
+    },
+    {
+      "name": "PAC without a resolver",
+      "env": {},
+      "sync": "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.corp\n  }\n  ProxyAutoConfigEnable : 1\n  ProxyAutoConfigURLString : http://wpad/proxy.pac\n}\n",
+      "later": "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.corp\n  }\n  ProxyAutoConfigEnable : 1\n  ProxyAutoConfigURLString : http://wpad/proxy.pac\n}\n",
+      "afterLaunch": {},
+      "afterRead": {}
+    },
+    {
+      "name": "PAC resolver fails",
+      "env": {},
+      "sync": "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.corp\n  }\n  ProxyAutoConfigEnable : 1\n  ProxyAutoConfigURLString : http://wpad/proxy.pac\n}\n",
+      "later": "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.corp\n  }\n  ProxyAutoConfigEnable : 1\n  ProxyAutoConfigURLString : http://wpad/proxy.pac\n}\n",
+      "pac": "throw",
+      "afterLaunch": {},
+      "afterRead": {}
+    },
+    {
+      "name": "proxy at launch, PAC later",
+      "env": {},
+      "sync": "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.local\n    1 : 169.254/16\n    2 : <local>\n    3 : my host\n  }\n  FTPPassive : 1\n  HTTPEnable : 1\n  HTTPPort : 7890\n  HTTPProxy : 127.0.0.1\n  HTTPSEnable : 1\n  HTTPSPort : 7890\n  HTTPSProxy : 127.0.0.1\n  SOCKSEnable : 1\n  SOCKSPort : 7891\n  SOCKSProxy : 127.0.0.1\n}\n",
+      "later": "<dictionary> {\n  ExceptionsList : <array> {\n    0 : *.corp\n  }\n  ProxyAutoConfigEnable : 1\n  ProxyAutoConfigURLString : http://wpad/proxy.pac\n}\n",
+      "pac": "SOCKS5 s:1",
+      "afterLaunch": {
+        "HTTPS_PROXY": "http://127.0.0.1:7890",
+        "https_proxy": "http://127.0.0.1:7890",
+        "HTTP_PROXY": "http://127.0.0.1:7890",
+        "http_proxy": "http://127.0.0.1:7890",
+        "ALL_PROXY": "socks5h://127.0.0.1:7891",
+        "all_proxy": "socks5h://127.0.0.1:7891",
+        "NO_PROXY": "localhost,127.0.0.1,::1,.local,169.254/16",
+        "no_proxy": "localhost,127.0.0.1,::1,.local,169.254/16"
+      },
+      "afterRead": {
+        "ALL_PROXY": "socks5h://s:1",
+        "all_proxy": "socks5h://s:1",
+        "NO_PROXY": "localhost,127.0.0.1,::1,.corp",
+        "no_proxy": "localhost,127.0.0.1,::1,.corp"
+      }
+    }
+  ]
+}

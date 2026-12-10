@@ -1,0 +1,264 @@
+{
+  "extname": [
+    {
+      "path": "",
+      "out": ""
+    },
+    {
+      "path": ".",
+      "out": ""
+    },
+    {
+      "path": "..",
+      "out": ""
+    },
+    {
+      "path": "...",
+      "out": "."
+    },
+    {
+      "path": "a",
+      "out": ""
+    },
+    {
+      "path": "a.",
+      "out": "."
+    },
+    {
+      "path": ".a",
+      "out": ""
+    },
+    {
+      "path": "..a",
+      "out": ".a"
+    },
+    {
+      "path": "a.b",
+      "out": ".b"
+    },
+    {
+      "path": "a.b.c",
+      "out": ".c"
+    },
+    {
+      "path": ".a.b",
+      "out": ".b"
+    },
+    {
+      "path": "a..b",
+      "out": ".b"
+    },
+    {
+      "path": "a/",
+      "out": ""
+    },
+    {
+      "path": "a.b/",
+      "out": ".b"
+    },
+    {
+      "path": "a.b//",
+      "out": ".b"
+    },
+    {
+      "path": "/a.b/c",
+      "out": ""
+    },
+    {
+      "path": "/a/.b",
+      "out": ""
+    },
+    {
+      "path": "/a/..b",
+      "out": ".b"
+    },
+    {
+      "path": "/a/b..",
+      "out": "."
+    },
+    {
+      "path": "a.b/c",
+      "out": ""
+    },
+    {
+      "path": "/",
+      "out": ""
+    },
+    {
+      "path": "//",
+      "out": ""
+    },
+    {
+      "path": "/.app",
+      "out": ""
+    },
+    {
+      "path": "/x/Foo.app",
+      "out": ".app"
+    },
+    {
+      "path": "/x/Foo.app/",
+      "out": ".app"
+    },
+    {
+      "path": "/x/Foo.APP",
+      "out": ".APP"
+    },
+    {
+      "path": "/x/run.Command",
+      "out": ".Command"
+    },
+    {
+      "path": "/x/a.tar.gz",
+      "out": ".gz"
+    },
+    {
+      "path": "/x/中文.sh",
+      "out": ".sh"
+    },
+    {
+      "path": "/x/😀.pkg",
+      "out": ".pkg"
+    },
+    {
+      "path": "/x/.sh",
+      "out": ""
+    },
+    {
+      "path": "/x/..sh",
+      "out": ".sh"
+    },
+    {
+      "path": "/x/a.sh.txt",
+      "out": ".txt"
+    },
+    {
+      "path": "/x/script.scpt",
+      "out": ".scpt"
+    },
+    {
+      "path": "/x/s.applescript",
+      "out": ".applescript"
+    },
+    {
+      "path": "/x/w.workflow",
+      "out": ".workflow"
+    },
+    {
+      "path": "/x/t.terminal",
+      "out": ".terminal"
+    },
+    {
+      "path": "/x/t.tool",
+      "out": ".tool"
+    },
+    {
+      "path": "/x/p.pKg",
+      "out": ".pKg"
+    },
+    {
+      "path": "/x/I.İNI",
+      "out": ".İNI"
+    },
+    {
+      "path": "/x/file.SH",
+      "out": ".SH"
+    },
+    {
+      "path": "/x/notes.txt",
+      "out": ".txt"
+    }
+  ],
+  "opens": [
+    {
+      "path": "/x/notes.txt",
+      "isDirectory": false,
+      "mode": 33188,
+      "out": false
+    },
+    {
+      "path": "/x/notes.txt",
+      "isDirectory": false,
+      "mode": 33261,
+      "out": true
+    },
+    {
+      "path": "/x/notes.txt",
+      "isDirectory": false,
+      "mode": 33252,
+      "out": true
+    },
+    {
+      "path": "/x/notes.txt",
+      "isDirectory": false,
+      "mode": 33196,
+      "out": true
+    },
+    {
+      "path": "/x/notes.txt",
+      "isDirectory": false,
+      "mode": 33189,
+      "out": true
+    },
+    {
+      "path": "/x/folder",
+      "isDirectory": true,
+      "mode": 16877,
+      "out": false
+    },
+    {
+      "path": "/x/Foo.app",
+      "isDirectory": true,
+      "mode": 16877,
+      "out": true
+    },
+    {
+      "path": "/x/Foo.app/",
+      "isDirectory": true,
+      "mode": 16877,
+      "out": true
+    },
+    {
+      "path": "/x/run.command",
+      "isDirectory": false,
+      "mode": 33188,
+      "out": true
+    },
+    {
+      "path": "/x/build.SH",
+      "isDirectory": false,
+      "mode": 33188,
+      "out": true
+    },
+    {
+      "path": "/x/a.sh.txt",
+      "isDirectory": false,
+      "mode": 33188,
+      "out": false
+    },
+    {
+      "path": "/x/.sh",
+      "isDirectory": false,
+      "mode": 33188,
+      "out": false
+    },
+    {
+      "path": "/x/p.pKg",
+      "isDirectory": false,
+      "mode": 33188,
+      "out": true
+    },
+    {
+      "path": "/x/setuid",
+      "isDirectory": false,
+      "mode": 34816,
+      "out": false
+    },
+    {
+      "path": "/x/doc.pdf",
+      "isDirectory": false,
+      "mode": 33152,
+      "out": false
+    }
+  ]
+}

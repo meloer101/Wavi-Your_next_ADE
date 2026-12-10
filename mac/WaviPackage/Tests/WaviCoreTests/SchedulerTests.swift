@@ -112,7 +112,7 @@ private func withPrecheck(_ command: String) -> ScheduleAction {
 }
 
 /// A precheck held until the test lets it finish.
-private final class Gate: Sendable {
+private final class PrecheckGate: Sendable {
   let waiting = Mutex<CheckedContinuation<Void, Never>?>(nil)
 }
 
@@ -289,7 +289,7 @@ private func setup(
 }
 
 @Test func aTaskRemovedDuringItsPrecheckRecordsNothing() async throws {
-  let gate = Gate()
+  let gate = PrecheckGate()
   let (scheduler, h) = try setup { _, _, _ in
     await withCheckedContinuation { continuation in gate.waiting.withLock { $0 = continuation } }
     return .finished(passed: true)
