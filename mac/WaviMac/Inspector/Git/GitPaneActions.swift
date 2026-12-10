@@ -6,7 +6,7 @@ struct GitPaneActions: View {
   /// The worktree the actions work on; nil in the preview, where they do nothing.
   let root: String?
 
-  private var store: GitGraphStore { .shared }
+  @Environment(GitGraphStore.self) private var store
 
   var body: some View {
     let state = root.map(store.state) ?? RootGraph()

@@ -165,12 +165,11 @@ struct RootGraph: Equatable {
   var loads = 0
 }
 
+/// One store for the app (WaviMacApp owns it and puts it in the environment), as the Electron app's `useGit`: the
+/// panel's header and its graph read the same roots.
 @MainActor
 @Observable
 final class GitGraphStore {
-  /// One store for the app, as the Electron app's `useGit`: the panel's header and its graph read the same roots.
-  static let shared = GitGraphStore()
-
   /// How often the graph checks whether a ref moved while it shows: linked worktrees' refs are not watched
   /// (GitView.tsx POLL_MS).
   static let pollMs = 4000

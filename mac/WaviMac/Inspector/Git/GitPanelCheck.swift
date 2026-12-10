@@ -21,12 +21,12 @@
     static let liveLimitMs = 5000
 
     static func scheduleIfRequested(
-      _ store: WorkspaceStore, _ terminals: Terminals, _ defaults: UserDefaults = .standard
+      _ store: WorkspaceStore, _ terminals: Terminals, _ graphs: GitGraphStore, _ defaults: UserDefaults = .standard
     ) {
       guard let path = defaults.string(forKey: "WaviGitPanelCheck") else { return }
       DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
         Task { @MainActor in
-          let results = await run(store, profiled: defaults.string(forKey: "WaviProfile") != nil)
+          let results = await run(store, graphs, profiled: defaults.string(forKey: "WaviProfile") != nil)
           if case .ready(let daemon) = terminals.phase { await daemon.connection.shutdown(killSessions: true) }
           let encoder = JSONEncoder()
           encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
@@ -36,7 +36,7 @@
       }
     }
 
-    private static func run(_ store: WorkspaceStore, profiled: Bool) async -> [Result] {
+    private static func run(_ store: WorkspaceStore, _ graphs: GitGraphStore, profiled: Bool) async -> [Result] {
       guard profiled, !store.isPreview else {
         return [Result(check: "git panel", pass: false, detail: "launch with -WaviProfile and without -WaviPreview")]
       }
@@ -44,7 +44,6 @@
       guard let root = store.activeSession.flatMap(store.worktree(of:))?.path else {
         return [Result(check: "git panel", pass: false, detail: "no active session with a worktree")]
       }
-      let graphs = GitGraphStore.shared
       var results: [Result] = []
       func check(_ name: String, _ pass: Bool, _ detail: String) {
         results.append(Result(check: name, pass: pass, detail: detail))

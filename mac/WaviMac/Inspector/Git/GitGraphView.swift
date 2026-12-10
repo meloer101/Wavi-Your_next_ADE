@@ -10,9 +10,9 @@ struct GitGraphView: View {
   let context: InspectorContext
 
   @Environment(WorktreeWatches.self) private var watches
+  @Environment(GitGraphStore.self) private var store
   @State private var watch: WorktreeWatches.Token?
 
-  private var store: GitGraphStore { .shared }
   private var root: String? { context.preview ? nil : context.worktreePath }
 
   var body: some View {
@@ -55,8 +55,8 @@ struct GitGraphView: View {
   /// app is visible (Electron: while the document is visible).
   private func follow() async {
     guard let root else { return }
-    watch = watches.subscribe(root) { change in
-      if change.git { Task { await GitGraphStore.shared.checkForUpdates(root) } }
+    watch = watches.subscribe(root) { [store] change in
+      if change.git { Task { await store.checkForUpdates(root) } }
     }
     var known: [String] = []
     for path in [context.projectRoot, context.worktreePath].compactMap(\.self) where !known.contains(path) {
