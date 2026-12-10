@@ -214,12 +214,14 @@ struct MainWindow: View {
 
   /// Every session a tab or the sidebar lists, closed ones left out.
   private var listedIds: [String] {
-    state.worktrees.flatMap { $0.tabs.map(\.id) }.filter { !sessionTabs.closed.contains($0) }
+    (state.worktrees.flatMap { $0.tabs.map(\.id) } + state.groups.flatMap { $0.rows.map(\.id) })
+      .filter { !sessionTabs.closed.contains($0) }
   }
 
   /// Whether a session is listed (and so can be shown).
   private func listed(_ id: String) -> Bool {
-    !id.isEmpty && !sessionTabs.closed.contains(id) && state.worktrees.contains { $0.tabs.contains { $0.id == id } }
+    !id.isEmpty && !sessionTabs.closed.contains(id)
+      && (state.row(id) != nil || state.worktrees.contains { $0.tabs.contains { $0.id == id } })
   }
 
   /// 打开项目: the project's session shown in this window.
