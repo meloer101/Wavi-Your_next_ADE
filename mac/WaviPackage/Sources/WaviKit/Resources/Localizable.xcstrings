@@ -111,6 +111,17 @@
         }
       }
     },
+    "%@ 不是文件" : {
+      "comment" : "RepoScripts: .tr/settings.toml is not a regular file; the file",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is not a file"
+          }
+        }
+      }
+    },
     "%@ 个文件" : {
       "comment" : "git button hand-off text",
       "localizations" : {
@@ -206,6 +217,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ changed during the fast-forward: try again"
+          }
+        }
+      }
+    },
+    "%@ 太大（最多 64 KB）" : {
+      "comment" : "RepoScripts: .tr/settings.toml is too large; the file",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is too large (64 KB at most)"
           }
         }
       }
@@ -316,6 +338,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@'s working tree has uncommitted changes; not fast-forwarded to %2$@"
+          }
+        }
+      }
+    },
+    "%@ 第 %@ 行格式不对" : {
+      "comment" : "RepoScripts: TOML syntax error; the file, the line (digits without grouping)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ line %2$@ is malformed"
+          }
+        }
+      }
+    },
+    "%@ 第 %@ 行格式不对（%@）" : {
+      "comment" : "RepoScripts: TOML syntax error; the file, the line (digits without grouping), the parser's reason (English)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ line %2$@ is malformed (%3$@)"
           }
         }
       }
@@ -448,6 +492,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@%2$@. "
+          }
+        }
+      }
+    },
+    "%@%@：\n%@" : {
+      "comment" : "RepoScripts: approval sheet block; the script name, when it runs, the commands",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@%2$@:\n%3$@"
           }
         }
       }
@@ -837,6 +892,17 @@
         }
       }
     },
+    "[setup 脚本失败，退出码 %@ · 按回车继续]" : {
+      "comment" : "ScriptLaunch: printed when the setup script failed; the argument is the printf placeholder %s",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[setup script failed, exit code %@ · press Return to continue]"
+          }
+        }
+      }
+    },
     "[… 还有 %@ 个字符的 diff 没有给出]" : {
       "comment" : "AI 写 prompt (ship-writer): the diff was cut",
       "localizations" : {
@@ -844,6 +910,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "[… %@ more characters of the diff left out]"
+          }
+        }
+      }
+    },
+    "[运行 setup 脚本 · .tr/settings.toml]" : {
+      "comment" : "ScriptLaunch: printed before the setup script (inside a printf format: no quote, no percent)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Running setup script · .tr/settings.toml]"
           }
         }
       }
@@ -1081,6 +1158,50 @@
         }
       }
     },
+    "scripts 应该是一个表（[scripts]）" : {
+      "comment" : "RepoScripts: scripts is not a table",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scripts should be a table ([scripts])"
+          }
+        }
+      }
+    },
+    "scripts.%@ 含有不能用的字符" : {
+      "comment" : "RepoScripts: a script holds a NUL; the script name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scripts.%@ contains characters that can't be used"
+          }
+        }
+      }
+    },
+    "scripts.%@ 太长（最多 %@ 个字符）" : {
+      "comment" : "RepoScripts: a script is too long; the script name, the limit (digits without grouping)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scripts.%1$@ is too long (at most %2$@ characters)"
+          }
+        }
+      }
+    },
+    "scripts.%@ 应该是字符串或字符串数组" : {
+      "comment" : "RepoScripts: a script in .tr/settings.toml has the wrong type; the script name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scripts.%@ should be a string or an array of strings"
+          }
+        }
+      }
+    },
     "worktree 已经切到别的分支" : {
       "comment" : "PullRequestRules",
       "localizations" : {
@@ -1231,6 +1352,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : " Don't push."
+          }
+        }
+      }
+    },
+    "不运行" : {
+      "comment" : "RepoScripts: approval sheet cancel button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't run"
           }
         }
       }
@@ -3677,6 +3809,17 @@
         }
       }
     },
+    "运行" : {
+      "comment" : "RepoScripts: approval sheet confirm button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run"
+          }
+        }
+      }
+    },
     "运行 %@" : {
       "comment" : "current-action: what an agent is doing (PRD §3.2)",
       "localizations" : {
@@ -3684,6 +3827,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Running %@"
+          }
+        }
+      }
+    },
+    "运行仓库 %@ 的脚本？" : {
+      "comment" : "RepoScripts: approval sheet title; the repository's folder name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run the scripts of the %@ repository?"
           }
         }
       }
@@ -3816,6 +3970,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This project isn't on GitHub"
+          }
+        }
+      }
+    },
+    "这些命令来自仓库里的 %@，会在 worktree 里运行。内容改变后会再问一次。" : {
+      "comment" : "RepoScripts: approval sheet footer; the settings file",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These commands come from %@ in the repository and run in the worktree. You'll be asked again when they change."
           }
         }
       }
@@ -4102,6 +4267,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : " (branch names quoted from git's output; %@)"
+          }
+        }
+      }
+    },
+    "（合并前）" : {
+      "comment" : "RepoScripts: approval sheet, after the test script's name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " (before merge)"
+          }
+        }
+      }
+    },
+    "（归档时）" : {
+      "comment" : "RepoScripts: approval sheet, after the archive script's name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " (on archive)"
           }
         }
       }
