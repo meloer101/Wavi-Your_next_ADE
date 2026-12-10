@@ -31,16 +31,23 @@ enum OverviewPage: String, CaseIterable, Identifiable {
   }
 }
 
-/// The cards' look in one place: Figma 138G's values. The cards are hard to tell apart and 138 is being redrawn, so these
-/// are the ones to swap when the new values arrive.
+/// The cards' look and the columns' rhythm in one place (Figma 138G2).
 enum BoardTileStyle {
-  static var fill: some ShapeStyle { .fill.quinary }
-  /// Under the pointer and on the keyboard's card. 138G draws neither; the Electron board uses one fill for both.
-  static var activeFill: some ShapeStyle { .fill.quaternary }
+  /// Fills Opaque Tertiary, black / white 5 % (the system's tertiarySystemFill is 4.7 %).
+  static let fill = Color(nsColor: SidebarPanelStyle.fill)
+  /// Under the pointer and on the keyboard's card: the system fill, one step up. 138G2 draws neither state.
+  static let activeFill = Color(nsColor: .systemFill)
+  /// The 1 px inner stroke: black 8 % / white 10 %.
+  static let stroke = Color(
+    nsColor: .dynamic(light: .black.withAlphaComponent(0.08), dark: .white.withAlphaComponent(0.10)))
   static let radius: CGFloat = 12
   static let padding: CGFloat = 12
   /// Between two cards of a column, and between the column title and the first card.
   static let gap: CGFloat = 8
+  static let columnWidth: CGFloat = 272
+  /// Between two columns, and the board's side margins.
+  static let columnGap: CGFloat = 16
+  static let margin: CGFloat = 16
 }
 
 struct OverviewBoard: View {
@@ -54,10 +61,11 @@ struct OverviewBoard: View {
   @FocusState private var filterFocused: Bool
   @State private var viewport = CGSize.zero
 
-  /// 138G: four columns 270 wide, 14 apart, 16 in from the column's edge; narrower windows narrow them to 180, then
+  /// 138G2: four columns 272 wide, 16 apart, 16 in from the column's edge; narrower windows narrow them to 180, then
   /// the board scrolls sideways (the Electron board's min-width).
   private var columnWidth: CGFloat {
-    min(270, max(180, (viewport.width - 32 - 14 * 3) / 4))
+    let style = BoardTileStyle.self
+    return min(style.columnWidth, max(180, (viewport.width - 2 * style.margin - 3 * style.columnGap) / 4))
   }
 
   var body: some View {
@@ -122,7 +130,7 @@ struct OverviewBoard: View {
   private func board(_ columns: [BoardColumnState], empty: Bool) -> some View {
     ScrollView([.horizontal, .vertical]) {
       VStack(alignment: .leading, spacing: 16) {
-        HStack(alignment: .top, spacing: 14) {
+        HStack(alignment: .top, spacing: BoardTileStyle.columnGap) {
           ForEach(columns) { column in
             BoardColumn(
               column: column, width: columnWidth, selected: model.showsSelection ? model.selected : nil,
@@ -136,7 +144,7 @@ struct OverviewBoard: View {
             .padding(.horizontal, 4)
         }
       }
-      .padding(.horizontal, 16)
+      .padding(.horizontal, BoardTileStyle.margin)
       .padding(.top, 12)
       .padding(.bottom, 16)
       .frame(minWidth: viewport.width, minHeight: viewport.height, alignment: .topLeading)
@@ -251,11 +259,8 @@ private struct BoardTile: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .background {
       let shape = RoundedRectangle(cornerRadius: BoardTileStyle.radius)
-      if hovered || selected {
-        shape.fill(BoardTileStyle.activeFill)
-      } else {
-        shape.fill(BoardTileStyle.fill)
-      }
+      shape.fill(hovered || selected ? BoardTileStyle.activeFill : BoardTileStyle.fill)
+        .overlay(shape.strokeBorder(BoardTileStyle.stroke, lineWidth: 1))
     }
     .contentShape(.rect(cornerRadius: BoardTileStyle.radius))
     .onHover { hovered = $0 }

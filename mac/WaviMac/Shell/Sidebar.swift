@@ -64,6 +64,7 @@ struct Sidebar: View {
       }
     }
     .listStyle(.sidebar)
+    .background { SidebarPanel().ignoresSafeArea() }
     // The rows are buttons so the selection can be the grey pill; the list keeps the keyboard focus and moves it.
     .focusable()
     .focused($focused)
