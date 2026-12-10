@@ -26,7 +26,7 @@ public enum HookDirSweep {
 
     public init(
       profile: String, keep: String? = nil, uid: uid_t = getuid(),
-      legacyRoot: String = HookDirSweep.nodeTmpdir(ProcessInfo.processInfo.environment), fallbackRoot: String = "/tmp",
+      legacyRoot: String = HookDirSweep.nodeTmpdir(AppEnvironment.current()), fallbackRoot: String = "/tmp",
       now: Double = Date().timeIntervalSince1970 * 1000, minAgeMs: Double = StaleHookDirs.minSweepAgeMs,
       isLive: @escaping @Sendable (String) -> Bool = { HookLauncher.socketAnswers($0) }
     ) {
