@@ -294,22 +294,6 @@ public struct HelperEndpoints: Sendable, Equatable {
 }
 
 public enum SimHelperLaunch {
-  /// serve-sim's `dist/serve-sim.js` under `checkout ?? appPath`, `app.asar` read as `app.asar.unpacked`
-  /// (`serveSimCliPath`).
-  public static func cliPath(appPath: String, checkout: String?) -> String {
-    let path = NodePath.join(checkout ?? appPath, "node_modules", "serve-sim", "dist", "serve-sim.js")
-    let units = Array(path.utf16)
-    let asar = Array("app.asar".utf16)
-    var i = 0
-    while i + asar.count < units.count {
-      if Array(units[i..<i + asar.count]) == asar, units[i + asar.count] == 0x2F || units[i + asar.count] == 0x5C {
-        return JSText.string(units[..<(i + asar.count)]) + ".unpacked" + JSText.string(units[(i + asar.count)...])
-      }
-      i += 1
-    }
-    return path
-  }
-
   /// The `-e` code that runs the CLI with argv `[execPath, cli, ...cliArgs]` (helper.ts `launcher`): `-e` cleared from
   /// execArgv and `defaultApp` set, so the CLI reads its flags from argv[2] on. With `watchStdin`, the helper ends its
   /// whole process group once its stdin (a pipe from the app) closes: the app died without stopping it.

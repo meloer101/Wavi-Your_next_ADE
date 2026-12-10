@@ -1,6 +1,6 @@
 // Replays Vectors/simulator.json (src/shared/simulator.vectors.test.ts: simctl parsing, the MJPEG parser, the geometry)
 // and Vectors/simulator-main.json (src/main/simulator/simulator-main.vectors.test.ts: input value checks, the helper
-// line, the CLI path, [tag][JSON] frames, config messages, the remembered device), plus the HTTP body reader the Swift
+// line, [tag][JSON] frames, config messages, the remembered device), plus the HTTP body reader the Swift
 // stream adds.
 import Foundation
 import Testing
@@ -182,10 +182,6 @@ private func groups(_ value: JSONValue?) -> [SimRuntimeGroup] {
             port: Int(expected?["port"]?.number ?? 0)), "\(item["name"]?.string ?? "")")
     }
   }
-  for item in main["cliPaths"]?.array ?? [] {
-    let out = SimHelperLaunch.cliPath(appPath: item["appPath"]?.string ?? "", checkout: item["checkout"]?.string)
-    #expect(out == item["out"]?.string)
-  }
   for item in main["remembered"]?.array ?? [] {
     let json = item["json"]?.string ?? ""
     #expect(SimHelperLaunch.sanitizeLastUdid(OrderedJSON.parse(json)) == item["out"]?.string, "\(json)")
@@ -247,6 +243,16 @@ private func groups(_ value: JSONValue?) -> [SimRuntimeGroup] {
     ])
 }
 
+@Test func nodeMajorVersionReadsNodeVersionOutput() {
+  #expect(SimNode.majorVersion("v20.11.1\n") == 20)
+  #expect(SimNode.majorVersion("v18.19.0") == 18)
+  #expect(SimNode.majorVersion("  v24.14.0 \n") == 24)
+  #expect(SimNode.majorVersion("v100.0.0") == 100)
+  for bad in ["", "v", "20.11.1", "v20", "vx.1.0", "v２０.1.0", "node v20.1.0", "v-1.0.0", "v9999999.0.0"] {
+    #expect(SimNode.majorVersion(bad) == nil, "\(bad)")
+  }
+}
+
 /// session.ts's failure copy.
 @Test func failureTextsAreTheTSOnes() {
   #expect(SimulatorFailure.missing.text(.zh) == "找不到这台模拟器")
@@ -257,6 +263,8 @@ private func groups(_ value: JSONValue?) -> [SimRuntimeGroup] {
   #expect(SimulatorFailure.boot.text(.en) == "The simulator didn't start")
   #expect(SimulatorFailure.helper.text(.en) == "Couldn't connect to the simulator")
   #expect(SimulatorFailure.stopped.text(.en) == "The simulator was closed")
+  #expect(SimulatorFailure.node.text(.zh) == "需要 Node.js 20 或更新版本才能运行 iOS 模拟器")
+  #expect(SimulatorFailure.node.text(.en) == "The iOS simulator needs Node.js 20 or later")
 }
 
 @Test func httpBodyReaderDechunksAndChecksTheStatus() throws {

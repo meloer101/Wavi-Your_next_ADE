@@ -62,17 +62,25 @@ public struct SimulatorHostDeps: Sendable {
     self.log = log
   }
 
-  /// The real thing: simctl through `devices`, serve-sim through `runtime`.
+  /// The real thing: simctl through `devices`, serve-sim's `dist/serve-sim.js` at `serveSimPath` (the app bundle's copy)
+  /// run by the Node.js `node` finds, looked up again for every start. Without a usable one a start fails with
+  /// `SimulatorFailure.node` and a repair reports false.
   public static func live(
-    runtime: SimHelperRuntime, devices: SimulatorDevices = SimulatorDevices(), idleStopMs: Int,
-    lang: @escaping @Sendable () -> Lang, log: @escaping @Sendable (String) -> Void
+    serveSimPath: String, node: SimNodeLookup = SimNodeLookup(), devices: SimulatorDevices = SimulatorDevices(),
+    idleStopMs: Int, lang: @escaping @Sendable () -> Lang, log: @escaping @Sendable (String) -> Void
   ) -> SimulatorHostDeps {
     SimulatorHostDeps(
       listDevices: { try await devices.list() },
       boot: { try await devices.boot($0) },
       deviceHubHoldsInput: { await devices.deviceHubHoldsInput($0) },
-      startHelper: { udid, log in try await SimHelper.start(runtime, udid: udid, log: log) },
-      repairInput: { await SimHelper.repairInput(runtime, udid: $0) },
+      startHelper: { udid, log in
+        guard let runtime = await node.runtime(cliPath: serveSimPath) else { throw SimulatorStartFailure(.node) }
+        return try await SimHelper.start(runtime, udid: udid, log: log)
+      },
+      repairInput: { udid in
+        guard let runtime = await node.runtime(cliPath: serveSimPath) else { return false }
+        return await SimHelper.repairInput(runtime, udid: udid)
+      },
       idleStopMs: idleStopMs, lang: lang, log: log)
   }
 }
@@ -223,7 +231,9 @@ private struct StartError: Error {
         try await start(generation)
       } catch {
         guard generation == self.generation else { return }
-        let start = error as? StartError
+        let start =
+          error as? StartError
+          ?? (error as? SimulatorStartFailure).map { StartError(failure: $0.failure, message: $0.failure.text(.en)) }
         deps.log("[simulator] \(udid): \(start?.message ?? SimulatorError.message(of: error))")
         fail(start?.failure ?? .helper)
       }

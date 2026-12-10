@@ -1,6 +1,7 @@
 // One serve-sim helper per simulator (PRD F17 · iOS 模拟器), the port of src/main/simulator/helper.ts: the CLI in the
-// foreground (`--no-preview`), bound to 127.0.0.1 on a free port, run by a binary that runs JavaScript as Node
-// (`ELECTRON_RUN_AS_NODE=1`, so the Electron app's binary works as well as plain node). It prints one JSON line with its
+// foreground (`--no-preview`), bound to 127.0.0.1 on a free port, run by the user's Node.js 20 or later from the login
+// shell's PATH (SimNodeLookup; the native app bundles no Node). `ELECTRON_RUN_AS_NODE=1` stays in its environment as in
+// the TS (plain node ignores it, an Electron binary needs it). It prints one JSON line with its
 // stream and input URLs. The helper leads a session and process group of its own (Node's `detached: true`), and its
 // stdin is a pipe from this process: when the app dies without stopping it, the pipe closes and the helper ends itself.
 import Darwin
@@ -22,6 +23,45 @@ public struct SimHelperRuntime: Sendable {
   }
 
   var childEnv: [String: String] { env.merging(["ELECTRON_RUN_AS_NODE": "1"]) { $1 } }
+}
+
+/// Finds the Node.js that runs serve-sim: `node` on the login shell's PATH (the lookup agents use), version 20 or later.
+public struct SimNodeLookup: Sendable {
+  public var environment: [String: String]
+  /// The login shell's PATH (nil: none printed; the app's own PATH is used then).
+  public var loginPath: @Sendable () async -> String?
+
+  /// `loginPath` defaults to a fresh `$SHELL -l -i -c env`, as AgentDetection's.
+  public init(
+    environment: [String: String] = ProcessInfo.processInfo.environment,
+    loginPath: (@Sendable () async -> String?)? = nil
+  ) {
+    self.environment = environment
+    self.loginPath = loginPath ?? { await LoginPath.read(environment) }
+  }
+
+  /// How serve-sim at `cliPath` is run, or nil when there is no `node` on the PATH, its version does not read, or it
+  /// is older than 20. The helper gets the login PATH too, so what serve-sim starts finds the same tools.
+  public func runtime(cliPath: String) async -> SimHelperRuntime? {
+    let path = await loginPath() ?? environment["PATH"] ?? ""
+    guard let node = AgentsInstalled.executableOnPath(path, "node") else { return nil }
+    var env = environment
+    env["PATH"] = path
+    let ran = await ProcessRunner.run(
+      node, ["--version"],
+      RunOptions(cwd: AgentsInstalled.home(environment), env: env, timeoutMs: 5_000, lang: .en))
+    guard ran.code == 0, let major = SimNode.majorVersion(ran.stdout), major >= SimNode.minimumMajor else {
+      return nil
+    }
+    return SimHelperRuntime(execPath: node, cliPath: cliPath, env: env)
+  }
+}
+
+/// A start that cannot go on, with the failure the view shows (no usable Node.js).
+public struct SimulatorStartFailure: Error, Sendable, Equatable {
+  public var failure: SimulatorFailure
+
+  public init(_ failure: SimulatorFailure) { self.failure = failure }
 }
 
 /// A running helper as the device session sees it (tests give fakes).
@@ -244,7 +284,9 @@ private final class HelperChild: @unchecked Sendable {
     for source in sources { source.resume() }
     let child = spawned
     Thread.detachNewThread { [self] in
-      // Marked before the reap: `signal` holds the lock while it signals, so it never reaches a reused pid.
+      // Marked before the reap: `signal` holds the lock while it signals, so it never reaches a reused pid. Without this
+      // step, between waitpid returning (the pid is free for the system to hand out again) and `reaped` being set,
+      // `signal` could kill whatever process got the pid next. No regression test: the window is a race.
       var info = siginfo_t()
       while waitid(P_PID, id_t(child), &info, WEXITED | WNOWAIT) < 0 && errno == EINTR {}
       lock.lock()

@@ -348,6 +348,76 @@ final class HelperServer: @unchecked Sendable {
     #expect(took >= 2.5 && took < 10)
   }
 
+  /// A fake `node` in `dir`: `--version` prints `version`; anything else plays the helper on the port it is given.
+  private func fakeNode(_ dir: String, version: String) throws {
+    try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+    try script(
+      dir + "/node",
+      #"""
+      if [ "$1" = "--version" ]; then echo "\#(version)"; exit 0; fi
+      printf '{"streamUrl":"http://127.0.0.1:%s/helper/%s/stream.mjpeg","wsUrl":"ws://127.0.0.1:%s/helper/%s/ws","port":%s}\n' "$7" "$5" "$7" "$5" "$7"
+      trap 'exit 0' TERM
+      while :; do sleep 0.1; done
+      """#)
+  }
+
+  /// The live deps with `node` found on `loginPath` (or the environment's PATH when it gives none); simctl and the
+  /// connections are fakes, so no real xcrun runs.
+  @SimulatorActor private func host(_ fakes: Fakes, home: String, loginPath: String?, envPath: String) -> SimulatorHost
+  {
+    var deps = SimulatorHostDeps.live(
+      serveSimPath: "/bundle/serve-sim.js",
+      node: SimNodeLookup(environment: ["HOME": home, "PATH": envPath], loginPath: { loginPath }),
+      idleStopMs: 60_000, lang: { .zh }, log: { _ in })
+    let fake = fakes.deps()
+    deps.listDevices = fake.listDevices
+    deps.boot = fake.boot
+    deps.deviceHubHoldsInput = fake.deviceHubHoldsInput
+    deps.openStream = fake.openStream
+    deps.openSocket = fake.openSocket
+    return SimulatorHost(deps: deps)
+  }
+
+  @Test func theHelperRunsOnNode20OrLaterFromTheLoginPath() async throws {
+    let dir = try tempDir()
+    defer { try? FileManager.default.removeItem(atPath: dir) }
+    try fakeNode(dir + "/v18", version: "v18.19.0")
+    try fakeNode(dir + "/v20", version: "v20.11.1")
+    try FileManager.default.createDirectory(atPath: dir + "/empty", withIntermediateDirectories: true)
+    let needsNode = "需要 Node.js 20 或更新版本才能运行 iOS 模拟器"
+
+    // Too old: found through the app's PATH when the login shell prints none.
+    let old = Fakes()
+    let oldHost = await host(old, home: dir, loginPath: nil, envPath: dir + "/v18")
+    let a = TestViewer()
+    await oldHost.show(a, udid: udid)
+    await eventually("failed") { a.last?.phase == .failed }
+    #expect(a.last?.error == needsNode)
+    #expect(old.streams.isEmpty)
+
+    // No node at all: the login PATH wins over the app's.
+    let none = Fakes()
+    let noneHost = await host(none, home: dir, loginPath: dir + "/empty", envPath: dir + "/v20")
+    let b = TestViewer()
+    await noneHost.show(b, udid: udid)
+    await eventually("failed") { b.last?.phase == .failed }
+    #expect(b.last?.error == needsNode)
+    let repair = SimulatorHostDeps.live(
+      serveSimPath: "/bundle/serve-sim.js",
+      node: SimNodeLookup(environment: ["HOME": dir, "PATH": dir + "/empty"], loginPath: { nil }),
+      idleStopMs: 60_000, lang: { .zh }, log: { _ in })
+    #expect(await repair.repairInput(udid) == false)
+
+    // Node 20: the helper starts and its stream is read.
+    let fresh = Fakes()
+    let freshHost = await host(fresh, home: dir, loginPath: dir + "/v20:/usr/bin:/bin", envPath: dir + "/empty")
+    let c = TestViewer()
+    await freshHost.show(c, udid: udid)
+    await eventually("a stream") { fresh.streams.count == 1 }
+    #expect(c.last?.phase == .connecting)
+    await freshHost.stopAll()
+  }
+
   @Test func repairInputRunsTheCLIAndReportsItsExit() async throws {
     let dir = try tempDir()
     defer { try? FileManager.default.removeItem(atPath: dir) }

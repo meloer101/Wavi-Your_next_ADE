@@ -4238,6 +4238,17 @@
         }
       }
     },
+    "需要 Node.js 20 或更新版本才能运行 iOS 模拟器" : {
+      "comment" : "simulator: failure",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The iOS simulator needs Node.js 20 or later"
+          }
+        }
+      }
+    },
     "项目主目录不能归档" : {
       "comment" : "archive",
       "localizations" : {

@@ -1,13 +1,13 @@
-// Inputs and outputs of the simulator main side's pure parts (validate.ts's value checks, helper.ts's endpoint line and
-// CLI path, stream.ts's [tag][JSON] frames and config message, remembered.ts) for the native app's Swift port to replay
-// (PRD §6.21). This test recomputes them, so the file cannot drift;
+// Inputs and outputs of the simulator main side's pure parts (validate.ts's value checks, helper.ts's endpoint line,
+// stream.ts's [tag][JSON] frames and config message, remembered.ts) for the native app's Swift port to replay
+// (PRD §6.21). serveSimCliPath is not ported: the native app runs the copy of serve-sim in its bundle. This test recomputes them, so the file cannot drift;
 // `WAVI_WRITE_VECTORS=1 npx vitest run src/main/simulator/simulator-main.vectors.test.ts` writes it after a deliberate
 // change. Replayed by mac/WaviPackage/Tests/WaviKitTests/SimulatorTests.swift. Payloads of the wrong JSON type (a
 // string coordinate, a missing edge) have no Swift counterpart: the Swift input is typed.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { parseHelperLine, serveSimCliPath } from './helper'
+import { parseHelperLine } from './helper'
 import { sanitizeLastUdid } from './remembered'
 import { encodeHid, parseConfigMessage } from './stream'
 import { parseScroll, parseTouch, parseUsage } from './validate'
@@ -113,16 +113,6 @@ const PAYLOADS: Array<[number, object]> = [
   [0x07, { orientation: 'landscape_right' }]
 ]
 
-const CLI_PATHS: Array<[string, string | null]> = [
-  ['/repo', null],
-  ['/Applications/Wavi.app/Contents/Resources/app.asar', null],
-  ['/Applications/Wavi.app/Contents/Resources/app', '/repo'],
-  ['/a/app.asarx/app.asar', null],
-  ['/a/app.asar/b/app.asar', null],
-  ['relative/../dir', null],
-  ['/repo/', '/checkout/./x/..']
-]
-
 const REMEMBERED = [`{"lastUdid":"${UDID}"}`, '{"lastUdid":"../x"}', 'null', '[]', '{}', `{"lastUdid":"${UDID.toLowerCase()}","other":1}`, `"${UDID}"`]
 
 function compute() {
@@ -133,7 +123,6 @@ function compute() {
     helperLines: LINES.map(([name, text, udid]) => ({ name, line: text, udid, out: parseHelperLine(text, udid) })),
     configs: CONFIGS.map(([name, bytes]) => ({ name, bytes, out: parseConfigMessage(new Uint8Array(bytes)) })),
     hid: PAYLOADS.map(([tag, payload]) => ({ tag, payload: JSON.stringify(payload), out: [...encodeHid(tag, payload)] })),
-    cliPaths: CLI_PATHS.map(([appPath, checkout]) => ({ appPath, checkout, out: serveSimCliPath(appPath, checkout) })),
     remembered: REMEMBERED.map((json) => ({ json, out: sanitizeLastUdid(JSON.parse(json)) }))
   }
 }

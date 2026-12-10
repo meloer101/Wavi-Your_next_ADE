@@ -858,43 +858,6 @@
       ]
     }
   ],
-  "cliPaths": [
-    {
-      "appPath": "/repo",
-      "checkout": null,
-      "out": "/repo/node_modules/serve-sim/dist/serve-sim.js"
-    },
-    {
-      "appPath": "/Applications/Wavi.app/Contents/Resources/app.asar",
-      "checkout": null,
-      "out": "/Applications/Wavi.app/Contents/Resources/app.asar.unpacked/node_modules/serve-sim/dist/serve-sim.js"
-    },
-    {
-      "appPath": "/Applications/Wavi.app/Contents/Resources/app",
-      "checkout": "/repo",
-      "out": "/repo/node_modules/serve-sim/dist/serve-sim.js"
-    },
-    {
-      "appPath": "/a/app.asarx/app.asar",
-      "checkout": null,
-      "out": "/a/app.asarx/app.asar.unpacked/node_modules/serve-sim/dist/serve-sim.js"
-    },
-    {
-      "appPath": "/a/app.asar/b/app.asar",
-      "checkout": null,
-      "out": "/a/app.asar.unpacked/b/app.asar/node_modules/serve-sim/dist/serve-sim.js"
-    },
-    {
-      "appPath": "relative/../dir",
-      "checkout": null,
-      "out": "dir/node_modules/serve-sim/dist/serve-sim.js"
-    },
-    {
-      "appPath": "/repo/",
-      "checkout": "/checkout/./x/..",
-      "out": "/checkout/node_modules/serve-sim/dist/serve-sim.js"
-    }
-  ],
   "remembered": [
     {
       "json": "{\"lastUdid\":\"D08CB4F0-C5A9-47B3-B65E-B395108FF267\"}",
