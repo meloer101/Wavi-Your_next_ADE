@@ -37,6 +37,7 @@ struct FileTreeView: View {
                   .id(row.path)
                   .contentShape(.rect)
                   .onTapGesture { click(row) }
+                  .onDrag { store.dragItem(root, row.path) }
                   .contextMenu { menu(row) }
               }
             }

@@ -254,6 +254,14 @@ final class FilesStore {
     return try? WorktreeFileService.resolveInside(real, path).abs
   }
 
+  /// What dragging a row carries (FileTree.tsx `onDragStart`): the entry's file URL, so a terminal or another app gets
+  /// its absolute path; nothing in the preview's drawn data.
+  func dragItem(_ root: String, _ path: String) -> NSItemProvider {
+    select(root, path)
+    guard let abs = resolved(root, path) else { return NSItemProvider() }
+    return NSItemProvider(object: URL(fileURLWithPath: abs) as NSURL)
+  }
+
   func run(_ action: FileAction, _ root: String, _ row: (path: String, dir: Bool)) {
     switch action {
     case .preview:

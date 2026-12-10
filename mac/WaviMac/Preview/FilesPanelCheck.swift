@@ -106,6 +106,18 @@
       await highlightChecks(files, root, check)
       await markdownChecks(files, root, check)
 
+      // Dragging a row carries the entry's file URL (a terminal or another app gets its absolute path).
+      let provider = files.dragItem(root, "src/app.ts")
+      let types = provider.registeredTypeIdentifiers
+      let dragged: URL? = await withCheckedContinuation { done in
+        _ = provider.loadObject(ofClass: URL.self) { url, _ in done.resume(returning: url) }
+      }
+      let expectedURL = URL(fileURLWithPath: root + "/src/app.ts").resolvingSymlinksInPath()
+      check(
+        "dragging a row carries the entry's file URL",
+        types.contains("public.file-url") && dragged?.resolvingSymlinksInPath() == expectedURL,
+        "types \(types), url \(dragged?.path ?? "-")")
+
       // 3. Previewing a file (double-click, ⏎) shows its content exactly, with the changed lines marked.
       let app = "src/app.ts"
       let appText = (try? String(contentsOfFile: root + "/" + app, encoding: .utf8)) ?? ""
