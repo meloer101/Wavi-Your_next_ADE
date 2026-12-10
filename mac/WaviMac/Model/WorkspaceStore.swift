@@ -97,9 +97,7 @@ final class WorkspaceStore {
       print("[workspace] could not import the Electron workspace:", error)
     }
     let file = await disk.load() ?? WorkspaceImport.empty(now: now)
-    for entry in file.newSessionWorkdir.entries {
-      NewSessionMemory.workdir[entry.key] = Workdir(rawValue: entry.value.rawValue)
-    }
+    for entry in file.newSessionWorkdir.entries { NewSessionMemory.workdir[entry.key] = entry.value }
     for entry in file.newSessionAgent.entries { NewSessionMemory.agent[entry.key] = entry.value }
     set(file, save: false)
     loaded = true

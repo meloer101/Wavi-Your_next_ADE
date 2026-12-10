@@ -5,12 +5,6 @@ import Foundation
 import Observation
 import WaviKit
 
-/// 工作目录: a new worktree, or the project's main checkout as it is.
-enum Workdir: String, Hashable {
-  case worktree
-  case current
-}
-
 /// A branch 基于 can start from (src/shared/new-session.ts `NewSessionBranch`).
 struct BranchState: Hashable {
   let name: String
@@ -332,9 +326,10 @@ final class NewSessionForm {
     prepareChoice = true
   }
 
+  /// 工作目录 (WaviKit's `Workdir`): the choice made, else what the project used last (`initialWorkdir`).
   var workdir: Workdir {
     if notRepo { return .current }
-    return workdirChoice ?? projectID.flatMap { NewSessionMemory.workdir[$0] } ?? .worktree
+    return workdirChoice ?? NewSession.initialWorkdir(NewSessionMemory.workdir, projectId: projectID ?? "", repo: true)
   }
 
   var agent: AgentKind {
@@ -391,7 +386,8 @@ final class NewSessionForm {
   /// The request 创建 makes, remembering the project's choices as the Electron app does (a forced value is not one).
   func create() -> NewSessionRequest? {
     guard let project, let plan, canCreate else { return nil }
-    if !notRepo { NewSessionMemory.workdir[project.id] = workdir }
+    NewSessionMemory.workdir = NewSession.rememberWorkdir(
+      NewSessionMemory.workdir, projectId: project.id, choice: workdir, repo: !notRepo)
     NewSessionMemory.agent[project.id] = agent
     if source.guiSessions, let ui, !ui.forced { NewSessionMemory.ui[project.id] = ui.value }
     let request = NewSessionRequest(
