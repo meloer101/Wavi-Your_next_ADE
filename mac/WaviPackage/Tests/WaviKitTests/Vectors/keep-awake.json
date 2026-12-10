@@ -1,0 +1,78 @@
+[
+  {
+    "sets": [],
+    "calls": []
+  },
+  {
+    "sets": [
+      true
+    ],
+    "calls": [
+      "start 1"
+    ]
+  },
+  {
+    "sets": [
+      false
+    ],
+    "calls": []
+  },
+  {
+    "sets": [
+      true,
+      true
+    ],
+    "calls": [
+      "start 1"
+    ]
+  },
+  {
+    "sets": [
+      true,
+      false
+    ],
+    "calls": [
+      "start 1",
+      "stop 1"
+    ]
+  },
+  {
+    "sets": [
+      true,
+      false,
+      false
+    ],
+    "calls": [
+      "start 1",
+      "stop 1"
+    ]
+  },
+  {
+    "sets": [
+      false,
+      true,
+      true,
+      false,
+      true
+    ],
+    "calls": [
+      "start 1",
+      "stop 1",
+      "start 2"
+    ]
+  },
+  {
+    "sets": [
+      true,
+      false,
+      true,
+      false
+    ],
+    "calls": [
+      "start 1",
+      "stop 1",
+      "start 2",
+      "stop 2"
+    ]
+  }
+]
