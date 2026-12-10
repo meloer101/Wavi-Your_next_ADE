@@ -166,7 +166,7 @@
         .split(separator: "\n").map(String.init)
     }
 
-    private static func git(_ cwd: String, _ args: [String]) async -> String {
+    static func git(_ cwd: String, _ args: [String]) async -> String {
       await Task.detached {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
@@ -190,9 +190,9 @@
       return "row \(i): \(a[i].prefix(8)) vs \(b[i].prefix(8))"
     }
 
-    private static func settle() async { try? await Task.sleep(for: .milliseconds(100)) }
+    static func settle() async { try? await Task.sleep(for: .milliseconds(100)) }
 
-    private static func wait(seconds: Double, _ done: @MainActor () -> Bool) async -> Bool {
+    static func wait(seconds: Double, _ done: @MainActor () -> Bool) async -> Bool {
       let end = Date().addingTimeInterval(seconds)
       while Date() < end {
         if done() { return true }

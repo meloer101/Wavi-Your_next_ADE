@@ -52,6 +52,7 @@ struct WaviMacApp: App {
       HookCheck.scheduleIfRequested(store, terminals)
       FilesPanelCheck.scheduleIfRequested(store, terminals)
       GitPanelCheck.scheduleIfRequested(store, terminals, gitGraphs)
+      GitActionsCheck.scheduleIfRequested(store, terminals, gitGraphs)
       PanelTerminalCheck.scheduleIfRequested(store, terminals)
       WorktreeCheck.scheduleIfRequested(store, terminals)
     #endif

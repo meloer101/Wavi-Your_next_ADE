@@ -12,6 +12,10 @@ struct GitGraphView: View {
   @Environment(WorktreeWatches.self) private var watches
   @Environment(GitGraphStore.self) private var store
   @State private var watch: WorktreeWatches.Token?
+  #if DEBUG
+    @Environment(StatusStore.self) private var status
+    @Environment(\.inspectorActions) private var actions
+  #endif
 
   private var root: String? { context.preview ? nil : context.worktreePath }
 
@@ -37,6 +41,9 @@ struct GitGraphView: View {
       watch?.stop()
       watch = nil
     }
+    #if DEBUG
+      .onAppear { GitActionsCheck.attach(status: status, select: actions.select) }
+    #endif
   }
 
   @ViewBuilder
