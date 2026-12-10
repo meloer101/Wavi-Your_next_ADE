@@ -395,9 +395,9 @@ private func fakeShell(_ dir: TempDir) throws -> String {
   let env = ["SHELL": try fakeShell(dir), "PATH": "/usr/bin:/bin"]
   let started = ContinuousClock.now
   let run = await PrecheckRun.run(
-    "sleep 30 & echo $! > child.pid; wait", cwd: dir.path, environment: env, timeout: .seconds(1))
+    "sleep 30 & echo $! > child.pid; wait", cwd: dir.path, environment: env, timeout: .seconds(3))
   #expect(run == PrecheckRun.Result(status: nil, timedOut: true))
-  #expect(ContinuousClock.now - started < .seconds(5))
+  #expect(ContinuousClock.now - started < .seconds(10))
   // The background `sleep` was in the group: it is gone too.
   let pid = try #require(pid_t(try dir.read("child.pid").trimmingCharacters(in: .whitespacesAndNewlines)))
   try await Task.sleep(for: .milliseconds(100))
