@@ -1,0 +1,607 @@
+// GuiSession end to end against a fake driver over a real process: the agent is a shell script that echoes each stdin
+// line back (and crashes on "die"), the driver turns the echoes into chat events. Ports the cases of
+// src/main/gui/host.test.ts that do not need the real drivers: start / ready, a turn, permissions and the phone's
+// prompt list, the queue, interrupt, a crash, the first message and the launch's picks, idle release and wake, a
+// restart with another permission, stop.
+import Foundation
+import Testing
+import WaviKit
+
+@testable import WaviCore
+
+/// The fake agent: echoes every line; "die" in a line ends it with exit 2 and a stderr line. With FAKE_EXIT_DELAY it
+/// ignores SIGTERM and takes that long to exit once stdin closes.
+private let agentScript = #"""
+  [ -n "$FAKE_EXIT_DELAY" ] && trap '' TERM
+  while IFS= read -r line; do
+    case "$line" in
+      *'"die"'*) echo 'Error: fake crash' >&2; exit 2 ;;
+    esac
+    printf '%s\n' "$line"
+  done
+  [ -n "$FAKE_EXIT_DELAY" ] && exec sleep "$FAKE_EXIT_DELAY"
+  exit 0
+  """#
+
+private func message(_ fields: [(String, OrderedJSON)]) -> JSONObject { JSONObject(fields) }
+
+/// A protocol driver over the echo agent: `init` → ready with pickers; `user` → the user's row and a reply (or a
+/// permission for "please write", which `answer` settles); `interrupt` → the turn ends interrupted.
+@MainActor
+private final class FakeDriver: GuiDriver {
+  /// Held weakly, as every driver holds its IO.
+  weak var io: DriverIO?
+  let options: DriverOptions
+  var config: [GuiConfigOption]
+  var sent: [(text: String, attachments: [String])] = []
+  var configSet: [(String, String)] = []
+  var closedCount = 0
+  var background = false
+  private var next = 0
+  private var waiting: String?
+
+  init(io: DriverIO, options: DriverOptions) {
+    self.io = io
+    self.options = options
+    config = [
+      GuiConfigOption(
+        id: "effort", category: .thoughtLevel, label: "Effort", current: "max",
+        values: ["low", "high", "max"].map { GuiConfigValue(value: $0, label: $0) }),
+      GuiChat.permissionOption(
+        [.ask, .acceptEdits, .auto, .fullAccess], options.permission ?? .ask, lang: options.lang),
+    ]
+  }
+
+  func start() { _ = io?.write(message([("type", .string("init"))])) }
+
+  private func item(_ chat: ChatItem) -> GuiItemChange {
+    defer { next += 1 }
+    return GuiItemChange(index: next, item: chat)
+  }
+
+  func line(_ message: JSONObject, replay: Bool) {
+    switch message["type"]?.string {
+    case "init":
+      io?.agentSession("fake-session")
+      io?.emit([.config(config)])
+      io?.ready()
+    case "user":
+      let text = message["text"]?.string ?? ""
+      io?.emit([.items([item(.user(ChatUser(id: "u\(next)", at: 0, text: text, images: 0)))])])
+      if text == "please write" {
+        let id = "p\(next)"
+        waiting = id
+        let options = [
+          GuiPermissionOption(id: "allow_once", label: "Allow", kind: .allowOnce),
+          GuiPermissionOption(id: "reject_once", label: "Reject", kind: .rejectOnce),
+        ]
+        io?.emit([.prompt(.permission(GuiPermissionPrompt(id: id, tool: "Write", detail: "a.txt", options: options)))])
+        return
+      }
+      reply("Hello: \(text)")
+    case "answer":
+      io?.emit([.promptDone(id: message["id"]?.string ?? "")])
+      reply(message["option"]?.string == "allow_once" ? "Wrote it" : "Refused")
+    case "interrupt":
+      waiting = nil
+      io?.emit([.busy(false, at: nil)])
+      io?.turnEnd(TurnOutcome(failed: false, interrupted: true))
+    default:
+      break
+    }
+  }
+
+  private func reply(_ text: String) {
+    io?.emit([.items([item(.text(ChatText(id: "t\(next)", at: 0, text: text)))]), .busy(false, at: nil)])
+    io?.turnEnd(TurnOutcome(failed: false))
+  }
+
+  func replayed() {}
+
+  func send(_ text: String, attachments: [String]) async -> Bool {
+    sent.append((text, attachments))
+    return io?.write(message([("type", .string("user")), ("text", .string(text))])) ?? false
+  }
+
+  func answer(_ answer: GuiAnswer) -> Bool {
+    guard case .permission(let id, let option, _) = answer, id == waiting else { return false }
+    waiting = nil
+    return io?.write(message([("type", .string("answer")), ("id", .string(id)), ("option", .string(option))])) ?? false
+  }
+
+  func interrupt() -> Bool { io?.write(message([("type", .string("interrupt"))])) ?? false }
+
+  func setConfig(_ id: String, value: String) async -> Bool {
+    guard let at = config.firstIndex(where: { $0.id == id }), config[at].values.contains(where: { $0.value == value })
+    else { return false }
+    configSet.append((id, value))
+    config[at].current = value
+    io?.emit([.config(config)])
+    return true
+  }
+
+  func backgroundWork() -> Bool { background }
+
+  /// Runs inside `closed()`, as a real driver's failed pending requests do.
+  var onClosed: (() -> Void)?
+
+  func closed() {
+    closedCount += 1
+    onClosed?()
+  }
+}
+
+@MainActor
+private final class Harness {
+  let scripts: Scripts
+  let agent: String
+  var drivers: [FakeDriver] = []
+  var status: [AgentEvent] = []
+  var reported: [[GuiPrompt]] = []
+  var ended = 0
+  var released: [ContinuousClock.Instant] = []
+  var prepared: [(launch: GuiLaunch, resume: String?, at: ContinuousClock.Instant)] = []
+  var prepareFails = false
+  var gate: CheckedContinuation<Void, Never>?
+  var holdPrepare = false
+  var env: [String: String] = scriptEnv
+  var synthStatus = false
+  var command: String?
+  var session: GuiSession?
+
+  init(_ launch: GuiLaunch, idleReleaseMs: Int = GuiSession.idleReleaseMs, batchMs: Int = 5) throws {
+    scripts = try Scripts()
+    agent = try scripts.write("agent.sh", agentScript)
+    let deps = GuiSessionDeps(
+      prepare: { [unowned self] launch, resume in
+        self.prepared.append((launch, resume, .now))
+        if self.holdPrepare { await withCheckedContinuation { self.gate = $0 } }
+        if self.prepareFails { throw GuiLaunchFailure("transcript is gone") }
+        return PreparedLaunch(
+          command: self.command ?? "/bin/sh", args: self.command == nil ? [self.agent] : [], env: self.env,
+          binary: "fake-agent",
+          synthStatus: self.synthStatus)
+      },
+      makeDriver: { [unowned self] _, io, options, _ in
+        let driver = FakeDriver(io: io, options: options)
+        self.drivers.append(driver)
+        return driver
+      },
+      status: { [unowned self] in self.status += $0 },
+      clientVersion: "0.0.0-test", lang: .zh,
+      prompts: { [unowned self] in self.reported.append($0) },
+      ended: { [unowned self] in self.ended += 1 },
+      released: { [unowned self] in self.released.append(.now) },
+      idleReleaseMs: idleReleaseMs, batchMs: batchMs, now: { 1234 })
+    session = GuiSession(launch: launch, deps: deps)
+  }
+
+  var driver: FakeDriver { drivers.last! }
+  var s: GuiSession { session! }
+  /// The published state with the pending batch in it.
+  var state: GuiState {
+    s.flush()
+    return s.state
+  }
+
+  var texts: [String] {
+    s.flush()
+    return s.state.items.compactMap {
+      switch $0 {
+      case .user(let u): "user:\(u.text)"
+      case .text(let t): "text:\(t.text)"
+      default: nil
+      }
+    }
+  }
+
+  func ready() async throws {
+    guard case .ok = await s.start() else {
+      Issue.record("start failed")
+      throw TimedOut()
+    }
+    do {
+      try await until { self.s.phase == .ready && !self.state.config.isEmpty }
+    } catch {
+      Issue.record(
+        "not ready: \(s.phase), drivers \(drivers.count), status \(status), failure \(String(describing: s.failure))")
+      throw error
+    }
+  }
+
+  func turnDone(_ text: String) async throws {
+    try await until { self.texts.contains(text) && !self.state.busy }
+  }
+}
+
+private func launch(_ agent: CliAgent = .claude, _ extra: (inout GuiLaunch) -> Void = { _ in }) -> GuiLaunch {
+  var launch = GuiLaunch(sessionId: "s1", cwd: NSTemporaryDirectory(), agent: agent)
+  extra(&launch)
+  return launch
+}
+
+@MainActor
+struct GuiSessionTests {
+  @Test func startsStreamsATurnAndAnswersAPermission() async throws {
+    let h = try Harness(launch())
+    try await h.ready()
+    #expect(h.s.agentSessionId == "fake-session")
+    #expect(h.state.config.first { $0.id == "effort" }?.current == "max")
+    // Claude's own hooks carry its status: the host only says it started (with the conversation id).
+    #expect(h.status == [.sessionStart(agentSessionId: "fake-session")])
+
+    #expect(await h.s.send("hello") == .ok(queued: false))
+    try await h.turnDone("text:Hello: hello")
+    #expect(h.texts == ["user:hello", "text:Hello: hello"])
+    #expect(!h.status.contains { if case .promptSubmit = $0 { true } else { false } })
+
+    #expect(await h.s.send("please write") == .ok(queued: false))
+    try await until { h.state.prompts.count == 1 }
+    // The turn's start is stamped with the session's clock.
+    #expect(h.state.busySince == 1234)
+    let prompt = h.state.prompts[0]
+    #expect(h.reported.last == [prompt])
+    #expect(h.s.answer(.permission(id: prompt.id, optionId: "allow_once", message: nil)))
+    #expect(!h.s.answer(.permission(id: prompt.id, optionId: "allow_once", message: nil)))
+    try await h.turnDone("text:Wrote it")
+    #expect(h.reported.last == [])
+    // A turn without asks says nothing new to the phone.
+    #expect(h.reported.count == 2)
+  }
+
+  @Test func queuesWhileATurnRunsEditsAndSendsInOrder() async throws {
+    let h = try Harness(launch())
+    try await h.ready()
+    _ = await h.s.send("please write")
+    try await until { h.state.prompts.count == 1 }
+    #expect(await h.s.send("second") == .ok(queued: true))
+    #expect(await h.s.send("third", attachments: ["/tmp/a.png"]) == .ok(queued: true))
+    let queued = h.state.queued
+    #expect(queued.count == 2)
+    #expect(h.s.editQueued(queued[0].id, text: "second edited"))
+    #expect(!h.s.editQueued("nope", text: "x"))
+    #expect(h.s.editQueued(queued[1].id, text: " "))
+    h.s.flush()
+    #expect(h.state.queued == [GuiQueued(id: queued[0].id, text: "second edited")])
+    #expect(h.s.answer(.permission(id: h.state.prompts[0].id, optionId: "reject_once", message: nil)))
+    try await h.turnDone("text:Hello: second edited")
+    #expect(h.state.queued.isEmpty)
+    #expect(
+      h.texts == ["user:please write", "text:Refused", "user:second edited", "text:Hello: second edited"])
+    #expect(h.driver.sent.map(\.text) == ["please write", "second edited"])
+  }
+
+  @Test func derivesStatusForAnAgentWithoutHooks() async throws {
+    let h = try Harness(launch(.codex))
+    try await h.ready()
+    _ = await h.s.send("please write")
+    try await until { h.state.prompts.count == 1 }
+    #expect(h.status.map(\.kind) == ["sessionStart", "promptSubmit", "permissionRequest"])
+    _ = h.s.answer(.permission(id: h.state.prompts[0].id, optionId: "allow_once", message: nil))
+    try await until { h.status.last.map { if case .stop = $0 { true } else { false } } == true }
+  }
+
+  @Test func interruptEndsTheTurnAndReportsItsStopForClaude() async throws {
+    let h = try Harness(launch())
+    try await h.ready()
+    _ = await h.s.send("please write")
+    try await until { h.state.busy && h.state.prompts.count == 1 }
+    #expect(h.s.interrupt())
+    try await until { !h.state.busy }
+    // Claude's hooks send no Stop for an interrupted turn: the host ends it.
+    #expect(h.status.last == .stop(message: nil, workflows: nil))
+  }
+
+  @Test func aCrashShowsWhyEndsTheSessionAndRefusesSends() async throws {
+    let h = try Harness(launch())
+    try await h.ready()
+    _ = await h.s.send("die")
+    try await until { h.s.failure != nil }
+    #expect(h.s.failure == "fake-agent 退出了（退出码 2）：Error: fake crash")
+    #expect(h.status.last == .sessionEnd(reason: "exit"))
+    #expect(h.ended == 1)
+    #expect(h.s.phase == .ended)
+    #expect(!h.state.busy)
+    guard case .failed = await h.s.send("more") else {
+      Issue.record("a send after the exit went through")
+      return
+    }
+    // A new start continues the conversation in a new process.
+    guard case .ok = await h.s.start() else {
+      Issue.record("restart failed")
+      return
+    }
+    #expect(h.prepared.last?.resume == "fake-session")
+    #expect(h.prepared.last?.launch.resumeAgentSessionId == "fake-session")
+    try await until { h.s.phase == .ready }
+    #expect(h.s.failure == nil)
+  }
+
+  @Test func sendsTheFirstMessageAfterTheLaunchPicks() async throws {
+    let h = try Harness(
+      launch(.claude) {
+        $0.initialPrompt = "first"
+        $0.effort = "high"
+      })
+    _ = await h.s.start()
+    try await h.turnDone("text:Hello: first")
+    #expect(h.driver.configSet.map { "\($0.0)=\($0.1)" } == ["effort=high"])
+    #expect(h.driver.sent.map(\.text) == ["first"])
+    #expect(h.state.config.first { $0.id == "effort" }?.current == "high")
+  }
+
+  @Test func aSendWhileStartingWaitsForTheAgentInsteadOfQueueing() async throws {
+    let h = try Harness(launch())
+    _ = await h.s.start()
+    #expect(await h.s.send("early") == .ok(queued: false))
+    try await h.turnDone("text:Hello: early")
+  }
+
+  @Test func titleAndContextAreReportedWhenTheyChange() async throws {
+    let h = try Harness(launch())
+    try await h.ready()
+    h.driver.io?.title("  Fix\nthe   login  ")
+    h.driver.io?.title("Fix the login")
+    h.driver.io?.context(ContextUsage(percent: 12))
+    h.driver.io?.context(ContextUsage(percent: 12))
+    h.driver.io?.context(nil)
+    #expect(h.s.title == "Fix the login")
+    #expect(h.s.context == nil)
+    #expect(
+      Array(h.status.dropFirst()) == [
+        .agentTitle(title: "Fix the login"), .context(ContextUsage(percent: 12)), .context(nil),
+      ])
+  }
+
+  @Test func failedStartsSayWhy() async throws {
+    let h = try Harness(launch())
+    h.prepareFails = true
+    #expect(await h.s.start() == .failed(reason: "transcript is gone"))
+    #expect(h.s.phase == .ended)
+    #expect(h.ended == 0)
+    h.prepareFails = false
+    h.command = "/nonexistent/agent"
+    guard case .failed(let reason) = await h.s.start() else {
+      Issue.record("a missing binary started")
+      return
+    }
+    #expect(reason == "没能启动 fake-agent：No such file or directory")
+    #expect(h.ended == 1)
+  }
+
+  @Test func aDriverFailureKillsTheProcessAndShowsTheReason() async throws {
+    let h = try Harness(launch())
+    try await h.ready()
+    h.driver.io?.fail("handshake failed")
+    #expect(h.s.failure == "handshake failed")
+    #expect(h.ended == 1)
+    #expect(h.driver.closedCount == 1)
+  }
+
+  @Test func aRelaunchRestartsOnTheConversationWithThePermission() async throws {
+    // Pi keeps what is drawn (it does not replay); the others start from an empty chat that the agent replays.
+    let h = try Harness(launch(.pi))
+    try await h.ready()
+    _ = await h.s.send("hello")
+    try await h.turnDone("text:Hello: hello")
+    let first = h.driver
+    #expect(await first.io?.relaunch(RelaunchChange(permission: .fullAccess, plan: false)) == true)
+    #expect(h.drivers.count == 2)
+    #expect(h.prepared.last?.launch.permission == .fullAccess)
+    #expect(h.prepared.last?.resume == "fake-session")
+    #expect(first.closedCount == 1)
+    #expect(h.ended == 1)
+    try await until { h.s.phase == .ready }
+    // The old driver's IO is inert.
+    first.io?.emit([.failure("stale")])
+    #expect(h.s.failure == nil)
+    _ = await h.s.send("again")
+    try await h.turnDone("text:Hello: again")
+    #expect(h.texts == ["user:hello", "text:Hello: hello", "user:again", "text:Hello: again"])
+  }
+
+  @Test func aStoppedSessionIsFreed() async throws {
+    let h = try Harness(launch())
+    try await h.ready()
+    _ = await h.s.send("hello")
+    try await h.turnDone("text:Hello: hello")
+    weak let weakSession = h.session
+    weak let weakDriver = h.drivers.last
+    await h.s.end()
+    h.session = nil
+    h.drivers = []
+    try await until { weakSession == nil && weakDriver == nil }
+  }
+
+  @Test func aDriverFailingItsRequestsOnStopIsNoFailedStart() async throws {
+    let h = try Harness(launch())
+    try await h.ready()
+    var wrote: Bool?
+    h.driver.onClosed = { [weak io = h.driver.io] in
+      io?.fail("Claude 没有完成初始化：the agent is not running")
+      wrote = io?.write(JSONObject([("type", .string("thread/start"))]))
+    }
+    h.s.stop()
+    #expect(wrote == false)
+    #expect(h.state.failure == nil)
+    #expect(h.ended == 1)
+    #expect(h.s.phase == .ended)
+    await h.s.end()
+  }
+
+  @Test func stopEndsTheProcessOnce() async throws {
+    let h = try Harness(launch())
+    try await h.ready()
+    h.s.stop()
+    h.s.stop()
+    #expect(h.ended == 1)
+    #expect(h.s.phase == .ended)
+    #expect(!h.s.answer(.permission(id: "x", optionId: "allow_once", message: nil)))
+    await h.s.end()
+  }
+}
+
+@MainActor
+struct GuiSessionIdleReleaseTests {
+  private let idle = 300
+
+  @Test func releasesAfterTheIdlePeriodAndWakesOnTheNextSend() async throws {
+    let h = try Harness(launch(), idleReleaseMs: idle)
+    try await h.ready()
+    _ = await h.s.send("hello")
+    try await h.turnDone("text:Hello: hello")
+    try await until { h.s.phase == .released }
+    #expect(h.released.count == 1)
+    #expect(h.ended == 0)
+    #expect(h.s.failure == nil)
+    #expect(h.driver.closedCount == 1)
+    #expect(h.texts == ["user:hello", "text:Hello: hello"])
+    // Opening it again starts nothing.
+    guard case .ok(let state, _) = await h.s.start() else {
+      Issue.record("open failed")
+      return
+    }
+    #expect(state.items.count == 2)
+    #expect(h.prepared.count == 1)
+
+    // The message is the next turn, not one queued behind a turn.
+    #expect(await h.s.send("again") == .ok(queued: false))
+    #expect(h.prepared.count == 2)
+    #expect(h.prepared.last?.resume == "fake-session")
+    #expect(h.prepared.last?.launch.resumeAgentSessionId == "fake-session")
+    try await h.turnDone("text:Hello: again")
+    // The new driver's items land after the kept ones.
+    #expect(h.texts == ["user:hello", "text:Hello: hello", "user:again", "text:Hello: again"])
+    #expect(h.ended == 0)
+    #expect(h.s.phase == .ready)
+  }
+
+  @Test func isNotReleasedWhileAPromptWaitsAndIsOnceAnswered() async throws {
+    let h = try Harness(launch(), idleReleaseMs: idle)
+    try await h.ready()
+    _ = await h.s.send("please write")
+    try await until { h.state.prompts.count == 1 }
+    try await Task.sleep(for: .milliseconds(idle * 2))
+    #expect(h.s.phase == .ready)
+    _ = h.s.answer(.permission(id: h.state.prompts[0].id, optionId: "allow_once", message: nil))
+    try await until { h.s.phase == .released }
+    #expect(h.ended == 0)
+  }
+
+  @Test func isNotReleasedWhileAMessageIsQueued() async throws {
+    let h = try Harness(launch(), idleReleaseMs: idle)
+    try await h.ready()
+    _ = await h.s.send("please write")
+    try await until { h.state.prompts.count == 1 }
+    #expect(await h.s.send("later") == .ok(queued: true))
+    try await Task.sleep(for: .milliseconds(idle * 2))
+    #expect(h.s.phase == .ready)
+  }
+
+  @Test func isNotReleasedWhileTheAgentWorksInTheBackground() async throws {
+    let h = try Harness(launch(), idleReleaseMs: idle)
+    h.drivers = []
+    _ = await h.s.start()
+    try await until { !h.drivers.isEmpty }
+    h.driver.background = true
+    try await until { h.s.phase == .ready }
+    try await Task.sleep(for: .milliseconds(idle * 2))
+    #expect(h.s.phase == .ready)
+    h.driver.background = false
+    h.driver.io?.backgroundChanged()
+    try await until { h.s.phase == .released }
+  }
+
+  @Test func wakesOnAPickerChange() async throws {
+    let h = try Harness(launch(), idleReleaseMs: idle)
+    try await h.ready()
+    try await until { h.s.phase == .released }
+    #expect(await h.s.setConfig("effort", value: "high"))
+    #expect(h.drivers.count == 2)
+    #expect(h.s.phase == .ready)
+    h.s.flush()
+    #expect(h.state.config.first { $0.id == "effort" }?.current == "high")
+  }
+
+  @Test func aWakeThatCannotStartShowsTheFailureAndEndsTheSession() async throws {
+    let h = try Harness(launch(), idleReleaseMs: idle)
+    try await h.ready()
+    try await until { h.s.phase == .released }
+    h.prepareFails = true
+    #expect(await h.s.send("again") == .failed(reason: "transcript is gone"))
+    #expect(h.ended == 1)
+    #expect(h.s.failure == "transcript is gone")
+    #expect(h.s.phase == .ended)
+  }
+
+  @Test func closingTheSessionWhileItsWakeStartsDoesNotBringItBack() async throws {
+    let h = try Harness(launch(), idleReleaseMs: idle)
+    try await h.ready()
+    try await until { h.s.phase == .released }
+    h.holdPrepare = true
+    h.prepareFails = true
+    let sent = Task { await h.s.send("again") }
+    try await until { h.gate != nil }
+    h.s.stop()
+    h.gate?.resume()
+    guard case .failed = await sent.value else {
+      Issue.record("the send went through")
+      return
+    }
+    #expect(h.ended == 1)
+    #expect(h.s.failure == nil)
+    #expect(h.s.phase == .ended)
+  }
+
+  @Test func aWakeKeepsThePermissionThePickerShowsNow() async throws {
+    let h = try Harness(launch { $0.permission = .fullAccess }, idleReleaseMs: idle)
+    try await h.ready()
+    #expect(await h.s.setConfig("permission", value: "accept-edits"))
+    try await until { h.s.phase == .released }
+    _ = await h.s.send("again")
+    #expect(h.prepared.last?.launch.permission == .acceptEdits)
+  }
+
+  @Test func aWakeWaitsForTheReleasedProcessToExit() async throws {
+    let h = try Harness(launch(), idleReleaseMs: idle)
+    h.env["FAKE_EXIT_DELAY"] = "0.9"
+    try await h.ready()
+    try await until { h.released.count == 1 }
+    _ = await h.s.send("again")
+    #expect(h.prepared.count == 2)
+    #expect(h.prepared[1].at - h.released[0] >= .milliseconds(800))
+  }
+
+  @Test func theRewindCountDoesNotWakeAReleasedAgent() async throws {
+    let h = try Harness(launch(), idleReleaseMs: idle)
+    try await h.ready()
+    try await until { h.s.phase == .released }
+    #expect(await h.s.rewindFiles("u0", dryRun: true) == .failed(reason: "这个会话不能回退"))
+    #expect(h.prepared.count == 1)
+  }
+
+  @Test func stoppingAReleasedSessionEndsItOnce() async throws {
+    let h = try Harness(launch(), idleReleaseMs: idle)
+    try await h.ready()
+    try await until { h.s.phase == .released }
+    h.s.stop()
+    h.s.stop()
+    #expect(h.ended == 1)
+  }
+}
+
+extension AgentEvent {
+  fileprivate var kind: String {
+    switch self {
+    case .sessionStart: "sessionStart"
+    case .promptSubmit: "promptSubmit"
+    case .toolStart: "toolStart"
+    case .toolEnd: "toolEnd"
+    case .permissionRequest: "permissionRequest"
+    case .stop: "stop"
+    case .stopFailure: "stopFailure"
+    case .sessionEnd: "sessionEnd"
+    default: "other"
+    }
+  }
+}

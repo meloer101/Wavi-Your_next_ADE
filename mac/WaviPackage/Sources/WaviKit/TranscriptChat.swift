@@ -1,10 +1,10 @@
-// The phone's chat view of a session (PRD F22, Figma 45C), read from the agent's own transcript line by line: Claude's
-// JSONL in ~/.claude/projects, Codex's rollout (PRD §6.16). The port of src/shared/transcript-chat.ts; replayed
-// against Vectors/transcript-chat.json. A line of a type not listed becomes an `unknown` item instead of breaking the
-// conversation. Pure and incremental: a parser takes lines as they are appended.
+// A conversation as the chat draws it (PRD F22 / F23, Figma 45C, 49″): the items, their tool rows, diffs, task lists,
+// links and kept pictures. Port of the types and helpers of src/shared/transcript-chat.ts; the transcript parser is
+// ChatParser.swift. Lengths are UTF-16 units, as in JavaScript. Replayed against Vectors/transcript-chat.json.
 import Foundation
 
 public struct DiffHunk: Hashable, Sendable {
+  /// A JSON number, as the TS keeps it (a structuredPatch's value is passed through).
   public var oldStart: Double
   public var newStart: Double
   /// ` ` / `+` / `-` prefixed, as git prints them.
@@ -15,10 +15,6 @@ public struct DiffHunk: Hashable, Sendable {
     self.newStart = newStart
     self.lines = lines
   }
-
-  public var json: OrderedJSON {
-    .fields([("oldStart", .number(oldStart)), ("newStart", .number(newStart)), ("lines", .strings(lines))])
-  }
 }
 
 public enum ToolState: String, Hashable, Sendable {
@@ -27,16 +23,13 @@ public enum ToolState: String, Hashable, Sendable {
 
 /// One task of an agent's task list (Claude TodoWrite, Codex's plan, an ACP plan).
 public struct ChatTodo: Hashable, Sendable {
-  public enum Status: String, Hashable, Sendable {
-    case pending
-    case inProgress = "in_progress"
-    case completed
-  }
-
   public var text: String
-  public var status: Status
+  public var status: TodoStatus
 
-  public var json: OrderedJSON { .fields([("text", .string(text)), ("status", .string(status.rawValue))]) }
+  public init(text: String, status: TodoStatus) {
+    self.text = text
+    self.status = status
+  }
 }
 
 /// One file's change as the chat draws it: its hunks (capped), and the counts of the whole change.
@@ -47,11 +40,12 @@ public struct FileDiff: Hashable, Sendable {
   public var removed: Int
   public var truncated: Bool
 
-  public var json: OrderedJSON {
-    .fields([
-      ("path", .string(path)), ("hunks", .array(hunks.map(\.json))), ("added", .number(Double(added))),
-      ("removed", .number(Double(removed))), ("truncated", .bool(truncated)),
-    ])
+  public init(path: String, hunks: [DiffHunk], added: Int, removed: Int, truncated: Bool) {
+    self.path = path
+    self.hunks = hunks
+    self.added = added
+    self.removed = removed
+    self.truncated = truncated
   }
 }
 
@@ -60,10 +54,66 @@ public struct ChatLink: Hashable, Sendable {
   public var title: String
   public var url: String
 
-  public var json: OrderedJSON { .fields([("title", .string(title)), ("url", .string(url))]) }
+  public init(title: String, url: String) {
+    self.title = title
+    self.url = url
+  }
 }
 
-/// A tool call row.
+/// Your message.
+public struct ChatUser: Hashable, Sendable {
+  public var id: String
+  public var at: Double
+  public var text: String
+  public var images: Int
+  /// The pictures sent with it as local files (Figma 71A), when they are known.
+  public var attachments: [String]?
+
+  public init(id: String, at: Double, text: String, images: Int, attachments: [String]? = nil) {
+    self.id = id
+    self.at = at
+    self.text = text
+    self.images = images
+    self.attachments = attachments
+  }
+}
+
+/// The agent's words.
+public struct ChatText: Hashable, Sendable {
+  public var id: String
+  public var at: Double
+  public var text: String
+  /// A subagent's words: the id of the Agent / Task call that started it (the live Claude stream only).
+  public var parent: String?
+  /// Pictures sent with these words, as local files, at most ChatLimits.images (Figma 112F).
+  public var images: [String]?
+
+  public init(id: String, at: Double, text: String, parent: String? = nil, images: [String]? = nil) {
+    self.id = id
+    self.at = at
+    self.text = text
+    self.parent = parent
+    self.images = images
+  }
+}
+
+public struct ChatThinking: Hashable, Sendable {
+  public var id: String
+  public var at: Double
+  public var text: String
+  public var ms: Double?
+  public var parent: String?
+
+  public init(id: String, at: Double, text: String, ms: Double? = nil, parent: String? = nil) {
+    self.id = id
+    self.at = at
+    self.text = text
+    self.ms = ms
+    self.parent = parent
+  }
+}
+
+/// A tool call's row.
 public struct ChatTool: Hashable, Sendable {
   public var id: String
   public var at: Double
@@ -75,78 +125,104 @@ public struct ChatTool: Hashable, Sendable {
   public var state: ToolState
   /// Output (its end, when long).
   public var output: String?
-  /// A shell call's whole command, line breaks kept (clipped at ChatLimits.input).
+  /// A shell call's whole command, line breaks kept (clipped at ChatLimits.input); `arg` is its one-line form.
   public var input: String?
-  /// A shell call's exit code, when the agent reports one (Codex).
-  public var exit: Double?
+  /// A shell call's exit code, when the agent reports one (Codex; Claude does not).
+  public var exit: Int?
   /// Edit / Write; of a change to several files, the first file.
   public var diff: FileDiff?
-  /// A change to more than one file: every file, `diff` being the first.
+  /// A change to more than one file (Codex fileChange, ACP): every file, `diff` being the first.
   public var files: [FileDiff]?
-  /// A task list: every task, as the agent last wrote it.
+  /// A task list (Claude TodoWrite, Codex / ACP `Plan`): every task, as the agent last wrote it.
   public var todos: [ChatTodo]?
   /// How long a subagent ran.
   public var ms: Double?
-  /// A web search's results, in order: http(s) only, at most ChatLimits.links.
+  /// A web search's results, in order (Figma 90B): http(s) only, at most ChatLimits.links.
   public var links: [ChatLink]?
-  /// Pictures the call returned, as local files. Not on the phone.
+  /// Pictures the call returned, as local files (Figma 112F).
   public var images: [String]?
+
+  public init(
+    id: String, at: Double, parent: String? = nil, name: String, arg: String, state: ToolState, output: String? = nil,
+    input: String? = nil, exit: Int? = nil, diff: FileDiff? = nil, files: [FileDiff]? = nil, todos: [ChatTodo]? = nil,
+    ms: Double? = nil, links: [ChatLink]? = nil, images: [String]? = nil
+  ) {
+    self.id = id
+    self.at = at
+    self.parent = parent
+    self.name = name
+    self.arg = arg
+    self.state = state
+    self.output = output
+    self.input = input
+    self.exit = exit
+    self.diff = diff
+    self.files = files
+    self.todos = todos
+    self.ms = ms
+    self.links = links
+    self.images = images
+  }
 }
 
+public struct ChatSystem: Hashable, Sendable {
+  public var id: String
+  public var at: Double
+  public var text: String
+
+  public init(id: String, at: Double, text: String) {
+    self.id = id
+    self.at = at
+    self.text = text
+  }
+}
+
+/// One item of a conversation (`ChatItem` of transcript-chat.ts; its `kind` is the case).
 public enum ChatItem: Hashable, Sendable {
-  case user(id: String, at: Double, text: String, images: Int, attachments: [String]?)
-  case text(id: String, at: Double, text: String, parent: String?, images: [String]?)
-  case thinking(id: String, at: Double, text: String, ms: Double?, parent: String?)
+  case user(ChatUser)
+  case text(ChatText)
+  case thinking(ChatThinking)
   case tool(ChatTool)
-  case system(id: String, at: Double, text: String)
+  case system(ChatSystem)
+  /// A line of a type the parser does not know: kept visible instead of breaking the conversation.
   case unknown(id: String, at: Double)
 
   public var id: String {
     switch self {
-    case .user(let id, _, _, _, _), .text(let id, _, _, _, _), .thinking(let id, _, _, _, _), .system(let id, _, _),
-      .unknown(let id, _):
-      id
-    case .tool(let tool): tool.id
+    case .user(let i): i.id
+    case .text(let i): i.id
+    case .thinking(let i): i.id
+    case .tool(let i): i.id
+    case .system(let i): i.id
+    case .unknown(let id, _): id
     }
   }
 
-  /// The TS item as JSON (undefined fields left out).
-  public var json: OrderedJSON {
-    func str(_ s: String?) -> OrderedJSON? { s.map(OrderedJSON.string) }
-    func num(_ n: Double?) -> OrderedJSON? { n.map(OrderedJSON.number) }
+  public var at: Double {
     switch self {
-    case .user(let id, let at, let text, let images, let attachments):
-      return .fields([
-        ("kind", .string("user")), ("id", .string(id)), ("at", .number(at)), ("text", .string(text)),
-        ("images", .number(Double(images))), ("attachments", attachments.map(OrderedJSON.strings)),
-      ])
-    case .text(let id, let at, let text, let parent, let images):
-      return .fields([
-        ("kind", .string("text")), ("id", .string(id)), ("at", .number(at)), ("text", .string(text)),
-        ("parent", str(parent)), ("images", images.map(OrderedJSON.strings)),
-      ])
-    case .thinking(let id, let at, let text, let ms, let parent):
-      return .fields([
-        ("kind", .string("thinking")), ("id", .string(id)), ("at", .number(at)), ("text", .string(text)),
-        ("ms", num(ms)), ("parent", str(parent)),
-      ])
-    case .tool(let t):
-      return .fields([
-        ("kind", .string("tool")), ("id", .string(t.id)), ("at", .number(t.at)), ("parent", str(t.parent)),
-        ("name", .string(t.name)), ("arg", .string(t.arg)), ("state", .string(t.state.rawValue)),
-        ("input", str(t.input)), ("todos", t.todos.map { .array($0.map(\.json)) }), ("output", str(t.output)),
-        ("diff", t.diff?.json), ("files", t.files.map { .array($0.map(\.json)) }), ("exit", num(t.exit)),
-        ("ms", num(t.ms)), ("links", t.links.map { .array($0.map(\.json)) }),
-        ("images", t.images.map(OrderedJSON.strings)),
-      ])
-    case .system(let id, let at, let text):
-      return .fields([("kind", .string("system")), ("id", .string(id)), ("at", .number(at)), ("text", .string(text))])
-    case .unknown(let id, let at):
-      return .fields([("kind", .string("unknown")), ("id", .string(id)), ("at", .number(at))])
+    case .user(let i): i.at
+    case .text(let i): i.at
+    case .thinking(let i): i.at
+    case .tool(let i): i.at
+    case .system(let i): i.at
+    case .unknown(_, let at): at
+    }
+  }
+
+  /// The TS `kind`: user / text / thinking / tool / system / unknown.
+  public var kind: String {
+    switch self {
+    case .user: "user"
+    case .text: "text"
+    case .thinking: "thinking"
+    case .tool: "tool"
+    case .system: "system"
+    case .unknown: "unknown"
     }
   }
 }
 
+/// `CHAT_LIMITS`, in UTF-16 units where a length.
 public enum ChatLimits {
   public static let links = 20
   /// Pictures kept per tool or text item.
@@ -170,56 +246,40 @@ public struct InlineImage: Hashable, Sendable {
   }
 }
 
-/// Where a picture sent inline is kept as a file, for the chat to draw it (nil: not kept).
+/// Where a picture sent inline is kept as a file, for the chat to draw it (the host writes it; nil: not kept).
 public typealias KeepImage = @Sendable (InlineImage) -> String?
 
+// MARK: - Helpers
+
 public enum TranscriptChat {
-  /// Claude line types that never show in the conversation (PRD §6.16).
-  static let claudeSkip: Set<String> = [
-    "attachment", "api-request", "api-request-blob", "api-request-shape", "atis-latch", "mode", "permission-mode",
-    "last-prompt", "ai-title", "custom-title", "agent-name", "bridge-session", "queue-operation",
-    "file-history-snapshot", "file-history-delta", "cost-state", "tools-used", "worktree-state", "frame-link",
-    "relocated", "summary", "artifact-autoreact-ledger", "artifact-comment-monitor",
-  ]
-
-  /// `system` subtypes that are bookkeeping, not conversation.
-  static let systemSkip: Set<String> = ["stop_hook_summary", "turn_duration"]
-
-  static func clip(_ text: String, _ max: Int) -> String { text.jsLength > max ? text.jsSlice(0, max) + "…" : text }
+  /// `text.length > max ? text.slice(0, max) + '…' : text`.
+  public static func clip(_ text: String, _ max: Int) -> String {
+    text.jsLength > max ? text.jsSlice(0, max) + "…" : text
+  }
 
   /// The end of a long output (what a command printed last matters most).
-  static func tail(_ text: String, _ max: Int) -> String {
-    text.jsLength > max ? "…" + text.jsSlice(text.jsLength - max) : text
-  }
-
-  static func timeOf(_ line: JSONObject, _ fallback: Double) -> Double {
-    line["timestamp"]?.string.flatMap(JSDate.parse) ?? fallback
-  }
-
-  static func collapse(_ text: String) -> String { JSText.string(JSText.collapseWhitespace(text.utf16)) }
-
-  // MARK: Labels
-
-  static func itemsLabel(_ n: Int, _ lang: Lang) -> String {
-    n == 1 ? localized("1 项", lang) : localized("\(String(n)) 项", lang)
+  public static func tail(_ text: String, _ max: Int) -> String {
+    let length = text.jsLength
+    return length > max ? "…" + text.jsSlice(length - max) : text
   }
 
   /// A path under the session's folder, shown relative to it.
   public static func rel(_ path: String, _ cwd: String?) -> String {
     guard let cwd, !cwd.isEmpty else { return path }
     let slash = cwd.jsEnds(with: "/")
-    if path.jsStarts(with: slash ? cwd : cwd + "/") { return path.jsSlice(cwd.jsLength + (slash ? 0 : 1)) }
-    return path
+    guard path.jsStarts(with: slash ? cwd : cwd + "/") else { return path }
+    return path.jsDropFirst(cwd.jsLength + (slash ? 0 : 1))
   }
 
   /// What follows a tool's name on its row (Figma 45C): `Bash pnpm test`, `Edit src/a.ts`.
   public static func toolArg(_ name: String, _ input: OrderedJSON?, cwd: String? = nil, lang: Lang) -> String {
     let v = input?.object ?? JSONObject()
     let path = v["file_path"]?.string ?? v["notebook_path"]?.string ?? v["path"]?.string
-    var arg: String?
+    let relPath = path.flatMap { $0.isEmpty ? nil : rel($0, cwd) }
+    let arg: String?
     switch name {
     case "Bash": arg = v["command"]?.string
-    case "Read", "Edit", "MultiEdit", "Write", "NotebookEdit": arg = path.map { rel($0, cwd) }
+    case "Read", "Edit", "MultiEdit", "Write", "NotebookEdit": arg = relPath
     case "Grep", "Glob": arg = v["pattern"]?.string
     case "WebFetch": arg = v["url"]?.string
     case "WebSearch": arg = v["query"]?.string
@@ -227,22 +287,28 @@ public enum TranscriptChat {
     case "TodoWrite": arg = v["todos"]?.array.map { itemsLabel($0.count, lang) }
     default:
       arg =
-        path.map { rel($0, cwd) }
-        ?? v.entries.lazy.compactMap { $0.value.string }.first { !$0.jsTrimmed.isEmpty }
+        relPath
+        ?? v.entries.lazy.compactMap { entry -> String? in
+          guard let s = entry.value.string, !JSText.trim(s).isEmpty else { return nil }
+          return s
+        }.first
     }
-    return clip(collapse(arg ?? ""), ChatLimits.arg)
+    return clip(JSText.string(JSText.collapseWhitespace((arg ?? "").utf16)), ChatLimits.arg)
   }
 
-  /// A task list as each agent writes it → tasks; entries without text are left out.
+  /// A task list as each agent writes it → tasks: Claude's `{ content, status }`, Codex's `{ step, status }`
+  /// (`inProgress` from the app-server, `in_progress` in a rollout), ACP's `{ content, status }`. Entries without text
+  /// are left out.
   public static func todosOf(_ raw: OrderedJSON?) -> [ChatTodo] {
-    (raw?.array ?? []).compactMap { item in
-      guard let t = item.object, let text = t["content"]?.string ?? t["step"]?.string, !text.jsTrimmed.isEmpty else {
-        return nil
-      }
-      let status: ChatTodo.Status =
-        t["status"] == .string("completed")
-        ? .completed
-        : t["status"] == .string("in_progress") || t["status"] == .string("inProgress") ? .inProgress : .pending
+    (raw?.array ?? []).compactMap { entry in
+      guard let t = entry.object, let text = t["content"]?.string ?? t["step"]?.string, !JSText.trim(text).isEmpty
+      else { return nil }
+      let status: TodoStatus =
+        switch t["status"]?.string {
+        case "completed": .completed
+        case "in_progress", "inProgress": .inProgress
+        default: .pending
+        }
       return ChatTodo(text: clip(text, ChatLimits.arg), status: status)
     }
   }
@@ -250,19 +316,44 @@ public enum TranscriptChat {
   /// A task list's row target: 「N 项」.
   public static func todosArg(_ todos: [ChatTodo], lang: Lang) -> String { itemsLabel(todos.count, lang) }
 
-  static let mcpName = JSRegex("^mcp__.+?__(.+)$")
+  static func itemsLabel(_ n: Int, _ lang: Lang) -> String { localized("\(n) 项", lang) }
 
-  /// `mcp__server__tool` → `tool`; everything else as it is.
+  /// `mcp__server__tool` → `tool`; everything else as it is (`/^mcp__.+?__(.+)$/`).
   public static func toolLabel(_ name: String) -> String {
-    guard name.jsStarts(with: "mcp__"), let m = mcpName.exec(name), let tool = m[1] else { return name }
-    return tool
+    let u = Array(name.utf16)
+    let prefix = Array("mcp__".utf16)
+    guard u.starts(with: prefix), !u.contains(where: isLineTerminator) else { return name }
+    let rest = Array(u.dropFirst(prefix.count))
+    var i = 1
+    while i + 2 < rest.count {
+      if rest[i] == 0x5F && rest[i + 1] == 0x5F { return JSText.string(rest[(i + 2)...]) }
+      i += 1
+    }
+    return name
   }
 
+  static func isLineTerminator(_ unit: UInt16) -> Bool {
+    unit == 0x0A || unit == 0x0D || unit == 0x2028 || unit == 0x2029
+  }
+
+  /// A text's lines as a JavaScript regular expression with the `m` flag sees them (`^` / `$` at any line terminator).
+  static func lines(_ u: [UInt16]) -> [Range<Int>] {
+    var out: [Range<Int>] = []
+    var start = 0
+    for (i, unit) in u.enumerated() where isLineTerminator(unit) {
+      out.append(start..<i)
+      start = i + 1
+    }
+    out.append(start..<u.count)
+    return out
+  }
+
+  /// The text blocks of a message's content, or the content itself when it is a string.
   static func textOfContent(_ content: OrderedJSON?) -> String {
     if let s = content?.string { return s }
-    guard let list = content?.array else { return "" }
-    return list.compactMap { b -> String? in
-      guard let o = b.object, o["type"] == .string("text") else { return nil }
+    guard let blocks = content?.array else { return "" }
+    return blocks.compactMap { b in
+      guard let o = b.object, o["type"]?.string == "text" else { return nil }
       return o["text"]?.string
     }.joined(separator: "\n")
   }
@@ -271,11 +362,18 @@ public enum TranscriptChat {
     (raw?.array ?? []).compactMap { h in
       guard let o = h.object, let lines = o["lines"]?.array else { return nil }
       return DiffHunk(
-        oldStart: o["oldStart"]?.number ?? 0, newStart: o["newStart"]?.number ?? 0, lines: lines.compactMap(\.string))
+        oldStart: o["oldStart"]?.number ?? 0, newStart: o["newStart"]?.number ?? 0,
+        lines: lines.compactMap(\.string))
     }
   }
 
-  /// Files' hunks → the diffs the chat draws: each file's counts, their lines capped at `budget` all together.
+  /// A JSON number as an Int (a non-integer is cut toward zero, an out-of-range one is 0).
+  static func jsInt(_ n: Double) -> Int {
+    n.isFinite && abs(n) < 9.2e18 ? Int(n) : 0
+  }
+
+  /// Files' hunks → the diffs the chat draws: each file's counts, their lines capped at `budget` all together (a long
+  /// first file leaves the later ones their names and counts only).
   public static func fileDiffs(_ files: [(path: String, hunks: [DiffHunk])], budget: Int = ChatLimits.diffLines)
     -> [FileDiff]
   {
@@ -287,9 +385,9 @@ public enum TranscriptChat {
       var kept: [DiffHunk] = []
       for h in file.hunks {
         for l in h.lines {
-          if l.jsStarts(with: "+") {
+          if l.utf16.first == 0x2B {
             added += 1
-          } else if l.jsStarts(with: "-") {
+          } else if l.utf16.first == 0x2D {
             removed += 1
           }
         }
@@ -306,76 +404,114 @@ public enum TranscriptChat {
     }
   }
 
-  static let hunkHead = JSRegex("^@@ -(\\d+)(?:,\\d+)? \\+(\\d+)(?:,\\d+)? @@")
-
-  /// A unified diff → hunks with ` ` / `+` / `-` lines.
+  /// A unified diff (Codex's `fileChange.changes[].diff`, Pi's edit `details.patch`) → hunks with ` ` / `+` / `-` lines.
   public static func hunksOfUnifiedDiff(_ diff: String) -> [DiffHunk] {
     var hunks: [DiffHunk] = []
     for line in diff.jsSplit("\n") {
-      if let head = hunkHead.exec(line) {
-        hunks.append(
-          DiffHunk(oldStart: JSNumber.parse(head[1] ?? ""), newStart: JSNumber.parse(head[2] ?? ""), lines: []))
+      if let head = hunkHead(line) {
+        hunks.append(DiffHunk(oldStart: head.old, newStart: head.new, lines: []))
         continue
       }
-      guard !hunks.isEmpty, !line.jsStarts(with: "\\") else { continue }
-      if line.jsStarts(with: "+") || line.jsStarts(with: "-") || line.jsStarts(with: " ") {
-        hunks[hunks.count - 1].lines.append(line)
-      }
+      guard !hunks.isEmpty, let first = line.utf16.first, first != 0x5C else { continue }
+      if first == 0x2B || first == 0x2D || first == 0x20 { hunks[hunks.count - 1].lines.append(line) }
     }
     return hunks
   }
 
-  /// `text.replace(/\n$/, '')`.
-  static func dropFinalNewline(_ text: String) -> String { text.jsEnds(with: "\n") ? text.jsSlice(0, -1) : text }
+  /// `/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/`.
+  private static func hunkHead(_ line: String) -> (old: Double, new: Double)? {
+    let u = Array(line.utf16)
+    var i = 0
+    func take(_ s: String) -> Bool {
+      let p = Array(s.utf16)
+      guard u.count - i >= p.count, Array(u[i..<i + p.count]) == p else { return false }
+      i += p.count
+      return true
+    }
+    func digits() -> Double? {
+      let from = i
+      while i < u.count, JSCheck.isDigit(u[i]) { i += 1 }
+      guard i > from else { return nil }
+      return Double(JSText.string(u[from..<i])) ?? 0
+    }
+    func optionalCount() {
+      let at = i
+      if take(","), digits() != nil { return }
+      i = at
+    }
+    guard take("@@ -"), let old = digits() else { return nil }
+    optionalCount()
+    guard take(" +"), let new = digits() else { return nil }
+    optionalCount()
+    guard take(" @@") else { return nil }
+    return (old, new)
+  }
 
   /// A new file's whole text as one hunk of additions.
   public static func addedFile(_ text: String) -> DiffHunk {
-    DiffHunk(oldStart: 0, newStart: 1, lines: dropFinalNewline(text).jsSplit("\n").map { "+" + $0 })
+    DiffHunk(oldStart: 0, newStart: 1, lines: withoutFinalNewline(text).jsSplit("\n").map { "+" + $0 })
+  }
+
+  /// `text.replace(/\n$/, '')`.
+  static func withoutFinalNewline(_ text: String) -> String {
+    text.utf16.last == 0x0A ? JSText.string(text.utf16.dropLast()) : text
   }
 
   static let diffContext = 3
-  /// Above this many line pairs the diff is shown as a whole replacement.
+  /// Above this many line pairs the diff is shown as a whole replacement (the table would be too big).
   static let diffMaxPairs = 4_000_000
 
   /// Old / new text → hunks with three lines of context (longest common subsequence of lines).
   public static func lineDiff(_ oldText: String, _ newText: String) -> [DiffHunk] {
-    let a = oldText.isEmpty ? [] : dropFinalNewline(oldText).jsSplit("\n")
-    let b = newText.isEmpty ? [] : dropFinalNewline(newText).jsSplit("\n")
+    let a = oldText.isEmpty ? [] : withoutFinalNewline(oldText).jsSplit("\n")
+    let b = newText.isEmpty ? [] : withoutFinalNewline(newText).jsSplit("\n")
+    // Lines compared by their UTF-16 units, as JavaScript's `===` does (Swift's == would merge canonical equivalents).
+    var ids: [[UInt16]: Int] = [:]
+    func id(_ s: String) -> Int {
+      let key = Array(s.utf16)
+      if let known = ids[key] { return known }
+      ids[key] = ids.count
+      return ids.count - 1
+    }
+    let ai = a.map(id)
+    let bi = b.map(id)
     struct Op {
-      var op: String
-      var line: String
-      var oldNo: Int
-      var newNo: Int
+      let op: String
+      let line: String
+      let oldNo: Int
+      let newNo: Int
     }
     var ops: [Op] = []
     if a.count * b.count > diffMaxPairs {
       for (i, line) in a.enumerated() { ops.append(Op(op: "-", line: line, oldNo: i + 1, newNo: 1)) }
       for (i, line) in b.enumerated() { ops.append(Op(op: "+", line: line, oldNo: a.count + 1, newNo: i + 1)) }
     } else {
-      let ka = a.map(\.jsKey)
-      let kb = b.map(\.jsKey)
       let w = b.count + 1
       var lcs = [UInt32](repeating: 0, count: (a.count + 1) * w)
-      for i in stride(from: a.count - 1, through: 0, by: -1) {
-        for j in stride(from: b.count - 1, through: 0, by: -1) {
+      var i = a.count - 1
+      while i >= 0 {
+        var j = b.count - 1
+        while j >= 0 {
           lcs[i * w + j] =
-            ka[i] == kb[j] ? lcs[(i + 1) * w + j + 1] + 1 : Swift.max(lcs[(i + 1) * w + j], lcs[i * w + j + 1])
+            ai[i] == bi[j] ? lcs[(i + 1) * w + j + 1] + 1 : Swift.max(lcs[(i + 1) * w + j], lcs[i * w + j + 1])
+          j -= 1
         }
+        i -= 1
       }
-      var i = 0
+      i = 0
       var j = 0
       while i < a.count || j < b.count {
-        if i < a.count && j < b.count && ka[i] == kb[j] {
+        if i < a.count && j < b.count && ai[i] == bi[j] {
+          ops.append(Op(op: " ", line: a[i], oldNo: i + 1, newNo: j + 1))
           i += 1
           j += 1
-          ops.append(Op(op: " ", line: a[i - 1], oldNo: i, newNo: j))
         } else if i < a.count && (j >= b.count || lcs[(i + 1) * w + j] >= lcs[i * w + j + 1]) {
           // Removals before additions, as git prints them.
+          ops.append(Op(op: "-", line: a[i], oldNo: i + 1, newNo: j + 1))
           i += 1
-          ops.append(Op(op: "-", line: a[i - 1], oldNo: i, newNo: j + 1))
         } else {
+          ops.append(Op(op: "+", line: b[j], oldNo: i + 1, newNo: j + 1))
           j += 1
-          ops.append(Op(op: "+", line: b[j - 1], oldNo: i + 1, newNo: j))
         }
       }
     }
@@ -404,158 +540,79 @@ public enum TranscriptChat {
     return hunks
   }
 
-  /// Edit / Write results → a diff the phone can draw, capped at ChatLimits.diffLines lines.
+  /// Edit / Write results → a diff the chat can draw, capped at ChatLimits.diffLines lines.
   public static func diffOf(_ result: OrderedJSON?, cwd: String? = nil) -> FileDiff? {
     guard let r = result?.object, let path = r["filePath"]?.string, !path.isEmpty else { return nil }
     var hunks = hunksOf(r["structuredPatch"])
-    if hunks.isEmpty && r["type"] == .string("create"), let content = r["content"]?.string {
-      hunks = [addedFile(content)]
-    }
-    return fileDiffs([(rel(path, cwd), hunks)])[0]
-  }
-
-  static func outputOf(_ result: JSONObject?, _ block: JSONObject) -> String? {
-    if let result, result["stdout"]?.string != nil || result["stderr"]?.string != nil {
-      let out = [result["stdout"]?.string ?? "", result["stderr"]?.string ?? ""].filter { !$0.jsTrimmed.isEmpty }
-        .joined(separator: "\n")
-      return out.isEmpty ? nil : tail(out, ChatLimits.output)
-    }
-    let text = textOfContent(block["content"])
-    return text.isEmpty ? nil : tail(text, ChatLimits.output)
-  }
-
-  static let linksLine = JSRegex("^Links: (\\[.*\\])$", multiline: true)
-
-  /// A Claude WebSearch's results: the record's `results`, or the result text's `Links: [...]` line; http(s) only.
-  static func webLinksOf(_ result: JSONObject?, _ block: JSONObject) -> [ChatLink]? {
-    var raw: [OrderedJSON] = []
-    if let result, let results = result["results"]?.array {
-      raw = results.flatMap { $0.object?["content"]?.array ?? [] }
-    } else if let line = linksLine.exec(textOfContent(block["content"]))?[1], let parsed = OrderedJSON.parse(line),
-      let list = parsed.array
-    {
-      raw = list
-    }
-    let links = raw.compactMap { r -> ChatLink? in
-      guard let o = r.object, let url = o["url"]?.string, !url.isEmpty, isHttp(url), url.jsLength <= 2048 else {
-        return nil
-      }
-      let title = o["title"]?.string?.jsTrimmed ?? ""
-      return ChatLink(title: clip(title.isEmpty ? url : title, ChatLimits.arg), url: url)
-    }
-    return links.isEmpty ? nil : Array(links.prefix(ChatLimits.links))
-  }
-
-  /// `/^https?:\/\//i`.
-  static func isHttp(_ url: String) -> Bool {
-    let lower = url.jsSlice(0, 8).asciiLowercased
-    return lower.jsStarts(with: "http://") || lower.jsStarts(with: "https://")
-  }
-
-  static let commandName = JSRegex("<command-name>([^<]*)</command-name>")
-  static let commandArgs = JSRegex("<command-args>([^<]*)</command-args>")
-
-  static func startsLocalCommand(_ text: String, caveat: Bool) -> Bool {
-    text.jsStarts(with: "<local-command-stdout>") || text.jsStarts(with: "<local-command-stderr>")
-      || (caveat && text.jsStarts(with: "<local-command-caveat>"))
-  }
-
-  /// A slash command recorded as tags → `/clear` (nil: not one; '': markup only).
-  static func commandText(_ text: String) -> String? {
-    if let name = commandName.exec(text)?[1], !name.isEmpty {
-      let args = commandArgs.exec(text)?[1]?.jsTrimmed ?? ""
-      return args.isEmpty ? name : "\(name) \(args)"
-    }
-    if startsLocalCommand(text, caveat: true) { return "" }
-    return nil
-  }
-
-  static let statusTag = JSRegex("<status>([^<]*)</status>")
-  static let summaryTag = JSRegex("<summary>([^<]*)</summary>")
-  static let quoted = JSRegex("\"([^\"]+)\"")
-
-  /// Claude Code's report that a background task ended: one system line. nil: not a notification.
-  static func taskNotice(_ text: String, _ lang: Lang) -> String? {
-    guard text.jsStarts(with: "<task-notification>") else { return nil }
-    let status = statusTag.exec(text)?[1]?.jsTrimmed ?? ""
-    let name = quoted.exec(summaryTag.exec(text)?[1] ?? "")?[1]
-    // Whole sentences in the catalog: the status words alone would be keys other screens may need differently.
-    switch (status, name) {
-    case ("completed", let name?): return localized("后台任务「\(name)」已完成", lang)
-    case ("completed", nil): return localized("后台任务已完成", lang)
-    case ("failed", let name?): return localized("后台任务「\(name)」失败", lang)
-    case ("failed", nil): return localized("后台任务失败", lang)
-    case ("stopped", let name?), ("killed", let name?): return localized("后台任务「\(name)」已停止", lang)
-    case ("stopped", nil), ("killed", nil): return localized("后台任务已停止", lang)
-    case (_, let name?): return localized("后台任务「\(name)」已结束", lang)
-    case (_, nil): return localized("后台任务已结束", lang)
-    }
-  }
-
-  static let localOutputParts = try! NSRegularExpression(
-    pattern: "<local-command-(?:stdout|stderr)>([\\s\\S]*?)</local-command-(?:stdout|stderr)>")
-
-  /// What a local command (/cost, /context, /model …) printed. nil: not a local command's output.
-  static func localOutput(_ text: String) -> String? {
-    guard startsLocalCommand(text, caveat: false) else { return nil }
-    let ns = text as NSString
-    let parts = localOutputParts.matches(in: text, range: NSRange(location: 0, length: ns.length)).map {
-      ns.substring(with: $0.range(at: 1)).jsTrimmed
-    }
-    return parts.filter { !$0.isEmpty }.joined(separator: "\n")
+    if hunks.isEmpty, r["type"]?.string == "create", let content = r["content"]?.string { hunks = [addedFile(content)] }
+    return fileDiffs([(rel(path, cwd), hunks)]).first
   }
 
   // MARK: Pictures
 
   /// The kept files of a message's inline pictures, in order; nil when none was kept.
-  public static func keptImages(_ images: [InlineImage], _ keep: KeepImage?) -> [String]? {
+  public static func keptImages(_ images: [InlineImage], keep: KeepImage?) -> [String]? {
     guard let keep else { return nil }
-    let paths = images.compactMap(keep)
+    let paths = images.compactMap { keep($0) }
     return paths.isEmpty ? nil : paths
   }
 
-  static let dataURL = JSRegex("^data:([A-Za-z0-9_/+.-]+);base64,")
-
   /// A `data:<type>;base64,<data>` URL's picture (how Codex keeps one), or nil.
   public static func inlineOfDataUrl(_ url: OrderedJSON?) -> InlineImage? {
-    guard let url = url?.string, let m = dataURL.exec(url), let whole = m[0], let type = m[1] else { return nil }
-    return InlineImage(mediaType: type, data: url.jsSlice(whole.jsLength))
+    guard let s = url?.string else { return nil }
+    let u = Array(s.utf16)
+    let head = Array("data:".utf16)
+    guard u.starts(with: head) else { return nil }
+    var i = head.count
+    let from = i
+    // `[\w/+.-]+` then `;base64,`.
+    let allowed = JSCheck.alnum(or: "_/+.-")
+    while i < u.count, allowed(u[i]) { i += 1 }
+    let marker = Array(";base64,".utf16)
+    guard i > from, u.count - i >= marker.count, Array(u[i..<i + marker.count]) == marker else { return nil }
+    return InlineImage(mediaType: JSText.string(u[from..<i]), data: JSText.string(u[(i + marker.count)...]))
   }
 
-  /// One picture block as the agents write it; nil for anything else (a remote URL is not fetched).
-  public static func inlineOfBlock(_ block: OrderedJSON) -> InlineImage? {
-    guard let b = block.object else { return nil }
+  /// One picture block as the agents write it: Claude `{ type: 'image', source: { type: 'base64', media_type, data } }`,
+  /// MCP / Pi / ACP `{ type: 'image', data, mimeType }`, a Codex rollout `{ type: 'input_image', image_url: 'data:…' }`,
+  /// a Codex dynamic tool `{ type: 'inputImage', imageUrl: 'data:…' }`. Nil for anything else (a remote URL is not
+  /// fetched).
+  public static func inlineOfBlock(_ block: OrderedJSON?) -> InlineImage? {
+    guard let b = block?.object else { return nil }
     switch b["type"]?.string {
     case "image":
       if let source = b["source"]?.object {
-        guard source["type"] == .string("base64"), let type = source["media_type"]?.string,
+        guard source["type"]?.string == "base64", let mediaType = source["media_type"]?.string,
           let data = source["data"]?.string
         else { return nil }
-        return InlineImage(mediaType: type, data: data)
+        return InlineImage(mediaType: mediaType, data: data)
       }
-      guard let type = b["mimeType"]?.string, let data = b["data"]?.string else { return nil }
-      return InlineImage(mediaType: type, data: data)
+      guard let mediaType = b["mimeType"]?.string, let data = b["data"]?.string else { return nil }
+      return InlineImage(mediaType: mediaType, data: data)
     case "input_image": return inlineOfDataUrl(b["image_url"])
     case "inputImage": return inlineOfDataUrl(b["imageUrl"])
     default: return nil
     }
   }
 
-  /// The files of a content array's pictures, in order, at most ChatLimits.images; nil when none was kept.
-  public static func keptImagesOfContent(_ content: OrderedJSON?, _ keep: KeepImage?) -> [String]? {
-    guard let list = content?.array else { return nil }
-    return keptImages(Array(list.compactMap(inlineOfBlock).prefix(ChatLimits.images)), keep)
+  /// The files of a content array's pictures (any shape `inlineOfBlock` reads), in order, at most ChatLimits.images;
+  /// nil when none was kept.
+  public static func keptImagesOfContent(_ content: OrderedJSON?, keep: KeepImage?) -> [String]? {
+    guard let blocks = content?.array else { return nil }
+    return keptImages(Array(blocks.compactMap(inlineOfBlock).prefix(ChatLimits.images)), keep: keep)
   }
 
-  static let imageFile = JSRegex("\\.(png|jpe?g|gif|webp)$", ignoreCase: true)
-
-  /// A picture file the agent names itself: the path when it is a picture the chat draws, else nil.
+  /// A picture file the agent names itself (Codex's image view / generation items): the path when it is a picture
+  /// the chat draws, else nil.
   public static func imageFileOf(_ path: OrderedJSON?) -> String? {
-    guard let p = path?.string, p.jsStarts(with: "/"), p.jsLength <= 4096, imageFile.test(p) else { return nil }
-    return p
+    guard let s = path?.string, s.jsStarts(with: "/"), s.jsLength <= 4096 else { return nil }
+    let lower = s.asciiLowercased
+    let picture = [".png", ".jpg", ".jpeg", ".gif", ".webp"].contains { lower.jsEnds(with: $0) }
+    return picture ? s : nil
   }
 
-  /// The media type of base64 picture data from its first bytes; nil for a type the chat does not draw.
+  /// The media type of base64 picture data from its first bytes (Codex's generated images carry no type); nil for a
+  /// type the chat does not draw.
   public static func mediaTypeOfBase64(_ data: String) -> String? {
     if data.jsStarts(with: "iVBOR") { return "image/png" }
     if data.jsStarts(with: "/9j/") { return "image/jpeg" }
@@ -563,358 +620,62 @@ public enum TranscriptChat {
     if data.jsStarts(with: "UklGR") { return "image/webp" }
     return nil
   }
+}
 
-  /// Claude's `image` blocks with base64 data.
-  static func claudeImages(_ content: OrderedJSON?) -> [InlineImage] {
-    (content?.array ?? []).compactMap { block in
-      guard let b = block.object, b["type"] == .string("image"), let source = b["source"]?.object,
-        source["type"] == .string("base64"), let type = source["media_type"]?.string, let data = source["data"]?.string
-      else { return nil }
-      return InlineImage(mediaType: type, data: data)
-    }
-  }
+// MARK: - JSON (the TS shapes, undefined fields left out)
 
-  // MARK: Codex
-
-  /// Whether a Codex tool output reports a failure, and the exit code when it gives one.
-  static func codexOutcome(_ out: String) -> (failed: Bool, exit: Double?) {
-    let head = outputLine.firstRange(out).map { out.jsSlice(0, $0.location) } ?? out
-    if let code = exitLine.exec(head)?[1] { return (code != "0", JSNumber.parse(code)) }
-    if scriptFailed.test(head) { return (true, nil) }
-    if processRunning.test(head) { return (false, nil) }
-    return (failureWord.test(out.jsSlice(0, 80)), nil)
-  }
-
-  static let outputLine = JSRegex("^Output:$", multiline: true)
-  static let exitLine = JSRegex("^(?:Exit code: |Process exited with code )(-?\\d+)$", multiline: true)
-  static let scriptFailed = JSRegex("^Script failed$", multiline: true)
-  static let processRunning = JSRegex("^Process running with session ID ", multiline: true)
-  static let failureWord = JSRegex("aborted|error|failed", ignoreCase: true)
-  /// Codex's own context it puts in user messages: not something the user typed.
-  static let codexContext = JSRegex(
-    "^\\s*<(environment_context|user_instructions|permissions instructions|turn_aborted)>")
-
-  static func textOfOutput(_ raw: OrderedJSON?) -> String {
-    (raw?.array ?? []).compactMap { $0.object?["text"]?.string }.joined(separator: "\n")
-  }
-
-  /// `array.join(' ')`: null elements empty, the rest as `String(x)` prints them.
-  static func joined(_ list: [OrderedJSON], _ separator: String) -> String {
-    list.map(jsString).joined(separator: separator)
-  }
-
-  static func jsString(_ v: OrderedJSON) -> String {
-    switch v {
-    case .null: ""
-    case .bool(let b): b ? "true" : "false"
-    case .number(let n): n.isFinite ? JSNumber.string(n) : "null"
-    case .string(let s): s
-    case .array(let a): joined(a, ",")
-    case .object: "[object Object]"
-    }
+extension DiffHunk {
+  public var json: OrderedJSON {
+    .fields([
+      ("oldStart", .number(oldStart)), ("newStart", .number(newStart)), ("lines", .strings(lines)),
+    ])
   }
 }
 
-/// A parser for one session's transcript: feed it the lines as they are appended.
-public struct ChatParser: Sendable {
-  public enum Format: Sendable {
-    case claude, codex
+extension FileDiff {
+  public var json: OrderedJSON {
+    .fields([
+      ("path", .string(path)), ("hunks", .array(hunks.map(\.json))), ("added", .number(Double(added))),
+      ("removed", .number(Double(removed))), ("truncated", .bool(truncated)),
+    ])
   }
+}
 
-  public let format: Format
-  public private(set) var items: [ChatItem] = []
-  let lang: Lang
-  let now: @Sendable () -> Double
-  let keep: KeepImage?
-  private var tools: [[UInt16]: Int] = [:]
-  private var seq = 0
-  private var cwd: String?
+extension ChatTodo {
+  public var json: OrderedJSON { .fields([("text", .string(text)), ("status", .string(status.rawValue))]) }
+}
 
-  /// `agent` picks the format (Claude's JSONL for `.claude`, Codex's rollout otherwise); `keep` keeps inline pictures.
-  public init(
-    agent: CliAgent, lang: Lang, now: @escaping @Sendable () -> Double = { Date().timeIntervalSince1970 * 1000 },
-    keep: KeepImage? = nil
-  ) {
-    format = agent == .claude ? .claude : .codex
-    self.lang = lang
-    self.now = now
-    self.keep = keep
-  }
+extension ChatLink {
+  public var json: OrderedJSON { .fields([("title", .string(title)), ("url", .string(url))]) }
+}
 
-  private mutating func nextId(_ prefix: String) -> String {
-    defer { seq += 1 }
-    return "\(prefix)\(seq)"
-  }
-
-  private mutating func add(_ item: ChatItem) -> Int {
-    items.append(item)
-    return items.count - 1
-  }
-
-  /// Parses one appended line; returns the indexes of items it added or changed.
-  public mutating func push(_ raw: String) -> [Int] {
-    format == .claude ? pushClaude(raw) : pushCodex(raw)
-  }
-
-  private typealias T = TranscriptChat
-
-  private mutating func pushClaude(_ raw: String) -> [Int] {
-    guard !raw.jsTrimmed.isEmpty, let parsed = OrderedJSON.parse(raw), let line = parsed.object,
-      let type = line["type"]?.string
-    else { return [] }
-    if T.claudeSkip.contains(type) { return [] }
-    // A subagent's own lines: under the Agent / Task call the live stream names; a transcript file's stay out.
-    let sidechain = line["isSidechain"] == .bool(true)
-    let parent = sidechain ? line["parentToolUseId"]?.string.flatMap { $0.isEmpty ? nil : $0 } : nil
-    if sidechain && parent == nil { return [] }
-    let at = T.timeOf(line, now())
-    let cwd = line["cwd"]?.string
-    let message = line["message"]?.object
-    var changed: [Int] = []
-
-    if type == "assistant", let message {
-      var lastText: Int?
-      for block in message["content"]?.array ?? [] {
-        guard let b = block.object else { continue }
-        let kind = b["type"]?.string
-        if kind == "text", let text = b["text"]?.string, !text.jsTrimmed.isEmpty {
-          lastText = add(
-            .text(id: nextId("t"), at: at, text: T.clip(text, ChatLimits.text), parent: parent, images: nil))
-          changed.append(lastText!)
-        } else if kind == "image" {
-          guard let images = T.keptImagesOfContent(.array([block]), keep) else { continue }
-          if let index = lastText, case .text(let id, let at, let text, let p, let had) = items[index] {
-            items[index] = .text(
-              id: id, at: at, text: text, parent: p, images: Array(((had ?? []) + images).prefix(ChatLimits.images)))
-          } else {
-            lastText = add(.text(id: nextId("t"), at: at, text: "", parent: parent, images: images))
-            changed.append(lastText!)
-          }
-        } else if kind == "thinking", let thinking = b["thinking"]?.string, !thinking.jsTrimmed.isEmpty {
-          let ms = line["thinkingDurationMs"]?.number
-          changed.append(
-            add(
-              .thinking(id: nextId("k"), at: at, text: T.clip(thinking, ChatLimits.thinking), ms: ms, parent: parent)))
-        } else if kind == "tool_use", let name = b["name"]?.string {
-          let id = b["id"]?.string ?? nextId("u")
-          let input = b["input"]?.object
-          let command = name == "Bash" ? input?["command"]?.string : nil
-          let todos = name == "TodoWrite" && input != nil ? T.todosOf(input?["todos"]) : nil
-          let tool = ChatTool(
-            id: id, at: at, parent: parent, name: T.toolLabel(name),
-            arg: todos.map { T.todosArg($0, lang: lang) } ?? T.toolArg(name, b["input"], cwd: cwd, lang: lang),
-            state: .running, input: command.flatMap { $0.isEmpty ? nil : T.clip($0, ChatLimits.input) }, todos: todos)
-          let index = add(.tool(tool))
-          tools[id.jsKey] = index
-          changed.append(index)
-        }
-      }
-      return changed
-    }
-
-    if type == "user", let message {
-      if line["isMeta"] == .bool(true) || line["isCompactSummary"] == .bool(true) { return [] }
-      let content = message["content"]
-      if let list = content?.array, list.contains(where: { $0.object?["type"] == .string("tool_result") }) {
-        let result = line["toolUseResult"]?.object
-        for block in list {
-          guard let b = block.object, b["type"] == .string("tool_result"),
-            let index = tools[(b["tool_use_id"]?.string ?? "").jsKey], case .tool(var tool) = items[index]
-          else { continue }
-          let output = T.outputOf(result, b)
-          let diff =
-            ["Edit", "MultiEdit", "Write"].contains(tool.name) ? T.diffOf(line["toolUseResult"], cwd: cwd) : nil
-          let ms = tool.name == "Agent" || tool.name == "Task" ? result?["totalDurationMs"]?.number : nil
-          let links = tool.name == "WebSearch" ? T.webLinksOf(result, b) : nil
-          let images = T.keptImagesOfContent(b["content"], keep)
-          tool.state = b["is_error"] == .bool(true) ? .error : .ok
-          if let output { tool.output = output }
-          if let diff { tool.diff = diff }
-          if let ms { tool.ms = ms }
-          if let links { tool.links = links }
-          if let images { tool.images = images }
-          items[index] = .tool(tool)
-          changed.append(index)
-        }
-        return changed
-      }
-      // The prompt a subagent gets: its Agent call says it already.
-      if parent != nil { return [] }
-      let text = T.textOfContent(content).jsTrimmed
-      let images = content?.array?.filter { $0.object?["type"] == .string("image") }.count ?? 0
-      if let notice = T.taskNotice(text, lang) {
-        return [add(.system(id: nextId("s"), at: at, text: T.clip(notice, 300)))]
-      }
-      if let output = T.localOutput(text) {
-        return output.isEmpty
-          ? [] : [add(.text(id: nextId("t"), at: at, text: T.clip(output, ChatLimits.text), parent: nil, images: nil))]
-      }
-      if let command = T.commandText(text) {
-        // The user typed it: it is their message, like any other prompt.
-        guard !command.isEmpty else { return [] }
-        let id = line["uuid"]?.string ?? nextId("m")
-        return [add(.user(id: id, at: at, text: T.clip(command, ChatLimits.text), images: 0, attachments: nil))]
-      }
-      if text.jsStarts(with: "[Request interrupted by user") {
-        return [add(.system(id: nextId("s"), at: at, text: localized("已中断", lang)))]
-      }
-      if text.isEmpty && images == 0 { return [] }
-      let attachments = images > 0 ? T.keptImages(T.claudeImages(content), keep) : nil
-      let id = line["uuid"]?.string ?? nextId("m")
-      return [
-        add(.user(id: id, at: at, text: T.clip(text, ChatLimits.text), images: images, attachments: attachments))
-      ]
-    }
-
-    // Nothing else of a subagent's shows.
-    if parent != nil { return [] }
-
-    if type == "system" {
-      let subtype = line["subtype"]?.string ?? ""
-      if T.systemSkip.contains(subtype) { return [] }
-      if subtype == "compact_boundary" {
-        return [add(.system(id: nextId("s"), at: at, text: localized("对话已压缩", lang)))]
-      }
-      let content = line["content"]?.string.flatMap { $0.isEmpty ? nil : $0 }
-      if subtype == "api_error" {
-        return [
-          add(.system(id: nextId("s"), at: at, text: content.map { T.clip($0, 300) } ?? localized("API 出错", lang)))
-        ]
-      }
-      if let content, ["local_command", "informational", "away_summary"].contains(subtype) {
-        if let output = T.localOutput(content) {
-          return output.isEmpty
-            ? []
-            : [add(.text(id: nextId("t"), at: at, text: T.clip(output, ChatLimits.text), parent: nil, images: nil))]
-        }
-        let command = T.commandText(content)
-        if command == "" { return [] }
-        if let command {
-          let id = line["uuid"]?.string ?? nextId("m")
-          return [add(.user(id: id, at: at, text: T.clip(command, ChatLimits.text), images: 0, attachments: nil))]
-        }
-        return [add(.system(id: nextId("s"), at: at, text: T.clip(content, 500)))]
-      }
-      return []
-    }
-
-    return [add(.unknown(id: nextId("x"), at: at))]
-  }
-
-  private static func codexArgs(_ raw: OrderedJSON?) -> JSONObject {
-    if let o = raw?.object { return o }
-    guard let s = raw?.string else { return JSONObject() }
-    return OrderedJSON.parse(s)?.object ?? JSONObject()
-  }
-
-  private mutating func pushCodex(_ raw: String) -> [Int] {
-    guard !raw.jsTrimmed.isEmpty, let parsed = OrderedJSON.parse(raw), let line = parsed.object,
-      let p = line["payload"]?.object
-    else { return [] }
-    let at = T.timeOf(line, now())
-    let type = line["type"]?.string
-    if type == "session_meta" || type == "turn_context" {
-      cwd = p["cwd"]?.string ?? cwd
-      return []
-    }
-    if type == "event_msg" {
-      if p["type"] == .string("turn_aborted") {
-        return [add(.system(id: nextId("s"), at: at, text: localized("已中断", lang)))]
-      }
-      return []
-    }
-    guard type == "response_item" else { return [] }
-    switch p["type"]?.string {
-    case "message":
-      let content = p["content"]?.array ?? []
-      let text = content.compactMap { b -> String? in
-        guard let o = b.object, o["type"] == .string("input_text") || o["type"] == .string("output_text") else {
-          return nil
-        }
-        return o["text"]?.string
-      }.joined(separator: "\n").jsTrimmed
-      if p["role"] == .string("assistant") {
-        return text.isEmpty
-          ? []
-          : [
-            add(
-              .text(
-                id: p["id"]?.string ?? nextId("t"), at: at, text: T.clip(text, ChatLimits.text), parent: nil,
-                images: nil
-              ))
-          ]
-      }
-      guard p["role"] == .string("user"), !T.codexContext.test(text) else { return [] }
-      let inputs = content.filter { $0.object?["type"] == .string("input_image") }
-      if text.isEmpty && inputs.isEmpty { return [] }
-      let inline = inputs.compactMap { T.inlineOfDataUrl($0.object?["image_url"]) }
-      let attachments = T.keptImages(inline, keep)
-      let id = p["id"]?.string ?? nextId("m")
-      return [
-        add(.user(id: id, at: at, text: T.clip(text, ChatLimits.text), images: inputs.count, attachments: attachments))
-      ]
-    case "reasoning":
-      let summary =
-        (p["summary"]?.array ?? []).compactMap { $0.object }.map { $0["text"]?.string ?? "" }.joined(separator: "\n")
-        .jsTrimmed
-      return summary.isEmpty
-        ? []
-        : [add(.thinking(id: nextId("k"), at: at, text: T.clip(summary, ChatLimits.thinking), ms: nil, parent: nil))]
-    case "function_call", "custom_tool_call":
-      let name = p["name"]?.string ?? "tool"
-      let args: JSONObject =
-        p["type"] == .string("function_call")
-        ? Self.codexArgs(p["arguments"]) : JSONObject([("input", .string(p["input"]?.string ?? ""))])
-      let isShell = name == "exec_command" || name == "shell" || name == "local_shell"
-      var command: String?
-      if isShell {
-        if let list = args["command"]?.array {
-          command = T.joined(list, " ")
-        } else {
-          command = args["cmd"]?.string ?? args["command"]?.string
-        }
-      }
-      // update_plan: the task list, as the live session's `turn/plan/updated` shows it.
-      let todos = name == "update_plan" ? T.todosOf(args["plan"]) : nil
-      let label = isShell ? "Bash" : name == "apply_patch" ? "Edit" : todos != nil ? "Plan" : T.toolLabel(name)
-      let arg =
-        command.map { T.clip($0, ChatLimits.arg) } ?? todos.map { T.todosArg($0, lang: lang) }
-        ?? T.toolArg(label, .object(args), cwd: cwd, lang: lang)
-      let id = p["call_id"]?.string ?? nextId("u")
-      let index = add(
-        .tool(
-          ChatTool(
-            id: id, at: at, name: label, arg: arg, state: .running,
-            input: command.flatMap { $0.isEmpty ? nil : T.clip($0, ChatLimits.input) }, todos: todos)))
-      tools[id.jsKey] = index
-      return [index]
-    case "function_call_output", "custom_tool_call_output":
-      guard let index = tools[(p["call_id"]?.string ?? "").jsKey], case .tool(var tool) = items[index] else {
-        return []
-      }
-      let out = p["output"]?.string ?? T.textOfOutput(p["output"])
-      let outcome = T.codexOutcome(out)
-      let images = T.keptImagesOfContent(p["output"], keep)
-      tool.state = outcome.failed ? .error : .ok
-      if !out.isEmpty { tool.output = T.tail(out, ChatLimits.output) }
-      if let exit = outcome.exit { tool.exit = exit }
-      if let images { tool.images = images }
-      items[index] = .tool(tool)
-      return [index]
-    case "image_generation_call":
-      // A generated picture: base64 in `result` (the type is read from its bytes).
-      let data = p["result"]?.string ?? ""
-      let images = T.mediaTypeOfBase64(data).flatMap { T.keptImages([InlineImage(mediaType: $0, data: data)], keep) }
-      let prompt = T.collapse(p["revised_prompt"]?.string ?? "")
-      return [
-        add(
-          .tool(
-            ChatTool(
-              id: p["id"]?.string ?? nextId("u"), at: at, name: "ImageGeneration", arg: T.clip(prompt, ChatLimits.arg),
-              state: p["status"] == .string("failed") ? .error : .ok, images: images)))
-      ]
-    default:
-      return []
+extension ChatItem {
+  public var json: OrderedJSON {
+    func s(_ v: String?) -> OrderedJSON? { v.map(OrderedJSON.string) }
+    func n(_ v: Double?) -> OrderedJSON? { v.map(OrderedJSON.number) }
+    func list(_ v: [String]?) -> OrderedJSON? { v.map(OrderedJSON.strings) }
+    let head: [(String, OrderedJSON?)] = [("kind", .string(kind)), ("id", .string(id)), ("at", .number(at))]
+    switch self {
+    case .user(let i):
+      return .fields(
+        head + [("text", .string(i.text)), ("images", .number(Double(i.images))), ("attachments", list(i.attachments))])
+    case .text(let i):
+      return .fields(head + [("text", .string(i.text)), ("parent", s(i.parent)), ("images", list(i.images))])
+    case .thinking(let i):
+      return .fields(head + [("text", .string(i.text)), ("ms", n(i.ms)), ("parent", s(i.parent))])
+    case .tool(let i):
+      return .fields(
+        head + [
+          ("parent", s(i.parent)), ("name", .string(i.name)), ("arg", .string(i.arg)),
+          ("state", .string(i.state.rawValue)), ("output", s(i.output)), ("input", s(i.input)),
+          ("exit", i.exit.map { .number(Double($0)) }), ("diff", i.diff?.json),
+          ("files", i.files.map { .array($0.map(\.json)) }), ("todos", i.todos.map { .array($0.map(\.json)) }),
+          ("ms", n(i.ms)), ("links", i.links.map { .array($0.map(\.json)) }), ("images", list(i.images)),
+        ])
+    case .system(let i):
+      return .fields(head + [("text", .string(i.text))])
+    case .unknown:
+      return .fields(head)
     }
   }
 }

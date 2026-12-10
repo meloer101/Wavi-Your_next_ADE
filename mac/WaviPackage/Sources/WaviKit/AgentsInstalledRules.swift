@@ -19,13 +19,6 @@ public struct AgentAvailability: Hashable, Sendable {
   public subscript(agent: CliAgent) -> Bool { agents[agent] ?? false }
 }
 
-extension CliAgent {
-  /// The ACP adapter a GUI session of this agent runs (`AGENT_GUI[id].adapter.binary` of gui-agents.ts, which is not
-  /// ported yet): only Amp has one. Vectors/agents-installed-main.json lists every adapter the TS checks, so a new one
-  /// there fails the replay.
-  public var guiAdapterBinary: String? { self == .amp ? "amp-acp" : nil }
-}
-
 public enum AgentsInstalled {
   /// The executable at one of the row's `fallbackPaths` (an app bundle's launcher; `~/` is `home`), or nil.
   public static func fallbackBinary(_ id: CliAgent, isExecutable: (String) -> Bool, home: String) -> String? {
@@ -47,7 +40,9 @@ public enum AgentsInstalled {
     for id in CliAgent.allCases {
       agents[id] = found(id.spec.binary) || fallbackBinary(id, isExecutable: isExecutable, home: home) != nil
       // The programs beside the agent's own binary: a GUI's ACP adapter (amp-acp) and a separate terminal UI (dsh-tui).
-      for binary in [id.guiAdapterBinary, id.spec.tui?.binary].compactMap({ $0 }) { adapters[binary] = found(binary) }
+      for binary in [GuiAgents.guiAdapterOf(id), id.spec.tui?.binary].compactMap({ $0 }) {
+        adapters[binary] = found(binary)
+      }
     }
     return AgentAvailability(agents: agents, adapters: adapters)
   }

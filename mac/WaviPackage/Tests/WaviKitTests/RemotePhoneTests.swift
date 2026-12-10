@@ -32,34 +32,8 @@ private func bytes(_ hex: String) -> Data {
 
 // MARK: - Feed
 
-/// A chat item from the vector file (the fields forPhone looks at and keeps).
-private func chatItem(_ v: OrderedJSON) -> ChatItem {
-  let o = v.object!
-  let id = o["id"]!.string!
-  let at = o["at"]!.number!
-  let strings = { (key: String) in o[key]?.array?.compactMap(\.string) }
-  switch o["kind"]!.string! {
-  case "user":
-    return .user(
-      id: id, at: at, text: o["text"]!.string!, images: Int(o["images"]!.number!), attachments: strings("attachments"))
-  case "text":
-    return .text(id: id, at: at, text: o["text"]!.string!, parent: o["parent"]?.string, images: strings("images"))
-  case "thinking":
-    return .thinking(id: id, at: at, text: o["text"]!.string!, ms: o["ms"]?.number, parent: o["parent"]?.string)
-  case "tool":
-    var tool = ChatTool(
-      id: id, at: at, name: o["name"]!.string!, arg: o["arg"]!.string!, state: ToolState(rawValue: o["state"]!.string!)!
-    )
-    tool.parent = o["parent"]?.string
-    tool.output = o["output"]?.string
-    tool.input = o["input"]?.string
-    tool.exit = o["exit"]?.number
-    tool.images = strings("images")
-    return .tool(tool)
-  case "system": return .system(id: id, at: at, text: o["text"]!.string!)
-  default: return .unknown(id: id, at: at)
-  }
-}
+/// A chat item from the vector file.
+private func chatItem(_ v: OrderedJSON) -> ChatItem { ChatItem(vector: unordered(v))! }
 
 @Test(arguments: OrderedCase.list("remote-feed", "forPhone"))
 private func forPhone(_ c: OrderedCase) {
@@ -113,31 +87,7 @@ private func startItem(_ c: OrderedCase) {
 
 // MARK: - GUI prompts
 
-private func guiPrompt(_ v: OrderedJSON) -> GuiPrompt {
-  let o = v.object!
-  let id = o["id"]!.string!
-  switch o["kind"]!.string! {
-  case "permission":
-    let options = o["options"]!.array!.map { op in
-      GuiPermissionOption(
-        id: op.object!["id"]!.string!, label: op.object!["label"]!.string!,
-        kind: GuiPermissionOption.Kind(rawValue: op.object!["kind"]!.string!)!)
-    }
-    return .permission(id: id, tool: o["tool"]!.string!, detail: o["detail"]!.string!, options: options)
-  case "question":
-    let questions = o["questions"]!.array!.map { q in
-      let q = q.object!
-      return AgentQuestion(
-        header: q["header"]?.string, question: q["question"]!.string!, multiSelect: q["multiSelect"]!.bool!,
-        options: q["options"]!.array!.map {
-          QuestionOption(label: $0.object!["label"]!.string!, description: $0.object!["description"]?.string)
-        })
-    }
-    return .question(id: id, questions: questions)
-  default:
-    return .plan(id: id, plan: o["plan"]!.string!)
-  }
-}
+private func guiPrompt(_ v: OrderedJSON) -> GuiPrompt { GuiPrompt(vector: unordered(v))! }
 
 private func record(_ v: OrderedJSON?) -> JSRecord<String> {
   var out = JSRecord<String>()
@@ -192,28 +142,7 @@ private func guiPromptCase(_ c: OrderedCase) {
       let got = store.get(g.object!["id"]!.string!)
       let want = g.object!["out"]?.object
       #expect(got?.sessionId == want?["sessionId"]?.string, "\(step.name)")
-      #expect(got.map { unordered(guiPromptJSON($0.prompt)) } == want.map { unordered($0["prompt"]) }, "\(step.name)")
+      #expect(got.map { unordered($0.prompt.json) } == want.map { unordered($0["prompt"]) }, "\(step.name)")
     }
-  }
-}
-
-/// A GuiPrompt back as the TS object (for comparing what `get` returns).
-private func guiPromptJSON(_ p: GuiPrompt) -> OrderedJSON {
-  switch p {
-  case .permission(let id, let tool, let detail, let options):
-    .fields([
-      ("kind", .string("permission")), ("id", .string(id)), ("tool", .string(tool)), ("detail", .string(detail)),
-      (
-        "options",
-        .array(
-          options.map {
-            .fields([("id", .string($0.id)), ("label", .string($0.label)), ("kind", .string($0.kind.rawValue))])
-          })
-      ),
-    ])
-  case .question(let id, let questions):
-    .fields([("kind", .string("question")), ("id", .string(id)), ("questions", .array(questions.map(\.guiJSON)))])
-  case .plan(let id, let plan):
-    .fields([("kind", .string("plan")), ("id", .string(id)), ("plan", .string(plan))])
   }
 }
