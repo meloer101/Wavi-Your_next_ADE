@@ -12,6 +12,12 @@ public struct BashResult: Hashable, Sendable {
   public var output: String
   /// The user interrupted the call.
   public var interrupted: Bool
+
+  public init(exitCode: Double?, output: String, interrupted: Bool) {
+    self.exitCode = exitCode
+    self.output = output
+    self.interrupted = interrupted
+  }
 }
 
 public struct BashCall: Hashable, Sendable {
