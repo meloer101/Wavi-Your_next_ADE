@@ -43,7 +43,7 @@ final class WorktreeFileScheme: NSObject, WKURLSchemeHandler {
     // WebKit names the page a subresource is for: the request's own URL for a main-frame navigation. No name is not
     // taken as the main frame (fail-closed).
     let page = request.mainDocumentURL?.absoluteString
-    let mainFrame = BrowserRules.isMainFrame(url: url, mainDocument: page, viewUrl: webView.url?.absoluteString)
+    let mainFrame = BrowserRules.isMainFrame(url: url, mainDocument: page)
     guard BrowserRules.fileRequestAllowed(mainFrame: mainFrame, url: url, initiatorUrl: page) else {
       return refuse(task, 403, "Forbidden")
     }

@@ -267,11 +267,10 @@ public enum BrowserRules {
   private static func clamp(_ n: Double) -> Int { n >= Double(Int.max / 2) ? Int.max / 2 : Int(n) }
 
   /// Whether a `wavi-file:` request is its web view's main-frame load. WebKit names the page a request is for
-  /// (`mainDocumentURL`): the request's own URL for a main-frame navigation. When it names none, the view's own
-  /// address decides; with neither it is not one, so the request is refused rather than served.
-  public static func isMainFrame(url: String, mainDocument: String?, viewUrl: String?) -> Bool {
-    if let mainDocument { return mainDocument == url }
-    return viewUrl == url
+  /// (`mainDocumentURL`): the request's own URL for a main-frame navigation. When it names none the request is not
+  /// one, so it is refused rather than served.
+  public static func isMainFrame(url: String, mainDocument: String?) -> Bool {
+    mainDocument == url
   }
 
   /// Who may load a `wavi-file:` address (`fileRequestAllowed`): a top-level navigation always; anything else only

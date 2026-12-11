@@ -17,11 +17,9 @@ private func int(_ value: JSONValue?) -> Int? { value?.number.map { Int($0) } }
   // dotfile is not served.
   @Test func aRequestWithoutItsPageIsNotTheMainFrame() {
     let file = "wavi-file://abc/site/index.html"
-    #expect(BrowserRules.isMainFrame(url: file, mainDocument: file, viewUrl: nil))
-    #expect(!BrowserRules.isMainFrame(url: file, mainDocument: "http://127.0.0.1:5173/", viewUrl: file))
-    #expect(BrowserRules.isMainFrame(url: file, mainDocument: nil, viewUrl: file))
-    #expect(!BrowserRules.isMainFrame(url: file, mainDocument: nil, viewUrl: "http://127.0.0.1:5173/"))
-    #expect(!BrowserRules.isMainFrame(url: file, mainDocument: nil, viewUrl: nil))
+    #expect(BrowserRules.isMainFrame(url: file, mainDocument: file))
+    #expect(!BrowserRules.isMainFrame(url: file, mainDocument: "http://127.0.0.1:5173/"))
+    #expect(!BrowserRules.isMainFrame(url: file, mainDocument: nil))
   }
 
   @Test func aSymlinkToADotfileResolvesToOne() {
