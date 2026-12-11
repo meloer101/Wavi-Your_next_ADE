@@ -86,13 +86,11 @@ struct AppearancePane: View {
     SettingsPane(title: "外观") {
       SettingsGroup(title: "通用") {
         SettingsRow(label: "界面语言") {
-          Picker("界面语言", selection: $language) {
-            Text("跟随系统").tag("system")
-            // Each language's own name, whatever the interface shows.
-            Text(verbatim: "中文").tag("zh")
-            Text(verbatim: "English").tag("en")
-          }
-          .frame(width: Self.menuWidth)
+          // Each language's own name, whatever the interface shows.
+          menu(
+            "language", [("system", String(localized: "跟随系统")), ("zh", "中文"), ("en", "English")],
+            selection: language, width: Self.menuWidth
+          ) { language = $0 }
         }
         SettingsRow(label: "主题") {
           Picker("主题", selection: themeChoice) {
@@ -105,22 +103,16 @@ struct AppearancePane: View {
       }
       SettingsGroup(title: "终端") {
         SettingsRow(label: "英文字体") {
-          fontPicker("英文字体", selection: $latinFont, families: fonts.latin)
+          fontMenu("latinFont", selection: $latinFont, families: fonts.latin)
         }
         SettingsRow(label: "中文字体") {
-          fontPicker("中文字体", selection: $cjkFont, families: fonts.cjk)
+          fontMenu("cjkFont", selection: $cjkFont, families: fonts.cjk)
         }
         SettingsRow(label: "字号") {
-          Picker("字号", selection: $fontSize) {
-            ForEach(Self.fontSizes(current: fontSize), id: \.self) { Text(verbatim: Self.number($0)).tag($0) }
-          }
-          .frame(width: Self.numberWidth)
+          numberMenu("fontSize", Self.fontSizes(current: fontSize), selection: $fontSize)
         }
         SettingsRow(label: "行高") {
-          Picker("行高", selection: $lineHeight) {
-            ForEach(Self.lineHeights(current: lineHeight), id: \.self) { Text(verbatim: Self.number($0)).tag($0) }
-          }
-          .frame(width: Self.numberWidth)
+          numberMenu("lineHeight", Self.lineHeights(current: lineHeight), selection: $lineHeight)
         }
         SettingsRow(label: "连字") {
           Toggle("连字", isOn: $ligatures).toggleStyle(.switch)
@@ -128,10 +120,7 @@ struct AppearancePane: View {
       }
       SettingsGroup(title: "对话") {
         SettingsRow(label: "对话字号") {
-          Picker("对话字号", selection: $chatSize) {
-            ForEach(Self.chatSizes, id: \.self) { Text(verbatim: Self.number($0)).tag($0) }
-          }
-          .frame(width: Self.numberWidth)
+          numberMenu("chatSize", Self.chatSizes, selection: $chatSize)
         }
         SettingsRow(label: "字重") {
           Picker("字重", selection: $chatWeight) {
@@ -142,13 +131,15 @@ struct AppearancePane: View {
           .pickerStyle(.segmented)
         }
         SettingsRow(label: "对话宽度") {
-          Picker("对话宽度", selection: $chatWidth) {
-            Text(verbatim: "720").tag(AppSettings.ChatWidth.narrow)
-            Text(verbatim: "960").tag(AppSettings.ChatWidth.medium)
-            Text(verbatim: "1280").tag(AppSettings.ChatWidth.wide)
-            Text("铺满").tag(AppSettings.ChatWidth.full)
-          }
-          .frame(width: Self.numberWidth)
+          menu(
+            "chatWidth",
+            [
+              (AppSettings.ChatWidth.narrow.rawValue, "720"), (AppSettings.ChatWidth.medium.rawValue, "960"),
+              (AppSettings.ChatWidth.wide.rawValue, "1280"),
+              (AppSettings.ChatWidth.full.rawValue, String(localized: "铺满")),
+            ],
+            selection: chatWidth.rawValue, width: Self.numberWidth
+          ) { chatWidth = AppSettings.ChatWidth(rawValue: $0) ?? chatWidth }
         }
       }
       SettingsGroup(title: "辅助功能") {
@@ -171,13 +162,36 @@ struct AppearancePane: View {
   }
 
   /// A font family menu; a family that is not installed (or not listed) is kept as the first item.
-  private func fontPicker(_ label: LocalizedStringKey, selection: Binding<String>, families: [String]) -> some View {
-    Picker(label, selection: selection) {
-      ForEach(families.contains(selection.wrappedValue) ? families : [selection.wrappedValue] + families, id: \.self) {
-        Text(verbatim: FontLists.display($0)).tag($0)
-      }
+  private func fontMenu(_ id: String, selection: Binding<String>, families: [String]) -> some View {
+    let shown = families.contains(selection.wrappedValue) ? families : [selection.wrappedValue] + families
+    return menu(id, shown.map { ($0, FontLists.display($0)) }, selection: selection.wrappedValue, width: Self.menuWidth)
+    {
+      selection.wrappedValue = $0
     }
-    .frame(width: Self.menuWidth)
+  }
+
+  /// A menu of numbers, each shown as `number(_:)` writes it.
+  private func numberMenu(_ id: String, _ values: [Double], selection: Binding<Double>) -> some View {
+    menu(
+      id, values.map { (Self.number($0), Self.number($0)) }, selection: Self.number(selection.wrappedValue),
+      width: Self.numberWidth
+    ) {
+      picked in
+      if let value = values.first(where: { Self.number($0) == picked }) { selection.wrappedValue = value }
+    }
+  }
+
+  /// The kit's pop-up button at a fixed width: a SwiftUI menu Picker sizes itself to its widest item whatever frame it
+  /// is given.
+  private func menu(
+    _ id: String, _ items: [(id: String, title: String)], selection: String, width: CGFloat,
+    choose: @escaping (String) -> Void
+  ) -> some View {
+    PopUpChoice(
+      identifier: "appearance.\(id)", entries: items.map { .item(id: $0.id, title: $0.title) }, selection: selection,
+      choose: choose
+    )
+    .frame(width: width)
   }
 
   /// One width for the name menus and one for the number menus (138N), so a long font name does not widen its row.
