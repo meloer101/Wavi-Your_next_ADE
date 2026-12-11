@@ -6,10 +6,10 @@
 // PATH has a fake `claude` (a TUI stand-in that writes its argv to `.fake-argv` in its folder, and
 // src/main/gui/fixtures/fake-claude.mjs for `-p`). HOME must be inside the check's folder, next to the repository, so
 // worktrees go there. Each `wavi` runs as one session would, with the env DispatchService gives that session's launch
-// (WAVI_DIR, WAVI_TOKEN, WAVI_BIN; the launch itself does not carry them yet) and, for the terminal leader, a Claude
-// inbox socket the check listens on. Then `wavi task add / update / ls / show` and `wavi run --task` against the 任务
-// board (tasks.json in the profile), the `--task` child (started with no pane) shown in the window, and two `wavi send`
-// in one millisecond.
+// (WAVI_DIR, WAVI_TOKEN, WAVI_BIN) and, for the terminal leader, a Claude inbox socket the check listens on. Then
+// `wavi task add / update / ls / show` and `wavi run --task` against the 任务 board (tasks.json in the profile), one card
+// started from the board and by `wavi run --task` at once, the `--task` child (started with no pane) shown in the
+// window, and two `wavi send` in one millisecond.
 #if DEBUG
   import AppKit
   import WaviCore
@@ -225,7 +225,7 @@
     /// window, then two `wavi send` in one millisecond.
     private static func tasks(
       _ store: WorkspaceStore, _ terminals: Terminals, _ hub: DispatchHub, childId: String,
-      wavi: (String, Bool, Bool, [String]) async -> String, check: (String, Bool, String) -> Void
+      wavi: @escaping (String, Bool, Bool, [String]) async -> String, check: (String, Bool, String) -> Void
     ) async {
       let board = hub.taskBoard
       await board.open(userData: AppProfile.dir)
@@ -271,6 +271,26 @@
       let again = await wavi("s-lead", false, false, ["run", "claude", "Again", "--task", seq])
       check(
         "a second wavi run --task for a card with a session is refused", again.contains("duplicate"), "wavi: \(again)")
+
+      // The board's 派给主理人 and `wavi run --task` on one card at once: the board has made its session and not bound
+      // it yet when the run asks; they share one claim, so the run is refused and the card gets one session.
+      _ = await wavi("s-lead", false, false, ["task", "add", "Docs"])
+      let docs = board.tasks.first { $0.title == "Docs" }
+      let docsSeq = docs.map { String(Int($0.seq)) } ?? "0"
+      let sessionsBefore = store.file.sessions.count
+      var raced = ""
+      TaskBoardModel.leaderProbe = { stage, _ in
+        if stage == .bind {
+          raced = await wavi("s-lead", false, false, ["run", "claude", "Docs too", "--task", docsSeq])
+        }
+      }
+      if let docs { await board.dispatchLeader(docs, agent: .claude, store: store) }
+      TaskBoardModel.leaderProbe = nil
+      let bound = docs.flatMap { d in board.tasks.first { $0.id == d.id }?.sessionId }
+      check(
+        "a card started from the board and by wavi run --task at the same time gets one session",
+        docs != nil && raced.contains("duplicate") && bound != nil && store.file.sessions.count == sessionsBefore + 1,
+        "wavi: \(raced) bound \(bound ?? "none") sessions \(sessionsBefore) -> \(store.file.sessions.count)")
 
       // The child was started with no pane: shown, its pane attaches to it and gets its screen.
       if let kid, let layout = SplitCheck.layout {

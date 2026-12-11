@@ -13,6 +13,27 @@ private func list(_ name: String, in value: JSONValue? = v) -> [JSONValue] { val
 private func int(_ value: JSONValue?) -> Int? { value?.number.map { Int($0) } }
 
 @Suite struct BrowserRulesTests {
+  // Swift only (review fixes): a request WebKit names no page for is not the main frame; a symlink's target that is a
+  // dotfile is not served.
+  @Test func aRequestWithoutItsPageIsNotTheMainFrame() {
+    let file = "wavi-file://abc/site/index.html"
+    #expect(BrowserRules.isMainFrame(url: file, mainDocument: file, viewUrl: nil))
+    #expect(!BrowserRules.isMainFrame(url: file, mainDocument: "http://127.0.0.1:5173/", viewUrl: file))
+    #expect(BrowserRules.isMainFrame(url: file, mainDocument: nil, viewUrl: file))
+    #expect(!BrowserRules.isMainFrame(url: file, mainDocument: nil, viewUrl: "http://127.0.0.1:5173/"))
+    #expect(!BrowserRules.isMainFrame(url: file, mainDocument: nil, viewUrl: nil))
+  }
+
+  @Test func aSymlinkToADotfileResolvesToOne() {
+    let root = "/Users/x/.tr/worktrees/site/a"
+    #expect(BrowserRules.resolvesToDotfile(realRoot: root, real: root + "/.env"))
+    #expect(BrowserRules.resolvesToDotfile(realRoot: root, real: root + "/.git/config"))
+    #expect(BrowserRules.resolvesToDotfile(realRoot: root, real: root + "/site/.secret/key"))
+    #expect(!BrowserRules.resolvesToDotfile(realRoot: root, real: root + "/site/a.txt"))
+    #expect(!BrowserRules.resolvesToDotfile(realRoot: root, real: root))
+    #expect(BrowserRules.resolvesToDotfile(realRoot: root, real: "/etc/hosts"))
+  }
+
   @Test func urlRulesMatchTheTS() {
     let cases = list("urls")
     #expect(cases.count == 74)

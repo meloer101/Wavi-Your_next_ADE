@@ -60,10 +60,7 @@ final class AgentHooks {
           guard let take = self?.onDispatch else { return reply(200, "") }
           take(hook, reply)
         }
-        relay.holdPermissions = { [weak self] agent, id in
-          guard let self else { return false }
-          return agent == .claude && !self.guiSessions.contains(id) && self.phonesConnected()
-        }
+        relay.holdPermissions = { [weak self] agent, id in self?.holdsPermission(agent, id) ?? false }
         connection.onHook = { [weak relay] hook, reply in
           guard let relay else { return reply(200, "") }
           relay.handle(hook, reply: reply)
@@ -172,7 +169,17 @@ final class AgentHooks {
 
   /// A GUI Claude that kept running in the daemon (`adoptAgentSession`): its hooks count again, starting with the ones
   /// the daemon journaled while no app was attached.
-  func adoptGui(_ id: String, _ hooks: [HookJournalEntry]) { relay?.adopt(id, missed: hooks) }
+  func adoptGui(_ id: String, _ hooks: [HookJournalEntry]) {
+    // gui/index.ts `adopted` → setGuiSession: its permissions stay on the GUI's card, never held for a phone.
+    guiSessions.insert(id)
+    relay?.adopt(id, missed: hooks)
+  }
+
+  /// Whether a permission request of this session waits for a connected phone: a Claude terminal session's does; a
+  /// GUI session's is answered by its own card.
+  func holdsPermission(_ agent: HookAgent, _ id: String) -> Bool {
+    agent == .claude && !guiSessions.contains(id) && phonesConnected()
+  }
 
   /// Agent events reach the window and, with plan usage, the usage model (Usage/); prompts belong to GUI sessions
   /// (their unit).

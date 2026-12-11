@@ -1,10 +1,10 @@
 // `wavi-file://<worktree id>/<path>` (PRD F17 v1.300), the port of host.ts's `serveWorktreeFile` and file-scheme.ts's
 // `lookupFile`: a worktree's files, read-only, for its own pages. Registered only on the local data store's web views
 // of that worktree, so a web site's view has no handler at all. GET and HEAD only (405), symlinks resolved and the real
-// file kept inside the real worktree (403), dotfiles (`.env*`, `.git/config`), folders and missing files 404, one
-// Range (206 / 416), the Content-Type table. Only a main-frame navigation or a `wavi-file:` page of the same worktree
-// gets a file (`fileRequestAllowed`): an http page of this worktree cannot pull one in. Files stream in 512 KiB chunks
-// read off the main actor.
+// file kept inside the real worktree (403), dotfiles (`.env*`, `.git/config`; asked for or a symlink's target), folders
+// and missing files 404, one Range (206 / 416), the Content-Type table. Only a main-frame navigation or a `wavi-file:`
+// page of the same worktree gets a file (`fileRequestAllowed`; a request WebKit names no page for is neither): an http
+// page of this worktree cannot pull one in. Files stream in 512 KiB chunks read off the main actor.
 import Foundation
 import WaviKit
 import WebKit
@@ -40,9 +40,10 @@ final class WorktreeFileScheme: NSObject, WKURLSchemeHandler {
     if method != "GET" && method != "HEAD" { return refuse(task, 405, "Method not allowed") }
     guard let address = BrowserRules.parseFileAddress(url) else { return refuse(task, 403, "Forbidden") }
     if address.id != id { return refuse(task, 404, "Not found") }
-    // WebKit names the page a subresource is for: the request's own URL for a main-frame navigation.
+    // WebKit names the page a subresource is for: the request's own URL for a main-frame navigation. No name is not
+    // taken as the main frame (fail-closed).
     let page = request.mainDocumentURL?.absoluteString
-    let mainFrame = page == nil || page == url
+    let mainFrame = BrowserRules.isMainFrame(url: url, mainDocument: page, viewUrl: webView.url?.absoluteString)
     guard BrowserRules.fileRequestAllowed(mainFrame: mainFrame, url: url, initiatorUrl: page) else {
       return refuse(task, 403, "Forbidden")
     }
@@ -148,6 +149,8 @@ final class WorktreeFileScheme: NSObject, WKURLSchemeHandler {
     let joined = path.isEmpty ? realRoot : (realRoot as NSString).appendingPathComponent(path)
     guard let real = realPath(joined) else { return .status(404) }
     if !BrowserRules.isInside(root: realRoot, target: real) { return .status(403) }
+    // A symlink inside the worktree to its own `.env` or `.git/config`.
+    if BrowserRules.resolvesToDotfile(realRoot: realRoot, real: real) { return .status(404) }
     var info = stat()
     guard stat(real, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { return .status(404) }
     return .file(real, size: Int(info.st_size))

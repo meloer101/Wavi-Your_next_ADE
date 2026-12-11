@@ -187,9 +187,12 @@ extension TaskBoardModel {
   /// Starts the card's leader: a new worktree session of `agent` with the card as its first message, bound to the
   /// card. A failure is said on the card (its note) and in 「动态」; a success clears an earlier failure's note.
   func dispatchLeader(_ card: TaskCard, agent: CliAgent, store: WorkspaceStore) async {
-    guard !dispatching.contains(card.id) else { return }
-    dispatching.insert(card.id)
+    // One claim shared with `wavi run --task` (DispatchHub), then the card as it is now: that may have bound a session.
+    guard dispatching.insert(card.id).inserted else { return }
     defer { dispatching.remove(card.id) }
+    guard let card = await list().first(where: { $0.id == card.id }),
+      card.sessionId.map({ store.session($0) == nil }) ?? true
+    else { return }
     let lang: Lang = Bundle.main.preferredLocalizations.first == "en" ? .en : .zh
     if let reason = await startLeader(card, agent: agent, store: store) {
       noteEvents([TaskActivity.Event(at: now(), kind: .notDispatched, seq: card.seq, title: card.title, reason: reason)]

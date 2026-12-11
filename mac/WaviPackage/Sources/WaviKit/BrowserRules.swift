@@ -215,6 +215,14 @@ public enum BrowserRules {
     path.jsSplit("/").contains { $0.hasPrefix(".") }
   }
 
+  /// The real file (symlinks resolved, inside `realRoot`) is a dotfile or under one, as a symlink `a.txt -> .env`
+  /// or `-> .git/config` makes it: not served either. Only the part below the root counts (the root itself may sit
+  /// under `~/.tr`). Swift only: the TS `lookupFile` checks the requested path alone.
+  public static func resolvesToDotfile(realRoot: String, real: String) -> Bool {
+    guard isInside(root: realRoot, target: real) else { return true }
+    return hasDotSegment(String(real.dropFirst(realRoot.count)))
+  }
+
   private static let mime: [String: String] = [
     ".html": "text/html; charset=utf-8", ".htm": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
     ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
@@ -260,6 +268,14 @@ public enum BrowserRules {
 
   /// Who may load a `wavi-file:` address (`fileRequestAllowed`): a top-level navigation always; anything else only
   /// from a page of the same worktree's own `wavi-file:` origin. `initiatorUrl` is the requesting page's URL.
+  /// Whether a `wavi-file:` request is its web view's main-frame load. WebKit names the page a request is for
+  /// (`mainDocumentURL`): the request's own URL for a main-frame navigation. When it names none, the view's own
+  /// address decides; with neither it is not one, so the request is refused rather than served.
+  public static func isMainFrame(url: String, mainDocument: String?, viewUrl: String?) -> Bool {
+    if let mainDocument { return mainDocument == url }
+    return viewUrl == url
+  }
+
   public static func fileRequestAllowed(mainFrame: Bool, url: String, initiatorUrl: String?) -> Bool {
     if mainFrame { return true }
     guard let target = parseFileAddress(url), let initiatorUrl, let initiator = parseFileAddress(initiatorUrl) else {

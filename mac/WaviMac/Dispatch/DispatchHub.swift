@@ -26,8 +26,6 @@ final class DispatchHub {
   @ObservationIgnored private(set) var service: DispatchService<DispatchOwner>?
   /// The 任务看板 `wavi task-*` and `wavi run --task` change (the one the 任务 page draws).
   @ObservationIgnored let taskBoard: TaskBoardModel
-  /// Cards a `wavi run --task` is starting a session for right now (task-commands.ts `claimCard`).
-  @ObservationIgnored private var startingCards: Set<String> = []
   /// Whether Wavi is in front: notifications only when it is not. Checks replace it.
   @ObservationIgnored var focused: () -> Bool = { NSApp.isActive }
   @ObservationIgnored var post: (StatusNotification) -> Void = { Notifier.post($0) }
@@ -307,11 +305,20 @@ final class DispatchHub {
       {
       case .refused(let refusal): return refusal
       case .value(let found):
-        guard startingCards.insert(found.id).inserted else { return TaskCommands.duplicateCard(cardSeq) }
-        card = found
+        // One claim for both ways a card starts (this and the board's 派给主理人, task-commands.ts `claimCard`), then
+        // the card as it is now: the other may have bound a session to it while the list was read.
+        guard taskBoard.dispatching.insert(found.id).inserted else { return TaskCommands.duplicateCard(cardSeq) }
+        switch TaskCommands.planRunCard(
+          await taskBoard.list(), taskCaller(caller), seq: cardSeq, sessionExists: { self.place($0) != nil })
+        {
+        case .refused(let refusal):
+          taskBoard.dispatching.remove(found.id)
+          return refusal
+        case .value(let current): card = current
+        }
       }
     }
-    defer { if let card { startingCards.remove(card.id) } }
+    defer { if let card { taskBoard.dispatching.remove(card.id) } }
     // A card is the user's own approval (v1.249).
     let autoStart = Self.autoApprove || depth >= 1 || card != nil
     guard store.agents.agents.contains(agent) else {

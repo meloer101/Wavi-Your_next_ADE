@@ -20,6 +20,10 @@ final class IssueRunner {
   /// Fires and turn ends being handled, so a change does not start the same one twice.
   private var inFlight: Set<String> = []
   private var following = false
+  #if DEBUG
+    /// Turn ends taken (AutomationFireCheck: a disabled project's turn end is not taken over and over).
+    private(set) var turnsLookedAt = 0
+  #endif
 
   init(
     watcher: IssueWatcher, board: GitHubBoardService, store: WorkspaceStore, terminals: Terminals,
@@ -149,10 +153,11 @@ final class IssueRunner {
     }
   }
 
-  /// The workspace and the watch's records.
+  /// The workspace (its load and what the window draws of it; `file` is not observed) and the watch's records.
   private func observe() {
     withObservationTracking {
-      _ = store.file
+      _ = store.loaded
+      _ = store.shell
       _ = state()
     } onChange: { [weak self] in
       Task { @MainActor in self?.observe() }
@@ -161,7 +166,8 @@ final class IssueRunner {
   }
 
   func reconcile() {
-    guard let watch = state() else { return }
+    // Before the workspace is read every session looks gone (runner.ts starts once it is loaded).
+    guard store.loaded, let watch = state() else { return }
     for record in watch.issues where !inFlight.contains(record.key) {
       let session = record.sessionId.flatMap { store.session($0) }
       let worktree = session.flatMap { store.worktree(of: $0.id) }
@@ -200,9 +206,15 @@ final class IssueRunner {
   )
     async
   {
+    #if DEBUG
+      turnsLookedAt += 1
+    #endif
+    // A change that arrived meanwhile is looked at again, but only once this one moved the record on: a turn end
+    // left as it was (project off, nothing sent) waits for the next change instead of coming straight back.
+    var moved = false
     defer {
       inFlight.remove(record.key)
-      reconcile()
+      if moved { reconcile() }
     }
     guard let root = store.file.projects.first(where: { $0.id == record.projectId })?.rootPath,
       project?.enabled == true
@@ -214,6 +226,7 @@ final class IssueRunner {
     let info = listing?.worktrees.first { $0.realPath == known || $0.path == path }
     let unchanged = info?.detailed == true && ScheduleWindow.unchanged(dirtyCount: info?.dirtyCount, ahead: info?.ahead)
     let command = project?.accept?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    moved = true
     if unchanged || command.isEmpty { return await awaiting(record) }
     let result = await watcher.accept(
       .object(JSONObject([("key", .string(record.key)), ("root", .string(root)), ("worktree", .string(path))])))
@@ -224,9 +237,8 @@ final class IssueRunner {
     case .none:
       await awaiting(record)
     case .fix(_, let prompt):
-      if await driver.send(sessionId, prompt) {
-        await report([("key", .string(record.key)), ("type", .string("fix-sent"))])
-      }
+      moved = await driver.send(sessionId, prompt)
+      if moved { await report([("key", .string(record.key)), ("type", .string("fix-sent"))]) }
     case .awaiting(let acceptance):
       notifyAwaiting(record, acceptance)
     }
@@ -234,16 +246,16 @@ final class IssueRunner {
 
   /// The fix prompt a quit lost: 修复中, no new turn, no prompt recorded after the acceptance. Sent once, then recorded.
   private func resendFix(_ record: IssueRecord, _ sessionId: String) async {
+    var moved = false
     defer {
       inFlight.remove(record.key)
-      reconcile()
+      if moved { reconcile() }
     }
     guard let acceptance = record.acceptance else { return }
     let prompt = IssueWatch.fixPrompt(
       number: record.number, title: record.title, command: acceptance.command, output: acceptance.output ?? "",
       lang: lang)
-    if await driver.send(sessionId, prompt) {
-      await report([("key", .string(record.key)), ("type", .string("fix-sent"))])
-    }
+    moved = await driver.send(sessionId, prompt)
+    if moved { await report([("key", .string(record.key)), ("type", .string("fix-sent"))]) }
   }
 }

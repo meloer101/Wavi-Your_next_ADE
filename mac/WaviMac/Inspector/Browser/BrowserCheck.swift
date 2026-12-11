@@ -2,7 +2,8 @@
 // right panel's 浏览器 view (PRD F17, v1.298, v1.300) on real pages, then quits (0 when every check passed). The
 // profile's workspace.json has one project whose main checkout (session s-main, shown) and worktree `a` (session s-a)
 // are throwaway git folders; the main checkout holds `site/index.html` (a stylesheet and a module script that imports
-// another), `site/style.css`, `.env`, `site/out.html` (a symlink to a file outside) and `pr.html`; `<profile>/../tls`
+// another), `site/style.css`, `.env`, `site/out.html` (a symlink to a file outside), `site/env.txt` and
+// `site/git.txt` (symlinks to `../.env` and `../.git/config`) and `pr.html`; `<profile>/../tls`
 // holds a self-signed certificate. The check serves pages itself (Network.framework on 127.0.0.1, a random port) and
 // runs `openssl s_server -WWW` for https; nothing leaves this machine. Every action goes through the code a click
 // takes: PrPage for 创建 PR, the terminal's link callback (BrowserPages.terminalLink), the port tag's openPort, the
@@ -227,6 +228,8 @@
       let link = await status("out.html")
       let env = await status("../.env")
       let gitConfig = await status("../.git/config")
+      let envLink = await status("env.txt")
+      let gitLink = await status("git.txt")
       let post = await status("style.css", "{method: 'POST', body: 'x'}")
       let range = await status("style.css", "{headers: {Range: 'bytes=0-3'}}")
       let whole = await status("style.css")
@@ -235,6 +238,9 @@
         escape == "\"404 9\"" && escapeRaw == "\"404 9\"", "\(escape) / \(escapeRaw)")
       check("a symlink to a file outside the worktree is refused", link == "\"403 9\"", link)
       check(".env and .git/config give 404", env == "\"404 9\"" && gitConfig == "\"404 9\"", "\(env) / \(gitConfig)")
+      check(
+        "a symlink in the worktree to its .env or .git/config gives 404",
+        envLink == "\"404 9\"" && gitLink == "\"404 9\"", "\(envLink) / \(gitLink)")
       check("a request that is not GET is refused (405)", post == "\"405 18\"", post)
       check(
         "a Range request answers 206 with those bytes", range == "\"206 4\"" && whole.hasPrefix("\"200 "),
@@ -253,13 +259,15 @@
           + " await new Promise(r => setTimeout(r, 800));"
           + " try { return f.contentDocument ? f.contentDocument.title : 'no document' } catch (e) { return 'blocked' }"
       )
-      let served = WorktreeFileScheme.answered.dropFirst(answeredBefore).filter {
-        $0.hasPrefix("200 ") || $0.hasPrefix("206 ")
-      }
+      let asked = WorktreeFileScheme.answered.dropFirst(answeredBefore)
+      let served = asked.filter { $0.hasPrefix("200 ") || $0.hasPrefix("206 ") }
       check(
         "an http page gets no worktree file by fetch or iframe",
         pulled != "200" && frame != "\"Site\"" && served.isEmpty,
         "fetch \(pulled), iframe \(frame), served \(served)")
+      check(
+        "what reaches the scheme from the http page is refused with 403",
+        !asked.isEmpty && asked.allSatisfy { $0.hasPrefix("403 ") }, "answered \(Array(asked))")
 
       // 10. A link in a session's terminal: shows that session and opens the address in its worktree's page; an .html
       // path of the worktree opens through wavi-file; ⌘ (external) and a session without a worktree go to the system.

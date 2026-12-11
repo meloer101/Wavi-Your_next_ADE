@@ -13,8 +13,11 @@
 // with the task's message as the first one and reports it; that session's turn ends with nothing changed and 自动归档
 // archives it. With `issue-watch.json` on 全部直接领 and a fake `gh` listing issue #7 (TR_FAKE_GH_DIR, the project's
 // origin naming github.com/acme/widget), #7 is claimed and its session starts with the issue's link in its first
-// message. The app's HOME is the caller's temp folder, where the worktrees go. The daemon of the profile is shut down
-// at the end, its sessions with it.
+// message; turned off, its turn end is looked at once and left, turned on it waits for 批准. issue-watch.json's #5 (处理中
+// in the workspace's terminal `s-issue5`) is still there after the launch. An adopted GUI Claude's permissions are not
+// held for the phone. The due task runs after the window was closed and opened again, so 自动归档 also shows the
+// status listeners outlive the window. The app's HOME is the caller's temp folder, where the worktrees go. The daemon
+// of the profile is shut down at the end, its sessions with it.
 #if DEBUG
   import AppKit
   import Darwin
@@ -76,6 +79,22 @@
         check("the fixture's sessions are there", false, "sessions \(store.file.sessions.map(\.id))")
         return results
       }
+      // issue-watch.json's #5 is 处理中 in `s-issue5`, a session of workspace.json: read before the workspace was, it
+      // looked gone; it has to be there still.
+      try? await Task.sleep(for: .seconds(2))
+      let kept = automation.issueWatch?.issues.first { $0.number == 5 }
+      check(
+        "a saved working issue whose session is in the workspace is kept across the launch",
+        kept?.state == .working && store.session("s-issue5") != nil, "record \(kept?.state.rawValue ?? "none")")
+      // The same record seen through a workspace not read yet: every session looks gone, nothing may be dropped.
+      let cold = automation.issueRunner(on: WorkspaceStore(profile: AppProfile.dir), terminals)
+      cold?.reconcile()
+      try? await Task.sleep(for: .seconds(1))
+      let coldKept = automation.issueWatch?.issues.first { $0.number == 5 }
+      check(
+        "an issue runner does not drop records before its workspace is read",
+        cold != nil && coldKept?.state == .working,
+        "runner \(cold != nil), record \(coldKept?.state.rawValue ?? "none")")
       guard await waitFor(30, { FileManager.default.fileExists(atPath: folder + "/.fake-pid") }),
         case .ready(let daemon) = terminals.phase
       else {
@@ -114,6 +133,14 @@
           "an answer from the phone's side resolves it and the phone's list empties", answered && left.isEmpty,
           "answered \(answered), left \(left)")
       }
+      // A GUI Claude the daemon kept (adopted after a relaunch): its permissions stay on its card, not the phone's.
+      let heldBefore = terminals.hooks.holdsPermission(.claude, "s-adopted-gui")
+      terminals.hooks.adoptGui("s-adopted-gui", [])
+      let heldAfter = terminals.hooks.holdsPermission(.claude, "s-adopted-gui")
+      terminals.hooks.closed("s-adopted-gui")
+      check(
+        "an adopted GUI Claude's permission requests are not held for the phone", heldBefore && !heldAfter,
+        "held before \(heldBefore), after adopting \(heldAfter)")
       terminals.hooks.phonesConnected = { false }
 
       // Ports: a listener in s-shell shows in that session's ports and goes when it stops.
@@ -141,7 +168,6 @@
       check("the port goes when the listener stops", gone, "ports \(ports.ports(shellId).map(\.port))")
 
       await dispatchSteps(folder, check)
-      await scheduleSteps(automation, store, check)
       await issueSteps(automation, store, check)
 
       // The services outlive the main window: closed (⌘W), a schedule change still arrives; opened again, it is ready.
@@ -167,6 +193,8 @@
         reopened && again != nil && arrivedAgain,
         "ready \(AutomationProbe.windowReady), made \(again?.id ?? "none"), tasks \(automation.schedules.map(\.id))")
       for id in [made?.id, again?.id].compactMap(\.self) { try? await automation.scheduleService.remove(id) }
+      // After the reopen: the status listeners still hear a turn end (自动归档 below).
+      await scheduleSteps(automation, store, check)
       return results
     }
 
@@ -247,13 +275,28 @@
         started && calls.contains("--add-assignee=@me"),
         "session \(found ?? "none"), gh claimed \(calls.contains("--add-assignee=@me")), "
           + "sessions \(store.file.sessions.map(\.title))")
-      // The turn ends with nothing changed and no 验收命令: the issue waits for 批准.
+      // The project is turned off, then the turn ends: the turn end is looked at, left as it is, and not taken again
+      // and again; turned on, the same turn end (nothing changed, no 验收命令) makes the issue wait for 批准.
       guard let found, let path = store.worktree(of: found)?.path else { return }
       _ = await waitFor(10) { FileManager.default.fileExists(atPath: path + "/.fake-pid") }
+      func project(_ on: Bool) async {
+        _ = await automation.issueService.watcher.saveProject("p-fire", draft: projectDraft(on))
+        _ = await waitFor(5) { automation.issueWatch?.projects.first { $0.projectId == "p-fire" }?.enabled == on }
+      }
+      await project(false)
+      let looked = automation.issueRunner?.turnsLookedAt ?? 0
       step(path, #"{"hook":"UserPromptSubmit","payload":{"prompt":"go"}}"#)
       try? await Task.sleep(for: .milliseconds(800))
       step(path, #"{"hook":"Stop","payload":{}}"#)
       func record() -> IssueRecord? { automation.issueWatch?.issues.first { $0.number == 7 } }
+      _ = await waitFor(5) { (automation.issueRunner?.turnsLookedAt ?? 0) > looked }
+      try? await Task.sleep(for: .seconds(3))
+      let times = (automation.issueRunner?.turnsLookedAt ?? 0) - looked
+      check(
+        "a turn end of a project turned off is looked at once and left (no loop)",
+        (1...3).contains(times) && record()?.state == .working,
+        "looked at \(times) times, state \(record()?.state.rawValue ?? "none")")
+      await project(true)
       let awaiting = await waitFor(30) { record()?.state == .awaiting }
       check(
         "the claimed issue's turn ends with nothing changed and it waits for 批准", awaiting,
@@ -261,6 +304,15 @@
     }
 
     private static let dueMessage = "scheduled-hello"
+
+    /// issue-watch.json's project as 设置 · 自动化 saves it, on or off.
+    private static func projectDraft(_ on: Bool) -> OrderedJSON {
+      .object(
+        JSONObject([
+          ("enabled", .bool(on)), ("mode", .string("all")), ("label", .string("wavi")), ("agent", .string("claude")),
+          ("ui", .string("cli")),
+        ]))
+    }
 
     /// A task due once at `at`, in the fixture's project, archived when its run changes nothing.
     private static func dueDraft(at: Double) -> OrderedJSON {

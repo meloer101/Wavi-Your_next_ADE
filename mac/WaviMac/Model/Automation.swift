@@ -67,6 +67,20 @@ final class Automation {
 
   @ObservationIgnored private nonisolated let shared: Shared
   @ObservationIgnored private nonisolated let link = HookLink()
+  #if DEBUG
+    /// AutomationFireCheck reads the issue runner's counters.
+    var issueRunner: IssueRunner? { link.issues }
+    @ObservationIgnored private var attachedDriver: SessionDriver?
+    /// AutomationFireCheck: a runner like the attached one on another store (one not read yet).
+    func issueRunner(on store: WorkspaceStore, _ terminals: Terminals) -> IssueRunner? {
+      guard let attachedDriver else { return nil }
+      let runner = IssueRunner(
+        watcher: issueService.watcher, board: board, store: store, terminals: terminals, driver: attachedDriver,
+        lang: lang)
+      runner.state = { [weak self] in self?.issueWatch }
+      return runner
+    }
+  #endif
   /// Hook signals reach the phone server in the order they came.
   @ObservationIgnored private var toRemote: Task<Void, Never>?
   @ObservationIgnored private var toServices: Task<Void, Never>?
@@ -321,6 +335,9 @@ final class Automation {
     let issues = IssueRunner(
       watcher: issueService.watcher, board: board, store: store, terminals: terminals, driver: driver, lang: lang)
     issues.state = { [weak self] in self?.issueWatch }
+    #if DEBUG
+      attachedDriver = driver
+    #endif
     link.schedules = schedules
     link.issues = issues
   }
