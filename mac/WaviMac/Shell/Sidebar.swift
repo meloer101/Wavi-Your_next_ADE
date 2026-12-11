@@ -45,9 +45,15 @@ struct Sidebar: View {
       SidebarItem(selected: selection == .overview) {
         select(.overview)
       } label: {
-        Label("总览", systemImage: "square.grid.2x2")
-          .font(.system(size: 13, weight: .medium))
-          .padding(.vertical, 8)
+        Label {
+          Text("总览")
+        } icon: {
+          // Selected, the symbol takes the accent, as the settings sections do (138G2).
+          Image(systemName: "square.grid.2x2")
+            .foregroundStyle(selection == .overview ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+        }
+        .font(.system(size: 13, weight: .medium))
+        .padding(.vertical, 8)
       }
       // Figma 139N: a workspace with no project yet says so under 总览 (the welcome page has the way to open one).
       if groups.isEmpty {

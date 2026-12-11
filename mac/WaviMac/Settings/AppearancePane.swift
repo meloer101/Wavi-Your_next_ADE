@@ -92,6 +92,7 @@ struct AppearancePane: View {
             Text(verbatim: "中文").tag("zh")
             Text(verbatim: "English").tag("en")
           }
+          .frame(width: Self.menuWidth)
         }
         SettingsRow(label: "主题") {
           Picker("主题", selection: themeChoice) {
@@ -113,11 +114,13 @@ struct AppearancePane: View {
           Picker("字号", selection: $fontSize) {
             ForEach(Self.fontSizes(current: fontSize), id: \.self) { Text(verbatim: Self.number($0)).tag($0) }
           }
+          .frame(width: Self.numberWidth)
         }
         SettingsRow(label: "行高") {
           Picker("行高", selection: $lineHeight) {
             ForEach(Self.lineHeights(current: lineHeight), id: \.self) { Text(verbatim: Self.number($0)).tag($0) }
           }
+          .frame(width: Self.numberWidth)
         }
         SettingsRow(label: "连字") {
           Toggle("连字", isOn: $ligatures).toggleStyle(.switch)
@@ -128,6 +131,7 @@ struct AppearancePane: View {
           Picker("对话字号", selection: $chatSize) {
             ForEach(Self.chatSizes, id: \.self) { Text(verbatim: Self.number($0)).tag($0) }
           }
+          .frame(width: Self.numberWidth)
         }
         SettingsRow(label: "字重") {
           Picker("字重", selection: $chatWeight) {
@@ -144,6 +148,7 @@ struct AppearancePane: View {
             Text(verbatim: "1280").tag(AppSettings.ChatWidth.wide)
             Text("铺满").tag(AppSettings.ChatWidth.full)
           }
+          .frame(width: Self.numberWidth)
         }
       }
       SettingsGroup(title: "辅助功能") {
@@ -172,7 +177,12 @@ struct AppearancePane: View {
         Text(verbatim: FontLists.display($0)).tag($0)
       }
     }
+    .frame(width: Self.menuWidth)
   }
+
+  /// One width for the name menus and one for the number menus (138N), so a long font name does not widen its row.
+  private static let menuWidth: CGFloat = 168
+  private static let numberWidth: CGFloat = 76
 
   /// The Electron app's size presets within 9–28, with the current size when it is not one.
   private static func fontSizes(current: Double) -> [Double] {

@@ -142,6 +142,8 @@ private struct SettingsNav: View {
     // The first row 48 below the sidebar's top, under the window controls (138N Nav).
     .safeAreaPadding(.top, 10)
     .focusable()
+    // Arrow keys still move through the sections; System Settings draws no ring around its sidebar either.
+    .focusEffectDisabled()
     .focused($focused)
     .defaultFocus($focused, true)
     // onKeyPress, not onMoveCommand: the list's table view takes the move commands before SwiftUI sees them.
