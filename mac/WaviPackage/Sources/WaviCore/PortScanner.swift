@@ -133,7 +133,7 @@ public final class PortScanner {
       clearMissing([])
       return
     }
-    let processes = ListeningPorts.parsePs(await run("/bin/ps", ListeningPorts.psArgs))
+    let processes = await Self.processes(await run("/bin/ps", ListeningPorts.psArgs))
     guard gen == generation else { return }
     // The set of sessions can change while `ps` runs; only report ones that are still alive.
     let current = roots()
@@ -147,7 +147,7 @@ public final class PortScanner {
     }
     let listening =
       allPids.isEmpty
-      ? [] : ListeningPorts.parseLsofListen(await run("/usr/sbin/lsof", ListeningPorts.lsofArgs(pids: allPids)))
+      ? [] : await Self.listeners(await run("/usr/sbin/lsof", ListeningPorts.lsofArgs(pids: allPids)))
     guard gen == generation else { return }
     let still = Set(roots().map(\.sessionId))
     for root in current where still.contains(root.sessionId) {
@@ -164,6 +164,16 @@ public final class PortScanner {
       publish(root.sessionId, found)
     }
     clearMissing(still)
+  }
+
+  /// The two parses run off the main actor: the `ps` one goes over every process on the Mac, and in a 2×2 split it held
+  /// the main thread for about 275 ms each pass (Debug), long enough to stall the panes' keys and drawing.
+  @concurrent private static func processes(_ output: String) async -> [PsProcess] {
+    ListeningPorts.parsePs(output)
+  }
+
+  @concurrent private static func listeners(_ output: String) async -> [LsofListener] {
+    ListeningPorts.parseLsofListen(output)
   }
 
   /// Sets a session's list when it changed, so an unchanged pass leaves observers alone.
