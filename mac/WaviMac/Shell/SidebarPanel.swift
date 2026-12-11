@@ -1,5 +1,5 @@
-// The sidebar's panel (Figma 138A2 / 138G2): over the system's floating glass a tertiary fill, a 1 px inner stroke and
-// a soft shadow, so the sidebar reads apart from the window's content. It adds no blur layer of its own: the fill and
+// The sidebar's panel (Figma 138A2 / 138G2): over the system's floating glass a tint, a lit 1 px rim, a darker inner
+// edge and a soft shadow, so the sidebar reads apart from the window's content. It adds no blur layer of its own: the fill and
 // the stroke are drawn in the sidebar column (the glass clips them to its shape), the shadow is the glass view's layer
 // shadow along a fixed path, so the window server draws it without an offscreen pass.
 import AppKit
@@ -10,8 +10,8 @@ enum SidebarPanelStyle {
   static let radius: CGFloat = 18
   /// The tint over the glass. The system's glass comes out lighter in dark and darker in light than the Liquid Glass of
   /// Figma's kit (measured #242424 / #E9E9E9 against 138A2's #0F0F0F / #F8F8F8), so the tint brings it to the frame's
-  /// values: black 45 % in dark, white 70 % in light; the edge and the blur stay the glass's.
-  static let fill = NSColor.dynamic(light: .white.withAlphaComponent(0.7), dark: .black.withAlphaComponent(0.45))
+  /// values: black 45 % in dark, white 40 % in light; the edge and the blur stay the glass's.
+  static let fill = NSColor.dynamic(light: .white.withAlphaComponent(0.4), dark: .black.withAlphaComponent(0.45))
   /// A project's name (138A2 Section Header, Small): label at 50 %; its disclosure chevron at 25 %. Fixed colours, as
   /// the system's sidebar header colour is dimmed further inside the glass (#666 against the frame's #8F8F8F).
   static let header = NSColor.dynamic(light: .black.withAlphaComponent(0.5), dark: .white.withAlphaComponent(0.5))
@@ -21,7 +21,14 @@ enum SidebarPanelStyle {
   /// came out nearly invisible in the glass.
   static let selection = NSColor.dynamic(light: .black.withAlphaComponent(0.12), dark: .white.withAlphaComponent(0.12))
   static let disclosure = NSColor.dynamic(light: .black.withAlphaComponent(0.25), dark: .white.withAlphaComponent(0.25))
-  static let stroke = NSColor.dynamic(light: .black.withAlphaComponent(0.08), dark: .white.withAlphaComponent(0.12))
+  /// The glass's 1 px rim, lit from the top left (138A2 renders it at 94 on the top and left edges, 83 on the bottom and
+  /// right in dark; a black 8 % line in light).
+  static let rimLit = NSColor.dynamic(light: .black.withAlphaComponent(0.08), dark: .white.withAlphaComponent(0.28))
+  static let rimShade = NSColor.dynamic(light: .black.withAlphaComponent(0.08), dark: .white.withAlphaComponent(0.23))
+  /// The glass's inner edge: just inside the rim it is darker, fading out over 8 pt (138A2: 9 → 15 in dark, 242 → 248
+  /// in light).
+  static let edge = NSColor.dynamic(light: .black.withAlphaComponent(0.025), dark: .black.withAlphaComponent(0.4))
+  static let edgeWidth = 8
 }
 
 extension NSColor {
@@ -38,8 +45,19 @@ extension NSColor {
 struct SidebarPanel: View {
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: SidebarPanelStyle.radius)
+    let rim = LinearGradient(
+      colors: [Color(nsColor: SidebarPanelStyle.rimLit), Color(nsColor: SidebarPanelStyle.rimShade)],
+      startPoint: .topLeading, endPoint: .bottomTrailing)
     shape.fill(Color(nsColor: SidebarPanelStyle.fill))
-      .overlay(shape.strokeBorder(Color(nsColor: SidebarPanelStyle.stroke), lineWidth: 1))
+      .overlay {
+        // The inner edge as concentric 1 pt rings, not a blurred stroke: no offscreen pass for a view as tall as the window.
+        ForEach(0..<SidebarPanelStyle.edgeWidth, id: \.self) { ring in
+          let fade = 1 - Double(ring) / Double(SidebarPanelStyle.edgeWidth)
+          shape.inset(by: CGFloat(ring + 1))
+            .strokeBorder(Color(nsColor: SidebarPanelStyle.edge).opacity(fade * fade), lineWidth: 1)
+        }
+      }
+      .overlay(shape.strokeBorder(rim, lineWidth: 1))
       .background(PanelShadow())
       .allowsHitTesting(false)
       .accessibilityHidden(true)

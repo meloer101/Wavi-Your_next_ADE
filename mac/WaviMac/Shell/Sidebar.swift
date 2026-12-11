@@ -41,21 +41,14 @@ struct Sidebar: View {
   }
 
   private var list: some View {
-    List {
+    let shown = sessions.open(groups)
+    return List {
       SidebarItem(selected: selection == .overview) {
         select(.overview)
       } label: {
-        Label {
-          Text("总览")
-            .foregroundStyle(Color(nsColor: SidebarPanelStyle.label))
-        } icon: {
-          // Selected, the symbol takes the accent, as the settings sections do (138G2).
-          Image(systemName: "square.grid.2x2")
-            .foregroundStyle(
-              selection == .overview ? AnyShapeStyle(.tint) : AnyShapeStyle(Color(nsColor: SidebarPanelStyle.label)))
-        }
-        .font(.system(size: 13, weight: .medium))
-        .padding(.vertical, 8)
+        // Selected, the symbol takes the accent, as the settings sections do (138G2).
+        SidebarNavLabel(title: "总览", symbol: "square.grid.2x2", tinted: selection == .overview)
+          .padding(.vertical, 8)
       }
       // Figma 139N: a workspace with no project yet says so under 总览 (the welcome page has the way to open one).
       if groups.isEmpty {
@@ -65,11 +58,13 @@ struct Sidebar: View {
           .padding(.vertical, 8)
           .padding(.leading, 3)
       }
-      ForEach(sessions.open(groups)) { group in
+      ForEach(shown) { group in
         Section {
           if !collapsed.contains(group.id) {
             ForEach(group.rows) { row in
-              SidebarItem(selected: selection == .session(row.id)) {
+              // 138A2 leaves 4 more between two projects than the system does, whose header height is fixed.
+              let gap: CGFloat = row.id == group.rows.last?.id && group.id != shown.last?.id ? 4 : 0
+              SidebarItem(selected: selection == .session(row.id), gapBelow: gap) {
                 select(.session(row.id))
               } label: {
                 SessionRow(row: row)
@@ -86,6 +81,8 @@ struct Sidebar: View {
       }
     }
     .listStyle(.sidebar)
+    // 138A2: 总览 at y 44 of the sidebar, 4 above where the system starts the list.
+    .padding(.top, -4)
     .background { SidebarPanel().ignoresSafeArea() }
     // The rows are buttons so the selection can be the grey pill; the list keeps the keyboard focus and moves it.
     .focusable()
@@ -101,16 +98,16 @@ struct Sidebar: View {
       Button {
         overlays.settings = true
       } label: {
-        Label("设置", systemImage: "gearshape")
-          .foregroundStyle(Color(nsColor: SidebarPanelStyle.label))
+        SidebarNavLabel(title: "设置", symbol: "gearshape", tinted: false)
           .frame(maxWidth: .infinity, alignment: .leading)
           .contentShape(.rect)
       }
       .buttonStyle(.plain)
-      // The 总览 row's icon column (138A: icons centred at x 46, the 设置 item at y 842–874 of the window).
-      .padding(.leading, 30)
+      // The 总览 row's icon column (138A2: the symbol's 20 pt box at x 27 of the sidebar, the 设置 item 32 high, 10 above
+      // the sidebar's bottom).
+      .padding(.leading, 26)
       .padding(.trailing, 18)
-      .padding(.bottom, 18)
+      .padding(.bottom, 15)
     }
     .toolbar(removing: .sidebarToggle)
     .toolbar {
@@ -121,6 +118,8 @@ struct Sidebar: View {
           SidebarToggle(columns: $columns)
           WindowButton(title: "新建会话", symbol: "square.and.pencil") { overlays.newSession = true }
         }
+        // 12 from the sidebar's trailing edge (138A2 Window/Button at x 216–252 of 264); the system puts them at 4.
+        .padding(.trailing, 8)
       }
       .sharedBackgroundVisibility(.hidden)
     }
@@ -176,10 +175,12 @@ struct SidebarToggle: View {
   }
 }
 
-/// A sidebar row as a button on the Session Row component's selection pill: inset 10 from the list's sides, radius 8,
-/// filled with SidebarPanelStyle.selection.
+/// A sidebar row as a button on the Session Row component's selection pill: inset 10 from the list's sides (x 18–246 of
+/// the 264 pt sidebar, 138A2), radius 8, filled with SidebarPanelStyle.selection.
 private struct SidebarItem<Label: View>: View {
   let selected: Bool
+  /// Empty space under the pill, part of the row.
+  var gapBelow: CGFloat = 0
   let action: () -> Void
   @ViewBuilder let label: Label
 
@@ -191,10 +192,32 @@ private struct SidebarItem<Label: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(nsColor: selected ? SidebarPanelStyle.selection : .clear), in: .rect(cornerRadius: 8))
         .contentShape(.rect)
+        // The list's rows start 8 from the sidebar's edges; the pill is 2 further in.
+        .padding(.horizontal, 2)
+        .padding(.bottom, gapBelow)
     }
     .buttonStyle(.plain)
-    .listRowInsets(EdgeInsets(top: 1, leading: 0, bottom: 1, trailing: 0))
+    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
     .accessibilityAddTraits(selected ? .isSelected : [])
+  }
+}
+
+/// 总览 and 设置: a symbol about 17 pt wide in a 20 pt box, 7 before a 13 pt medium title (138A2 Item).
+private struct SidebarNavLabel: View {
+  let title: LocalizedStringKey
+  let symbol: String
+  let tinted: Bool
+
+  var body: some View {
+    HStack(spacing: 7) {
+      Image(systemName: symbol)
+        .font(.system(size: 18))
+        .foregroundStyle(tinted ? AnyShapeStyle(.tint) : AnyShapeStyle(Color(nsColor: SidebarPanelStyle.label)))
+        .frame(width: 20)
+      Text(title)
+        .font(.system(size: 13, weight: .medium))
+        .foregroundStyle(Color(nsColor: SidebarPanelStyle.label))
+    }
   }
 }
 
@@ -212,11 +235,16 @@ private struct SectionHeader: View {
           .foregroundStyle(Color(nsColor: SidebarPanelStyle.header))
           .padding(.leading, 12)
         Spacer(minLength: 0)
+        // 138A2 Disclosure: a 24 pt box at x 220–244 of the sidebar, in line with the rows' agent marks.
         Image(systemName: "chevron.down")
           .foregroundStyle(Color(nsColor: SidebarPanelStyle.disclosure))
           .rotationEffect(.degrees(expanded ? 0 : -90))
+          .frame(width: 24)
+          .padding(.trailing, 16)
       }
       .font(.system(size: 11, weight: .bold))
+      // The system's header row is taller than 138A2's 34 pt and puts the name 2 pt low.
+      .offset(y: -2)
       .contentShape(.rect)
     }
     .buttonStyle(.plain)
@@ -259,6 +287,7 @@ struct SessionRow: View {
       .font(.system(size: 11))
       .padding(.leading, 22)
     }
-    .padding(.vertical, 7)
+    // 46 high; with the list's 2 between rows, one row every 48 (138A2 Session Row).
+    .padding(.vertical, 8)
   }
 }
