@@ -139,7 +139,7 @@ struct TaskComposeField: NSViewRepresentable {
   func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
 
   func makeNSView(context: Context) -> NSScrollView {
-    let scroll = NSScrollView()
+    let scroll = FocusingScrollView()
     scroll.drawsBackground = false
     scroll.hasVerticalScroller = true
     scroll.autohidesScrollers = true
@@ -169,11 +169,6 @@ struct TaskComposeField: NSViewRepresentable {
     view.string = text
     view.actions = actions
     scroll.documentView = view
-    // The box opens with the keyboard in it.
-    DispatchQueue.main.async { [weak view] in
-      guard let view, let window = view.window else { return }
-      window.makeFirstResponder(view)
-    }
     return scroll
   }
 
@@ -342,5 +337,23 @@ struct TaskRedispatch: View {
     .padding(16)
     .frame(width: 280)
     .onAppear { agent = leaders.first }
+  }
+}
+
+/// The box opens with the keyboard in it. SwiftUI puts the field in the window a runloop turn or more after
+/// makeNSView, so the field takes the keyboard when it arrives there, not on the next turn after it is made (where the
+/// window could still be nil and the box opened without a caret).
+private final class FocusingScrollView: NSScrollView {
+  private var focused = false
+
+  override func viewDidMoveToWindow() {
+    super.viewDidMoveToWindow()
+    guard !focused, window != nil else { return }
+    focused = true
+    // After the update that inserted it, so nothing in the same pass takes the keyboard back.
+    DispatchQueue.main.async { [weak self] in
+      guard let self, let window = self.window, let field = self.documentView else { return }
+      window.makeFirstResponder(field)
+    }
   }
 }
