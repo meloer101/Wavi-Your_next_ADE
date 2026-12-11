@@ -266,8 +266,6 @@ public enum BrowserRules {
 
   private static func clamp(_ n: Double) -> Int { n >= Double(Int.max / 2) ? Int.max / 2 : Int(n) }
 
-  /// Who may load a `wavi-file:` address (`fileRequestAllowed`): a top-level navigation always; anything else only
-  /// from a page of the same worktree's own `wavi-file:` origin. `initiatorUrl` is the requesting page's URL.
   /// Whether a `wavi-file:` request is its web view's main-frame load. WebKit names the page a request is for
   /// (`mainDocumentURL`): the request's own URL for a main-frame navigation. When it names none, the view's own
   /// address decides; with neither it is not one, so the request is refused rather than served.
@@ -276,6 +274,8 @@ public enum BrowserRules {
     return viewUrl == url
   }
 
+  /// Who may load a `wavi-file:` address (`fileRequestAllowed`): a top-level navigation always; anything else only
+  /// from a page of the same worktree's own `wavi-file:` origin. `initiatorUrl` is the requesting page's URL.
   public static func fileRequestAllowed(mainFrame: Bool, url: String, initiatorUrl: String?) -> Bool {
     if mainFrame { return true }
     guard let target = parseFileAddress(url), let initiatorUrl, let initiator = parseFileAddress(initiatorUrl) else {
