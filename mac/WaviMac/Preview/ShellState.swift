@@ -23,7 +23,7 @@ enum SessionStatus {
     case .running: "progress.indicator"
     case .done: "checkmark.circle.fill"
     case .idle: "circle"
-    case .error: "exclamationmark.triangle.fill"
+    case .error: "xmark.circle.fill"
     case .exited: "minus.circle"
     }
   }

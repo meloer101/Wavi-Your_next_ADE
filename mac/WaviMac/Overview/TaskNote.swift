@@ -66,8 +66,7 @@ enum TaskNoteStyle {
     nsColor: .dynamic(light: rgb(0x000000, 0x1F / 255), dark: rgb(0xFFFFFF, 0x1F / 255)))
   static let pinShadow = Color(
     nsColor: .dynamic(light: rgb(0x000000, 0x1F / 255), dark: rgb(0x000000, 0x66 / 255)))
-  /// The canvas, its dots and the links (139P).
-  static let canvas = pair(0xDBDEE3, 0x121214)
+  /// The canvas's dots and the links (139P).
   static let dots = Color(
     nsColor: .dynamic(light: rgb(0x000000, 0.10), dark: rgb(0xFFFFFF, 0.10)))
   static let link = Color(

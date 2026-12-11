@@ -43,7 +43,8 @@ struct TaskCanvas: View {
     let infos = noteInfos()
     let visible = CGRect(origin: .zero, size: model.size).insetBy(dx: -40, dy: -40)
     ZStack(alignment: .topLeading) {
-      TaskNoteStyle.canvas
+      // The session column's colour under the dots (139P: white, #1E1E1E dark), as every other page of the board.
+      Color(nsColor: .sessionColumn)
       backdrop(links: layout.links, rects: rects, drawing: drawing)
       ForEach(placed.filter { visible.intersects($0.1) }, id: \.0.id) { item in
         if let card = byId[item.0.id] {
