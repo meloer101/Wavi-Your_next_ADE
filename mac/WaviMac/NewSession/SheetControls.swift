@@ -69,6 +69,8 @@ struct PopUpChoice: NSViewRepresentable {
     button.target = context.coordinator
     button.action = #selector(Coordinator.picked(_:))
     button.setContentHuggingPriority(.defaultLow, for: .horizontal)
+    // The frame SwiftUI gives it wins over the widest item's title and image, so the button never grows over its label.
+    button.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
     return button
   }
 
