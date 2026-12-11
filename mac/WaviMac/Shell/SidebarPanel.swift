@@ -8,8 +8,19 @@ import SwiftUI
 enum SidebarPanelStyle {
   /// Concentric with the window: its 26 pt corners less the 8 pt inset (Figma 138A2 Sidebar, radius 18).
   static let radius: CGFloat = 18
-  /// Fills Opaque Tertiary, black / white 5 % (the system's tertiarySystemFill is 4.7 %).
-  static let fill = NSColor.dynamic(light: .black.withAlphaComponent(0.05), dark: .white.withAlphaComponent(0.05))
+  /// The tint over the glass. The system's glass comes out lighter in dark and darker in light than the Liquid Glass of
+  /// Figma's kit (measured #242424 / #E9E9E9 against 138A2's #0F0F0F / #F8F8F8), so the tint brings it to the frame's
+  /// values: black 45 % in dark, white 70 % in light; the edge and the blur stay the glass's.
+  static let fill = NSColor.dynamic(light: .white.withAlphaComponent(0.7), dark: .black.withAlphaComponent(0.45))
+  /// A project's name (138A2 Section Header, Small): label at 50 %; its disclosure chevron at 25 %. Fixed colours, as
+  /// the system's sidebar header colour is dimmed further inside the glass (#666 against the frame's #8F8F8F).
+  static let header = NSColor.dynamic(light: .black.withAlphaComponent(0.5), dark: .white.withAlphaComponent(0.5))
+  /// A row's title, 总览 and 设置: label at 85 % (138A2); the system's label colour comes out at 100 % in the glass.
+  static let label = NSColor.dynamic(light: .black.withAlphaComponent(0.85), dark: .white.withAlphaComponent(0.85))
+  /// The selected row's pill: label at 12 % (138A2 renders #DDDDDD / #2B2B2B on the tinted glass); `.primary` at 11 %
+  /// came out nearly invisible in the glass.
+  static let selection = NSColor.dynamic(light: .black.withAlphaComponent(0.12), dark: .white.withAlphaComponent(0.12))
+  static let disclosure = NSColor.dynamic(light: .black.withAlphaComponent(0.25), dark: .white.withAlphaComponent(0.25))
   static let stroke = NSColor.dynamic(light: .black.withAlphaComponent(0.08), dark: .white.withAlphaComponent(0.12))
 }
 

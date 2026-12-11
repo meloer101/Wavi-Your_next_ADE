@@ -47,10 +47,12 @@ struct Sidebar: View {
       } label: {
         Label {
           Text("总览")
+            .foregroundStyle(Color(nsColor: SidebarPanelStyle.label))
         } icon: {
           // Selected, the symbol takes the accent, as the settings sections do (138G2).
           Image(systemName: "square.grid.2x2")
-            .foregroundStyle(selection == .overview ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+            .foregroundStyle(
+              selection == .overview ? AnyShapeStyle(.tint) : AnyShapeStyle(Color(nsColor: SidebarPanelStyle.label)))
         }
         .font(.system(size: 13, weight: .medium))
         .padding(.vertical, 8)
@@ -100,6 +102,7 @@ struct Sidebar: View {
         overlays.settings = true
       } label: {
         Label("设置", systemImage: "gearshape")
+          .foregroundStyle(Color(nsColor: SidebarPanelStyle.label))
           .frame(maxWidth: .infinity, alignment: .leading)
           .contentShape(.rect)
       }
@@ -174,7 +177,7 @@ struct SidebarToggle: View {
 }
 
 /// A sidebar row as a button on the Session Row component's selection pill: inset 10 from the list's sides, radius 8,
-/// the label colour at 11 %.
+/// filled with SidebarPanelStyle.selection.
 private struct SidebarItem<Label: View>: View {
   let selected: Bool
   let action: () -> Void
@@ -186,7 +189,7 @@ private struct SidebarItem<Label: View>: View {
         .padding(.leading, 8)
         .padding(.trailing, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.primary.opacity(selected ? 0.11 : 0), in: .rect(cornerRadius: 8))
+        .background(Color(nsColor: selected ? SidebarPanelStyle.selection : .clear), in: .rect(cornerRadius: 8))
         .contentShape(.rect)
     }
     .buttonStyle(.plain)
@@ -206,11 +209,14 @@ private struct SectionHeader: View {
       HStack {
         // In line with the rows' status glyphs (138A Section Header: x 34 in the window, the system puts it at 22).
         Text(verbatim: title)
+          .foregroundStyle(Color(nsColor: SidebarPanelStyle.header))
           .padding(.leading, 12)
         Spacer(minLength: 0)
         Image(systemName: "chevron.down")
+          .foregroundStyle(Color(nsColor: SidebarPanelStyle.disclosure))
           .rotationEffect(.degrees(expanded ? 0 : -90))
       }
+      .font(.system(size: 11, weight: .bold))
       .contentShape(.rect)
     }
     .buttonStyle(.plain)
@@ -232,6 +238,7 @@ struct SessionRow: View {
       HStack(spacing: 6) {
         StatusGlyph(status: live.glyph)
         Text(verbatim: row.title)
+          .foregroundStyle(Color(nsColor: SidebarPanelStyle.label))
           .font(.system(size: 13, weight: .medium))
           .lineLimit(1)
           .frame(maxWidth: .infinity, alignment: .leading)

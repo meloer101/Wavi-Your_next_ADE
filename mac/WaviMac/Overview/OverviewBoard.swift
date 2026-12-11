@@ -36,7 +36,8 @@ enum OverviewPage: String, CaseIterable, Identifiable {
 /// The cards' look and the columns' rhythm in one place (Figma 138G2).
 enum BoardTileStyle {
   /// Fills Opaque Tertiary, black / white 5 % (the system's tertiarySystemFill is 4.7 %).
-  static let fill = Color(nsColor: SidebarPanelStyle.fill)
+  static let fill = Color(
+    nsColor: .dynamic(light: .black.withAlphaComponent(0.05), dark: .white.withAlphaComponent(0.05)))
   /// Under the pointer and on the keyboard's card: the system fill, one step up. 138G2 draws neither state.
   static let activeFill = Color(nsColor: .systemFill)
   /// The 1 px inner stroke: black 8 % / white 10 %.
