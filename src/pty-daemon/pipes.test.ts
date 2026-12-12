@@ -17,9 +17,19 @@ const baseEnv = { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' }
 let host: SessionHost | null = null
 let hooks: DaemonHooks | null = null
 let dir = ''
+/** Every process a test started. A SIGTERM that reaches the interactive login shell before it execs the command is
+ *  ignored, and the host's SIGKILL 3 s later never comes once the worker exits: each one is killed here. */
+const started: number[] = []
 afterEach(async () => {
   host?.killAll()
   host = null
+  for (const pid of started.splice(0)) {
+    try {
+      process.kill(pid, 'SIGKILL')
+    } catch {
+      // Already gone.
+    }
+  }
   await hooks?.stop()
   hooks = null
   if (dir) rmSync(dir, { recursive: true, force: true })
@@ -28,6 +38,8 @@ afterEach(async () => {
 
 function startPipe(target: SessionHost, id: string): void {
   target.handle({ type: 'pipe-spawn', id, cwd: process.cwd(), agent: 'claude', command: process.execPath, args: ['-e', LONG_RUNNING], baseEnv })
+  const pid = target.list().find((session) => session.id === id)?.pid
+  if (pid !== undefined) started.push(pid)
 }
 
 function post(daemonHooks: DaemonHooks, sessionId: string, event: string): Promise<{ status: number; body: string }> {

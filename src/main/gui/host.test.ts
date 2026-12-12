@@ -43,9 +43,29 @@ interface Harness {
   opened: Map<string, GuiState>
 }
 
-const links: LocalPipeLink[] = []
+/** A pipe link that remembers every process it started. A SIGTERM that reaches the interactive login shell before it
+ *  execs the agent is ignored, and the host's SIGKILL 3 s later never comes once the worker exits: afterEach kills them. */
+class ReapedLink extends LocalPipeLink {
+  readonly pids: number[] = []
+  override async spawn(...args: Parameters<LocalPipeLink['spawn']>): ReturnType<LocalPipeLink['spawn']> {
+    const result = await super.spawn(...args)
+    if (result.ok) this.pids.push(result.pid)
+    return result
+  }
+}
+
+const links: ReapedLink[] = []
 afterEach(() => {
-  for (const link of links.splice(0)) link.killAll()
+  for (const link of links.splice(0)) {
+    link.killAll()
+    for (const pid of link.pids) {
+      try {
+        process.kill(pid, 'SIGKILL')
+      } catch {
+        // Already gone.
+      }
+    }
+  }
 })
 
 interface EditDeps {
@@ -64,7 +84,7 @@ interface EditDeps {
   fakeEnv?: Record<string, string>
 }
 
-function harness(link = new LocalPipeLink(), history: ChatItem[] | null = null, batchMs = 5, synthStatus = false, edits: EditDeps = {}): Harness {
+function harness(link = new ReapedLink(), history: ChatItem[] | null = null, batchMs = 5, synthStatus = false, edits: EditDeps = {}): Harness {
   links.push(link)
   const owner = new FakeOwner()
   const status: AgentEvent[] = []
@@ -217,7 +237,7 @@ describe('GuiHost · Claude stream-json', () => {
   }, 30_000)
 
   it('derives Claude’s status itself when its hooks cannot reach the app (an older daemon, no hook server)', async () => {
-    const h = harness(new LocalPipeLink(), null, 5, true)
+    const h = harness(new ReapedLink(), null, 5, true)
     await h.host.open(launchOf('claude', 'c6'), h.owner)
     await ready(h, 'c6')
     await h.host.send('c6', { text: 'please write', attachments: [] })
@@ -261,7 +281,7 @@ describe('GuiHost · Claude stream-json', () => {
   }, 30_000)
 
   it('sends a batch only the newest of its streamed texts (each one is the whole text so far)', async () => {
-    const h = harness(new LocalPipeLink(), null, 300)
+    const h = harness(new ReapedLink(), null, 300)
     await h.host.open(launchOf('claude', 'c5'), h.owner)
     await ready(h, 'c5')
     await h.host.send('c5', { text: 'slow', attachments: [] })
@@ -277,7 +297,7 @@ describe('GuiHost · Claude stream-json', () => {
 
   it('edits an earlier message: restarts at the message before it, keeps what came before, sends the new text', async () => {
     const prepared: GuiLaunch[] = []
-    const h = harness(new LocalPipeLink(), null, 5, false, { resumePoint: () => Promise.resolve('reply-1'), prepared })
+    const h = harness(new ReapedLink(), null, 5, false, { resumePoint: () => Promise.resolve('reply-1'), prepared })
     await h.host.open(launchOf('claude', 'c9'), h.owner)
     await ready(h, 'c9')
     for (const text of ['first', 'second']) {
@@ -293,7 +313,7 @@ describe('GuiHost · Claude stream-json', () => {
     expect(texts(stateOf(h, 'c9'))).toEqual(['user:first', 'text:Hello: first', 'user:second, edited', 'text:Hello: second, edited'])
     expect(prepared.at(-1)).toMatchObject({ resumeAgentSessionId: 'fake-claude-session', resumeAt: 'reply-1', initialPrompt: 'second, edited' })
     // The first message of the conversation: a new conversation, nothing kept.
-    const h2 = harness(new LocalPipeLink(), null, 5, false, { resumePoint: () => Promise.resolve(null), prepared })
+    const h2 = harness(new ReapedLink(), null, 5, false, { resumePoint: () => Promise.resolve(null), prepared })
     await h2.host.open(launchOf('claude', 'c10', { resumeAgentSessionId: 'old' }), h2.owner)
     await ready(h2, 'c10')
     await h2.host.send('c10', { text: 'only', attachments: [] })
@@ -307,7 +327,7 @@ describe('GuiHost · Claude stream-json', () => {
 
   it('rewinds to before a message: counts the files, puts the code back, restarts the conversation with nothing sent (Figma 90G)', async () => {
     const prepared: GuiLaunch[] = []
-    const h = harness(new LocalPipeLink(), null, 5, false, { resumePoint: () => Promise.resolve('reply-1'), prepared })
+    const h = harness(new ReapedLink(), null, 5, false, { resumePoint: () => Promise.resolve('reply-1'), prepared })
     await h.host.open(launchOf('claude', 'c12'), h.owner)
     await ready(h, 'c12')
     for (const text of ['first', 'second']) {
@@ -326,7 +346,7 @@ describe('GuiHost · Claude stream-json', () => {
     expect(prepared.at(-1)).toMatchObject({ resumeAgentSessionId: 'fake-claude-session', resumeAt: 'reply-1' })
     expect(prepared.at(-1)?.initialPrompt).toBeUndefined()
     // Both, when the conversation cannot go back: refused before any file is put back.
-    const h2 = harness(new LocalPipeLink(), null, 5, false, { resumePoint: () => Promise.resolve(undefined) })
+    const h2 = harness(new ReapedLink(), null, 5, false, { resumePoint: () => Promise.resolve(undefined) })
     await h2.host.open(launchOf('claude', 'c13'), h2.owner)
     await ready(h2, 'c13')
     await h2.host.send('c13', { text: 'only', attachments: [] })
@@ -336,7 +356,7 @@ describe('GuiHost · Claude stream-json', () => {
   }, 30_000)
 
   it('refuses an edit while a turn runs, of a message it does not have, or one the transcript lacks', async () => {
-    const h = harness(new LocalPipeLink(), null, 5, false, { resumePoint: () => Promise.resolve(undefined) })
+    const h = harness(new ReapedLink(), null, 5, false, { resumePoint: () => Promise.resolve(undefined) })
     await h.host.open(launchOf('claude', 'c11'), h.owner)
     await ready(h, 'c11')
     await h.host.send('c11', { text: 'slow answer', attachments: [] })
@@ -351,7 +371,7 @@ describe('GuiHost · Claude stream-json', () => {
   }, 30_000)
 
   it('reattaches to a process the pipe host kept running and replays its lines', async () => {
-    const link = new LocalPipeLink()
+    const link = new ReapedLink()
     const a = harness(link)
     await a.host.open(launchOf('claude', 'c4'), a.owner)
     await ready(a, 'c4')
@@ -483,7 +503,7 @@ describe('GuiHost · Codex app-server', () => {
       { kind: 'user', id: 'h0', at: 1, text: 'old question', images: 0 },
       { kind: 'text', id: 'h1', at: 2, text: 'old answer' }
     ]
-    const h = harness(new LocalPipeLink(), history)
+    const h = harness(new ReapedLink(), history)
     const opened = await h.host.open(launchOf('codex', 'x2', { resumeAgentSessionId: 'thr-old' }), h.owner)
     expect(opened.ok && texts(opened.state)).toEqual(['user:old question', 'text:old answer'])
     await ready(h, 'x2')
@@ -494,7 +514,7 @@ describe('GuiHost · Codex app-server', () => {
   }, 30_000)
 
   it('reattaches mid-turn: the pending approval is still there and can be answered', async () => {
-    const link = new LocalPipeLink()
+    const link = new ReapedLink()
     const a = harness(link)
     await a.host.open(launchOf('codex', 'x3'), a.owner)
     await ready(a, 'x3')
@@ -595,7 +615,7 @@ describe('GuiHost · ACP', () => {
 
   it('restarts Grok on its conversation when 自动 or 计划 is a launch argument (Figma 56)', async () => {
     const prepared: GuiLaunch[] = []
-    const h = harness(new LocalPipeLink(), null, 5, false, { prepared })
+    const h = harness(new ReapedLink(), null, 5, false, { prepared })
     await h.host.open(launchOf('grok', 'k1'), h.owner)
     await ready(h, 'k1')
     const pick = () => stateOf(h, 'k1').config.flatMap((c) => (c.category === 'permission' || c.category === 'plan' ? [`${c.id}=${c.current}[${c.values.map((v) => v.label).join('/')}]`] : []))
@@ -622,7 +642,7 @@ describe('GuiHost · ACP', () => {
 
   it('DeepSeek Harness: resumes with session/resume (no loadSession), nothing replayed, and a level change restarts it with the chat kept', async () => {
     const prepared: GuiLaunch[] = []
-    const h = harness(new LocalPipeLink(), null, 5, false, { prepared, fakeEnv: { FAKE_ACP_RESUME_ONLY: '1' } })
+    const h = harness(new ReapedLink(), null, 5, false, { prepared, fakeEnv: { FAKE_ACP_RESUME_ONLY: '1' } })
     await h.host.open(launchOf('dsh', 'd1', { resumeAgentSessionId: 'dsh-old' }), h.owner)
     await ready(h, 'd1')
     expect(h.status[0]).toEqual({ type: 'session-start', agentSessionId: 'dsh-old' })
@@ -643,7 +663,7 @@ describe('GuiHost · ACP', () => {
   }, 30_000)
 
   it('DeepSeek Harness: a new conversation keeps its chat through a level change and through an idle release', async () => {
-    const link = new LocalPipeLink()
+    const link = new ReapedLink()
     const prepared: GuiLaunch[] = []
     const h = harness(link, null, 5, false, { prepared, idleReleaseMs: 500, fakeEnv: { FAKE_ACP_RESUME_ONLY: '1' } })
     // No resumeAgentSessionId: session/new, yet the agent has only session/resume, so nothing is ever replayed.
@@ -663,7 +683,7 @@ describe('GuiHost · ACP', () => {
   }, 30_000)
 
   it('DeepSeek Harness: a session/resume that fails starts a new conversation and says so in the chat', async () => {
-    const h = harness(new LocalPipeLink(), null, 5, false, { fakeEnv: { FAKE_ACP_RESUME_ONLY: '1', FAKE_ACP_RESUME_FAIL: '1' } })
+    const h = harness(new ReapedLink(), null, 5, false, { fakeEnv: { FAKE_ACP_RESUME_ONLY: '1', FAKE_ACP_RESUME_FAIL: '1' } })
     await h.host.open(launchOf('dsh', 'd4', { resumeAgentSessionId: 'dsh-gone' }), h.owner)
     await ready(h, 'd4')
     expect(h.status[0]).toEqual({ type: 'session-start', agentSessionId: 'acp-session-1' })
@@ -671,7 +691,7 @@ describe('GuiHost · ACP', () => {
   }, 30_000)
 
   it('reattaches mid-turn and the turn ends through the earlier prompt request', async () => {
-    const link = new LocalPipeLink()
+    const link = new ReapedLink()
     const a = harness(link)
     await a.host.open(launchOf('grok', 'a3'), a.owner)
     await ready(a, 'a3')
@@ -688,7 +708,7 @@ describe('GuiHost · ACP', () => {
   }, 30_000)
 
   it('end kills a process this host never opened (kept from an earlier app run), and only a listed pipe session', async () => {
-    const link = new LocalPipeLink()
+    const link = new ReapedLink()
     const h = harness(link)
     // An earlier app run started it: the pipe host has it, this host has no session for it.
     const env = { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '' }
@@ -739,7 +759,7 @@ describe('GuiHost · Pi rpc (PRD F23 v1.160)', () => {
 
   it('streams a turn, asks before bash, lets 接受编辑’s edits and 总是允许’s repeats through, and stops', async () => {
     const prepared: GuiLaunch[] = []
-    const h = harness(new LocalPipeLink(), null, 5, false, { prepared })
+    const h = harness(new ReapedLink(), null, 5, false, { prepared })
     await h.host.open(launchOf('pi', 'p1'), h.owner)
     await ready(h, 'p1')
     expect(h.status[0]).toEqual({ type: 'session-start', agentSessionId: 'fake-pi-session' })
@@ -788,7 +808,7 @@ describe('GuiHost · Pi rpc (PRD F23 v1.160)', () => {
 
   it('a model or thinking change restarts Pi on its conversation with them, the chat kept; not while a turn runs', async () => {
     const prepared: GuiLaunch[] = []
-    const h = harness(new LocalPipeLink(), null, 5, false, { prepared })
+    const h = harness(new ReapedLink(), null, 5, false, { prepared })
     await h.host.open(launchOf('pi', 'p2'), h.owner)
     await ready(h, 'p2')
     await h.host.send('p2', { text: 'hello', attachments: [] })
@@ -841,7 +861,7 @@ describe('GuiHost · Pi rpc (PRD F23 v1.160)', () => {
 
   it('a refused prompt ends the turn as failed; a resumed conversation comes from its session file', async () => {
     const history: ChatItem[] = [{ kind: 'user', id: 'h0', at: 1, text: 'earlier question', images: 0 }, { kind: 'text', id: 'h1', at: 2, text: 'earlier answer' }]
-    const h = harness(new LocalPipeLink(), history)
+    const h = harness(new ReapedLink(), history)
     await h.host.open(launchOf('pi', 'p3', { resumeAgentSessionId: 'pi-old' }), h.owner)
     await ready(h, 'p3')
     expect(h.status[0]).toEqual({ type: 'session-start', agentSessionId: 'pi-old' })
@@ -1022,7 +1042,7 @@ describe('GuiHost · idle release (PRD F23)', () => {
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
   it('releases the agent after the idle period without ending the session', async () => {
-    const link = new LocalPipeLink()
+    const link = new ReapedLink()
     const prepared: GuiLaunch[] = []
     const h = harness(link, null, 5, false, { idleReleaseMs: IDLE, prepared })
     await open(h, link)
@@ -1045,7 +1065,7 @@ describe('GuiHost · idle release (PRD F23)', () => {
   })
 
   it('is not released while a prompt waits, and is once it is answered', async () => {
-    const link = new LocalPipeLink()
+    const link = new ReapedLink()
     const h = harness(link, null, 5, false, { idleReleaseMs: IDLE })
     await open(h, link)
     await h.host.send('i1', { text: 'please write', attachments: [] })
@@ -1060,7 +1080,7 @@ describe('GuiHost · idle release (PRD F23)', () => {
   })
 
   it('is not released while a message is queued behind a turn', async () => {
-    const link = new LocalPipeLink()
+    const link = new ReapedLink()
     const h = harness(link, null, 5, false, { idleReleaseMs: IDLE })
     await open(h, link)
     await h.host.send('i1', { text: 'please write', attachments: [] })
@@ -1071,7 +1091,7 @@ describe('GuiHost · idle release (PRD F23)', () => {
   })
 
   it('is not released while Claude has a background task, and is once it ends', async () => {
-    const link = new LocalPipeLink()
+    const link = new ReapedLink()
     const h = harness(link, null, 5, false, { idleReleaseMs: IDLE })
     await open(h, link)
     await h.host.send('i1', { text: 'workflow', attachments: [] })
@@ -1085,7 +1105,7 @@ describe('GuiHost · idle release (PRD F23)', () => {
   })
 
   it('wakes on the next send: the agent resumes the conversation and gets the message', async () => {
-    const link = new LocalPipeLink()
+    const link = new ReapedLink()
     const prepared: GuiLaunch[] = []
     const h = harness(link, null, 5, false, { idleReleaseMs: IDLE, prepared })
     await open(h, link)
@@ -1105,7 +1125,7 @@ describe('GuiHost · idle release (PRD F23)', () => {
   })
 
   it('wakes on a picker change, with no owner window', async () => {
-    const link = new LocalPipeLink()
+    const link = new ReapedLink()
     const h = harness(link, null, 5, false, { idleReleaseMs: IDLE })
     await open(h, link)
     await until(() => !alive(link, 'i1'), 5000)
@@ -1117,7 +1137,7 @@ describe('GuiHost · idle release (PRD F23)', () => {
   })
 
   it('a wake that cannot start shows the failure, ends the session and the send is not ok', async () => {
-    const link = new LocalPipeLink()
+    const link = new ReapedLink()
     let fail = false
     const h = harness(link, null, 5, false, { idleReleaseMs: IDLE, prepareFails: () => fail })
     await open(h, link)
@@ -1130,7 +1150,7 @@ describe('GuiHost · idle release (PRD F23)', () => {
   })
 
   it('closing the session while its wake is starting does not bring it back', async () => {
-    const link = new LocalPipeLink()
+    const link = new ReapedLink()
     let gate: (() => void) | undefined
     let fail = false
     const hold = new Promise<void>((resolve) => (gate = resolve))
@@ -1150,7 +1170,7 @@ describe('GuiHost · idle release (PRD F23)', () => {
   })
 
   it('a wake keeps the permission the picker shows now, not the one it was launched with', async () => {
-    const link = new LocalPipeLink()
+    const link = new ReapedLink()
     const prepared: GuiLaunch[] = []
     const h = harness(link, null, 5, false, { idleReleaseMs: IDLE, prepared })
     await h.host.open(launchOf('claude', 'i1', { permission: 'full-access' }), h.owner)
@@ -1162,7 +1182,7 @@ describe('GuiHost · idle release (PRD F23)', () => {
   })
 
   it('a wake waits for the released process to exit before it prepares the replacement', async () => {
-    const link = new LocalPipeLink()
+    const link = new ReapedLink()
     const preparedAt: number[] = []
     const h = harness(link, null, 5, false, { idleReleaseMs: IDLE, preparedAt, fakeEnv: { FAKE_EXIT_DELAY_MS: '900' } })
     await open(h, link)
@@ -1173,7 +1193,7 @@ describe('GuiHost · idle release (PRD F23)', () => {
   })
 
   it('the rewind menu does not wake a released agent to count files', async () => {
-    const link = new LocalPipeLink()
+    const link = new ReapedLink()
     const prepared: GuiLaunch[] = []
     const h = harness(link, null, 5, false, { idleReleaseMs: IDLE, prepared })
     await open(h, link)
@@ -1188,7 +1208,7 @@ describe('GuiHost · idle release (PRD F23)', () => {
   })
 
   it('stopping a released session ends it once and kills nothing twice', async () => {
-    const link = new LocalPipeLink()
+    const link = new ReapedLink()
     const h = harness(link, null, 5, false, { idleReleaseMs: IDLE })
     await open(h, link)
     await until(() => !alive(link, 'i1'), 5000)
