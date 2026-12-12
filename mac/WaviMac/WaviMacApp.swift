@@ -97,6 +97,8 @@ struct WaviMacApp: App {
     _gitButtons = State(initialValue: gitButtons)
     automation.attach(
       store, terminals, driver: SessionDriver(store: store, terminals: terminals, guis: guis), gitButtons: gitButtons)
+    // `wavi schedule` makes its tasks through the same 定时任务 service (PRD F24).
+    dispatch.automation = automation
     var simulators = store.isPreview ? Simulators.preview() : Simulators.live(userData: AppProfile.dir)
     #if DEBUG
       if let check = SimulatorPanelCheck.simulatorsIfRequested() { simulators = check }
@@ -175,7 +177,13 @@ struct WaviMacApp: App {
       AutomationFireCheck.scheduleIfRequested(automation, store, terminals, ports)
       GitButtonCheck.scheduleIfRequested(store, gitButtons)
       ArchiveCheck.scheduleIfRequested(store, gitButtons, overlays)
-      DispatchCheck.scheduleIfRequested(store, terminals, chats, dispatch)
+      DispatchCheck.scheduleIfRequested(store, terminals, chats, guis, dispatch) { view in
+        AnyView(
+          view.environment(terminals).environment(chats).environment(overlays).environment(prompts).environment(guis)
+            .environment(WorktreeWatches()).environment(gitGraphs).environment(worktreeServices).environment(gitButtons)
+            .environment(\.simulators, simulators).environment(store).environment(dispatch).environment(automation)
+            .environment(ports).environment(windows).environment(BrowserPages.shared))
+      }
       SplitCheck.scheduleIfRequested(store, terminals)
       WelcomeCheck.scheduleIfRequested(store)
       BrowserCheck.scheduleIfRequested(store, terminals)

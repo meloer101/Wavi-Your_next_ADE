@@ -16,6 +16,8 @@ final class Overlays {
   var newSessionWorktree: String?
   /// 看板 · GitHub's 交给 agent: the item's task the sheet opens with; the sheet clears it.
   var newSessionHand: HandTask?
+  /// The project menu's 新建 leader…: the sheet opens with 作为 leader on; the sheet clears it.
+  var newSessionLeader = false
   var settings = false
   /// ⇧⌘T's 定时任务 sheet over the main window.
   var schedules = false {

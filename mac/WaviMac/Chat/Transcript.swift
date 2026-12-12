@@ -69,7 +69,7 @@ enum TranscriptBlock: Identifiable {
   /// The runs of the turn in progress (after your last message) stay open while it runs (Figma 147A / 147H); a
   /// finished turn's fold into their summaries.
   static func blocks(of items: [ChatItemState], busy: Bool) -> [TranscriptBlock] {
-    let lastUser = items.lastIndex { if case .user = $0 { true } else { false } } ?? -1
+    let lastUser = items.lastIndex(where: \.startsTurn) ?? -1
     var blocks: [TranscriptBlock] = []
     var run: [ChatItemState] = []
     var runStart = 0
@@ -107,7 +107,7 @@ enum TranscriptBlock: Identifiable {
       last = nil
     }
     for block in blocks {
-      if case .item(.user) = block {
+      if case .item(let item) = block, item.startsTurn {
         close()
         continue
       }
@@ -165,7 +165,7 @@ private struct BlockView: View {
           ToolRowView(call: .tool(tool), open: nil, waiting: tool.id == waiting)
         }
       case .item(let item):
-        ItemView(item: item)
+        ItemView(item: item, session: session)
       }
       if let end { TurnActions(end: end) }
     }
@@ -174,6 +174,7 @@ private struct BlockView: View {
 
 private struct ItemView: View {
   let item: ChatItemState
+  let session: ChatSession
 
   var body: some View {
     switch item {
@@ -181,6 +182,10 @@ private struct ItemView: View {
       AgentTextView(text: text)
     case .system(_, let text):
       Text(verbatim: text).chatBodyFont().foregroundStyle(.secondary)
+    case .dispatch(_, let ids, _):
+      GuiDispatchGraph(ids: ids, chat: session)
+    case .wavi(_, let message, let at):
+      WaviMessageView(message: message, at: at)
     case .user, .tool, .thinking:
       EmptyView()
     }

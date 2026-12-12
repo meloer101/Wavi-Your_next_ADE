@@ -63,7 +63,7 @@ struct MainWindow: View {
     _sessionTabs = State(
       initialValue: SessionTabs(
         state: { [windows] in main ? store.shell : store.shell.only(project: windows.record(key)?.projectId) },
-        status: status, grouping: windows.grouping, onClose: { store.remove($0) }))
+        status: status, grouping: windows.grouping, onClose: { DispatchHub.close($0, store: store) }))
   }
 
   /// The session the preview shows first; none with `-WaviWelcome` (the welcome page, Figma 139L / 139N).
@@ -159,6 +159,7 @@ struct MainWindow: View {
         onDismiss: {
           overlays.newSessionWorktree = nil
           overlays.newSessionHand = nil
+          overlays.newSessionLeader = false
         }
       ) {
         if store.isPreview {
@@ -166,8 +167,11 @@ struct MainWindow: View {
         } else {
           NewSessionSheet(source: guiSource, project: store.project(of: selectedTab)?.id) { request in
             let hand = overlays.newSessionHand
-            guard let id = HandOff.create(request, hand: hand, store: store, terminals: terminals, guis: guis)
-            else { return }
+            let made =
+              request.leader
+              ? DispatchHub.createLeader(request, store: store, terminals: terminals, guis: guis)
+              : HandOff.create(request, hand: hand, store: store, terminals: terminals, guis: guis)
+            guard let id = made else { return }
             selectedTab = id
             selection = .session(id)
           }
@@ -213,8 +217,10 @@ struct MainWindow: View {
       .environment(\.chatSize, chatSize)
       .environment(\.chatWidth, chatWidth)
       .onAppear {
-        sessionTabs.endTerminal = { [terminals, guis] id in
+        sessionTabs.endTerminal = { [terminals, guis, dispatch] id in
           if guis.isGui(id) { guis.close(id) } else { terminals.close(id) }
+          // What Wavi kept about it (a leader's `wavi tell`, a 定时任务 waiting for 开始, its report queue) goes too.
+          dispatch.forget([id])
         }
         sessionTabs.confirms = { [dispatch] in dispatch.confirms }
         guard isMain else { return }
@@ -473,6 +479,8 @@ struct MainWindow: View {
   private var guiSource: NewSessionSource {
     var source = store.newSessionSource(worktree: overlays.newSessionWorktree)
     source.guiSessions = true
+    // 作为 leader (PRD F21 v1.198), on when the project menu's 新建 leader… opened the sheet.
+    source.leader = dispatch.leaderOffer(store, on: overlays.newSessionLeader)
     // 交给 agent (看板 · GitHub): the item's task fills 任务.
     source.hand = overlays.newSessionHand
     if source.hand != nil { source.firstMessage = true }
@@ -582,6 +590,11 @@ struct MainWindow: View {
       }
     } else if store.isPreview || store.session(id) != nil {
       SessionDetail(sessionID: id, agent: agent(id), inspectorOpen: inspector != nil)
+        // A node or a report in its chat shows that session (Figma 148G / 148H).
+        .environment(\.openSession) { target in
+          selectedTab = target
+          selection = .session(target)
+        }
     } else {
       Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -644,7 +657,14 @@ struct MainWindow: View {
         worktree: state.worktree(of: selectedTab), selectedTab: tabBinding, kind: meterKind,
         live: status.live(selectedTab), inspector: inspectorBinding, status: status, commands: menuCommands,
         path: store.worktree(of: selectedTab)?.path, claimed: isMain ? autoClaimed : nil,
-        scheduledBy: store.session(selectedTab)?.scheduledBy?.name, panels: isMain
+        scheduledBy: store.session(selectedTab)?.scheduledBy?.name, panels: isMain,
+        leader: dispatch.isLeader(selectedTab),
+        openDispatcher: store.session(selectedTab)?.dispatchedBy == nil
+          ? nil
+          : { parent in
+            selectedTab = parent
+            selection = .session(parent)
+          }
       ) { kind in
         startTab(like: selectedTab, kind: kind)
       }

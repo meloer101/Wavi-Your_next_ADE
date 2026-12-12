@@ -9,9 +9,11 @@
 // (WAVI_DIR, WAVI_TOKEN, WAVI_BIN) and, for the terminal leader, a Claude inbox socket the check listens on. Then
 // `wavi task add / update / ls / show` and `wavi run --task` against the 任务 board (tasks.json in the profile), one card
 // started from the board and by `wavi run --task` at once, the `--task` child (started with no pane) shown in the
-// window, and two `wavi send` in one millisecond.
+// window, and two `wavi send` in one millisecond. Then DispatchLeaderCheck's P13 steps (leaders, `wavi tell` / `adopt`,
+// snapshot children, the GUI graph, `wavi schedule`) and, with `-WaviDispatchShots <dir>`, Figma 148 off screen.
 #if DEBUG
   import AppKit
+  import SwiftUI
   import WaviCore
   import WaviKit
 
@@ -24,13 +26,20 @@
     }
 
     static func scheduleIfRequested(
-      _ store: WorkspaceStore, _ terminals: Terminals, _ chats: ChatStore, _ hub: DispatchHub,
-      _ defaults: UserDefaults = .standard
+      _ store: WorkspaceStore, _ terminals: Terminals, _ chats: ChatStore, _ guis: GuiSessions, _ hub: DispatchHub,
+      environments: @escaping (AnyView) -> AnyView, _ defaults: UserDefaults = .standard
     ) {
       guard let path = defaults.string(forKey: "WaviDispatchCheck") else { return }
+      let shots = DispatchShots(dir: defaults.string(forKey: "WaviDispatchShots"), environments: environments)
       DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
         Task { @MainActor in
-          let results = await run(store, terminals, chats, hub)
+          var results = await run(store, terminals, chats, guis, hub, shots)
+          if shots.dir != nil {
+            results.append(
+              Result(
+                check: "Figma 148B–I are drawn off screen, light and dark", pass: shots.made.count == 16,
+                detail: "\(shots.made)"))
+          }
           let encoder = JSONEncoder()
           encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
           try? encoder.encode(results).write(to: URL(fileURLWithPath: path))
@@ -40,7 +49,8 @@
     }
 
     private static func run(
-      _ store: WorkspaceStore, _ terminals: Terminals, _ chats: ChatStore, _ hub: DispatchHub
+      _ store: WorkspaceStore, _ terminals: Terminals, _ chats: ChatStore, _ guis: GuiSessions, _ hub: DispatchHub,
+      _ shots: DispatchShots
     ) async -> [Result] {
       var results: [Result] = []
       func check(_ name: String, _ pass: Bool, _ detail: String) {
@@ -207,16 +217,24 @@
         "wavi: \(guiRun)")
       if let guiChild {
         let out = await wavi(guiChild, child: true, ["report", "Health endpoint added at /healthz."])
+        // Drawn as a report card, not a bubble (PRD v1.262, Figma 148H).
         let inChat = await wait(seconds: 40) {
           chats.session("s-gui").items.contains {
-            if case .user(let user) = $0 { user.text.contains("Health endpoint added at /healthz.") } else { false }
+            if case .wavi(_, .report(let reports), _) = $0 {
+              reports.contains { $0.excerpt.contains("Health endpoint added at /healthz.") }
+            } else {
+              false
+            }
           }
         }
         check(
-          "the child's report goes into the GUI leader's chat", out.contains("Reported to") && inChat,
+          "the child's report goes into the GUI leader's chat, as a report card", out.contains("Reported to") && inChat,
           "wavi: \(out) items \(chats.session("s-gui").items.count)")
       }
       await tasks(store, terminals, hub, childId: childId, wavi: wavi, check: check)
+      await DispatchLeaderCheck.run(
+        store, terminals, chats, guis, hub, shots: shots, notes: { notes },
+        wavi: { await wavi($0, child: $1, inbox: $2, $3) }, check: check)
       await store.flush()
       return results
     }

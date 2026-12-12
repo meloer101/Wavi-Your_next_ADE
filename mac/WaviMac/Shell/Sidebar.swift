@@ -271,6 +271,13 @@ struct Sidebar: View {
   private func projectMenu(_ group: ProjectGroupState) -> some View {
     Button("新建会话…") { newSession(in: group) }
       .keyboardShortcut("n")
+    // 设置 · 自动化 · leader 会话, while the project has none (session-actions.ts `openProjectMenu`, Figma 148A).
+    if automation.settings.dispatch.leader, !store.isPreview, store.leader(of: group.id) == nil {
+      Button("新建 leader…") {
+        overlays.newSessionLeader = true
+        newSession(in: group)
+      }
+    }
     Button("在新窗口中打开") { windows?.openProject(group.id) }
       .disabled(store.isPreview || windows.map { $0.window(ofProject: group.id) == nil && !$0.canOpen } ?? true)
     Button("在 Finder 中显示") {
@@ -637,7 +644,9 @@ struct SessionRow: View {
   /// The second line's text: what the session does, or for a session a 定时任务 opened `定时 · <branch>` (Figma 142K)
   /// unless it waits on you.
   private func action(_ live: SessionLive) -> String {
-    guard row.scheduled, live.glyph != .waiting, live.glyph != .error else { return live.action }
+    guard row.scheduled || row.leader, live.glyph != .waiting, live.glyph != .error else { return live.action }
+    // A leader's line says it leads (sidebar/model.ts `toRow`), a snapshot's branch-less line just `leader`.
+    if row.leader { return row.branch.isEmpty ? "leader" : "leader · \(row.branch)" }
     return String(ui: "定时 · \(row.branch)")
   }
 

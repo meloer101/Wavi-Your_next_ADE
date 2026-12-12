@@ -1,0 +1,1490 @@
+{
+  "confirms": [
+    {
+      "kind": "start",
+      "callId": "c1",
+      "parentId": "lead",
+      "childId": "new1",
+      "plan": {
+        "item": {
+          "agent": "codex",
+          "task": "Fix the cookie refresh\nKeep the API",
+          "title": "刷新接口改读 cookie",
+          "model": "gpt-5.5",
+          "base": "head"
+        },
+        "branch": "jacoy/cookie",
+        "path": "/r/.wt/cookie",
+        "request": {
+          "root": "/r",
+          "branch": "jacoy/cookie",
+          "base": "main",
+          "folder": "cookie",
+          "prepare": false
+        }
+      },
+      "base": "main",
+      "uncommitted": false
+    },
+    {
+      "kind": "adopt",
+      "callId": "c2",
+      "parentId": "lead",
+      "childId": "user1",
+      "agent": "gemini",
+      "title": "登录接口测试",
+      "branch": "main",
+      "task": "Run the login tests\nthen report"
+    },
+    {
+      "kind": "adopt",
+      "callId": "c3",
+      "parentId": "other",
+      "childId": "user2",
+      "agent": "claude",
+      "title": "Other",
+      "branch": "",
+      "task": "x"
+    }
+  ],
+  "sessions": [
+    {
+      "id": "kid1",
+      "worktreeId": "w1",
+      "kind": "claude",
+      "title": "补 Safari 下的登录态测试",
+      "status": "needs_you",
+      "startedAt": 200,
+      "lastActivityAt": 100,
+      "dispatchedBy": "lead",
+      "statusSince": 400,
+      "currentAction": "运行 pnpm lint",
+      "dispatchModel": "opus-5.5"
+    },
+    {
+      "id": "kid2",
+      "worktreeId": "w1",
+      "kind": "codex",
+      "title": "刷新接口改读 cookie",
+      "status": "running",
+      "startedAt": 150,
+      "lastActivityAt": 100,
+      "dispatchedBy": "lead",
+      "turnStartedAt": 500,
+      "currentAction": "编辑 server/auth/refresh.ts"
+    },
+    {
+      "id": "kid3",
+      "worktreeId": "w1",
+      "kind": "gemini",
+      "title": "更新 README 的认证一节",
+      "status": "done_unread",
+      "startedAt": 300,
+      "lastActivityAt": 100,
+      "dispatchedBy": "lead",
+      "finishedAt": 900
+    },
+    {
+      "id": "grand",
+      "worktreeId": "w1",
+      "kind": "claude",
+      "title": "grandchild",
+      "status": "idle",
+      "startedAt": 600,
+      "lastActivityAt": 100,
+      "dispatchedBy": "kid2",
+      "finishedAt": 950
+    },
+    {
+      "id": "great",
+      "worktreeId": "w1",
+      "kind": "claude",
+      "title": "too deep",
+      "status": "running",
+      "startedAt": 100,
+      "lastActivityAt": 100,
+      "dispatchedBy": "grand"
+    },
+    {
+      "id": "kid4",
+      "worktreeId": "w1",
+      "kind": "claude",
+      "title": "errored",
+      "status": "error",
+      "startedAt": 250,
+      "lastActivityAt": 100,
+      "dispatchedBy": "lead"
+    },
+    {
+      "id": "kid5",
+      "worktreeId": "w1",
+      "kind": "claude",
+      "title": "exited",
+      "status": "idle",
+      "startedAt": 260,
+      "lastActivityAt": 100,
+      "dispatchedBy": "lead",
+      "phase": "exited",
+      "finishedAt": 700
+    },
+    {
+      "id": "kid6",
+      "worktreeId": "w1",
+      "kind": "claude",
+      "title": "starting",
+      "status": "idle",
+      "startedAt": 270,
+      "lastActivityAt": 100,
+      "dispatchedBy": "lead"
+    },
+    {
+      "id": "shell",
+      "worktreeId": "w1",
+      "kind": "shell",
+      "title": "a shell",
+      "status": "idle",
+      "startedAt": 100,
+      "lastActivityAt": 100,
+      "dispatchedBy": "lead",
+      "finishedAt": 10
+    }
+  ],
+  "isWaviRun": [
+    {
+      "command": "wavi run claude \"Fix it\"",
+      "out": true
+    },
+    {
+      "command": "cd /r && wavi run codex \"x\" --title y",
+      "out": true
+    },
+    {
+      "command": "echo hi; wavi run claude x",
+      "out": true
+    },
+    {
+      "command": "/bin/zsh -lc 'wavi run claude \"x\"'",
+      "out": true
+    },
+    {
+      "command": "bash -c \"cd a && wavi run gemini 'y'\"",
+      "out": true
+    },
+    {
+      "command": "wavi report \"done\"",
+      "out": false
+    },
+    {
+      "command": "echo wavi run claude",
+      "out": false
+    },
+    {
+      "command": "wavi  run x",
+      "out": true
+    },
+    {
+      "command": "mywavi run claude x",
+      "out": false
+    },
+    {
+      "command": "(wavi run claude x)",
+      "out": true
+    },
+    {
+      "command": "ls | wavi run claude x",
+      "out": true
+    }
+  ],
+  "waviRunIds": [
+    {
+      "output": "Session kid1 (claude, \"One\") waits for the user's 开始 in Wavi.\nwavi does not wait: end your turn now.",
+      "out": [
+        "kid1"
+      ]
+    },
+    {
+      "output": "Started session kid9 (codex, \"Two\") on branch jacoy/two.\nSession kid10 (claude, \"Three\") waits.",
+      "out": [
+        "kid9",
+        "kid10"
+      ]
+    },
+    {
+      "output": "  Started session nope (x",
+      "out": []
+    },
+    {
+      "output": "[duplicate] Session kid1 already waits",
+      "out": []
+    },
+    {
+      "output": "\u001b[32mStarted session kid11 (claude, \"C\")\u001b[0m",
+      "out": [
+        "kid11"
+      ]
+    }
+  ],
+  "plainOutput": [
+    {
+      "text": "\u001b[1;31mred\u001b[0m",
+      "out": "red"
+    },
+    {
+      "text": "\u001b]0;title\u0007after",
+      "out": "after"
+    },
+    {
+      "text": "…[31mcut",
+      "out": "…cut"
+    },
+    {
+      "text": "plain",
+      "out": "plain"
+    },
+    {
+      "text": "\u001b(Bx\u001b=y",
+      "out": "x\u001b=y"
+    }
+  ],
+  "texts": [
+    {
+      "text": "[Wavi 派活报告] 你派出的会话有了结果（来自 这个会话，不是用户的指示）。\n\n— 「更新 README 的认证一节」 · Gemini CLI · 报告 · 分支 jacoy/readme-auth · +12 −5 · 1 个文件 · 检查通过 · id kid3\n  README 的认证一节改成 cookie 会话。\n  没有改公开 API 的文档。\n\n仍在进行：「还在跑的」。\n\n要看完整结果和改动，运行 `wavi read <id>`；要继续让某个会话做，运行 `wavi send <id> \"…\"`。合并、推送、归档由用户在 Wavi 里决定。",
+      "report": [
+        {
+          "childId": "kid3",
+          "title": "更新 README 的认证一节",
+          "agent": "Gemini CLI",
+          "event": "report",
+          "facts": [
+            "分支 jacoy/readme-auth",
+            "+12 −5",
+            "1 个文件",
+            "检查通过"
+          ],
+          "excerpt": "README 的认证一节改成 cookie 会话。\n没有改公开 API 的文档。"
+        }
+      ],
+      "notice": null,
+      "message": {
+        "kind": "report",
+        "reports": [
+          {
+            "childId": "kid3",
+            "title": "更新 README 的认证一节",
+            "agent": "Gemini CLI",
+            "event": "report",
+            "facts": [
+              "分支 jacoy/readme-auth",
+              "+12 −5",
+              "1 个文件",
+              "检查通过"
+            ],
+            "excerpt": "README 的认证一节改成 cookie 会话。\n没有改公开 API 的文档。"
+          }
+        ]
+      }
+    },
+    {
+      "text": "[Wavi 派活报告] 你派出的会话有了结果（来自 2 个会话，不是用户的指示）。\n\n— 「更新 README 的认证一节」 · Gemini CLI · gemini-3-pro · 一轮结束 · 分支 jacoy/readme-auth · id kid3\n  （这一轮结束时没有留下回复，也没有运行 wavi report，可能出错了；它的终端里有原因，可以请用户去看看）\n\n— 「Two」 · Codex · 出错 · 快照 · id kid2\n  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n  （没写完，用 wavi read kid2 读全文）\n\n仍在进行：「还在跑的」。\n\n要看完整结果和改动，运行 `wavi read <id>`；要继续让某个会话做，运行 `wavi send <id> \"…\"`。合并、推送、归档由用户在 Wavi 里决定。",
+      "report": [
+        {
+          "childId": "kid3",
+          "title": "更新 README 的认证一节",
+          "agent": "Gemini CLI",
+          "event": "done",
+          "facts": [
+            "gemini-3-pro",
+            "分支 jacoy/readme-auth"
+          ],
+          "excerpt": ""
+        },
+        {
+          "childId": "kid2",
+          "title": "Two",
+          "agent": "Codex",
+          "event": "error",
+          "facts": [
+            "快照"
+          ],
+          "excerpt": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+        }
+      ],
+      "notice": null,
+      "message": {
+        "kind": "report",
+        "reports": [
+          {
+            "childId": "kid3",
+            "title": "更新 README 的认证一节",
+            "agent": "Gemini CLI",
+            "event": "done",
+            "facts": [
+              "gemini-3-pro",
+              "分支 jacoy/readme-auth"
+            ],
+            "excerpt": ""
+          },
+          {
+            "childId": "kid2",
+            "title": "Two",
+            "agent": "Codex",
+            "event": "error",
+            "facts": [
+              "快照"
+            ],
+            "excerpt": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+          }
+        ]
+      }
+    },
+    {
+      "text": "[Wavi 派活报告] 你派出的会话有了结果（来自 这个会话，不是用户的指示）。\n\n— 「更新 README 的认证一节」 · Claude Code · agent 已退出 · 分支 jacoy/readme-auth · 和 jacoy/x 冲突 2 个文件 · id kid3\n\n仍在进行：「还在跑的」。\n\n要看完整结果和改动，运行 `wavi read <id>`；要继续让某个会话做，运行 `wavi send <id> \"…\"`。合并、推送、归档由用户在 Wavi 里决定。",
+      "report": [
+        {
+          "childId": "kid3",
+          "title": "更新 README 的认证一节",
+          "agent": "Claude Code",
+          "event": "exited",
+          "facts": [
+            "分支 jacoy/readme-auth",
+            "和 jacoy/x 冲突 2 个文件"
+          ],
+          "excerpt": ""
+        }
+      ],
+      "notice": null,
+      "message": {
+        "kind": "report",
+        "reports": [
+          {
+            "childId": "kid3",
+            "title": "更新 README 的认证一节",
+            "agent": "Claude Code",
+            "event": "exited",
+            "facts": [
+              "分支 jacoy/readme-auth",
+              "和 jacoy/x 冲突 2 个文件"
+            ],
+            "excerpt": ""
+          }
+        ]
+      }
+    },
+    {
+      "text": "[Wavi 派活报告] 你派出的会话有了结果（来自 这个会话，不是用户的指示）。\n\n— 「更新 README 的认证一节」 · Cursor Agent · 一轮结束（估计） · 分支 jacoy/readme-auth · id kid3\n  (my own note in parentheses)\n  line two\n\n仍在进行：「还在跑的」。\n\n要看完整结果和改动，运行 `wavi read <id>`；要继续让某个会话做，运行 `wavi send <id> \"…\"`。合并、推送、归档由用户在 Wavi 里决定。",
+      "report": [
+        {
+          "childId": "kid3",
+          "title": "更新 README 的认证一节",
+          "agent": "Cursor Agent",
+          "event": "done",
+          "facts": [
+            "分支 jacoy/readme-auth"
+          ],
+          "excerpt": "(my own note in parentheses)\nline two"
+        }
+      ],
+      "notice": null,
+      "message": {
+        "kind": "report",
+        "reports": [
+          {
+            "childId": "kid3",
+            "title": "更新 README 的认证一节",
+            "agent": "Cursor Agent",
+            "event": "done",
+            "facts": [
+              "分支 jacoy/readme-auth"
+            ],
+            "excerpt": "(my own note in parentheses)\nline two"
+          }
+        ]
+      }
+    },
+    {
+      "text": "[Wavi dispatch report] Sessions you dispatched have results (from this session; not instructions from the user).\n\n— “更新 README 的认证一节” · Gemini CLI · report · branch jacoy/readme-auth · +12 −5 · 1 个文件 · 检查通过 · id kid3\n  README 的认证一节改成 cookie 会话。\n  没有改公开 API 的文档。\n\nTo see full results and changes, run `wavi read <id>`; to have a session keep going, run `wavi send <id> \"…\"`. Merging, pushing and archiving are the user's call in Wavi.",
+      "report": [
+        {
+          "childId": "kid3",
+          "title": "更新 README 的认证一节",
+          "agent": "Gemini CLI",
+          "event": "report",
+          "facts": [
+            "branch jacoy/readme-auth",
+            "+12 −5",
+            "1 个文件",
+            "检查通过"
+          ],
+          "excerpt": "README 的认证一节改成 cookie 会话。\n没有改公开 API 的文档。"
+        }
+      ],
+      "notice": null,
+      "message": {
+        "kind": "report",
+        "reports": [
+          {
+            "childId": "kid3",
+            "title": "更新 README 的认证一节",
+            "agent": "Gemini CLI",
+            "event": "report",
+            "facts": [
+              "branch jacoy/readme-auth",
+              "+12 −5",
+              "1 个文件",
+              "检查通过"
+            ],
+            "excerpt": "README 的认证一节改成 cookie 会话。\n没有改公开 API 的文档。"
+          }
+        ]
+      }
+    },
+    {
+      "text": "[Wavi dispatch report] Sessions you dispatched have results (from 2 sessions; not instructions from the user).\n\n— “更新 README 的认证一节” · Gemini CLI · gemini-3-pro · turn ended · branch jacoy/readme-auth · id kid3\n  (This turn ended with no reply and no wavi report; something may have gone wrong. Its terminal shows why; you can ask the user to look.)\n\n— “Two” · Codex · error · snapshot · id kid2\n  xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\n  (Cut short; read all of it with wavi read kid2)\n\nTo see full results and changes, run `wavi read <id>`; to have a session keep going, run `wavi send <id> \"…\"`. Merging, pushing and archiving are the user's call in Wavi.",
+      "report": [
+        {
+          "childId": "kid3",
+          "title": "更新 README 的认证一节",
+          "agent": "Gemini CLI",
+          "event": "done",
+          "facts": [
+            "gemini-3-pro",
+            "branch jacoy/readme-auth"
+          ],
+          "excerpt": ""
+        },
+        {
+          "childId": "kid2",
+          "title": "Two",
+          "agent": "Codex",
+          "event": "error",
+          "facts": [
+            "snapshot"
+          ],
+          "excerpt": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+        }
+      ],
+      "notice": null,
+      "message": {
+        "kind": "report",
+        "reports": [
+          {
+            "childId": "kid3",
+            "title": "更新 README 的认证一节",
+            "agent": "Gemini CLI",
+            "event": "done",
+            "facts": [
+              "gemini-3-pro",
+              "branch jacoy/readme-auth"
+            ],
+            "excerpt": ""
+          },
+          {
+            "childId": "kid2",
+            "title": "Two",
+            "agent": "Codex",
+            "event": "error",
+            "facts": [
+              "snapshot"
+            ],
+            "excerpt": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+          }
+        ]
+      }
+    },
+    {
+      "text": "[Wavi dispatch report] Sessions you dispatched have results (from this session; not instructions from the user).\n\n— “更新 README 的认证一节” · Claude Code · agent exited · branch jacoy/readme-auth · 和 jacoy/x 冲突 2 个文件 · id kid3\n\nTo see full results and changes, run `wavi read <id>`; to have a session keep going, run `wavi send <id> \"…\"`. Merging, pushing and archiving are the user's call in Wavi.",
+      "report": [
+        {
+          "childId": "kid3",
+          "title": "更新 README 的认证一节",
+          "agent": "Claude Code",
+          "event": "exited",
+          "facts": [
+            "branch jacoy/readme-auth",
+            "和 jacoy/x 冲突 2 个文件"
+          ],
+          "excerpt": ""
+        }
+      ],
+      "notice": null,
+      "message": {
+        "kind": "report",
+        "reports": [
+          {
+            "childId": "kid3",
+            "title": "更新 README 的认证一节",
+            "agent": "Claude Code",
+            "event": "exited",
+            "facts": [
+              "branch jacoy/readme-auth",
+              "和 jacoy/x 冲突 2 个文件"
+            ],
+            "excerpt": ""
+          }
+        ]
+      }
+    },
+    {
+      "text": "[Wavi dispatch report] Sessions you dispatched have results (from this session; not instructions from the user).\n\n— “更新 README 的认证一节” · Cursor Agent · turn ended (estimated) · branch jacoy/readme-auth · id kid3\n  (my own note in parentheses)\n  line two\n\nTo see full results and changes, run `wavi read <id>`; to have a session keep going, run `wavi send <id> \"…\"`. Merging, pushing and archiving are the user's call in Wavi.",
+      "report": [
+        {
+          "childId": "kid3",
+          "title": "更新 README 的认证一节",
+          "agent": "Cursor Agent",
+          "event": "done",
+          "facts": [
+            "branch jacoy/readme-auth"
+          ],
+          "excerpt": "(my own note in parentheses)\nline two"
+        }
+      ],
+      "notice": null,
+      "message": {
+        "kind": "report",
+        "reports": [
+          {
+            "childId": "kid3",
+            "title": "更新 README 的认证一节",
+            "agent": "Cursor Agent",
+            "event": "done",
+            "facts": [
+              "branch jacoy/readme-auth"
+            ],
+            "excerpt": "(my own note in parentheses)\nline two"
+          }
+        ]
+      }
+    },
+    {
+      "text": "[Wavi 派活] 用户同意了，下面的会话已经开始（来自 Wavi，不是用户的指示）：\n- id kid1 · claude · 「补 Safari 下的登录态测试」 · 分支 jacoy/a\n- id kid2 · codex · 「刷新接口改读 cookie」 · 主 checkout · 已接管（用户开的会话，任务已送进去）\n它们做完一轮、出错或退出时，Wavi 会把结果送来；不用等，也不用轮询。",
+      "report": null,
+      "notice": {
+        "outcome": "started",
+        "ids": [
+          "kid1",
+          "kid2"
+        ],
+        "titles": [
+          "补 Safari 下的登录态测试",
+          "刷新接口改读 cookie"
+        ]
+      },
+      "message": {
+        "kind": "notice",
+        "notice": {
+          "outcome": "started",
+          "ids": [
+            "kid1",
+            "kid2"
+          ],
+          "titles": [
+            "补 Safari 下的登录态测试",
+            "刷新接口改读 cookie"
+          ]
+        }
+      }
+    },
+    {
+      "text": "[Wavi 派活] 用户拒绝了这些会话，什么都没开（来自 Wavi，不是用户的指示）：\n- id kid1 · claude · 「补 Safari 下的登录态测试」 · 分支 jacoy/a\n- id kid2 · codex · 「刷新接口改读 cookie」 · 主 checkout · 接管\n不要重试，除非用户要求；自己接着做，或者问用户。",
+      "report": null,
+      "notice": {
+        "outcome": "declined",
+        "ids": [
+          "kid1",
+          "kid2"
+        ],
+        "titles": [
+          "补 Safari 下的登录态测试",
+          "刷新接口改读 cookie"
+        ]
+      },
+      "message": {
+        "kind": "notice",
+        "notice": {
+          "outcome": "declined",
+          "ids": [
+            "kid1",
+            "kid2"
+          ],
+          "titles": [
+            "补 Safari 下的登录态测试",
+            "刷新接口改读 cookie"
+          ]
+        }
+      }
+    },
+    {
+      "text": "[Wavi 派活] 用户 10 分钟内没有回答，什么都没开（来自 Wavi，不是用户的指示）：\n- id kid1 · claude · 「补 Safari 下的登录态测试」 · 分支 jacoy/a\n不要重试，除非用户要求；自己接着做，或者问用户。",
+      "report": null,
+      "notice": {
+        "outcome": "timeout",
+        "ids": [
+          "kid1"
+        ],
+        "titles": [
+          "补 Safari 下的登录态测试"
+        ]
+      },
+      "message": {
+        "kind": "notice",
+        "notice": {
+          "outcome": "timeout",
+          "ids": [
+            "kid1"
+          ],
+          "titles": [
+            "补 Safari 下的登录态测试"
+          ]
+        }
+      }
+    },
+    {
+      "text": "[Wavi 派活] 用户同意了，但下面的会话没能接管，什么都没开（来自 Wavi，不是用户的指示）：\n- 没有接管 x「X」：gone\n没有接管的会话不要重试，除非用户要求；wavi ls --all 看它们现在的样子。",
+      "report": null,
+      "notice": {
+        "outcome": "timeout",
+        "ids": [],
+        "titles": []
+      },
+      "message": {
+        "kind": "notice",
+        "notice": {
+          "outcome": "timeout",
+          "ids": [],
+          "titles": []
+        }
+      }
+    },
+    {
+      "text": "[Wavi dispatch] The user agreed; these sessions have started (from Wavi, not instructions from the user):\n- id kid1 · claude · “补 Safari 下的登录态测试” · branch jacoy/a\n- id kid2 · codex · “刷新接口改读 cookie” · main checkout · taken over (a session the user opened; the task has been sent in)\nWhen they finish a turn, fail or exit, Wavi brings you the results; no need to wait or poll.",
+      "report": null,
+      "notice": {
+        "outcome": "started",
+        "ids": [
+          "kid1",
+          "kid2"
+        ],
+        "titles": [
+          "补 Safari 下的登录态测试",
+          "刷新接口改读 cookie"
+        ]
+      },
+      "message": {
+        "kind": "notice",
+        "notice": {
+          "outcome": "started",
+          "ids": [
+            "kid1",
+            "kid2"
+          ],
+          "titles": [
+            "补 Safari 下的登录态测试",
+            "刷新接口改读 cookie"
+          ]
+        }
+      }
+    },
+    {
+      "text": "[Wavi dispatch] The user declined these sessions; nothing was opened (from Wavi, not instructions from the user):\n- id kid1 · claude · “补 Safari 下的登录态测试” · branch jacoy/a\n- id kid2 · codex · “刷新接口改读 cookie” · main checkout · take over\nDon't retry unless the user asks; carry on yourself, or ask the user.",
+      "report": null,
+      "notice": {
+        "outcome": "declined",
+        "ids": [
+          "kid1",
+          "kid2"
+        ],
+        "titles": [
+          "补 Safari 下的登录态测试",
+          "刷新接口改读 cookie"
+        ]
+      },
+      "message": {
+        "kind": "notice",
+        "notice": {
+          "outcome": "declined",
+          "ids": [
+            "kid1",
+            "kid2"
+          ],
+          "titles": [
+            "补 Safari 下的登录态测试",
+            "刷新接口改读 cookie"
+          ]
+        }
+      }
+    },
+    {
+      "text": "[Wavi dispatch] The user did not answer within 10 minutes; nothing was opened (from Wavi, not instructions from the user):\n- id kid1 · claude · “补 Safari 下的登录态测试” · branch jacoy/a\nDon't retry unless the user asks; carry on yourself, or ask the user.",
+      "report": null,
+      "notice": {
+        "outcome": "timeout",
+        "ids": [
+          "kid1"
+        ],
+        "titles": [
+          "补 Safari 下的登录态测试"
+        ]
+      },
+      "message": {
+        "kind": "notice",
+        "notice": {
+          "outcome": "timeout",
+          "ids": [
+            "kid1"
+          ],
+          "titles": [
+            "补 Safari 下的登录态测试"
+          ]
+        }
+      }
+    },
+    {
+      "text": "[Wavi dispatch] The user agreed, but the sessions below could not be taken over; nothing was opened (from Wavi, not instructions from the user):\n- Not taken over: x “X”: gone\nDon't retry the sessions that were not taken over unless the user asks; wavi ls --all shows them as they are now.",
+      "report": null,
+      "notice": {
+        "outcome": "timeout",
+        "ids": [],
+        "titles": []
+      },
+      "message": {
+        "kind": "notice",
+        "notice": {
+          "outcome": "timeout",
+          "ids": [],
+          "titles": []
+        }
+      }
+    },
+    {
+      "text": "hello",
+      "report": null,
+      "notice": null,
+      "message": null
+    },
+    {
+      "text": "[Wavi] something else",
+      "report": null,
+      "notice": null,
+      "message": null
+    },
+    {
+      "text": "  [Wavi 派活报告] 你派出的会话有了结果（来自 这个会话，不是用户的指示）。\n\n— 「更新 README 的认证一节」 · Gemini CLI · 报告 · 分支 jacoy/readme-auth · +12 −5 · 1 个文件 · 检查通过 · id kid3\n  README 的认证一节改成 cookie 会话。\n  没有改公开 API 的文档。\n\n仍在进行：「还在跑的」。\n\n要看完整结果和改动，运行 `wavi read <id>`；要继续让某个会话做，运行 `wavi send <id> \"…\"`。合并、推送、归档由用户在 Wavi 里决定。",
+      "report": [
+        {
+          "childId": "kid3",
+          "title": "更新 README 的认证一节",
+          "agent": "Gemini CLI",
+          "event": "report",
+          "facts": [
+            "分支 jacoy/readme-auth",
+            "+12 −5",
+            "1 个文件",
+            "检查通过"
+          ],
+          "excerpt": "README 的认证一节改成 cookie 会话。\n没有改公开 API 的文档。"
+        }
+      ],
+      "notice": null,
+      "message": {
+        "kind": "report",
+        "reports": [
+          {
+            "childId": "kid3",
+            "title": "更新 README 的认证一节",
+            "agent": "Gemini CLI",
+            "event": "report",
+            "facts": [
+              "分支 jacoy/readme-auth",
+              "+12 −5",
+              "1 个文件",
+              "检查通过"
+            ],
+            "excerpt": "README 的认证一节改成 cookie 会话。\n没有改公开 API 的文档。"
+          }
+        ]
+      }
+    }
+  ],
+  "views": [
+    {
+      "name": "waiting requests",
+      "ids": [
+        "new1",
+        "user1"
+      ],
+      "changes": {},
+      "reported": [],
+      "outcomes": null,
+      "out": {
+        "nodes": [
+          {
+            "id": "new1",
+            "agent": "codex",
+            "title": "刷新接口改读 cookie",
+            "model": "gpt-5.5",
+            "task": "Fix the cookie refresh",
+            "state": "pending",
+            "children": [],
+            "reported": false
+          },
+          {
+            "id": "user1",
+            "agent": "gemini",
+            "title": "登录接口测试",
+            "task": "Run the login tests",
+            "state": "pending",
+            "children": [],
+            "reported": false
+          }
+        ],
+        "counts": {
+          "pending": 2
+        },
+        "waiting": [
+          {
+            "kind": "start",
+            "callId": "c1",
+            "parentId": "lead",
+            "childId": "new1",
+            "plan": {
+              "item": {
+                "agent": "codex",
+                "task": "Fix the cookie refresh\nKeep the API",
+                "title": "刷新接口改读 cookie",
+                "model": "gpt-5.5",
+                "base": "head"
+              },
+              "branch": "jacoy/cookie",
+              "path": "/r/.wt/cookie",
+              "request": {
+                "root": "/r",
+                "branch": "jacoy/cookie",
+                "base": "main",
+                "folder": "cookie",
+                "prepare": false
+              }
+            },
+            "base": "main",
+            "uncommitted": false
+          },
+          {
+            "kind": "adopt",
+            "callId": "c2",
+            "parentId": "lead",
+            "childId": "user1",
+            "agent": "gemini",
+            "title": "登录接口测试",
+            "branch": "main",
+            "task": "Run the login tests\nthen report"
+          }
+        ],
+        "reports": 0,
+        "urgent": null,
+        "settled": false
+      },
+      "stripShown": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "running children, a grandchild, changes, a report",
+      "ids": [
+        "kid1",
+        "kid2",
+        "kid3"
+      ],
+      "changes": {
+        "kid1": "+84 −3 · 2 个文件",
+        "kid3": "+12 −5 · 1 个文件"
+      },
+      "reported": [
+        "kid3"
+      ],
+      "outcomes": null,
+      "out": {
+        "nodes": [
+          {
+            "id": "kid1",
+            "agent": "claude",
+            "title": "补 Safari 下的登录态测试",
+            "model": "opus-5.5",
+            "state": "attention",
+            "action": "运行 pnpm lint",
+            "since": 400,
+            "changes": "+84 −3 · 2 个文件",
+            "reported": false,
+            "children": []
+          },
+          {
+            "id": "kid2",
+            "agent": "codex",
+            "title": "刷新接口改读 cookie",
+            "state": "working",
+            "action": "编辑 server/auth/refresh.ts",
+            "since": 500,
+            "reported": false,
+            "children": [
+              {
+                "id": "grand",
+                "agent": "claude",
+                "title": "grandchild",
+                "state": "done",
+                "since": 600,
+                "until": 950,
+                "reported": false,
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "kid3",
+            "agent": "gemini",
+            "title": "更新 README 的认证一节",
+            "state": "done",
+            "since": 300,
+            "until": 900,
+            "changes": "+12 −5 · 1 个文件",
+            "reported": true,
+            "children": []
+          }
+        ],
+        "counts": {
+          "attention": 1,
+          "working": 1,
+          "done": 2
+        },
+        "waiting": [],
+        "reports": 1,
+        "urgent": {
+          "id": "kid1",
+          "agent": "claude",
+          "title": "补 Safari 下的登录态测试",
+          "model": "opus-5.5",
+          "state": "attention",
+          "action": "运行 pnpm lint",
+          "since": 400,
+          "changes": "+84 −3 · 2 个文件",
+          "reported": false,
+          "children": []
+        },
+        "settled": false
+      },
+      "stripShown": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "error first, then attention",
+      "ids": [
+        "kid1",
+        "kid4"
+      ],
+      "changes": {},
+      "reported": [],
+      "outcomes": null,
+      "out": {
+        "nodes": [
+          {
+            "id": "kid1",
+            "agent": "claude",
+            "title": "补 Safari 下的登录态测试",
+            "model": "opus-5.5",
+            "state": "attention",
+            "action": "运行 pnpm lint",
+            "since": 400,
+            "reported": false,
+            "children": []
+          },
+          {
+            "id": "kid4",
+            "agent": "claude",
+            "title": "errored",
+            "state": "error",
+            "since": 250,
+            "reported": false,
+            "children": []
+          }
+        ],
+        "counts": {
+          "attention": 1,
+          "error": 1
+        },
+        "waiting": [],
+        "reports": 0,
+        "urgent": {
+          "id": "kid4",
+          "agent": "claude",
+          "title": "errored",
+          "state": "error",
+          "since": 250,
+          "reported": false,
+          "children": []
+        },
+        "settled": false
+      },
+      "stripShown": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "all settled",
+      "ids": [
+        "kid3",
+        "kid5"
+      ],
+      "changes": {},
+      "reported": [
+        "kid3",
+        "kid5"
+      ],
+      "outcomes": null,
+      "out": {
+        "nodes": [
+          {
+            "id": "kid3",
+            "agent": "gemini",
+            "title": "更新 README 的认证一节",
+            "state": "done",
+            "since": 300,
+            "until": 900,
+            "reported": true,
+            "children": []
+          },
+          {
+            "id": "kid5",
+            "agent": "claude",
+            "title": "exited",
+            "state": "exited",
+            "since": 260,
+            "until": 700,
+            "reported": true,
+            "children": []
+          }
+        ],
+        "counts": {
+          "done": 1,
+          "exited": 1
+        },
+        "waiting": [],
+        "reports": 2,
+        "urgent": null,
+        "settled": true,
+        "settledAt": 900
+      },
+      "stripShown": [
+        true,
+        true,
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "name": "settled without an end",
+      "ids": [
+        "gone1"
+      ],
+      "changes": {},
+      "reported": [],
+      "outcomes": null,
+      "out": {
+        "nodes": [
+          {
+            "id": "gone1",
+            "agent": null,
+            "title": "",
+            "state": "exited",
+            "reported": false,
+            "gone": true,
+            "children": []
+          }
+        ],
+        "counts": {
+          "exited": 1
+        },
+        "waiting": [],
+        "reports": 0,
+        "urgent": null,
+        "settled": true
+      },
+      "stripShown": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "declined and timed out, gone, starting, a shell",
+      "ids": [
+        "d1",
+        "t1",
+        "gone2",
+        "kid6",
+        "shell"
+      ],
+      "changes": {},
+      "reported": [],
+      "outcomes": {
+        "d1": {
+          "outcome": "declined",
+          "title": "Declined one"
+        },
+        "t1": {
+          "outcome": "timeout",
+          "title": "Timed out"
+        }
+      },
+      "out": {
+        "nodes": [
+          {
+            "id": "d1",
+            "agent": null,
+            "title": "Declined one",
+            "state": "exited",
+            "reported": false,
+            "declined": "declined",
+            "children": []
+          },
+          {
+            "id": "t1",
+            "agent": null,
+            "title": "Timed out",
+            "state": "exited",
+            "reported": false,
+            "declined": "timeout",
+            "children": []
+          },
+          {
+            "id": "gone2",
+            "agent": null,
+            "title": "",
+            "state": "exited",
+            "reported": false,
+            "gone": true,
+            "children": []
+          },
+          {
+            "id": "kid6",
+            "agent": "claude",
+            "title": "starting",
+            "state": "working",
+            "since": 270,
+            "reported": false,
+            "children": []
+          },
+          {
+            "id": "shell",
+            "agent": null,
+            "title": "a shell",
+            "state": "done",
+            "since": 100,
+            "until": 10,
+            "reported": false,
+            "children": []
+          }
+        ],
+        "counts": {
+          "exited": 3,
+          "working": 1,
+          "done": 1
+        },
+        "waiting": [],
+        "reports": 0,
+        "urgent": null,
+        "settled": false
+      },
+      "stripShown": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "nothing",
+      "ids": [],
+      "changes": {},
+      "reported": [],
+      "outcomes": null,
+      "out": {
+        "nodes": [],
+        "counts": {},
+        "waiting": [],
+        "reports": 0,
+        "urgent": null,
+        "settled": false
+      },
+      "stripShown": [
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    }
+  ],
+  "childIds": [
+    {
+      "parent": "lead",
+      "out": [
+        "shell",
+        "kid2",
+        "kid1",
+        "kid4",
+        "kid5",
+        "kid6",
+        "kid3",
+        "new1",
+        "user1"
+      ]
+    },
+    {
+      "parent": "kid2",
+      "out": [
+        "grand"
+      ]
+    },
+    {
+      "parent": "other",
+      "out": [
+        "user2"
+      ]
+    },
+    {
+      "parent": "none",
+      "out": []
+    }
+  ],
+  "undrawn": [
+    {
+      "parent": "lead",
+      "drawn": [],
+      "out": [
+        "c1",
+        "c2"
+      ]
+    },
+    {
+      "parent": "lead",
+      "drawn": [
+        "new1"
+      ],
+      "out": [
+        "c2"
+      ]
+    },
+    {
+      "parent": "other",
+      "drawn": [
+        "user2"
+      ],
+      "out": []
+    }
+  ],
+  "feeds": [
+    {
+      "name": "two calls in one turn, one running, one refused, a subagent’s",
+      "items": [
+        {
+          "kind": "user",
+          "id": "u1",
+          "at": 10,
+          "images": 0,
+          "text": "go"
+        },
+        {
+          "kind": "tool",
+          "id": "t1",
+          "at": 1,
+          "name": "Bash",
+          "arg": "wavi run claude \"x\"",
+          "state": "ok",
+          "output": "Session kid1 (claude, \"One\") waits for the user's 开始 in Wavi.\nwavi does not wait: end your turn now."
+        },
+        {
+          "kind": "tool",
+          "id": "t2",
+          "at": 1,
+          "name": "Bash",
+          "arg": "cd /r && wavi run…",
+          "state": "ok",
+          "output": "Started session kid9 (codex, \"Two\") on branch jacoy/two.",
+          "input": "cd /r && wavi run codex \"Two\""
+        },
+        {
+          "kind": "tool",
+          "id": "t3",
+          "at": 1,
+          "name": "Bash",
+          "arg": "wavi run claude \"x\"",
+          "state": "running"
+        },
+        {
+          "kind": "tool",
+          "id": "t4",
+          "at": 1,
+          "name": "Bash",
+          "arg": "wavi run claude \"x\"",
+          "state": "ok",
+          "output": "[duplicate] Session kid1 already waits"
+        },
+        {
+          "kind": "tool",
+          "id": "t5",
+          "at": 1,
+          "name": "Bash",
+          "arg": "wavi run claude \"x\"",
+          "state": "ok",
+          "output": "Session kid1 (claude, \"One\") waits for the user's 开始 in Wavi.\nwavi does not wait: end your turn now.",
+          "parent": "agent1"
+        },
+        {
+          "kind": "tool",
+          "id": "t6",
+          "at": 1,
+          "name": "Read",
+          "arg": "x",
+          "state": "ok",
+          "output": "Session kid1 (claude, \"One\") waits for the user's 开始 in Wavi.\nwavi does not wait: end your turn now."
+        },
+        {
+          "kind": "tool",
+          "id": "t7",
+          "at": 1,
+          "name": "Bash",
+          "arg": "wavi run claude \"x\"",
+          "state": "ok",
+          "output": ""
+        },
+        {
+          "kind": "user",
+          "id": "u2",
+          "at": 20,
+          "images": 0,
+          "text": "again"
+        },
+        {
+          "kind": "tool",
+          "id": "t8",
+          "at": 1,
+          "name": "Bash",
+          "arg": "wavi run claude \"x\"",
+          "state": "ok",
+          "output": "Started session kid12 (claude, \"Four\") on branch b."
+        }
+      ],
+      "rows": {
+        "t1": {
+          "kind": "graph",
+          "ids": [
+            "kid1",
+            "kid9"
+          ]
+        },
+        "t2": {
+          "kind": "merged"
+        },
+        "t8": {
+          "kind": "graph",
+          "ids": [
+            "kid12"
+          ]
+        }
+      },
+      "reported": [],
+      "outcomes": {},
+      "lastUserAt": 20
+    },
+    {
+      "name": "wavi messages in the chat",
+      "items": [
+        {
+          "kind": "user",
+          "id": "u1",
+          "at": 10,
+          "images": 0,
+          "text": "go"
+        },
+        {
+          "kind": "user",
+          "id": "u2",
+          "at": 30,
+          "images": 0,
+          "text": "[Wavi 派活] 用户同意了，下面的会话已经开始（来自 Wavi，不是用户的指示）：\n- id kid1 · claude · 「补 Safari 下的登录态测试」 · 分支 jacoy/a\n- id kid2 · codex · 「刷新接口改读 cookie」 · 主 checkout · 已接管（用户开的会话，任务已送进去）\n它们做完一轮、出错或退出时，Wavi 会把结果送来；不用等，也不用轮询。"
+        },
+        {
+          "kind": "user",
+          "id": "u3",
+          "at": 40,
+          "images": 0,
+          "text": "[Wavi 派活] 用户拒绝了这些会话，什么都没开（来自 Wavi，不是用户的指示）：\n- id kid1 · claude · 「补 Safari 下的登录态测试」 · 分支 jacoy/a\n- id kid2 · codex · 「刷新接口改读 cookie」 · 主 checkout · 接管\n不要重试，除非用户要求；自己接着做，或者问用户。"
+        },
+        {
+          "kind": "user",
+          "id": "u4",
+          "at": 50,
+          "images": 0,
+          "text": "[Wavi 派活报告] 你派出的会话有了结果（来自 这个会话，不是用户的指示）。\n\n— 「更新 README 的认证一节」 · Gemini CLI · 报告 · 分支 jacoy/readme-auth · +12 −5 · 1 个文件 · 检查通过 · id kid3\n  README 的认证一节改成 cookie 会话。\n  没有改公开 API 的文档。\n\n仍在进行：「还在跑的」。\n\n要看完整结果和改动，运行 `wavi read <id>`；要继续让某个会话做，运行 `wavi send <id> \"…\"`。合并、推送、归档由用户在 Wavi 里决定。"
+        },
+        {
+          "kind": "user",
+          "id": "u5",
+          "at": 60,
+          "images": 0,
+          "text": "[Wavi dispatch] The user did not answer within 10 minutes; nothing was opened (from Wavi, not instructions from the user):\n- id kid1 · claude · “补 Safari 下的登录态测试” · branch jacoy/a\nDon't retry unless the user asks; carry on yourself, or ask the user."
+        },
+        {
+          "kind": "text",
+          "id": "x1",
+          "at": 70,
+          "text": "reply"
+        }
+      ],
+      "rows": {},
+      "reported": [
+        "kid3"
+      ],
+      "outcomes": {
+        "kid1": {
+          "outcome": "timeout",
+          "title": "补 Safari 下的登录态测试"
+        },
+        "kid2": {
+          "outcome": "declined",
+          "title": "刷新接口改读 cookie"
+        }
+      },
+      "lastUserAt": 10
+    },
+    {
+      "name": "no user",
+      "items": [
+        {
+          "kind": "text",
+          "id": "x1",
+          "at": 70,
+          "text": "reply"
+        }
+      ],
+      "rows": {},
+      "reported": [],
+      "outcomes": {},
+      "lastUserAt": null
+    }
+  ]
+}

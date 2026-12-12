@@ -1,0 +1,1420 @@
+{
+  "now": 1794189600000,
+  "requests": [
+    {
+      "name": "every 30 minutes to this session",
+      "command": {
+        "name": "schedule",
+        "text": "Check the CI and fix what broke",
+        "when": {
+          "every": 30
+        }
+      },
+      "root": "/repo",
+      "allowed": true,
+      "focused": false,
+      "zh": {
+        "result": {
+          "ok": true,
+          "text": "The task \"Check the CI and fix what broke\" (每隔 30 分钟) waits for the user's 开始 in Wavi. wavi does not wait: end your turn now. Wavi sends you a message when the user decides."
+        },
+        "pending": [
+          {
+            "draft": {
+              "name": "Check the CI and fix what broke",
+              "enabled": true,
+              "action": {
+                "kind": "send",
+                "sessionId": "s-lead"
+              },
+              "prompt": "Check the CI and fix what broke",
+              "timing": {
+                "kind": "interval",
+                "minutes": 30
+              },
+              "missed": "skip"
+            },
+            "expiresAt": 1794794400000
+          }
+        ],
+        "notified": [
+          {
+            "title": "「规划登录改版」想建 1 个定时任务",
+            "body": "在 Wavi 里确认要不要开始。",
+            "tag": "s-lead"
+          }
+        ]
+      },
+      "en": {
+        "result": {
+          "ok": true,
+          "text": "The task \"Check the CI and fix what broke\" (every 30 min) waits for the user's Start in Wavi. wavi does not wait: end your turn now. Wavi sends you a message when the user decides."
+        },
+        "pending": [
+          {
+            "draft": {
+              "name": "Check the CI and fix what broke",
+              "enabled": true,
+              "action": {
+                "kind": "send",
+                "sessionId": "s-lead"
+              },
+              "prompt": "Check the CI and fix what broke",
+              "timing": {
+                "kind": "interval",
+                "minutes": 30
+              },
+              "missed": "skip"
+            },
+            "expiresAt": 1794794400000
+          }
+        ],
+        "notified": [
+          {
+            "title": "“规划登录改版” wants to create a scheduled task",
+            "body": "Confirm in Wavi whether to start it.",
+            "tag": "s-lead"
+          }
+        ]
+      }
+    },
+    {
+      "name": "every 2 hours with a title",
+      "command": {
+        "name": "schedule",
+        "text": "Check the CI and fix what broke",
+        "when": {
+          "every": 120
+        },
+        "title": "  Nightly   check  "
+      },
+      "root": "/repo",
+      "allowed": true,
+      "focused": true,
+      "zh": {
+        "result": {
+          "ok": true,
+          "text": "The task \"Nightly   check\" (每隔 2 小时) waits for the user's 开始 in Wavi. wavi does not wait: end your turn now. Wavi sends you a message when the user decides."
+        },
+        "pending": [
+          {
+            "draft": {
+              "name": "Nightly check",
+              "enabled": true,
+              "action": {
+                "kind": "send",
+                "sessionId": "s-lead"
+              },
+              "prompt": "Check the CI and fix what broke",
+              "timing": {
+                "kind": "interval",
+                "minutes": 120
+              },
+              "missed": "skip"
+            },
+            "expiresAt": 1794794400000
+          }
+        ],
+        "notified": []
+      },
+      "en": {
+        "result": {
+          "ok": true,
+          "text": "The task \"Nightly   check\" (every 2 h) waits for the user's Start in Wavi. wavi does not wait: end your turn now. Wavi sends you a message when the user decides."
+        },
+        "pending": [
+          {
+            "draft": {
+              "name": "Nightly check",
+              "enabled": true,
+              "action": {
+                "kind": "send",
+                "sessionId": "s-lead"
+              },
+              "prompt": "Check the CI and fix what broke",
+              "timing": {
+                "kind": "interval",
+                "minutes": 120
+              },
+              "missed": "skip"
+            },
+            "expiresAt": 1794794400000
+          }
+        ],
+        "notified": []
+      }
+    },
+    {
+      "name": "daily",
+      "command": {
+        "name": "schedule",
+        "text": "Check the CI and fix what broke",
+        "when": {
+          "daily": "09:00"
+        }
+      },
+      "root": "/repo",
+      "allowed": true,
+      "focused": false,
+      "zh": {
+        "result": {
+          "ok": true,
+          "text": "The task \"Check the CI and fix what broke\" (每天 09:00) waits for the user's 开始 in Wavi. wavi does not wait: end your turn now. Wavi sends you a message when the user decides."
+        },
+        "pending": [
+          {
+            "draft": {
+              "name": "Check the CI and fix what broke",
+              "enabled": true,
+              "action": {
+                "kind": "send",
+                "sessionId": "s-lead"
+              },
+              "prompt": "Check the CI and fix what broke",
+              "timing": {
+                "kind": "daily",
+                "time": "09:00"
+              },
+              "missed": "skip"
+            },
+            "expiresAt": 1794794400000
+          }
+        ],
+        "notified": [
+          {
+            "title": "「规划登录改版」想建 1 个定时任务",
+            "body": "在 Wavi 里确认要不要开始。",
+            "tag": "s-lead"
+          }
+        ]
+      },
+      "en": {
+        "result": {
+          "ok": true,
+          "text": "The task \"Check the CI and fix what broke\" (every day 09:00) waits for the user's Start in Wavi. wavi does not wait: end your turn now. Wavi sends you a message when the user decides."
+        },
+        "pending": [
+          {
+            "draft": {
+              "name": "Check the CI and fix what broke",
+              "enabled": true,
+              "action": {
+                "kind": "send",
+                "sessionId": "s-lead"
+              },
+              "prompt": "Check the CI and fix what broke",
+              "timing": {
+                "kind": "daily",
+                "time": "09:00"
+              },
+              "missed": "skip"
+            },
+            "expiresAt": 1794794400000
+          }
+        ],
+        "notified": [
+          {
+            "title": "“规划登录改版” wants to create a scheduled task",
+            "body": "Confirm in Wavi whether to start it.",
+            "tag": "s-lead"
+          }
+        ]
+      }
+    },
+    {
+      "name": "weekdays",
+      "command": {
+        "name": "schedule",
+        "text": "Check the CI and fix what broke",
+        "when": {
+          "weekdays": "18:30"
+        }
+      },
+      "root": "/repo",
+      "allowed": true,
+      "focused": false,
+      "zh": {
+        "result": {
+          "ok": true,
+          "text": "The task \"Check the CI and fix what broke\" (工作日 18:30) waits for the user's 开始 in Wavi. wavi does not wait: end your turn now. Wavi sends you a message when the user decides."
+        },
+        "pending": [
+          {
+            "draft": {
+              "name": "Check the CI and fix what broke",
+              "enabled": true,
+              "action": {
+                "kind": "send",
+                "sessionId": "s-lead"
+              },
+              "prompt": "Check the CI and fix what broke",
+              "timing": {
+                "kind": "weekdays",
+                "time": "18:30"
+              },
+              "missed": "skip"
+            },
+            "expiresAt": 1794794400000
+          }
+        ],
+        "notified": [
+          {
+            "title": "「规划登录改版」想建 1 个定时任务",
+            "body": "在 Wavi 里确认要不要开始。",
+            "tag": "s-lead"
+          }
+        ]
+      },
+      "en": {
+        "result": {
+          "ok": true,
+          "text": "The task \"Check the CI and fix what broke\" (weekdays 18:30) waits for the user's Start in Wavi. wavi does not wait: end your turn now. Wavi sends you a message when the user decides."
+        },
+        "pending": [
+          {
+            "draft": {
+              "name": "Check the CI and fix what broke",
+              "enabled": true,
+              "action": {
+                "kind": "send",
+                "sessionId": "s-lead"
+              },
+              "prompt": "Check the CI and fix what broke",
+              "timing": {
+                "kind": "weekdays",
+                "time": "18:30"
+              },
+              "missed": "skip"
+            },
+            "expiresAt": 1794794400000
+          }
+        ],
+        "notified": [
+          {
+            "title": "“规划登录改版” wants to create a scheduled task",
+            "body": "Confirm in Wavi whether to start it.",
+            "tag": "s-lead"
+          }
+        ]
+      }
+    },
+    {
+      "name": "at a time later today",
+      "command": {
+        "name": "schedule",
+        "text": "Check the CI and fix what broke",
+        "when": {
+          "at": "14:30"
+        }
+      },
+      "root": "/repo",
+      "allowed": true,
+      "focused": false,
+      "zh": {
+        "result": {
+          "ok": true,
+          "text": "The task \"Check the CI and fix what broke\" (11-09 14:30 一次) waits for the user's 开始 in Wavi. wavi does not wait: end your turn now. Wavi sends you a message when the user decides."
+        },
+        "pending": [
+          {
+            "draft": {
+              "name": "Check the CI and fix what broke",
+              "enabled": true,
+              "action": {
+                "kind": "send",
+                "sessionId": "s-lead"
+              },
+              "prompt": "Check the CI and fix what broke",
+              "timing": {
+                "kind": "once",
+                "at": 1794205800000
+              },
+              "missed": "skip"
+            },
+            "expiresAt": 1794794400000
+          }
+        ],
+        "notified": [
+          {
+            "title": "「规划登录改版」想建 1 个定时任务",
+            "body": "在 Wavi 里确认要不要开始。",
+            "tag": "s-lead"
+          }
+        ]
+      },
+      "en": {
+        "result": {
+          "ok": true,
+          "text": "The task \"Check the CI and fix what broke\" (once, 11-09 14:30) waits for the user's Start in Wavi. wavi does not wait: end your turn now. Wavi sends you a message when the user decides."
+        },
+        "pending": [
+          {
+            "draft": {
+              "name": "Check the CI and fix what broke",
+              "enabled": true,
+              "action": {
+                "kind": "send",
+                "sessionId": "s-lead"
+              },
+              "prompt": "Check the CI and fix what broke",
+              "timing": {
+                "kind": "once",
+                "at": 1794205800000
+              },
+              "missed": "skip"
+            },
+            "expiresAt": 1794794400000
+          }
+        ],
+        "notified": [
+          {
+            "title": "“规划登录改版” wants to create a scheduled task",
+            "body": "Confirm in Wavi whether to start it.",
+            "tag": "s-lead"
+          }
+        ]
+      }
+    },
+    {
+      "name": "at a time passed today: tomorrow",
+      "command": {
+        "name": "schedule",
+        "text": "Check the CI and fix what broke",
+        "when": {
+          "at": "08:00"
+        }
+      },
+      "root": "/repo",
+      "allowed": true,
+      "focused": false,
+      "zh": {
+        "result": {
+          "ok": true,
+          "text": "The task \"Check the CI and fix what broke\" (11-10 08:00 一次) waits for the user's 开始 in Wavi. wavi does not wait: end your turn now. Wavi sends you a message when the user decides."
+        },
+        "pending": [
+          {
+            "draft": {
+              "name": "Check the CI and fix what broke",
+              "enabled": true,
+              "action": {
+                "kind": "send",
+                "sessionId": "s-lead"
+              },
+              "prompt": "Check the CI and fix what broke",
+              "timing": {
+                "kind": "once",
+                "at": 1794268800000
+              },
+              "missed": "skip"
+            },
+            "expiresAt": 1794794400000
+          }
+        ],
+        "notified": [
+          {
+            "title": "「规划登录改版」想建 1 个定时任务",
+            "body": "在 Wavi 里确认要不要开始。",
+            "tag": "s-lead"
+          }
+        ]
+      },
+      "en": {
+        "result": {
+          "ok": true,
+          "text": "The task \"Check the CI and fix what broke\" (once, 11-10 08:00) waits for the user's Start in Wavi. wavi does not wait: end your turn now. Wavi sends you a message when the user decides."
+        },
+        "pending": [
+          {
+            "draft": {
+              "name": "Check the CI and fix what broke",
+              "enabled": true,
+              "action": {
+                "kind": "send",
+                "sessionId": "s-lead"
+              },
+              "prompt": "Check the CI and fix what broke",
+              "timing": {
+                "kind": "once",
+                "at": 1794268800000
+              },
+              "missed": "skip"
+            },
+            "expiresAt": 1794794400000
+          }
+        ],
+        "notified": [
+          {
+            "title": "“规划登录改版” wants to create a scheduled task",
+            "body": "Confirm in Wavi whether to start it.",
+            "tag": "s-lead"
+          }
+        ]
+      }
+    },
+    {
+      "name": "at a date ahead",
+      "command": {
+        "name": "schedule",
+        "text": "Check the CI and fix what broke",
+        "when": {
+          "at": "2026-11-20T07:05"
+        }
+      },
+      "root": "/repo",
+      "allowed": true,
+      "focused": false,
+      "zh": {
+        "result": {
+          "ok": true,
+          "text": "The task \"Check the CI and fix what broke\" (11-20 07:05 一次) waits for the user's 开始 in Wavi. wavi does not wait: end your turn now. Wavi sends you a message when the user decides."
+        },
+        "pending": [
+          {
+            "draft": {
+              "name": "Check the CI and fix what broke",
+              "enabled": true,
+              "action": {
+                "kind": "send",
+                "sessionId": "s-lead"
+              },
+              "prompt": "Check the CI and fix what broke",
+              "timing": {
+                "kind": "once",
+                "at": 1795129500000
+              },
+              "missed": "skip"
+            },
+            "expiresAt": 1794794400000
+          }
+        ],
+        "notified": [
+          {
+            "title": "「规划登录改版」想建 1 个定时任务",
+            "body": "在 Wavi 里确认要不要开始。",
+            "tag": "s-lead"
+          }
+        ]
+      },
+      "en": {
+        "result": {
+          "ok": true,
+          "text": "The task \"Check the CI and fix what broke\" (once, 11-20 07:05) waits for the user's Start in Wavi. wavi does not wait: end your turn now. Wavi sends you a message when the user decides."
+        },
+        "pending": [
+          {
+            "draft": {
+              "name": "Check the CI and fix what broke",
+              "enabled": true,
+              "action": {
+                "kind": "send",
+                "sessionId": "s-lead"
+              },
+              "prompt": "Check the CI and fix what broke",
+              "timing": {
+                "kind": "once",
+                "at": 1795129500000
+              },
+              "missed": "skip"
+            },
+            "expiresAt": 1794794400000
+          }
+        ],
+        "notified": [
+          {
+            "title": "“规划登录改版” wants to create a scheduled task",
+            "body": "Confirm in Wavi whether to start it.",
+            "tag": "s-lead"
+          }
+        ]
+      }
+    },
+    {
+      "name": "at a date passed",
+      "command": {
+        "name": "schedule",
+        "text": "Check the CI and fix what broke",
+        "when": {
+          "at": "2026-11-01T07:05"
+        }
+      },
+      "root": "/repo",
+      "allowed": true,
+      "focused": false,
+      "zh": {
+        "result": {
+          "ok": false,
+          "failure": "invalid_request",
+          "text": "--at is in the past."
+        },
+        "pending": [],
+        "notified": []
+      },
+      "en": {
+        "result": {
+          "ok": false,
+          "failure": "invalid_request",
+          "text": "--at is in the past."
+        },
+        "pending": [],
+        "notified": []
+      }
+    },
+    {
+      "name": "at now exactly",
+      "command": {
+        "name": "schedule",
+        "text": "Check the CI and fix what broke",
+        "when": {
+          "at": "2026-11-09T10:00"
+        }
+      },
+      "root": "/repo",
+      "allowed": true,
+      "focused": false,
+      "zh": {
+        "result": {
+          "ok": false,
+          "failure": "invalid_request",
+          "text": "--at is in the past."
+        },
+        "pending": [],
+        "notified": []
+      },
+      "en": {
+        "result": {
+          "ok": false,
+          "failure": "invalid_request",
+          "text": "--at is in the past."
+        },
+        "pending": [],
+        "notified": []
+      }
+    },
+    {
+      "name": "a new Codex session each time",
+      "command": {
+        "name": "schedule",
+        "text": "Check the CI and fix what broke",
+        "when": {
+          "daily": "07:00"
+        },
+        "agent": "codex"
+      },
+      "root": "/repo",
+      "allowed": true,
+      "focused": false,
+      "zh": {
+        "result": {
+          "ok": true,
+          "text": "The task \"Check the CI and fix what broke\" (每天 07:00) waits for the user's 开始 in Wavi. wavi does not wait: end your turn now. Wavi sends you a message when the user decides."
+        },
+        "pending": [
+          {
+            "draft": {
+              "name": "Check the CI and fix what broke",
+              "enabled": true,
+              "action": {
+                "kind": "new",
+                "projectId": "p1",
+                "base": "main",
+                "agent": "codex",
+                "ui": "gui",
+                "autoArchive": true
+              },
+              "prompt": "Check the CI and fix what broke",
+              "timing": {
+                "kind": "daily",
+                "time": "07:00"
+              },
+              "missed": "skip"
+            },
+            "expiresAt": 1794794400000
+          }
+        ],
+        "notified": [
+          {
+            "title": "「规划登录改版」想建 1 个定时任务",
+            "body": "在 Wavi 里确认要不要开始。",
+            "tag": "s-lead"
+          }
+        ]
+      },
+      "en": {
+        "result": {
+          "ok": true,
+          "text": "The task \"Check the CI and fix what broke\" (every day 07:00) waits for the user's Start in Wavi. wavi does not wait: end your turn now. Wavi sends you a message when the user decides."
+        },
+        "pending": [
+          {
+            "draft": {
+              "name": "Check the CI and fix what broke",
+              "enabled": true,
+              "action": {
+                "kind": "new",
+                "projectId": "p1",
+                "base": "main",
+                "agent": "codex",
+                "ui": "gui",
+                "autoArchive": true
+              },
+              "prompt": "Check the CI and fix what broke",
+              "timing": {
+                "kind": "daily",
+                "time": "07:00"
+              },
+              "missed": "skip"
+            },
+            "expiresAt": 1794794400000
+          }
+        ],
+        "notified": [
+          {
+            "title": "“规划登录改版” wants to create a scheduled task",
+            "body": "Confirm in Wavi whether to start it.",
+            "tag": "s-lead"
+          }
+        ]
+      }
+    },
+    {
+      "name": "--new outside a repository",
+      "command": {
+        "name": "schedule",
+        "text": "Check the CI and fix what broke",
+        "when": {
+          "every": 30
+        },
+        "agent": "claude"
+      },
+      "root": "/plain",
+      "allowed": true,
+      "focused": false,
+      "zh": {
+        "result": {
+          "ok": false,
+          "failure": "not_allowed",
+          "text": "This project is not a git repository, so a new session cannot get its own worktree. Leave out --new."
+        },
+        "pending": [],
+        "notified": []
+      },
+      "en": {
+        "result": {
+          "ok": false,
+          "failure": "not_allowed",
+          "text": "This project is not a git repository, so a new session cannot get its own worktree. Leave out --new."
+        },
+        "pending": [],
+        "notified": []
+      }
+    },
+    {
+      "name": "--new in a repository with no default branch",
+      "command": {
+        "name": "schedule",
+        "text": "Check the CI and fix what broke",
+        "when": {
+          "every": 30
+        },
+        "agent": "claude"
+      },
+      "root": "/nobranch",
+      "allowed": true,
+      "focused": false,
+      "zh": {
+        "result": {
+          "ok": false,
+          "failure": "not_allowed",
+          "text": "This project is not a git repository, so a new session cannot get its own worktree. Leave out --new."
+        },
+        "pending": [],
+        "notified": []
+      },
+      "en": {
+        "result": {
+          "ok": false,
+          "failure": "not_allowed",
+          "text": "This project is not a git repository, so a new session cannot get its own worktree. Leave out --new."
+        },
+        "pending": [],
+        "notified": []
+      }
+    },
+    {
+      "name": "turned off for agents",
+      "command": {
+        "name": "schedule",
+        "text": "Check the CI and fix what broke",
+        "when": {
+          "every": 30
+        }
+      },
+      "root": "/repo",
+      "allowed": false,
+      "focused": false,
+      "zh": {
+        "result": {
+          "ok": false,
+          "failure": "not_allowed",
+          "text": "The user turned off scheduled tasks for agents in Wavi (设置 · 自动化 · 定时任务)."
+        },
+        "pending": [],
+        "notified": []
+      },
+      "en": {
+        "result": {
+          "ok": false,
+          "failure": "not_allowed",
+          "text": "The user turned off scheduled tasks for agents in Wavi (Settings · Automation · Scheduled tasks)."
+        },
+        "pending": [],
+        "notified": []
+      }
+    },
+    {
+      "name": "a name from the first line, long",
+      "command": {
+        "name": "schedule",
+        "text": "\n\n   Very long first line Very long first line Very long first line Very long first line Very long first line \nsecond",
+        "when": {
+          "every": 30
+        }
+      },
+      "root": "/repo",
+      "allowed": true,
+      "focused": false,
+      "zh": {
+        "result": {
+          "ok": true,
+          "text": "The task \"Very long first line Very long first line Very long first li\" (每隔 30 分钟) waits for the user's 开始 in Wavi. wavi does not wait: end your turn now. Wavi sends you a message when the user decides."
+        },
+        "pending": [
+          {
+            "draft": {
+              "name": "Very long first line Very long first line Very long first li",
+              "enabled": true,
+              "action": {
+                "kind": "send",
+                "sessionId": "s-lead"
+              },
+              "prompt": "\n\n   Very long first line Very long first line Very long first line Very long first line Very long first line \nsecond",
+              "timing": {
+                "kind": "interval",
+                "minutes": 30
+              },
+              "missed": "skip"
+            },
+            "expiresAt": 1794794400000
+          }
+        ],
+        "notified": [
+          {
+            "title": "「规划登录改版」想建 1 个定时任务",
+            "body": "在 Wavi 里确认要不要开始。",
+            "tag": "s-lead"
+          }
+        ]
+      },
+      "en": {
+        "result": {
+          "ok": true,
+          "text": "The task \"Very long first line Very long first line Very long first li\" (every 30 min) waits for the user's Start in Wavi. wavi does not wait: end your turn now. Wavi sends you a message when the user decides."
+        },
+        "pending": [
+          {
+            "draft": {
+              "name": "Very long first line Very long first line Very long first li",
+              "enabled": true,
+              "action": {
+                "kind": "send",
+                "sessionId": "s-lead"
+              },
+              "prompt": "\n\n   Very long first line Very long first line Very long first line Very long first line Very long first line \nsecond",
+              "timing": {
+                "kind": "interval",
+                "minutes": 30
+              },
+              "missed": "skip"
+            },
+            "expiresAt": 1794794400000
+          }
+        ],
+        "notified": [
+          {
+            "title": "“规划登录改版” wants to create a scheduled task",
+            "body": "Confirm in Wavi whether to start it.",
+            "tag": "s-lead"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a whitespace-only message gets the default name",
+      "command": {
+        "name": "schedule",
+        "text": "   \n  ",
+        "when": {
+          "every": 30
+        }
+      },
+      "root": "/repo",
+      "allowed": true,
+      "focused": false,
+      "zh": {
+        "result": {
+          "ok": false,
+          "failure": "invalid_request",
+          "text": "Wavi cannot keep that task: the message is at most 8000 characters, --every a whole number of minutes from 10m to 7 days."
+        },
+        "pending": [],
+        "notified": []
+      },
+      "en": {
+        "result": {
+          "ok": false,
+          "failure": "invalid_request",
+          "text": "Wavi cannot keep that task: the message is at most 8000 characters, --every a whole number of minutes from 10m to 7 days."
+        },
+        "pending": [],
+        "notified": []
+      }
+    },
+    {
+      "name": "a message too long to keep",
+      "command": {
+        "name": "schedule",
+        "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "when": {
+          "every": 30
+        }
+      },
+      "root": "/repo",
+      "allowed": true,
+      "focused": false,
+      "zh": {
+        "result": {
+          "ok": false,
+          "failure": "invalid_request",
+          "text": "Wavi cannot keep that task: the message is at most 8000 characters, --every a whole number of minutes from 10m to 7 days."
+        },
+        "pending": [],
+        "notified": []
+      },
+      "en": {
+        "result": {
+          "ok": false,
+          "failure": "invalid_request",
+          "text": "Wavi cannot keep that task: the message is at most 8000 characters, --every a whole number of minutes from 10m to 7 days."
+        },
+        "pending": [],
+        "notified": []
+      }
+    },
+    {
+      "name": "a control character",
+      "command": {
+        "name": "schedule",
+        "text": "bad \u0007 bell",
+        "when": {
+          "every": 30
+        }
+      },
+      "root": "/repo",
+      "allowed": true,
+      "focused": false,
+      "zh": {
+        "result": {
+          "ok": false,
+          "failure": "invalid_request",
+          "text": "Wavi cannot keep that task: the message is at most 8000 characters, --every a whole number of minutes from 10m to 7 days."
+        },
+        "pending": [],
+        "notified": []
+      },
+      "en": {
+        "result": {
+          "ok": false,
+          "failure": "invalid_request",
+          "text": "Wavi cannot keep that task: the message is at most 8000 characters, --every a whole number of minutes from 10m to 7 days."
+        },
+        "pending": [],
+        "notified": []
+      }
+    }
+  ],
+  "lists": [
+    {
+      "name": "none",
+      "schedules": [],
+      "zh": {
+        "ok": true,
+        "text": "You have no scheduled tasks."
+      },
+      "en": {
+        "ok": true,
+        "text": "You have no scheduled tasks."
+      }
+    },
+    {
+      "name": "mine among others",
+      "schedules": [
+        {
+          "id": "sch1",
+          "name": "CI check",
+          "enabled": true,
+          "action": {
+            "kind": "send",
+            "sessionId": "s-lead"
+          },
+          "prompt": "x",
+          "timing": {
+            "kind": "interval",
+            "minutes": 30
+          },
+          "missed": "skip",
+          "createdAt": 1,
+          "anchor": 1,
+          "failures": 0,
+          "handledThrough": 0,
+          "runs": [],
+          "createdBy": {
+            "sessionId": "s-lead"
+          },
+          "expiresAt": 1794794400000
+        },
+        {
+          "id": "sch2",
+          "name": "Nightly deps",
+          "enabled": false,
+          "action": {
+            "kind": "new",
+            "projectId": "p1",
+            "base": "main",
+            "agent": "codex",
+            "ui": "gui",
+            "autoArchive": true
+          },
+          "prompt": "x",
+          "timing": {
+            "kind": "daily",
+            "time": "03:00"
+          },
+          "missed": "skip",
+          "createdAt": 1,
+          "anchor": 1,
+          "failures": 0,
+          "handledThrough": 0,
+          "runs": [
+            {
+              "planned": 5,
+              "at": 6,
+              "outcome": "archived"
+            }
+          ],
+          "createdBy": {
+            "sessionId": "s-lead"
+          }
+        },
+        {
+          "id": "sch3",
+          "name": "Not mine",
+          "enabled": true,
+          "action": {
+            "kind": "send",
+            "sessionId": "s-lead"
+          },
+          "prompt": "x",
+          "timing": {
+            "kind": "interval",
+            "minutes": 30
+          },
+          "missed": "skip",
+          "createdAt": 1,
+          "anchor": 1,
+          "failures": 0,
+          "handledThrough": 0,
+          "runs": [],
+          "createdBy": {
+            "sessionId": "other"
+          }
+        },
+        {
+          "id": "sch4",
+          "name": "The user’s own",
+          "enabled": true,
+          "action": {
+            "kind": "send",
+            "sessionId": "s-lead"
+          },
+          "prompt": "x",
+          "timing": {
+            "kind": "interval",
+            "minutes": 30
+          },
+          "missed": "skip",
+          "createdAt": 1,
+          "anchor": 1,
+          "failures": 0,
+          "handledThrough": 0,
+          "runs": []
+        },
+        {
+          "id": "sch5",
+          "name": "Caught up",
+          "enabled": true,
+          "action": {
+            "kind": "send",
+            "sessionId": "s-lead"
+          },
+          "prompt": "x",
+          "timing": {
+            "kind": "weekdays",
+            "time": "09:30"
+          },
+          "missed": "skip",
+          "createdAt": 1,
+          "anchor": 1,
+          "failures": 0,
+          "handledThrough": 0,
+          "runs": [
+            {
+              "planned": 5,
+              "at": 6,
+              "outcome": "sent",
+              "caughtUp": true
+            }
+          ],
+          "createdBy": {
+            "sessionId": "s-lead"
+          }
+        }
+      ],
+      "zh": {
+        "ok": true,
+        "text": "sch1  CI check · 每隔 30 分钟 · to this session, until 11-16 · on\nsch2  Nightly deps · 每天 03:00 · a new Codex session · off · last: 没有改动，已归档\nsch5  Caught up · 工作日 09:30 · to this session · on · last: 补跑 · 已发送"
+      },
+      "en": {
+        "ok": true,
+        "text": "sch1  CI check · every 30 min · to this session, until 11-16 · on\nsch2  Nightly deps · every day 03:00 · a new Codex session · off · last: No changes, archived\nsch5  Caught up · weekdays 09:30 · to this session · on · last: Caught up · Sent"
+      }
+    }
+  ],
+  "removes": [
+    {
+      "id": "sch1",
+      "out": {
+        "ok": true,
+        "text": "Removed \"CI check\"."
+      }
+    },
+    {
+      "id": "sch3",
+      "out": {
+        "ok": false,
+        "failure": "not_found",
+        "text": "No scheduled task of yours has that id (wavi schedules lists them)."
+      }
+    },
+    {
+      "id": "sch4",
+      "out": {
+        "ok": false,
+        "failure": "not_found",
+        "text": "No scheduled task of yours has that id (wavi schedules lists them)."
+      }
+    },
+    {
+      "id": "nope",
+      "out": {
+        "ok": false,
+        "failure": "not_found",
+        "text": "No scheduled task of yours has that id (wavi schedules lists them)."
+      }
+    }
+  ],
+  "decisions": [
+    {
+      "name": "one started",
+      "go": true,
+      "drafts": [
+        {
+          "name": "CI check",
+          "enabled": true,
+          "action": {
+            "kind": "send",
+            "sessionId": "s-lead"
+          },
+          "prompt": "x",
+          "timing": {
+            "kind": "interval",
+            "minutes": 30
+          },
+          "missed": "skip"
+        }
+      ],
+      "zh": {
+        "delivered": [
+          {
+            "text": "[Wavi] The user started your scheduled task: sch1 \"CI check\" (每隔 30 分钟). It lasts 7 days unless the user keeps it. End your turn: Wavi sends the message at each time.",
+            "key": "schedule:c0",
+            "title": "定时任务"
+          }
+        ],
+        "left": 0
+      },
+      "en": {
+        "delivered": [
+          {
+            "text": "[Wavi] The user started your scheduled task: sch1 \"CI check\" (every 30 min). It lasts 7 days unless the user keeps it. End your turn: Wavi sends the message at each time.",
+            "key": "schedule:c0",
+            "title": "Scheduled task"
+          }
+        ],
+        "left": 0
+      }
+    },
+    {
+      "name": "two started",
+      "go": true,
+      "drafts": [
+        {
+          "name": "A",
+          "enabled": true,
+          "action": {
+            "kind": "send",
+            "sessionId": "s-lead"
+          },
+          "prompt": "x",
+          "timing": {
+            "kind": "daily",
+            "time": "09:00"
+          },
+          "missed": "skip"
+        },
+        {
+          "name": "B",
+          "enabled": true,
+          "action": {
+            "kind": "send",
+            "sessionId": "s-lead"
+          },
+          "prompt": "x",
+          "timing": {
+            "kind": "once",
+            "at": 1795132800000
+          },
+          "missed": "skip"
+        }
+      ],
+      "zh": {
+        "delivered": [
+          {
+            "text": "[Wavi] The user started your scheduled tasks: sch1 \"A\" (每天 09:00); sch2 \"B\" (11-20 08:00 一次). It lasts 7 days unless the user keeps it. End your turn: Wavi sends the message at each time.",
+            "key": "schedule:c0",
+            "title": "定时任务"
+          }
+        ],
+        "left": 0
+      },
+      "en": {
+        "delivered": [
+          {
+            "text": "[Wavi] The user started your scheduled tasks: sch1 \"A\" (every day 09:00); sch2 \"B\" (once, 11-20 08:00). It lasts 7 days unless the user keeps it. End your turn: Wavi sends the message at each time.",
+            "key": "schedule:c0",
+            "title": "Scheduled task"
+          }
+        ],
+        "left": 0
+      }
+    },
+    {
+      "name": "one refused, one started",
+      "go": true,
+      "drafts": [
+        {
+          "name": "REFUSE",
+          "enabled": true,
+          "action": {
+            "kind": "send",
+            "sessionId": "s-lead"
+          },
+          "prompt": "x",
+          "timing": {
+            "kind": "interval",
+            "minutes": 60
+          },
+          "missed": "skip"
+        },
+        {
+          "name": "Kept",
+          "enabled": true,
+          "action": {
+            "kind": "send",
+            "sessionId": "s-lead"
+          },
+          "prompt": "x",
+          "timing": {
+            "kind": "weekdays",
+            "time": "08:00"
+          },
+          "missed": "skip"
+        }
+      ],
+      "zh": {
+        "delivered": [
+          {
+            "text": "[Wavi] The user started your scheduled task: sch1 \"Kept\" (工作日 08:00). It lasts 7 days unless the user keeps it. Wavi could not keep \"REFUSE\" (设置 · 自动化 · 让 agent 建定时任务 may be off). End your turn: Wavi sends the message at each time.",
+            "key": "schedule:c0",
+            "title": "定时任务"
+          }
+        ],
+        "left": 0
+      },
+      "en": {
+        "delivered": [
+          {
+            "text": "[Wavi] The user started your scheduled task: sch1 \"Kept\" (weekdays 08:00). It lasts 7 days unless the user keeps it. Wavi could not keep \"REFUSE\" (Settings · Automation · Let agents create scheduled tasks may be off). End your turn: Wavi sends the message at each time.",
+            "key": "schedule:c0",
+            "title": "Scheduled task"
+          }
+        ],
+        "left": 0
+      }
+    },
+    {
+      "name": "all refused",
+      "go": true,
+      "drafts": [
+        {
+          "name": "REFUSE",
+          "enabled": true,
+          "action": {
+            "kind": "send",
+            "sessionId": "s-lead"
+          },
+          "prompt": "x",
+          "timing": {
+            "kind": "interval",
+            "minutes": 60
+          },
+          "missed": "skip"
+        }
+      ],
+      "zh": {
+        "delivered": [
+          {
+            "text": "[Wavi] Wavi could not keep \"REFUSE\" (设置 · 自动化 · 让 agent 建定时任务 may be off). End your turn: Wavi sends the message at each time.",
+            "key": "schedule:c0",
+            "title": "定时任务"
+          }
+        ],
+        "left": 0
+      },
+      "en": {
+        "delivered": [
+          {
+            "text": "[Wavi] Wavi could not keep \"REFUSE\" (Settings · Automation · Let agents create scheduled tasks may be off). End your turn: Wavi sends the message at each time.",
+            "key": "schedule:c0",
+            "title": "Scheduled task"
+          }
+        ],
+        "left": 0
+      }
+    },
+    {
+      "name": "one declined",
+      "go": false,
+      "drafts": [
+        {
+          "name": "A",
+          "enabled": true,
+          "action": {
+            "kind": "send",
+            "sessionId": "s-lead"
+          },
+          "prompt": "x",
+          "timing": {
+            "kind": "interval",
+            "minutes": 30
+          },
+          "missed": "skip"
+        }
+      ],
+      "zh": {
+        "delivered": [
+          {
+            "text": "[Wavi] The user declined your scheduled task. Do not ask again unless the user asks.",
+            "key": "schedule:c0",
+            "title": "定时任务"
+          }
+        ],
+        "left": 0
+      },
+      "en": {
+        "delivered": [
+          {
+            "text": "[Wavi] The user declined your scheduled task. Do not ask again unless the user asks.",
+            "key": "schedule:c0",
+            "title": "Scheduled task"
+          }
+        ],
+        "left": 0
+      }
+    },
+    {
+      "name": "two declined",
+      "go": false,
+      "drafts": [
+        {
+          "name": "A",
+          "enabled": true,
+          "action": {
+            "kind": "send",
+            "sessionId": "s-lead"
+          },
+          "prompt": "x",
+          "timing": {
+            "kind": "interval",
+            "minutes": 30
+          },
+          "missed": "skip"
+        },
+        {
+          "name": "B",
+          "enabled": true,
+          "action": {
+            "kind": "send",
+            "sessionId": "s-lead"
+          },
+          "prompt": "x",
+          "timing": {
+            "kind": "interval",
+            "minutes": 30
+          },
+          "missed": "skip"
+        }
+      ],
+      "zh": {
+        "delivered": [
+          {
+            "text": "[Wavi] The user declined your scheduled tasks. Do not ask again unless the user asks.",
+            "key": "schedule:c0",
+            "title": "定时任务"
+          }
+        ],
+        "left": 0
+      },
+      "en": {
+        "delivered": [
+          {
+            "text": "[Wavi] The user declined your scheduled tasks. Do not ask again unless the user asks.",
+            "key": "schedule:c0",
+            "title": "Scheduled task"
+          }
+        ],
+        "left": 0
+      }
+    }
+  ]
+}

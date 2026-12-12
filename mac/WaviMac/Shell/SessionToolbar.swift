@@ -27,6 +27,10 @@ struct SessionToolbar: ToolbarContent {
   var scheduledBy: String? = nil
   /// The right panel's buttons: only the main window has the panel.
   var panels = true
+  /// The shown session leads its project: `leader · 本小时叫醒 N 次` (Figma 148C).
+  var leader = false
+  /// The shown session was dispatched: `由「…」派出`, a click shows its dispatcher (Figma 148E).
+  var openDispatcher: ((String) -> Void)? = nil
   /// The + menu's choice: a new tab of that agent in the shown session's worktree.
   let startTab: (AgentKind) -> Void
 
@@ -56,8 +60,22 @@ struct SessionToolbar: ToolbarContent {
     }
   }
 
-  /// The todo chip, the meter and /compact (Figma 142C, 142F): one builder item, as the body takes ten.
+  /// A leader's `leader · 本小时叫醒 N 次` and a child's `由「…」派出` (Figma 148C, 148E), each in its own capsule.
+  @ToolbarContentBuilder private var dispatchChips: some ToolbarContent {
+    if leader {
+      ToolbarItem(placement: .primaryAction) { LeaderBadge(session: selectedTab) }
+      ToolbarSpacer(.fixed, placement: .primaryAction)
+    }
+    if let openDispatcher {
+      ToolbarItem(placement: .primaryAction) { DispatchedByChip(session: selectedTab, open: openDispatcher) }
+      ToolbarSpacer(.fixed, placement: .primaryAction)
+    }
+  }
+
+  /// The dispatch chips, the todo chip, the meter and /compact (Figma 148C, 142C, 142F): one builder item, as the body
+  /// takes ten.
   @ToolbarContentBuilder private func meters(now: Double) -> some ToolbarContent {
+    dispatchChips
     if status.facts.todos[selectedTab]?.isEmpty == false {
       ToolbarItem(placement: .primaryAction) { TodoChip(session: selectedTab) }
       ToolbarSpacer(.fixed, placement: .primaryAction)

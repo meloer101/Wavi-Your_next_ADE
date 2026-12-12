@@ -861,6 +861,22 @@ final class WorkspaceStore {
     set(next)
   }
 
+  /// The project's leader (workspace-model.ts `setLeader`, PRD F21 v1.198): only a terminal Claude Code or Codex that
+  /// no one dispatched, in this project, and only while the project has none. Returns whether it is the leader now.
+  @discardableResult
+  func setLeader(project: String, session id: String) -> Bool {
+    guard !isPreview, let session = session(id), Dispatch.canLead(session.kind, ui: session.ui ?? .cli),
+      session.dispatchedBy == nil, worktree(of: id)?.projectId == project, file.leaderSessions[project] == nil
+    else { return file.leaderSessions[project] == id }
+    var next = file
+    next.leaderSessions[project] = id
+    set(next)
+    return true
+  }
+
+  /// The project's leader session, if any.
+  func leader(of project: String) -> String? { file.leaderSessions[project] }
+
   /// Dispatch's waiting requests, report queues and held messages, saved with the workspace (saved-runs.ts).
   func setDispatch(_ saved: SavedDispatch?) {
     guard !isPreview, file.dispatch != saved else { return }
@@ -936,7 +952,7 @@ final class WorkspaceStore {
             id: current.id, title: current.title, agent: AgentMarkKind(current.kind), status: .idle,
             action: current.lastReply ?? "", time: "", cli: !current.gui, worktreePath: worktree.path,
             branch: worktree.branch, tabs: sessions.map(\.id), dispatchedBy: dispatchers,
-            scheduled: current.scheduledBy != nil))
+            scheduled: current.scheduledBy != nil, leader: file.leaderSessions[project.id] == current.id))
         worktreeStates.append(
           WorktreeState(
             tabs: sessions.map { SessionTabState(id: $0.id, title: $0.title, status: .idle) }))

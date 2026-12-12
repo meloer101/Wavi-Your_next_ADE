@@ -9,11 +9,13 @@ struct DispatchConfirmBar: View {
   let session: String
   /// The dispatcher's agent mark.
   let agent: AgentMarkKind
+  /// Only these requests (by call id): a GUI dispatcher's that no graph in its chat draws.
+  var only: Set<String>?
   @Environment(DispatchHub.self) private var hub
   @State private var open: String?
 
   var body: some View {
-    let waiting = hub.confirms.filter { $0.parentId == session }
+    let waiting = hub.confirms.filter { $0.parentId == session && (only?.contains($0.callId) ?? true) }
     if !waiting.isEmpty {
       VStack(alignment: .leading, spacing: 0) {
         header(waiting)
@@ -132,6 +134,8 @@ struct DispatchConfirmBar: View {
 /// sends them as one message the user chose to send.
 struct HeldMessagesBar: View {
   let session: String
+  /// The titles after the count (a terminal's bar); a GUI chat's names only how many (Figma 148I).
+  var titles = true
   @Environment(DispatchHub.self) private var hub
   @State private var busy = false
   @State private var failed = false
@@ -151,6 +155,8 @@ struct HeldMessagesBar: View {
         Group {
           if failed {
             Text("没能送进去，请稍后再试。")
+          } else if !self.titles {
+            if reports { Text("\(items.count) 份派活报告还没送进去") } else { Text("\(items.count) 条派活消息还没送进去") }
           } else if reports {
             Text("\(items.count) 份派活报告还没送进去：\(titles)")
           } else {
@@ -180,16 +186,20 @@ struct HeldMessagesBar: View {
   }
 }
 
-/// The bars dispatch puts under a session (its confirm bar, then what waits for 送进去), 8 pt apart: one call site.
+/// The bars dispatch puts under a session (its confirm bar, an agent's 定时任务 to start, then what waits for 送进去), 8 pt
+/// apart: one call site.
 struct DispatchBars: View {
   let session: String
   let agent: AgentMarkKind
   @Environment(DispatchHub.self) private var hub
 
   var body: some View {
-    if hub.confirms.contains(where: { $0.parentId == session }) || !(hub.held[session]?.isEmpty ?? true) {
+    if hub.confirms.contains(where: { $0.parentId == session }) || !(hub.held[session]?.isEmpty ?? true)
+      || hub.scheduleRequests.contains(where: { $0.sessionId == session })
+    {
       VStack(spacing: 8) {
         DispatchConfirmBar(session: session, agent: agent)
+        ScheduleConfirmBar(session: session)
         HeldMessagesBar(session: session)
       }
     }
