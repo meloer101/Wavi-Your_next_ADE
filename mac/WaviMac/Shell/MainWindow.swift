@@ -83,6 +83,19 @@ struct MainWindow: View {
             SidebarToggle(columns: $columns)
           }
           .sharedBackgroundVisibility(.hidden)
+          // What the hidden sidebar would show: how many sessions need you; pressing it shows the sidebar (F10).
+          if status.attention > 0 {
+            ToolbarItem(placement: .navigation) {
+              Button {
+                withAnimation { columns = .all }
+              } label: {
+                Text("\(status.attention) 个会话需要你")
+                  .font(.system(size: 13, weight: .medium))
+                  .padding(.horizontal, 6)
+              }
+              .help(Text("显示侧栏"))
+            }
+          }
         }
       }
     }
@@ -147,6 +160,10 @@ struct MainWindow: View {
       if !store.isPreview {
         terminals.hooks.status = status
         guis.status = status
+        status.readScreen = { terminalScreen($0) ?? "" }
+        status.needsFastTicks = { [terminals] in terminals.signals.schedule() }
+        terminals.signals.isGui = { [guis] in guis.isGui($0) }
+        terminals.signals.schedule()
         UsageModel.shared.status = status
         UsageModel.shared.write = { [terminals] id, data in
           if case .ready(let daemon) = terminals.phase { daemon.terminal(id).write(data) }
@@ -346,7 +363,7 @@ struct MainWindow: View {
     .toolbar {
       SessionToolbar(
         worktree: state.worktree(of: selectedTab), selectedTab: $selectedTab, kind: meterKind,
-        live: status.live(selectedTab), inspector: $inspector)
+        live: status.live(selectedTab), inspector: $inspector, status: status)
     }
     // The git button's result line under it, and the worktree's git state it follows.
     .modifier(

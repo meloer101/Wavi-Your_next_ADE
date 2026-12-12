@@ -2,7 +2,7 @@
 // writes it with any sheet on it, as the window server composites it, to a PNG and quits (`-WaviSnapshotDark <path>`:
 // then once more in dark). Screenshots for the Figma comparison without Screen Recording permission or
 // clicks: an app may always capture its own windows. `-WaviKeys down,down,up` first sends those keys to the window
-// from inside the app (no system-wide input), to check keyboard navigation; `panel` is ⇧⌘B. `-WaviType 'ls\n'` then
+// from inside the app (no system-wide input), to check keyboard navigation; `panel` is ⇧⌘B, `sidebar` ⌃⌘S. `-WaviType 'ls\n'` then
 // types that text into the focused view the same way (through its text input, so no input method gets in between), and
 // `-WaviMark 'zhong'` leaves that text marked, as an input method does while it composes. `-WaviAttach <file>` focuses the
 // session's composer and gives it that file, as a paste of it would.
@@ -75,7 +75,7 @@
       let down = String(Character(UnicodeScalar(NSDownArrowFunctionKey)!))
       let keys: [String: (code: UInt16, characters: String, modifiers: NSEvent.ModifierFlags)] = [
         "up": (126, up, [.numericPad, .function]), "down": (125, down, [.numericPad, .function]),
-        "panel": (11, "b", [.command, .shift]),
+        "panel": (11, "b", [.command, .shift]), "sidebar": (1, "s", [.command, .control]),
       ]
       guard let key = keys[key], let window = mainWindow else { return }
       for type in [NSEvent.EventType.keyDown, .keyUp] {

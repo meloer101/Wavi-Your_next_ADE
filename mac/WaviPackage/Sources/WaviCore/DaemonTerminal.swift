@@ -28,6 +28,10 @@ public final class DaemonTerminals {
   public var onLifecycle: ((String, Lifecycle) -> Void)?
   /// Called after a terminal's process started, came back or ended (the listening-port scan's sessions changed).
   public var onRunningChanged: (() -> Void)?
+  /// Every terminal's output text as it arrives (not the reattach screen), before its view parses it, whether or not a
+  /// view shows it: the live
+  /// status reads the OSC 7501 reports and the launch script's markers here (status/bridge.ts `pty.onData`).
+  public var onText: ((_ id: String, _ text: String) -> Void)?
   private var terminals: [String: DaemonTerminal] = [:]
 
   /// The terminals whose process runs now, with its pid (ports.ts `sessionRoots`).
@@ -52,6 +56,7 @@ public final class DaemonTerminals {
   public func terminal(_ id: String) -> DaemonTerminal {
     if let terminal = terminals[id] { return terminal }
     let terminal = DaemonTerminal(id: id, connection: connection)
+    terminal.onText = { [weak self] text in self?.onText?(id, text) }
     terminal.onRefused = { [weak self] message in
       self?.terminals[id] = nil
       self?.onLifecycle?(id, .failed(message))
@@ -109,6 +114,8 @@ public final class DaemonTerminal {
   public var onOutput: ((String) -> Void)?
   /// The request was refused before it reached the daemon (`DaemonTerminals` forgets the terminal and reports it).
   var onRefused: ((String) -> Void)?
+  /// The same text as `onOutput`, first, without the reattach screen (`DaemonTerminals.onText`).
+  var onText: ((String) -> Void)?
 
   private let connection: DaemonConnection
   private var spawnRequest: HostSpawnRequest?
@@ -219,7 +226,8 @@ public final class DaemonTerminal {
     case .attached(let attached):
       let screen = Self.reattachPayload(attached.screen)
       screenUnits += screen.utf16.count
-      emit(screen)
+      // A picture of the screen, not output: nothing in it is news for `onText`.
+      emit(screen, live: false)
       covered = attached.seq
       for (data, seq) in held { emit(Self.uncovered(data, seq: seq, covered: attached.seq)) }
       held.removeAll()
@@ -257,8 +265,9 @@ public final class DaemonTerminal {
     connection.post(.spawn(request))
   }
 
-  private func emit(_ text: String) {
+  private func emit(_ text: String, live: Bool = true) {
     guard !text.isEmpty else { return }
+    if live { onText?(text) }
     onOutput?(text)
   }
 

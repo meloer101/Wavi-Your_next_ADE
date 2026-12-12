@@ -1,11 +1,42 @@
 // Live status per session (PRD §3.1 / F10): agent signals go through WaviKit's state machine, and each session's
 // result is one observable `SessionLive`, so a change redraws only the sidebar row and the tab that read it. The store
 // also keeps the Dock badge and decides the notifications (port of src/renderer/status/controller.ts, without Wavi's own
-// questions, dispatch reports, and the screen, title and heal-tick signals, which come with the daemon's sessions).
+// questions and dispatch reports). The terminals' titles, OSC 7501 reports, launch markers and the heal tick come from
+// SessionSignals; the screen is read here (`readScreen`) while it can change a session's state.
 import AppKit
 import Observation
 import SwiftUI
+import WaviCore
 import WaviKit
+
+/// Whether sessions' status can be trusted to follow their hooks (src/renderer/lifecycle/hooks-health.ts): not when
+/// the hook socket is down, the agent was launched without hooks, or it is up and no hook ever arrived. Then the status
+/// follows the terminal's title, and the session's toolbar says so.
+@MainActor
+@Observable
+final class HooksHealthState {
+  /// The daemon's hook socket and the settings file (HookHealthMonitor); ok until the first check says otherwise.
+  var server = HooksHealth.healthy
+  /// Launched without hooks.
+  private(set) var unavailable: Set<String> = []
+  /// Up, but no hook event ever arrived (the state machine's `hooksSilent`).
+  private(set) var silent: Set<String> = []
+
+  func degraded(_ id: String) -> Bool { !server.ok || unavailable.contains(id) || silent.contains(id) }
+
+  func setUnavailable(_ id: String) { if !unavailable.contains(id) { unavailable.insert(id) } }
+
+  func setSilent(_ id: String, _ on: Bool) {
+    guard silent.contains(id) != on else { return }
+    if on { silent.insert(id) } else { silent.remove(id) }
+  }
+
+  /// A (re)launch starts the evidence over.
+  func reset(_ id: String) {
+    if unavailable.contains(id) { unavailable.remove(id) }
+    setSilent(id, false)
+  }
+}
 
 /// One session as its row and tab draw it.
 @MainActor
@@ -37,8 +68,16 @@ final class StatusStore {
   /// Finished turns waiting to be announced together.
   @ObservationIgnored private var pendingDone: [String] = []
   @ObservationIgnored private(set) var badge = -1
+  /// The sessions that need the user now (the badge's count), observed: the collapsed sidebar's hint reads it.
+  private(set) var attention = 0
   /// The turn's checks and agent teams, for the board's cards.
   @ObservationIgnored let facts = SessionFacts()
+  /// Whether each session's status follows its hooks.
+  @ObservationIgnored let hooksHealth = HooksHealthState()
+  /// A session's visible terminal text; "" without a terminal view (a GUI session has none).
+  @ObservationIgnored var readScreen: (String) -> String = { _ in "" }
+  /// A session now needs the fast tick (it runs, or its screen is watched): self-heal must not wait for a slow one.
+  @ObservationIgnored var needsFastTicks: (() -> Void)?
 
   @ObservationIgnored var lang: Lang = Bundle.main.preferredLocalizations.first == "en" ? .en : .zh
   @ObservationIgnored var now: () -> Double = { Date().timeIntervalSince1970 * 1000 }
@@ -91,6 +130,7 @@ final class StatusStore {
     lives[id] = nil
     fallbacks[id] = nil
     pendingDone.removeAll { $0 == id }
+    hooksHealth.reset(id)
     facts.forget(id)
     updateBadge()
   }
@@ -102,6 +142,33 @@ final class StatusStore {
 
   /// What the session's terminal did (launched, reattached, exited).
   func signal(_ id: String, _ signal: Signal) { apply(id, signal) }
+
+  /// The sessions tracked now.
+  var trackedIds: Dictionary<String, SessionState>.Keys { states.keys }
+
+  /// The sessions' kinds, for the terminal signals (which sessions run an agent, which report OSC 7501).
+  func kind(_ id: String) -> AgentKind? { states[id]?.kind }
+
+  /// Whether some session could change by itself soon, or its screen can change its state: the tick runs fast.
+  var ticksFast: Bool { states.values.contains(where: SessionStateMachine.ticksFast) }
+
+  /// Terminal output arrived for a session: look at its screen again if that can matter (`handleOutput`).
+  func outputArrived(_ id: String) {
+    if let state = states[id], SessionStateMachine.watchesScreen(state) { checkScreen(id) }
+  }
+
+  /// The heal tick (controller.ts `tick`): the screen first, since a dialog up mid-turn is needs-you, not the idle a
+  /// time-based heal would make of it; again after a tick that changed a state the screen still watches.
+  func tick() {
+    for id in Array(states.keys) {
+      let before = states[id]
+      if let before, SessionStateMachine.watchesScreen(before) { checkScreen(id) }
+      apply(id, .tick)
+      if let after = states[id], after != before, SessionStateMachine.watchesScreen(after) { checkScreen(id) }
+    }
+  }
+
+  private func checkScreen(_ id: String) { apply(id, .screen(readScreen(id))) }
 
   /// Which sessions the window shows and whether it is focused: a shown session in a focused window is being read.
   func setViewing(shown: Set<String>, focused: Bool) {
@@ -118,6 +185,8 @@ final class StatusStore {
     let next = SessionStateMachine.reduce(previous, signal, now: now(), lang: lang)
     guard next != previous else { return }
     states[id] = next
+    if SessionStateMachine.ticksFast(next) { needsFastTicks?() }
+    if next.hooksSilent != previous.hooksSilent { hooksHealth.setSilent(id, next.hooksSilent) }
     onChange?(id, previous, next, signal)
     for listener in listeners { listener(id, previous, next) }
     publish(id, next)
@@ -171,6 +240,7 @@ final class StatusStore {
     let count = StatusRules.badgeCount(states.values.map(\.status))
     guard count != badge else { return }
     badge = count
+    attention = count
     setBadge(count)
   }
 }

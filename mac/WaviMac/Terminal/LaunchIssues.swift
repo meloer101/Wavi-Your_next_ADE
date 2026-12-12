@@ -1,8 +1,8 @@
 // Why a CLI session's terminal is not running, beyond what its status says (src/renderer/lifecycle/launch-issues.ts),
 // and the bar under the session's terminal that says so with what to do next (SessionErrorBar.tsx, error-next-steps.ts;
 // no Figma frame: system style, the error glyph's shape and the line, never colour alone). Not saved; cleared when the
-// session's process starts or the session is closed. The launch script's markers (missing-cli, agent-exit) are not
-// read yet, so those two issues do not exist here.
+// session's process starts or the session is closed. The launch script's `missing` marker (SessionSignals) is the
+// missing-cli issue; its agent-exit issue comes with the errored session's bar (ROADMAP N4 P2).
 import SwiftUI
 import WaviCore
 import WaviKit
@@ -15,6 +15,8 @@ enum LaunchIssue: Equatable {
   case cwdMissing(String)
   /// The pty daemon could not start the process (its spawn-error message).
   case spawnFailed(String)
+  /// The launch script's `command -v` found no CLI on the login shell's PATH (the agent's name).
+  case missingCli(String)
 
   /// What the bar shows (error-next-steps.ts `errorNextSteps` for a launch issue): the line, and whether 重新启动 is
   /// offered (retry `start`; 让 agent 修复 is never offered for these). Nil when there is no bar: a plain terminal's
@@ -25,6 +27,7 @@ enum LaunchIssue: Equatable {
     case _ where terminal: return nil
     case .cwdMissing(let path): return (String(localized: "项目目录不存在：\(path)"), false)
     case .spawnFailed(let message): return (String(localized: "终端无法启动：\(message)"), true)
+    case .missingCli(let agent): return (String(localized: "没有找到 \(agent) 命令，安装后重试"), true)
     }
   }
 }
@@ -119,7 +122,9 @@ struct LaunchIssueBar: View {
   #endif
 
   /// 重新启动 (retry `start`): the failed terminal's view goes and the session's launch is prepared and spawned again.
+  /// After a missing CLI the login shell still runs in the daemon: it is ended first, so the new launch spawns.
   func restart() async {
+    await terminals.end(session)
     terminals.forget(session)
     await store.restart(session)
   }

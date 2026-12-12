@@ -25,6 +25,12 @@ final class Terminals {
   @ObservationIgnored let panel = PanelTerminals()
   /// Why sessions' terminals are not running (the launch-issue bar).
   @ObservationIgnored let issues = LaunchIssues()
+  /// What the terminals say about their agents (titles, OSC 7501, the launch script's markers, the screen) for the live
+  /// status, and its timer.
+  @ObservationIgnored private(set) lazy var signals = SessionSignals(hooks: hooks, issues: issues)
+  /// `end` waits for these sessions' processes to go.
+  @ObservationIgnored private var ending: [String: [CheckedContinuation<Void, Never>]] = [:]
+  @ObservationIgnored private var endTimeouts: [String: Task<Void, Never>] = [:]
   /// The sessions the daemon held when the app connected: these attach, the others spawn.
   private var held: Set<String> = []
   /// Started with no pane (`startHeadless`); `released`: let go for the pane that now shows it.
@@ -44,11 +50,21 @@ final class Terminals {
       let connection = try await DaemonLauncher.open(Self.location, executable: executable)
       let terminals = DaemonTerminals(connection: connection)
       held = Set(terminals.held.map(\.id))
-      terminals.onLifecycle = { [hooks, panel, issues] id, event in
+      terminals.onLifecycle = { [weak self, hooks, panel, issues] id, event in
         hooks.lifecycle(id, event)
         panel.lifecycle(id, event)
         issues.lifecycle(id, event)
+        switch event {
+        case .exited, .failed: self?.ended(id)
+        case .spawned: self?.signals.forget(id)
+        default: break
+        }
       }
+      terminals.onText = { [signals] id, text in signals.output(id, text) }
+      TerminalTitles.changed = { [panel, signals] id, title in
+        if PanelTerminalId.isPanel(id) { panel.setTitle(id, title) } else { signals.title(id, title) }
+      }
+      signals.write = { [weak terminals] id, data in terminals?.terminal(id).write(data) }
       hooks.connected(connection)
       connection.onLost = { [weak self, weak terminals] in
         // GUI sessions' agents in the daemon: their pending requests fail and their transports end (PipeLink).
@@ -68,11 +84,35 @@ final class Terminals {
   func close(_ id: String) {
     if case .ready(let daemon) = phase { daemon.terminal(id).kill() }
     hooks.closed(id)
+    signals.forget(id)
     issues.clear(id)
     held.remove(id)
     headless.remove(id)
     released.remove(id)
     dropTerminalView(id)
+  }
+
+  /// Ends a session's process in the daemon and waits until it is gone (at most 3 s); nothing when it does not run.
+  func end(_ id: String) async {
+    guard case .ready(let daemon) = phase else { return }
+    let terminal = daemon.terminal(id)
+    guard case .running = terminal.state else { return }
+    await withCheckedContinuation { continuation in
+      ending[id, default: []].append(continuation)
+      terminal.kill()
+      if endTimeouts[id] == nil {
+        endTimeouts[id] = Task { @MainActor [weak self] in
+          try? await Task.sleep(for: .seconds(3))
+          guard !Task.isCancelled else { return }
+          self?.ended(id)
+        }
+      }
+    }
+  }
+
+  private func ended(_ id: String) {
+    endTimeouts.removeValue(forKey: id)?.cancel()
+    for continuation in ending.removeValue(forKey: id) ?? [] { continuation.resume() }
   }
 
   /// Drops a session's terminal view whose process could not start, so the next one spawns afresh (重新启动).

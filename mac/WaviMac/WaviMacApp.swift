@@ -117,6 +117,7 @@ struct WaviMacApp: App {
       StatusCheck.scheduleIfRequested()
       ModelCheck.scheduleIfRequested(store, terminals)
       HookCheck.scheduleIfRequested(store, terminals)
+      SignalCheck.scheduleIfRequested(terminals)
       FilesPanelCheck.scheduleIfRequested(store, terminals)
       GitPanelCheck.scheduleIfRequested(store, terminals, gitGraphs)
       GitActionsCheck.scheduleIfRequested(store, terminals, gitGraphs)

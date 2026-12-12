@@ -73,7 +73,6 @@ final class PanelTerminals {
   func connected(_ terminals: Terminals, _ daemon: DaemonTerminals) {
     self.terminals = terminals
     self.daemon = daemon
-    TerminalTitles.changed = { [weak self] id, title in self?.setTitle(id, title) }
     let held = daemon.held.filter { $0.pipe != true && PanelTerminalId.isPanel($0.id) }
     heldIds = held.map(\.id)
     adoptable = Set(held.filter { $0.exit == nil }.map(\.id))
@@ -183,7 +182,8 @@ final class PanelTerminals {
     worktrees[worktreeId] = tabs.ids.isEmpty ? nil : tabs
   }
 
-  private func setTitle(_ id: String, _ title: String) {
+  /// A panel shell's own title (OSC 0 / 2), routed here by Terminals.
+  func setTitle(_ id: String, _ title: String) {
     guard let worktreeId = PanelTerminalId.parse(id)?.worktreeId, tabs(worktreeId).ids.contains(id) else { return }
     let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
     guard titles[id] != (trimmed.isEmpty ? nil : trimmed) else { return }

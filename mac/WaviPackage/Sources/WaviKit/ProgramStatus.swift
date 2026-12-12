@@ -133,66 +133,15 @@ public enum ProgramStatusEvent: Equatable, Sendable {
 /// Finds OSC 7501 sequences in a PTY output stream that arrives in chunks (a sequence may span chunks). Everything
 /// else passes by untouched; this only watches. A sequence longer than the spec's 4096 bytes is dropped whole.
 public struct ProgramStatusScanner: Sendable {
-  private static let intro: [UInt16] = Array("\u{1B}]7501;".utf16)
-  private static let esc: UInt16 = 0x1B
-  private static let bel: UInt16 = 0x07
-  private static let backslash = UInt16(UInt8(ascii: "\\"))
-
-  private var pending: [UInt16] = []
+  private var osc = OscScanner(code: 7501, maxPayload: ProgramStatus.maxPayload)
 
   public init() {}
 
   /// The queries and the reports (parsed root records) found in this chunk, in order.
   public mutating func feed(_ chunk: String) -> [ProgramStatusEvent] {
-    var found: [ProgramStatusEvent] = []
-    let text = pending + chunk.utf16
-    pending = []
-    let intro = Self.intro
-    var from = 0
-    while true {
-      guard let start = Self.find(intro, in: text, from: from) else {
-        // Keep a tail that could be the start of an introducer split across chunks.
-        let rest = text[from...]
-        for n in stride(from: min(rest.count, intro.count - 1), to: 0, by: -1)
-        where intro.starts(with: rest.suffix(n)) {
-          pending = Array(rest.suffix(n))
-          break
-        }
-        return found
-      }
-      let body = start + intro.count
-      guard let (end, terminatorLength) = Self.terminator(in: text, from: body) else {
-        if text.count - start <= ProgramStatus.maxPayload + intro.count { pending = Array(text[start...]) }
-        return found
-      }
-      let payload = text[body..<end]
-      from = end + terminatorLength
-      if payload.count > ProgramStatus.maxPayload { continue }
-      if payload.first == UInt16(UInt8(ascii: "?")) {
-        found.append(.query)
-        continue
-      }
-      if let status = ProgramStatus.parse(units: payload) { found.append(.report(status)) }
+    osc.feed(chunk).compactMap { payload in
+      if payload.first == UInt16(UInt8(ascii: "?")) { return .query }
+      return ProgramStatus.parse(units: payload).map(ProgramStatusEvent.report)
     }
-  }
-
-  private static func find(_ pattern: [UInt16], in text: [UInt16], from: Int) -> Int? {
-    var i = from
-    while i + pattern.count <= text.count {
-      if text[i] == pattern[0] && text[i..<(i + pattern.count)].elementsEqual(pattern) { return i }
-      i += 1
-    }
-    return nil
-  }
-
-  /// The earlier of BEL and ST (`ESC \`) from `from`, with its length.
-  private static func terminator(in text: [UInt16], from: Int) -> (Int, Int)? {
-    var i = from
-    while i < text.count {
-      if text[i] == bel { return (i, 1) }
-      if text[i] == esc && i + 1 < text.count && text[i + 1] == backslash { return (i, 2) }
-      i += 1
-    }
-    return nil
   }
 }

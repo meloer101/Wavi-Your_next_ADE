@@ -12,6 +12,16 @@ struct SessionToolbar: ToolbarContent {
   /// The shown session's live status: a change redraws 恢复后发送“继续”.
   let live: SessionLive
   @Binding var inspector: InspectorView?
+  let status: StatusStore
+
+  /// The shown agent is up and its status cannot follow its hooks (SessionHeader.tsx `agentUp && hooks === 'unavailable'`):
+  /// the toolbar says the status follows the title only.
+  private var hooksDegraded: Bool {
+    let _ = live.glyph
+    guard let kind, kind != .shell, status.hooksHealth.degraded(selectedTab) else { return false }
+    let phase = status.state(selectedTab)?.phase
+    return phase != nil && phase != .notStarted && phase != .exited
+  }
 
   var body: some ToolbarContent {
     ToolbarItem(placement: .navigation) {
@@ -24,6 +34,16 @@ struct SessionToolbar: ToolbarContent {
       ToolbarItem(placement: .primaryAction) {
         LimitResumeButton(session: selectedTab)
       }
+    }
+    if hooksDegraded {
+      ToolbarItem(placement: .primaryAction) {
+        Label("状态仅按标题判断", systemImage: "exclamationmark.circle")
+          .labelStyle(.titleAndIcon)
+          .font(.system(size: 13))
+          .padding(.horizontal, 8)
+          .help(Text("hooks 不可用，状态只能按终端标题判断"))
+      }
+      .sharedBackgroundVisibility(.hidden)
     }
     if UsageMeter.face(session: selectedTab, kind: kind, now: now) != nil {
       ToolbarItem(placement: .primaryAction) {

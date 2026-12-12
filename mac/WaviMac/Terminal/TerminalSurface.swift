@@ -67,7 +67,8 @@ func dropTerminalView(_ id: String) { EngineView.drop(id) }
 @MainActor
 func focusTerminalView(_ id: String) { EngineView.focus(id) }
 
-/// A terminal's own title (OSC 0 / 2), by terminal id: the right panel's 终端 tabs show it.
+/// A terminal's own title (OSC 0 / 2), by terminal id: Terminals routes it to the right panel's 终端 tabs and to the
+/// live status.
 @MainActor
 enum TerminalTitles {
   static var changed: ((_ id: String, _ title: String) -> Void)?
@@ -82,6 +83,15 @@ func terminalText(_ id: String) -> String? { EngineView.text(id) }
 /// it while text streams.
 @MainActor
 func terminalScreen(_ id: String) -> String? { EngineView.screen(id) }
+
+/// Whether a terminal has a view (its title and screen can be read): the status ticks fast until it has.
+@MainActor
+func hasTerminalView(_ id: String) -> Bool { EngineView.existing(id) != nil }
+
+/// Prints a line of Wavi's own into a terminal's view, not into its process (the install hint after a missing CLI);
+/// nothing when it has no view.
+@MainActor
+func printInTerminalView(_ id: String, _ text: String) { EngineView.existing(id)?.feed(text: text) }
 
 /// The user's keys in a session's terminal, by terminal id: 恢复后发送“继续” calls its send off when the user types.
 @MainActor
@@ -131,9 +141,7 @@ private final class EngineView: TerminalView {
     window.makeFirstResponder(view)
   }
 
-  #if DEBUG
-    static func existing(_ id: String) -> EngineView? { views[id] }
-  #endif
+  static func existing(_ id: String) -> EngineView? { views[id] }
 
   /// Drops a closed session's view and its scrollback.
   static func drop(_ id: String) {

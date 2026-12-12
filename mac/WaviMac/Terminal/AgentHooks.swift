@@ -8,7 +8,11 @@
 // terminal's process does (spawned, reattached with the hooks the daemon journaled meanwhile, exited) reaches the same
 // status. Every agent launch also gets `wavi` (PRD F21, pty/index.ts `dispatchLaunchFor`): its session's WAVI_* variables,
 // the wrapper's folder first on PATH and the system prompt or a leader's flags (`dispatch`, set by DispatchHub); the
-// relay's dispatch events (Claude's inbox report, Pi's message requests) go to DispatchHub (`onDispatch`).
+// relay's dispatch events (Claude's inbox report, Pi's message requests) go to DispatchHub (`onDispatch`). Whether the
+// status can follow the hooks (hooks-health.ts) comes from here too: the daemon's hook socket checked at connect and
+// every 30 s (HookHealthMonitor), launches that had to go without hooks, and the start watchdog: a Claude session
+// launched with hooks that sent nothing for 15 s is `hooksSilent` (hooks/index.ts `start-timeout`). Stale hook folders
+// of Electron runs are swept once at connect (hook-dir.ts `sweepStaleHookDirs`).
 import Foundation
 import WaviCore
 import WaviKit
@@ -16,9 +20,17 @@ import WaviKit
 @MainActor
 final class AgentHooks {
   /// The window's live status; nil until the window is up.
-  var status: StatusStore?
+  var status: StatusStore? {
+    didSet { status?.hooksHealth.server = serverHealth }
+  }
+  /// The hook socket's health, kept for a status store that comes later.
+  private var serverHealth = HooksHealth.healthy {
+    didSet { status?.hooksHealth.server = serverHealth }
+  }
   private var relay: HookRelay?
   private var launcher: HookLauncher?
+  /// A launch with hooks that hears nothing: `hooksSilent` for its session.
+  private lazy var watchdog = StartWatchdog { [weak self] id in self?.status?.signal(id, .hooksSilent) }
   /// Whether the daemon connection was made (or failed): launches wait for it, since the hooks need its socket.
   private var settled = false
   /// The phone server's side of the hooks (hooks/index.ts `RemoteHookListener`): every signal, and whether a phone is
@@ -66,9 +78,17 @@ final class AgentHooks {
           relay.handle(hook, reply: reply)
         }
         self.relay = relay
-        launcher = HookLauncher(endpoint: endpoint, profileDir: AppProfile.dir, hooksDir: dir, relay: relay)
+        let launcher = HookLauncher(endpoint: endpoint, profileDir: AppProfile.dir, hooksDir: dir, relay: relay)
+        launcher.startWatchdog = watchdog
+        launcher.health.onHealth = { [weak self] health in self?.serverHealth = health }
+        self.launcher = launcher
+        Task { await launcher.health.start() }
+        let keep = (endpoint.socketPath as NSString).deletingLastPathComponent
+        let profile = AppProfile.dir
+        Task.detached { HookDirSweep.sweep(HookDirSweep.Options(profile: profile, keep: keep)) }
       } else {
         print("[hooks] no hook endpoint or hook scripts: agents start without hooks")
+        serverHealth = .unavailable("no hook endpoint or hook scripts")
       }
     }
     settled = true
@@ -82,6 +102,8 @@ final class AgentHooks {
     async -> (argv: [String], env: [String: String])
   {
     if !settled { await withCheckedContinuation { waiting.append($0) } }
+    // A launch starts the evidence over (controller.ts `onLaunched`); it is marked again if it goes without hooks.
+    status?.hooksHealth.reset(id)
     // `wavi` for an agent: its flags after the hooks' own, its variables over theirs (pty/index.ts `spawnSession`).
     let extra: DispatchExtra? = if let agent = kind.agent { await dispatchExtra(id, agent, gui: false) } else { nil }
     func withDispatch(_ options: AgentLaunchOptions) -> AgentLaunchOptions {
@@ -107,6 +129,7 @@ final class AgentHooks {
       return (argv, hooks.env.merging(dispatchEnv) { $1 })
     case .unavailable(let detail):
       print("[hooks] \(id) starts without hooks:", detail)
+      status?.hooksHealth.setUnavailable(id)
       return (plain.argv, plain.env.merging(dispatchEnv) { $1 })
     case .none:
       return (plain.argv, plain.env.merging(dispatchEnv) { $1 })
@@ -123,9 +146,11 @@ final class AgentHooks {
       // Still running: its hooks count again, starting with the ones it sent while no app streamed it.
       if !exited { relay?.adopt(id, missed: hooks) }
     case .exited(let exit):
+      watchdog.disarm(id)
       relay?.detach(id)
       status?.signal(id, .ptyExit(code: exit.exitCode))
     case .failed:
+      watchdog.disarm(id)
       relay?.detach(id)
       status?.signal(id, .launchFailed)
     }
@@ -133,6 +158,7 @@ final class AgentHooks {
 
   /// The session was closed.
   func closed(_ id: String) {
+    watchdog.disarm(id)
     relay?.detach(id)
     guiSessions.remove(id)
   }
@@ -185,6 +211,7 @@ final class AgentHooks {
   /// (their unit).
   private func receive(_ signal: HookSignal) {
     UsageModel.shared.receive(signal)
+    watchdog.observe(signal)
     remote?(signal)
     guard case .event(let envelope) = signal else { return }
     status?.handle(envelope.sessionId, envelope.event)
