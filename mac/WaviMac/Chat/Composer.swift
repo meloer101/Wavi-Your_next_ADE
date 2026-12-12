@@ -1,18 +1,49 @@
-// The GUI session's composer (src/renderer/gui/Composer.tsx, Figma 138A `Composer`): a glass panel over the
-// transcript's bottom; the attachments waiting to go, the text, then 添加附件 · model · reasoning effort · mode, the
-// context ring and send (stop while a turn runs).
+// The GUI session's composer (src/renderer/gui/Composer.tsx, Figma 138A `Composer`, 147D / 147I / 147J / 147K): a
+// glass panel over the transcript's bottom; the attachments waiting to go, the text, then 添加附件 · model (by family,
+// › for a version) · reasoning effort · mode (with 快速 and Ultracode under it), the context ring and send (stop while
+// a turn runs). Typing `/` opens the agent's commands and skills above it; a sent message flies from its first line.
 import AppKit
 import SwiftUI
+import WaviKit
 
 struct ComposerView: View {
   let sessionID: String
   let agent: AgentMarkKind
   @Environment(ChatStore.self) private var chats
   @Environment(\.colorScheme) private var colorScheme
+  @State private var anchor = ComposerAnchor()
+  /// The `/` query the menu was closed on (⎋); it opens again once the query changes.
+  @State private var dismissed: String?
+  /// The highlighted entry of the `/` menu, for the query it was moved on.
+  @State private var menuAt: (query: String?, index: Int) = (nil, 0)
 
   private var session: ChatSession { chats.session(sessionID) }
 
+  /// Figma 147D: 命令, then Skills, matching what follows the `/`; empty when the menu is shut.
+  private var groups: [SlashGroup] {
+    guard let query = GuiFeed.slashQuery(session.draft.text), query != dismissed else { return [] }
+    return GuiFeed.slashGroups(GuiChat.matchCommands(session.commands, query))
+  }
+
+  private var menuIndex: Int {
+    menuAt.query == GuiFeed.slashQuery(session.draft.text) ? menuAt.index : 0
+  }
+
   var body: some View {
+    let groups = groups
+    VStack(spacing: 8) {
+      if !groups.isEmpty {
+        SlashMenu(groups: groups, index: menuIndex) {
+          menuAt = (GuiFeed.slashQuery(session.draft.text), $0)
+        } pick: {
+          pick($0)
+        }
+      }
+      composer
+    }
+  }
+
+  private var composer: some View {
     VStack(alignment: .leading, spacing: 6) {
       if !session.draft.attachments.isEmpty {
         ScrollView(.horizontal) {
@@ -25,7 +56,7 @@ struct ComposerView: View {
         }
         .scrollIndicators(.hidden)
       }
-      ComposerEditor(text: text, placeholder: String(ui: "回复"), actions: actions)
+      ComposerEditor(text: text, placeholder: placeholder, actions: actions)
         .padding(.horizontal, 7)
         .padding(.bottom, 4)
       HStack(spacing: 2) {
@@ -38,13 +69,7 @@ struct ComposerView: View {
           // Before the agent lists its models (or one that lists none): its mark alone.
           AgentMark(agent: agent).padding(.horizontal, 8)
         } else {
-          ComposerPicker(
-            title: "模型", selection: pick(\.picks.model, session.choose(model:)),
-            options: session.models.map { ($0.value, $0.label) }
-          ) {
-            AgentMark(agent: agent)
-            Text(verbatim: session.models.first { $0.value == session.picks.model }?.label ?? session.picks.model)
-          }
+          ModelMenu(session: session, agent: agent)
         }
         // Only a picker with a choice to make (gui-chat.ts `composerPickers`).
         if session.efforts.count > 1 {
@@ -56,14 +81,17 @@ struct ComposerView: View {
             Text(Effort.title(session.picks.effort))
           }
         }
-        if session.modes.count > 1 {
-          ModePicker(selection: pick(\.picks.mode, session.choose(mode:)), modes: session.modes)
+        if session.modes.count > 1 || session.picks.fast != nil || session.picks.ultracode != nil {
+          ModePicker(
+            selection: pick(\.picks.mode, session.choose(mode:)), modes: session.modes,
+            fast: session.picks.fast.map { _ in pick(\.picks.fast!, session.choose(fast:)) },
+            ultracode: session.picks.ultracode.map { _ in pick(\.picks.ultracode!, session.choose(ultracode:)) })
         }
         Spacer(minLength: 0)
         ContextRing(used: session.contextUsed)
           .padding(.trailing, 8)
         SendButton(busy: session.busy, empty: session.draft.isEmpty) {
-          if session.busy { session.stop() } else { session.send() }
+          if session.busy { session.stop() } else { session.send(from: anchor.firstLine) }
         }
       }
       .chatBodyFont()
@@ -76,6 +104,9 @@ struct ComposerView: View {
     .background(Color.black.opacity(colorScheme == .dark ? 0.5 : 0), in: .rect(cornerRadius: 20))
     .glassEffect(.regular, in: .rect(cornerRadius: 20))
   }
+
+  /// Figma 147K: 「想做什么？」 before the first message, 「回复」 after.
+  private var placeholder: String { session.isEmpty ? String(ui: "想做什么？") : String(ui: "回复") }
 
   private var text: Binding<String> {
     let session = session
@@ -98,11 +129,32 @@ struct ComposerView: View {
 
   private var actions: ComposerActions {
     let session = session
+    let anchor = anchor
+    let matches = groups.flatMap(\.commands)
+    let index = menuIndex
+    let query = GuiFeed.slashQuery(session.draft.text)
     return ComposerActions(
-      send: { session.send() },
+      send: { session.send(from: anchor.firstLine) },
       busy: { session.busy },
       stop: { session.stop() },
-      attach: { session.attach($0) })
+      attach: { session.attach($0) },
+      menu: { key in
+        guard !matches.isEmpty else { return false }
+        switch key {
+        case .up: menuAt = (query, GuiFeed.stepIndex(index, -1, matches.count))
+        case .down: menuAt = (query, GuiFeed.stepIndex(index, 1, matches.count))
+        case .pick: pick(matches[min(max(index, 0), matches.count - 1)])
+        case .close: dismissed = query
+        }
+        return true
+      },
+      markdown: true,
+      anchor: anchor)
+  }
+
+  /// A `/` entry picked: the draft becomes `/name `, its argument to follow.
+  private func pick(_ command: GuiCommand) {
+    session.draft.text = GuiFeed.pickCommand(command)
   }
 
   /// 添加附件: the system's open panel, any files.
@@ -163,21 +215,41 @@ private struct ComposerPicker<Label: View>: View {
 private struct ModePicker: View {
   @Binding var selection: ModeChoice
   let modes: [ModeChoice]
+  /// Figma 147J: the switches under the modes, when the agent has them.
+  let fast: Binding<Bool>?
+  let ultracode: Binding<Bool>?
 
   var body: some View {
     Menu {
-      Picker(selection: $selection) {
-        ForEach(modes) { mode in
-          Label {
-            Text(mode.title)
-          } icon: {
-            Image(systemName: mode.symbol)
-          }.tag(mode)
+      if modes.count > 1 {
+        Picker(selection: $selection) {
+          ForEach(modes) { mode in
+            Label {
+              Text(mode.title)
+            } icon: {
+              Image(systemName: mode.symbol)
+            }.tag(mode)
+          }
+        } label: {
+          Text("模式")
         }
-      } label: {
-        Text("模式")
+        .pickerStyle(.inline)
       }
-      .pickerStyle(.inline)
+      if fast != nil || ultracode != nil {
+        Divider()
+        if let fast {
+          Toggle(isOn: fast) { Label("快速", systemImage: "bolt") }
+        }
+        if let ultracode {
+          Toggle(isOn: ultracode) {
+            Label {
+              Text(verbatim: "Ultracode")
+            } icon: {
+              Image(systemName: "umbrella")
+            }
+          }
+        }
+      }
     } label: {
       PickerLabel {
         Image(systemName: selection.symbol)
@@ -189,6 +261,140 @@ private struct ModePicker: View {
     .buttonStyle(.plain)
     .menuIndicator(.hidden)
     .fixedSize()
+  }
+}
+
+/// Figma 147I: the models as one row per family (its newest version's number at the right, ✓ on the one in use); a
+/// family with several versions opens to them (「Opus 的版本」).
+struct ModelMenu: View {
+  let session: ChatSession
+  let agent: AgentMarkKind
+
+  var body: some View {
+    Button {
+      popUp(NSApp.currentEvent)
+    } label: {
+      PickerLabel {
+        AgentMark(agent: agent)
+        Text(verbatim: session.models.first { $0.value == session.picks.model }?.label ?? session.picks.model)
+      }
+    }
+    .buttonStyle(.plain)
+    .fixedSize()
+    .help(Text("模型"))
+  }
+
+  private func popUp(_ event: NSEvent?) {
+    guard let event, let view = event.window?.contentView else { return }
+    let menu = Self.menu(session)
+    menu.popUp(positioning: nil, at: view.convert(event.locationInWindow, from: nil), in: view)
+  }
+
+  /// The menu for the session's models now (the check reads it too).
+  static func menu(_ session: ChatSession) -> NSMenu {
+    let menu = ClosureMenu()
+    let current = session.picks.model
+    for family in GuiFeed.modelFamilies(session.models.map { ($0.value, $0.label) }) {
+      guard let newest = family.versions.first else { continue }
+      let number = newest.version.map(String.init).joined(separator: ".")
+      let item: NSMenuItem
+      if family.versions.count == 1 {
+        item = menu.add(family.name) { session.choose(model: newest.value) }
+      } else {
+        item = NSMenuItem(title: family.name, action: nil, keyEquivalent: "")
+        let versions = ClosureMenu()
+        versions.addItem(.sectionHeader(title: String(ui: "\(family.name) 的版本")))
+        for version in family.versions {
+          versions.add(version.label) { session.choose(model: version.value) }.state =
+            version.value == current ? .on : .off
+        }
+        item.submenu = versions
+        menu.addItem(item)
+      }
+      item.state = family.versions.contains { $0.value == current } ? .on : .off
+      if !number.isEmpty { item.badge = NSMenuItemBadge(string: number) }
+    }
+    return menu
+  }
+}
+
+/// Figma 147D: the `/` menu over the composer — 命令, then Skills; each entry its name, argument hint and description.
+/// ↑↓ move (from the text field), ⏎ / ⇥ or a click picks, ⎋ closes it.
+private struct SlashMenu: View {
+  let groups: [SlashGroup]
+  let index: Int
+  let hover: (Int) -> Void
+  let pick: (GuiCommand) -> Void
+
+  var body: some View {
+    ScrollViewReader { proxy in
+      ScrollView {
+        VStack(alignment: .leading, spacing: 0) {
+          ForEach(groups, id: \.start) { group in
+            Group {
+              if group.skills { Text(verbatim: "Skills") } else { Text("命令") }
+            }
+            .font(.system(size: 11))
+            .foregroundStyle(.tertiary)
+            .padding(.horizontal, 14)
+            .padding(.top, 6)
+            .padding(.bottom, 2)
+            ForEach(Array(group.commands.enumerated()), id: \.element.name) { offset, command in
+              row(command, group.start + offset)
+            }
+          }
+        }
+        .padding(.vertical, 6)
+      }
+      .scrollBounceBehavior(.basedOnSize)
+      .frame(maxHeight: 280)
+      .fixedSize(horizontal: false, vertical: true)
+      .onChange(of: index) { proxy.scrollTo(index) }
+    }
+    .background(.background, in: .rect(cornerRadius: 12))
+    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.separator))
+    .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
+  }
+
+  private func row(_ command: GuiCommand, _ at: Int) -> some View {
+    HStack(spacing: 8) {
+      Text(verbatim: "/\(command.name)").fontWeight(.medium)
+      if let hint = command.argumentHint, !hint.isEmpty {
+        Text(verbatim: hint).foregroundStyle(.tertiary)
+      }
+      Text(verbatim: command.description).foregroundStyle(.secondary).lineLimit(1)
+      Spacer(minLength: 0)
+    }
+    .font(.system(size: 13))
+    .padding(.horizontal, 10)
+    .padding(.vertical, 6)
+    .background(at == index ? AnyShapeStyle(.fill.quaternary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 6))
+    .padding(.horizontal, 4)
+    .contentShape(.rect)
+    .id(at)
+    .onHover { if $0 { hover(at) } }
+    .onTapGesture { pick(command) }
+  }
+}
+
+/// Figma 147K: 「让我们在 <project> 中开工吧」 over the composer of a session with nothing said yet.
+struct WelcomeLine: View {
+  let project: String
+
+  var body: some View {
+    // The sentence in the language's own order, the project set apart where it falls.
+    let parts = String(ui: "让我们在 \("\u{1}") 中开工吧").components(separatedBy: "\u{1}")
+    HStack(spacing: 6) {
+      Text(verbatim: parts.first ?? "")
+      Text(verbatim: project)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 2)
+        .background(.fill.quinary, in: .rect(cornerRadius: 8))
+      if parts.count > 1 { Text(verbatim: parts[1]) }
+    }
+    .font(.system(size: 20, weight: .semibold))
+    .lineLimit(1)
+    .frame(maxWidth: .infinity)
   }
 }
 

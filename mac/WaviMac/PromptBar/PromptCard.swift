@@ -1,5 +1,6 @@
 // The prompt bar (Figma 138C permission, 138D question; src/renderer/gui/Cards.tsx): while the agent waits on you, a
-// glass card in the composer's place, the status glyph its only colour. Permission: the command, 拒绝 · 总是允许 · 允许.
+// glass card in the composer's place, the status glyph its only colour. Permission: the command (or the change to the
+// files, 147G), 拒绝 · 总是允许 · 允许.
 // Question: numbered options, 其他…, 跳过 · 下一题 / 提交. Keys as model.ts `cardKey`: ⏎ the primary button, Esc 拒绝 /
 // 跳过, 1–9 pick and ↑↓ move on a question; in 其他… keys are text, ⏎ submits, Esc clears it, then skips; a key an
 // input method composes with is the input method's.
@@ -12,6 +13,7 @@ struct PromptCard: View {
   let prompt: PromptState
   let agent: AgentMarkKind
   @Environment(PromptStore.self) private var prompts
+  @Environment(ChatStore.self) private var chats
 
   var body: some View {
     card.background(SessionMarker(id: "\(Self.markerPrefix)\(sessionID)"))
@@ -24,7 +26,8 @@ struct PromptCard: View {
     switch prompt {
     case .permission(let id, let tool, let detail, let options):
       PermissionCard(
-        title: Self.title(agent: agent, tool: tool), detail: detail, buttons: PermissionButtons(options)
+        title: Self.title(agent: agent, tool: tool), detail: detail,
+        files: chats.session(sessionID).permissionFiles[id] ?? [], buttons: PermissionButtons(options)
       ) { option in
         prompts.answer(sessionID, .permission(id: id, optionID: option.id))
       }
@@ -62,12 +65,23 @@ struct PromptCard: View {
 private struct PermissionCard: View {
   let title: Text
   let detail: String
+  /// Figma 147G: the change it asks to make, drawn as the transcript draws one, in place of the path.
+  let files: [FileDiffState]
   let buttons: PermissionButtons
   let choose: (PermissionOption) -> Void
 
   var body: some View {
     PromptFrame(title: title, label: "等你确认") {
-      if !detail.isEmpty {
+      if !files.isEmpty {
+        ScrollView {
+          VStack(spacing: 8) {
+            ForEach(files, id: \.path) { DiffBlockView(diff: $0) }
+          }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxHeight: 280)
+        .fixedSize(horizontal: false, vertical: true)
+      } else if !detail.isEmpty {
         // A long command scrolls inside the block, 160 high at most (Chat.module.css `.cardDetail`); a short one is as
         // high as its lines (138C: one line, 32 high). The fixed size asks the scroll view for its content's height.
         ScrollView { command }

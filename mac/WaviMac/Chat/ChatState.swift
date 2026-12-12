@@ -342,6 +342,10 @@ final class ChatSession {
   var workflowAsk: WorkflowAskState?
   /// Why an edit, a rewind or a send did not go; shown at the end of the transcript.
   var notice: String?
+  /// Figma 147G: the files a permission prompt asks to change, by the prompt's id.
+  var permissionFiles: [String: [FileDiffState]] = [:]
+  /// Figma 147K: the project the session works in, named in the welcome line.
+  var project: String?
   /// Figma 98: the message just sent, for its bubble to fly in from the composer: its text and where its first line
   /// was (screen points, y up).
   @ObservationIgnored var launch: (text: String, from: CGPoint, at: Date)?

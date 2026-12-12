@@ -47,6 +47,12 @@ final class GuiChatMap {
       draw(next, chat)
     }
     pickers(state.config, catalog: catalog, chat)
+    var files: [String: [FileDiffState]] = [:]
+    for case .permission(let permission) in state.prompts {
+      let changes = permission.files ?? permission.diff.map { [$0] } ?? []
+      if !changes.isEmpty { files[permission.id] = changes.map(Self.diff) }
+    }
+    if chat.permissionFiles != files { chat.permissionFiles = files }
   }
 
   private func draw(_ drawn: Drawn, _ chat: ChatSession) {
@@ -134,7 +140,7 @@ final class GuiChatMap {
     }
   }
 
-  private static func diff(_ diff: FileDiff) -> FileDiffState {
+  static func diff(_ diff: FileDiff) -> FileDiffState {
     FileDiffState(path: diff.path, lines: diff.hunks.flatMap(\.lines), added: diff.added, removed: diff.removed)
   }
 
@@ -166,7 +172,8 @@ final class GuiChatMap {
     let mode: ModeChoice =
       plan?.current == "on" ? .plan : permission.flatMap { ModeChoice(rawValue: $0.current) } ?? .ask
     let picks = PicksState(
-      model: model?.current ?? catalog?.current ?? models.first?.value ?? "", effort: effort?.current ?? "", mode: mode)
+      model: model?.current ?? catalog?.current ?? models.first?.value ?? "", effort: effort?.current ?? "", mode: mode,
+      fast: option(.fast).map { $0.current == "on" }, ultracode: option(.ultracode).map { $0.current == "on" })
     if chat.models != models { chat.models = models }
     if chat.efforts != efforts { chat.efforts = efforts }
     if chat.modes != modes { chat.modes = modes }

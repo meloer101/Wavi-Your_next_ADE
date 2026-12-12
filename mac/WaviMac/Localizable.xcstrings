@@ -555,6 +555,24 @@
         }
       }
     },
+    "%@ 的版本" : {
+      "comment" : "GUI composer model menu: header of a family's versions (Figma 147I)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ versions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的版本"
+          }
+        }
+      }
+    },
     "%@ 要你确认" : {
       "comment" : "A permission prompt's title when the agent names no tool.",
       "localizations" : {
@@ -5588,6 +5606,24 @@
         }
       }
     },
+    "命令" : {
+      "comment" : "GUI composer / menu group title (Figma 147D)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commands"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "命令"
+          }
+        }
+      }
+    },
     "命令面板" : {
       "comment" : "View menu item: opens the ⌘K palette.",
       "localizations" : {
@@ -7904,6 +7940,24 @@
         }
       }
     },
+    "快速" : {
+      "comment" : "GUI composer mode menu: the fast switch (Figma 147J)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fast"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快速"
+          }
+        }
+      }
+    },
     "思考" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -8068,6 +8122,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "恢复自动排"
+          }
+        }
+      }
+    },
+    "想做什么？" : {
+      "comment" : "GUI composer placeholder before the first message (Figma 147K)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What do you want to do?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "想做什么？"
           }
         }
       }
@@ -13707,6 +13779,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "让 agent 建定时任务"
+          }
+        }
+      }
+    },
+    "让我们在 %@ 中开工吧" : {
+      "comment" : "GUI welcome line over an empty session; %@ is the project (Figma 147K)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let's get to work in %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让我们在 %@ 中开工吧"
           }
         }
       }

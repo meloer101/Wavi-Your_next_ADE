@@ -101,6 +101,7 @@ final class GuiSessions {
     let session = GuiSession(launch: launch(saved, agent: agent, cwd: worktree.path), deps: deps(entry))
     entry.session = session
     entry.chat = chats.attach(id, backend: entry)
+    entry.chat?.project = store.project(of: id)?.name
     entries[id] = entry
     follow(entry)
     Task { [weak entry] in
@@ -388,6 +389,8 @@ final class GuiEntry: ChatBackend {
   func choose(model: String) { owner?.set(self, .model, model) }
   func choose(effort: String) { owner?.set(self, .thoughtLevel, effort) }
   func choose(mode: ModeChoice) { owner?.choose(self, mode: mode) }
+  func choose(fast: Bool) { owner?.set(self, .fast, fast ? "on" : "off") }
+  func choose(ultracode: Bool) { owner?.set(self, .ultracode, ultracode ? "on" : "off") }
 
   func edit(_ id: String, text: String) async -> String? {
     guard let session else { return GuiHostTextUnavailable.reason }

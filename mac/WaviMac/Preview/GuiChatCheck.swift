@@ -98,6 +98,7 @@
         results.append(Result(check: name, pass: pass, detail: detail))
       }
       await transcript(check)
+      composer(check)
       return results
     }
 
@@ -249,6 +250,160 @@
         GuiFeed.runClock(3400) == "3.4s" && ChatTime.duration(72_000) == "1 分 12 秒", GuiFeed.runClock(3400))
     }
 
+    // MARK: - Composer (commit 2)
+
+    static let commands = [
+      GuiCommand(name: "review", description: "审查当前分支或一个 PR", argumentHint: "[PR 号]"),
+      GuiCommand(name: "resume", description: "接着上一次的对话"),
+      GuiCommand(name: "init", description: "写一份 CLAUDE.md"),
+      GuiCommand(name: "release-notes", description: "从提交生成更新说明", argumentHint: "[版本]"),
+      GuiCommand(name: "refactor-plan", description: "给大文件拆分出计划", kind: .skill),
+    ]
+
+    static let models = [
+      PickOption(value: "default", label: "默认"), PickOption(value: "claude-opus-5-5", label: "Opus 5.5"),
+      PickOption(value: "claude-opus-5", label: "Opus 5"), PickOption(value: "claude-sonnet-5-5", label: "Sonnet 5.5"),
+      PickOption(value: "claude-opus-4-7", label: "Opus 4.7"),
+      PickOption(value: "claude-haiku-5-5", label: "Haiku 5.5"),
+    ]
+
+    /// A key pressed in the composer's text view.
+    @MainActor private static func press(_ view: NSTextView, _ code: UInt16, _ modifiers: NSEvent.ModifierFlags = []) {
+      let characters = code == 36 ? "\r" : code == 48 ? "\t" : ""
+      guard
+        let event = NSEvent.keyEvent(
+          with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: 0, windowNumber: 0, context: nil,
+          characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code)
+      else { return }
+      view.keyDown(with: event)
+    }
+
+    private static func composer(_ check: (String, Bool, String) -> Void) {
+      // The `/` menu: what follows the slash filters it, 命令 then Skills, ↑↓ step in that order.
+      let typed = GuiFeed.slashQuery("/re").map { GuiFeed.slashGroups(GuiChat.matchCommands(commands, $0)) } ?? []
+      check(
+        "/re lists the commands that match, then the skills",
+        typed.map { $0.commands.map(\.name) } == [["review", "resume", "release-notes"], ["refactor-plan"]]
+          && typed.map(\.start) == [0, 3] && typed.map(\.skills) == [false, true],
+        "\(typed.map { ($0.skills, $0.commands.map(\.name)) })")
+      check(
+        "the menu shows only while a command is typed, and a pick leaves `/name `",
+        GuiFeed.slashQuery("/re view") == nil && GuiFeed.slashQuery("re") == nil
+          && GuiFeed.pickCommand(commands[0]) == "/review " && GuiFeed.stepIndex(3, 1, 4) == 0,
+        "")
+
+      // The editor's keys: the menu's keys go to the menu while it is open; ⇧⏎ goes on with a list; ⏎ in a fence.
+      var sent = 0
+      var menuKeys: [ComposerMenuKey] = []
+      var open = true
+      let view = ComposerTextView()
+      view.actions = ComposerActions(
+        send: { sent += 1 },
+        menu: { key in
+          guard open else { return false }
+          menuKeys.append(key)
+          return true
+        }, markdown: true)
+      view.string = "/re"
+      press(view, 125)
+      press(view, 126)
+      press(view, 48)
+      press(view, 53)
+      press(view, 36)
+      check(
+        "while the `/` menu is open ↓ ↑ ⇥ ⎋ ⏎ are its keys, not the text's",
+        menuKeys == [.down, .up, .pick, .close, .pick] && view.string == "/re" && sent == 0, "\(menuKeys)")
+      open = false
+      view.string = "- 改登录"
+      view.setSelectedRange(NSRange(location: (view.string as NSString).length, length: 0))
+      press(view, 36, .shift)
+      let bullet = view.string
+      press(view, 36, .shift)
+      let ended = view.string
+      view.string = "1. 第一步"
+      view.setSelectedRange(NSRange(location: (view.string as NSString).length, length: 0))
+      press(view, 36, .shift)
+      check(
+        "⇧⏎ in a list starts the next item; in an empty one the list ends",
+        bullet == "- 改登录\n- " && ended == "- 改登录\n" && view.string == "1. 第一步\n2. ",
+        "\(bullet.debugDescription) → \(ended.debugDescription), \(view.string.debugDescription)")
+      view.string = "看这段：\n```ts\nconst a = 1"
+      view.setSelectedRange(NSRange(location: (view.string as NSString).length, length: 0))
+      press(view, 36)
+      let inFence = view.string
+      let codeFont = view.textStorage?.attribute(.font, at: (inFence as NSString).length - 2, effectiveRange: nil)
+      view.string = "改好了"
+      view.setSelectedRange(NSRange(location: 3, length: 0))
+      press(view, 36)
+      check(
+        "⏎ inside a code fence is a new line in the code font; outside it sends",
+        inFence.hasSuffix("const a = 1\n") && (codeFont as? NSFont)?.isFixedPitch == true && sent == 1,
+        "sent \(sent), font \(String(describing: (codeFont as? NSFont)?.fontName))")
+
+      // Figma 147I: the model menu by family.
+      let chat = blankChat()
+      let backend = FakeBackend()
+      chat.backend = backend
+      chat.models = models
+      chat.picks.model = "claude-opus-5-5"
+      let menu = ModelMenu.menu(chat)
+      let rows = menu.items.map { item in
+        [item.title, item.badge?.stringValue, item.state == .on ? "✓" : nil].compactMap { $0 }.joined(separator: " ")
+      }
+      let opus = menu.items.first { $0.title == "Opus" }?.submenu?.items ?? []
+      check(
+        "the model menu has one row per family, the newest version's number on it, ✓ on the one in use",
+        rows == ["默认", "Opus 5.5 ✓", "Sonnet 5.5", "Haiku 5.5"]
+          && opus.map(\.title) == ["Opus 的版本", "Opus 5.5", "Opus 5", "Opus 4.7"]
+          && opus.filter { $0.state == .on }.map(\.title) == ["Opus 5.5"],
+        "\(rows); Opus: \(opus.map(\.title))")
+      if let older = opus.last, let target = older.target as? NSObject, let action = older.action {
+        target.perform(action, with: older)
+      }
+      check(
+        "a version picked in › goes to the agent",
+        chat.picks.model == "claude-opus-4-7" && backend.picked == ["model claude-opus-4-7"], "\(backend.picked)")
+
+      // Figma 147J: 快速 and Ultracode from the agent's options, back to it through setConfig.
+      var state = GuiState()
+      state.apply([
+        .config([
+          GuiChat.permissionOption([.ask, .auto], .auto, lang: .zh), GuiChat.fastOption(true, lang: .zh),
+          GuiChat.ultracodeOption(false, lang: .zh),
+        ])
+      ])
+      GuiChatMap().apply(state, context: nil, failure: nil, catalog: nil, to: chat)
+      chat.choose(ultracode: true)
+      check(
+        "快速 and Ultracode show as the agent has them and go back to it",
+        chat.picks.fast == true && chat.picks.ultracode == true && backend.picked.last == "ultracode true",
+        "fast \(String(describing: chat.picks.fast)), picked \(backend.picked)")
+
+      // Figma 147G: the permission card has the change it asks for.
+      let diff = Self.refreshDiff
+      state.apply([
+        .prompt(
+          .permission(
+            GuiPermissionPrompt(id: "p1", tool: "Edit", detail: "server/auth/refresh.ts", options: [], diff: diff)))
+      ])
+      GuiChatMap().apply(state, context: nil, failure: nil, catalog: nil, to: chat)
+      check(
+        "a permission to edit a file carries its diff for the card",
+        chat.permissionFiles["p1"]?.map(\.path) == ["server/auth/refresh.ts"], "\(chat.permissionFiles)")
+
+    }
+
+    static let refreshDiff = FileDiff(
+      path: "server/auth/refresh.ts",
+      hunks: [
+        DiffHunk(
+          oldStart: 12, newStart: 12,
+          lines: [
+            "   const token = sign(user.id)", "-  return { token }", "+  res.cookie('session', token, {",
+            "+    httpOnly: true, secure: true, sameSite: 'lax' })", "+  return { ok: true }",
+          ])
+      ], added: 3, removed: 1, truncated: false)
+
     // MARK: - Pictures
 
     /// Figma 147's chat column, 1160 × 900 as the frames crop it (the window without its sidebar): the transcript from
@@ -257,6 +412,7 @@
       let session: ChatSession
       var image: ImagePreviewState?
       var jump = false
+      var prompt: PromptState?
 
       var body: some View {
         ZStack(alignment: .bottom) {
@@ -269,7 +425,12 @@
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
           VStack(spacing: 8) {
             if jump { JumpToLatest {} }
-            ComposerView(sessionID: "shot", agent: .claude)
+            if session.isEmpty, let project = session.project { WelcomeLine(project: project).padding(.bottom, 96) }
+            if let prompt {
+              PromptCard(sessionID: "shot", prompt: prompt, agent: .claude)
+            } else {
+              ComposerView(sessionID: "shot", agent: .claude)
+            }
           }
           .frame(width: 680)
           .padding(.bottom, 16)
@@ -328,6 +489,34 @@
         ]
       h.run = RunRowState(since: ChatSession.now() - 800)
       draw(dir, "147H", Frame(session: h), h)
+      // 147D: `/re` typed, the menu over the composer.
+      let d = ChatSession.preview()["cookie"]!
+      d.commands = commands
+      d.draft.text = "/re"
+      draw(dir, "147D", Frame(session: d), d)
+      // 147G: the permission card with the change.
+      let g = ChatSession.preview()["cookie"]!
+      g.items = Array(g.items.prefix(7))
+      g.busy = true
+      g.permissionFiles = ["p1": [GuiChatMap.diff(refreshDiff)]]
+      let options = [
+        PermissionOption(id: "allow", label: "Yes", kind: .allowOnce),
+        PermissionOption(id: "always", label: "Yes, and don't ask again", kind: .allowAlways),
+        PermissionOption(id: "reject", label: "No", kind: .rejectOnce),
+      ]
+      draw(
+        dir, "147G",
+        Frame(
+          session: g, prompt: .permission(id: "p1", tool: "Edit", detail: "server/auth/refresh.ts", options: options)),
+        g)
+      // 147K: a new session, the welcome line.
+      let k = blankChat()
+      k.project = "acme-web"
+      k.models = models
+      k.picks = PicksState(model: "claude-opus-5-5", effort: "high", mode: .auto)
+      k.efforts = ["low", "medium", "high"]
+      k.modes = [.ask, .acceptEdits, .auto, .fullAccess, .plan]
+      draw(dir, "147K", Frame(session: k), k)
     }
 
     private static func writePicture(_ path: String) {

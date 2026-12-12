@@ -1,8 +1,9 @@
 // The GUI session screen (Figma 138A, 147): the transcript column, centred, as wide as 设置 · 外观 · 对话宽度 sets (窄:
 // 680, 600 with the right panel open; 铺满 with a 24 margin each side), and the composer floating over its bottom, or
 // the prompt bar while the agent waits on you (138C / 138D). Scrolled up while something new came below, 「↓ 回到最新」
-// floats over the composer (147F); a picture of the session opens in the image preview over it all (147E). A workspace
-// session's chat comes from its agent (GuiSessions).
+// floats over the composer (147F); a picture of the session opens in the image preview over it all (147E); before the
+// first message the welcome line names the project (147K). A workspace session's chat comes from its agent
+// (GuiSessions).
 import SwiftUI
 
 struct SessionDetail: View {
@@ -55,6 +56,10 @@ struct SessionDetail: View {
             behind = false
             withAnimation(.smooth) { position.scrollTo(edge: .bottom) }
           }
+        }
+        // Figma 147K: nothing said yet — where the work happens, over the composer.
+        if session.isEmpty, let project = session.project, prompts.prompt(sessionID) == nil {
+          WelcomeLine(project: project).padding(.bottom, 96)
         }
         // Dispatch's confirm bar and held messages (PRD F21), over the composer.
         DispatchBars(session: sessionID, agent: agent)

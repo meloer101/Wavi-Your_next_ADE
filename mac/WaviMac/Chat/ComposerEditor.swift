@@ -1,7 +1,9 @@
 // The composer's text field (src/renderer/gui/ComposerEditor.tsx): an NSTextView, so input methods, dictation and the
 // system's text services work as in any Mac text field. Keys as model.ts `composerKey` (see `Key`); a key an input
 // method is composing with is always the input method's. Pasted or dropped files and pictures become attachments
-// instead of text.
+// instead of text. In a GUI session's composer (`ComposerActions.markdown`) the text is Markdown as typed (Figma 147D):
+// ⇧⏎ in a list starts the next item, ⏎ inside a code fence is a new line, and fenced code is set in the code font;
+// while the `/` menu is open, ↑↓ ⏎ ⇥ ⎋ are its keys.
 import AppKit
 import SwiftUI
 import WaviKit
@@ -45,6 +47,7 @@ struct ComposerEditor: NSViewRepresentable {
     view.string = text
     view.actions = actions
     view.placeholder = placeholder
+    actions.anchor?.view = view
     scroll.documentView = view
     return scroll
   }
@@ -53,6 +56,7 @@ struct ComposerEditor: NSViewRepresentable {
     guard let view = scroll.documentView as? ComposerTextView else { return }
     context.coordinator.parent = self
     view.actions = actions
+    actions.anchor?.view = view
     view.placeholder = placeholder
     view.apply(weight: weight, size: size)
     // Only text changed from outside (a send) is written back; while an input method
@@ -60,6 +64,7 @@ struct ComposerEditor: NSViewRepresentable {
     if view.string != text, !view.hasMarkedText() {
       view.string = text
       view.setSelectedRange(NSRange(location: (text as NSString).length, length: 0))
+      view.styleCode()
     }
   }
 
@@ -88,6 +93,34 @@ struct ComposerActions {
   var busy: () -> Bool = { false }
   var stop: () -> Void = {}
   var attach: ([AttachmentState]) -> Void = { _ in }
+  /// A key of the `/` menu; true when the menu took it (it is open).
+  var menu: (ComposerMenuKey) -> Bool = { _ in false }
+  /// The text is Markdown as typed: list items go on, code fences keep ⏎ and the code font.
+  var markdown = false
+  /// Where the text view is, for the composer to ask where its first line is (the send motion).
+  var anchor: ComposerAnchor?
+}
+
+enum ComposerMenuKey {
+  case up
+  case down
+  case pick
+  case close
+}
+
+/// The composer's text view, held weakly, for the send motion's starting point.
+@MainActor
+final class ComposerAnchor {
+  weak var view: NSTextView?
+
+  /// The first line's top-left in screen points (y up), as the message's bubble lines up with it.
+  var firstLine: CGPoint? {
+    guard let view, let window = view.window else { return nil }
+    let origin = view.textContainerOrigin
+    // A flipped text view: the first line starts at its top.
+    let inWindow = view.convert(NSPoint(x: origin.x, y: origin.y), to: nil)
+    return window.convertPoint(toScreen: inWindow)
+  }
 }
 
 final class ComposerTextView: NSTextView {
@@ -152,7 +185,24 @@ final class ComposerTextView: NSTextView {
     }
   }
 
+  /// The `/` menu's key for a key event, nil for any other key.
+  static func menuKey(code: UInt16, modifiers: NSEvent.ModifierFlags) -> ComposerMenuKey? {
+    switch code {
+    case 126: .up
+    case 125: .down
+    case 36, 76: modifiers.contains(.shift) ? nil : .pick
+    case 48: .pick  // Tab
+    case 53: .close
+    default: nil
+    }
+  }
+
   override func keyDown(with event: NSEvent) {
+    if !hasMarkedText(), let key = Self.menuKey(code: event.keyCode, modifiers: event.modifierFlags),
+      actions.menu(key)
+    {
+      return
+    }
     // While an input method composes, every key is its own: ⏎ confirms the text, Esc cancels it.
     guard !hasMarkedText(),
       let key = Self.key(code: event.keyCode, modifiers: event.modifierFlags, busy: actions.busy())
@@ -167,7 +217,13 @@ final class ComposerTextView: NSTextView {
     switch key {
     case .send where returnMakesNewLine && !event.modifierFlags.contains(.command):
       insertNewlineIgnoringFieldEditor(nil)
+    // ⏎ inside a code fence is the code's new line (model.ts composerKey `inCode`).
+    case .send
+    where actions.markdown && !event.modifierFlags.contains(.command)
+      && ChatMarkdown.inCodeFence(string, caret: selectedRange().location):
+      insertNewlineIgnoringFieldEditor(nil)
     case .send: actions.send()
+    case .newline where actions.markdown: continueList()
     case .newline: insertNewlineIgnoringFieldEditor(nil)
     case .stop: actions.stop()
     case .none: break
@@ -190,6 +246,7 @@ final class ComposerTextView: NSTextView {
       storage.addAttributes(
         [.font: font, .paragraphStyle: Self.paragraph(size)], range: NSRange(location: 0, length: storage.length))
     }
+    styleCode()
     invalidateIntrinsicContentSize()
     needsDisplay = true
   }
@@ -208,7 +265,48 @@ final class ComposerTextView: NSTextView {
 
   override func didChangeText() {
     super.didChangeText()
+    styleCode()
     needsDisplay = true
+  }
+
+  /// ⇧⏎ in a list item starts the next one (the same bullet, the next number, an empty task box); in an empty item it
+  /// takes the marker away and the list ends; elsewhere a new line.
+  private func continueList() {
+    let caret = selectedRange()
+    let text = string as NSString
+    let lineStart = text.lineRange(for: NSRange(location: caret.location, length: 0)).location
+    let line = text.substring(with: NSRange(location: lineStart, length: caret.location - lineStart))
+    switch ChatMarkdown.continuation(of: line) {
+    case nil: insertNewlineIgnoringFieldEditor(nil)
+    case ""?: insertText("", replacementRange: NSRange(location: lineStart, length: NSMaxRange(caret) - lineStart))
+    case let next?: insertText("\n" + next, replacementRange: caret)
+    }
+  }
+
+  /// Fenced code in the code font, the rest in the body's (a Markdown composer only).
+  func styleCode() {
+    guard actions.markdown, let storage = textStorage, !hasMarkedText() else { return }
+    let body = font ?? Self.font(ChatWeight.stored, chatSize)
+    let code = NSFont.monospacedSystemFont(ofSize: body.pointSize - 1, weight: .regular)
+    let text = storage.string as NSString
+    var fences: [NSRange] = []
+    var open: Int?
+    let all = NSRange(location: 0, length: text.length)
+    text.enumerateSubstrings(in: all, options: [.byLines, .substringNotRequired]) { _, line, enclosing, _ in
+      let trimmed = text.substring(with: line).trimmingCharacters(in: .whitespaces)
+      guard trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~") else { return }
+      if let start = open {
+        fences.append(NSRange(location: start, length: NSMaxRange(enclosing) - start))
+        open = nil
+      } else {
+        open = line.location
+      }
+    }
+    if let start = open { fences.append(NSRange(location: start, length: text.length - start)) }
+    storage.beginEditing()
+    storage.addAttribute(.font, value: body, range: NSRange(location: 0, length: storage.length))
+    for range in fences { storage.addAttribute(.font, value: code, range: range) }
+    storage.endEditing()
   }
 
   /// The height the text takes at `width`: one line at least, `maxLines` at most. Measured on the text, not the view's
