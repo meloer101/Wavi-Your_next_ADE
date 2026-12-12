@@ -1,9 +1,9 @@
 // Keeps the cold-path disk snapshots (`<userData>/terminal-snapshots/<id>.json`) current while no app is attached, so
 // a reboot after hours of an agent running with the app closed still paints its latest screen (PRD §6.8). Ported from
 // src/pty-daemon/disk-snapshots.ts, with the file format of src/main/terminal-snapshot-file.ts. Detached sessions are
-// written after their output has been quiet a while; every running session at once when the app goes and when the
-// daemon exits (`writeNow`), since the native app keeps no screen of its own to save (the Electron renderer saved on
-// unload; its writes and these use different temp files, so neither tears the other).
+// written after their output has been quiet a while; the ones the app streams at once when it goes and when the daemon
+// exits (`writeNow`), since the native app keeps no screen of its own to save (the Electron renderer saved on unload;
+// its writes and these use different temp files, so neither tears the other).
 import Darwin
 import Foundation
 import WaviKit

@@ -178,9 +178,9 @@ final class Daemon {
     signalSources.append(term)
   }
 
-  /// The terminal sessions whose process runs: the screens worth keeping on disk.
-  private func liveScreens() -> [String] {
-    host.list().filter { $0.exit == nil && $0.pipe != true }.map(\.id)
+  /// The running terminal sessions the app streams now: the screens no one else writes.
+  private func attachedScreens() -> [String] {
+    host.list().filter { $0.exit == nil && $0.pipe != true && host.isAttached($0.id) }.map(\.id)
   }
 
   private func systemShutdownInProgress() -> Bool {
@@ -291,10 +291,12 @@ final class Daemon {
     guard active === client else { return }
     active = nil
     for rid in Array(relays.keys) { settleRelay(rid, RelayReply(status: 200, body: "")) }
+    let attached = attachedScreens()
     host.detachAll()
-    // Every screen goes to disk now (the native app saves none itself; the Electron renderer saved on unload, unless
-    // it crashed), waiting for the writes when the system is going down: we may be ended right after.
-    snapshots.writeNow(liveScreens(), wait: systemShutdownInProgress())
+    // The screens the app was streaming go to disk now (the native app saves none itself; the Electron renderer saved
+    // on unload, unless it crashed), waiting for the writes when the system is going down: we may be ended right after.
+    // Detached ones are written by their quiet timer.
+    snapshots.writeNow(attached, wait: systemShutdownInProgress())
     log("app disconnected; sessions keep running: \(host.liveCount)")
     idle.update()
   }
@@ -390,10 +392,11 @@ final class Daemon {
     log("shutting down: \(reason)\(killSessions ? " (ending sessions)" : "")")
     idle.stop()
     wake.stop()
-    // Every running session's screen goes to disk first, attached or not (⌥⌘Q, logout's SIGTERM: the next launch or the
-    // cold path after the reboot shows them). The writes run on this thread and `flush` waits for quiet-timer writes
-    // already queued, so they are done well within the TS daemon's 1 s.
-    snapshots.writeNow(liveScreens(), wait: true, includingAttached: true)
+    // The screens the app streams go to disk first (⌥⌘Q: the next launch shows them), then the detached ones whose
+    // quiet timer has not fired yet (logout's SIGTERM: the cold path after the reboot shows them). The writes run on
+    // this thread and `flush` waits for quiet-timer writes already queued, so they are done well within the TS
+    // daemon's 1 s.
+    snapshots.writeNow(attachedScreens(), wait: true, includingAttached: true)
     snapshots.flush()
     snapshots.cancelAll()
     if killSessions { host.killAll() }
