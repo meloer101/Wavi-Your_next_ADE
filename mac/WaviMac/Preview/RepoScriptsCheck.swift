@@ -185,7 +185,7 @@
             == "停止 run 脚本 · pnpm dev --port $TR_PORT · TR_PORT 4173",
         "running \(runs.isRunning(runSession)), from ok \(action(store, okSession)), in run \(action(store, runSession))"
       )
-      if let shots { shootButton(shots, store, terminals, runSession, name: "144E") }
+      if let shots { shootButton(shots, store, runSession, name: "144E") }
       shown = []
       await runs.press(worktree: okTree, .show) { shown.append($0) }
       check("show selects the run session", shown == [runSession], "\(shown)")
@@ -198,7 +198,7 @@
         stopped && action(store, runSession) == .start,
         "pid \(runPid.map(String.init) ?? "none") alive \(runPid.map { kill($0, 0) == 0 } ?? false), "
           + "running \(runs.isRunning(runSession))")
-      if let shots { shootButton(shots, store, terminals, okSession, name: "144D") }
+      if let shots { shootButton(shots, store, okSession, name: "144D") }
       let waits = await runs.runLaunch(runSession, cwd: okTree.path)
       check(
         "a run session gets no launch by itself (it waits for ▶ after a relaunch)", waits == nil,
@@ -340,7 +340,7 @@
     /// 144D / 144E: the Run button as the shown session sees it (the toolbar's glass does not draw off screen, so the
     /// button's own bordered look stands for it).
     private static func shootButton(
-      _ dir: String, _ store: WorkspaceStore, _ terminals: Terminals, _ session: String, name: String
+      _ dir: String, _ store: WorkspaceStore, _ session: String, name: String
     ) {
       shoot(dir, "\(name)-button", size: NSSize(width: 200, height: 80)) {
         HStack {

@@ -87,10 +87,13 @@ struct SessionToolbar: ToolbarContent {
       }
       ToolbarSpacer(.fixed, placement: .primaryAction)
     }
-    // The worktree's `run` script (PRD F4, Figma 144D / 144E): only when its `.tr/settings.toml` has one.
-    if let path, ScriptRuns.shared.info(path)?.scripts.run != nil {
-      ToolbarItem(placement: .primaryAction) {
-        RunScriptButton(session: selectedTab) { selectedTab = $0 }
+    // The worktree's `run` script (PRD F4, Figma 144D / 144E): only when its `.tr/settings.toml` has one. In a Group,
+    // so the builder stays under its ten items.
+    Group {
+      if let path, ScriptRuns.shared.info(path)?.scripts.run != nil {
+        ToolbarItem(placement: .primaryAction) {
+          RunScriptButton(session: selectedTab) { selectedTab = $0 }
+        }
       }
     }
     ToolbarItem(placement: .primaryAction) {
