@@ -76,13 +76,10 @@ final class DispatchHub {
 
   // MARK: - Settings (设置 · 自动化 · 派活)
 
-  nonisolated static var toolsOn: Bool {
-    UserDefaults.standard.object(forKey: "dispatch.tools") as? Bool ?? AppSettings.defaults.dispatch.tools
-  }
+  // The pane's switches write `<profile>/settings.json` (SettingsFile), which is what is read here.
+  nonisolated static var toolsOn: Bool { SettingsFile.dispatch.withLock(\.tools) }
 
-  static var autoApprove: Bool {
-    UserDefaults.standard.object(forKey: "dispatch.autoApprove") as? Bool ?? AppSettings.defaults.dispatch.autoApprove
-  }
+  static var autoApprove: Bool { SettingsFile.dispatch.withLock(\.autoApprove) }
 
   // MARK: - Starting
 
@@ -92,6 +89,8 @@ final class DispatchHub {
     // Launches wait for this, whatever comes of it (on success, as soon as `dispatch` is set below).
     defer { terminals.hooks.dispatchStarted() }
     guard !store.isPreview, service == nil else { return }
+    // The 派活 switches come from settings.json: read before `wavi` answers anything.
+    await SettingsFile.shared.load()
     guard let command = await Self.cliCommand() else {
       FileHandle.standardError.write(Data("[dispatch] no wavi CLI (node and out/main/wavi-cli.js): off\n".utf8))
       return

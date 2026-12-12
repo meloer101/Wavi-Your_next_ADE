@@ -107,6 +107,11 @@ targets:
         # Embed WaviDaemon signs the daemon, and codesign inside the user-script sandbox fails ("internal error in Code
         # Signing subsystem") when the checkout's path is not ASCII, as the author's is; it passes on an ASCII path.
         ENABLE_USER_SCRIPT_SANDBOXING: NO
+      configs:
+        # Debug builds (checks, development) get their own id, so their UserDefaults and default profile are never the
+        # installed Release app's (npm run app:install:mac).
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: app.wavi.mac.debug
 schemes:
   WaviMac:
     build:

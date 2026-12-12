@@ -98,9 +98,11 @@
       _ = await wait(seconds: 5) { FileManager.default.fileExists(atPath: socket) }
       let inbox = { (try? String(contentsOfFile: inboxLog, encoding: .utf8)) ?? "" }
 
-      func wavi(_ session: String, child: Bool = false, inbox withInbox: Bool = false, _ args: [String]) async -> String
-      {
-        guard let launch = service.launch(sessionId: session, agent: .claude, child: child) else {
+      func wavi(
+        _ session: String, child: Bool = false, inbox withInbox: Bool = false, given: DispatchLaunch? = nil,
+        _ args: [String]
+      ) async -> String {
+        guard let launch = given ?? service.launch(sessionId: session, agent: .claude, child: child) else {
           return "no launch for \(session)"
         }
         // Never an inbox the app inherited (from a Claude session that started it): only the check's own.
@@ -126,6 +128,22 @@
           return String(decoding: data, as: UTF8.self)
         }.value
       }
+
+      // 0. 设置 · 自动化 · 派活's 允许 agent 开新会话 (settings.json) turns dispatch off: new launches get no `wavi`, and
+      // one a session already has is refused; turned on again, launches get it back.
+      let before = service.launch(sessionId: "s-lead", agent: .claude, child: false)
+      await SettingsFile.shared.update(
+        .object(JSONObject([("dispatch", .object(JSONObject([("tools", .bool(false))])))])))
+      let offLaunch = service.launch(sessionId: "s-lead", agent: .claude, child: false)
+      let refused = await wavi("s-lead", given: before, ["run", "claude", "Off", "--title", "Off"])
+      await SettingsFile.shared.update(
+        .object(JSONObject([("dispatch", .object(JSONObject([("tools", .bool(true))])))])))
+      check(
+        "允许 agent 开新会话 off in settings.json: launches get no wavi, wavi run is refused, nothing waits for 开始",
+        before != nil && offLaunch == nil && refused.contains("turned off dispatch")
+          && !hub.confirms.contains { $0.parentId == "s-lead" }
+          && service.launch(sessionId: "s-lead", agent: .claude, child: false) != nil,
+        "before \(before != nil) off \(offLaunch != nil) wavi: \(refused)")
 
       // 1. A terminal leader's `wavi run` waits for 开始 in the bar under it, with a notification.
       let ran = await wavi(
@@ -231,7 +249,8 @@
           "the child's report goes into the GUI leader's chat, as a report card", out.contains("Reported to") && inChat,
           "wavi: \(out) items \(chats.session("s-gui").items.count)")
       }
-      await tasks(store, terminals, hub, childId: childId, wavi: wavi, check: check)
+      await tasks(
+        store, terminals, hub, childId: childId, wavi: { await wavi($0, child: $1, inbox: $2, $3) }, check: check)
       await DispatchLeaderCheck.run(
         store, terminals, chats, guis, hub, shots: shots, notes: { notes },
         wavi: { await wavi($0, child: $1, inbox: $2, $3) }, check: check)
