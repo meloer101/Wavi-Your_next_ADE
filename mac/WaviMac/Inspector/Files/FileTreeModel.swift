@@ -199,10 +199,11 @@ enum FileAction {
   case preview
   case open
   case reveal
+  case insert
   case copy
 
-  /// The action of a key press, if any: ⏎ preview, ⌘⏎ open in the default editor, ⌘⇧R show in Finder, ⌥⌘C copy the
-  /// relative path.
+  /// The action of a key press, if any: ⏎ preview, ⌘⏎ open in the default editor, ⌘⇧R show in Finder, ⌘⇧I insert the
+  /// path into the terminal, ⌥⌘C copy the relative path.
   static func forKey(_ key: KeyEquivalent, characters: String, _ modifiers: EventModifiers) -> FileAction? {
     if modifiers.contains(.control) { return nil }
     let shift = modifiers.contains(.shift)
@@ -215,6 +216,7 @@ enum FileAction {
     guard command else { return nil }
     let letter = characters.lowercased()
     if shift && !option && letter == "r" { return .reveal }
+    if shift && !option && letter == "i" { return .insert }
     if option && !shift && (letter == "c" || letter == "ç") { return .copy }
     return nil
   }

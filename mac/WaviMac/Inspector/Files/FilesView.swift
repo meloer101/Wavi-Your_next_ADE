@@ -16,12 +16,23 @@ struct FilesView: View {
     Group {
       if let root = context.worktreePath {
         let files = store.files(root)
-        if let path = files.preview {
-          FilePreviewView(
-            store: store, root: root, path: path, letter: WorktreeFiles.indexStatus(files.status).letter(path),
-            revision: files.previewRevision, source: files.previewSource)
-        } else {
-          FileTreeView(store: store, root: root, files: files)
+        VStack(alignment: .leading, spacing: 6) {
+          // FilesNotice.tsx: the one line about an action that did not happen, in the tree and in the preview.
+          if let notice = files.notice {
+            Text(verbatim: notice)
+              .font(.caption)
+              .foregroundStyle(.secondary)
+              .padding(.horizontal, 8)
+              .accessibilityAddTraits(.updatesFrequently)
+          }
+          if let path = files.preview {
+            FilePreviewView(
+              store: store, root: root, path: path, letter: WorktreeFiles.indexStatus(files.status).letter(path),
+              revision: files.previewRevision, source: files.previewSource, line: files.previewLine,
+              request: files.previewRequest, session: context.sessionId)
+          } else {
+            FileTreeView(store: store, root: root, files: files, session: context.sessionId)
+          }
         }
       } else {
         Spacer(minLength: 0)

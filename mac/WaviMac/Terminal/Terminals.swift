@@ -329,7 +329,33 @@ struct TerminalPane: View {
     }
     // The surface sits 20 pt from the column's sides, 8 below the toolbar and 16 above the window's bottom; its text
     // 14 / 12 pt inside it.
-    .padding(inPane?.insets ?? EdgeInsets(top: 8 + 12, leading: 20 + 14, bottom: 16 + 12, trailing: 20 + 14))
+    .padding(insets)
+    .overlay {
+      // Files dragged over the terminal (Figma 143A, `data-file-drop`): a dashed outline round the surface.
+      if TerminalDrops.shared.target == session { TerminalDropOutline(textInsets: insets) }
+    }
     .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+  }
+
+  private var insets: EdgeInsets {
+    inPane?.insets ?? EdgeInsets(top: 8 + 12, leading: 20 + 14, bottom: 16 + 12, trailing: 20 + 14)
+  }
+}
+
+/// The dashed outline round a terminal's surface while files are dragged over it (Figma 143A; TerminalArea.module.css
+/// `data-file-drop`): 1.5 pt dashes in the tertiary colour, at the surface's edge (its text 14 / 12 pt inside).
+struct TerminalDropOutline: View {
+  /// Where the terminal's text sits in the pane.
+  let textInsets: EdgeInsets
+
+  var body: some View {
+    RoundedRectangle(cornerRadius: 12)
+      .strokeBorder(.tertiary, style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
+      .padding(
+        EdgeInsets(
+          top: max(textInsets.top - 12, 4), leading: max(textInsets.leading - 14, 4),
+          bottom: max(textInsets.bottom - 12, 4), trailing: max(textInsets.trailing - 14, 4))
+      )
+      .allowsHitTesting(false)
   }
 }

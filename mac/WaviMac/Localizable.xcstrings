@@ -5209,6 +5209,60 @@
         }
       }
     },
+    "单击在内置浏览器打开 · ⌘ 单击用系统浏览器打开" : {
+      "comment" : "terminal link hint",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click to open in the built-in browser · ⌘-click for the system browser"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单击在内置浏览器打开 · ⌘ 单击用系统浏览器打开"
+          }
+        }
+      }
+    },
+    "单击在内置浏览器打开 · ⌘ 单击用默认编辑器打开" : {
+      "comment" : "terminal link hint",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click to open in the built-in browser · ⌘-click to open in the default editor"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单击在内置浏览器打开 · ⌘ 单击用默认编辑器打开"
+          }
+        }
+      }
+    },
+    "单击预览 · ⌘ 单击用默认编辑器打开" : {
+      "comment" : "terminal link hint",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click to preview · ⌘-click to open in the default editor"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单击预览 · ⌘ 单击用默认编辑器打开"
+          }
+        }
+      }
+    },
     "历史" : {
       "comment" : "⌘K palette section: archived worktrees",
       "extractionState" : "manual",
@@ -6099,6 +6153,24 @@
         }
       }
     },
+    "在内置浏览器打开" : {
+      "comment" : "terminal link menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in built-in browser"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在内置浏览器打开"
+          }
+        }
+      }
+    },
     "在右侧分屏" : {
       "localizations" : {
         "en" : {
@@ -6584,6 +6656,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "复制路径"
+          }
+        }
+      }
+    },
+    "复制链接" : {
+      "comment" : "terminal link menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy link"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制链接"
           }
         }
       }
@@ -9369,6 +9459,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alerts"
+          }
+        }
+      }
+    },
+    "插入路径到终端" : {
+      "comment" : "files view menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insert path into terminal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "插入路径到终端"
           }
         }
       }
@@ -12348,6 +12456,24 @@
         }
       }
     },
+    "没有插入路径：%@" : {
+      "comment" : "files view notice: the reason",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Path not inserted: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有插入路径：%@"
+          }
+        }
+      }
+    },
     "没有改动" : {
       "comment" : "The Files view in changed-only mode with nothing changed.",
       "extractionState" : "manual",
@@ -12832,6 +12958,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "深色"
+          }
+        }
+      }
+    },
+    "添加" : {
+      "comment" : "file picker button",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加"
+          }
+        }
+      }
+    },
+    "添加文件或文件夹" : {
+      "comment" : "session toolbar paperclip",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add files or folders"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加文件或文件夹"
+          }
+        }
+      }
+    },
+    "添加文件或文件夹 · 也可以拖进终端，或 ⌘V 粘贴截图" : {
+      "comment" : "session toolbar paperclip tooltip",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add files or folders · or drag them into the terminal, or paste a screenshot with ⌘V"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加文件或文件夹 · 也可以拖进终端，或 ⌘V 粘贴截图"
           }
         }
       }
@@ -13662,6 +13842,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "端口用系统浏览器打开"
+          }
+        }
+      }
+    },
+    "第 %lld 行" : {
+      "comment" : "file preview header: the line a terminal link asked for",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Line %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 行"
           }
         }
       }

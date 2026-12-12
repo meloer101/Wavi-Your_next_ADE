@@ -23,6 +23,12 @@ struct RootFiles: Equatable {
   var selected: String?
   /// The file shown in the read-only preview, or nil for the tree.
   var preview: String?
+  /// The line the preview scrolls to and marks (a `path:line` link in a terminal), or nil.
+  var previewLine: Int?
+  /// Bumped per showPreview, so opening the same line again scrolls to it again.
+  var previewRequest = 0
+  /// One line about the last action that did not happen (插入路径到终端 refused while a menu is open), or nil.
+  var notice: String?
   /// Bumped when the previewed file may have changed on disk, so the preview reloads.
   var previewRevision = 0
   /// A Markdown preview shows its source instead of the rendered file (FilePreview.tsx's toggle); each preview opens
@@ -101,6 +107,7 @@ final class FilesStore {
   /// Leaving the preview hands the keyboard back to the tree, once it is shown again.
   @ObservationIgnored var returning = false
   @ObservationIgnored private var statusRuns: [String: (running: Bool, again: Bool)] = [:]
+  @ObservationIgnored private var noticeTimers: [String: Task<Void, Never>] = [:]
 
   init(source: FileSource) {
     self.source = source
@@ -200,12 +207,27 @@ final class FilesStore {
 
   func select(_ root: String, _ path: String?) { patch(root) { $0.selected = path } }
 
-  /// Shows `path` in the preview, or the tree again with nil.
-  func showPreview(_ root: String, _ path: String?) {
+  /// Shows `path` in the preview (at `line`, a Markdown file then as its source), or the tree again with nil.
+  func showPreview(_ root: String, _ path: String?, line: Int? = nil) {
     patch(root) {
       $0.preview = path
-      $0.previewSource = false
+      $0.previewLine = path == nil ? nil : line
+      $0.previewRequest += 1
+      $0.previewSource = path != nil && line != nil
       if let path { $0.selected = path }
+    }
+  }
+
+  /// The notice under the view's header for six seconds (store.ts `setNotice`, NOTICE_MS); nil clears it.
+  func setNotice(_ root: String, _ text: String?) {
+    noticeTimers[root]?.cancel()
+    noticeTimers[root] = nil
+    patch(root) { $0.notice = text }
+    guard text != nil else { return }
+    noticeTimers[root] = Task { [weak self] in
+      try? await Task.sleep(for: .seconds(6))
+      guard !Task.isCancelled else { return }
+      self?.setNotice(root, nil)
     }
   }
 
@@ -248,6 +270,19 @@ final class FilesStore {
 
   // MARK: Actions (actions.ts)
 
+  /// A double-click on a file (FileTree.tsx): an `.html` / `.htm` file of the worktree opens in its built-in browser
+  /// page; any other file (or one the browser refuses) in the preview. The right-click menu's 预览 still shows the
+  /// source.
+  func activate(_ root: String, _ path: String) {
+    if case .disk = source, BrowserRules.isHtmlFile(path),
+      let url = BrowserPages.shared.htmlFileUrl(path, worktree: root)
+    {
+      BrowserPages.shared.open(url, worktree: root)
+      return
+    }
+    showPreview(root, path)
+  }
+
   /// The entry's absolute path, checked to stay inside the worktree.
   private func resolved(_ root: String, _ path: String) -> String? {
     guard case .disk = source, let real = try? WorktreeFileService.resolveRoot(root) else { return nil }
@@ -262,7 +297,8 @@ final class FilesStore {
     return NSItemProvider(object: URL(fileURLWithPath: abs) as NSURL)
   }
 
-  func run(_ action: FileAction, _ root: String, _ row: (path: String, dir: Bool)) {
+  /// An entry's action (actions.ts `runFileAction`); 插入路径到终端 goes into `session`, the session shown.
+  func run(_ action: FileAction, _ root: String, _ row: (path: String, dir: Bool), session: String? = nil) {
     switch action {
     case .preview:
       if !row.dir { showPreview(root, row.path) }
@@ -271,6 +307,12 @@ final class FilesStore {
     case .reveal:
       if let abs = resolved(root, row.path) {
         NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: abs)])
+      }
+    case .insert:
+      setNotice(root, nil)
+      guard let session else { return }
+      if let reason = TerminalFileInput.insertPath(row.path, dir: row.dir, session: session) {
+        setNotice(root, String(ui: "没有插入路径：\(reason)"))
       }
     case .copy:
       NSPasteboard.general.clearContents()

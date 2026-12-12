@@ -87,6 +87,11 @@ struct SessionToolbar: ToolbarContent {
       }
       ToolbarSpacer(.fixed, placement: .primaryAction)
     }
+    // The paperclip (Figma 143A): the files' paths into the shown session. A group: a builder takes ten items.
+    Group {
+      ToolbarItem(placement: .primaryAction) { AttachFilesButton(session: selectedTab) }
+      ToolbarSpacer(.fixed, placement: .primaryAction)
+    }
     ToolbarItem(placement: .primaryAction) {
       Menu {
         if panels {

@@ -17,9 +17,6 @@ struct MainWindow: View {
   /// This window's panes and the session with the keyboard (its shown session).
   private let panes: PaneLayout
   @State private var selection: SidebarSelection?
-  @State private var inspector: InspectorView?
-  /// The view ⇧⌘B opens when the panel is closed: the last one shown, files at first (the Electron app's lastRightPanel).
-  @State private var lastInspector: InspectorView
   @State private var panelWidth: CGFloat = 320
   @State private var columns = NavigationSplitViewVisibility.all
   @State private var overview = OverviewModel()
@@ -58,8 +55,7 @@ struct MainWindow: View {
     let main = key == AppWindows.main
     let session = main ? panes.active() ?? Self.firstSession(store, launch) : panes.active()
     _selection = State(initialValue: main && launch.screen == .overview ? .overview : session.map { .session($0) })
-    _inspector = State(initialValue: main ? launch.inspector : nil)
-    _lastInspector = State(initialValue: launch.inspector ?? .files)
+    if main, let view = launch.inspector { InspectorPanels.shared.launch(view, on: session) }
     _columns = State(initialValue: windows.record(key)?.sidebarCollapsed == true ? .detailOnly : .all)
     let status = store.makeStatus()
     _status = State(initialValue: status)
@@ -83,6 +79,16 @@ struct MainWindow: View {
   private var selectedTab: String {
     get { panes.current }
     nonmutating set { panes.current = newValue }
+  }
+
+  /// The right panel's view: the shown session's own (InspectorPanels); only the main window has the panel.
+  private var inspector: InspectorView? {
+    get { isMain ? InspectorPanels.shared.view(selectedTab) : nil }
+    nonmutating set { if isMain { InspectorPanels.shared.set(selectedTab, newValue) } }
+  }
+
+  private var inspectorBinding: Binding<InspectorView?> {
+    Binding(get: { inspector }, set: { inspector = $0 })
   }
 
   private var tabBinding: Binding<String> {
@@ -194,7 +200,8 @@ struct MainWindow: View {
           selection: $selection, selectedTab: tabBinding, panes: panes.split?.sessions ?? [], windowKey: key)
       )
       .only(isMain) {
-        $0.modifier(BrowserRequests(inspector: $inspector, selectedTab: tabBinding, selection: $selection))
+        $0.modifier(BrowserRequests(inspector: inspectorBinding, selectedTab: tabBinding, selection: $selection))
+          .modifier(InspectorRequests(inspector: inspectorBinding, selectedTab: tabBinding, selection: $selection))
       }
       .environment(status)
       .environment(sessionTabs)
@@ -280,7 +287,7 @@ struct MainWindow: View {
         case .overview: selection = .overview
         case .inspector:
           if selection == .overview, listed(selectedTab) { selection = .session(selectedTab) }
-          inspector = inspector == nil ? lastInspector : nil
+          inspector = inspector == nil ? InspectorPanels.shared.last : nil
         }
       }
   }
@@ -368,7 +375,7 @@ struct MainWindow: View {
     }
     let panel: () -> Void = {
       guard isMain else { return windows.askMain(.inspector) }
-      inspector = inspector == nil ? lastInspector : nil
+      inspector = inspector == nil ? InspectorPanels.shared.last : nil
     }
     return WindowCommands(
       newTab: onSession && store.newTabRequest(like: id) != nil ? { newTab(like: id) } : nil,
@@ -573,7 +580,7 @@ struct MainWindow: View {
         sessionContent(id, inPane: inPane)
       }
       if isMain, inspector != nil {
-        InspectorPanel(view: $inspector, width: $panelWidth, context: inspectorContext)
+        InspectorPanel(view: inspectorBinding, width: $panelWidth, context: inspectorContext)
           .background(GitPanelAnchor())
           .environment(\.inspectorActions, inspectorActions)
           .padding(.top, 4)
@@ -582,9 +589,6 @@ struct MainWindow: View {
       }
     }
     .animation(reduceMotion ? .easeInOut(duration: 0.15) : .smooth(duration: 0.3), value: inspector != nil)
-    .onChange(of: inspector) { _, view in
-      if let view { lastInspector = view }
-    }
     // A sidebar row and a tab are two ways to pick the session shown: each follows the other.
     .onChange(of: selection) { _, row in
       if case .session(let id) = row, id != selectedTab { selectedTab = id }
@@ -624,7 +628,7 @@ struct MainWindow: View {
     .toolbar {
       SessionToolbar(
         worktree: state.worktree(of: selectedTab), selectedTab: tabBinding, kind: meterKind,
-        live: status.live(selectedTab), inspector: $inspector, status: status, commands: menuCommands,
+        live: status.live(selectedTab), inspector: inspectorBinding, status: status, commands: menuCommands,
         path: store.worktree(of: selectedTab)?.path, claimed: isMain ? autoClaimed : nil, panels: isMain
       ) { kind in
         startTab(like: selectedTab, kind: kind)

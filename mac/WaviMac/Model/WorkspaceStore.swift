@@ -514,6 +514,26 @@ final class WorkspaceStore {
     set(next)
   }
 
+  /// The right panel's view per session and the one ⇧⌘B opens (workspace.ts `rightPanelBySession`,
+  /// `lastRightPanel`), raw `PersistedRightPanel` values; `rightPanel` is the active session's, for older builds.
+  func noteRightPanels(_ bySession: [String: String], last: String) {
+    guard !isPreview else { return }
+    var next = file
+    next.rightPanelBySession = JSRecord()
+    for session in file.sessions {
+      if let view = bySession[session.id].flatMap(PersistedRightPanel.init) {
+        next.rightPanelBySession[session.id] = view
+      }
+    }
+    next.lastRightPanel = PersistedRightPanel(rawValue: last)
+    next.rightPanel = file.activeSessionId.flatMap { next.rightPanelBySession[$0] }
+    guard
+      next.rightPanelBySession != file.rightPanelBySession || next.lastRightPanel != file.lastRightPanel
+        || next.rightPanel != file.rightPanel
+    else { return }
+    set(next)
+  }
+
   // MARK: - Archive (PRD F15)
 
   /// Marks worktree records archived (never the main checkout; workspace-model.ts `archiveWorktrees`): their sessions

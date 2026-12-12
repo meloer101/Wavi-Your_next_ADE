@@ -9,6 +9,10 @@
 // a reboot, session-terminal.ts `start`); one whose process died with the daemon keeps its view, frozen, until 全部恢复
 // starts a new process in it (`restart`).
 // SwiftTerm 1.11.2 does not draw an input method's marked text; this view does (1.14+ would draw it itself).
+// Files dropped on a session's terminal or pasted into it go in as paths (TerminalFileInput, PRD F19). Plain-text URLs
+// and paths of the worktree's files under the pointer are links (PRD F17, xterm-surface.ts's link providers): hovered,
+// they are underlined with the hand pointer and a hint; a click opens them (TerminalLinkActions), a right-click shows
+// their menu. Rows a long line wrapped onto are read as one line.
 import AppKit
 import SwiftTerm
 import SwiftUI
@@ -189,7 +193,16 @@ func terminalText(_ id: String) -> String? { EngineView.text(id) }
 /// reads it while it types (Usage/UsageModel), every 100 ms, so it never copies the whole buffer; the split check reads
 /// it while text streams.
 @MainActor
-func terminalScreen(_ id: String) -> String? { EngineView.screen(id) }
+func terminalScreen(_ id: String) -> String? {
+  #if DEBUG
+    if EngineView.existing(id) == nil, let view = checkTerminals[id] {
+      let terminal = view.getTerminal()
+      return (0..<terminal.rows).map { terminal.getLine(row: $0)?.translateToString(trimRight: true) ?? "" }
+        .joined(separator: "\n")
+    }
+  #endif
+  return EngineView.screen(id)
+}
 
 /// Whether a terminal has a view (its title and screen can be read): the status ticks fast until it has.
 @MainActor
@@ -199,6 +212,15 @@ func hasTerminalView(_ id: String) -> Bool { EngineView.existing(id) != nil }
 /// nothing when it has no view.
 @MainActor
 func printInTerminalView(_ id: String, _ text: String) { EngineView.existing(id)?.feed(text: text) }
+
+/// Whether the program in a terminal turned bracketed paste on (`acceptsBracketedPaste`); false when it has no view.
+@MainActor
+func terminalBracketedPaste(_ id: String) -> Bool {
+  #if DEBUG
+    if EngineView.existing(id) == nil, let view = checkTerminals[id] { return view.getTerminal().bracketedPasteMode }
+  #endif
+  return EngineView.existing(id)?.getTerminal().bracketedPasteMode ?? false
+}
 
 /// The user's keys in a session's terminal, by terminal id: 恢复后发送“继续” calls its send off when the user types.
 @MainActor
@@ -210,6 +232,36 @@ enum TerminalInput {
   /// A terminal's view, for the debug checks (whether it is the same view after a split moved it).
   @MainActor
   func terminalView(_ id: String) -> NSView? { EngineView.existing(id) }
+
+  /// The links a terminal finds in the line on screen row `row` (its rows joined) once the worktree's files are
+  /// checked: the line's text and each link's text and target.
+  @MainActor
+  func terminalLinks(_ id: String, row: Int) async -> (text: String, links: [(text: String, link: TerminalLink)])? {
+    let view: TerminalView? = EngineView.existing(id) ?? checkTerminals[id]
+    guard let line = await view?.checkedLinks(at: row, terminal: id) else { return nil }
+    let text = line.text as NSString
+    return (
+      line.text,
+      line.links.map { (text.substring(with: NSRange(location: $0.start, length: $0.end - $0.start)), $0) }
+    )
+  }
+
+  /// A view with no process for the checks: `text` fed to it as output, sized to `columns` × `rows`. Its id names
+  /// the session (or the panel shell) whose worktree its links resolve against.
+  @MainActor
+  func makeCheckTerminal(_ id: String, columns: Int, rows: Int, text: String) -> NSView {
+    let view = PreviewEngine(frame: CGRect(x: 0, y: 0, width: 1200, height: 600))
+    view.getTerminal().resize(cols: columns, rows: rows)
+    view.feed(text: text)
+    checkTerminals[id] = view
+    return view
+  }
+
+  @MainActor private var checkTerminals: [String: TerminalView] = [:]
+
+  /// Forgets the check's terminals.
+  @MainActor
+  func dropCheckTerminals() { checkTerminals = [:] }
 
   /// A terminal's selected text and font size (what ⌘F found, what ⌘+ made it), for the menu check.
   @MainActor
@@ -343,6 +395,8 @@ private final class EngineView: TerminalView {
     if !held, !PanelTerminalId.isPanel(terminal.id), let snapshot = TerminalSnapshots.load(terminal.id) {
       feed(text: snapshot.data)
     }
+    // The right panel's shells take no files (TerminalArea.tsx).
+    if !PanelTerminalId.isPanel(terminal.id) { registerForDraggedTypes([.fileURL]) }
     listen()
   }
 
@@ -350,6 +404,8 @@ private final class EngineView: TerminalView {
     session.onOutput = { [weak self] text in
       guard let self else { return }
       feed(text: text)
+      // What is under the pointer may have moved: the link is found again on the next move.
+      if hovered != nil { clearHover() }
       session.parsed(text.utf16.count)
       if TerminalAppearance.current.screenReader { scheduleReading() }
     }
@@ -501,6 +557,195 @@ private final class EngineView: TerminalView {
       userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.medium.rawValue])
   }
 
+  // MARK: - Files in (PRD F19)
+
+  override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
+    guard TerminalFileInput.hasFiles(sender.draggingPasteboard) else { return [] }
+    TerminalDrops.shared.target = session.id
+    return .copy
+  }
+
+  override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
+    TerminalFileInput.hasFiles(sender.draggingPasteboard) ? .copy : []
+  }
+
+  override func draggingExited(_ sender: (any NSDraggingInfo)?) {
+    if TerminalDrops.shared.target == session.id { TerminalDrops.shared.target = nil }
+  }
+
+  override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+    draggingExited(sender)
+    let paths = TerminalFileInput.droppedPaths(sender.draggingPasteboard)
+    guard !paths.isEmpty else { return false }
+    TerminalFileInput.add(session.id, paths)
+    return true
+  }
+
+  /// ⌘V of files or of a picture puts their paths in (`pastedFiles`); ordinary text pastes as always. The right
+  /// panel's shells paste text only.
+  override func paste(_ sender: Any) {
+    if !PanelTerminalId.isPanel(session.id), let paths = TerminalFileInput.pastedPaths(.general) {
+      TerminalFileInput.add(session.id, paths)
+      return
+    }
+    super.paste(sender)
+  }
+
+  // MARK: - Links (PRD F17)
+
+  /// One line as the terminal shows it: its screen rows (a long line wraps onto several), its text and the cell of
+  /// every UTF-16 offset of it, and the links found in it (paths once they are checked).
+  struct LineLinks {
+    var rows: ClosedRange<Int>
+    var text: String
+    var cells: [Int]
+    var links: [TerminalLink]
+  }
+
+  /// The link under the pointer and the line it is in.
+  private var hovered: (line: LineLinks, link: TerminalLink)?
+  /// The line the pointer is over and its links found so far.
+  private var line: LineLinks?
+  private var resolving: Task<Void, Never>?
+  private var pressedCell: (row: Int, col: Int)?
+  /// SwiftTerm opened an OSC 8 link during this mouse-up.
+  fileprivate var openedOsc8 = false
+  private lazy var underline: LinkUnderline = {
+    let view = LinkUnderline()
+    addSubview(view)
+    return view
+  }()
+  private var linkTracking: NSTrackingArea?
+
+  override func updateTrackingAreas() {
+    super.updateTrackingAreas()
+    if let linkTracking { removeTrackingArea(linkTracking) }
+    let area = NSTrackingArea(
+      rect: .zero, options: [.activeInKeyWindow, .mouseMoved, .mouseEnteredAndExited, .inVisibleRect], owner: self)
+    addTrackingArea(area)
+    linkTracking = area
+  }
+
+  /// The screen cell under a point of the view (SwiftTerm's `calculateMouseHit`, without the scrollback).
+  private func cellAt(_ point: NSPoint) -> (row: Int, col: Int)? {
+    let size = cell
+    guard size.width > 0, size.height > 0 else { return nil }
+    let terminal = getTerminal()
+    let col = Int(point.x / size.width)
+    let row = Int((bounds.height - point.y) / size.height)
+    guard (0..<terminal.cols).contains(col), (0..<terminal.rows).contains(row) else { return nil }
+    return (row, col)
+  }
+
+  /// The links of the line at `row`: URLs at once, the worktree's files once checked (then `found` runs again).
+  private func links(at row: Int, found: @escaping @MainActor (LineLinks) -> Void) -> LineLinks? {
+    guard let read = linkLine(at: row) else { return nil }
+    if let line, line.rows == read.rows, line.text == read.text { return line }
+    let found0 = TerminalLinkActions.find(read.text)
+    let next = LineLinks(rows: read.rows, text: read.text, cells: read.cells, links: found0.urls)
+    line = next
+    resolving?.cancel()
+    let id = session.id
+    resolving = Task { [weak self] in
+      let files = await TerminalLinkActions.resolve(found0.candidates, terminal: id)
+      guard !Task.isCancelled, let self, var current = self.line, current.rows == next.rows, current.text == next.text
+      else { return }
+      current.links = (current.links + files).sorted { $0.start < $1.start }
+      self.line = current
+      found(current)
+    }
+    return next
+  }
+
+  /// The link drawn over `cell` of a line, if any.
+  private func link(in line: LineLinks, at cell: (row: Int, col: Int)) -> TerminalLink? {
+    let offset = (cell.row - line.rows.lowerBound) * getTerminal().cols + cell.col
+    return line.links.first { link in
+      link.start < link.end && link.end < line.cells.count && line.cells[link.start] <= offset
+        && offset < line.cells[link.end]
+    }
+  }
+
+  private func hover(at point: NSPoint) {
+    guard let cell = cellAt(point), let line = links(at: cell.row, found: { [weak self] _ in self?.hover(at: point) })
+    else { return clearHover() }
+    guard let link = link(in: line, at: cell) else { return clearHover() }
+    if let hovered, hovered.link == link, hovered.line.rows == line.rows { return }
+    hovered = (line, link)
+    showUnderline(line, link)
+    toolTip = TerminalLinkActions.hint(link.target)
+    NSCursor.pointingHand.set()
+  }
+
+  private func clearHover() {
+    guard hovered != nil else { return }
+    hovered = nil
+    underline.segments = []
+    toolTip = nil
+    NSCursor.iBeam.set()
+  }
+
+  /// One underline per screen row the link covers, in the text colour.
+  private func showUnderline(_ line: LineLinks, _ link: TerminalLink) {
+    let cols = getTerminal().cols
+    let size = cell
+    let from = line.cells[link.start]
+    let to = line.cells[link.end]
+    var segments: [NSRect] = []
+    var offset = from
+    while offset < to {
+      let row = line.rows.lowerBound + offset / cols
+      let col = offset % cols
+      let count = min(cols - col, to - offset)
+      let y = bounds.height - CGFloat(row + 1) * size.height
+      segments.append(NSRect(x: CGFloat(col) * size.width, y: y + 1, width: CGFloat(count) * size.width, height: 1))
+      offset += count
+    }
+    underline.frame = bounds
+    underline.color = nativeForegroundColor
+    underline.segments = segments
+  }
+
+  override func mouseMoved(with event: NSEvent) {
+    super.mouseMoved(with: event)
+    hover(at: convert(event.locationInWindow, from: nil))
+  }
+
+  override func mouseExited(with event: NSEvent) {
+    super.mouseExited(with: event)
+    clearHover()
+  }
+
+  override func mouseDown(with event: NSEvent) {
+    let point = convert(event.locationInWindow, from: nil)
+    pressedCell = event.clickCount == 1 ? cellAt(point) : nil
+    super.mouseDown(with: event)
+  }
+
+  /// A click on a link (the pointer still on the cell it was pressed on, nothing selected) opens it: plain in the app,
+  /// ⌘ outside it.
+  override func mouseUp(with event: NSEvent) {
+    let pressed = pressedCell
+    pressedCell = nil
+    openedOsc8 = false
+    super.mouseUp(with: event)
+    // ⌘ on an OSC 8 link: SwiftTerm opened it (`requestOpenLink`).
+    if openedOsc8 { return }
+    let point = convert(event.locationInWindow, from: nil)
+    guard let pressed, let cell = cellAt(point), cell == pressed, !selectionActive,
+      let line = links(at: cell.row, found: { _ in }), let link = link(in: line, at: cell)
+    else { return }
+    TerminalLinkActions.open(link.target, terminal: session.id, external: event.modifierFlags.contains(.command))
+  }
+
+  override func menu(for event: NSEvent) -> NSMenu? {
+    let point = convert(event.locationInWindow, from: nil)
+    if let cell = cellAt(point), let line = links(at: cell.row, found: { _ in }), let link = link(in: line, at: cell) {
+      return TerminalLinkActions.menu(link.target, terminal: session.id)
+    }
+    return super.menu(for: event)
+  }
+
   // MARK: - Marked text
 
   override func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
@@ -542,6 +787,64 @@ private final class EngineView: TerminalView {
       width: markedLabel.fittingSize.width, height: cell.height)
   }
 
+}
+
+/// The hovered link's underline over the terminal's cells; it takes no clicks.
+private final class LinkUnderline: NSView {
+  var segments: [NSRect] = [] {
+    didSet { needsDisplay = true }
+  }
+  var color: NSColor = .labelColor
+
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+  override func draw(_ dirtyRect: NSRect) {
+    color.setFill()
+    for segment in segments { segment.fill() }
+  }
+}
+
+extension TerminalView {
+  /// The screen rows of the line `row` is part of, its text and cells (`cellText` over the rows joined).
+  fileprivate func linkLine(at row: Int) -> (rows: ClosedRange<Int>, text: String, cells: [Int])? {
+    let terminal = getTerminal()
+    guard terminal.getLine(row: row) != nil else { return nil }
+    var first = row
+    while first > 0, terminal.getLine(row: first)?.isWrapped == true { first -= 1 }
+    var last = row
+    while last + 1 < terminal.rows, terminal.getLine(row: last + 1)?.isWrapped == true { last += 1 }
+    var cells: [TerminalLinks.Cell] = []
+    for index in first...last {
+      guard let bufferLine = terminal.getLine(row: index) else { continue }
+      var wide = false
+      for col in 0..<terminal.cols {
+        let data = bufferLine[col]
+        let character = terminal.getCharacter(for: data)
+        let empty = character == "\u{0}"
+        if empty && wide {
+          cells.append(TerminalLinks.Cell(chars: "", width: 0))
+          wide = false
+          continue
+        }
+        cells.append(TerminalLinks.Cell(chars: empty ? "" : String(character), width: max(1, Int(data.width))))
+        wide = data.width == 2
+      }
+    }
+    let joined = TerminalLinks.cellText(cells)
+    return (first...last, joined.text, joined.cells)
+  }
+
+  #if DEBUG
+    /// The links of the line on screen row `row` once the worktree's files are checked (the checks read them).
+    fileprivate func checkedLinks(at row: Int, terminal id: String) async -> EngineView.LineLinks? {
+      guard let read = linkLine(at: row) else { return nil }
+      let found = TerminalLinkActions.find(read.text)
+      let files = await TerminalLinkActions.resolve(found.candidates, terminal: id)
+      return EngineView.LineLinks(
+        rows: read.rows, text: read.text, cells: read.cells,
+        links: (found.urls + files).sorted { $0.start < $1.start })
+    }
+  #endif
 }
 
 extension TerminalView {
@@ -605,6 +908,7 @@ extension EngineView: @preconcurrency TerminalViewDelegate {
   /// the built-in browser, anything else in the system. SwiftTerm 1.11.2 reports only ⌘-click on an OSC 8 link, so
   /// that click is the one that reaches the built-in browser here.
   func requestOpenLink(source: TerminalView, link: String, params: [String: String]) {
+    openedOsc8 = true
     BrowserPages.shared.terminalLink(session: session.id, link: link, external: false)
   }
 

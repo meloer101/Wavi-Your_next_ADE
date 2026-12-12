@@ -651,7 +651,8 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
         super.flagsChanged(with: event)
     }
     
-    public override func mouseExited(with event: NSEvent) {
+    // Wavi: open, so the app's view can find links under the pointer.
+    open override func mouseExited(with event: NSEvent) {
         turnOffUrlPreview()
         super.mouseExited(with: event)
     }
@@ -1211,7 +1212,8 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
         }
     }
     
-    public override func mouseDown(with event: NSEvent) {
+    // Wavi: open, so the app's view can find links under the pointer.
+    open override func mouseDown(with event: NSEvent) {
         if allowMouseReporting && terminal.mouseMode.sendButtonPress() {
             sharedMouseEvent(with: event)
             return
@@ -1250,7 +1252,8 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
     
     var didSelectionDrag: Bool = false
     
-    public override func mouseUp(with event: NSEvent) {
+    // Wavi: open, so the app's view can find links under the pointer.
+    open override func mouseUp(with event: NSEvent) {
         if event.modifierFlags.contains(.command){
             if let payload = getPayload(for: event) as? String {
                 if let (url, params) = urlAndParamsFrom(payload: payload) {
@@ -1371,7 +1374,8 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
         }
     }
     
-    public override func mouseMoved(with event: NSEvent) {
+    // Wavi: open, so the app's view can find links under the pointer.
+    open override func mouseMoved(with event: NSEvent) {
         let hit = calculateMouseHit(with: event)
         if commandActive {
             if let payload = getPayload(for: event) as? String {

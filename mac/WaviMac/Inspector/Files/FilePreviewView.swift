@@ -18,6 +18,11 @@ struct FilePreviewView: View {
   let revision: Int
   /// A Markdown file shows its source (the header's toggle).
   let source: Bool
+  /// The line a `path:line` link asked for: scrolled to the middle once per request and marked (Figma 143E).
+  var line: Int? = nil
+  var request = 0
+  /// The session shown: 插入路径到终端 (⌘⇧I) types into it.
+  var session: String? = nil
 
   /// What one load asks for: another file, letter or revision reads the file again.
   private struct Request: Hashable {
@@ -42,6 +47,14 @@ struct FilePreviewView: View {
   @State private var failed: String?
   /// Bumped by every load; a step of an older load is dropped.
   @State private var generation = 0
+  /// The request the preview last scrolled for.
+  @State private var scrolledFor: Int?
+
+  private struct ScrollTarget: Hashable {
+    var request: Int
+    var line: Int?
+    var count: Int
+  }
   @FocusState private var focused: Bool
 
   var body: some View {
@@ -76,6 +89,13 @@ struct FilePreviewView: View {
         .lineLimit(1)
         .truncationMode(.head)
         .help(Text(verbatim: path))
+      if let line {
+        Text("第 \(line) 行")
+          .font(.system(size: 11))
+          .foregroundStyle(.tertiary)
+          .lineLimit(1)
+          .layoutPriority(1)
+      }
       if let letter {
         let mark = FileMark(letter)
         Text(verbatim: mark.rawValue)
@@ -138,18 +158,26 @@ struct FilePreviewView: View {
           .onDisappear { FilesPanelCheck.drawnMarkdown = ("", []) }
         #endif
     } else if let current {
-      ScrollView {
-        LazyVStack(alignment: .leading, spacing: 0) {
-          ForEach(current.lines) { PreviewLineView(line: $0) }
-          if current.truncated {
-            Text("只显示前 \(PreviewModel.maxLines) 行，用默认编辑器打开查看全部（⌘↩）")
-              .font(.caption)
-              .foregroundStyle(.tertiary)
-              .padding(.top, 8)
-              .padding(.leading, 2 + 34 + 16)
+      ScrollViewReader { proxy in
+        ScrollView {
+          LazyVStack(alignment: .leading, spacing: 0) {
+            ForEach(current.lines) { PreviewLineView(line: $0, target: $0.number == line).id($0.number) }
+            if current.truncated {
+              Text("只显示前 \(PreviewModel.maxLines) 行，用默认编辑器打开查看全部（⌘↩）")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+                .padding(.top, 8)
+                .padding(.leading, 2 + 34 + 16)
+            }
           }
+          .padding(.bottom, 8)
         }
-        .padding(.bottom, 8)
+        .task(id: ScrollTarget(request: request, line: line, count: current.lines.count)) {
+          // FilePreview.tsx: centre the asked line once the text is in, once per request.
+          guard let line, current.lines.contains(where: { $0.number == line }), scrolledFor != request else { return }
+          scrolledFor = request
+          proxy.scrollTo(line, anchor: .center)
+        }
       }
       .accessibilityLabel(Text("\(path) 预览"))
     }
@@ -234,7 +262,7 @@ struct FilePreviewView: View {
     guard let action = FileAction.forKey(press.key, characters: press.characters, press.modifiers),
       action != .preview
     else { return .ignored }
-    store.run(action, root, (path, false))
+    store.run(action, root, (path, false), session: session)
     return .handled
   }
 }
@@ -243,6 +271,8 @@ struct FilePreviewView: View {
 /// 16 between, the text in SF Mono 12 on a 20 high line.
 private struct PreviewLineView: View {
   let line: PreviewLine
+  /// The line a `path:line` link asked for, on the selected background.
+  var target = false
 
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: 0) {
@@ -262,6 +292,9 @@ private struct PreviewLineView: View {
     }
     .font(.system(size: 12, design: .monospaced))
     .frame(minHeight: 20)
+    .background {
+      if target { Rectangle().fill(.quinary) }
+    }
     .background(alignment: .leading) {
       if let mark = line.mark {
         Rectangle()

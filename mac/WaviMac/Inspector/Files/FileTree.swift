@@ -1,7 +1,8 @@
 // The tree (Figma 138I; src/renderer/panels/files/FileTree.tsx): rows 24 high, 16 per level, the chevron, the folder or
 // document symbol, the name and the git letter. A click selects (a folder opens on the first click), a double-click
-// previews a file; ↑↓ move, → opens or steps in, ← closes or steps out, ⏎ opens a folder or previews a file, and the
-// file actions' keys (FileAction) work on the selected row. The right-click menu holds the same actions. Above the
+// previews a file (an `.html` file opens in the built-in browser); ↑↓ move, → opens or steps in, ← closes or steps
+// out, ⏎ opens a folder or previews a file, and the file actions' keys (FileAction) work on the selected row. The
+// right-click menu holds the same actions (Figma 143B, 插入路径到终端 included). A row drags out as its file. Above the
 // tree, FilesView.tsx's filter row: the name filter (Esc clears it, ↓ moves to the tree) and 有改动 N, which shows only
 // the changed files; both draw the matches as a tree with every folder open (FileTreeModel.pathRows).
 import SwiftUI
@@ -11,6 +12,8 @@ struct FileTreeView: View {
   let store: FilesStore
   let root: String
   let files: RootFiles
+  /// The session shown: 插入路径到终端 types into it.
+  let session: String
 
   private enum Focus { case filter, tree }
   @FocusState private var focus: Focus?
@@ -137,7 +140,7 @@ struct FileTreeView: View {
       // A folder opens on the first click; the second click of a double-click must not shut it again.
       if count == 1 { store.toggle(root, row.path) }
     } else if count == 2 {
-      store.showPreview(root, row.path)
+      store.activate(root, row.path)
     }
   }
 
@@ -173,7 +176,11 @@ struct FileTreeView: View {
       guard let row, let action = FileAction.forKey(press.key, characters: press.characters, press.modifiers) else {
         return .ignored
       }
-      if action == .preview { activate(row) } else { store.run(action, root, (row.path, row.dir)) }
+      if action == .preview {
+        activate(row)
+      } else {
+        store.run(action, root, (row.path, row.dir), session: session)
+      }
       return .handled
     }
   }
@@ -190,6 +197,9 @@ struct FileTreeView: View {
     .keyboardShortcut(.return, modifiers: .command)
     Button("在 Finder 中显示", systemImage: "folder") { store.run(.reveal, root, target) }
       .keyboardShortcut("r", modifiers: [.command, .shift])
+    Divider()
+    Button("插入路径到终端", systemImage: "at") { store.run(.insert, root, target, session: session) }
+      .keyboardShortcut("i", modifiers: [.command, .shift])
     Button("复制相对路径", systemImage: "doc.on.doc") { store.run(.copy, root, target) }
       .keyboardShortcut("c", modifiers: [.command, .option])
   }
