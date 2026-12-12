@@ -30,7 +30,7 @@ final class GuiChatMap {
   /// Puts the state into the chat, setting only what changed (an equal value set again still redraws its readers).
   func apply(
     _ state: GuiState, context: ContextUsage?, failure: String?, catalog: GuiModelCatalog?, branches: [GuiBranch] = [],
-    canEdit: Bool = false, to chat: ChatSession
+    canEdit: Bool = false, workflows: [WorkflowRun] = [], to chat: ChatSession
   ) {
     if chat.busy != state.busy { chat.busy = state.busy }
     let used = min(max((context?.percent ?? 0) / 100, 0), 1)
@@ -53,6 +53,27 @@ final class GuiChatMap {
       if !changes.isEmpty { files[permission.id] = changes.map(Self.diff) }
     }
     if chat.permissionFiles != files { chat.permissionFiles = files }
+    // Figma 147L / 147M: Claude's workflow runs at their Workflow calls, and the run waiting for 运行.
+    var runs: [String: WorkflowRun] = [:]
+    for run in workflows { if let tool = run.toolUseId { runs[tool] = run } }
+    if chat.workflows != runs { chat.workflows = runs }
+    var ask = Self.workflowAsk(state.prompts, items: state.items)
+    if let ask0 = ask, chat.workflowAsk?.id == ask0.id { ask?.pending = chat.workflowAsk?.pending ?? false }
+    if chat.workflowAsk != ask { chat.workflowAsk = ask }
+  }
+
+  /// Figma 147L (ChatPane.tsx `workflowAsk`): a Workflow's permission prompt is answered on the card at its call, the
+  /// running call the agent waits at (model.ts `waitingToolId`); with no such call it stays a prompt card.
+  static func workflowAsk(_ prompts: [GuiPrompt], items: [ChatItem]) -> WorkflowAskState? {
+    guard
+      let permission = prompts.lazy.compactMap({ prompt -> GuiPermissionPrompt? in
+        if case .permission(let permission) = prompt, permission.workflow != nil { return permission }
+        return nil
+      }).first, let workflow = permission.workflow
+    else { return nil }
+    let lastTool = items.last { if case .tool(let tool) = $0 { tool.todos == nil } else { false } }
+    guard case .tool(let tool)? = lastTool, tool.state == .running else { return nil }
+    return WorkflowAskState(id: permission.id, toolId: tool.id, name: workflow.name, phases: workflow.phases)
   }
 
   private func draw(_ drawn: Drawn, _ chat: ChatSession) {

@@ -1549,59 +1549,6 @@
       "out": 2
     }
   ],
-  "empty": [
-    {
-      "items": [],
-      "live": null,
-      "busy": false,
-      "queued": [],
-      "out": true
-    },
-    {
-      "items": [
-        {
-          "kind": "user",
-          "id": "u",
-          "at": 1,
-          "text": "u",
-          "images": 0
-        }
-      ],
-      "live": null,
-      "busy": false,
-      "queued": [],
-      "out": false
-    },
-    {
-      "items": [],
-      "live": {
-        "kind": "text",
-        "text": "x"
-      },
-      "busy": false,
-      "queued": [],
-      "out": false
-    },
-    {
-      "items": [],
-      "live": null,
-      "busy": true,
-      "queued": [],
-      "out": false
-    },
-    {
-      "items": [],
-      "live": null,
-      "busy": false,
-      "queued": [
-        {
-          "id": "q",
-          "text": "x"
-        }
-      ],
-      "out": false
-    }
-  ],
   "zoom": [
     {
       "image": {

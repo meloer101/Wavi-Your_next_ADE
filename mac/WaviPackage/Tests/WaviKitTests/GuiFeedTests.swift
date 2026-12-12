@@ -1,6 +1,6 @@
 // Replays Vectors/gui-feed.json (src/renderer/gui/gui-feed.vectors.test.ts): the GUI chat's feed blocks with their
 // subagent subtrees, an edited message's versions, the run row and clocks, folding, the send flight, the `/` menu, the
-// model menu's families, the empty chat and the image preview's view math.
+// model menu's families and the image preview's view math.
 import Testing
 
 @testable import WaviKit
@@ -149,18 +149,7 @@ private func command(_ value: JSONValue) -> GuiCommand {
   }
 }
 
-@Test func emptyChatAndZoomMatchTheTS() {
-  for vector in feed["empty"]?.array ?? [] {
-    let live = vector["live"].flatMap { l -> GuiLive? in
-      l["kind"]?.string.flatMap(GuiLive.Kind.init(rawValue:)).map { GuiLive(kind: $0, text: l["text"]?.string ?? "") }
-    }
-    let queued = (vector["queued"]?.array ?? []).map {
-      GuiQueued(id: $0["id"]?.string ?? "", text: $0["text"]?.string ?? "")
-    }
-    let out = GuiFeed.chatIsEmpty(
-      items: items(vector["items"]), live: live, busy: vector["busy"]?.bool == true, queued: queued)
-    #expect(out == vector["out"]?.bool)
-  }
+@Test func zoomMatchesTheTS() {
   for vector in feed["zoom"]?.array ?? [] {
     let image = size(vector["image"])
     let stage = size(vector["stage"])

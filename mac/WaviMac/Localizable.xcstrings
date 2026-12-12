@@ -1053,6 +1053,24 @@
         }
       }
     },
+    "%lld 个出错" : {
+      "comment" : "GUI workflow card: a finished run with failed agents (Figma 147M)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld failed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个出错"
+          }
+        }
+      }
+    },
     "%lld 个子任务等你处理" : {
       "comment" : "task board: a parent card's line; how many below wait on you",
       "extractionState" : "manual",
@@ -6857,6 +6875,24 @@
         }
       }
     },
+    "已停止" : {
+      "comment" : "GUI workflow card: run status",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已停止"
+          }
+        }
+      }
+    },
     "已关闭" : {
       "comment" : "GitHub detail: a closed item",
       "extractionState" : "manual",
@@ -7463,6 +7499,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已撤销提交"
+          }
+        }
+      }
+    },
+    "已暂停" : {
+      "comment" : "GUI workflow card: run status",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已暂停"
           }
         }
       }
@@ -8725,6 +8779,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "换一个"
+          }
+        }
+      }
+    },
+    "排队" : {
+      "comment" : "GUI workflow card: an agent waiting to start",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Queued"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "排队"
           }
         }
       }
@@ -11723,6 +11795,24 @@
         }
       }
     },
+    "没能停下 %@" : {
+      "comment" : "GUI chat: 停止 on a workflow run did not stop it; %@ is the run",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not stop %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能停下 %@"
+          }
+        }
+      }
+    },
     "没能创建 worktree：%@" : {
       "comment" : "New session: the session line when its worktree could not be created; the argument is why",
       "localizations" : {
@@ -12903,6 +12993,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "等你确认计划"
+          }
+        }
+      }
+    },
+    "等额度恢复后接着跑" : {
+      "comment" : "GUI workflow card: a paused run",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continues once usage resets"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等额度恢复后接着跑"
           }
         }
       }

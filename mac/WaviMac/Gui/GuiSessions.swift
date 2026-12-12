@@ -174,8 +174,9 @@ final class GuiSessions {
         if claude { hooks.adoptGui(id, journal) }
       },
       prompts: { [weak self, weak entry] open in
-        entry?.prompts = open
-        self?.prompts.set(id, open.map(GuiChatMap.prompt))
+        guard let self, let entry else { return }
+        entry.prompts = open
+        self.showPrompts(entry)
       },
       ended: { [hooks = terminals.hooks] in
         if claude { hooks.closed(id) }
@@ -225,7 +226,8 @@ final class GuiSessions {
     let canEdit = GuiChat.guiCanEdit(entry.agent.rawValue)
     entry.map.apply(
       state, context: session.context, failure: entry.failure, catalog: entry.catalog, branches: entry.branches,
-      canEdit: canEdit, to: chat)
+      canEdit: canEdit, workflows: session.workflows ?? [], to: chat)
+    showPrompts(entry)
     readBranches(entry, state, canEdit: canEdit)
     // Saved on the session, so a restarted agent resumes its conversation with them (store.ts `rememberPicks`).
     guard let seen = entry.config, seen != state.config else {
@@ -304,6 +306,29 @@ final class GuiSessions {
   /// The chosen versions changed: the chat is drawn again.
   fileprivate func redraw(_ entry: GuiEntry) { apply(entry) }
 
+  /// The open prompts in the prompt bar, but for a Workflow's ask, answered on its card (Figma 147L); set again only
+  /// when what shows changes.
+  private func showPrompts(_ entry: GuiEntry) {
+    let ask = GuiChatMap.workflowAsk(entry.prompts, items: entry.session?.state.items ?? [])
+    let shown = entry.prompts.filter { $0.id != ask?.id }
+    guard shown.map(\.id) != entry.promptsShown else { return }
+    entry.promptsShown = shown.map(\.id)
+    prompts.set(entry.id, shown.map(GuiChatMap.prompt))
+  }
+
+  /// Figma 147L: 运行 allows the Workflow call once, 拒绝 rejects it, whatever the agent named its options.
+  fileprivate func answerWorkflow(_ entry: GuiEntry, _ id: String, allow: Bool) {
+    guard let session = entry.session, case .permission(let permission)? = entry.prompts.first(where: { $0.id == id })
+    else { return }
+    let kinds: [GuiPermissionOption.Kind] = allow ? [.allowOnce, .allowAlways] : [.rejectOnce, .rejectAlways]
+    guard let option = kinds.lazy.compactMap({ kind in permission.options.first { $0.kind == kind } }).first else {
+      return
+    }
+    if !session.answer(.permission(id: id, optionId: option.id, message: nil)) {
+      print("[gui] \(entry.id) took no answer for", id)
+    }
+  }
+
   private func answer(_ id: String, _ answer: PromptAnswer) {
     guard let entry = entries[id], let session = entry.session,
       let reply = GuiChatMap.answer(answer, open: entry.prompts)
@@ -360,6 +385,8 @@ final class GuiEntry: ChatBackend {
   let map = GuiChatMap()
   /// What the agent waits on now, to map the prompt bar's answers back.
   var prompts: [GuiPrompt] = []
+  /// The ids of the prompts the prompt bar was last given (`showPrompts`).
+  var promptsShown: [String] = []
   /// Why the agent could not be started (shown in the chat).
   var failure: String?
   /// The catalog's models, before the agent lists its own.
@@ -389,6 +416,8 @@ final class GuiEntry: ChatBackend {
   func choose(model: String) { owner?.set(self, .model, model) }
   func choose(effort: String) { owner?.set(self, .thoughtLevel, effort) }
   func choose(mode: ModeChoice) { owner?.choose(self, mode: mode) }
+  func answerWorkflow(_ id: String, allow: Bool) { owner?.answerWorkflow(self, id, allow: allow) }
+  func stopWorkflow(_ taskId: String) async -> Bool { await session?.stopTask(taskId) ?? false }
   func choose(fast: Bool) { owner?.set(self, .fast, fast ? "on" : "off") }
   func choose(ultracode: Bool) { owner?.set(self, .ultracode, ultracode ? "on" : "off") }
 

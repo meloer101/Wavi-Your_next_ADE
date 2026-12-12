@@ -55,11 +55,14 @@ enum TranscriptBlock: Identifiable {
   /// A run of tool calls and thinking; `open` for the run of the turn in progress.
   case steps(id: String, calls: [ChatItemState], open: Bool)
   case item(ChatItemState)
+  /// Figma 147L / 147M: a Workflow call, drawn as its run's card (a plain row before it has one).
+  case workflow(ToolItemState)
 
   var id: String {
     switch self {
     case .steps(let id, _, _): id
     case .item(let item): item.id
+    case .workflow(let tool): tool.id
     }
   }
 
@@ -77,6 +80,9 @@ enum TranscriptBlock: Identifiable {
     }
     for (index, item) in items.enumerated() {
       switch item {
+      case .tool(let tool) where GuiFeed.isWorkflowTool(tool.name):
+        closeRun()
+        blocks.append(.workflow(tool))
       case .tool, .thinking:
         if run.isEmpty { runStart = index }
         run.append(item)
@@ -116,6 +122,7 @@ enum TranscriptBlock: Identifiable {
     switch self {
     case .steps(_, let calls, _): calls.last?.at ?? 0
     case .item(let item): item.at
+    case .workflow(let tool): tool.at
     }
   }
 }
@@ -149,6 +156,14 @@ private struct BlockView: View {
         }
       case .item(.user(let user)):
         UserMessageView(user: user, session: session)
+      case .workflow(let tool):
+        if let run = session.workflows[tool.id] {
+          WorkflowRunCard(run: run) { session.stopWorkflow(run) }
+        } else if let ask = session.workflowAsk, ask.toolId == tool.id {
+          WorkflowAskCard(ask: ask) { session.answerWorkflow(allow: $0) }
+        } else {
+          ToolRowView(call: .tool(tool), open: nil, waiting: tool.id == waiting)
+        }
       case .item(let item):
         ItemView(item: item)
       }

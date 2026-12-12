@@ -1,7 +1,7 @@
 // Inputs and outputs of the GUI chat's pure view logic (model.ts, branches.ts, image-zoom.ts) for the native app's Swift
 // port to replay (PRD §6.21: the TS implementation is the behaviour reference until N5): the feed's blocks with their
 // subagent subtrees, an edited message's versions, the run row and its clock, folding, the send flight, the `/` menu,
-// the model menu's families, the empty chat and the image preview's view math.
+// the model menu's families and the image preview's view math.
 // `WAVI_WRITE_VECTORS=1 npx vitest run src/renderer/gui/gui-feed.vectors.test.ts` writes the file after a deliberate
 // change. Replayed by mac/WaviPackage/Tests/WaviKitTests/GuiFeedTests.swift.
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -12,7 +12,6 @@ import type { ChatItem } from '@shared/transcript-chat'
 import { branchedChat } from './branches'
 import { canPan, clampOffset, clampScale, fitScale, ratioLabel, zoomOffset } from './image-zoom'
 import {
-  chatIsEmpty,
   feedBlocks,
   flightOf,
   foldsMessage,
@@ -177,13 +176,6 @@ describe('gui-feed vectors', () => {
       })),
       families: MODEL_LISTS.map((values) => ({ values, out: modelFamilies(values) })),
       steps: STEPS.map(([index, delta, length]) => ({ index, delta, length, out: stepIndex(index, delta, length) })),
-      empty: [
-        { items: [], live: null, busy: false, queued: [] },
-        { items: [user('u', 1)], live: null, busy: false, queued: [] },
-        { items: [], live: { kind: 'text' as const, text: 'x' }, busy: false, queued: [] },
-        { items: [], live: null, busy: true, queued: [] },
-        { items: [], live: null, busy: false, queued: [{ id: 'q', text: 'x' }] }
-      ].map((state) => ({ ...state, out: chatIsEmpty(state) })),
       zoom: SIZES.map(({ image, stage }) => {
         const fit = fitScale(image, stage)
         return {

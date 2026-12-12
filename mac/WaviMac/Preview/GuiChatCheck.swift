@@ -69,7 +69,10 @@
         onRedraw()
       }
       func answerWorkflow(_ id: String, allow: Bool) { workflowAnswers.append((id, allow)) }
-      func stopWorkflow(_ taskId: String) { stoppedTasks.append(taskId) }
+      func stopWorkflow(_ taskId: String) async -> Bool {
+        stoppedTasks.append(taskId)
+        return taskId != "stuck"
+      }
     }
 
     static func user(_ id: String, _ text: String, at: Double = 1) -> ChatItem {
@@ -99,6 +102,7 @@
       }
       await transcript(check)
       composer(check)
+      await workflow(check)
       return results
     }
 
@@ -393,6 +397,96 @@
 
     }
 
+    // MARK: - Workflow (commit 3)
+
+    static let phases = [
+      WorkflowPhase(title: "审查", detail: "安全 · 正确性 · 兼容性 · 测试，4 个 agent 并行"),
+      WorkflowPhase(title: "核实", detail: "每个维度一个 agent 复核发现"), WorkflowPhase(title: "汇总", detail: "去重后按严重程度排序"),
+    ]
+
+    static func reviewRun(taskId: String = "t1", now: Double) -> WorkflowRun {
+      let reviews = ["security", "correctness", "compat", "tests"].map {
+        WorkflowAgent(label: "review:\($0)", phase: 0, state: .done, startedAt: now - 250_000, ms: 90_000)
+      }
+      let verifies = [
+        WorkflowAgent(label: "verify:security", phase: 1, state: .done, startedAt: now - 140_000, ms: 60_000),
+        WorkflowAgent(label: "verify:correctness", phase: 1, state: .running, startedAt: now - 70_000),
+        WorkflowAgent(label: "verify:compat", phase: 1, state: .queued),
+        WorkflowAgent(label: "verify:tests", phase: 1, state: .queued),
+      ]
+      return WorkflowRun(
+        key: "wf_abcdef1", runId: "wf_abcdef1", toolUseId: "wf1", taskId: taskId, name: "review-auth-migration",
+        status: .running, phases: phases, agents: reviews + verifies, tokens: 184_000, startedAt: now - 250_000)
+    }
+
+    private static func workflow(_ check: (String, Bool, String) -> Void) async {
+      let chat = blankChat()
+      let backend = FakeBackend()
+      chat.backend = backend
+      let map = GuiChatMap()
+      var state = GuiState()
+      let options = [
+        GuiPermissionOption(id: "yes", label: "Yes", kind: .allowOnce),
+        GuiPermissionOption(id: "no", label: "No", kind: .rejectOnce),
+      ]
+      state.apply([
+        .items([
+          GuiItemChange(index: 0, item: user("m1", "审一遍迁移")),
+          GuiItemChange(index: 1, item: tool("wf1", "Workflow", "review-auth-migration", .running)),
+        ]),
+        .prompt(
+          .permission(
+            GuiPermissionPrompt(
+              id: "p-wf", tool: "Workflow", detail: "", options: options,
+              workflow: GuiWorkflowCall(name: "review-auth-migration", phases: phases)))),
+      ])
+      map.apply(state, context: nil, failure: nil, catalog: nil, to: chat)
+      let blocks = chat.layout.blocks.map(\.id)
+      check(
+        "a Workflow's permission is asked on the card at its call, not over the composer",
+        chat.workflowAsk?.toolId == "wf1" && chat.workflowAsk?.phases.count == 3 && blocks == ["m1", "wf1"]
+          && GuiChatMap.workflowAsk(state.prompts, items: Array(state.items.prefix(1))) == nil,
+        "ask \(String(describing: chat.workflowAsk)), blocks \(blocks)")
+      chat.answerWorkflow(allow: true)
+      chat.answerWorkflow(allow: true)
+      map.apply(state, context: nil, failure: nil, catalog: nil, to: chat)
+      check(
+        "运行 answers once and the buttons wait while the answer goes",
+        backend.workflowAnswers.map { "\($0.0) \($0.1)" } == ["p-wf true"] && chat.workflowAsk?.pending == true,
+        "\(backend.workflowAnswers)")
+
+      let now = ChatSession.now()
+      state.apply([.promptDone(id: "p-wf")])
+      map.apply(state, context: nil, failure: nil, catalog: nil, workflows: [reviewRun(now: now)], to: chat)
+      let run = chat.workflows["wf1"]
+      let views = run.map { Workflows.phaseViews($0, now: now) } ?? []
+      check(
+        "the run's card replaces the ask at its call, phases done of all",
+        chat.workflowAsk == nil && run?.name == "review-auth-migration"
+          && views.map { "\($0.title) \($0.done)/\($0.total)" } == ["审查 4/4", "核实 1/4", "汇总 0/0"],
+        "\(views.map { "\($0.title) \($0.done)/\($0.total) \($0.state)" })")
+      if let run { chat.stopWorkflow(run) }
+      var stuck = reviewRun(taskId: "stuck", now: now)
+      stuck.name = "stuck-run"
+      chat.stopWorkflow(stuck)
+      try? await Task.sleep(for: .milliseconds(100))
+      check(
+        "停止 stops the run's task; one that does not stop says so",
+        backend.stoppedTasks == ["t1", "stuck"] && chat.notice?.contains("stuck-run") == true,
+        "stopped \(backend.stoppedTasks), notice \(chat.notice ?? "nil")")
+
+      // The sidebar row's second line follows the run (Status, no sidebar change).
+      let status = StatusStore()
+      status.lang = .zh
+      status.track(
+        "s", state: SessionState(kind: .agent(.claude), now: now, options: .init(status: .idle, lastActivityAt: now)),
+        fallback: "")
+      status.handle("s", .workflows([reviewRun(now: now)]))
+      check(
+        "the sidebar row reads the run's phase (workflow · 核实 1 / 4)",
+        status.state("s")?.runLine == "workflow · 核实 1 / 4", status.state("s")?.runLine ?? "nil")
+    }
+
     static let refreshDiff = FileDiff(
       path: "server/auth/refresh.ts",
       hunks: [
@@ -517,6 +611,20 @@
       k.efforts = ["low", "medium", "high"]
       k.modes = [.ask, .acceptEdits, .auto, .fullAccess, .plan]
       draw(dir, "147K", Frame(session: k), k)
+      // 147L: the workflow waiting for 运行; 147M: running.
+      let l = ChatSession.preview()["cookie"]!
+      l.items =
+        Array(l.items.prefix(4)) + [
+          .tool(ToolItemState(id: "wf1", name: "Workflow", arg: "review-auth-migration", state: .running))
+        ]
+      l.busy = true
+      l.workflowAsk = WorkflowAskState(id: "p-wf", toolId: "wf1", name: "review-auth-migration", phases: phases)
+      draw(dir, "147L", Frame(session: l), l)
+      let m = ChatSession.preview()["cookie"]!
+      m.items = l.items
+      m.busy = true
+      m.workflows = ["wf1": reviewRun(now: ChatSession.now())]
+      draw(dir, "147M", Frame(session: m), m)
     }
 
     private static func writePicture(_ path: String) {

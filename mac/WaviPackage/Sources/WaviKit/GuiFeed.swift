@@ -1,6 +1,6 @@
 // The GUI chat's pure view logic (PRD F23 / F25, Figma 147): port of src/renderer/gui/model.ts (feedBlocks' subtrees, runRowOf,
 // runClock, foldsMessage, flightOf, slashQuery, slashGroups, pickCommand, modelFamilies,
-// stepIndex, chatIsEmpty), branches.ts (branchedChat) and image-zoom.ts. Replays Vectors/gui-feed.json
+// stepIndex), branches.ts (branchedChat) and image-zoom.ts. Replays Vectors/gui-feed.json
 // (src/renderer/gui/gui-feed.vectors.test.ts).
 import Foundation
 
@@ -305,14 +305,6 @@ public enum GuiFeed {
     while let f = out.first, sep(f) { out.removeFirst() }
     while let l = out.last, sep(l) { out.removeLast() }
     return out
-  }
-
-  // MARK: - The welcome
-
-  /// Figma 59G / 65 / 147K: nothing said, running or waiting yet — the welcome shows, and the agent and project can
-  /// change.
-  public static func chatIsEmpty(items: [ChatItem], live: GuiLive?, busy: Bool, queued: [GuiQueued]) -> Bool {
-    items.isEmpty && live == nil && !busy && queued.isEmpty
   }
 }
 

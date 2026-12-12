@@ -232,6 +232,8 @@ struct RunRowState: Equatable {
 /// Figma 147L: a workflow run waiting for 运行 (its permission prompt).
 struct WorkflowAskState: Equatable {
   let id: String
+  /// The Workflow call the card stands at.
+  let toolId: String
   let name: String
   let phases: [WorkflowPhase]
   /// An answer is on its way: the buttons wait.
@@ -276,8 +278,8 @@ protocol ChatBackend: AnyObject {
   func redraw()
   /// Figma 147L: 运行 or 拒绝 on a workflow's ask.
   func answerWorkflow(_ id: String, allow: Bool)
-  /// Figma 147M: 停止 on a running workflow.
-  func stopWorkflow(_ taskId: String)
+  /// Figma 147M: 停止 on a running workflow; false when it did not stop.
+  func stopWorkflow(_ taskId: String) async -> Bool
 }
 
 extension ChatBackend {
@@ -288,7 +290,7 @@ extension ChatBackend {
   func rewind(_ id: String, scope: GuiRewindScope) async -> String? { nil }
   func redraw() {}
   func answerWorkflow(_ id: String, allow: Bool) {}
-  func stopWorkflow(_ taskId: String) {}
+  func stopWorkflow(_ taskId: String) async -> Bool { true }
 }
 
 /// One GUI session's chat. Observed property by property, so typing (the draft) redraws the composer only, not the
@@ -425,6 +427,25 @@ final class ChatSession {
   func choose(ultracode: Bool) {
     picks.ultracode = ultracode
     backend?.choose(ultracode: ultracode)
+  }
+
+  /// Figma 147L: 运行 or 拒绝 on the workflow's ask; the buttons wait for the answer to land.
+  func answerWorkflow(allow: Bool) {
+    guard let ask = workflowAsk, !ask.pending else { return }
+    if let backend {
+      workflowAsk?.pending = true
+      backend.answerWorkflow(ask.id, allow: allow)
+    } else {
+      workflowAsk = nil
+    }
+  }
+
+  /// Figma 147M: 停止 on a running workflow; why not when it did not stop.
+  func stopWorkflow(_ run: WorkflowRun) {
+    guard let taskId = run.taskId, let backend else { return }
+    Task {
+      if await !backend.stopWorkflow(taskId) { notice = String(ui: "没能停下 \(run.name)") }
+    }
   }
 
   /// Adds files to the draft, each path once.
