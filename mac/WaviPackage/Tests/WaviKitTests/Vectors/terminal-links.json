@@ -1,0 +1,3614 @@
+{
+  "escape": [
+    {
+      "path": "/Users/m/a.png",
+      "out": "/Users/m/a.png",
+      "insertable": true
+    },
+    {
+      "path": "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png",
+      "out": "/Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png",
+      "insertable": true
+    },
+    {
+      "path": "/tmp/it's \"quoted\" (1).txt",
+      "out": "/tmp/it\\'s\\ \\\"quoted\\\"\\ \\(1\\).txt",
+      "insertable": true
+    },
+    {
+      "path": "/tmp/a&b;c|d$e`f*g?h[i]j{k}l~m!n#o<p>q\\r",
+      "out": "/tmp/a\\&b\\;c\\|d\\$e\\`f\\*g\\?h\\[i\\]j\\{k\\}l\\~m\\!n\\#o\\<p\\>q\\\\r",
+      "insertable": true
+    },
+    {
+      "path": "/Users/m/文档/说明.md",
+      "out": "/Users/m/文档/说明.md",
+      "insertable": true
+    },
+    {
+      "path": "/tmp/emoji 😀.png",
+      "out": "/tmp/emoji\\ \\😀.png",
+      "insertable": true
+    },
+    {
+      "path": "/tmp/folder/",
+      "out": "/tmp/folder/",
+      "insertable": true
+    },
+    {
+      "path": "/tmp/tab\there",
+      "out": "/tmp/tab\\\there",
+      "insertable": false
+    },
+    {
+      "path": "/tmp/new\nline",
+      "out": "/tmp/new\\\nline",
+      "insertable": false
+    },
+    {
+      "path": "relative/path.txt",
+      "out": "relative/path.txt",
+      "insertable": false
+    },
+    {
+      "path": "",
+      "out": "",
+      "insertable": false
+    },
+    {
+      "path": "/tmp/a_b-c.d/e:f@g%h+i=j,k",
+      "out": "/tmp/a_b-c.d/e:f@g%h+i=j,k",
+      "insertable": true
+    }
+  ],
+  "attachments": [
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "claude",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png \u001b[201~"
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "claude",
+      "bracketed": false,
+      "out": "/Users/m/a.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "codex",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "codex",
+      "bracketed": false,
+      "out": "/Users/m/a.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "opencode",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "opencode",
+      "bracketed": false,
+      "out": "/Users/m/a.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "gemini",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "gemini",
+      "bracketed": false,
+      "out": "/Users/m/a.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "qwen",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "qwen",
+      "bracketed": false,
+      "out": "/Users/m/a.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "pi",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "pi",
+      "bracketed": false,
+      "out": "/Users/m/a.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "copilot",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "copilot",
+      "bracketed": false,
+      "out": "/Users/m/a.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "cursor",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "cursor",
+      "bracketed": false,
+      "out": "/Users/m/a.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "grok",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "grok",
+      "bracketed": false,
+      "out": "/Users/m/a.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "kimi",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "kimi",
+      "bracketed": false,
+      "out": "/Users/m/a.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "droid",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "droid",
+      "bracketed": false,
+      "out": "/Users/m/a.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "amp",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "amp",
+      "bracketed": false,
+      "out": "/Users/m/a.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "kiro",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "kiro",
+      "bracketed": false,
+      "out": "/Users/m/a.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "crush",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "crush",
+      "bracketed": false,
+      "out": "/Users/m/a.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "goose",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "goose",
+      "bracketed": false,
+      "out": "/Users/m/a.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "cline",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "cline",
+      "bracketed": false,
+      "out": "/Users/m/a.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "antigravity",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "antigravity",
+      "bracketed": false,
+      "out": "/Users/m/a.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "auggie",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "auggie",
+      "bracketed": false,
+      "out": "/Users/m/a.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "codebuddy",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "codebuddy",
+      "bracketed": false,
+      "out": "/Users/m/a.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "dsh",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "dsh",
+      "bracketed": false,
+      "out": "/Users/m/a.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "shell",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": "shell",
+      "bracketed": false,
+      "out": "/Users/m/a.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": null,
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png"
+      ],
+      "agent": null,
+      "bracketed": false,
+      "out": "/Users/m/a.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "claude",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png \u001b[201~"
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "claude",
+      "bracketed": false,
+      "out": "/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "codex",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png\u001b[201~ \u001b[200~/Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "codex",
+      "bracketed": false,
+      "out": "/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "opencode",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "opencode",
+      "bracketed": false,
+      "out": "/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "gemini",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "gemini",
+      "bracketed": false,
+      "out": "/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "qwen",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "qwen",
+      "bracketed": false,
+      "out": "/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "pi",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "pi",
+      "bracketed": false,
+      "out": "/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "copilot",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "copilot",
+      "bracketed": false,
+      "out": "/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "cursor",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "cursor",
+      "bracketed": false,
+      "out": "/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "grok",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "grok",
+      "bracketed": false,
+      "out": "/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "kimi",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "kimi",
+      "bracketed": false,
+      "out": "/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "droid",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "droid",
+      "bracketed": false,
+      "out": "/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "amp",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "amp",
+      "bracketed": false,
+      "out": "/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "kiro",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "kiro",
+      "bracketed": false,
+      "out": "/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "crush",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "crush",
+      "bracketed": false,
+      "out": "/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "goose",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "goose",
+      "bracketed": false,
+      "out": "/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "cline",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "cline",
+      "bracketed": false,
+      "out": "/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "antigravity",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "antigravity",
+      "bracketed": false,
+      "out": "/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "auggie",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "auggie",
+      "bracketed": false,
+      "out": "/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "codebuddy",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "codebuddy",
+      "bracketed": false,
+      "out": "/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "dsh",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "dsh",
+      "bracketed": false,
+      "out": "/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "shell",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": "shell",
+      "bracketed": false,
+      "out": "/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": null,
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/a.png",
+        "/Users/m/My Screenshots/截屏 2026-12-12 10.31.04.png"
+      ],
+      "agent": null,
+      "bracketed": false,
+      "out": "/Users/m/a.png /Users/m/My\\ Screenshots/截屏\\ 2026-12-12\\ 10.31.04.png "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "claude",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg \u001b[201~"
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "claude",
+      "bracketed": false,
+      "out": "/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "codex",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/project/src\u001b[201~ \u001b[200~/Users/m/b.pdf\u001b[201~ \u001b[200~/Users/m/c.jpg\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "codex",
+      "bracketed": false,
+      "out": "/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "opencode",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "opencode",
+      "bracketed": false,
+      "out": "/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "gemini",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "gemini",
+      "bracketed": false,
+      "out": "/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "qwen",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "qwen",
+      "bracketed": false,
+      "out": "/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "pi",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "pi",
+      "bracketed": false,
+      "out": "/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "copilot",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "copilot",
+      "bracketed": false,
+      "out": "/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "cursor",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "cursor",
+      "bracketed": false,
+      "out": "/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "grok",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "grok",
+      "bracketed": false,
+      "out": "/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "kimi",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "kimi",
+      "bracketed": false,
+      "out": "/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "droid",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "droid",
+      "bracketed": false,
+      "out": "/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "amp",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "amp",
+      "bracketed": false,
+      "out": "/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "kiro",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "kiro",
+      "bracketed": false,
+      "out": "/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "crush",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "crush",
+      "bracketed": false,
+      "out": "/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "goose",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "goose",
+      "bracketed": false,
+      "out": "/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "cline",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "cline",
+      "bracketed": false,
+      "out": "/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "antigravity",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "antigravity",
+      "bracketed": false,
+      "out": "/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "auggie",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "auggie",
+      "bracketed": false,
+      "out": "/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "codebuddy",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "codebuddy",
+      "bracketed": false,
+      "out": "/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "dsh",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "dsh",
+      "bracketed": false,
+      "out": "/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "shell",
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": "shell",
+      "bracketed": false,
+      "out": "/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": null,
+      "bracketed": true,
+      "out": "\u001b[200~/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg\u001b[201~ "
+    },
+    {
+      "paths": [
+        "/Users/m/project/src",
+        "/Users/m/b.pdf",
+        "/Users/m/c.jpg"
+      ],
+      "agent": null,
+      "bracketed": false,
+      "out": "/Users/m/project/src /Users/m/b.pdf /Users/m/c.jpg "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "claude",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "claude",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "codex",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "codex",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "opencode",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "opencode",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "gemini",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "gemini",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "qwen",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "qwen",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "pi",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "pi",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "copilot",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "copilot",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "cursor",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "cursor",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "grok",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "grok",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "kimi",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "kimi",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "droid",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "droid",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "amp",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "amp",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "kiro",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "kiro",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "crush",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "crush",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "goose",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "goose",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "cline",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "cline",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "antigravity",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "antigravity",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "auggie",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "auggie",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "codebuddy",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "codebuddy",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "dsh",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "dsh",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "shell",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": "shell",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": null,
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/tmp/new\nline"
+      ],
+      "agent": null,
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "claude",
+      "bracketed": true,
+      "out": "\u001b[200~/ok/one.txt \u001b[201~"
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "claude",
+      "bracketed": false,
+      "out": "/ok/one.txt "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "codex",
+      "bracketed": true,
+      "out": "\u001b[200~/ok/one.txt\u001b[201~ "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "codex",
+      "bracketed": false,
+      "out": "/ok/one.txt "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "opencode",
+      "bracketed": true,
+      "out": "\u001b[200~/ok/one.txt\u001b[201~ "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "opencode",
+      "bracketed": false,
+      "out": "/ok/one.txt "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "gemini",
+      "bracketed": true,
+      "out": "\u001b[200~/ok/one.txt\u001b[201~ "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "gemini",
+      "bracketed": false,
+      "out": "/ok/one.txt "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "qwen",
+      "bracketed": true,
+      "out": "\u001b[200~/ok/one.txt\u001b[201~ "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "qwen",
+      "bracketed": false,
+      "out": "/ok/one.txt "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "pi",
+      "bracketed": true,
+      "out": "\u001b[200~/ok/one.txt\u001b[201~ "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "pi",
+      "bracketed": false,
+      "out": "/ok/one.txt "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "copilot",
+      "bracketed": true,
+      "out": "\u001b[200~/ok/one.txt\u001b[201~ "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "copilot",
+      "bracketed": false,
+      "out": "/ok/one.txt "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "cursor",
+      "bracketed": true,
+      "out": "\u001b[200~/ok/one.txt\u001b[201~ "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "cursor",
+      "bracketed": false,
+      "out": "/ok/one.txt "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "grok",
+      "bracketed": true,
+      "out": "\u001b[200~/ok/one.txt\u001b[201~ "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "grok",
+      "bracketed": false,
+      "out": "/ok/one.txt "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "kimi",
+      "bracketed": true,
+      "out": "\u001b[200~/ok/one.txt\u001b[201~ "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "kimi",
+      "bracketed": false,
+      "out": "/ok/one.txt "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "droid",
+      "bracketed": true,
+      "out": "\u001b[200~/ok/one.txt\u001b[201~ "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "droid",
+      "bracketed": false,
+      "out": "/ok/one.txt "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "amp",
+      "bracketed": true,
+      "out": "\u001b[200~/ok/one.txt\u001b[201~ "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "amp",
+      "bracketed": false,
+      "out": "/ok/one.txt "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "kiro",
+      "bracketed": true,
+      "out": "\u001b[200~/ok/one.txt\u001b[201~ "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "kiro",
+      "bracketed": false,
+      "out": "/ok/one.txt "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "crush",
+      "bracketed": true,
+      "out": "\u001b[200~/ok/one.txt\u001b[201~ "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "crush",
+      "bracketed": false,
+      "out": "/ok/one.txt "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "goose",
+      "bracketed": true,
+      "out": "\u001b[200~/ok/one.txt\u001b[201~ "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "goose",
+      "bracketed": false,
+      "out": "/ok/one.txt "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "cline",
+      "bracketed": true,
+      "out": "\u001b[200~/ok/one.txt\u001b[201~ "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "cline",
+      "bracketed": false,
+      "out": "/ok/one.txt "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "antigravity",
+      "bracketed": true,
+      "out": "\u001b[200~/ok/one.txt\u001b[201~ "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "antigravity",
+      "bracketed": false,
+      "out": "/ok/one.txt "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "auggie",
+      "bracketed": true,
+      "out": "\u001b[200~/ok/one.txt\u001b[201~ "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "auggie",
+      "bracketed": false,
+      "out": "/ok/one.txt "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "codebuddy",
+      "bracketed": true,
+      "out": "\u001b[200~/ok/one.txt\u001b[201~ "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "codebuddy",
+      "bracketed": false,
+      "out": "/ok/one.txt "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "dsh",
+      "bracketed": true,
+      "out": "\u001b[200~/ok/one.txt\u001b[201~ "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "dsh",
+      "bracketed": false,
+      "out": "/ok/one.txt "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "shell",
+      "bracketed": true,
+      "out": "\u001b[200~/ok/one.txt\u001b[201~ "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": "shell",
+      "bracketed": false,
+      "out": "/ok/one.txt "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": null,
+      "bracketed": true,
+      "out": "\u001b[200~/ok/one.txt\u001b[201~ "
+    },
+    {
+      "paths": [
+        "relative/x",
+        "/ok/one.txt"
+      ],
+      "agent": null,
+      "bracketed": false,
+      "out": "/ok/one.txt "
+    },
+    {
+      "paths": [],
+      "agent": "claude",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "claude",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "codex",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "codex",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "opencode",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "opencode",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "gemini",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "gemini",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "qwen",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "qwen",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "pi",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "pi",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "copilot",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "copilot",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "cursor",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "cursor",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "grok",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "grok",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "kimi",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "kimi",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "droid",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "droid",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "amp",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "amp",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "kiro",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "kiro",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "crush",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "crush",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "goose",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "goose",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "cline",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "cline",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "antigravity",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "antigravity",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "auggie",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "auggie",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "codebuddy",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "codebuddy",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "dsh",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "dsh",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "shell",
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": "shell",
+      "bracketed": false,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": null,
+      "bracketed": true,
+      "out": ""
+    },
+    {
+      "paths": [],
+      "agent": null,
+      "bracketed": false,
+      "out": ""
+    }
+  ],
+  "inserts": [
+    {
+      "path": "src/app.ts",
+      "dir": false,
+      "bracketed": true,
+      "out": "\u001b[200~@src/app.ts \u001b[201~"
+    },
+    {
+      "path": "src/app.ts",
+      "dir": false,
+      "bracketed": false,
+      "out": "@src/app.ts "
+    },
+    {
+      "path": "src/renderer",
+      "dir": true,
+      "bracketed": true,
+      "out": "\u001b[200~@src/renderer/ \u001b[201~"
+    },
+    {
+      "path": "src/renderer",
+      "dir": true,
+      "bracketed": false,
+      "out": "@src/renderer/ "
+    },
+    {
+      "path": "docs/说明 文件.md",
+      "dir": false,
+      "bracketed": true,
+      "out": "\u001b[200~@docs/说明 文件.md \u001b[201~"
+    },
+    {
+      "path": "docs/说明 文件.md",
+      "dir": false,
+      "bracketed": false,
+      "out": "@docs/说明 文件.md "
+    },
+    {
+      "path": "a\tb\r\nc\u0007d",
+      "dir": false,
+      "bracketed": true,
+      "out": "\u001b[200~@a\tb\ncd \u001b[201~"
+    },
+    {
+      "path": "a\tb\r\nc\u0007d",
+      "dir": false,
+      "bracketed": false,
+      "out": "@a b cd "
+    }
+  ],
+  "dragTemp": [
+    {
+      "path": "/var/folders/xy/T/TemporaryItems/NSIRD_screencaptureui_abc/Screenshot.png",
+      "out": true
+    },
+    {
+      "path": "/var/folders/xy/T/TemporaryItems/NSIRD_x/",
+      "out": true
+    },
+    {
+      "path": "/var/folders/xy/T/TemporaryItems/other/Screenshot.png",
+      "out": false
+    },
+    {
+      "path": "/Users/m/Desktop/Screenshot.png",
+      "out": false
+    }
+  ],
+  "images": [
+    {
+      "mime": "image/png",
+      "out": "png"
+    },
+    {
+      "mime": "IMAGE/JPEG",
+      "out": "jpg"
+    },
+    {
+      "mime": "image/gif",
+      "out": "gif"
+    },
+    {
+      "mime": "image/webp",
+      "out": "webp"
+    },
+    {
+      "mime": "image/tiff",
+      "out": null
+    },
+    {
+      "mime": "text/plain",
+      "out": null
+    },
+    {
+      "mime": "",
+      "out": null
+    }
+  ],
+  "openable": [
+    {
+      "text": "http://localhost:5173",
+      "out": "http://localhost:5173/"
+    },
+    {
+      "text": " https://claude.ai/artifact/abc ",
+      "out": "https://claude.ai/artifact/abc"
+    },
+    {
+      "text": "https://a.dev/x?y=1#z",
+      "out": "https://a.dev/x?y=1#z"
+    },
+    {
+      "text": "HTTPS://UPPER.CASE/PATH",
+      "out": "https://upper.case/PATH"
+    },
+    {
+      "text": "file:///etc/passwd",
+      "out": null
+    },
+    {
+      "text": "javascript:alert(1)",
+      "out": null
+    },
+    {
+      "text": "localhost:5173",
+      "out": null
+    },
+    {
+      "text": "",
+      "out": null
+    },
+    {
+      "text": "https://a.dev/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "out": null
+    }
+  ],
+  "lines": [
+    {
+      "text": "VITE v6.3.1  ready in 412 ms",
+      "urls": [],
+      "candidates": [
+        {
+          "start": 5,
+          "end": 11,
+          "path": "v6.3.1",
+          "line": null,
+          "column": null
+        }
+      ],
+      "resolved": [
+        null
+      ],
+      "taken": []
+    },
+    {
+      "text": "  ➜  Local:   http://localhost:5173/",
+      "urls": [
+        {
+          "start": 14,
+          "end": 36,
+          "url": "http://localhost:5173/",
+          "open": "http://localhost:5173/"
+        }
+      ],
+      "candidates": [],
+      "resolved": [],
+      "taken": []
+    },
+    {
+      "text": "see https://example.com/a.",
+      "urls": [
+        {
+          "start": 4,
+          "end": 25,
+          "url": "https://example.com/a",
+          "open": "https://example.com/a"
+        }
+      ],
+      "candidates": [],
+      "resolved": [],
+      "taken": []
+    },
+    {
+      "text": "open https://x.com/a。现在可以了",
+      "urls": [
+        {
+          "start": 5,
+          "end": 20,
+          "url": "https://x.com/a",
+          "open": "https://x.com/a"
+        }
+      ],
+      "candidates": [],
+      "resolved": [],
+      "taken": []
+    },
+    {
+      "text": "链接：https://example.com/路径/a 和更多",
+      "urls": [
+        {
+          "start": 3,
+          "end": 23,
+          "url": "https://example.com/",
+          "open": "https://example.com/"
+        }
+      ],
+      "candidates": [],
+      "resolved": [],
+      "taken": []
+    },
+    {
+      "text": "https://en.wikipedia.org/wiki/Foo_(bar) and (https://a.dev/x)",
+      "urls": [
+        {
+          "start": 0,
+          "end": 39,
+          "url": "https://en.wikipedia.org/wiki/Foo_(bar)",
+          "open": "https://en.wikipedia.org/wiki/Foo_(bar)"
+        },
+        {
+          "start": 45,
+          "end": 60,
+          "url": "https://a.dev/x",
+          "open": "https://a.dev/x"
+        }
+      ],
+      "candidates": [],
+      "resolved": [],
+      "taken": []
+    },
+    {
+      "text": "trailing https://a.dev/x?y=1&z=2#frag, then",
+      "urls": [
+        {
+          "start": 9,
+          "end": 37,
+          "url": "https://a.dev/x?y=1&z=2#frag",
+          "open": "https://a.dev/x?y=1&z=2#frag"
+        }
+      ],
+      "candidates": [],
+      "resolved": [],
+      "taken": []
+    },
+    {
+      "text": "HTTPS://UPPER.CASE/PATH and Http://mixed.case/no",
+      "urls": [
+        {
+          "start": 0,
+          "end": 23,
+          "url": "HTTPS://UPPER.CASE/PATH",
+          "open": "https://upper.case/PATH"
+        }
+      ],
+      "candidates": [],
+      "resolved": [],
+      "taken": []
+    },
+    {
+      "text": "two: http://a.test:8080/p?q=1 https://b.test/path/to.html!",
+      "urls": [
+        {
+          "start": 5,
+          "end": 29,
+          "url": "http://a.test:8080/p?q=1",
+          "open": "http://a.test:8080/p?q=1"
+        },
+        {
+          "start": 30,
+          "end": 57,
+          "url": "https://b.test/path/to.html",
+          "open": "https://b.test/path/to.html"
+        }
+      ],
+      "candidates": [],
+      "resolved": [],
+      "taken": []
+    },
+    {
+      "text": "star https://a.dev/x* and bang https://a.dev/y!",
+      "urls": [
+        {
+          "start": 5,
+          "end": 21,
+          "url": "https://a.dev/x*",
+          "open": "https://a.dev/x*"
+        },
+        {
+          "start": 31,
+          "end": 46,
+          "url": "https://a.dev/y",
+          "open": "https://a.dev/y"
+        }
+      ],
+      "candidates": [],
+      "resolved": [],
+      "taken": []
+    },
+    {
+      "text": "“https://a.dev/quoted”…",
+      "urls": [
+        {
+          "start": 1,
+          "end": 21,
+          "url": "https://a.dev/quoted",
+          "open": "https://a.dev/quoted"
+        }
+      ],
+      "candidates": [],
+      "resolved": [],
+      "taken": []
+    },
+    {
+      "text": "https://a.dev/[1]/b] https://a.dev/c~",
+      "urls": [
+        {
+          "start": 0,
+          "end": 19,
+          "url": "https://a.dev/[1]/b",
+          "open": "https://a.dev/[1]/b"
+        },
+        {
+          "start": 21,
+          "end": 36,
+          "url": "https://a.dev/c",
+          "open": "https://a.dev/c"
+        }
+      ],
+      "candidates": [
+        {
+          "start": 17,
+          "end": 19,
+          "path": "/b",
+          "line": null,
+          "column": null
+        }
+      ],
+      "resolved": [
+        null
+      ],
+      "taken": []
+    },
+    {
+      "text": "not a url: ftp://x.dev/a file:///etc/hosts localhost:3000",
+      "urls": [],
+      "candidates": [],
+      "resolved": [],
+      "taken": []
+    },
+    {
+      "text": "src/renderer/tabs.ts:19:5  'worktreeId' is defined but never used",
+      "urls": [],
+      "candidates": [
+        {
+          "start": 0,
+          "end": 25,
+          "path": "src/renderer/tabs.ts",
+          "line": 19,
+          "column": 5
+        }
+      ],
+      "resolved": [
+        "src/renderer/tabs.ts"
+      ],
+      "taken": [
+        {
+          "start": 0,
+          "end": 25,
+          "path": "src/renderer/tabs.ts"
+        }
+      ]
+    },
+    {
+      "text": "Edited src/renderer/tabs.ts (+42 -6)",
+      "urls": [],
+      "candidates": [
+        {
+          "start": 7,
+          "end": 27,
+          "path": "src/renderer/tabs.ts",
+          "line": null,
+          "column": null
+        }
+      ],
+      "resolved": [
+        "src/renderer/tabs.ts"
+      ],
+      "taken": [
+        {
+          "start": 7,
+          "end": 27,
+          "path": "src/renderer/tabs.ts"
+        }
+      ]
+    },
+    {
+      "text": "Ran npx vitest run src/renderer/tabs.test.ts",
+      "urls": [],
+      "candidates": [
+        {
+          "start": 19,
+          "end": 44,
+          "path": "src/renderer/tabs.test.ts",
+          "line": null,
+          "column": null
+        }
+      ],
+      "resolved": [
+        "src/renderer/tabs.test.ts"
+      ],
+      "taken": [
+        {
+          "start": 19,
+          "end": 44,
+          "path": "src/renderer/tabs.test.ts"
+        }
+      ]
+    },
+    {
+      "text": "⎿  src/renderer/tabs.test.ts (6 tests) 14ms",
+      "urls": [],
+      "candidates": [
+        {
+          "start": 3,
+          "end": 28,
+          "path": "src/renderer/tabs.test.ts",
+          "line": null,
+          "column": null
+        }
+      ],
+      "resolved": [
+        "src/renderer/tabs.test.ts"
+      ],
+      "taken": [
+        {
+          "start": 3,
+          "end": 28,
+          "path": "src/renderer/tabs.test.ts"
+        }
+      ]
+    },
+    {
+      "text": "edited src/app.ts and README.md",
+      "urls": [],
+      "candidates": [
+        {
+          "start": 7,
+          "end": 17,
+          "path": "src/app.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 22,
+          "end": 31,
+          "path": "README.md",
+          "line": null,
+          "column": null
+        }
+      ],
+      "resolved": [
+        "src/app.ts",
+        null
+      ],
+      "taken": [
+        {
+          "start": 7,
+          "end": 17,
+          "path": "src/app.ts"
+        }
+      ]
+    },
+    {
+      "text": "src/a.ts(42,5): error TS2304",
+      "urls": [],
+      "candidates": [
+        {
+          "start": 0,
+          "end": 14,
+          "path": "src/a.ts",
+          "line": 42,
+          "column": 5
+        }
+      ],
+      "resolved": [
+        "src/a.ts"
+      ],
+      "taken": [
+        {
+          "start": 0,
+          "end": 14,
+          "path": "src/a.ts"
+        }
+      ]
+    },
+    {
+      "text": "src/a.ts(3)",
+      "urls": [],
+      "candidates": [
+        {
+          "start": 0,
+          "end": 11,
+          "path": "src/a.ts",
+          "line": 3,
+          "column": null
+        }
+      ],
+      "resolved": [
+        "src/a.ts"
+      ],
+      "taken": [
+        {
+          "start": 0,
+          "end": 11,
+          "path": "src/a.ts"
+        }
+      ]
+    },
+    {
+      "text": "see src/a.ts#L7",
+      "urls": [],
+      "candidates": [
+        {
+          "start": 4,
+          "end": 15,
+          "path": "src/a.ts",
+          "line": 7,
+          "column": null
+        }
+      ],
+      "resolved": [
+        "src/a.ts"
+      ],
+      "taken": [
+        {
+          "start": 4,
+          "end": 15,
+          "path": "src/a.ts"
+        }
+      ]
+    },
+    {
+      "text": "./docs/PRD.md:10:5: warning",
+      "urls": [],
+      "candidates": [
+        {
+          "start": 0,
+          "end": 18,
+          "path": "./docs/PRD.md",
+          "line": 10,
+          "column": 5
+        }
+      ],
+      "resolved": [
+        null
+      ],
+      "taken": []
+    },
+    {
+      "text": "@src/a.ts mentioned",
+      "urls": [],
+      "candidates": [
+        {
+          "start": 1,
+          "end": 9,
+          "path": "src/a.ts",
+          "line": null,
+          "column": null
+        }
+      ],
+      "resolved": [
+        "src/a.ts"
+      ],
+      "taken": [
+        {
+          "start": 1,
+          "end": 9,
+          "path": "src/a.ts"
+        }
+      ]
+    },
+    {
+      "text": "修改了src/app.ts中的函数",
+      "urls": [],
+      "candidates": [
+        {
+          "start": 0,
+          "end": 17,
+          "path": "修改了src/app.ts中的函数",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 3,
+          "end": 13,
+          "path": "src/app.ts",
+          "line": null,
+          "column": null
+        }
+      ],
+      "resolved": [
+        "修改了src/app.ts中的函数",
+        "src/app.ts"
+      ],
+      "taken": [
+        {
+          "start": 0,
+          "end": 17,
+          "path": "修改了src/app.ts中的函数"
+        }
+      ]
+    },
+    {
+      "text": "说明/a.md 和 docs/说明.md 已更新",
+      "urls": [],
+      "candidates": [
+        {
+          "start": 0,
+          "end": 7,
+          "path": "说明/a.md",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 10,
+          "end": 20,
+          "path": "docs/说明.md",
+          "line": null,
+          "column": null
+        }
+      ],
+      "resolved": [
+        null,
+        null
+      ],
+      "taken": []
+    },
+    {
+      "text": "見る：src/日本語.ts、そして",
+      "urls": [],
+      "candidates": [
+        {
+          "start": 3,
+          "end": 13,
+          "path": "src/日本語.ts",
+          "line": null,
+          "column": null
+        }
+      ],
+      "resolved": [
+        "src/日本語.ts"
+      ],
+      "taken": [
+        {
+          "start": 3,
+          "end": 13,
+          "path": "src/日本語.ts"
+        }
+      ]
+    },
+    {
+      "text": "/Users/m/project/src/main.ts:12 absolute",
+      "urls": [],
+      "candidates": [
+        {
+          "start": 0,
+          "end": 31,
+          "path": "/Users/m/project/src/main.ts",
+          "line": 12,
+          "column": null
+        }
+      ],
+      "resolved": [
+        "/Users/m/project/src/main.ts"
+      ],
+      "taken": [
+        {
+          "start": 0,
+          "end": 31,
+          "path": "/Users/m/project/src/main.ts"
+        }
+      ]
+    },
+    {
+      "text": "../up/one.rs, ../../two.go;",
+      "urls": [],
+      "candidates": [
+        {
+          "start": 0,
+          "end": 12,
+          "path": "../up/one.rs",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 14,
+          "end": 26,
+          "path": "../../two.go",
+          "line": null,
+          "column": null
+        }
+      ],
+      "resolved": [
+        null,
+        null
+      ],
+      "taken": []
+    },
+    {
+      "text": "error: something happened",
+      "urls": [],
+      "candidates": [],
+      "resolved": [],
+      "taken": []
+    },
+    {
+      "text": "... . .. ./ ../",
+      "urls": [],
+      "candidates": [],
+      "resolved": [],
+      "taken": []
+    },
+    {
+      "text": "version 1.2.3 and file.tar.gz",
+      "urls": [],
+      "candidates": [
+        {
+          "start": 18,
+          "end": 29,
+          "path": "file.tar.gz",
+          "line": null,
+          "column": null
+        }
+      ],
+      "resolved": [
+        null
+      ],
+      "taken": []
+    },
+    {
+      "text": "C:\\Windows\\path.txt",
+      "urls": [],
+      "candidates": [],
+      "resolved": [],
+      "taken": []
+    },
+    {
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.ts",
+      "urls": [],
+      "candidates": [],
+      "resolved": [],
+      "taken": []
+    },
+    {
+      "text": "f0.ts f1.ts f2.ts f3.ts f4.ts f5.ts f6.ts f7.ts f8.ts f9.ts f10.ts f11.ts f12.ts f13.ts f14.ts f15.ts f16.ts f17.ts f18.ts f19.ts f20.ts f21.ts f22.ts f23.ts f24.ts f25.ts f26.ts f27.ts f28.ts f29.ts f30.ts f31.ts f32.ts f33.ts f34.ts f35.ts f36.ts f37.ts f38.ts f39.ts",
+      "urls": [],
+      "candidates": [
+        {
+          "start": 0,
+          "end": 5,
+          "path": "f0.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 6,
+          "end": 11,
+          "path": "f1.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 12,
+          "end": 17,
+          "path": "f2.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 18,
+          "end": 23,
+          "path": "f3.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 24,
+          "end": 29,
+          "path": "f4.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 30,
+          "end": 35,
+          "path": "f5.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 36,
+          "end": 41,
+          "path": "f6.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 42,
+          "end": 47,
+          "path": "f7.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 48,
+          "end": 53,
+          "path": "f8.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 54,
+          "end": 59,
+          "path": "f9.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 60,
+          "end": 66,
+          "path": "f10.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 67,
+          "end": 73,
+          "path": "f11.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 74,
+          "end": 80,
+          "path": "f12.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 81,
+          "end": 87,
+          "path": "f13.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 88,
+          "end": 94,
+          "path": "f14.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 95,
+          "end": 101,
+          "path": "f15.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 102,
+          "end": 108,
+          "path": "f16.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 109,
+          "end": 115,
+          "path": "f17.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 116,
+          "end": 122,
+          "path": "f18.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 123,
+          "end": 129,
+          "path": "f19.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 130,
+          "end": 136,
+          "path": "f20.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 137,
+          "end": 143,
+          "path": "f21.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 144,
+          "end": 150,
+          "path": "f22.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 151,
+          "end": 157,
+          "path": "f23.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 158,
+          "end": 164,
+          "path": "f24.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 165,
+          "end": 171,
+          "path": "f25.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 172,
+          "end": 178,
+          "path": "f26.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 179,
+          "end": 185,
+          "path": "f27.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 186,
+          "end": 192,
+          "path": "f28.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 193,
+          "end": 199,
+          "path": "f29.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 200,
+          "end": 206,
+          "path": "f30.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 207,
+          "end": 213,
+          "path": "f31.ts",
+          "line": null,
+          "column": null
+        }
+      ],
+      "resolved": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "taken": []
+    },
+    {
+      "text": "│ src/box.ts │ ● done",
+      "urls": [],
+      "candidates": [
+        {
+          "start": 2,
+          "end": 12,
+          "path": "src/box.ts",
+          "line": null,
+          "column": null
+        }
+      ],
+      "resolved": [
+        "src/box.ts"
+      ],
+      "taken": [
+        {
+          "start": 2,
+          "end": 12,
+          "path": "src/box.ts"
+        }
+      ]
+    },
+    {
+      "text": "path/with/trailing/slash/ and dir/",
+      "urls": [],
+      "candidates": [
+        {
+          "start": 0,
+          "end": 25,
+          "path": "path/with/trailing/slash",
+          "line": null,
+          "column": null
+        }
+      ],
+      "resolved": [
+        null
+      ],
+      "taken": []
+    },
+    {
+      "text": "src/a.ts:0 src/b.ts:7:0 src/c.ts:",
+      "urls": [],
+      "candidates": [
+        {
+          "start": 0,
+          "end": 10,
+          "path": "src/a.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 11,
+          "end": 23,
+          "path": "src/b.ts",
+          "line": 7,
+          "column": null
+        },
+        {
+          "start": 24,
+          "end": 32,
+          "path": "src/c.ts",
+          "line": null,
+          "column": null
+        }
+      ],
+      "resolved": [
+        "src/a.ts",
+        "src/b.ts",
+        "src/c.ts"
+      ],
+      "taken": [
+        {
+          "start": 0,
+          "end": 10,
+          "path": "src/a.ts"
+        },
+        {
+          "start": 11,
+          "end": 23,
+          "path": "src/b.ts"
+        },
+        {
+          "start": 24,
+          "end": 32,
+          "path": "src/c.ts"
+        }
+      ]
+    },
+    {
+      "text": "中文src/app.ts",
+      "urls": [],
+      "candidates": [
+        {
+          "start": 0,
+          "end": 12,
+          "path": "中文src/app.ts",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 2,
+          "end": 12,
+          "path": "src/app.ts",
+          "line": null,
+          "column": null
+        }
+      ],
+      "resolved": [
+        "中文src/app.ts",
+        "src/app.ts"
+      ],
+      "taken": [
+        {
+          "start": 0,
+          "end": 12,
+          "path": "中文src/app.ts"
+        }
+      ]
+    },
+    {
+      "text": "src/app.ts中文",
+      "urls": [],
+      "candidates": [
+        {
+          "start": 0,
+          "end": 12,
+          "path": "src/app.ts中文",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 0,
+          "end": 10,
+          "path": "src/app.ts",
+          "line": null,
+          "column": null
+        }
+      ],
+      "resolved": [
+        "src/app.ts中文",
+        "src/app.ts"
+      ],
+      "taken": [
+        {
+          "start": 0,
+          "end": 12,
+          "path": "src/app.ts中文"
+        }
+      ]
+    },
+    {
+      "text": "한국어src/한국.ts입니다",
+      "urls": [],
+      "candidates": [
+        {
+          "start": 0,
+          "end": 15,
+          "path": "한국어src/한국.ts입니다",
+          "line": null,
+          "column": null
+        },
+        {
+          "start": 3,
+          "end": 12,
+          "path": "src/한국.ts",
+          "line": null,
+          "column": null
+        }
+      ],
+      "resolved": [
+        "한국어src/한국.ts입니다",
+        "src/한국.ts"
+      ],
+      "taken": [
+        {
+          "start": 0,
+          "end": 15,
+          "path": "한국어src/한국.ts입니다"
+        }
+      ]
+    },
+    {
+      "text": "",
+      "urls": [],
+      "candidates": [],
+      "resolved": [],
+      "taken": []
+    }
+  ],
+  "labels": [
+    {
+      "path": "src/a.ts",
+      "line": null,
+      "column": null,
+      "out": "src/a.ts"
+    },
+    {
+      "path": "src/a.ts",
+      "line": 19,
+      "column": null,
+      "out": "src/a.ts:19"
+    },
+    {
+      "path": "src/a.ts",
+      "line": 19,
+      "column": 5,
+      "out": "src/a.ts:19:5"
+    },
+    {
+      "path": "src/a.ts",
+      "line": null,
+      "column": 5,
+      "out": "src/a.ts"
+    }
+  ],
+  "cells": [
+    {
+      "cells": [
+        {
+          "chars": "a",
+          "width": 1
+        },
+        {
+          "chars": "中",
+          "width": 2
+        },
+        {
+          "chars": "",
+          "width": 0
+        },
+        {
+          "chars": "b",
+          "width": 1
+        }
+      ],
+      "out": {
+        "text": "a中b",
+        "cells": [
+          0,
+          1,
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "cells": [
+        {
+          "chars": "",
+          "width": 1
+        },
+        {
+          "chars": "😀",
+          "width": 2
+        },
+        {
+          "chars": "",
+          "width": 0
+        },
+        {
+          "chars": "x",
+          "width": 1
+        }
+      ],
+      "out": {
+        "text": " 😀x",
+        "cells": [
+          0,
+          1,
+          1,
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "cells": [],
+      "out": {
+        "text": "",
+        "cells": [
+          0
+        ]
+      }
+    }
+  ]
+}
