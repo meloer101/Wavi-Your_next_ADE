@@ -721,6 +721,16 @@ open class Terminal {
         return buffer.lines [row + buffer.yDisp]
     }
 
+    // Wavi: a row counted from the top of the screen that may lie above it in the scrollback (negative) or below it
+    // while scrolled back, for reading a wrapped line across the screen's edge.
+    public func getLine (screenRow row: Int) -> BufferLine? {
+        let index = row + buffer.yDisp
+        if index < 0 || index >= buffer.lines.count {
+            return nil
+        }
+        return buffer.lines [index]
+    }
+
     /// Returns the contents of a line as a BufferLine counting from the begging of the scroll buffer.
     ///
     /// The line is counted  from start of scroll back, not what the terminal has visible right now.

@@ -1,7 +1,8 @@
 // Pictures pasted as data, saved as files the agent can read (src/main/files.ts `filesSaveTempImage`): in the system's
 // temporary folder, under the app's own folder (`<temp>/<bundle id>/attachments`, as Electron's `<temp>/wavi/…`, so the
 // installed app's files are never touched), named `paste-<ms>-<hex>.<ext>`. A paste taken out before sending is deleted
-// then; at launch, pastes older than a week go (Electron leaves them to the system).
+// then; at launch, pastes and the folders of dropped files (`drop-<ms>-<hex>/`, `AttachmentFiles.keepDropped`) older
+// than a week go (Electron leaves them to the system).
 import Foundation
 
 enum PastedImages {
@@ -33,7 +34,7 @@ enum PastedImages {
     try? FileManager.default.removeItem(at: url)
   }
 
-  /// Removes the pastes older than `kept`; returns how many went.
+  /// Removes the pastes and the dropped files' folders older than `kept`; returns how many went.
   @discardableResult
   static func sweep(now: Date = Date()) -> Int {
     let manager = FileManager.default
@@ -42,7 +43,7 @@ enum PastedImages {
         at: folder, includingPropertiesForKeys: [.contentModificationDateKey], options: .skipsHiddenFiles)
     else { return 0 }
     var removed = 0
-    for file in files where file.lastPathComponent.hasPrefix("paste-") {
+    for file in files where file.lastPathComponent.hasPrefix("paste-") || file.lastPathComponent.hasPrefix("drop-") {
       let modified = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
       if let modified, now.timeIntervalSince(modified) > kept, (try? manager.removeItem(at: file)) != nil {
         removed += 1

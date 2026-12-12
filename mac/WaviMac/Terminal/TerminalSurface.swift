@@ -254,14 +254,56 @@ enum TerminalInput {
     view.getTerminal().resize(cols: columns, rows: rows)
     view.feed(text: text)
     checkTerminals[id] = view
+    checkHovers[id] = nil
     return view
   }
 
   @MainActor private var checkTerminals: [String: TerminalView] = [:]
+  @MainActor private var checkHovers: [String: TerminalLinkHover] = [:]
 
   /// Forgets the check's terminals.
   @MainActor
-  func dropCheckTerminals() { checkTerminals = [:] }
+  func dropCheckTerminals() {
+    checkTerminals = [:]
+    checkHovers = [:]
+  }
+
+  /// What the pointer over a check terminal shows: the hovered link's text, its underline (in cells: row, first
+  /// column, count) and how many times a line was read from the buffer.
+  struct CheckHover: Equatable {
+    var link: String?
+    var underline: [[Int]]
+    var reads: Int
+  }
+
+  /// Moves the pointer over cell (`row`, `col`) of a check terminal (`col` nil: off the view), or feeds it `output`
+  /// (each as the live view does), then says what it shows.
+  @MainActor
+  func terminalHover(_ id: String, row: Int? = nil, col: Int? = nil, output: String? = nil) -> CheckHover? {
+    guard let view = checkTerminals[id] else { return nil }
+    let hover = checkHovers[id] ?? TerminalLinkHover(view: view, terminal: id)
+    checkHovers[id] = hover
+    let size = view.cell
+    if let output {
+      view.feed(text: output)
+      hover.outputFed()
+    }
+    if let row, let col {
+      hover.moved(
+        to: NSPoint(x: (CGFloat(col) + 0.5) * size.width, y: view.bounds.height - (CGFloat(row) + 0.5) * size.height))
+    }
+    let text = hover.hovered.map { hovered in
+      (hovered.line.text as NSString).substring(
+        with: NSRange(location: hovered.link.start, length: hovered.link.end - hovered.link.start))
+    }
+    let underline = hover.segments.map { segment in
+      [
+        Int(((view.bounds.height - segment.minY + 1) / size.height).rounded()) - 1,
+        Int((segment.minX / size.width).rounded()), Int((segment.width / size.width).rounded()),
+      ]
+    }
+    return CheckHover(link: text, underline: underline, reads: hover.reads)
+  }
 
   /// A terminal's selected text and font size (what ⌘F found, what ⌘+ made it), for the menu check.
   @MainActor
@@ -404,8 +446,9 @@ private final class EngineView: TerminalView {
     session.onOutput = { [weak self] text in
       guard let self else { return }
       feed(text: text)
-      // What is under the pointer may have moved: the link is found again on the next move.
-      if hovered != nil { clearHover() }
+      // What is under the pointer may have changed: the link there is looked up again, and stays drawn when it is the
+      // same (xterm.js's Linkifier re-asks at the last mouse position when its line is rendered).
+      linkHover.outputFed()
       session.parsed(text.utf16.count)
       if TerminalAppearance.current.screenReader { scheduleReading() }
     }
@@ -453,15 +496,6 @@ private final class EngineView: TerminalView {
       spoken = []
       NSAccessibility.post(element: self, notification: .layoutChanged)
     }
-  }
-
-  /// One cell's size.
-  private var cell: CGSize {
-    let terminal = getTerminal()
-    let size = getOptimalFrameSize().size
-    guard terminal.cols > 0, terminal.rows > 0 else { return .zero }
-    return CGSize(
-      width: (size.width - Self.scrollerWidth) / CGFloat(terminal.cols), height: size.height / CGFloat(terminal.rows))
   }
 
   /// The largest height up to `height` that is a whole number of rows.
@@ -575,10 +609,7 @@ private final class EngineView: TerminalView {
 
   override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
     draggingExited(sender)
-    let paths = TerminalFileInput.droppedPaths(sender.draggingPasteboard)
-    guard !paths.isEmpty else { return false }
-    TerminalFileInput.add(session.id, paths)
-    return true
+    return TerminalFileInput.drop(sender.draggingPasteboard, into: session.id)
   }
 
   /// ⌘V of files or of a picture puts their paths in (`pastedFiles`); ordinary text pastes as always. The right
@@ -593,28 +624,10 @@ private final class EngineView: TerminalView {
 
   // MARK: - Links (PRD F17)
 
-  /// One line as the terminal shows it: its screen rows (a long line wraps onto several), its text and the cell of
-  /// every UTF-16 offset of it, and the links found in it (paths once they are checked).
-  struct LineLinks {
-    var rows: ClosedRange<Int>
-    var text: String
-    var cells: [Int]
-    var links: [TerminalLink]
-  }
-
-  /// The link under the pointer and the line it is in.
-  private var hovered: (line: LineLinks, link: TerminalLink)?
-  /// The line the pointer is over and its links found so far.
-  private var line: LineLinks?
-  private var resolving: Task<Void, Never>?
   private var pressedCell: (row: Int, col: Int)?
   /// SwiftTerm opened an OSC 8 link during this mouse-up.
   fileprivate var openedOsc8 = false
-  private lazy var underline: LinkUnderline = {
-    let view = LinkUnderline()
-    addSubview(view)
-    return view
-  }()
+  private lazy var linkHover = TerminalLinkHover(view: self, terminal: session.id)
   private var linkTracking: NSTrackingArea?
 
   override func updateTrackingAreas() {
@@ -626,99 +639,19 @@ private final class EngineView: TerminalView {
     linkTracking = area
   }
 
-  /// The screen cell under a point of the view (SwiftTerm's `calculateMouseHit`, without the scrollback).
-  private func cellAt(_ point: NSPoint) -> (row: Int, col: Int)? {
-    let size = cell
-    guard size.width > 0, size.height > 0 else { return nil }
-    let terminal = getTerminal()
-    let col = Int(point.x / size.width)
-    let row = Int((bounds.height - point.y) / size.height)
-    guard (0..<terminal.cols).contains(col), (0..<terminal.rows).contains(row) else { return nil }
-    return (row, col)
-  }
-
-  /// The links of the line at `row`: URLs at once, the worktree's files once checked (then `found` runs again).
-  private func links(at row: Int, found: @escaping @MainActor (LineLinks) -> Void) -> LineLinks? {
-    guard let read = linkLine(at: row) else { return nil }
-    if let line, line.rows == read.rows, line.text == read.text { return line }
-    let found0 = TerminalLinkActions.find(read.text)
-    let next = LineLinks(rows: read.rows, text: read.text, cells: read.cells, links: found0.urls)
-    line = next
-    resolving?.cancel()
-    let id = session.id
-    resolving = Task { [weak self] in
-      let files = await TerminalLinkActions.resolve(found0.candidates, terminal: id)
-      guard !Task.isCancelled, let self, var current = self.line, current.rows == next.rows, current.text == next.text
-      else { return }
-      current.links = (current.links + files).sorted { $0.start < $1.start }
-      self.line = current
-      found(current)
-    }
-    return next
-  }
-
-  /// The link drawn over `cell` of a line, if any.
-  private func link(in line: LineLinks, at cell: (row: Int, col: Int)) -> TerminalLink? {
-    let offset = (cell.row - line.rows.lowerBound) * getTerminal().cols + cell.col
-    return line.links.first { link in
-      link.start < link.end && link.end < line.cells.count && line.cells[link.start] <= offset
-        && offset < line.cells[link.end]
-    }
-  }
-
-  private func hover(at point: NSPoint) {
-    guard let cell = cellAt(point), let line = links(at: cell.row, found: { [weak self] _ in self?.hover(at: point) })
-    else { return clearHover() }
-    guard let link = link(in: line, at: cell) else { return clearHover() }
-    if let hovered, hovered.link == link, hovered.line.rows == line.rows { return }
-    hovered = (line, link)
-    showUnderline(line, link)
-    toolTip = TerminalLinkActions.hint(link.target)
-    NSCursor.pointingHand.set()
-  }
-
-  private func clearHover() {
-    guard hovered != nil else { return }
-    hovered = nil
-    underline.segments = []
-    toolTip = nil
-    NSCursor.iBeam.set()
-  }
-
-  /// One underline per screen row the link covers, in the text colour.
-  private func showUnderline(_ line: LineLinks, _ link: TerminalLink) {
-    let cols = getTerminal().cols
-    let size = cell
-    let from = line.cells[link.start]
-    let to = line.cells[link.end]
-    var segments: [NSRect] = []
-    var offset = from
-    while offset < to {
-      let row = line.rows.lowerBound + offset / cols
-      let col = offset % cols
-      let count = min(cols - col, to - offset)
-      let y = bounds.height - CGFloat(row + 1) * size.height
-      segments.append(NSRect(x: CGFloat(col) * size.width, y: y + 1, width: CGFloat(count) * size.width, height: 1))
-      offset += count
-    }
-    underline.frame = bounds
-    underline.color = nativeForegroundColor
-    underline.segments = segments
-  }
-
   override func mouseMoved(with event: NSEvent) {
     super.mouseMoved(with: event)
-    hover(at: convert(event.locationInWindow, from: nil))
+    linkHover.moved(to: convert(event.locationInWindow, from: nil))
   }
 
   override func mouseExited(with event: NSEvent) {
     super.mouseExited(with: event)
-    clearHover()
+    linkHover.exited()
   }
 
   override func mouseDown(with event: NSEvent) {
     let point = convert(event.locationInWindow, from: nil)
-    pressedCell = event.clickCount == 1 ? cellAt(point) : nil
+    pressedCell = event.clickCount == 1 ? linkHover.cellAt(point) : nil
     super.mouseDown(with: event)
   }
 
@@ -732,15 +665,15 @@ private final class EngineView: TerminalView {
     // ⌘ on an OSC 8 link: SwiftTerm opened it (`requestOpenLink`).
     if openedOsc8 { return }
     let point = convert(event.locationInWindow, from: nil)
-    guard let pressed, let cell = cellAt(point), cell == pressed, !selectionActive,
-      let line = links(at: cell.row, found: { _ in }), let link = link(in: line, at: cell)
+    guard let pressed, let cell = linkHover.cellAt(point), cell == pressed, !selectionActive,
+      let link = linkHover.link(at: cell)
     else { return }
     TerminalLinkActions.open(link.target, terminal: session.id, external: event.modifierFlags.contains(.command))
   }
 
   override func menu(for event: NSEvent) -> NSMenu? {
     let point = convert(event.locationInWindow, from: nil)
-    if let cell = cellAt(point), let line = links(at: cell.row, found: { _ in }), let link = link(in: line, at: cell) {
+    if let cell = linkHover.cellAt(point), let link = linkHover.link(at: cell) {
       return TerminalLinkActions.menu(link.target, terminal: session.id)
     }
     return super.menu(for: event)
@@ -804,45 +737,251 @@ private final class LinkUnderline: NSView {
   }
 }
 
+/// The links in a terminal's lines under the pointer (PRD F17): found as the pointer moves over a line, the worktree's
+/// files checked in the background, the link under it underlined, its hint the tooltip, the pointer a hand. A line is
+/// read once while the screen stays the same; output, a scroll or a resize has it read again.
+@MainActor
+private final class TerminalLinkHover {
+  /// One line as the terminal shows it: its screen rows (a long line wraps onto several, above or below the screen
+  /// too), its text and the cell of every UTF-16 offset of it, and the links found in it (paths once they are
+  /// checked).
+  struct LineLinks {
+    var rows: ClosedRange<Int>
+    var text: String
+    var cells: [Int]
+    var links: [TerminalLink]
+    /// What the screen showed when the line was read.
+    var screen: ScreenKey
+  }
+
+  struct ScreenKey: Equatable {
+    var shown: Int
+    var scrolled: Int
+    var cols: Int
+  }
+
+  private weak var view: TerminalView?
+  /// The session or panel shell whose worktree paths resolve against.
+  private let terminal: String
+  /// Counts the output chunks fed, so a line read before one is read again.
+  private var shown = 0
+  /// Where the pointer is over the view; nil once it left. A link found later is looked for here.
+  private var hoverPoint: NSPoint?
+  /// The link under the pointer and the line it is in.
+  private(set) var hovered: (line: LineLinks, link: TerminalLink)?
+  /// The line read last and its links found so far.
+  private var line: LineLinks?
+  private var resolving: Task<Void, Never>?
+  private lazy var underline: LinkUnderline = {
+    let underline = LinkUnderline()
+    view?.addSubview(underline)
+    return underline
+  }()
+  #if DEBUG
+    /// How many times a line was read from the buffer (the checks read it).
+    private(set) var reads = 0
+    var segments: [NSRect] { underline.segments }
+  #endif
+
+  init(view: TerminalView, terminal: String) {
+    self.view = view
+    self.terminal = terminal
+  }
+
+  func moved(to point: NSPoint) {
+    hoverPoint = point
+    hover(at: point)
+  }
+
+  func exited() {
+    hoverPoint = nil
+    clearHover()
+  }
+
+  /// Output was fed: the link under the pointer is looked up again and stays drawn when it is the same (xterm.js's
+  /// Linkifier re-asks at the last mouse position when its line is rendered).
+  func outputFed() {
+    shown &+= 1
+    if hovered != nil, let hoverPoint { hover(at: hoverPoint) }
+  }
+
+  /// The screen cell under a point of the view (SwiftTerm's `calculateMouseHit`, without the scrollback).
+  func cellAt(_ point: NSPoint) -> (row: Int, col: Int)? {
+    guard let view else { return nil }
+    let size = view.cell
+    guard size.width > 0, size.height > 0 else { return nil }
+    let terminal = view.getTerminal()
+    let col = Int(point.x / size.width)
+    let row = Int((view.bounds.height - point.y) / size.height)
+    guard (0..<terminal.cols).contains(col), (0..<terminal.rows).contains(row) else { return nil }
+    return (row, col)
+  }
+
+  /// The link drawn over a screen cell, if any.
+  func link(at cell: (row: Int, col: Int)) -> TerminalLink? {
+    guard let line = links(at: cell.row) else { return nil }
+    return link(in: line, at: cell)
+  }
+
+  private var screenKey: ScreenKey {
+    guard let terminal = view?.getTerminal() else { return ScreenKey(shown: shown, scrolled: 0, cols: 0) }
+    return ScreenKey(shown: shown, scrolled: terminal.buffer.yDisp, cols: terminal.cols)
+  }
+
+  /// The links of the line at `row`: URLs at once, the worktree's files once checked (then the pointer's place is
+  /// looked at again). A row of the line read last costs nothing while the screen has not changed.
+  private func links(at row: Int) -> LineLinks? {
+    let key = screenKey
+    if let line, line.screen == key, line.rows.contains(row) { return line }
+    #if DEBUG
+      reads += 1
+    #endif
+    guard let read = view?.linkLine(at: row) else { return nil }
+    if var line, line.rows == read.rows, line.text == read.text {
+      line.screen = key
+      self.line = line
+      return line
+    }
+    let found = TerminalLinkActions.find(read.text)
+    let next = LineLinks(rows: read.rows, text: read.text, cells: read.cells, links: found.urls, screen: key)
+    line = next
+    resolving?.cancel()
+    let id = terminal
+    resolving = Task { [weak self] in
+      let files = await TerminalLinkActions.resolve(found.candidates, terminal: id)
+      guard !Task.isCancelled, let self, var current = self.line, current.rows == next.rows, current.text == next.text
+      else { return }
+      current.links = (current.links + files).sorted { $0.start < $1.start }
+      self.line = current
+      if let hoverPoint { hover(at: hoverPoint) }
+    }
+    return next
+  }
+
+  /// The link drawn over `cell` of a line, if any.
+  private func link(in line: LineLinks, at cell: (row: Int, col: Int)) -> TerminalLink? {
+    guard let cols = view?.getTerminal().cols else { return nil }
+    let offset = (cell.row - line.rows.lowerBound) * cols + cell.col
+    return line.links.first { link in
+      link.start < link.end && link.end < line.cells.count && line.cells[link.start] <= offset
+        && offset < line.cells[link.end]
+    }
+  }
+
+  private func hover(at point: NSPoint) {
+    guard let cell = cellAt(point), let line = links(at: cell.row) else { return clearHover() }
+    guard let link = link(in: line, at: cell) else { return clearHover() }
+    if let hovered, hovered.link == link, hovered.line.rows == line.rows { return }
+    hovered = (line, link)
+    showUnderline(line, link)
+    view?.toolTip = TerminalLinkActions.hint(link.target)
+    NSCursor.pointingHand.set()
+  }
+
+  private func clearHover() {
+    guard hovered != nil else { return }
+    hovered = nil
+    underline.segments = []
+    view?.toolTip = nil
+    NSCursor.iBeam.set()
+  }
+
+  /// One underline per screen row the link covers, in the text colour.
+  private func showUnderline(_ line: LineLinks, _ link: TerminalLink) {
+    guard let view else { return }
+    let cols = view.getTerminal().cols
+    let size = view.cell
+    let from = line.cells[link.start]
+    let to = line.cells[link.end]
+    var segments: [NSRect] = []
+    var offset = from
+    while offset < to {
+      let row = line.rows.lowerBound + offset / cols
+      let col = offset % cols
+      let count = min(cols - col, to - offset)
+      let y = view.bounds.height - CGFloat(row + 1) * size.height
+      segments.append(NSRect(x: CGFloat(col) * size.width, y: y + 1, width: CGFloat(count) * size.width, height: 1))
+      offset += count
+    }
+    underline.frame = view.bounds
+    underline.color = view.nativeForegroundColor
+    underline.segments = segments
+  }
+}
+
 extension TerminalView {
-  /// The screen rows of the line `row` is part of, its text and cells (`cellText` over the rows joined).
+  /// One cell's size.
+  fileprivate var cell: CGSize {
+    let terminal = getTerminal()
+    let size = getOptimalFrameSize().size
+    guard terminal.cols > 0, terminal.rows > 0 else { return .zero }
+    return CGSize(
+      width: (size.width - EngineView.scrollerWidth) / CGFloat(terminal.cols),
+      height: size.height / CGFloat(terminal.rows))
+  }
+
+  /// The rows a wrapped line is read over on either side of the row looked at (xterm-surface.ts `WRAPPED_ROWS_MAX`).
+  fileprivate static var wrappedRowsMax: Int { 16 }
+
+  /// The screen rows of the line `row` is part of, its text and cells (`cellText` over the rows joined). A wrapped line
+  /// is read back into the scrollback above the screen and on below it while scrolled back. A wide character that did
+  /// not fit at the end of a row leaves that row's last cell empty: it is no part of the text (xterm.js's
+  /// `getWrappedLineTrimmedLength`), so a CJK word or path reads whole across the wrap.
   fileprivate func linkLine(at row: Int) -> (rows: ClosedRange<Int>, text: String, cells: [Int])? {
     let terminal = getTerminal()
     guard terminal.getLine(row: row) != nil else { return nil }
+    let cols = terminal.cols
+    let reach = Self.wrappedRowsMax
     var first = row
-    while first > 0, terminal.getLine(row: first)?.isWrapped == true { first -= 1 }
+    while row - first < reach, terminal.getLine(screenRow: first)?.isWrapped == true,
+      terminal.getLine(screenRow: first - 1) != nil
+    {
+      first -= 1
+    }
     var last = row
-    while last + 1 < terminal.rows, terminal.getLine(row: last + 1)?.isWrapped == true { last += 1 }
+    while last - row < reach, terminal.getLine(screenRow: last + 1)?.isWrapped == true { last += 1 }
     var cells: [TerminalLinks.Cell] = []
+    /// Where a row's empty last cell was left out, counted in the cells kept (each moves the cells after it by one).
+    var leftOut: [Int] = []
+    var kept = 0
     for index in first...last {
-      guard let bufferLine = terminal.getLine(row: index) else { continue }
+      guard let bufferLine = terminal.getLine(screenRow: index) else { continue }
+      let next = index < last ? terminal.getLine(screenRow: index + 1) : nil
+      let endsEmpty =
+        next.map { $0[0].width == 2 && terminal.getCharacter(for: bufferLine[cols - 1]) == "\u{0}" } ?? false
       var wide = false
-      for col in 0..<terminal.cols {
+      for col in 0..<cols {
         let data = bufferLine[col]
         let character = terminal.getCharacter(for: data)
         let empty = character == "\u{0}"
-        if empty && wide {
+        if empty && (wide || (endsEmpty && col == cols - 1)) {
+          if !wide { leftOut.append(kept) }
           cells.append(TerminalLinks.Cell(chars: "", width: 0))
           wide = false
           continue
         }
-        cells.append(TerminalLinks.Cell(chars: empty ? "" : String(character), width: max(1, Int(data.width))))
+        let width = max(1, Int(data.width))
+        cells.append(TerminalLinks.Cell(chars: empty ? "" : String(character), width: width))
+        kept += width
         wide = data.width == 2
       }
     }
-    let joined = TerminalLinks.cellText(cells)
+    var joined = TerminalLinks.cellText(cells)
+    if !leftOut.isEmpty {
+      joined.cells = joined.cells.map { cell in cell + leftOut.count(where: { $0 <= cell }) }
+    }
     return (first...last, joined.text, joined.cells)
   }
 
   #if DEBUG
     /// The links of the line on screen row `row` once the worktree's files are checked (the checks read them).
-    fileprivate func checkedLinks(at row: Int, terminal id: String) async -> EngineView.LineLinks? {
+    fileprivate func checkedLinks(at row: Int, terminal id: String) async -> TerminalLinkHover.LineLinks? {
       guard let read = linkLine(at: row) else { return nil }
       let found = TerminalLinkActions.find(read.text)
       let files = await TerminalLinkActions.resolve(found.candidates, terminal: id)
-      return EngineView.LineLinks(
+      return TerminalLinkHover.LineLinks(
         rows: read.rows, text: read.text, cells: read.cells,
-        links: (found.urls + files).sorted { $0.start < $1.start })
+        links: (found.urls + files).sorted { $0.start < $1.start }, screen: .init(shown: 0, scrolled: 0, cols: 0))
     }
   #endif
 }

@@ -75,8 +75,10 @@ final class InspectorPanels {
     request = Request(serial: (request?.serial ?? 0) + 1, session: session, view: view)
   }
 
+  /// Before the workspace is read (`-WaviInspector` sets a view at launch) nothing is saved: the empty choices would
+  /// overwrite the saved ones, which `load` reads next.
   private func save() {
-    guard let store, !store.isPreview else { return }
+    guard let store, store.loaded, !store.isPreview else { return }
     let live = Set(store.file.sessions.map(\.id))
     bySession = bySession.filter { live.contains($0.key) }
     store.noteRightPanels(bySession.mapValues(\.rawValue), last: last.rawValue)

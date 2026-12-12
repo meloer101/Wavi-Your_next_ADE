@@ -48,14 +48,32 @@ enum TerminalFileInput {
     return urls.map(\.path).filter { !$0.isEmpty }
   }
 
-  /// The dropped files' paths; a file only this app may read (the screenshot thumbnail's `NSIRD_` folder) is copied
-  /// into Wavi's attachments folder first (`filesKeepDropped`).
-  static func droppedPaths(_ pasteboard: NSPasteboard) -> [String] {
-    filePaths(pasteboard).map { path in
-      guard TerminalAttachments.isDragTempPath(path) else { return path }
-      return (try? AttachmentFiles.keepDropped(path, attachments: PastedImages.folder.path)) ?? path
-    }
+  /// A drop on a session's terminal: the paths are read from the drag now, and go in once the files only this app may
+  /// read are copied (`kept`, off the main thread, so a large screen recording does not stop the window). False when
+  /// the drag carries no files.
+  static func drop(_ pasteboard: NSPasteboard, into session: String) -> Bool {
+    let paths = filePaths(pasteboard)
+    guard !paths.isEmpty else { return false }
+    Task { add(session, await kept(paths)) }
+    return true
   }
+
+  /// The dropped files' paths; a file only this app may read (the screenshot thumbnail's `NSIRD_` folder) is copied
+  /// into Wavi's attachments folder first (`filesKeepDropped`), off the main thread.
+  static func kept(_ paths: [String]) async -> [String] {
+    let attachments = PastedImages.folder.path
+    return await Task.detached(priority: .userInitiated) {
+      paths.map { path in
+        guard TerminalAttachments.isDragTempPath(path) else { return path }
+        return (try? AttachmentFiles.keepDropped(path, attachments: attachments)) ?? path
+      }
+    }.value
+  }
+
+  #if DEBUG
+    /// The paths a drop of this pasteboard puts in (the checks read them).
+    static func droppedPaths(_ pasteboard: NSPasteboard) async -> [String] { await kept(filePaths(pasteboard)) }
+  #endif
 
   /// What a paste carries that is not text for the terminal (`pastedFiles`): Finder files' paths, or pictures saved to
   /// files when it holds no text (many apps copy a picture and its text together; the text wins). Nil for ordinary

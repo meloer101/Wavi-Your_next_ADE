@@ -249,13 +249,46 @@
       pasteboard.writeObjects([
         URL(fileURLWithPath: base + "/My Folder") as NSURL, URL(fileURLWithPath: dragDir + "/Screenshot.png") as NSURL,
       ])
-      let dropped = TerminalFileInput.droppedPaths(pasteboard)
+      let dropped = await TerminalFileInput.droppedPaths(pasteboard)
       if let copy = dropped.last { made.append((copy as NSString).deletingLastPathComponent) }
       check(
         "a dropped folder goes in as it is; a file of macOS's drag folder is copied to attachments/drop-…/ first",
         dropped.count == 2 && dropped[0] == base + "/My Folder" && dropped[1].hasPrefix(folder + "/drop-")
           && dropped[1].hasSuffix("/Screenshot.png") && manager.fileExists(atPath: dropped[1]),
         "\(dropped)")
+      TerminalFileInput.written = []
+      let took = TerminalFileInput.drop(pasteboard, into: claude)
+      let atOnce = TerminalFileInput.written.count
+      let landed = await wait(seconds: 5) { !TerminalFileInput.written.isEmpty }
+      let droppedIn = TerminalFileInput.written.last?.data ?? ""
+      if let copy = droppedIn.components(separatedBy: " ").first(where: { $0.contains("/drop-") }) {
+        made.append((copy as NSString).deletingLastPathComponent)
+      }
+      check(
+        "a drop returns at once and its paths go in once the copy, made off the main thread, is done",
+        took && atOnce == 0 && landed && droppedIn.contains("/drop-") && droppedIn.contains("My\\ Folder"),
+        "returned \(took), written at once \(atOnce), then \(droppedIn.debugDescription)")
+
+      // MARK: Sweeping old attachments
+
+      let old = Date().addingTimeInterval(-8 * 24 * 3600)
+      let oldDrop = folder + "/drop-1-check" + UUID().uuidString.prefix(6)
+      let newDrop = folder + "/drop-2-check" + UUID().uuidString.prefix(6)
+      let oldPaste = folder + "/paste-1-check\(UUID().uuidString.prefix(6)).png"
+      for dir in [oldDrop, newDrop] {
+        try? manager.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        try? data.png.write(to: URL(fileURLWithPath: dir + "/Screenshot.png"))
+      }
+      try? data.png.write(to: URL(fileURLWithPath: oldPaste))
+      for path in [oldDrop, oldPaste] { try? manager.setAttributes([.modificationDate: old], ofItemAtPath: path) }
+      made.append(newDrop)
+      PastedImages.sweep()
+      check(
+        "at launch dropped files' folders and pastes older than a week are removed; newer ones stay",
+        !manager.fileExists(atPath: oldDrop) && !manager.fileExists(atPath: oldPaste)
+          && manager.fileExists(atPath: newDrop + "/Screenshot.png"),
+        "old drop \(manager.fileExists(atPath: oldDrop)), old paste \(manager.fileExists(atPath: oldPaste)), "
+          + "new drop \(manager.fileExists(atPath: newDrop))")
 
       // MARK: 插入路径到终端
 
@@ -325,6 +358,58 @@
       let cjkUrl = await linksAt(claude, 6)
       check(
         "a URL ends where CJK text starts", cjkUrl == ["https://example.com/ → url https://example.com/"], "\(cjkUrl)")
+      _ = makeCheckTerminal(
+        claude, columns: 20, rows: 4,
+        text: "start\r\nsee https://example.com/\(String(repeating: "a", count: 36))/b\r\nok\r\nok2")
+      let above = await linksAt(claude, 0)
+      check(
+        "a wrapped URL that starts above the screen is read from its start in the scrollback",
+        above == [
+          "https://example.com/\(String(repeating: "a", count: 36))/b → url "
+            + "https://example.com/\(String(repeating: "a", count: 36))/b"
+        ],
+        "\(above)")
+      _ = makeCheckTerminal(claude, columns: 10, rows: 4, text: "123 docs/说明.md")
+      let cjkWrap = await linksAt(claude, 0)
+      let cjkText = await terminalLinks(claude, row: 1)?.text ?? ""
+      _ = terminalHover(claude, row: 1, col: 0)
+      _ = await wait(seconds: 5) { terminalHover(claude)?.link != nil }
+      let cjkHover = terminalHover(claude)
+      check(
+        "a CJK character that did not fit at a row's end leaves no space in the line: the path is one link, "
+          + "underlined on both rows",
+        cjkWrap == ["docs/说明.md → file docs/说明.md"] && cjkText.hasPrefix("123 docs/说明.md")
+          && cjkHover?.underline == [[0, 4, 6], [1, 0, 7]],
+        "\(cjkWrap), text \(cjkText.debugDescription), hover \(String(describing: cjkHover))")
+
+      // MARK: The pointer over links
+
+      _ = makeCheckTerminal(claude, columns: 60, rows: 6, text: "see src/renderer/tabs.ts and docs/说明.md")
+      let before = terminalHover(claude, row: 0, col: 10)
+      let moved = terminalHover(claude, row: 0, col: 31)
+      _ = await wait(seconds: 5) { terminalHover(claude)?.link != nil }
+      let settled = terminalHover(claude)
+      check(
+        "when the worktree's files are checked, the link under the pointer where it is now is underlined, "
+          + "not where it was",
+        before?.link == nil && moved?.link == nil && settled?.link == "docs/说明.md"
+          && settled?.underline == [[0, 29, 12]],
+        "before \(String(describing: before)), moved \(String(describing: moved)), "
+          + "settled \(String(describing: settled))")
+      for col in 0..<40 { _ = terminalHover(claude, row: 0, col: col) }
+      let still = terminalHover(claude, row: 0, col: 31)
+      check(
+        "moving over the same line reads it from the buffer once", still?.reads == 1 && still?.link == "docs/说明.md",
+        "\(String(describing: still))")
+      let streamed = terminalHover(claude, output: "\r\nWorking (3s)\r\nWorking (4s)")
+      check(
+        "output that leaves the hovered line as it is keeps its underline",
+        streamed?.link == "docs/说明.md" && streamed?.underline == [[0, 29, 12]], "\(String(describing: streamed))")
+      let rewritten = terminalHover(claude, output: "\u{1b}[1;1H\u{1b}[2Kplain text")
+      check(
+        "output that rewrites the hovered line takes its underline away",
+        rewritten?.link == nil && rewritten?.underline.isEmpty == true, "\(String(describing: rewritten))")
+
       let panel = PanelTerminalId.make(worktreeId, 1)
       _ = makeCheckTerminal(panel, columns: 80, rows: 4, text: "$ npx eslint\r\n" + sample[2])
       let panelLinks = await linksAt(panel, 1)
@@ -416,6 +501,15 @@
         saved[claude] == .git && saved[codex] == .files && saved[gemini] == nil
           && reread.file.lastRightPanel == .browser,
         "\(saved.entries.map { "\($0.key)=\($0.value.rawValue)" }), last \(String(describing: reread.file.lastRightPanel))"
+      )
+      let early = InspectorPanels()
+      let unread = WorkspaceStore(profile: AppProfile.dir)
+      early.store = unread
+      early.set(claude, .git)
+      check(
+        "a view chosen before the workspace is read (-WaviInspector) saves nothing over the saved choices",
+        !unread.loaded && unread.file.lastRightPanel == nil && unread.file.rightPanelBySession.entries.isEmpty,
+        "last \(String(describing: unread.file.lastRightPanel)), \(unread.file.rightPanelBySession.entries.count) saved"
       )
       panels.reset()
 
