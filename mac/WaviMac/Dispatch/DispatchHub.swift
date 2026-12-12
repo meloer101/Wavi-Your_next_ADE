@@ -277,8 +277,13 @@ final class DispatchHub {
       return await taskCommand(caller, request.command)
     case .schedule, .schedules, .unschedule:
       return .fail(.notAllowed, "Scheduled tasks are not available in this Wavi yet.")
-    case .browser:
-      return .fail(.notAllowed, "The browser view is not available in this Wavi yet.")
+    case .browser(let op):
+      // The page of the caller's own worktree, the one its right panel shows (PRD F17 v1.299).
+      guard let worktree = store.worktree(of: caller.session.id)?.path else {
+        return .fail(.notFound, "Wavi does not know this session's worktree.")
+      }
+      return await BrowserAgentRunner.shared.run(
+        op, session: caller.session.id, worktree: worktree, deadline: request.deadline)
     }
   }
 

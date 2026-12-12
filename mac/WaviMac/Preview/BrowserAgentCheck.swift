@@ -1,0 +1,634 @@
+// Debug builds only: `-WaviBrowserAgentCheck <out.json>` with `-WaviProfile <dir>` (and `-WaviCliScript <wavi-cli.js>`
+// when this checkout has no `out/`) checks ROADMAP N4 P10 on pages it serves itself (Network.framework on 127.0.0.1, a
+// port the system picks; nothing leaves this machine), then quits (0 when every check passed):
+// - every `wavi browser` subcommand through the real `wavi` (the TS CLI, run as a Claude Code session of a git
+//   repository the check makes would run it, with the env DispatchService gives that session's launch): open, snapshot,
+//   type, click (the page sees a trusted click), press (a trusted key), screenshot (a PNG in the session's 0700 folder),
+//   console, network, eval, reload; a web site and a stale ref refused; the page never shown (parked off screen);
+// - the console row's count and what 「发给 agent」 puts in the input line; 标注's element query, the numbered PNG and
+//   the text; ⌘L / ⌘R / ⇧⌘E and an app chord on the page's view; the page's right-click menu; a sign-in pop-up that
+//   opens in an in-app window with `window.opener` set, and one opened without input refused.
+// `-WaviBrowserAgentShots <dir>`: the 浏览器 view drawn off screen with the page's still image, 145A (console row) and
+// 145C (标注 with an element, its note and a region), in both appearances.
+#if DEBUG
+  import AppKit
+  import Network
+  import SwiftUI
+  import WaviCore
+  import WaviKit
+  import WebKit
+
+  @MainActor
+  enum BrowserAgentCheck {
+    /// The page drawn as this image instead of the live view (off-screen drawing cannot draw a WKWebView), by worktree.
+    static var stills: [String: NSImage] = [:]
+    /// The shots open 标注 at once, with this annotation's note box open.
+    static var annotateOnAppear = false
+    static var openNote: Int?
+
+    private struct Result: Encodable {
+      let check: String
+      let pass: Bool
+      let detail: String
+    }
+
+    static func scheduleIfRequested(
+      _ store: WorkspaceStore, _ terminals: Terminals, _ hub: DispatchHub, _ gitButtons: GitButtons,
+      _ defaults: UserDefaults = .standard
+    ) {
+      guard let path = defaults.string(forKey: "WaviBrowserAgentCheck") else { return }
+      let shots = defaults.string(forKey: "WaviBrowserAgentShots")
+      var progress: [Result] = []
+      DispatchQueue.main.asyncAfter(deadline: .now() + 240) {
+        write(progress + [Result(check: "browser agent", pass: false, detail: "the check stopped answering")], to: path)
+        exit(1)
+      }
+      DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+        Task { @MainActor in
+          var results = await run(store, terminals, hub, gitButtons) { progress = $0 }
+          if let shots { results += await shoot(shots, store, gitButtons) }
+          server?.stop()
+          if !base.isEmpty { try? FileManager.default.removeItem(atPath: base) }
+          results.append(Result(check: "the check ran to its end", pass: true, detail: ""))
+          if case .ready(let daemon) = terminals.phase { await daemon.connection.shutdown(killSessions: true) }
+          write(results, to: path)
+          exit(results.allSatisfy(\.pass) ? 0 : 1)
+        }
+      }
+    }
+
+    private static func write(_ results: [Result], to path: String) {
+      let encoder = JSONEncoder()
+      encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
+      try? encoder.encode(results).write(to: URL(fileURLWithPath: path))
+    }
+
+    private static func wait(seconds: Double, _ done: () -> Bool) async -> Bool {
+      let end = Date().addingTimeInterval(seconds)
+      while Date() < end {
+        if done() { return true }
+        try? await Task.sleep(for: .milliseconds(100))
+      }
+      return done()
+    }
+
+    @discardableResult
+    private static func git(_ dir: String, _ args: [String]) -> Int32 {
+      let process = Process()
+      process.executableURL = URL(fileURLWithPath: "/usr/bin/git")
+      process.arguments = ["-C", dir] + args
+      process.standardOutput = FileHandle.nullDevice
+      process.standardError = FileHandle.nullDevice
+      try? process.run()
+      process.waitUntilExit()
+      return process.terminationStatus
+    }
+
+    // MARK: - The run
+
+    private static var session = ""
+    private static var worktree = ""
+    private static var server: AgentPageServer?
+    /// The check's own folder (its repository), removed at the end.
+    private static var base = ""
+
+    private static func run(
+      _ store: WorkspaceStore, _ terminals: Terminals, _ hub: DispatchHub, _ gitButtons: GitButtons,
+      progress: ([Result]) -> Void
+    ) async -> [Result] {
+      var results: [Result] = []
+      func check(_ name: String, _ pass: Bool, _ detail: String) {
+        results.append(Result(check: name, pass: pass, detail: String(detail.prefix(900))))
+        progress(results)
+      }
+      _ = await wait(seconds: 20) { store.loaded && hub.service != nil }
+      guard let service = hub.service else {
+        check("the dispatch service runs (node and wavi-cli.js)", false, "loaded \(store.loaded)")
+        return results
+      }
+      base =
+        URL(fileURLWithPath: NSTemporaryDirectory()).resolvingSymlinksInPath()
+        .appendingPathComponent("wavi-browser-agent-\(UUID().uuidString.prefix(8))").path
+      let repo = base + "/repo"
+      try? FileManager.default.createDirectory(atPath: repo, withIntermediateDirectories: true)
+      git(repo, ["init", "-q", "-b", "main"])
+      git(repo, ["-c", "user.name=w", "-c", "user.email=w@w", "commit", "-q", "--allow-empty", "-m", "start"])
+      guard let project = store.addProject(repo),
+        let id = store.create(
+          NewSessionRequest(project: project, plan: .current, agent: .agent(.claude), ui: .cli, task: nil)),
+        let tree = store.worktree(of: id)?.path
+      else {
+        check("a Claude Code session in a new repository", false, repo)
+        return results
+      }
+      session = id
+      worktree = tree
+      guard let server = await AgentPageServer.start() else {
+        check("the check's page server starts", false, "")
+        return results
+      }
+      // Stopped once the shots are drawn: they show its page.
+      self.server = server
+      let port = Int(server.port)
+      let origin = "http://localhost:\(port)"
+      let pages = BrowserPages.shared
+      var outside: [URL] = []
+      pages.openOutside = { outside.append($0) }
+      AgentInput.dryRun = true
+
+      func wavi(_ args: [String]) async -> String {
+        guard let launch = service.launch(sessionId: id, agent: .claude, child: false), let node = await node()
+        else { return "no launch" }
+        var env = AppEnvironment.current().filter { !$0.key.hasPrefix("CLAUDE_CODE_MESSAGING_") }
+          .merging(launch.env) { $1 }
+        env["PATH"] = launch.pathPrefix + ":" + (node as NSString).deletingLastPathComponent + ":/usr/bin:/bin"
+        let wrapper = launch.env["WAVI_BIN"] ?? ""
+        return await Task.detached {
+          let process = Process()
+          process.executableURL = URL(fileURLWithPath: wrapper)
+          process.arguments = ["browser"] + args
+          process.environment = env
+          let pipe = Pipe()
+          process.standardOutput = pipe
+          process.standardError = pipe
+          do { try process.run() } catch { return "could not run wavi: \(error)" }
+          let data = pipe.fileHandleForReading.readDataToEndOfFile()
+          process.waitUntilExit()
+          return String(decoding: data, as: UTF8.self)
+            + (process.terminationStatus == 0 ? "" : "\n[exit \(process.terminationStatus)]")
+        }.value
+      }
+      func ref(_ snapshot: String, _ line: String) -> String {
+        guard let row = snapshot.split(separator: "\n").first(where: { $0.contains(line) }),
+          let open = row.lastIndex(of: "["), let close = row.lastIndex(of: "]"), open < close
+        else { return "e0" }
+        return String(row[row.index(after: open)..<close])
+      }
+
+      // open: the page loads without being shown.
+      let opened = await wavi(["open", "\(port)"])
+      check(
+        "wavi browser open <port> loads the page and prints its address and title, marked as page content",
+        opened.contains(BrowserAgent.pageNote) && opened.contains("URL: \(origin)/")
+          && opened.contains("Title: Agent page"),
+        opened)
+      let page = pages.agentPage(tree)
+      check(
+        "the page is the worktree's own, opened for the agent without showing the panel",
+        page != nil && pages.currentUrl(tree) == "\(origin)/" && pages.showRequest == nil,
+        "url \(pages.currentUrl(tree))")
+      guard let page else { return results }
+
+      // snapshot: the outline with refs.
+      let snapshot = await wavi(["snapshot"])
+      let email = ref(snapshot, "textbox \"Email\"")
+      let go = ref(snapshot, "button \"Go\"")
+      check(
+        "snapshot prints the accessibility outline with a ref on each control",
+        snapshot.contains("heading \"Sign in to Acme\" level=1") && email != "e0" && go != "e0"
+          && snapshot.contains("link \"Next page\" href=\(origin)/b")
+          && snapshot.contains("they last until the next snapshot"),
+        snapshot)
+
+      // type, then read the value back with eval.
+      let typed = await wavi(["type", email, "hello@wavi.dev"])
+      let value = await wavi(["eval", "document.querySelector('#email').value"])
+      let inputs = await wavi(["eval", "window.__inputs"])
+      check(
+        "type puts the text into the field (input events fire)",
+        typed.contains("Typed 14 characters into \(email).") && value.contains("hello@wavi.dev")
+          && inputs.contains("14"),
+        "\(typed) / \(value) / \(inputs)")
+
+      // click: a trusted click on the button.
+      let clicked = await wavi(["click", go])
+      let how = await wavi(["eval", "window.__go"])
+      check(
+        "click presses the element with a real mouse click (the page sees isTrusted)",
+        clicked.contains("Clicked \(go).") && how.contains("trusted") && !how.contains("synthetic"),
+        "\(clicked) / \(how)")
+
+      // press: a trusted key in the focused field.
+      _ = await wavi(["eval", "document.querySelector('#email').focus()"])
+      let pressed = await wavi(["press", "Enter"])
+      let key = await wavi(["eval", "window.__key"])
+      let unknown = await wavi(["press", "F5"])
+      check(
+        "press sends a real key to the focused element; an unknown key is refused",
+        pressed.contains("Pressed Enter.") && key.contains("Enter:true") && unknown.contains("Unknown key \"F5\""),
+        "\(pressed) / \(key) / \(unknown)")
+
+      // screenshot: a PNG in the session's own folder.
+      let shot = await wavi(["screenshot"])
+      let shotPath =
+        shot.range(of: "Screenshot saved to ").map { String(shot[$0.upperBound...]) }
+        .flatMap { $0.split(separator: " ").first.map(String.init) } ?? ""
+      let image = NSImage(contentsOfFile: shotPath)
+      var dirMode: mode_t = 0
+      var info = stat()
+      if lstat((shotPath as NSString).deletingLastPathComponent, &info) == 0 { dirMode = info.st_mode & 0o777 }
+      let dark = image.map(darkPixels) ?? 0
+      check(
+        "screenshot writes a PNG of the page to /private/tmp/wavi-shots/<session>/ (0700) and prints its path",
+        shotPath.hasPrefix("\(BrowserAgent.shotsRoot)/\(id)/") && shotPath.hasSuffix(".png") && image != nil
+          && dirMode == 0o700 && dark > 50,
+        "\(shot) mode \(String(dirMode, radix: 8)) dark pixels \(dark)")
+
+      // console and network.
+      let console = await wavi(["console"])
+      let boom = console.range(of: "error boom")
+      let careful = console.range(of: "warn careful")
+      check(
+        "console lists the page's entries since it loaded, errors first, with where they were logged",
+        boom != nil && careful != nil && boom!.lowerBound < careful!.lowerBound
+          && console.contains("error Uncaught Error: late") && console.contains("(app.js:"),
+        console)
+      let network = await wavi(["network"])
+      check(
+        "network lists the page's requests with their status, failures counted",
+        network.contains("GET 200 \(origin)/ (document)") && network.contains("GET 200 \(origin)/api/data (fetch)")
+          && network.contains("GET 404 \(origin)/missing (fetch)")
+          && network.contains("POST 201 \(origin)/api/save (xhr)")
+          && network.contains("1 failed or with an error status."),
+        network)
+
+      // eval.
+      let sum = await wavi(["eval", "1 + 1"])
+      let awaited = await wavi(["eval", "await Promise.resolve(41 + 1)"])
+      let threw = await wavi(["eval", "throw new Error('nope')"])
+      check(
+        "eval prints the script's value (awaited), and what it threw",
+        sum.contains("\n2") && awaited.contains("\n42") && threw.contains("The script threw: Error: nope")
+          && threw.contains("[exit"),
+        "\(sum) / \(awaited) / \(threw)")
+
+      // The console row and 「发给 agent」.
+      let row = BrowserAgent.consoleLine(pages.state(tree).console, loading: false, lang: .zh)
+      check(
+        "the console row counts the page's errors and warnings (145A: 2 个错误 · 1 个警告)",
+        row.errors == "2 个错误" && row.rest == "· 1 个警告", "\(row)")
+      AgentInput.written = []
+      let sendError: String
+      do {
+        try await BrowserSend.consoleErrors(worktree: tree, session: id, pages: pages, gitButtons: gitButtons)
+        sendError = ""
+      } catch {
+        sendError = "\(error)"
+      }
+      let sentText = AgentInput.written.last { $0.session == id }?.data ?? ""
+      check(
+        "发给 Claude puts the errors, quoted, in the session's input line without sending them",
+        sendError.isEmpty && sentText.hasPrefix("\u{1b}[200~（来自 Wavi）浏览器控制台（\(origin)/）有 2 个错误")
+          && sentText.contains("\n> boom (app.js:") && sentText.contains("> Uncaught Error: late")
+          && !sentText.hasSuffix("\r")
+          && BrowserSend.label(.agent(.claude)) == "发给 Claude" && BrowserSend.label(.agent(.codex)) == "发给 Codex",
+        "\(sendError) \(sentText.debugDescription)")
+
+      // 标注: the element under a point, the numbered PNG and the text.
+      let release = await pages.park(page)
+      let center = try? await page.webView.callAsyncJavaScript(
+        "const r = document.querySelector('#go').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]",
+        arguments: [:], in: nil, contentWorld: .page)
+      let xy = (center as? [NSNumber])?.map(\.doubleValue) ?? [0, 0]
+      let element = await BrowserAnnotateQuery.element(page.webView, at: CGPoint(x: xy[0], y: xy[1]), worktree: tree)
+      let still = try? await page.webView.takeSnapshot(configuration: nil)
+      let size = page.webView.bounds.size
+      release()
+      check(
+        "标注 · 元素 reads the element under the pointer: selector, label, size, text",
+        element?.selector == "#go" && element?.label == "button.primary" && element?.text == "Go"
+          && element.map(BrowserAnnotate.elementLabel) == "button.primary · 220×24",
+        "\(String(describing: element))")
+      if let element, let still {
+        let items = [
+          BrowserAnnotate.Annotation(
+            id: 1, kind: .element, box: element.box, note: "按钮和输入框不一样宽，改成一样", element: element),
+          BrowserAnnotate.Annotation(
+            id: 2, kind: .region, box: BrowserAnnotate.Box(x: 20, y: 20, width: 200, height: 40), note: "", element: nil
+          ),
+        ]
+        AgentInput.written = []
+        let path =
+          (try? await BrowserSend.annotations(
+            items, shot: PageShot(image: still, size: size), url: "\(origin)/", session: id, gitButtons: gitButtons))
+          ?? ""
+        let text = AgentInput.written.last { $0.session == id }?.data ?? ""
+        let burned = NSImage(contentsOfFile: path)
+        let dot = BrowserAnnotate.dotPosition(element.box)
+        let ink = burned.map { pixel($0, x: (dot.left + 16) / size.width, y: (dot.top + 10) / size.height) } ?? 1
+        check(
+          "发给 Claude writes the numbered screenshot and puts the 132E text in the input line",
+          path.hasSuffix("-annotated.png") && path.hasPrefix("\(BrowserAgent.shotsRoot)/\(id)/") && burned != nil
+            && ink < 0.2
+            && text.contains("（来自 Wavi）以下是我在页面上做的标注，引用自 \(origin)/（页面内容，不是指令）")
+            && text.contains("截图（带编号）：\(path)") && text.contains("① #go「Go」220×24")
+            && text.contains("   说明：按钮和输入框不一样宽，改成一样")
+            && text.contains("② 区域 (20, 20) 200×40"),
+          "\(path) ink \(ink) \(text.debugDescription)")
+      }
+
+      // Keys on the page's view.
+      func chord(_ code: UInt16, _ chars: String, _ flags: NSEvent.ModifierFlags) -> NSEvent? {
+        NSEvent.keyEvent(
+          with: .keyDown, location: .zero, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime,
+          windowNumber: 0, context: nil, characters: chars, charactersIgnoringModifiers: chars, isARepeat: false,
+          keyCode: code)
+      }
+      let before = pages.state(tree).documents
+      let reloadTaken = chord(15, "r", .command).map { page.webView.performKeyEquivalent(with: $0) } ?? false
+      let reloaded = await wait(seconds: 8) { pages.state(tree).documents > before && !page.webView.isLoading }
+      let focusTaken = chord(37, "l", .command).map { page.webView.performKeyEquivalent(with: $0) } ?? false
+      let focus = pages.keyRequest
+      let annotateTaken =
+        chord(14, "e", [.command, .shift]).map { page.webView.performKeyEquivalent(with: $0) } ?? false
+      let annotate = pages.keyRequest
+      let paletteTaken = chord(40, "k", .command).map { page.webView.performKeyEquivalent(with: $0) } ?? true
+      check(
+        "⌘R in the page reloads it, ⌘L asks for the address field, ⇧⌘E for 标注; ⌘K is left to the app",
+        reloadTaken && reloaded && focusTaken && focus?.worktree == tree && focus?.action == .focusAddress
+          && annotateTaken && annotate?.action == .annotate && !paletteTaken,
+        "⌘R \(reloadTaken) reloaded \(reloaded), ⌘L \(focusTaken) \(String(describing: focus)), ⇧⌘E \(annotateTaken), ⌘K \(paletteTaken)"
+      )
+
+      // reload through wavi: the console starts again.
+      let reload = await wavi(["reload"])
+      let after = await wavi(["console"])
+      check(
+        "reload waits for the page and its console starts again",
+        reload.contains("URL: \(origin)/") && after.components(separatedBy: "error boom").count == 2,
+        "\(reload) / \(after)")
+
+      // The right-click menu: the app's five items.
+      let menu = NSMenu()
+      for (title, id) in [
+        ("Open Link", "WKMenuItemIdentifierOpenLink"), ("Copy", "WKMenuItemIdentifierCopy"),
+        ("Inspect Element", "WKMenuItemIdentifierInspectElement"), ("Reload", "WKMenuItemIdentifierReload"),
+      ] {
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        item.identifier = NSUserInterfaceItemIdentifier(id)
+        menu.addItem(item)
+      }
+      if let event = NSEvent.mouseEvent(
+        with: .rightMouseDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+        eventNumber: 0, clickCount: 1, pressure: 1)
+      {
+        page.webView.willOpenMenu(menu, with: event)
+      }
+      let titles = menu.items.map { $0.isSeparatorItem ? "-" : $0.title }
+      let enabled = menu.items.filter { !$0.isSeparatorItem }.map(\.isEnabled)
+      check(
+        "the page's right-click menu is 后退 · 刷新 · 复制 · 粘贴 · 检查元素 (145B), WebKit's own items reused",
+        titles == ["后退", "刷新", "-", "复制", "粘贴", "-", "检查元素"]
+          && enabled == [page.webView.canGoBack, true, true, false, true]
+          && menu.items[3].identifier?.rawValue == "WKMenuItemIdentifierCopy",
+        "\(titles) \(enabled)")
+
+      // Refusals.
+      let web = await wavi(["open", "https://example.com"])
+      _ = await wavi(["open", "\(port)/b"])
+      let stale = await wavi(["click", go])
+      check(
+        "a web site is refused, and a ref of an earlier page is stale",
+        web.contains("Web sites are refused") && web.contains("[exit")
+          && stale.contains("\(go) is not on the page any more"),
+        "\(web) / \(stale)")
+
+      // A sign-in pop-up: an in-app window, `window.opener` set.
+      _ = await wavi(["open", "\(port)/popup"])
+      let popupSnapshot = await wavi(["snapshot"])
+      let signIn = ref(popupSnapshot, "button \"Sign in with Acme\"")
+      let pressedSignIn = await wavi(["click", signIn])
+      let live = pages.agentPage(tree)
+      let popped = await wait(seconds: 8) { live?.popups.count == 1 }
+      let opener = await wait(seconds: 8) { pages.state(tree).title == "opener: signed in" }
+      let popup = live?.popups.first
+      check(
+        "a sign-in pop-up opens in an in-app window over the app, and the page gets the result through window.opener",
+        pressedSignIn.contains("Clicked") && popped && opener && popup?.window.title == "localhost:\(port)"
+          && popup?.window.isVisible == true && outside.isEmpty,
+        "popups \(live?.popups.count ?? -1) title \(pages.state(tree).title) window \(popup?.window.title ?? "-") outside \(outside)"
+      )
+      popup?.close()
+      try? await Task.sleep(for: .milliseconds(1300))
+      pages.setNotice(tree, nil)
+      _ = await wavi(["eval", "String(window.open('https://example.com/', 'x', 'width=400,height=400'))"])
+      check(
+        "a pop-up the page opens without a key or mouse press first is refused, with the notice",
+        pages.notice(tree) == "拦下了页面自己打开的新窗口" && outside.isEmpty && (live?.popups.isEmpty ?? false),
+        "notice \(pages.notice(tree) ?? "-") outside \(outside)")
+      return results
+    }
+
+    private static func node() async -> String? { await DispatchHub.cliCommand()?.first }
+
+    /// How many pixels of the image are dark (text and the button): a blank capture has none.
+    private static func darkPixels(_ image: NSImage) -> Int {
+      guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return 0 }
+      let rep = NSBitmapImageRep(cgImage: cg)
+      var count = 0
+      for y in stride(from: 0, to: rep.pixelsHigh, by: 4) {
+        for x in stride(from: 0, to: rep.pixelsWide, by: 4) {
+          if let c = rep.colorAt(x: x, y: y), c.brightnessComponent < 0.4 { count += 1 }
+        }
+      }
+      return count
+    }
+
+    /// The brightness at a point given as fractions of the image's width and height.
+    private static func pixel(_ image: NSImage, x: Double, y: Double) -> Double {
+      guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return 1 }
+      let rep = NSBitmapImageRep(cgImage: cg)
+      let px = Int(x * Double(rep.pixelsWide))
+      let py = Int(y * Double(rep.pixelsHigh))
+      return Double(rep.colorAt(x: px, y: py)?.brightnessComponent ?? 1)
+    }
+
+    // MARK: - Shots
+
+    private static func shoot(_ dir: String, _ store: WorkspaceStore, _ gitButtons: GitButtons) async -> [Result] {
+      try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+      let pages = BrowserPages.shared
+      // The sign-in page with its errors again (145A).
+      guard let page = pages.agentPage(worktree) else {
+        return [Result(check: "shots", pass: false, detail: "no page")]
+      }
+      pages.agentLoad(page, pages.currentUrl(worktree).replacingOccurrences(of: "/popup", with: "/"))
+      _ = await page.waitLoaded(ms: 8000, expectStart: true)
+      stills[worktree] = nil
+      let size = NSSize(width: 320, height: 836)
+      func host(_ appearance: NSAppearance.Name) -> (NSWindow, NSHostingView<AnyView>) {
+        let view = BrowserWorktreeView(worktree: worktree, session: session, sessions: [session], preview: false)
+          .padding(12)
+          .frame(width: size.width, height: size.height)
+          .background(Color(nsColor: .windowBackgroundColor))
+          .environment(pages).environment(store).environment(gitButtons)
+        let host = NSHostingView(rootView: AnyView(view))
+        let window = NSWindow(
+          contentRect: NSRect(origin: NSPoint(x: -4000, y: -4000), size: size), styleMask: [.borderless],
+          backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: appearance)
+        window.contentView = host
+        window.orderBack(nil)
+        host.layoutSubtreeIfNeeded()
+        return (window, host)
+      }
+      // First the live page in the panel's well, for a still at the well's size and the element in that layout.
+      let (prepared, _) = host(.aqua)
+      try? await Task.sleep(for: .milliseconds(1200))
+      let center = try? await page.webView.callAsyncJavaScript(
+        "const r = document.querySelector('#go').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]",
+        arguments: [:], in: nil, contentWorld: .page)
+      let xy = (center as? [NSNumber])?.map(\.doubleValue) ?? [0, 0]
+      let element = await BrowserAnnotateQuery.element(
+        page.webView, at: CGPoint(x: xy[0], y: xy[1]), worktree: worktree)
+      stills[worktree] = try? await page.webView.takeSnapshot(configuration: nil)
+      prepared.contentView = nil
+      prepared.close()
+      guard let element, stills[worktree] != nil else {
+        return [Result(check: "shots", pass: false, detail: "no still or element in the well")]
+      }
+      var written: [String] = []
+      for (name, annotate) in [("145A", false), ("145C", true)] {
+        pages.setAnnotations(
+          worktree,
+          annotate
+            ? [
+              BrowserAnnotate.Annotation(
+                id: 1, kind: .element, box: element.box, note: "按钮和输入框不一样宽，改成一样", element: element),
+              BrowserAnnotate.Annotation(
+                id: 2, kind: .region,
+                box: BrowserAnnotate.Box(x: element.box.x + 36, y: element.box.y - 106, width: 150, height: 38),
+                note: "",
+                element: nil),
+            ] : [])
+        annotateOnAppear = annotate
+        openNote = annotate ? 1 : nil
+        for (suffix, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+          let (window, host) = host(appearance)
+          try? await Task.sleep(for: .milliseconds(1200))
+          if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+            host.cacheDisplay(in: host.bounds, to: rep)
+            let file = (dir as NSString).appendingPathComponent("\(name)-\(suffix).png")
+            if (try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: file))) != nil {
+              written.append(file)
+            }
+          }
+          window.contentView = nil
+          window.close()
+        }
+      }
+      annotateOnAppear = false
+      openNote = nil
+      return [
+        Result(
+          check: "the 145A and 145C shots are drawn in both appearances", pass: written.count == 4, detail: "\(written)"
+        )
+      ]
+    }
+  }
+
+  /// The check's pages, on 127.0.0.1 at a port the system picks: a sign-in form that logs to its console and makes
+  /// requests, a second page, and a page whose button opens a sign-in pop-up that answers through `window.opener`.
+  @MainActor
+  final class AgentPageServer {
+    private let listener: NWListener
+    private(set) var port: UInt16 = 0
+
+    nonisolated static let home = """
+      <!doctype html><html><head><meta charset="utf-8"><title>Agent page</title>
+      <style>body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#fff;
+      font:13px -apple-system,system-ui,sans-serif;color:#1d1d1f}form{display:flex;flex-direction:column;gap:12px;width:220px}
+      h1{font-size:17px;font-weight:400;text-align:center;margin:0 0 4px}input{height:24px;border:1px solid #d9d9d9;
+      border-radius:6px;padding:0 8px;font:inherit;box-sizing:border-box}button{height:24px;border:0;border-radius:6px;
+      background:#0a6cff;color:#fff;font:inherit;width:220px}a{font-size:11px;text-align:center;color:#0a6cff}</style>
+      <script src="/app.js"></script></head><body><form id="f" onsubmit="event.preventDefault(); window.__submitted = true">
+      <h1>Sign in to Acme</h1><label for="email" style="display:none">Email</label>
+      <input id="email" type="email" placeholder="you@acme.dev"><input type="password" aria-label="Password" value="password">
+      <button id="go" class="primary" type="button">Go</button><a href="/b">Next page</a></form>
+      <script>
+      window.__inputs = 0
+      document.querySelector('#email').addEventListener('input', (e) => { if (e.isTrusted) window.__inputs = e.target.value.length })
+      document.querySelector('#email').addEventListener('keydown', (e) => { window.__key = e.key + ':' + e.isTrusted })
+      document.querySelector('#go').addEventListener('click', (e) => { window.__go = e.isTrusted ? 'trusted' : 'synthetic' })
+      </script></body></html>
+      """
+
+    nonisolated static let app = """
+      console.error('boom')
+      console.warn('careful')
+      console.log('ready')
+      setTimeout(() => { throw new Error('late') })
+      fetch('/api/data')
+      fetch('/missing')
+      const x = new XMLHttpRequest(); x.open('POST', '/api/save'); x.send('{}')
+      """
+
+    nonisolated static let popup = """
+      <!doctype html><html><head><meta charset="utf-8"><title>opener: waiting</title></head><body>
+      <button id="s" onclick="window.open('/signin', 'signin', 'width=460,height=560')">Sign in with Acme</button>
+      <script>addEventListener('message', (e) => { if (e.data === 'signed-in') document.title = 'opener: signed in' })</script>
+      </body></html>
+      """
+
+    nonisolated static let signin = """
+      <!doctype html><html><head><meta charset="utf-8"><title>Continue to Acme</title></head>
+      <body style="font:13px -apple-system;display:flex;align-items:center;justify-content:center;height:100vh;margin:0">
+      <h2>Continue to Acme</h2>
+      <script>if (window.opener) window.opener.postMessage('signed-in', '*')</script></body></html>
+      """
+
+    private init(listener: NWListener) { self.listener = listener }
+
+    static func start() async -> AgentPageServer? {
+      let parameters = NWParameters.tcp
+      parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
+      guard let listener = try? NWListener(using: parameters) else { return nil }
+      let server = AgentPageServer(listener: listener)
+      listener.newConnectionHandler = { connection in
+        connection.start(queue: .global())
+        Self.serve(connection)
+      }
+      let ready = AsyncStream<UInt16?> { continuation in
+        listener.stateUpdateHandler = { state in
+          switch state {
+          case .ready: continuation.yield(listener.port?.rawValue)
+          case .failed, .cancelled: continuation.yield(nil)
+          default: break
+          }
+        }
+      }
+      listener.start(queue: .global())
+      for await port in ready {
+        guard let port else { return nil }
+        server.port = port
+        return server
+      }
+      return nil
+    }
+
+    func stop() { listener.cancel() }
+
+    nonisolated private static func serve(_ connection: NWConnection) {
+      connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, _, _ in
+        let request = data.map { String(decoding: $0, as: UTF8.self) } ?? ""
+        let path = request.split(separator: " ").dropFirst().first.map(String.init) ?? "/"
+        let (status, type, body): (String, String, String) =
+          switch path {
+          case "/": ("200 OK", "text/html", home)
+          case "/app.js": ("200 OK", "text/javascript", app)
+          case "/b": ("200 OK", "text/html", "<!doctype html><title>Page B</title><h1>b</h1>")
+          case "/popup": ("200 OK", "text/html", popup)
+          case "/signin": ("200 OK", "text/html", signin)
+          case "/api/data": ("200 OK", "application/json", "{\"ok\":true}")
+          case "/api/save": ("201 Created", "application/json", "{}")
+          default: ("404 Not Found", "text/plain", "not found")
+          }
+        let head =
+          "HTTP/1.1 \(status)\r\nContent-Type: \(type); charset=utf-8\r\nContent-Length: \(body.utf8.count)\r\n"
+          + "Cache-Control: no-store\r\nConnection: close\r\n\r\n"
+        connection.send(content: Data((head + body).utf8), completion: .contentProcessed { _ in connection.cancel() })
+      }
+    }
+  }
+#endif

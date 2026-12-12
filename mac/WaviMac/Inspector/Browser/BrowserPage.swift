@@ -4,8 +4,13 @@
 // (`rescope`). Only http(s) and, in the local store, the worktree's own `wavi-file:` pages load; a page never reaches a
 // file of the worktree from a subframe unless it is a `wavi-file:` page of that worktree itself. Self-signed
 // certificates are accepted for this machine's host names only (v1.298); every other host keeps WebKit's check.
-// Pop-ups follow `decidePopup` (a sign-in window opens in the system browser: no in-app pop-up windows yet), downloads
-// and permission requests are refused, with a notice for the first two.
+// Pop-ups follow `decidePopup`: right after the user (or an agent's `wavi browser click`) pressed a key or the mouse, a
+// sized pop-up (a sign-in window) opens as an in-app window that keeps `window.opener` (BrowserPopup), another site in
+// the system browser. Downloads and permission requests are refused, with a notice for the first two. The page's
+// console entries, uncaught errors and requests are recorded for the console row and `wavi browser console` /
+// `network` (BrowserScripts.recorder); its right-click menu is the app's (后退 / 刷新 / 复制 / 粘贴 / 检查元素, Figma 145B), and
+// ⌘L / ⌘R / ⇧⌘R / ⌘[ / ⌘] / ⇧⌘E act on the browser while the page has the keyboard; the app's own ⌘ chords are not
+// the page's to swallow (`pageChord`).
 import AppKit
 import WaviKit
 import WebKit
@@ -14,10 +19,33 @@ import WebKit
 final class BrowserPage: NSObject {
   let worktree: String
   let scope: BrowserRules.PageScope
-  let webView: WKWebView
+  let webView: BrowserWebView
   weak var owner: BrowserPages?
   var lastShown = 0.0
+  /// Epoch ms of the last key or mouse press in the page (pop-ups need a recent one).
+  var lastInputAt = 0.0
+  /// Console entries since the page last loaded, for `wavi browser console` (newest last, at most `maxConsole`).
+  private(set) var console: [BrowserAgent.ConsoleLine] = []
+  /// Recent requests, for `wavi browser network` (newest last, at most `maxRequests`).
+  private(set) var requests: [BrowserAgent.RequestLine] = []
+  /// `wavi browser snapshot`'s refs: `e12` → the element's number in Wavi's world; dropped on the next snapshot or a
+  /// new document.
+  var refs: [String: Int] = [:]
+  /// Bumped on every new document of the main frame.
+  private(set) var documents = 0
+  /// The in-app sign-in windows this page opened.
+  private(set) var popups: [BrowserPopup] = []
+  /// Loads begun / ended (finished or failed) since the page was made, for `waitLoaded`.
+  private var loadsStarted = 0
+  private var loadsEnded = 0
+  /// The last main-frame load's failure, for the agent ("Could not load …").
+  private var loadFailure: String?
+  private var requestIndex: [String: Int] = [:]
+  private var requestsDropped = 0
   private var observations: [NSKeyValueObservation] = []
+
+  static let maxConsole = 200
+  static let maxRequests = 200
 
   /// Safari's tokens: sign-in pages refuse a browser that says it is embedded in an app (`pageUserAgent`).
   static let applicationName = "Version/26.0 Safari/605.1.15"
@@ -29,17 +57,28 @@ final class BrowserPage: NSObject {
     let configuration = WKWebViewConfiguration()
     configuration.websiteDataStore = store
     configuration.applicationNameForUserAgent = Self.applicationName
-    configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
+    // Every `window.open` reaches `decidePopup`, which wants a recent key or mouse press for anything leaving the view.
+    configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
+    // 检查元素 in the page's menu is WebKit's Web Inspector.
+    configuration.preferences.setValue(true, forKey: "developerExtrasEnabled")
     // Only this worktree's own local view serves its files; the web view has no handler for the scheme.
     if scope == .local {
       configuration.setURLSchemeHandler(WorktreeFileScheme(worktree: worktree), forURLScheme: BrowserRules.fileScheme)
     }
-    webView = WKWebView(frame: .zero, configuration: configuration)
+    let content = configuration.userContentController
+    content.addUserScript(
+      WKUserScript(source: BrowserScripts.recorder, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    let relay = MessageRelay()
+    content.add(relay, contentWorld: .page, name: BrowserScripts.handler)
+    webView = BrowserWebView(frame: .zero, configuration: configuration)
     super.init()
+    relay.page = self
+    webView.page = self
     webView.navigationDelegate = self
     webView.uiDelegate = self
     webView.allowsBackForwardNavigationGestures = true
     webView.underPageBackgroundColor = .textBackgroundColor
+    webView.isInspectable = true
     let changed: @Sendable (WKWebView) -> Void = { [weak self] _ in
       MainActor.assumeIsolated { self?.report() }
     }
@@ -58,9 +97,13 @@ final class BrowserPage: NSObject {
 
   func close() {
     observations = []
+    for popup in popups { popup.close() }
+    popups = []
+    webView.configuration.userContentController.removeAllScriptMessageHandlers()
     webView.stopLoading()
     webView.navigationDelegate = nil
     webView.uiDelegate = nil
+    webView.page = nil
     webView.removeFromSuperview()
   }
 
@@ -75,6 +118,172 @@ final class BrowserPage: NSObject {
     default: return String(ui: "打不开 \(host)（\(error.localizedDescription)）")
     }
   }
+
+  // MARK: - Loads (host.ts waitLoaded)
+
+  /// Waits until the page stops loading; the main-frame load's failure, or a note after `ms`. `expectStart`: a load
+  /// was just asked for, so a page that is not loading yet gets 2 s to begin before it counts as idle.
+  func waitLoaded(ms: Int, expectStart: Bool = false) async -> String? {
+    let begin = ContinuousClock.now
+    let startedBefore = loadsStarted
+    while ContinuousClock.now - begin < .milliseconds(ms) {
+      let started = loadsStarted > startedBefore || webView.isLoading
+      let grace = ContinuousClock.now - begin < .milliseconds(expectStart ? 2000 : 400)
+      if !webView.isLoading && loadsEnded >= loadsStarted && (started || !grace) {
+        // A load replaced by the next one stops once in between: look again before calling it done.
+        try? await Task.sleep(for: .milliseconds(50))
+        if !webView.isLoading && loadsEnded >= loadsStarted { return started ? loadFailure : nil }
+        continue
+      }
+      try? await Task.sleep(for: .milliseconds(50))
+    }
+    return loadFailure ?? "The page was still loading after \(ms / 1000) s."
+  }
+
+  // MARK: - The recorder (BrowserScripts.recorder)
+
+  fileprivate func received(_ body: Any) {
+    guard let message = body as? [String: Any], let kind = message["k"] as? String else { return }
+    let str = { (key: String) in message[key] as? String ?? "" }
+    let num = { (key: String) in (message[key] as? NSNumber)?.intValue ?? 0 }
+    switch kind {
+    case "console":
+      let level = BrowserAgent.Level(rawValue: str("level")) ?? .info
+      let url = str("url")
+      let line = num("line")
+      addConsole(
+        BrowserAgent.ConsoleLine(level: level, text: str("text"), location: Self.location(url, line: line)),
+        entry: BrowserAgent.ConsoleEntry(level: level, message: str("text"), source: url, line: line))
+    case "request":
+      addRequest(
+        id: str("id"),
+        BrowserAgent.RequestLine(method: str("method"), url: str("url"), status: nil, failed: nil, type: str("type")))
+    case "response":
+      updateRequest(str("id")) { $0.status = self.num(message, "status") }
+    case "failed":
+      updateRequest(str("id")) { $0.failed = str("error").isEmpty ? "failed" : str("error") }
+    case "resource":
+      let status = num("status")
+      let failed = message["failed"] as? String
+      addRequest(
+        id: nil,
+        BrowserAgent.RequestLine(
+          method: "GET", url: str("url"), status: status > 0 ? status : nil, failed: failed, type: str("type"),
+          done: true))
+    default:
+      return
+    }
+  }
+
+  private func num(_ message: [String: Any], _ key: String) -> Int? { (message[key] as? NSNumber)?.intValue }
+
+  /// `file.js:12` (the path without its leading slash), the URL as is when it is not one (cdp.ts `whereOf`).
+  static func location(_ url: String, line: Int) -> String {
+    if url.isEmpty { return "" }
+    var file = url
+    if let parsed = WebURL.parse(url) {
+      let path = parsed.path.hasPrefix("/") ? String(parsed.path.dropFirst()) : parsed.path
+      file = path.isEmpty ? parsed.hostAndPort : path
+    }
+    return line > 0 ? "\(file):\(line)" : file
+  }
+
+  private func addConsole(_ line: BrowserAgent.ConsoleLine, entry: BrowserAgent.ConsoleEntry) {
+    console.append(line)
+    if console.count > Self.maxConsole { console.removeFirst(console.count - Self.maxConsole) }
+    owner?.consoleEntry(self, entry)
+  }
+
+  private func addRequest(id: String?, _ line: BrowserAgent.RequestLine) {
+    requests.append(line)
+    if let id { requestIndex[id] = requestsDropped + requests.count - 1 }
+    if requests.count > Self.maxRequests {
+      requests.removeFirst()
+      requestsDropped += 1
+    }
+  }
+
+  private func updateRequest(_ id: String, _ change: (inout BrowserAgent.RequestLine) -> Void) {
+    guard let absolute = requestIndex[id] else { return }
+    let index = absolute - requestsDropped
+    guard requests.indices.contains(index) else { return }
+    change(&requests[index])
+    requestIndex[id] = nil
+  }
+
+  /// A new document of the main frame: its console starts empty and the refs point into the old one.
+  private func newDocument() {
+    console = []
+    refs = [:]
+    documents += 1
+    owner?.documentChanged(self)
+  }
+
+  // MARK: - The right-click menu (Figma 145B; BrowserView.tsx usePageContextMenu)
+
+  fileprivate func contextMenu(_ menu: NSMenu) {
+    let original = menu.items
+    func find(_ id: String) -> NSMenuItem? {
+      original.first { $0.identifier?.rawValue == id }
+    }
+    menu.removeAllItems()
+    let worktree = self.worktree
+    menu.addItem(
+      ActionItem(String(ui: "后退"), key: "[", enabled: webView.canGoBack) { [weak self] in self?.webView.goBack() })
+    menu.addItem(ActionItem(String(ui: "刷新"), key: "r") { [weak self] in self?.owner?.reload(worktree) })
+    menu.addItem(.separator())
+    menu.addItem(Self.reuse(find("WKMenuItemIdentifierCopy"), String(ui: "复制"), key: "c"))
+    menu.addItem(Self.reuse(find("WKMenuItemIdentifierPaste"), String(ui: "粘贴"), key: "v"))
+    menu.addItem(.separator())
+    menu.addItem(Self.reuse(find("WKMenuItemIdentifierInspectElement"), String(ui: "检查元素"), key: ""))
+  }
+
+  /// WebKit's own item (it knows what is selected and where the click was), retitled; a disabled one when WebKit
+  /// offered none (nothing selected, nothing to paste into).
+  private static func reuse(_ item: NSMenuItem?, _ title: String, key: String) -> NSMenuItem {
+    guard let item else {
+      let disabled = NSMenuItem(title: title, action: nil, keyEquivalent: key)
+      disabled.isEnabled = false
+      return disabled
+    }
+    item.title = title
+    item.keyEquivalent = key
+    item.keyEquivalentModifierMask = key.isEmpty ? [] : .command
+    return item
+  }
+
+  // MARK: - Keys (pageChord)
+
+  /// A ⌘ chord while the page has the keyboard: true when the browser took it.
+  fileprivate func chord(_ event: NSEvent) -> Bool? {
+    guard event.type == .keyDown, let code = Self.codes[event.keyCode] else { return nil }
+    let flags = event.modifierFlags
+    let key = BrowserAgent.PageKey(
+      code: code, meta: flags.contains(.command), shift: flags.contains(.shift), alt: flags.contains(.option),
+      control: flags.contains(.control))
+    switch BrowserAgent.pageChord(key) {
+    case .page(let action):
+      owner?.pageAction(worktree, action)
+      return true
+    case .app:
+      // The app's command (palette, settings, …): the menu or the window has it, never the page.
+      return false
+    case nil:
+      return nil
+    }
+  }
+
+  /// The macOS key codes of the chords' keys, by the DOM `code` pageChord reads.
+  private static let codes: [UInt16: String] = [
+    37: "KeyL", 15: "KeyR", 33: "BracketLeft", 30: "BracketRight", 14: "KeyE", 3: "KeyF", 40: "KeyK", 38: "KeyJ",
+    11: "KeyB", 43: "Comma", 13: "KeyW", 0: "KeyA", 45: "KeyN", 31: "KeyO",
+  ]
+
+  fileprivate func noteInput() { lastInputAt = Date().timeIntervalSince1970 * 1000 }
+
+  // MARK: - Pop-ups
+
+  func popupClosed(_ popup: BrowserPopup) { popups.removeAll { $0 === popup } }
 }
 
 extension BrowserPage: WKNavigationDelegate {
@@ -107,18 +316,31 @@ extension BrowserPage: WKNavigationDelegate {
   func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse) async
     -> WKNavigationResponsePolicy
   {
+    if response.isForMainFrame, let url = response.response.url?.absoluteString {
+      let status = (response.response as? HTTPURLResponse)?.statusCode
+      addRequest(
+        id: nil, BrowserAgent.RequestLine(method: "GET", url: url, status: status, failed: nil, type: "document"))
+    }
     guard response.isForMainFrame, !response.canShowMIMEType else { return .allow }
     owner?.downloadRefused(worktree, file: response.response.suggestedFilename)
     return .cancel
   }
 
   func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+    loadsStarted += 1
+    loadFailure = nil
     report(loadError: .some(nil))
   }
 
   func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+    newDocument()
     report(loadError: .some(nil))
     owner?.remember(self)
+  }
+
+  func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    loadsEnded = loadsStarted
+    report()
   }
 
   func webView(
@@ -132,16 +354,31 @@ extension BrowserPage: WKNavigationDelegate {
   }
 
   private func failed(_ error: any Error) {
+    loadsEnded = loadsStarted
     let error = error as NSError
     // Cancelled (another navigation took over, or a policy said no): nothing failed.
     if error.code == NSURLErrorCancelled || (error.domain == WKErrorDomain && error.code == 102) { return }
     let url =
       (error.userInfo[NSURLErrorFailingURLErrorKey] as? URL)?.absoluteString ?? webView.url?.absoluteString
       ?? owner?.state(worktree).url ?? ""
+    loadFailure = "Could not load \(url): \(error.localizedDescription)"
+    if let index = requests.lastIndex(where: { $0.url == url && $0.type == "document" && $0.status == nil }) {
+      requests[index].failed = error.localizedDescription
+    } else {
+      addRequest(
+        id: nil,
+        BrowserAgent.RequestLine(
+          method: "GET", url: url, status: nil, failed: error.localizedDescription, type: "document"))
+    }
+    console = []
+    refs = [:]
+    documents += 1
     owner?.loadFailed(self, url: url, text: Self.loadErrorText(error, url: url))
   }
 
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    loadsEnded = loadsStarted
+    loadFailure = "The page crashed."
     report(loadError: .some(String(ui: "页面崩溃了，点刷新重新载入")))
   }
 
@@ -158,10 +395,67 @@ extension BrowserPage: WKUIDelegate {
     windowFeatures: WKWindowFeatures
   ) -> WKWebView? {
     let url = action.request.url?.absoluteString ?? ""
-    // WebKit only asks here after the user pressed a key or the mouse (javaScriptCanOpenWindowsAutomatically is off).
-    owner?.popup(self, url: url, sized: windowFeatures.width != nil || windowFeatures.height != nil)
-    return nil
+    let sized = windowFeatures.width != nil || windowFeatures.height != nil
+    guard owner?.popup(self, url: url, sized: sized) == .window else { return nil }
+    // Returned to WebKit, the new view is the pop-up the page opened: `window.opener` stays the page.
+    let popup = BrowserPopup(page: self, configuration: configuration, features: windowFeatures)
+    popups.append(popup)
+    return popup.webView
   }
+}
+
+/// The page's WKWebView: its right-click menu is the app's, its ⌘ chords go to the browser or the app first, and a
+/// key or mouse press counts as input for `decidePopup`.
+final class BrowserWebView: WKWebView {
+  weak var page: BrowserPage?
+
+  override func willOpenMenu(_ menu: NSMenu, with event: NSEvent) {
+    super.willOpenMenu(menu, with: event)
+    page?.contextMenu(menu)
+  }
+
+  override func performKeyEquivalent(with event: NSEvent) -> Bool {
+    if let taken = page?.chord(event) { return taken }
+    return super.performKeyEquivalent(with: event)
+  }
+
+  override func keyDown(with event: NSEvent) {
+    page?.noteInput()
+    super.keyDown(with: event)
+  }
+
+  override func mouseDown(with event: NSEvent) {
+    page?.noteInput()
+    super.mouseDown(with: event)
+  }
+}
+
+/// The script message handler, held by WebKit; the page is held weakly so closing it frees it.
+private final class MessageRelay: NSObject, WKScriptMessageHandler {
+  weak var page: BrowserPage?
+
+  func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+    // Only the main frame's document (the recorder runs there); a frame's messages are not the page's console.
+    guard message.frameInfo.isMainFrame else { return }
+    let body = message.body
+    MainActor.assumeIsolated { page?.received(body) }
+  }
+}
+
+/// A menu item that runs a closure.
+final class ActionItem: NSMenuItem {
+  private let run: () -> Void
+
+  init(_ title: String, key: String, enabled: Bool = true, run: @escaping () -> Void) {
+    self.run = run
+    super.init(title: title, action: #selector(fire), keyEquivalent: key)
+    target = self
+    isEnabled = enabled
+  }
+
+  required init(coder: NSCoder) { fatalError("not used") }
+
+  @objc private func fire() { run() }
 }
 
 /// Which TLS certificates the pages accept (PRD F17 v1.298): any for this machine's host names, like Chrome's

@@ -3455,6 +3455,18 @@
         }
       }
     },
+    "元素" : {
+      "comment" : "Browser 标注 (PRD F17 v1.301)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Element"
+          }
+        }
+      }
+    },
     "先让它跑起来，再让它跑对，最后让它跑快" : {
       "comment" : "Welcome quote",
       "extractionState" : "manual",
@@ -4757,6 +4769,18 @@
         }
       }
     },
+    "加入 ↵" : {
+      "comment" : "Browser 标注 (PRD F17 v1.301)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add ↵"
+          }
+        }
+      }
+    },
     "加子任务" : {
       "comment" : "task board context menu",
       "extractionState" : "manual",
@@ -4893,6 +4917,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "参数无效"
+          }
+        }
+      }
+    },
+    "发到终端" : {
+      "comment" : "Right panel browser view (PRD F17)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send to terminal"
+          }
+        }
+      }
+    },
+    "发给 %@" : {
+      "comment" : "Right panel browser view (PRD F17)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send to %@"
           }
         }
       }
@@ -7233,6 +7281,18 @@
         }
       }
     },
+    "已放进输入行" : {
+      "comment" : "Right panel browser view (PRD F17)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the input line"
+          }
+        }
+      }
+    },
     "已暂停：连续 3 次失败" : {
       "comment" : "Scheduled tasks list and form (PRD F24)",
       "localizations" : {
@@ -7874,6 +7934,18 @@
         }
       }
     },
+    "截图没能保存" : {
+      "comment" : "Browser 标注 (PRD F17 v1.301)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save the screenshot"
+          }
+        }
+      }
+    },
     "截止日期" : {
       "comment" : "Scheduled tasks list and form (PRD F24)",
       "localizations" : {
@@ -8253,6 +8325,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "把路径插入终端"
+          }
+        }
+      }
+    },
+    "把错误放进终端的输入行，确认后按回车发送" : {
+      "comment" : "Right panel browser view (PRD F17)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put the errors into the terminal's input line; press Return to send once you've checked them"
           }
         }
       }
@@ -10451,6 +10535,42 @@
         }
       }
     },
+    "标注" : {
+      "comment" : "Browser 标注 (PRD F17 v1.301)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annotate"
+          }
+        }
+      }
+    },
+    "标注 %lld" : {
+      "comment" : "Browser 标注 (PRD F17 v1.301)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annotation %lld"
+          }
+        }
+      }
+    },
+    "标注 ⇧⌘E" : {
+      "comment" : "Browser 标注 (PRD F17 v1.301)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annotate ⇧⌘E"
+          }
+        }
+      }
+    },
     "标注页面" : {
       "comment" : "Settings · Shortcuts (Figma 139G): row",
       "localizations" : {
@@ -10504,6 +10624,18 @@
         }
       }
     },
+    "框选" : {
+      "comment" : "Browser 标注 (PRD F17 v1.301)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Region"
+          }
+        }
+      }
+    },
     "检查" : {
       "comment" : "GitHub detail: the checks group",
       "extractionState" : "manual",
@@ -10518,6 +10650,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "检查"
+          }
+        }
+      }
+    },
+    "检查元素" : {
+      "comment" : "Right panel browser view (PRD F17)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inspect element"
           }
         }
       }
@@ -11363,6 +11507,18 @@
         }
       }
     },
+    "没有放进终端" : {
+      "comment" : "Right panel browser view (PRD F17)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't put it into the terminal"
+          }
+        }
+      }
+    },
     "没有自动归档：%@" : {
       "comment" : "archive (PRD F15)",
       "extractionState" : "manual",
@@ -11810,6 +11966,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清理 %lld 个 worktree？"
+          }
+        }
+      }
+    },
+    "清除" : {
+      "comment" : "Browser 标注 (PRD F17 v1.301)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
           }
         }
       }
@@ -12661,6 +12829,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "简单是可靠的前提"
+          }
+        }
+      }
+    },
+    "粘贴" : {
+      "comment" : "Right panel browser view (PRD F17)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste"
           }
         }
       }
@@ -13542,6 +13722,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "说明放进了 %@ 的输入行"
+          }
+        }
+      }
+    },
+    "说明（可不写）" : {
+      "comment" : "Browser 标注 (PRD F17 v1.301)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note (optional)"
           }
         }
       }
@@ -14892,6 +15084,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "退出手机视口"
+          }
+        }
+      }
+    },
+    "退出标注 ⇧⌘E" : {
+      "comment" : "Browser 标注 (PRD F17 v1.301)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exit annotate ⇧⌘E"
           }
         }
       }

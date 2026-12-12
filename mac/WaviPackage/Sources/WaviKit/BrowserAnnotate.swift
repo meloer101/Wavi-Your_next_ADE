@@ -179,7 +179,7 @@ public enum BrowserAnnotate {
   }
 
   /// JavaScript's `Math.round`: halves up.
-  static func jsRound(_ v: Double) -> Double { (v + 0.5).rounded(.down) }
+  public static func jsRound(_ v: Double) -> Double { (v + 0.5).rounded(.down) }
 
   /// The rectangle dragged from `a` to `b`, kept inside the page; nil when it is too small to be a region.
   public static func regionBox(
