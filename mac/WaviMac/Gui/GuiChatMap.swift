@@ -12,6 +12,8 @@ import WaviKit
 final class GuiChatMap {
   /// The agent's words parsed once per change of their text (their Markdown is parsed when made), by item id.
   private var texts: [String: (text: String, parsed: AgentText)] = [:]
+  /// The streamed reply's Markdown, parsed a paragraph at a time.
+  private var live = LiveMarkdown()
   private var drawn: Drawn?
 
   /// What the transcript was last made from.
@@ -62,18 +64,23 @@ final class GuiChatMap {
     if chat.workflowAsk != ask { chat.workflowAsk = ask }
   }
 
-  /// Figma 147L (ChatPane.tsx `workflowAsk`): a Workflow's permission prompt is answered on the card at its call, the
-  /// running call the agent waits at (model.ts `waitingToolId`); with no such call it stays a prompt card.
+  /// Figma 147L (ChatPane.tsx `workflowAsk`): the prompt shown, when it is a Workflow's permission, is answered on the
+  /// card at its call: the running call the agent waits at (model.ts `waitingToolId`), which must be a top-level
+  /// Workflow call, as only those are drawn as cards. Otherwise it stays a prompt card.
   static func workflowAsk(_ prompts: [GuiPrompt], items: [ChatItem]) -> WorkflowAskState? {
-    guard
-      let permission = prompts.lazy.compactMap({ prompt -> GuiPermissionPrompt? in
-        if case .permission(let permission) = prompt, permission.workflow != nil { return permission }
-        return nil
-      }).first, let workflow = permission.workflow
-    else { return nil }
+    guard case .permission(let permission)? = prompts.first, let workflow = permission.workflow else { return nil }
     let lastTool = items.last { if case .tool(let tool) = $0 { tool.todos == nil } else { false } }
-    guard case .tool(let tool)? = lastTool, tool.state == .running else { return nil }
+    guard case .tool(let tool)? = lastTool, tool.state == .running, tool.parent == nil,
+      GuiFeed.isWorkflowTool(tool.name)
+    else { return nil }
     return WorkflowAskState(id: permission.id, toolId: tool.id, name: workflow.name, phases: workflow.phases)
+  }
+
+  /// Figma 147L: the option 运行 (allow once, else always) or 拒绝 (reject once, else always) answers with, whatever
+  /// the agent named its options; nil when it offers none.
+  static func workflowOption(_ permission: GuiPermissionPrompt, allow: Bool) -> String? {
+    let kinds: [GuiPermissionOption.Kind] = allow ? [.allowOnce, .allowAlways] : [.rejectOnce, .rejectAlways]
+    return kinds.lazy.compactMap { kind in permission.options.first { $0.kind == kind }?.id }.first
   }
 
   private func draw(_ drawn: Drawn, _ chat: ChatSession) {
@@ -85,19 +92,20 @@ final class GuiChatMap {
       ? GuiFeed.runRow(
         items: drawn.items, live: drawn.live, busy: drawn.busy, busySince: drawn.busySince, waiting: drawn.waiting)
       : nil
-    var items = branched.items
-    // The step the run row carries is not drawn twice; it becomes a row when it is done.
-    if let running = row?.tool { items.removeAll { $0.id == running.id } }
-    let (top, children) = GuiFeed.split(items)
+    var (top, children) = GuiFeed.split(branched.items)
+    // The step the run row carries is not drawn twice; it becomes a row when it is done. Split first, so its own items
+    // stay under it (not drawn now) rather than falling to the top.
+    if let running = row?.tool { top.removeAll { $0.id == running.id } }
     var seen: Set<String> = []
     var out = top.compactMap { item(of: $0, children: children, seen: &seen) }
     for id in texts.keys where !seen.contains(id) { texts[id] = nil }
-    if current, let live = drawn.live, !live.text.isEmpty {
-      switch live.kind {
-      case .text: out.append(.text(id: "gui-live", text: AgentText(live.text)))
-      case .thinking: out.append(.thinking(id: "gui-live", text: live.text, seconds: nil))
+    if current, let streamed = drawn.live, !streamed.text.isEmpty {
+      switch streamed.kind {
+      case .text: out.append(.text(id: "gui-live", text: live.text(streamed.text)))
+      case .thinking: out.append(.thinking(id: "gui-live", text: streamed.text, seconds: nil))
       }
     }
+    if drawn.live?.kind != .text { live = LiveMarkdown() }
     // Sent while a turn runs: they go once it is over (ChatPane's queue).
     out += drawn.queued.map { .user(UserItemState(id: "gui-queued-\($0.id)", text: $0.text)) }
     if let failure = drawn.failure, !failure.isEmpty { out.append(.system(id: "gui-failure", text: failure)) }
@@ -247,6 +255,61 @@ final class GuiChatMap {
       return .question(id: id, answers: record)
     case .plan(let id, let decision):
       return PlanDecision(rawValue: decision.rawValue).map { .plan(id: id, decision: $0, message: nil) }
+    }
+  }
+}
+
+/// The streamed reply's Markdown (Figma 147). What is finished, up to the last blank line outside a code fence, is
+/// parsed once and kept; each new piece parses only the part after it, so a long reply is not parsed again on every
+/// piece. A fence still open is drawn plain (`open`) until it closes. The finished reply is parsed whole as its item.
+struct LiveMarkdown {
+  /// The text whose blocks are kept.
+  private var done = ""
+  private var blocks: [RenderedBlock] = []
+
+  mutating func text(_ text: String) -> AgentText {
+    if !text.utf16.starts(with: done.utf16) {
+      done = ""
+      blocks = []
+    }
+    let start = text.utf16.index(text.utf16.startIndex, offsetBy: done.utf16.count)
+    var tail = String(text[start...])
+    if let cut = Self.lastBreak(tail) {
+      let finished = String(tail[..<cut])
+      blocks += ChatMarkdown.blocks(finished).map { RenderedBlock($0) }
+      done += finished
+      tail = String(tail[cut...])
+    }
+    var rest = ChatMarkdown.blocks(tail).map { RenderedBlock($0) }
+    if Self.fences(tail) % 2 == 1, case .code(let language, let code, _)? = rest.last {
+      rest[rest.count - 1] = .code(language: language, code: code, open: true)
+    }
+    return AgentText(markdown: text, blocks: blocks + rest)
+  }
+
+  /// Where the text after the last finished blank line outside a fence starts; nil when there is none.
+  static func lastBreak(_ text: String) -> String.Index? {
+    var fences = 0
+    var cut: String.Index?
+    var lineStart = text.startIndex
+    // Only whole lines: the last one may still be written.
+    while let newline = text[lineStart...].firstIndex(of: "\n") {
+      let line = text[lineStart..<newline].trimmingCharacters(in: .whitespaces)
+      let next = text.index(after: newline)
+      if line.hasPrefix("```") || line.hasPrefix("~~~") {
+        fences += 1
+      } else if line.isEmpty, fences % 2 == 0, lineStart > text.startIndex {
+        cut = next
+      }
+      lineStart = next
+    }
+    return cut
+  }
+
+  private static func fences(_ text: String) -> Int {
+    text.split(separator: "\n", omittingEmptySubsequences: false).count {
+      let line = $0.trimmingCharacters(in: .whitespaces)
+      return line.hasPrefix("```") || line.hasPrefix("~~~")
     }
   }
 }

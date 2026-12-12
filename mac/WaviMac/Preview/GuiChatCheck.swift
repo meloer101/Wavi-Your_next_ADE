@@ -26,7 +26,7 @@
       DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
         Task { @MainActor in
           var results = await run()
-          if let shots { shoot(shots) }
+          if let shots { await shoot(shots) }
           results.append(Result(check: "the check ran to its end", pass: true, detail: ""))
           let encoder = JSONEncoder()
           encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
@@ -68,7 +68,11 @@
         redraws += 1
         onRedraw()
       }
-      func answerWorkflow(_ id: String, allow: Bool) { workflowAnswers.append((id, allow)) }
+      var takesAnswers = true
+      func answerWorkflow(_ id: String, allow: Bool) -> Bool {
+        workflowAnswers.append((id, allow))
+        return takesAnswers
+      }
       func stopWorkflow(_ taskId: String) async -> Bool {
         stoppedTasks.append(taskId)
         return taskId != "stuck"
@@ -103,6 +107,7 @@
       await transcript(check)
       composer(check)
       await workflow(check)
+      await fixes(check)
       return results
     }
 
@@ -192,7 +197,7 @@
         switch block {
         case .heading(let level, _): "h\(level)"
         case .paragraph: "p"
-        case .code(let language, _): "code \(language ?? "")"
+        case .code(let language, _, _): "code \(language ?? "")"
         case .list(let items): "list \(items.map(\.marker).joined(separator: ","))"
         case .quote: "quote"
         case .table(let header, let alignments, let rows):
@@ -204,13 +209,11 @@
         "the agent's words are drawn as Markdown blocks",
         kinds == ["h2", "list 1.,2.", "code swift", "table 2x1 [\"leading\", \"trailing\"]"], "\(kinds)")
       let lines = await CodeHighlighter.shared.lines("let x = \"a\"", language: "swift")
-      let code = CodeBlockView(language: "swift", code: "let x = \"a\"")
       let roles = (lines ?? []).flatMap { $0 }.compactMap { Highlight.role($0.kind)?.rawValue }
-      let coloured =
-        lines.map { CodeColors.attributed($0.first ?? []).runs.contains { $0.foregroundColor != nil } } ?? false
+      let coloured = lines.map { CodeBlockView.attributed($0).runs.contains { $0.foregroundColor != nil } } ?? false
       check(
         "a code block is coloured by the highlighter in the terminal's colours",
-        roles.contains("keyword") && roles.contains("string") && coloured && !code.attributed.characters.isEmpty,
+        roles.contains("keyword") && roles.contains("string") && coloured,
         "roles \(roles)")
 
       // A subagent's items under its call; the run row.
@@ -487,6 +490,141 @@
         status.state("s")?.runLine == "workflow · 核实 1 / 4", status.state("s")?.runLine ?? "nil")
     }
 
+    // MARK: - Review fixes
+
+    private static func fixes(_ check: (String, Bool, String) -> Void) async {
+      // Versions are read again after an edit at the end of the next turn, whatever its item count.
+      var reads = BranchReads()
+      let first = reads.started()
+      reads.finished(first)
+      let settled = !reads.due
+      reads.edited()
+      reads.observe(busy: false)
+      let beforeTurn = reads.due
+      reads.observe(busy: true)
+      reads.observe(busy: false)
+      let afterTurn = reads.due
+      let again = reads.started()
+      reads.finished(again)
+      let read = !reads.due
+      let during = reads.started()
+      reads.rewound()
+      reads.finished(during)
+      check(
+        "after an edit the versions are read when the next turn ends; a rewind during a read reads again",
+        settled && !beforeTurn && afterTurn && read && reads.due,
+        "settled \(settled), before \(beforeTurn), after \(afterTurn), read \(read), after rewind \(reads.due)")
+
+      // A workflow answer that does not go frees the buttons and says so.
+      let chat = blankChat()
+      let backend = FakeBackend()
+      backend.takesAnswers = false
+      chat.backend = backend
+      chat.workflowAsk = WorkflowAskState(id: "p", toolId: "wf", name: "review", phases: [])
+      chat.answerWorkflow(allow: true)
+      let options = [
+        GuiPermissionOption(id: "always", label: "Always", kind: .allowAlways),
+        GuiPermissionOption(id: "no", label: "No", kind: .rejectOnce),
+      ]
+      let permission = GuiPermissionPrompt(id: "p", tool: "Workflow", detail: "", options: options)
+      check(
+        "运行 not taken: the card's buttons work again and a notice says so; 运行 / 拒绝 find their options",
+        chat.workflowAsk?.pending == false && chat.notice?.contains("review") == true
+          && GuiChatMap.workflowOption(permission, allow: true) == "always"
+          && GuiChatMap.workflowOption(permission, allow: false) == "no"
+          && GuiChatMap.workflowOption(GuiPermissionPrompt(id: "q", tool: "", detail: "", options: []), allow: true)
+            == nil,
+        "pending \(String(describing: chat.workflowAsk?.pending)), notice \(chat.notice ?? "nil")")
+
+      // The ask goes on a card only for the prompt shown, waiting at a top-level Workflow call.
+      let ask = GuiPrompt.permission(
+        GuiPermissionPrompt(
+          id: "p-wf", tool: "Workflow", detail: "", options: options, workflow: GuiWorkflowCall(name: "w", phases: [])))
+      let plain = GuiPrompt.permission(GuiPermissionPrompt(id: "p-b", tool: "Bash", detail: "ls", options: options))
+      let workflowCall = [user("m", "go"), tool("wf", "Workflow", "w", .running)]
+      let inSubagent = [
+        user("m", "go"), tool("ag", "Agent", "x", .running), tool("wf2", "Workflow", "w", .running, parent: "ag"),
+      ]
+      let otherTool = [user("m", "go"), tool("b", "Bash", "ls", .running)]
+      check(
+        "a Workflow ask is drawn on its card only when it is the prompt shown and its call is a top-level Workflow",
+        GuiChatMap.workflowAsk([ask], items: workflowCall)?.toolId == "wf"
+          && GuiChatMap.workflowAsk([plain, ask], items: workflowCall) == nil
+          && GuiChatMap.workflowAsk([ask], items: inSubagent) == nil
+          && GuiChatMap.workflowAsk([ask], items: otherTool) == nil, "")
+
+      // A 快速 switch the agent took away while its menu is open reads off, not a crash.
+      let toggles = blankChat()
+      toggles.picks.fast = true
+      let fast = ComposerView.toggle(toggles, \.picks.fast, toggles.choose(fast:))
+      let on = fast.wrappedValue
+      toggles.picks.fast = nil
+      check("a switch that went away reads off", on && !fast.wrappedValue, "")
+
+      // The send motion belongs to the bubble the message became, not a queued one or an earlier same text.
+      let sends = blankChat()
+      let sendsBackend = FakeBackend()
+      sends.backend = sendsBackend
+      sends.items = [.user(UserItemState(id: "old", text: "继续"))]
+      sends.draft.text = "继续"
+      sends.send(from: CGPoint(x: 10, y: 10))
+      sends.items += [.user(UserItemState(id: "gui-queued-1", text: "继续"))]
+      let queued = sends.launch?.id
+      sends.items = [
+        .user(UserItemState(id: "old", text: "继续")), .text(id: "a", text: AgentText("好")),
+        .user(UserItemState(id: "new", text: "继续")),
+      ]
+      check(
+        "the send motion goes to the echoed message only",
+        queued == nil && sends.launch?.id == "new" && sendsBackend.sent == ["继续"],
+        "queued \(queued ?? "nil"), bound \(sends.launch?.id ?? "nil")")
+
+      // The run row's tool keeps its own items under it, not at the top.
+      let rows = blankChat()
+      var state = GuiState()
+      state.apply([
+        .items([
+          GuiItemChange(index: 0, item: user("m", "go")),
+          GuiItemChange(index: 1, item: tool("b", "Bash", "make", .running)),
+          GuiItemChange(index: 2, item: text("out", "building", parent: "b")),
+        ]),
+        .busy(true, at: 1000),
+      ])
+      GuiChatMap().apply(state, context: nil, failure: nil, catalog: nil, to: rows)
+      check(
+        "the run row's call keeps its own items off the top level",
+        rows.items.map(\.id) == ["m"] && rows.run?.name == "Bash", "items \(rows.items.map(\.id))")
+
+      // Pictures are decoded off the main thread and kept: a thumbnail at its drawn size, nothing for a non-picture.
+      let picture = (NSTemporaryDirectory() as NSString).appendingPathComponent("wavi-thumb-check.png")
+      writePicture(picture)
+      let thumb = await ChatImages.load(picture, points: 64)
+      let text = (NSTemporaryDirectory() as NSString).appendingPathComponent("wavi-thumb-check.txt")
+      try? "not a picture".write(toFile: text, atomically: true, encoding: .utf8)
+      let none = await ChatImages.load(text, points: 64)
+      check(
+        "a thumbnail is decoded once at its drawn size and kept; a non-picture gives none",
+        thumb.map { max($0.size.width, $0.size.height) <= 64 } == true
+          && ChatImages.cached(picture, points: 64) === thumb && none == nil,
+        "size \(String(describing: thumb?.size))")
+
+      // The streamed reply: a fence still open is plain; finished paragraphs are kept, not parsed again.
+      var live = LiveMarkdown()
+      let opening = live.text("先看：\n\n```swift\nlet a")
+      let closed = live.text("先看：\n\n```swift\nlet a = 1\n```\n")
+      // No break inside the fence: only after the paragraph before it.
+      let broken = "a\n\n```\nx\n\ny"
+      let fenced = LiveMarkdown.lastBreak(broken)
+      func codes(_ text: AgentText) -> [Bool] {
+        text.blocks.compactMap { if case .code(_, _, let open) = $0 { open } else { nil } }
+      }
+      check(
+        "a streamed fence is drawn plain while open and coloured once it closes",
+        codes(opening) == [true] && codes(closed) == [false] && opening.blocks.count == 2 && closed.blocks.count == 2
+          && fenced.map { String(broken[..<$0]) } == "a\n\n",
+        "\(codes(opening)) → \(codes(closed))")
+    }
+
     static let refreshDiff = FileDiff(
       path: "server/auth/refresh.ts",
       hunks: [
@@ -535,7 +673,7 @@
       }
     }
 
-    private static func shoot(_ dir: String) {
+    private static func shoot(_ dir: String) async {
       ChatActions.shown = true
       defer { ChatActions.shown = false }
       // 147A: the hover actions and ‹ 2 / 2 › under your message.
@@ -552,6 +690,8 @@
       // 147E: the image preview.
       let picture = (NSTemporaryDirectory() as NSString).appendingPathComponent("login.png")
       writePicture(picture)
+      // Decoded before the frame is drawn: the snapshot is taken inside this task, before the view's own load lands.
+      _ = await ChatImages.load(picture)
       let e = ChatSession.preview()["cookie"]!
       draw(dir, "147E", Frame(session: e, image: ImagePreviewState(paths: [picture, picture], index: 0)), e)
       // 147F: a long message folded, the run row, 回到最新.

@@ -15,8 +15,8 @@ struct UserMessageView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.chatSize) private var chatSize
 
-  private var pictures: [String] { user.files.filter(AttachmentState.isImage) }
-  private var others: [String] { user.files.filter { !AttachmentState.isImage($0) } }
+  private var pictures: [String] { user.files.filter(GuiAttachments.isImagePath) }
+  private var others: [String] { user.files.filter { !GuiAttachments.isImagePath($0) } }
   private var readOnly: Bool { session.readOnly.contains(user.id) }
   private var editable: Bool { session.canEdit && !session.busy && !readOnly }
 
@@ -71,7 +71,7 @@ struct UserMessageView: View {
   /// Figma 98: the message just sent flies from where its first line was in the composer to where it lands (short
   /// ones; a long one fades in), once.
   private func land(_ frame: CGRect) {
-    guard let launch = session.launch, launch.text == user.text, Date().timeIntervalSince(launch.at) < 5,
+    guard let launch = session.launch, launch.id == user.id, Date().timeIntervalSince(launch.at) < 5,
       let window = NSApp.keyWindow ?? NSApp.windows.first(where: \.isVisible), frame.height > 0
     else { return }
     session.launch = nil
@@ -374,17 +374,27 @@ struct ImageRow: View {
 struct Thumbnail: View {
   let path: String
   let size: CGFloat
+  /// Decoded off the main thread (`ChatImages`): the picture, or nothing once it turned out not to be one.
+  @State private var loaded: (path: String, image: NSImage?)?
 
   var body: some View {
-    if let image = NSImage(contentsOfFile: (path as NSString).expandingTildeInPath) {
-      Image(nsImage: image)
-        .resizable()
-        .scaledToFill()
-        .frame(width: size, height: size)
-        .clipShape(.rect(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
-    } else {
-      FileChip(path: path)
+    Group {
+      if let image = loaded?.path == path ? loaded?.image : ChatImages.cached(path, points: size) {
+        Image(nsImage: image)
+          .resizable()
+          .scaledToFill()
+          .frame(width: size, height: size)
+          .clipShape(.rect(cornerRadius: 8))
+          .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
+      } else if loaded?.path == path {
+        FileChip(path: path)
+      } else {
+        RoundedRectangle(cornerRadius: 8).fill(.fill.quinary).frame(width: size, height: size)
+      }
+    }
+    .task(id: path) {
+      let path = path
+      loaded = (path, await ChatImages.load(path, points: size))
     }
   }
 }

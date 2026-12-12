@@ -40,8 +40,8 @@ private struct BlockMarkdown: View {
         .padding(.top, level <= 2 ? 4 : 0)
     case .paragraph(let text):
       BodyText(text: text)
-    case .code(let language, let code):
-      CodeBlockView(language: language, code: code)
+    case .code(let language, let code, let open):
+      CodeBlockView(language: language, code: code, open: open)
     case .list(let items):
       VStack(alignment: .leading, spacing: 4) {
         ForEach(Array(items.enumerated()), id: \.offset) { _, item in
@@ -125,7 +125,10 @@ private struct MarkdownTable: View {
 struct CodeBlockView: View {
   let language: String?
   let code: String
-  @State private var lines: [[HighlightToken]]?
+  /// Still being written: drawn plain, coloured once it closes (highlighting each streamed piece would queue jobs).
+  var open = false
+  /// The coloured code, for the code it was made from.
+  @State private var colored: (code: String, text: AttributedString)?
   @State private var hovering = false
 
   var body: some View {
@@ -138,7 +141,7 @@ struct CodeBlockView: View {
       .padding(.horizontal, 10)
       .padding(.top, 4)
       ScrollView(.horizontal) {
-        Text(attributed)
+        Text(colored?.code == code ? colored!.text : AttributedString(code))
           .font(ChatFont.code)
           .lineSpacing(2)
           .textSelection(.enabled)
@@ -152,15 +155,16 @@ struct CodeBlockView: View {
     .background(.fill.quinary, in: .rect(cornerRadius: 8))
     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
     .onHover { hovering = $0 }
-    .task(id: code) {
-      guard let language, !language.isEmpty else { return }
-      lines = await CodeHighlighter.shared.lines(code, language: language)
+    .task(id: open ? nil : code) {
+      guard !open, let language, !language.isEmpty else { return }
+      let source = code
+      guard let lines = await CodeHighlighter.shared.lines(source, language: language) else { return }
+      colored = (source, Self.attributed(lines))
     }
   }
 
-  /// The code with its colours once highlighted; plain until then and for a language the highlighter does not know.
-  var attributed: AttributedString {
-    guard let lines else { return AttributedString(code) }
+  /// The code with its colours; plain until then and for a language the highlighter does not know.
+  static func attributed(_ lines: [[HighlightToken]]) -> AttributedString {
     var out = AttributedString()
     for (i, line) in lines.enumerated() {
       if i > 0 { out += AttributedString("\n") }

@@ -99,6 +99,11 @@ struct AgentText {
     blocks = ChatMarkdown.blocks(markdown).map { RenderedBlock($0) }
   }
 
+  init(markdown: String, blocks: [RenderedBlock]) {
+    self.markdown = markdown
+    self.blocks = blocks
+  }
+
   static func inline(_ text: String) -> AttributedString {
     let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
     return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
@@ -117,7 +122,8 @@ indirect enum RenderedBlock {
 
   case heading(level: Int, text: AttributedString)
   case paragraph(AttributedString)
-  case code(language: String?, code: String)
+  /// `open`: a fence still being written (the streamed reply), drawn plain until it closes.
+  case code(language: String?, code: String, open: Bool = false)
   case list(items: [Item])
   case quote([RenderedBlock])
   case table(header: [AttributedString], alignments: [ChatMarkdownAlignment], rows: [[AttributedString]])
@@ -151,15 +157,9 @@ struct AttachmentState: Identifiable, Hashable {
   /// A picture pasted as data: its file is Wavi's, removed when you take it out before sending.
   var pasted = false
   /// A picture, drawn as a thumbnail; told by the file's extension, as src/shared/transcript-chat.ts `IMAGE_FILE`.
-  var image: Bool { Self.isImage(path) }
+  var image: Bool { GuiAttachments.isImagePath(path) }
 
   var name: String { (path as NSString).lastPathComponent }
-
-  static func isImage(_ path: String) -> Bool {
-    imageExtensions.contains((path as NSString).pathExtension.lowercased())
-  }
-
-  private static let imageExtensions: Set<String> = ["png", "jpg", "jpeg", "gif", "webp"]
 }
 
 /// What the composer holds for one session: kept while you switch sessions (src/renderer/composer/drafts.ts).
@@ -229,6 +229,16 @@ struct RunRowState: Equatable {
   var since: Double
 }
 
+/// Figma 98: the message just sent, for its bubble to fly in from the composer.
+struct SendLaunch {
+  let text: String
+  /// Where its first line was in the composer (screen points, y up).
+  let from: CGPoint
+  let at: Date
+  /// The bubble it became, once the agent echoed it.
+  var id: String?
+}
+
 /// Figma 147L: a workflow run waiting for 运行 (its permission prompt).
 struct WorkflowAskState: Equatable {
   let id: String
@@ -276,8 +286,8 @@ protocol ChatBackend: AnyObject {
   func rewind(_ id: String, scope: GuiRewindScope) async -> String?
   /// The chosen versions changed (`ChatSession.viewing`): the transcript is drawn again.
   func redraw()
-  /// Figma 147L: 运行 or 拒绝 on a workflow's ask.
-  func answerWorkflow(_ id: String, allow: Bool)
+  /// Figma 147L: 运行 or 拒绝 on a workflow's ask; false when the answer did not go.
+  func answerWorkflow(_ id: String, allow: Bool) -> Bool
   /// Figma 147M: 停止 on a running workflow; false when it did not stop.
   func stopWorkflow(_ taskId: String) async -> Bool
 }
@@ -289,7 +299,7 @@ extension ChatBackend {
   func rewindChoices(_ id: String) async -> [RewindChoice] { [] }
   func rewind(_ id: String, scope: GuiRewindScope) async -> String? { nil }
   func redraw() {}
-  func answerWorkflow(_ id: String, allow: Bool) {}
+  func answerWorkflow(_ id: String, allow: Bool) -> Bool { false }
   func stopWorkflow(_ taskId: String) async -> Bool { true }
 }
 
@@ -299,7 +309,10 @@ extension ChatBackend {
 @Observable
 final class ChatSession {
   var items: [ChatItemState] {
-    didSet { blockCache = nil }
+    didSet {
+      blockCache = nil
+      bindLaunch(after: oldValue)
+    }
   }
   /// A turn is running: the composer shows stop instead of send.
   var busy: Bool {
@@ -348,9 +361,8 @@ final class ChatSession {
   var permissionFiles: [String: [FileDiffState]] = [:]
   /// Figma 147K: the project the session works in, named in the welcome line.
   var project: String?
-  /// Figma 98: the message just sent, for its bubble to fly in from the composer: its text and where its first line
-  /// was (screen points, y up).
-  @ObservationIgnored var launch: (text: String, from: CGPoint, at: Date)?
+  /// Figma 98: the message just sent, for its bubble to fly in from the composer.
+  @ObservationIgnored var launch: SendLaunch?
   /// The session's agent (Gui/GuiSessions): sends, stops and picks go to it; without one (the preview) they only
   /// change this view state.
   @ObservationIgnored weak var backend: (any ChatBackend)?
@@ -388,7 +400,7 @@ final class ChatSession {
     guard !draft.isEmpty else { return }
     let text = draft.text.trimmingCharacters(in: .whitespacesAndNewlines)
     let files = draft.attachments.map(\.path)
-    if let from { launch = (text, from, Date()) }
+    if let from { launch = SendLaunch(text: text, from: from, at: Date()) }
     notice = nil
     if let backend {
       backend.send(text, attachments: files)
@@ -396,6 +408,18 @@ final class ChatSession {
       items.append(.user(UserItemState(id: UUID().uuidString, text: text, files: files, at: Self.now())))
     }
     draft = DraftState()
+  }
+
+  /// The message just sent arrived: the motion belongs to that bubble only (not a queued one, not an earlier message
+  /// with the same words).
+  private func bindLaunch(after old: [ChatItemState]) {
+    guard let launch, launch.id == nil else { return }
+    let before = Set(old.map(\.id))
+    for case .user(let user) in items
+    where !before.contains(user.id) && !user.id.hasPrefix("gui-queued-") && user.text == launch.text {
+      self.launch?.id = user.id
+      return
+    }
   }
 
   /// Stops the running turn; nothing when none runs.
@@ -432,11 +456,15 @@ final class ChatSession {
   /// Figma 147L: 运行 or 拒绝 on the workflow's ask; the buttons wait for the answer to land.
   func answerWorkflow(allow: Bool) {
     guard let ask = workflowAsk, !ask.pending else { return }
-    if let backend {
-      workflowAsk?.pending = true
-      backend.answerWorkflow(ask.id, allow: allow)
-    } else {
+    guard let backend else {
       workflowAsk = nil
+      return
+    }
+    workflowAsk?.pending = true
+    // Not taken: the buttons work again, and why shows under the transcript.
+    if !backend.answerWorkflow(ask.id, allow: allow) {
+      if workflowAsk?.id == ask.id { workflowAsk?.pending = false }
+      notice = String(ui: "没能回答 \(ask.name)，再试一次")
     }
   }
 

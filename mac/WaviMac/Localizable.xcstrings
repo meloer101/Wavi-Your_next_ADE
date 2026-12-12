@@ -11830,6 +11830,24 @@
         }
       }
     },
+    "没能回答 %@，再试一次" : {
+      "comment" : "GUI chat: 运行 / 拒绝 on a workflow did not reach the agent; %@ is the workflow",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not answer %@, try again"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能回答 %@，再试一次"
+          }
+        }
+      }
+    },
     "没能完成：%@" : {
       "comment" : "Session bar under the terminal (Figma 140A / 140B): why the last action did not go through",
       "localizations" : {

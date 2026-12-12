@@ -246,18 +246,22 @@ final class GuiSessions {
   /// Figma 147A (ChatPane.tsx): edited messages' earlier versions, read from the agent's transcript once the chat has
   /// messages; after an edit or a rewind here, again at the end of each turn (the new version is written as it runs).
   private func readBranches(_ entry: GuiEntry, _ state: GuiState, canEdit: Bool) {
+    entry.branchReads.observe(busy: state.busy)
     let hasMessages = state.items.contains { if case .user = $0 { true } else { false } }
-    guard canEdit, !state.busy, hasMessages, !entry.readingBranches, let session = entry.session else { return }
-    let mark = state.items.count
-    guard !entry.branchesRead || (entry.branchesStale && entry.branchesAt != mark) else { return }
+    guard canEdit, !state.busy, hasMessages, !entry.readingBranches, entry.branchReads.due,
+      let session = entry.session
+    else { return }
     entry.readingBranches = true
+    let started = entry.branchReads.started()
     Task { [weak self, weak entry] in
       let found = await session.branches()
       guard let self, let entry else { return }
       entry.readingBranches = false
-      entry.branchesRead = true
-      entry.branchesAt = mark
-      if entry.branches != found {
+      entry.branchReads.finished(started)
+      // A rewind while it was read: read again.
+      if entry.branchReads.due {
+        self.apply(entry)
+      } else if entry.branches != found {
         entry.branches = found
         self.apply(entry)
       }
@@ -316,17 +320,13 @@ final class GuiSessions {
     prompts.set(entry.id, shown.map(GuiChatMap.prompt))
   }
 
-  /// Figma 147L: 运行 allows the Workflow call once, 拒绝 rejects it, whatever the agent named its options.
-  fileprivate func answerWorkflow(_ entry: GuiEntry, _ id: String, allow: Bool) {
-    guard let session = entry.session, case .permission(let permission)? = entry.prompts.first(where: { $0.id == id })
-    else { return }
-    let kinds: [GuiPermissionOption.Kind] = allow ? [.allowOnce, .allowAlways] : [.rejectOnce, .rejectAlways]
-    guard let option = kinds.lazy.compactMap({ kind in permission.options.first { $0.kind == kind } }).first else {
-      return
-    }
-    if !session.answer(.permission(id: id, optionId: option.id, message: nil)) {
-      print("[gui] \(entry.id) took no answer for", id)
-    }
+  /// Figma 147L: 运行 allows the Workflow call once, 拒绝 rejects it; false when the answer did not go (the prompt is
+  /// gone, has no such option, or the agent took none).
+  fileprivate func answerWorkflow(_ entry: GuiEntry, _ id: String, allow: Bool) -> Bool {
+    guard let session = entry.session, case .permission(let permission)? = entry.prompts.first(where: { $0.id == id }),
+      let option = GuiChatMap.workflowOption(permission, allow: allow)
+    else { return false }
+    return session.answer(.permission(id: id, optionId: option, message: nil))
   }
 
   private func answer(_ id: String, _ answer: PromptAnswer) {
@@ -375,6 +375,33 @@ final class GuiSessions {
   }
 }
 
+/// Figma 147A: when the edited messages' versions are read from the agent's transcript. Once the chat has messages;
+/// after an edit, at the end of each turn that follows (the new version is written as it runs, and a turn can end
+/// with as many items as before); after a rewind, at once.
+struct BranchReads {
+  private var read = false
+  private var stale = false
+  private var turnRan = false
+  /// Counts rewinds: a read started before one is out of date when it lands.
+  private var generation = 0
+
+  /// The session's state changed: a turn running after an edit makes the next idle read again.
+  mutating func observe(busy: Bool) { if busy && stale { turnRan = true } }
+  var due: Bool { !read || (stale && turnRan) }
+  /// A read starts; pass what this returns to `finished`.
+  mutating func started() -> Int {
+    turnRan = false
+    return generation
+  }
+  mutating func finished(_ started: Int) { if started == generation { read = true } }
+  mutating func edited() { stale = true }
+  mutating func rewound() {
+    stale = true
+    read = false
+    generation += 1
+  }
+}
+
 /// One open GUI session: its GuiSession and chat, and what the chat's composer and the prompt bar reach.
 @MainActor
 final class GuiEntry: ChatBackend {
@@ -393,11 +420,7 @@ final class GuiEntry: ChatBackend {
   var catalog: GuiModelCatalog?
   /// Figma 147A: the conversation's edited messages with their earlier versions.
   var branches: [GuiBranch] = []
-  var branchesRead = false
-  /// An edit or a rewind happened here: the versions are read again at the end of each turn.
-  var branchesStale = false
-  /// The item count the versions were last read at.
-  var branchesAt = -1
+  var branchReads = BranchReads()
   var readingBranches = false
   /// When the user last changed a picker.
   var pickedAt: Date?
@@ -416,14 +439,14 @@ final class GuiEntry: ChatBackend {
   func choose(model: String) { owner?.set(self, .model, model) }
   func choose(effort: String) { owner?.set(self, .thoughtLevel, effort) }
   func choose(mode: ModeChoice) { owner?.choose(self, mode: mode) }
-  func answerWorkflow(_ id: String, allow: Bool) { owner?.answerWorkflow(self, id, allow: allow) }
+  func answerWorkflow(_ id: String, allow: Bool) -> Bool { owner?.answerWorkflow(self, id, allow: allow) ?? false }
   func stopWorkflow(_ taskId: String) async -> Bool { await session?.stopTask(taskId) ?? false }
   func choose(fast: Bool) { owner?.set(self, .fast, fast ? "on" : "off") }
   func choose(ultracode: Bool) { owner?.set(self, .ultracode, ultracode ? "on" : "off") }
 
   func edit(_ id: String, text: String) async -> String? {
     guard let session else { return GuiHostTextUnavailable.reason }
-    branchesStale = true
+    branchReads.edited()
     if case .failed(let reason) = await session.edit(id, text: text) { return reason }
     return nil
   }
@@ -441,8 +464,11 @@ final class GuiEntry: ChatBackend {
 
   func rewind(_ id: String, scope: GuiRewindScope) async -> String? {
     guard let session else { return GuiHostTextUnavailable.reason }
-    if scope != .code { branchesStale = true }
     if case .failed(let reason) = await session.rewind(id, scope: scope) { return reason }
+    if scope != .code {
+      branchReads.rewound()
+      owner?.redraw(self)
+    }
     return nil
   }
 

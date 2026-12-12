@@ -3,8 +3,45 @@
 // 在 Finder 中显示, 复制图片, ×. Fitted at first (never above 100 %); ⌘+ / ⌘− and pinching zoom around the pointer,
 // dragging moves a picture larger than the stage, ← → step, Esc closes. The view math is WaviKit's ImageZoom.
 import AppKit
+import ImageIO
 import SwiftUI
 import WaviKit
+
+/// The session's pictures, decoded off the main thread once and kept by path: a thumbnail at its drawn size, the
+/// preview at full size. The transcript redraws on every streamed piece; reading a picture from disk there would block
+/// it each time.
+@MainActor
+enum ChatImages {
+  private static let cache = NSCache<NSString, NSImage>()
+
+  private struct Decoded: @unchecked Sendable { let image: NSImage? }
+
+  private static func key(_ path: String, _ points: CGFloat?) -> NSString {
+    "\(path)#\(points.map { "\(Int($0))" } ?? "full")" as NSString
+  }
+
+  /// Already decoded: nil until `load` has run for it.
+  static func cached(_ path: String, points: CGFloat? = nil) -> NSImage? { cache.object(forKey: key(path, points)) }
+
+  /// The picture at `points` (both sides at most, at 2× for Retina), or whole for nil; nil when it is no picture.
+  static func load(_ path: String, points: CGFloat? = nil) async -> NSImage? {
+    if let image = cached(path, points: points) { return image }
+    let file = (path as NSString).expandingTildeInPath
+    let decoded = await Task.detached(priority: .userInitiated) { () -> Decoded in
+      guard let points else { return Decoded(image: NSImage(contentsOfFile: file)) }
+      let options: [CFString: Any] = [
+        kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+        kCGImageSourceThumbnailMaxPixelSize: points * 2,
+      ]
+      guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: file) as CFURL, nil),
+        let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+      else { return Decoded(image: nil) }
+      return Decoded(image: NSImage(cgImage: image, size: NSSize(width: image.width / 2, height: image.height / 2)))
+    }.value
+    if let image = decoded.image { cache.setObject(image, forKey: key(path, points)) }
+    return decoded.image
+  }
+}
 
 /// The pictures the preview steps through and the one shown.
 struct ImagePreviewState: Equatable {
@@ -22,7 +59,7 @@ extension ChatSession {
     func add(_ items: [ChatItemState]) {
       for item in items {
         switch item {
-        case .user(let user): out += user.files.filter(AttachmentState.isImage)
+        case .user(let user): out += user.files.filter(GuiAttachments.isImagePath)
         case .tool(let tool):
           out += tool.images
           add(tool.children)
@@ -42,11 +79,13 @@ struct ImagePreviewView: View {
   @State private var offset = CGSize.zero
   @State private var dragStart: CGSize?
   @State private var pinchStart: Double?
+  /// The picture shown, once decoded.
+  @State private var loaded: (path: String, image: NSImage?)?
   @FocusState private var focused: Bool
 
   var body: some View {
     if let preview = state {
-      let image = NSImage(contentsOfFile: (preview.path as NSString).expandingTildeInPath)
+      let image = loaded?.path == preview.path ? loaded?.image : ChatImages.cached(preview.path)
       VStack(spacing: 0) {
         bar(preview, image)
         Divider()
@@ -65,6 +104,10 @@ struct ImagePreviewView: View {
       .focusEffectDisabled()
       .focused($focused)
       .onAppear { focused = true }
+      .task(id: preview.path) {
+        let path = preview.path
+        loaded = (path, await ChatImages.load(path))
+      }
       .onKeyPress(.escape) {
         state = nil
         return .handled

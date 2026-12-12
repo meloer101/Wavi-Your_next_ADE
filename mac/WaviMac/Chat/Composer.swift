@@ -84,8 +84,10 @@ struct ComposerView: View {
         if session.modes.count > 1 || session.picks.fast != nil || session.picks.ultracode != nil {
           ModePicker(
             selection: pick(\.picks.mode, session.choose(mode:)), modes: session.modes,
-            fast: session.picks.fast.map { _ in pick(\.picks.fast!, session.choose(fast:)) },
-            ultracode: session.picks.ultracode.map { _ in pick(\.picks.ultracode!, session.choose(ultracode:)) })
+            fast: session.picks.fast.map { _ in Self.toggle(session, \.picks.fast, session.choose(fast:)) },
+            ultracode: session.picks.ultracode.map { _ in
+              Self.toggle(session, \.picks.ultracode, session.choose(ultracode:))
+            })
         }
         Spacer(minLength: 0)
         ContextRing(used: session.contextUsed)
@@ -114,6 +116,17 @@ struct ComposerView: View {
       session.draft.text
     } set: {
       session.draft.text = $0
+    }
+  }
+
+  /// A switch the agent may take away while its menu is open: off once it has gone.
+  static func toggle(_ session: ChatSession, _ key: KeyPath<ChatSession, Bool?>, _ choose: @escaping (Bool) -> Void)
+    -> Binding<Bool>
+  {
+    Binding {
+      session[keyPath: key] ?? false
+    } set: {
+      choose($0)
     }
   }
 

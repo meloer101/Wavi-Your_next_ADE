@@ -27,22 +27,37 @@ private func command(_ value: JSONValue) -> GuiCommand {
   for vector in feed["feeds"]?.array ?? [] {
     let list = items(vector["items"])
     let (top, children) = GuiFeed.split(list)
-    var steps: [String] = []
-    var items: [String] = []
+    var expected: [String] = []
     for block in vector["blocks"]?.array ?? [] {
       if block["kind"]?.string == "steps" {
-        steps += block["items"]?.strings ?? []
+        expected.append("steps " + (block["items"]?.strings ?? []).joined(separator: ","))
         for pair in block["nested"]?.array ?? [] {
           let id = pair.array?.first?.string ?? ""
           #expect(children[id]?.map(\.id) == pair.array?.last?.strings, "\(id)")
         }
       } else {
-        items.append(block["key"]?.string ?? "")
+        expected.append("item " + (block["key"]?.string ?? ""))
       }
     }
-    // The top level is every block's items in order (unknown lines are not drawn).
-    let drawn = top.filter { if case .unknown = $0 { false } else { true } }.map(\.id)
-    #expect(Set(drawn) == Set(steps + items), "\(drawn)")
+    // The top level grouped as the transcript draws it (feedBlocks): runs of tool calls and thinking become one steps
+    // block, an unknown line is skipped without ending a run; the order and the grouping match the TS.
+    var blocks: [String] = []
+    var run: [String]?
+    func close() {
+      if let run { blocks.append("steps " + run.joined(separator: ",")) }
+      run = nil
+    }
+    for item in top {
+      switch item {
+      case .unknown: continue
+      case .tool, .thinking: run = (run ?? []) + [item.id]
+      default:
+        close()
+        blocks.append("item \(item.id)")
+      }
+    }
+    close()
+    #expect(blocks == expected)
   }
 }
 
