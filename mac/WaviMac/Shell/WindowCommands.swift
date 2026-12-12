@@ -45,8 +45,10 @@ struct WindowMenus: Commands {
     CommandGroup(replacing: .appSettings) {
       Button("设置…") { overlays.settings = true }
         .keyboardShortcut(",")
+        .disabled(blocked)
       Button("额度…") { openSettings(.usage) }
         .keyboardShortcut("u", modifiers: [.command, .shift])
+        .disabled(blocked)
       Button("定时任务…") { commands?.schedules() }
         .keyboardShortcut("t", modifiers: [.command, .shift])
         .disabled(commands == nil)
@@ -54,6 +56,7 @@ struct WindowMenus: Commands {
     CommandGroup(replacing: .newItem) {
       Button("新建会话") { overlays.newSession = true }
         .keyboardShortcut("n")
+        .disabled(blocked)
       item("新建标签", commands?.newTab).keyboardShortcut("t")
       item("下一个标签", commands?.stepTab.map { step in { step(1) } })
         .keyboardShortcut(.tab, modifiers: .control)
@@ -73,6 +76,7 @@ struct WindowMenus: Commands {
     CommandMenu("会话") {
       Button("跳转到…") { overlays.palette.toggle() }
         .keyboardShortcut("k")
+        .disabled(overlays.sheetOpen)
       item("看板", commands?.toggleBoard).keyboardShortcut("a", modifiers: [.command, .shift])
       item("下一个需要你的会话", commands?.nextAttention).keyboardShortcut("j")
       Divider()
@@ -91,6 +95,9 @@ struct WindowMenus: Commands {
       Divider()
     }
   }
+
+  /// The palette or a sheet over the main window: what would open behind it stays off.
+  private var blocked: Bool { overlays.palette || overlays.sheetOpen }
 
   private func item(_ title: LocalizedStringKey, _ action: (() -> Void)?) -> some View {
     Button(title) { action?() }

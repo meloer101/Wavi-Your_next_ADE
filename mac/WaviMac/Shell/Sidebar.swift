@@ -166,13 +166,15 @@ struct WindowButton: View {
 /// menu shows its ⌃⌘S too (WindowMenus).
 struct SidebarToggle: View {
   @Binding var columns: NavigationSplitViewVisibility
+  @Environment(Overlays.self) private var overlays
 
   var body: some View {
     let hidden = columns == .detailOnly
     WindowButton(title: hidden ? "显示侧栏" : "隐藏侧栏", symbol: "sidebar.left") {
       withAnimation { columns = hidden ? .all : .detailOnly }
     }
-    .keyboardShortcut("s", modifiers: [.command, .control])
+    // Not behind an open ⌘K palette.
+    .keyboardShortcut(overlays.palette ? nil : KeyboardShortcut("s", modifiers: [.command, .control]))
   }
 }
 

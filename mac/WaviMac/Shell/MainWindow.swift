@@ -25,8 +25,6 @@ struct MainWindow: View {
   @State private var panes = PaneLayout()
   /// ⌘F's find bar (one per window).
   @State private var find = TerminalFind()
-  /// ⇧⌘T's 定时任务 sheet over the window.
-  @State private var schedules = false
   private let launchScreen: ShellScreen
   /// `-WaviSplit 139K`: the preview opens split (Debug builds only).
   private let launchSplit: String?
@@ -70,7 +68,7 @@ struct MainWindow: View {
       .overlay { SessionDragGhost(layout: panes, store: store) }
       .environment(panes)
       .focusedSceneValue(\.paneLayout, selection == .overview || !listed(selectedTab) ? nil : panes)
-      .focusedSceneValue(\.openProject, overlays.newSession ? nil : { opener.pick() })
+      .focusedSceneValue(\.openProject, overlays.sheetOpen || overlays.palette ? nil : { opener.pick() })
       .focusedSceneValue(\.windowCommands, menuCommands)
       .overlay(alignment: .top) {
         if overlays.palette {
@@ -80,7 +78,7 @@ struct MainWindow: View {
             history: paletteHistory)
         }
       }
-      .sheet(isPresented: $schedules) { SchedulesSheet() }
+      .sheet(isPresented: Bindable(overlays).schedules) { SchedulesSheet() }
       .background { zoomKey }
       // The board's 会话浮层: its scrim covers the whole window, sidebar included (PRD F9).
       .overlay {
@@ -171,8 +169,13 @@ struct MainWindow: View {
         let next = panes.reconcile(active: selectedTab, previous: selectedTab, listed: listed)
         if let next, next != selectedTab { selectedTab = next }
       }
-      .onChange(of: panes.split) { _, split in
+      .onChange(of: panes.split) { previous, split in
         if restored { store.noteSplit(split, active: selectedTab) }
+        // The split ended: every terminal goes back to the base size (font-zoom.ts `clearTerminalZoom`).
+        if previous != nil, split == nil { TerminalZoom.resetAll() }
+      }
+      .onChange(of: selection) { _, row in
+        if row == .overview { find.dismiss() }
       }
   }
 
@@ -225,7 +228,7 @@ struct MainWindow: View {
 
   /// The menus' commands: none while the palette, a sheet or a close confirmation has the keyboard.
   private var menuCommands: WindowCommands? {
-    let blocked = overlays.palette || overlays.newSession || schedules || !sessionTabs.pendingClose.isEmpty
+    let blocked = overlays.palette || overlays.sheetOpen || !sessionTabs.pendingClose.isEmpty
     return blocked ? nil : commands
   }
 
@@ -260,7 +263,7 @@ struct MainWindow: View {
       toggleSidebar: { withAnimation { columns = columns == .detailOnly ? .all : .detailOnly } },
       toggleInspector: onSession ? { inspector = inspector == nil ? lastInspector : nil } : nil,
       zoom: terminal ? { TerminalZoom.step(id, $0) } : nil,
-      schedules: { schedules = true })
+      schedules: { overlays.schedules = true })
   }
 
   /// The project ⌘K's new sessions start in: the shown session's, else the first (entries.ts `currentProject`).
@@ -449,6 +452,9 @@ struct MainWindow: View {
         selectedTab = next
         return
       }
+      // The find bar is the shown session's: another session shown closes it (TerminalSearch.tsx unmounts with its
+      // terminal).
+      if find.session != nil, find.session != id { find.dismiss() }
       // A workspace's row stands for its worktree's tab shown last: it follows the tab.
       store.noteShown(id)
       if restored { store.noteSplit(panes.split, active: id) }
@@ -462,13 +468,14 @@ struct MainWindow: View {
         EmptyView()
       }
       .keyboardShortcut("b", modifiers: [.command, .shift])
+      .disabled(menuCommands?.toggleInspector == nil)
       .opacity(0)
       .accessibilityHidden(true)
     }
     .toolbar {
       SessionToolbar(
         worktree: state.worktree(of: selectedTab), selectedTab: $selectedTab, kind: meterKind,
-        live: status.live(selectedTab), inspector: $inspector, status: status, commands: commands,
+        live: status.live(selectedTab), inspector: $inspector, status: status, commands: menuCommands,
         path: store.worktree(of: selectedTab)?.path)
     }
     // The git button's result line under it, and the worktree's git state it follows.

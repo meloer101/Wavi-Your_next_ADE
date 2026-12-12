@@ -13,9 +13,14 @@ final class Overlays {
   /// + 新建会话); the sheet clears it.
   var newSessionWorktree: String?
   var settings = false
+  /// ⇧⌘T's 定时任务 sheet over the main window.
+  var schedules = false
   /// A clicked system notification's tag (a session id, or StatusRules.overviewTag): the main window shows it, comes
   /// to the front and clears this.
   var notice: String?
+
+  /// A sheet over the main window: the menus' window commands are off, as the Electron app's SHORTCUTS are.
+  var sheetOpen: Bool { newSession || schedules }
 
   init(launch: LaunchPreview = LaunchPreview()) {
     palette = launch.overlay == .palette

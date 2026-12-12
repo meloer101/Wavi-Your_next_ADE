@@ -22,9 +22,15 @@ final class TerminalFind {
 
   func close() {
     guard let id = session else { return }
+    dismiss()
+    focusTerminalView(id)
+  }
+
+  /// Closes it without moving the keyboard (another session was shown).
+  func dismiss() {
+    guard let id = session else { return }
     session = nil
     clearTerminalFind(id)
-    focusTerminalView(id)
   }
 }
 
@@ -71,7 +77,13 @@ struct TerminalFindBar: View {
       Divider()
     }
     .padding(.top, 2)
-    .onChange(of: find.query, initial: true) { _, text in search(text) }
+    // A short pause after typing: counting reads the whole scrollback.
+    .task(id: find.query) {
+      let text = find.query
+      if !text.isEmpty { try? await Task.sleep(for: .milliseconds(120)) }
+      guard !Task.isCancelled else { return }
+      search(text)
+    }
     .onDisappear { clearTerminalFind(session) }
   }
 

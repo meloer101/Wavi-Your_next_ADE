@@ -9,6 +9,7 @@ import WaviKit
 struct GitSplitButton: View {
   let session: String
   @Environment(GitButtons.self) private var buttons
+  @Environment(Overlays.self) private var overlays
   @State private var anchor = MenuAnchor.Box()
 
   var body: some View {
@@ -38,7 +39,8 @@ struct GitSplitButton: View {
         .buttonStyle(.plain)
         .labelStyle(.titleAndIcon)
         .disabled(running != nil || blocked)
-        .keyboardShortcut("m", modifiers: [.command, .shift])
+        // Not behind an open ⌘K palette.
+        .keyboardShortcut(overlays.palette ? nil : KeyboardShortcut("m", modifiers: [.command, .shift]))
         .help(Text(verbatim: state.primary.blocker ?? state.primary.hint))
         Button {
           open(state, place)

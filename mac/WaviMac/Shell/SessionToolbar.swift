@@ -15,7 +15,8 @@ struct SessionToolbar: ToolbarContent {
   let live: SessionLive
   @Binding var inspector: InspectorView?
   let status: StatusStore
-  let commands: WindowCommands
+  /// Nil while the palette, a sheet or a close confirmation is in front: the … menu's items are greyed.
+  let commands: WindowCommands?
   /// The shown session's worktree folder, for 在 Finder 中显示 and 复制路径.
   let path: String?
 
@@ -82,8 +83,8 @@ struct SessionToolbar: ToolbarContent {
           }
         }
         Divider()
-        Button("重命名…") { commands.rename?() }
-          .disabled(commands.rename == nil)
+        Button("重命名…") { commands?.rename?() }
+          .disabled(commands?.rename == nil)
         Button("在 Finder 中显示") {
           if let path { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
         }
@@ -95,9 +96,9 @@ struct SessionToolbar: ToolbarContent {
         }
         .disabled(path == nil)
         Divider()
-        Button("关闭会话") { commands.closeSession?() }
+        Button("关闭会话") { commands?.closeSession?() }
           .keyboardShortcut("w")
-          .disabled(commands.closeSession == nil)
+          .disabled(commands?.closeSession == nil)
       } label: {
         Label("更多", systemImage: "ellipsis")
       }
@@ -247,6 +248,8 @@ private struct TabNameField: View {
   let done: (String?) -> Void
   @State private var text: String
   @State private var ended = false
+  /// The field has had the keyboard: only then does losing it save (a menu closing may take it back first).
+  @State private var hadFocus = false
   @FocusState private var focused: Bool
 
   init(title: String, done: @escaping (String?) -> Void) {
@@ -259,13 +262,19 @@ private struct TabNameField: View {
     TextField(text: $text, prompt: Text(verbatim: title)) { EmptyView() }
       .textFieldStyle(.roundedBorder)
       .font(.system(size: 13, weight: .medium))
-      .frame(width: max(120, CGFloat(title.count) * 9 + 32))
+      .frame(width: max(120, title.reduce(32) { $0 + ($1.isASCII ? 8 : 14) }))
       .padding(.horizontal, 2)
       .focused($focused)
       .onSubmit { end(text) }
       .onExitCommand { end(nil) }
       .onChange(of: focused) { _, now in
-        if !now { end(text) }
+        if now {
+          hadFocus = true
+        } else if hadFocus {
+          end(text)
+        } else {
+          focused = true
+        }
       }
       .onAppear {
         focused = true

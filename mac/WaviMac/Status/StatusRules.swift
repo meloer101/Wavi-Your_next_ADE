@@ -41,7 +41,10 @@ enum StatusRules {
       .sorted {
         let a = order.firstIndex(of: $0.state.status) ?? order.count
         let b = order.firstIndex(of: $1.state.status) ?? order.count
-        return a != b ? a < b : $0.state.lastActivityAt > $1.state.lastActivityAt
+        if a != b { return a < b }
+        // Ties keep one order (TS sorts stably; Swift's sort is not).
+        return $0.state.lastActivityAt != $1.state.lastActivityAt
+          ? $0.state.lastActivityAt > $1.state.lastActivityAt : $0.id < $1.id
       }
       .map(\.id)
     guard !queue.isEmpty else { return nil }

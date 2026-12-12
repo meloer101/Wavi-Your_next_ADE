@@ -117,6 +117,16 @@ enum TerminalZoom {
 
   static func size(_ id: String) -> Int { baseSize + (steps[id] ?? 0) }
 
+  /// Every terminal back to the base size (the split ended).
+  static func resetAll() {
+    let ids = Array(steps.keys)
+    steps = [:]
+    for id in ids { EngineView.existing(id)?.setFontSize(baseSize) }
+  }
+
+  /// A closed session's step goes with it.
+  static func forget(_ id: String) { steps[id] = nil }
+
   static func step(_ id: String, _ step: Step) {
     let wanted =
       switch step {
@@ -254,6 +264,7 @@ private final class EngineView: TerminalView {
   static func drop(_ id: String) {
     views[id]?.removeFromSuperview()
     views[id] = nil
+    TerminalZoom.forget(id)
   }
 
   /// Drops the view of a session whose process has ended, once no pane shows it.
