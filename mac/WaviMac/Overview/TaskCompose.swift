@@ -397,91 +397,91 @@ struct TaskComposeField: NSViewRepresentable {
   }
 }
 
-/// A card's detail (Detail.tsx, Figma 114B): its state, title and body edited in place, its children, the session's
-/// 停止 and 进入会话.
+/// What a card's detail shows of its session beyond the card (Figma 146G's status line and 派发): the model it runs,
+/// its branch, and the session that pasted the card.
+struct TaskDetailInfo {
+  var model: String?
+  var branch: String?
+  var dispatcher: String?
+}
+
+/// A card's detail (Detail.tsx, Figma 114B / 146G): its state, title and body edited in place, project › parent, the
+/// session's model and branch, its files, its children, the card's recent events, who pasted it; 停止 and 进入会话 (or
+/// 派给主理人… for a card that waits), 取消任务 / 恢复任务 and 删除.
 struct TaskDetail: View {
   let model: TaskBoardModel
   let cardId: String
   let cards: [TaskCardState]
   let editsTitle: Bool
+  var info = TaskDetailInfo()
   let enterSession: (String) -> Void
   let stopSession: (String) -> Void
+  /// 派给主理人…, for a card that waits; nil otherwise.
+  var redispatch: (() -> Void)?
 
   @State private var title = ""
   @State private var notes = ""
   @FocusState private var titleFocused: Bool
 
+  static let recent = 3
   private var card: TaskCardState? { cards.first { $0.id == cardId } }
 
   var body: some View {
     if let card {
       VStack(alignment: .leading, spacing: 12) {
-        HStack(spacing: 6) {
-          StatusGlyph(status: card.state.glyph)
-          Text(verbatim: "#\(Int(card.task.seq))").monospacedDigit().foregroundStyle(.secondary)
-          Text(verbatim: card.state.word)
-          if let session = card.session {
-            AgentMark(agent: session.agent)
-            Text(verbatim: session.title).foregroundStyle(.secondary).lineLimit(1)
-          }
-          Spacer(minLength: 8)
-          if let id = card.task.sessionId, card.session != nil {
-            if card.state == .working {
-              Button("停止") { stopSession(id) }
-            }
-            Button("进入会话") {
-              model.detail = nil
-              enterSession(id)
-            }
-            .keyboardShortcut(.return, modifiers: [])
-          }
-        }
-        .font(.system(size: 13))
-        .controlSize(.small)
-        TextField(text: $title, prompt: Text("任务标题")) {
-          Text("标题")
-        }
-        .textFieldStyle(.plain)
-        .font(.system(size: 15, weight: .semibold))
-        .focused($titleFocused)
-        .onSubmit(save)
+        header(card)
+        statusLine(card)
         TextEditor(text: $notes)
           .font(.system(size: 13))
           .scrollContentBackground(.hidden)
-          .frame(minHeight: 60, maxHeight: 160)
+          .frame(minHeight: 44, maxHeight: 160)
           .overlay(alignment: .topLeading) {
             if notes.isEmpty {
               Text("说明").font(.system(size: 13)).foregroundStyle(.tertiary).allowsHitTesting(false)
             }
           }
           .accessibilityLabel(Text("说明"))
-        if let project = model.projects.first(where: { $0.id == card.task.projectId }) {
-          Text(verbatim: project.name).font(.system(size: 12)).foregroundStyle(.secondary)
+        if let files = card.task.attachments, !files.isEmpty {
+          TaskAttachmentRow(paths: files)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text("附件"))
         }
         let children = cards.filter { $0.task.parentId == cardId }
         if !children.isEmpty {
-          Divider()
-          Text("子任务").font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
-          ForEach(children) { child in
-            HStack(spacing: 6) {
-              StatusGlyph(status: child.state.glyph)
-              Text(verbatim: "#\(Int(child.task.seq))").monospacedDigit().foregroundStyle(.secondary)
-              Text(verbatim: child.task.title).lineLimit(1)
-              Spacer()
-              if let agent = child.session?.agent { AgentMark(agent: agent) }
-            }
-            .font(.system(size: 13))
-            .accessibilityElement(children: .combine)
-            .accessibilityValue(Text(verbatim: child.state.word))
+          section(Text("子任务 \(children.count)")) {
+            ForEach(children) { child in subtaskRow(child) }
           }
         }
-        if let note = card.task.note, !note.isEmpty {
-          Divider()
-          Text(verbatim: note).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(4)
+        let events = model.events.filter { $0.seq == card.task.seq && $0.kind != .split }.prefix(Self.recent)
+        let said = card.task.note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !events.isEmpty || !said.isEmpty {
+          section(Text("最近活动")) {
+            ForEach(Array(events), id: \.id) { event in
+              HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(verbatim: TaskActivityPane.clock(event.at))
+                  .font(.system(size: 11).monospacedDigit()).foregroundStyle(.tertiary)
+                Text(verbatim: Self.word(event))
+              }
+              .accessibilityElement(children: .combine)
+            }
+            if !said.isEmpty {
+              Text(verbatim: said).foregroundStyle(.secondary).lineLimit(4)
+            }
+          }
         }
+        HStack(spacing: 12) {
+          Text("派发").foregroundStyle(.secondary)
+          if card.task.createdBy == "user" || info.dispatcher == nil {
+            Text("你贴的")
+          } else {
+            Text("由 \(info.dispatcher ?? "") 贴出")
+          }
+        }
+        .font(.system(size: 12))
+        footer(card)
       }
       .padding(16)
-      .frame(width: 380)
+      .frame(width: 460)
       .onAppear {
         title = card.task.title
         notes = card.task.body
@@ -491,6 +491,126 @@ struct TaskDetail: View {
         save()
         model.detailEditsTitle = false
       }
+    }
+  }
+
+  private func header(_ card: TaskCardState) -> some View {
+    HStack(spacing: 6) {
+      StatusGlyph(status: card.state.glyph)
+      Text(verbatim: "#\(Int(card.task.seq))").monospacedDigit().foregroundStyle(.secondary)
+      TextField(text: $title, prompt: Text("任务标题")) {
+        Text("标题")
+      }
+      .textFieldStyle(.plain)
+      .font(.system(size: 14, weight: .semibold))
+      .focused($titleFocused)
+      .onSubmit(save)
+      .layoutPriority(1)
+      if let place = placeLine(card) {
+        Text(verbatim: place).font(.system(size: 12)).foregroundStyle(.tertiary).lineLimit(1)
+      }
+      Spacer(minLength: 8)
+      if let redispatch {
+        Button("派给主理人…", action: redispatch)
+      }
+      if let id = card.task.sessionId, card.session != nil {
+        if card.state == .working {
+          Button("停止") { stopSession(id) }
+        }
+        Button("进入会话") {
+          model.detail = nil
+          enterSession(id)
+        }
+        .keyboardShortcut(.return, modifiers: [])
+      }
+    }
+    .font(.system(size: 13))
+    .controlSize(.small)
+  }
+
+  /// 「运行中 · 3 分钟  ✳ Opus 5.5  jacoy/refresh-tests」.
+  private func statusLine(_ card: TaskCardState) -> some View {
+    HStack(spacing: 6) {
+      Text(verbatim: card.state.word)
+      if let since = card.session?.since {
+        Text(verbatim: "·")
+        ElapsedText(since: since)
+      }
+      if let agent = card.session?.agent {
+        AgentMark(agent: agent, size: 12)
+      }
+      if let model = info.model { Text(verbatim: model) }
+      if let branch = info.branch { Text(verbatim: branch).foregroundStyle(.tertiary).lineLimit(1) }
+    }
+    .font(.system(size: 12))
+    .foregroundStyle(.secondary)
+  }
+
+  private func subtaskRow(_ child: TaskCardState) -> some View {
+    HStack(spacing: 6) {
+      StatusGlyph(status: child.state.glyph)
+      Text(verbatim: "#\(Int(child.task.seq))").monospacedDigit().foregroundStyle(.tertiary)
+      Text(verbatim: child.task.title).lineLimit(1)
+      if let action = child.session?.action {
+        Text(verbatim: action).foregroundStyle(.secondary).lineLimit(1)
+      }
+      Spacer()
+      if let agent = child.session?.agent { AgentMark(agent: agent, size: 12) }
+      if let since = child.session?.since {
+        ElapsedText(since: since).foregroundStyle(.tertiary)
+      }
+    }
+    .accessibilityElement(children: .combine)
+    .accessibilityValue(Text(verbatim: child.state.word))
+  }
+
+  private func section<Content: View>(_ heading: Text, @ViewBuilder content: () -> Content) -> some View {
+    VStack(alignment: .leading, spacing: 4) {
+      heading.foregroundStyle(.secondary)
+      content()
+    }
+    .font(.system(size: 12))
+  }
+
+  private func footer(_ card: TaskCardState) -> some View {
+    HStack {
+      let canceled = card.task.manual == .canceled
+      Button {
+        Task { await model.setManual([cardId], canceled ? .todo : .canceled) }
+      } label: {
+        canceled ? Text("恢复任务") : Text("取消任务")
+      }
+      Spacer()
+      Button("删除", role: .destructive) {
+        model.detail = nil
+        Task { await model.remove([cardId]) }
+      }
+    }
+    .buttonStyle(.borderless)
+    .font(.system(size: 12))
+    .foregroundStyle(.secondary)
+  }
+
+  /// 「acme-web › 登录改成 Cookie 会话」: the project, and the parent card's title for a sub-card.
+  private func placeLine(_ card: TaskCardState) -> String? {
+    let project = model.projects.first { $0.id == card.task.projectId }?.name
+    let parent = card.task.parentId.flatMap { id in cards.first { $0.id == id }?.task.title }
+    let parts = [project, parent].compactMap { $0 }
+    return parts.isEmpty ? nil : parts.joined(separator: " › ")
+  }
+
+  /// One recent event of this card, without its number and title (146G: 开始 · 已派发 · 贴出).
+  static func word(_ e: TaskActivity.Event) -> String {
+    switch e.kind {
+    case .added: String(ui: "贴出")
+    case .started: String(ui: "开始")
+    case .dispatched: String(ui: "已派发")
+    case .done: String(ui: "完成")
+    case .attention: String(ui: "等你处理")
+    case .error: String(ui: "出错")
+    case .canceled: String(ui: "已取消")
+    case .split: ""
+    case .notDispatched: String(ui: "没有派发：\((e.reason ?? .failed).reason(AppLang.lang))")
     }
   }
 

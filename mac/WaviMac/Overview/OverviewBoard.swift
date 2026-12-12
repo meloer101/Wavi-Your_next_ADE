@@ -392,12 +392,14 @@ struct OverviewBoard: View {
         Task { await tasks.dispatchLeader(card, agent: agent, model: picked, store: store) }
       },
       focusBoard: { boardFocused = true },
-      missing: store.isPreview ? [.gemini, .qwen, .kimi] : LeaderPicks.agents(installed: Set(store.agents.agents)).missing,
+      missing: store.isPreview
+        ? [.gemini, .qwen, .kimi] : LeaderPicks.agents(installed: Set(store.agents.agents)).missing,
       models: { [guis, preview = store.isPreview] agent in
         if preview { return TaskBoardPreview.models(agent) }
         guard case .ok(let catalog) = await guis.catalog.models(agent) else { return [] }
         return catalog.models
-      }
+      },
+      detailInfo: detailInfo
     )
     .task { await tasks.open(userData: AppProfile.dir) }
     .onChange(of: signature, initial: true) {
@@ -428,6 +430,15 @@ struct OverviewBoard: View {
   /// The CLIs that can lead a card (the preview offers the two it draws).
   private var leaders: [CliAgent] {
     store.isPreview ? [.claude, .codex] : TaskBoardModel.leaders(store.agents)
+  }
+
+  /// A card's detail: its session's model and branch, and the session that pasted it (the preview's are drawn).
+  private func detailInfo(_ card: TaskCard) -> TaskDetailInfo {
+    if store.isPreview { return TaskBoardPreview.detailInfo(card) }
+    let session = card.sessionId.flatMap { store.session($0) }
+    return TaskDetailInfo(
+      model: session?.dispatchModel, branch: card.sessionId.flatMap { store.worktree(of: $0)?.branch },
+      dispatcher: card.createdBy == "user" ? nil : store.session(card.createdBy)?.title)
   }
 
   /// What a card shows of its bound session: its live status and line (the preview's are drawn).

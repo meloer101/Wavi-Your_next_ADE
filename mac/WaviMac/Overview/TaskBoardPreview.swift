@@ -63,9 +63,18 @@ enum TaskBoardPreview {
         GuiConfigValue(value: "haiku", label: "Haiku 5.5"),
       ]
     case .codex:
-      [GuiConfigValue(value: "gpt-5.5", label: "GPT-5.5"), GuiConfigValue(value: "gpt-5.5-mini", label: "GPT-5.5 mini")]
+      [
+        GuiConfigValue(value: "gpt-5.5", label: "GPT-5.5"),
+        GuiConfigValue(value: "gpt-5.5-mini", label: "GPT-5.5 mini"),
+      ]
     default: []
     }
+  }
+
+  /// 146G's status line and 派发 for #18; the other cards show none.
+  static func detailInfo(_ card: TaskCard) -> TaskDetailInfo {
+    card.seq == 18
+      ? TaskDetailInfo(model: "Opus 5.5", branch: "jacoy/refresh-tests", dispatcher: "Claude Code") : TaskDetailInfo()
   }
 
   private static let started = WallClock.milliseconds()

@@ -25,6 +25,8 @@ struct TaskCanvas: View {
   var missing: [CliAgent] = []
   /// An agent's models, for the box's model column.
   var models: (CliAgent) async -> [GuiConfigValue] = { _ in [] }
+  /// A card's model, branch and dispatcher for its detail.
+  var detailInfo: (TaskCard) -> TaskDetailInfo = { _ in TaskDetailInfo() }
 
   @State private var probe = CanvasProbe.Box()
   @State private var wheel = MonitorBox()
@@ -227,8 +229,13 @@ struct TaskCanvas: View {
       arrowEdge: .trailing
     ) {
       TaskDetail(
-        model: model, cardId: id, cards: cards, editsTitle: model.detailEditsTitle,
-        enterSession: enterSession, stopSession: stopSession)
+        model: model, cardId: id, cards: cards, editsTitle: model.detailEditsTitle, info: detailInfo(card.task),
+        enterSession: enterSession, stopSession: stopSession,
+        redispatch: model.canRedispatch(card) && !leaders.isEmpty
+          ? {
+            model.detail = nil
+            model.redispatch = id
+          } : nil)
     }
     .popover(
       isPresented: Binding(
@@ -449,7 +456,7 @@ struct CanvasProbe: NSViewRepresentable {
 // MARK: - Panes
 
 /// 「动态」 (Panes.tsx ActivityPanel): what happened on the board, newest first; ⌥D folds it.
-private struct TaskActivityPane: View {
+struct TaskActivityPane: View {
   let model: TaskBoardModel
   static let shown = 6
 
