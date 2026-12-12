@@ -89,10 +89,10 @@ private func when(_ w: OrderedJSON?) -> WaviWhen {
       let o = c.object!
       let drafts = (o["drafts"]?.array ?? []).compactMap { ScheduleDraft.parse($0) }
       var made: [Schedule] = []
-      var refused: [String] = []
+      var refused: [ScheduleRequests.NotKept] = []
       for draft in drafts {
         if draft.name == "REFUSE" {
-          refused.append(draft.name)
+          refused.append(.init(name: draft.name))
         } else {
           made.append(Schedule.create(draft, id: "sch\(made.count + 1)", now: now, createdBy: "s-lead"))
         }
@@ -106,6 +106,16 @@ private func when(_ w: OrderedJSON?) -> WaviWhen {
         #expect(ScheduleRequests.taskWord(lang) == expected?["title"]?.string)
       }
     }
+  }
+
+  @Test func aRefusalWithAReasonSaysIt() {
+    let text = ScheduleRequests.decisionText(
+      go: true, made: [], refused: [.init(name: "A"), .init(name: "B", reason: "disk full")], count: 2, zone: zone,
+      lang: .en)
+    #expect(
+      text
+        == "[Wavi] Wavi could not keep \"A\" (Settings · Automation · Let agents create scheduled tasks may be off). Wavi could not keep \"B\": disk full. End your turn: Wavi sends the message at each time."
+    )
   }
 
   @Test func onceAtRollsOverAndRefusesThePast() {

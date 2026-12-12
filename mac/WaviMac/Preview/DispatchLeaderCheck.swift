@@ -165,6 +165,10 @@
 
       await gui(chats, guis, hub, status, wavi: wavi, check: check)
       await schedules(hub, status, leader: leader, wavi: wavi, check: check)
+      await scheduleFaults(hub, leader: leader, wavi: wavi, check: check)
+      // 148F–I before the leader closes: 148I's bar is what waits under it.
+      shots.figmaParts(hub: hub, heldUnder: leader)
+      await closing(store, terminals, guis, hub, status, leader: leader, wavi: wavi, check: check)
     }
 
     /// A GUI dispatcher's dispatch in its chat (e2e gui-dispatch): fake-claude's "dispatch" turn runs two `wavi run`.
@@ -285,6 +289,73 @@
       check(
         "with 让 agent 建定时任务 off, wavi schedule is refused",
         off.contains("not_allowed") && off.contains("设置 · 自动化 · 定时任务"), "wavi: \(off)")
+    }
+
+    private struct Fault: LocalizedError {
+      var errorDescription: String? { "disk full" }
+    }
+
+    /// The 定时任务 service failing: `wavi unschedule` says so (handler.ts answers `failed` with the error), and the agent
+    /// hears why 开始 could not keep its task.
+    private static func scheduleFaults(_ hub: DispatchHub, leader: String, wavi: Wavi, check: Check) async {
+      guard let service = hub.automation?.scheduleService else { return }
+      _ = await wavi(leader, false, false, ["schedule", "Weekly report", "--weekdays", "09:30"])
+      await hub.decideSchedules(leader, go: true)
+      let task = await service.list().first { $0.createdBy == leader }
+      DispatchHub.scheduleFault = Fault()
+      let failed = await wavi(leader, false, false, ["unschedule", task?.id ?? "x"])
+      DispatchHub.scheduleFault = nil
+      let kept = await service.list().contains { $0.id == task?.id }
+      let removed = await wavi(leader, false, false, ["unschedule", task?.id ?? "x"])
+      check(
+        "wavi unschedule reports a removal that failed, with why, and the task stays; once it works it is removed",
+        task != nil && failed.contains("[failed] disk full") && !failed.contains("Removed") && kept
+          && removed.contains("Removed \"Weekly report\"."),
+        "failed: \(failed) kept \(kept) then: \(removed)")
+      _ = await wavi(leader, false, false, ["schedule", "Nightly deps", "--daily", "03:00"])
+      DispatchHub.scheduleFault = Fault()
+      await hub.decideSchedules(leader, go: true)
+      DispatchHub.scheduleFault = nil
+      let told = (hub.held[leader] ?? []).contains {
+        if case .message(_, _, let text) = $0 {
+          text.contains("Wavi could not keep \"Nightly deps\": disk full.")
+        } else {
+          false
+        }
+      }
+      let none = await service.list().allSatisfy { $0.createdBy != leader }
+      check(
+        "a task 开始 could not keep is told to the agent with the reason, and nothing is made",
+        told && none, "told \(told) none \(none)")
+    }
+
+    /// Closed sessions leave no question behind: a leader's `wavi tell` and a session's 定时任务 request do not come back
+    /// on the status store when something else changes after the sessions closed — closed as the window closes them
+    /// (status forgotten, the hub told, the workspace updated), or with only the workspace updated.
+    private static func closing(
+      _ store: WorkspaceStore, _ terminals: Terminals, _ guis: GuiSessions, _ hub: DispatchHub, _ status: StatusStore,
+      leader: String, wavi: Wavi, check: Check
+    ) async {
+      _ = await wavi(leader, false, false, ["tell", "Keep the old cookie?"])
+      _ = await wavi("s-gui", false, false, ["schedule", "Check the CI", "--every", "1h"])
+      let asked = status.waviAsk(leader) != nil && status.waviAsk("s-gui") != nil
+      // The leader as SessionTabs.close does it; s-gui with only the workspace told.
+      status.forget(leader)
+      terminals.close(leader)
+      hub.forget([leader])
+      status.forget("s-gui")
+      guis.close("s-gui")
+      DispatchHub.close([leader, "s-gui"], store: store)
+      _ = await wavi("s-user", true, false, ["schedule", "Run the login tests", "--every", "2h"])
+      let others = status.waviAsk("s-user") == "想建 1 个定时任务"
+      check(
+        "a closed session's tell or 定时任务 request does not come back when something else changes; its report queue goes",
+        asked && others && status.waviAsk(leader) == nil && status.waviAsk("s-gui") == nil
+          && status.state(leader) == nil && hub.tells[leader] == nil
+          && !hub.scheduleRequests.contains { $0.sessionId == leader } && hub.reportQueue(leader) == .empty,
+        "asked \(asked) others \(others) leader \(String(describing: status.waviAsk(leader))) gui "
+          + "\(String(describing: status.waviAsk("s-gui"))) tells \(hub.tells.keys.sorted())")
+      await hub.decideSchedules("s-user", go: false)
     }
 
     static func wait(seconds: Int, _ done: () async -> Bool) async -> Bool {

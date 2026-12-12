@@ -235,7 +235,6 @@
       await DispatchLeaderCheck.run(
         store, terminals, chats, guis, hub, shots: shots, notes: { notes },
         wavi: { await wavi($0, child: $1, inbox: $2, $3) }, check: check)
-      if let leader = store.leader(of: "p1") { shots.figmaParts(hub: hub, heldUnder: leader) }
       await store.flush()
       return results
     }

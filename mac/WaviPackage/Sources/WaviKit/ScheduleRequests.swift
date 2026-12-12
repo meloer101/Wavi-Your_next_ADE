@@ -177,10 +177,22 @@ public enum ScheduleRequests {
 
   public static func removed(_ task: Schedule) -> WaviResult { .ok("Removed \"\(task.name)\".") }
 
-  /// What the agent hears once the user answered: `made` the tasks 开始 created, `refused` the names that could not be
-  /// kept, `count` how many requests were answered.
+  /// A task 开始 could not keep: its name, and why when the service said (nil: it refused without a reason, which is
+  /// 让 agent 建定时任务 being off).
+  public struct NotKept: Hashable, Sendable {
+    public var name: String
+    public var reason: String?
+    public init(name: String, reason: String? = nil) {
+      self.name = name
+      self.reason = reason
+    }
+  }
+
+  /// What the agent hears once the user answered: `made` the tasks 开始 created, `refused` those it could not keep,
+  /// `count` how many requests were answered. A refusal without a reason reads as the TS does; one with a reason (not
+  /// in the TS, whose window drops it) says it.
   public static func decisionText(
-    go: Bool, made: [Schedule], refused: [String], count: Int, zone: TimeZone, lang: Lang
+    go: Bool, made: [Schedule], refused: [NotKept], count: Int, zone: TimeZone, lang: Lang
   ) -> String {
     guard go else {
       return
@@ -192,10 +204,12 @@ public enum ScheduleRequests {
       : "The user started \(made.count == 1 ? "your scheduled task" : "your scheduled tasks"): "
         + made.map { "\($0.id) \"\($0.name)\" (\(ScheduleLabels.timing($0.timing, lang: lang, zone: zone)))" }
         .joined(separator: "; ") + ". It lasts 7 days unless the user keeps it."
-    let failed =
-      refused.isEmpty
+    let unexplained = refused.filter { $0.reason == nil }.map(\.name)
+    var failed =
+      unexplained.isEmpty
       ? ""
-      : " Wavi could not keep \(refused.map { "\"\($0)\"" }.joined(separator: ", ")) (\(text(lang).agentSchedulesSetting) may be off)."
+      : " Wavi could not keep \(unexplained.map { "\"\($0)\"" }.joined(separator: ", ")) (\(text(lang).agentSchedulesSetting) may be off)."
+    for r in refused { if let reason = r.reason { failed += " Wavi could not keep \"\(r.name)\": \(reason)." } }
     let said = "[Wavi] \(started)\(failed) End your turn: Wavi sends the message at each time."
     return said.replacingOccurrences(of: "[Wavi]  ", with: "[Wavi] ", options: [.anchored])
   }

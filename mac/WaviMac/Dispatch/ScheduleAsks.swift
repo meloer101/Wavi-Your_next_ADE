@@ -46,9 +46,31 @@ extension DispatchHub {
     case .failure(let refusal):
       return refusal.result
     case .success(let task):
-      try? await service.remove(task.id)
+      do {
+        #if DEBUG
+          if let fault = Self.scheduleFault { throw fault }
+        #endif
+        try await service.remove(task.id)
+      } catch {
+        // handler.ts: a request that throws answers `failed` with the error's message.
+        return .fail(.failed, Self.reason(error))
+      }
+      if await service.list().contains(where: { $0.id == task.id }) {
+        return .fail(.failed, "Wavi could not remove \"\(task.name)\"; it is still in Wavi's scheduled tasks.")
+      }
       return ScheduleRequests.removed(task)
     }
+  }
+
+  #if DEBUG
+    /// Checks only: the next schedule service call (unschedule's remove, 开始's create) throws this.
+    static var scheduleFault: Error?
+  #endif
+
+  /// An error from the 定时任务 service as `wavi` prints it (the TS handlers throw 'bad schedule id').
+  static func reason(_ error: Error) -> String {
+    if (error as? ScheduleServiceError) == .badId { return "bad schedule id" }
+    return (error as? LocalizedError)?.errorDescription ?? String(describing: error)
   }
 
   /// The tasks a session made, as the service has them now (`wavi schedules`).
@@ -63,17 +85,24 @@ extension DispatchHub {
     guard let first = taken.first else { return }
     scheduleRequests.removeAll { $0.sessionId == sessionId }
     var made: [Schedule] = []
-    var refused: [String] = []
+    var refused: [ScheduleRequests.NotKept] = []
     if go, let service = automation?.scheduleService {
       for r in taken {
-        if let task = try? await service.create(r.draft.json, createdBy: sessionId) {
-          made.append(task)
-        } else {
-          refused.append(r.draft.name)
+        do {
+          #if DEBUG
+            if let fault = Self.scheduleFault { throw fault }
+          #endif
+          if let task = try await service.create(r.draft.json, createdBy: sessionId) {
+            made.append(task)
+          } else {
+            refused.append(.init(name: r.draft.name))
+          }
+        } catch {
+          refused.append(.init(name: r.draft.name, reason: Self.reason(error)))
         }
       }
     } else if go {
-      refused = taken.map(\.draft.name)
+      refused = taken.map { .init(name: $0.draft.name, reason: "the scheduled tasks are not running in this Wavi") }
     }
     guard store.session(sessionId) != nil else { return }
     let text = ScheduleRequests.decisionText(

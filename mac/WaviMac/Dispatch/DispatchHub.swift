@@ -180,9 +180,27 @@ final class DispatchHub {
     for r in scheduleRequests { counts[r.sessionId, default: 0] += 1 }
     for (id, n) in counts where asks[id] == nil { asks[id] = String(ui: "想建 \(n) 个定时任务") }
     for (id, text) in tells where asks[id] == nil && !text.isEmpty { asks[id] = Dispatch.tellLabel(text) }
+    // A session that is gone asks nothing (its status was forgotten with it).
+    for id in asks.keys where store.session(id) == nil { asks[id] = nil }
     guard let status = terminals.hooks.status else { return }
     for id in asked.union(asks.keys) { status.setWaviAsk(id, asks[id]) }
     asked = Set(asks.keys)
+  }
+
+  /// Closed sessions (store.ts `forgetLeader`): their `wavi tell`, their 定时任务 requests waiting for 开始 and their
+  /// report queues go, so nothing of them comes back as a question about a session that is gone.
+  func forget(_ ids: [String]) {
+    let gone = Set(ids)
+    if tells.keys.contains(where: gone.contains) { tells = tells.filter { !gone.contains($0.key) } }
+    if scheduleRequests.contains(where: { gone.contains($0.sessionId) }) {
+      scheduleRequests.removeAll { gone.contains($0.sessionId) }
+    }
+    guard queues.keys.contains(where: gone.contains) else { return }
+    for id in gone {
+      queues[id] = nil
+      reportTimers.removeValue(forKey: id)?.cancel()
+    }
+    persist()
   }
 
   /// A dispatcher's report queue as saved (`wokenThisHour`).

@@ -217,8 +217,10 @@ struct MainWindow: View {
       .environment(\.chatSize, chatSize)
       .environment(\.chatWidth, chatWidth)
       .onAppear {
-        sessionTabs.endTerminal = { [terminals, guis] id in
+        sessionTabs.endTerminal = { [terminals, guis, dispatch] id in
           if guis.isGui(id) { guis.close(id) } else { terminals.close(id) }
+          // What Wavi kept about it (a leader's `wavi tell`, a 定时任务 waiting for 开始, its report queue) goes too.
+          dispatch.forget([id])
         }
         sessionTabs.confirms = { [dispatch] in dispatch.confirms }
         guard isMain else { return }
