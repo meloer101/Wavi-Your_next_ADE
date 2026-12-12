@@ -218,12 +218,32 @@
       defaults.set("zh", forKey: AppLang.key)
       let chinese = await wait(seconds: 3) { AppLang.lang == .zh }
       let back = await wait(seconds: 5) { menuTitles().contains("新建会话") }
+
+      // A language picked for the app in System Settings (its own AppleLanguages) comes back on 跟随系统.
+      let domain = Bundle.main.bundleIdentifier ?? ""
+      func own() -> [String]? { defaults.persistentDomain(forName: domain)?["AppleLanguages"] as? [String] }
+      // 跟随系统 first takes back what the 中文 above wrote; what is left is the app's own.
+      defaults.removeObject(forKey: AppLang.key)
+      let found = own()
+      defaults.set(["ja"], forKey: "AppleLanguages")
+      defaults.set("en", forKey: AppLang.key)
+      let wrote = await wait(seconds: 2) { own() == ["en"] }
+      defaults.removeObject(forKey: AppLang.key)
+      let kept = await wait(seconds: 2) { own() == ["ja"] }
+      if let found {
+        defaults.set(found, forKey: "AppleLanguages")
+      } else {
+        defaults.removeObject(forKey: "AppleLanguages")
+      }
       return [
+        Result(
+          check: "English writes the app's AppleLanguages; 跟随系统 puts back the one System Settings had set (ja)",
+          pass: wrote && kept, detail: "wrote \(wrote), kept \(kept), now \(String(describing: own()))"),
         Result(
           check: "界面语言 English switches the app's text and its menus at once, 中文 switches them back",
           pass: english && word == "New Session" && menus && titles.contains("Sessions") && chinese && back
             && String(ui: "新建会话") == "新建会话",
-          detail: "en \(english) \(word), menus \(menus) \(titles.prefix(12)), zh \(chinese), menus back \(back)")
+          detail: "en \(english) \(word), menus \(menus) \(titles.prefix(12)), zh \(chinese), menus back \(back)"),
       ]
     }
 

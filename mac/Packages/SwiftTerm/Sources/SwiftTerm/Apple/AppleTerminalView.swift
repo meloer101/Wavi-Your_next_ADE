@@ -158,15 +158,15 @@ extension TerminalView {
         return false
     }
     
-    // Wavi: the baseline's height above a cell's bottom: the font's descent and leading, plus half of what `lineHeight`
-    // adds to the cell, so the glyphs sit in its middle.
+    // Wavi: the baseline's height above a cell's bottom: the font's descent and leading (the original's), plus half of
+    // what `lineHeight` adds to the cell, so the glyphs sit in its middle; at 1 exactly the original.
     func baselineOffset () -> CGFloat
     {
         let lineAscent = CTFontGetAscent (fontSet.normal)
         let lineDescent = CTFontGetDescent (fontSet.normal)
         let lineLeading = CTFontGetLeading (fontSet.normal)
         let natural = lineAscent + lineDescent + lineLeading
-        return ceil(lineDescent + lineLeading + max(0, cellDimension.height - natural) / 2)
+        return ceil(lineDescent + lineLeading) + (max(0, cellDimension.height - ceil(natural)) / 2).rounded(.down)
     }
 
     // Computes the font dimensions once font.normal has been set

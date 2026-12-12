@@ -380,17 +380,23 @@ private final class EngineView: TerminalView {
     apply(TerminalAppearance.current, size: size)
   }
 
-  /// The type of `appearance` at `size`; the cell is measured again only when the font or the line height changed.
+  /// The type of `appearance` at `size`: the cell is measured again (once) only for what changed, the selection
+  /// kept unless the font changed.
   func apply(_ appearance: TerminalAppearance, size: Int) {
     let next = appearance.font(size: size)
-    if next != font || CGFloat(appearance.lineHeight) != lineHeight {
-      font = next
-      lineHeight = appearance.lineHeight
+    let height = CGFloat(appearance.lineHeight)
+    guard next != font || height != lineHeight || appearance.screenReader != reading else { return }
+    if next != font || height != lineHeight {
+      if height != lineHeight { lineHeight = height }
+      if next != font { font = next }
       superview?.resizeSubviews(withOldSize: superview?.bounds.size ?? .zero)
       showMarked()
     }
-    if !appearance.screenReader { spoken = [] }
-    NSAccessibility.post(element: self, notification: .valueChanged)
+    if appearance.screenReader != reading {
+      reading = appearance.screenReader
+      spoken = []
+      NSAccessibility.post(element: self, notification: .layoutChanged)
+    }
   }
 
   /// One cell's size.
@@ -450,7 +456,9 @@ private final class EngineView: TerminalView {
 
   /// The screen's lines when they were last read out.
   private var spoken: [String] = []
-  private var reading: DispatchWorkItem?
+  /// Screen reader mode as this view last applied it.
+  private var reading = TerminalAppearance.current.screenReader
+  private var pendingReading: DispatchWorkItem?
 
   override func isAccessibilityElement() -> Bool { TerminalAppearance.current.screenReader }
   override func accessibilityRole() -> NSAccessibility.Role? { .textArea }
@@ -464,9 +472,9 @@ private final class EngineView: TerminalView {
   }
 
   private func scheduleReading() {
-    reading?.cancel()
+    pendingReading?.cancel()
     let work = DispatchWorkItem { [weak self] in self?.readNewLines() }
-    reading = work
+    pendingReading = work
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
   }
 
