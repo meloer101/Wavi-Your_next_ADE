@@ -3,7 +3,9 @@
 // NavigationSplitView's sidebar column, so the system draws the floating glass. The selection is the Session Row
 // component's grey pill, not the list's accent highlight, and each section's chevron always shows. A project's header
 // shows ＋ and … under the pointer (141C–D); a row's context menu has 重命名… / 归档 worktree… / 关闭会话 (141E); ⇧ and
-// ⌘ clicks pick several rows, Esc drops the picks and ⌫ closes them (141F–G, sidebar/Sidebar.tsx).
+// ⌘ clicks pick several rows, Esc drops the picks and ⌫ closes them (141F–G, sidebar/Sidebar.tsx). A row shown in a
+// pane or another window, but not the selected one, has a hairline outline (PRD F20 · 多窗口); 移到新窗口 and a
+// project's 在新窗口中打开 open windows of their own.
 import SwiftUI
 import WaviKit
 
@@ -17,6 +19,8 @@ struct Sidebar: View {
   let groups: [ProjectGroupState]
   @Binding var selection: SidebarSelection?
   @Binding var columns: NavigationSplitViewVisibility
+  /// 总览 in a secondary window: the main window shows it (nil in the main window, which shows it itself).
+  var overview: (() -> Void)?
   /// 打开项目…: the folder panel, then that project.
   let openProject: () -> Void
   @FocusState private var focused: Bool
@@ -33,6 +37,8 @@ struct Sidebar: View {
   @Environment(Automation.self) private var automation
   /// The window's panes: a row drags into them (PRD F20).
   @Environment(PaneLayout.self) private var panes: PaneLayout?
+  /// Every window's panes: which sessions are shown, a window of their own (PRD F20 · 多窗口).
+  @Environment(AppWindows.self) private var windows: AppWindows?
 
   /// The rows ↑ / ↓ step through: 总览, then every session the sidebar shows.
   private var order: [SidebarSelection] { [.overview] + sessions.visible.map { .session($0) } }
@@ -73,10 +79,11 @@ struct Sidebar: View {
   private var list: some View {
     let sections = sessions.sections(groups)
     let picks = shown(sections).filter(picked.contains)
+    let onScreen = windows?.shownAnywhere ?? []
     return List {
       SidebarItem(selected: selection == .overview) {
         picked = []
-        select(.overview)
+        if let overview { overview() } else { select(.overview) }
       } label: {
         // Selected, the symbol takes the accent, as the settings sections do (138G2).
         SidebarNavLabel(title: "总览", symbol: "square.grid.2x2", tinted: selection == .overview, value: attention)
@@ -101,8 +108,9 @@ struct Sidebar: View {
             ForEach(section.rows) { row in
               // 138A2 leaves 4 more between two sections than the system does, whose header height is fixed.
               let gap: CGFloat = row.id == section.rows.last?.id && section.id != sections.last?.id ? 4 : 0
+              let selected = selection == .session(row.id) || picked.contains(row.id)
               SidebarItem(
-                selected: selection == .session(row.id) || picked.contains(row.id), gapAbove: 2, gapBelow: gap
+                selected: selected, outlined: !selected && onScreen.contains(row.id), gapAbove: 2, gapBelow: gap
               ) {
                 click(row.id)
               } label: {
@@ -234,11 +242,13 @@ struct Sidebar: View {
     .pickerStyle(.inline)
   }
 
-  /// A project's … and context menu (141D; session-actions.ts `openProjectMenu`; 在新窗口中打开 comes with P6).
+  /// A project's … and context menu (141D; session-actions.ts `openProjectMenu`).
   @ViewBuilder
   private func projectMenu(_ group: ProjectGroupState) -> some View {
     Button("新建会话…") { newSession(in: group) }
       .keyboardShortcut("n")
+    Button("在新窗口中打开") { windows?.openProject(group.id) }
+      .disabled(store.isPreview || windows == nil)
     Button("在 Finder 中显示") {
       if let folder = group.folder { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: folder)]) }
     }
@@ -262,7 +272,7 @@ struct Sidebar: View {
   // MARK: - Rows
 
   /// A row's context menu (141E; session-actions.ts `openSessionContextMenu`); on one of several picked rows, closing
-  /// them all (141F, `openPickedSessionsMenu`). 移到新窗口 comes with P6.
+  /// them all (141F, `openPickedSessionsMenu`).
   @ViewBuilder
   private func rowMenu(_ id: String, picks: [String]) -> some View {
     if picks.count > 1, picks.contains(id) {
@@ -273,6 +283,8 @@ struct Sidebar: View {
         sessions.renaming = id
       }
       .disabled(store.isPreview)
+      Button("移到新窗口") { windows?.moveToNewWindow(id) }
+        .disabled(store.isPreview || windows == nil)
       if let place = gitButtons.place(id), !place.isMain {
         Divider()
         Button("归档 worktree…") { Task { await gitButtons.archive(place) } }
@@ -413,6 +425,8 @@ struct SidebarToggle: View {
 /// the 264 pt sidebar, 138A2), radius 8, filled with SidebarPanelStyle.selection.
 private struct SidebarItem<Label: View>: View {
   let selected: Bool
+  /// Shown in a pane or another window: a hairline round the pill (SessionRow.module.css `data-shown`).
+  var outlined = false
   /// Empty space over and under the pill, part of the row (138A2's list leaves 2 between items).
   var gapAbove: CGFloat = 0
   var gapBelow: CGFloat = 0
@@ -426,6 +440,9 @@ private struct SidebarItem<Label: View>: View {
         .padding(.trailing, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(nsColor: selected ? SidebarPanelStyle.selection : .clear), in: .rect(cornerRadius: 8))
+        .overlay {
+          if outlined { RoundedRectangle(cornerRadius: 8).strokeBorder(.separator, lineWidth: 1) }
+        }
         .contentShape(.rect)
         // The list's rows start 8 from the sidebar's edges; the pill is 2 further in.
         .padding(.horizontal, 2)

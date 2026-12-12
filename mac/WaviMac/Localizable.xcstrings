@@ -573,6 +573,23 @@
         }
       }
     },
+    "%@ 没有在这里显示的会话" : {
+      "comment" : "Several windows (PRD F20)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No %@ session shown here"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 没有在这里显示的会话"
+          }
+        }
+      }
+    },
     "%@ 的模型" : {
       "comment" : "Task board new-card box: the leader menu's model column",
       "extractionState" : "manual",
@@ -3264,6 +3281,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "仍然归档"
+          }
+        }
+      }
+    },
+    "从侧栏选一个会话，或按 ⌘N 新建。关掉这个窗口，会话照常运行。" : {
+      "comment" : "Several windows (PRD F20)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick a session in the sidebar, or press ⌘N for a new one. Closing this window leaves the sessions running."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从侧栏选一个会话，或按 ⌘N 新建。关掉这个窗口，会话照常运行。"
           }
         }
       }
@@ -6088,6 +6122,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Split Right"
+          }
+        }
+      }
+    },
+    "在新窗口中打开" : {
+      "comment" : "Several windows (PRD F20)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in New Window"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在新窗口中打开"
+          }
+        }
+      }
+    },
+    "在新窗口中打开项目…" : {
+      "comment" : "Several windows (PRD F20)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Project in New Window…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在新窗口中打开项目…"
           }
         }
       }
@@ -8941,6 +9009,23 @@
         }
       }
     },
+    "把这一格移到新窗口" : {
+      "comment" : "Several windows (PRD F20)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Pane to New Window"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把这一格移到新窗口"
+          }
+        }
+      }
+    },
     "把错误放进终端的输入行，确认后按回车发送" : {
       "comment" : "Right panel browser view (PRD F17)",
       "extractionState" : "manual",
@@ -11100,6 +11185,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "松开交换这两格"
+          }
+        }
+      }
+    },
+    "松开在新窗口中打开" : {
+      "comment" : "Several windows (PRD F20)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Release to open in a new window"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "松开在新窗口中打开"
           }
         }
       }
@@ -13368,6 +13470,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移到左边的格"
+          }
+        }
+      }
+    },
+    "移到新窗口" : {
+      "comment" : "Several windows (PRD F20)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move to New Window"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移到新窗口"
           }
         }
       }
@@ -15791,6 +15910,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这个智能体只能用 CLI"
+          }
+        }
+      }
+    },
+    "这个窗口没有在显示的会话" : {
+      "comment" : "Several windows (PRD F20)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No session shown in this window"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个窗口没有在显示的会话"
           }
         }
       }

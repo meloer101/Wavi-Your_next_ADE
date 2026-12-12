@@ -502,13 +502,14 @@ final class WorkspaceStore {
     set(clean)
   }
 
-  /// The session shown: saved as the active one and as its worktree's tab, so its row stands for the worktree.
-  func noteShown(_ id: String) {
+  /// The session shown: saved as its worktree's tab, so its row stands for the worktree, and in the main window
+  /// (`main`) as the active one.
+  func noteShown(_ id: String, main: Bool = true) {
     guard !isPreview, let session = session(id),
-      file.activeSessionId != id || file.worktreeTabs[session.worktreeId] != id
+      (main && file.activeSessionId != id) || file.worktreeTabs[session.worktreeId] != id
     else { return }
     var next = file
-    next.activeSessionId = id
+    if main { next.activeSessionId = id }
     next.worktreeTabs[session.worktreeId] = id
     set(next)
   }
@@ -566,14 +567,17 @@ final class WorkspaceStore {
 
   // MARK: - Split and projects (PRD F20, F18)
 
-  /// The main window's split (without its picker) and the session with the keyboard, saved for the next launch
-  /// (workspace.ts `split`).
-  func noteSplit(_ split: SplitNode?, active: String) {
-    let saved = SplitNode.persisted(split)
-    guard !isPreview, file.split != saved || (session(active) != nil && file.activeSessionId != active) else { return }
+  /// Every window's panes, saved for the next launch (workspace.ts's snapshot, window-layout.ts `serializeWindows`):
+  /// the main window's split (without its picker) and session with the keyboard as `split` / `activeSessionId` (none
+  /// when its last pane moved to another window), the secondary windows as `windows`.
+  func noteWindows(main view: PaneView, windows: [PersistedWindow]) {
+    let split = SplitNode.persisted(view.split)
+    let active = view.activeSessionId.flatMap { session($0) != nil ? $0 : nil }
+    guard !isPreview, file.split != split || file.activeSessionId != active || file.windows != windows else { return }
     var next = file
-    next.split = saved
-    if session(active) != nil { next.activeSessionId = active }
+    next.split = split
+    next.activeSessionId = active
+    next.windows = windows
     set(next)
   }
 

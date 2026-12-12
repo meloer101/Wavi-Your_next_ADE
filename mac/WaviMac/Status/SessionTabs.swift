@@ -1,5 +1,5 @@
-// What the user did to the sessions in this window (PRD v1.296 ④): closed ones, folded projects, a close waiting for
-// confirmation; and the window's session keys (⌘W, ⌃Tab / ⌃⇧Tab, ⇧⌘] / ⇧⌘[, ⌘1–⌘9, as the Electron app's
+// What the user did to the sessions in this window (PRD v1.296 ④): closed ones, folded projects (shared by every
+// window's sidebar, AppWindows.grouping), a close waiting for confirmation; and the window's session keys (⌘W, ⌃Tab / ⌃⇧Tab, ⇧⌘] / ⇧⌘[, ⌘1–⌘9, as the Electron app's
 // menu-commands.ts and sidebar/shortcuts.ts). The sessions come from the WorkspaceStore, read each time; a close
 // removes them from it.
 import Observation
@@ -11,24 +11,26 @@ final class SessionTabs {
   /// Closed sessions: gone from the tabs, the sidebar and the badge.
   private(set) var closed: Set<String> = []
   /// Sidebar sections folded (a project's id, or a status group's `status:` id); their sessions are not counted by
-  /// ⌘1–⌘9. Saved in the workspace with `groupByStatus` (`save`).
-  var collapsed: Set<String> = [] {
-    didSet { if collapsed != oldValue { save(groupByStatus, collapsed) } }
+  /// ⌘1–⌘9. Saved in the workspace with `groupByStatus` (SidebarGrouping's `save`).
+  var collapsed: Set<String> {
+    get { grouping.collapsed }
+    set { grouping.collapsed = newValue }
   }
   /// The sidebar lists sessions by status (Figma 141H, PRD §3.3) instead of by project.
-  var groupByStatus = false {
-    didSet { if groupByStatus != oldValue { save(groupByStatus, collapsed) } }
+  var groupByStatus: Bool {
+    get { grouping.groupByStatus }
+    set { grouping.groupByStatus = newValue }
   }
-  @ObservationIgnored var save: (_ groupByStatus: Bool, _ collapsed: Set<String>) -> Void = { _, _ in }
 
   /// The workspace's saved grouping and folds, once it has loaded; changes are saved from then on.
   func restore(
     _ saved: (groupByStatus: Bool, collapsed: Set<String>),
     save: @escaping (_ groupByStatus: Bool, _ collapsed: Set<String>) -> Void
   ) {
-    groupByStatus = saved.groupByStatus
-    collapsed = saved.collapsed
-    self.save = save
+    grouping.save = { _, _ in }
+    grouping.groupByStatus = saved.groupByStatus
+    grouping.collapsed = saved.collapsed
+    grouping.save = save
   }
   /// Sessions whose close waits for the user to confirm it.
   var pendingClose: [String] = []
@@ -42,15 +44,18 @@ final class SessionTabs {
 
   @ObservationIgnored private let shell: @MainActor () -> ShellState
   @ObservationIgnored private let status: StatusStore
+  /// The grouping and folds every window's sidebar shares.
+  @ObservationIgnored private let grouping: SidebarGrouping
   /// Told the sessions a close removes (the workspace forgets them).
   @ObservationIgnored private let onClose: @MainActor ([String]) -> Void
 
   init(
-    state: @escaping @MainActor () -> ShellState, status: StatusStore,
+    state: @escaping @MainActor () -> ShellState, status: StatusStore, grouping: SidebarGrouping = SidebarGrouping(),
     onClose: @escaping @MainActor ([String]) -> Void = { _ in }
   ) {
     shell = state
     self.status = status
+    self.grouping = grouping
     self.onClose = onClose
   }
 
@@ -152,13 +157,17 @@ struct SidebarSection: Identifiable {
   static func statusId(_ glyph: SessionStatus) -> String { "status:" + glyph.stored.rawValue }
 }
 
-/// The session keys and the close confirmation, on the main window; it also tells the status store which session is
-/// being looked at.
+/// The session keys and the close confirmation, on each window; it also tells the status store which session is
+/// being looked at (in the window with the keyboard, PRD F20 · 多窗口 “看得见”). A clicked notification is the main
+/// window's to handle.
 struct SessionKeys: ViewModifier {
   @Binding var selection: SidebarSelection?
   @Binding var selectedTab: String
   /// Every pane's session while the main area is split (PRD F20): all of them are on screen.
   var panes: [String] = []
+  /// Which window this is (AppWindows).
+  var windowKey = AppWindows.main
+  @Environment(AppWindows.self) private var windows: AppWindows?
   @Environment(SessionTabs.self) private var tabs
   @Environment(StatusStore.self) private var status
   @Environment(Overlays.self) private var overlays
@@ -203,6 +212,8 @@ struct SessionKeys: ViewModifier {
         initial: true
       ) {
         _, viewing in
+        // Only what the window with the keyboard shows counts; a window in the back does not take that over.
+        guard viewing.focused || (windows?.keyWindow ?? AppWindows.main) == windowKey else { return }
         status.setViewing(shown: viewing.shown, focused: viewing.focused)
       }
       // A badge set while the app was still launching does not show: set it again once the window is up.
@@ -212,7 +223,7 @@ struct SessionKeys: ViewModifier {
         tabs.stepTab = step
       }
       .onChange(of: overlays.notice, initial: true) { _, tag in
-        guard let tag else { return }
+        guard windowKey == AppWindows.main, let tag else { return }
         overlays.notice = nil
         openNotice(tag)
       }
@@ -263,6 +274,11 @@ struct SessionKeys: ViewModifier {
   /// A clicked notification: its session (when still open) or, for a merged one, the overview; the window comes to the
   /// front, out of the Dock when minimised.
   private func openNotice(_ tag: String) {
+    // Shown in another window: that window comes forward with it.
+    if let windows, tag != StatusRules.overviewTag, windows.reveal(tag, from: windowKey) {
+      NSApp.activate()
+      return
+    }
     if tag == StatusRules.overviewTag {
       selection = .overview
     } else if tabs.all.contains(tag) {

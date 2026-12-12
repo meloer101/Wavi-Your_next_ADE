@@ -2,13 +2,21 @@
 // screen (a transcript, or a terminal for a CLI session) or the overview in the detail column, and the right panel
 // floating in the session screen. What it shows comes from the WorkspaceStore (PreviewData with `-WaviPreview`). The
 // session screen is split into panes (PaneLayout, PRD F20); with no session to show, the welcome page (PRD F18).
+// A secondary window (PRD F20 · 多窗口, `key` other than the main window's) is the same layout over its own panes: the
+// sidebar lists only its project and folds on its own, without the overview and the right panel (both stay in the
+// main window, which comes forward for them), and with no session shown it says so. Sheets and ⌘K open in the window
+// with the keyboard (AppWindows.keyWindow).
 import SwiftUI
 import WaviKit
 
 struct MainWindow: View {
   let store: WorkspaceStore
+  let windows: AppWindows
+  /// Which window this is: AppWindows.main, or a secondary window's key.
+  let key: String
+  /// This window's panes and the session with the keyboard (its shown session).
+  private let panes: PaneLayout
   @State private var selection: SidebarSelection?
-  @State private var selectedTab: String
   @State private var inspector: InspectorView?
   /// The view ⇧⌘B opens when the panel is closed: the last one shown, files at first (the Electron app's lastRightPanel).
   @State private var lastInspector: InspectorView
@@ -24,8 +32,6 @@ struct MainWindow: View {
   @AppStorage(ChatColumn.key) private var chatWidth = AppSettings.defaults.appearance.chat.width
   /// The saved session has been put on screen once the workspace was read.
   @State private var restored = false
-  /// The main area's panes (PRD F20).
-  @State private var panes = PaneLayout()
   /// ⌘F's find bar (one per window).
   @State private var find = TerminalFind()
   private let launchScreen: ShellScreen
@@ -40,34 +46,71 @@ struct MainWindow: View {
   @Environment(GitButtons.self) private var gitButtons
   @Environment(WorktreeServices.self) private var worktreeServices
 
-  init(store: WorkspaceStore, launch: LaunchPreview) {
+  init(store: WorkspaceStore, windows: AppWindows, key: String = AppWindows.main, launch: LaunchPreview) {
     self.store = store
+    self.windows = windows
+    self.key = key
+    let panes = windows.layout(key) ?? PaneLayout()
+    self.panes = panes
     launchScreen = launch.screen
     launchSplit = launch.split
     self.launch = launch
-    // `-WaviWelcome`: no session shown, the welcome page (Figma 139L / 139N).
-    let session = launch.welcome ? nil : launch.session ?? store.shell.worktrees.first?.tabs.first?.id
-    _selection = State(initialValue: launch.screen == .overview ? .overview : session.map { .session($0) })
-    _selectedTab = State(initialValue: session ?? "")
-    _inspector = State(initialValue: launch.inspector)
+    let main = key == AppWindows.main
+    let session = main ? panes.active() ?? Self.firstSession(store, launch) : panes.active()
+    _selection = State(initialValue: main && launch.screen == .overview ? .overview : session.map { .session($0) })
+    _inspector = State(initialValue: main ? launch.inspector : nil)
     _lastInspector = State(initialValue: launch.inspector ?? .files)
+    _columns = State(initialValue: windows.record(key)?.sidebarCollapsed == true ? .detailOnly : .all)
     let status = store.makeStatus()
     _status = State(initialValue: status)
     _sessionTabs = State(
-      initialValue: SessionTabs(state: { store.shell }, status: status, onClose: { store.remove($0) }))
+      initialValue: SessionTabs(
+        state: { [windows] in main ? store.shell : store.shell.only(project: windows.record(key)?.projectId) },
+        status: status, grouping: windows.grouping, onClose: { store.remove($0) }))
   }
 
-  private var state: ShellState { store.shell }
+  /// The session the preview shows first; none with `-WaviWelcome` (the welcome page, Figma 139L / 139N).
+  private static func firstSession(_ store: WorkspaceStore, _ launch: LaunchPreview) -> String? {
+    launch.welcome ? nil : launch.session ?? store.shell.worktrees.first?.tabs.first?.id
+  }
+
+  private var isMain: Bool { key == AppWindows.main }
+
+  /// This window has the keyboard: its sheets and ⌘K show here.
+  private var isKey: Bool { windows.keyWindow == key }
+
+  /// The session with the keyboard ("" for none), kept in the window's panes.
+  private var selectedTab: String {
+    get { panes.current }
+    nonmutating set { panes.current = newValue }
+  }
+
+  private var tabBinding: Binding<String> {
+    Binding(get: { panes.current }, set: { panes.current = $0 })
+  }
+
+  /// What the window lists: every project in the main window, its project in a secondary one.
+  private var state: ShellState { isMain ? store.shell : store.shell.only(project: windows.record(key)?.projectId) }
+
+  /// A sheet's flag, shown only in the window with the keyboard.
+  private func inKeyWindow(_ flag: ReferenceWritableKeyPath<Overlays, Bool>) -> Binding<Bool> {
+    Binding(
+      get: { [overlays] in overlays[keyPath: flag] && isKey }, set: { [overlays] in overlays[keyPath: flag] = $0 })
+  }
 
   /// The shown session's agent for the usage meter; the preview draws its meter for Claude (Figma 139J).
   private var meterKind: AgentKind? {
     store.isPreview ? .agent(.claude) : store.session(selectedTab)?.kind
   }
 
-  var body: some View {
+  /// The window's columns with its overlays and sheets (`body` adds what it does when things change).
+  private var overlaid: some View {
     columnsView
       .toolbar(removing: .title)
-      .frame(minWidth: 960, minHeight: 600)
+      .navigationTitle(isMain ? "Wavi" : windows.title(key))
+      .frame(minWidth: isMain ? 960 : AppWindows.minSize.width, minHeight: isMain ? 600 : AppWindows.minSize.height)
+      // The window's place among the windows: its key, the keyboard, its frame (WindowTracker).
+      .background(WindowTracker(key: key, windows: windows, panes: panes))
       // A session dragged from the sidebar or by a pane's title follows the pointer over the whole window.
       .overlay { SessionDragGhost(layout: panes, store: store) }
       .environment(panes)
@@ -75,18 +118,17 @@ struct MainWindow: View {
       .focusedSceneValue(\.openProject, overlays.sheetOpen || overlays.palette ? nil : { opener.pick() })
       .focusedSceneValue(\.windowCommands, menuCommands)
       .overlay(alignment: .top) {
-        if overlays.palette {
+        if overlays.palette && isKey {
           CommandPalette(
-            state: state, closed: sessionTabs.closed, selection: $selection, selectedTab: $selectedTab,
+            state: state, closed: sessionTabs.closed, selection: $selection, selectedTab: tabBinding,
             commands: commands, opener: opener, project: paletteProject, context: paletteContext,
             history: paletteHistory)
         }
       }
-      .sheet(isPresented: Bindable(overlays).schedules) { SchedulesSheet() }
       .background { zoomKey }
       // The board's 会话浮层: its scrim covers the whole window, sidebar included (PRD F9).
       .overlay {
-        if selection == .overview, let id = overview.overlay {
+        if isMain, selection == .overview, let id = overview.overlay {
           SessionOverlay(sessionId: id, close: { overview.overlay = nil }) { id in
             overview.overlay = nil
             selectedTab = id
@@ -96,7 +138,7 @@ struct MainWindow: View {
       }
       // The worktree the right panel's + 新建会话 opened it on is preselected, and cleared when it closes.
       .sheet(
-        isPresented: Bindable(overlays).newSession,
+        isPresented: inKeyWindow(\.newSession),
         onDismiss: {
           overlays.newSessionWorktree = nil
           overlays.newSessionHand = nil
@@ -114,20 +156,32 @@ struct MainWindow: View {
           }
         }
       }
+      .sheet(isPresented: inKeyWindow(\.schedules)) { SchedulesSheet() }
+  }
+
+  var body: some View {
+    overlaid
       // Once the workspace is read, the session it was showing comes back (unless the overview was asked for).
+      // The main window brings back every window's panes and opens the secondary windows.
       .onChange(of: store.loaded, initial: true) { _, loaded in
-        guard loaded, !store.isPreview, !restored else { return }
+        guard isMain, loaded, !store.isPreview, !restored else { return }
         restored = true
         sessionTabs.restore(store.savedSidebar) { store.noteSidebar(groupByStatus: $0, collapsed: $1) }
-        guard launchScreen != .overview, let id = store.activeSession ?? state.groups.lazy.flatMap(\.rows).first?.id
-        else { return }
-        panes.restore(store.file.split)
+        windows.restore(store.file)
+        // A main window emptied by moving its last pane to another window stays empty.
+        let first = store.file.windows.isEmpty ? state.groups.lazy.flatMap(\.rows).first?.id : nil
+        guard let id = panes.active() ?? first else { return }
         selectedTab = id
-        selection = .session(id)
+        if launchScreen != .overview { selection = .session(id) }
       }
-      .opensSettingsWindow()
-      .modifier(SessionKeys(selection: $selection, selectedTab: $selectedTab, panes: panes.split?.sessions ?? []))
-      .modifier(BrowserRequests(inspector: $inspector, selectedTab: $selectedTab, selection: $selection))
+      .only(isMain) { $0.opensSettingsWindow() }
+      .modifier(
+        SessionKeys(
+          selection: $selection, selectedTab: tabBinding, panes: panes.split?.sessions ?? [], windowKey: key)
+      )
+      .only(isMain) {
+        $0.modifier(BrowserRequests(inspector: $inspector, selectedTab: tabBinding, selection: $selection))
+      }
       .environment(status)
       .environment(sessionTabs)
       .environment(find)
@@ -139,6 +193,15 @@ struct MainWindow: View {
       .onAppear {
         sessionTabs.endTerminal = { [terminals, guis] id in
           if guis.isGui(id) { guis.close(id) } else { terminals.close(id) }
+        }
+        guard isMain else { return }
+        windows.present = { [openWindow] key in openWindow(id: SecondaryScene.id, value: key) }
+        windows.presentMain = { [openWindow] in
+          openWindow(id: "main")
+          NSApp.activate()
+        }
+        if store.isPreview, panes.current.isEmpty, let first = Self.firstSession(store, launch) {
+          panes.current = first
         }
         // The preview's statuses are drawn data: no process or hook changes them.
         if !store.isPreview {
@@ -158,9 +221,6 @@ struct MainWindow: View {
           worktreeServices.showPreview(PreviewData.prStatuses)
         }
         NotificationClicks.shared.openMain = { [openWindow] in openWindow(id: "main") }
-        let tab = $selectedTab
-        panes.active = { tab.wrappedValue.isEmpty ? nil : tab.wrappedValue }
-        panes.setActive = { tab.wrappedValue = $0 }
         #if DEBUG
           if let text = launch.find, !selectedTab.isEmpty {
             find.query = text
@@ -182,18 +242,34 @@ struct MainWindow: View {
           }
         #endif
       }
-      // Sessions closed or archived leave their panes (reconcileSplit).
+      // Sessions closed or archived leave their panes (reconcileSplit), in every window (the main window keeps the
+      // secondary ones in step, drawn or not).
       .onChange(of: listedIds) {
         let next = panes.reconcile(active: selectedTab, previous: selectedTab, listed: listed)
         if let next, next != selectedTab { selectedTab = next }
+        if isMain { windows.reconcile() }
       }
       .onChange(of: panes.split) { previous, split in
-        if restored { store.noteSplit(split, active: selectedTab) }
         // The split ended: every terminal goes back to the base size (font-zoom.ts `clearTerminalZoom`).
-        if previous != nil, split == nil { TerminalZoom.resetAll() }
+        if previous != nil, split == nil, windows.keys.allSatisfy({ windows.layout($0)?.split == nil }) {
+          TerminalZoom.resetAll()
+        }
       }
       .onChange(of: selection) { _, row in
         if row == .overview { find.dismiss() }
+      }
+      .onChange(of: columns) { _, now in
+        if !isMain { windows.setSidebarCollapsed(key, now == .detailOnly) }
+      }
+      // What a secondary window asked of this one: the overview or the right panel.
+      .onChange(of: windows.mainRequest?.count) {
+        guard isMain, let request = windows.mainRequest?.request else { return }
+        switch request {
+        case .overview: selection = .overview
+        case .inspector:
+          if selection == .overview, listed(selectedTab) { selection = .session(selectedTab) }
+          inspector = inspector == nil ? lastInspector : nil
+        }
       }
   }
 
@@ -202,14 +278,19 @@ struct MainWindow: View {
     NavigationSplitView(columnVisibility: $columns) {
       // The width has to sit on the column's own view: set inside Sidebar it was ignored and a fresh window opened
       // with a 148 pt sidebar.
-      Sidebar(groups: state.groups, selection: $selection, columns: $columns) { opener.pick() }
-        .navigationSplitViewColumnWidth(min: 220, ideal: 264, max: 360)
+      Sidebar(
+        groups: state.groups, selection: $selection, columns: $columns,
+        overview: isMain ? nil : { windows.askMain(.overview) }, openProject: { opener.pick() }
+      )
+      .navigationSplitViewColumnWidth(min: 220, ideal: 264, max: 360)
     } detail: {
       Group {
-        if selection == .overview {
-          OverviewBoard(tiles: tiles, model: overview, selection: $selection, selectedTab: $selectedTab)
+        if isMain, selection == .overview {
+          OverviewBoard(tiles: tiles, model: overview, selection: $selection, selectedTab: tabBinding)
         } else if listed(selectedTab) {
           session
+        } else if !isMain {
+          SecondaryEmpty(project: windows.record(key)?.projectId == nil ? nil : windows.title(key))
         } else if store.loaded {
           WelcomeView(store: store, opener: opener)
         } else {
@@ -269,19 +350,29 @@ struct MainWindow: View {
     let onSession = selection != .overview && listed(selectedTab)
     let id = selectedTab
     let terminal = onSession && store.isCLI(id) && store.spawnRequest(id) != nil
+    let board: () -> Void = {
+      guard isMain else { return windows.askMain(.overview) }
+      selection = selection == .overview ? (listed(id) ? .session(id) : nil) : .overview
+    }
+    let panel: () -> Void = {
+      guard isMain else { return windows.askMain(.inspector) }
+      inspector = inspector == nil ? lastInspector : nil
+    }
     return WindowCommands(
       newTab: onSession && store.newTabRequest(like: id) != nil ? { newTab(like: id) } : nil,
       stepTab: onSession ? { step in sessionTabs.stepTab?(step) } : nil,
       closeSession: onSession ? { sessionTabs.closeShown?() } : nil,
       find: terminal ? { find.open(id) } : nil,
-      toggleBoard: { selection = selection == .overview ? (listed(id) ? .session(id) : nil) : .overview },
+      toggleBoard: board,
       nextAttention: nextAttention.map { next in { show(next) } },
       rename: onSession && !store.isPreview ? { sessionTabs.renaming = id } : nil,
       gitNext: onSession ? { runGitStep(id) } : nil,
       toggleSidebar: { withAnimation { columns = columns == .detailOnly ? .all : .detailOnly } },
-      toggleInspector: onSession ? { inspector = inspector == nil ? lastInspector : nil } : nil,
+      toggleInspector: onSession ? panel : nil,
       zoom: terminal ? { TerminalZoom.step(id, $0) } : nil,
-      schedules: { overlays.schedules = true })
+      schedules: { overlays.schedules = true },
+      moveToNewWindow: onSession && !store.isPreview ? { windows.moveToNewWindow(id) } : nil,
+      openProjectInWindow: store.isPreview ? nil : { windows.pickProjectForNewWindow() })
   }
 
   /// The project ⌘K's new sessions start in: the shown session's, else the first (entries.ts `currentProject`).
@@ -403,21 +494,23 @@ struct MainWindow: View {
     store.isPreview ? state.row(id)?.agent ?? .claude : store.session(id).map { AgentMarkKind($0.kind) } ?? .claude
   }
 
-  /// Every session a tab or the sidebar lists, closed ones left out.
+  /// Every session a tab or the sidebar lists (of every project, whichever window this is), closed ones left out.
   private var listedIds: [String] {
-    (state.worktrees.flatMap { $0.tabs.map(\.id) } + state.groups.flatMap { $0.rows.map(\.id) })
+    let all = store.shell
+    return (all.worktrees.flatMap { $0.tabs.map(\.id) } + all.groups.flatMap { $0.rows.map(\.id) })
       .filter { !sessionTabs.closed.contains($0) }
   }
 
   /// Whether a session is listed (and so can be shown).
   private func listed(_ id: String) -> Bool {
-    !id.isEmpty && !sessionTabs.closed.contains(id)
-      && (state.row(id) != nil || state.worktrees.contains { $0.tabs.contains { $0.id == id } })
+    let all = store.shell
+    return !id.isEmpty && !sessionTabs.closed.contains(id)
+      && (all.row(id) != nil || all.worktrees.contains { $0.tabs.contains { $0.id == id } })
   }
 
   /// 打开项目: the project's session shown in this window.
   private var opener: ProjectOpener {
-    let tab = $selectedTab
+    let tab = tabBinding
     let row = $selection
     return ProjectOpener(store: store, guis: guis) { id in
       tab.wrappedValue = id
@@ -467,7 +560,7 @@ struct MainWindow: View {
       SplitArea(layout: panes, active: selectedTab, store: store) { id, inPane in
         sessionContent(id, inPane: inPane)
       }
-      if inspector != nil {
+      if isMain, inspector != nil {
         InspectorPanel(view: $inspector, width: $panelWidth, context: inspectorContext)
           .background(GitPanelAnchor())
           .environment(\.inspectorActions, inspectorActions)
@@ -485,6 +578,13 @@ struct MainWindow: View {
       if case .session(let id) = row, id != selectedTab { selectedTab = id }
     }
     .onChange(of: selectedTab) { previous, id in
+      // Picked here but shown in another window: that window comes forward with it, this one stays as it was
+      // (workspace.ts `setActiveSession`).
+      if !id.isEmpty, windows.reveal(id, from: key) {
+        selectedTab = previous
+        selection = previous.isEmpty ? nil : .session(previous)
+        return
+      }
       // A session shown that no pane has takes the focused pane (or the picker's): reconcileSplit.
       if let next = panes.reconcile(active: id, previous: previous, listed: listed), next != id {
         selectedTab = next
@@ -494,14 +594,13 @@ struct MainWindow: View {
       // terminal).
       if find.session != nil, find.session != id { find.dismiss() }
       // A workspace's row stands for its worktree's tab shown last: it follows the tab.
-      store.noteShown(id)
-      if restored { store.noteSplit(panes.split, active: id) }
+      store.noteShown(id, main: isMain)
       if state.row(id) != nil, selection != .session(id) { selection = .session(id) }
     }
     .background {
       // ⇧⌘B toggles the right panel, as in the Electron app (SHORTCUTS['toggle-right-panel']); the 显示 menu shows it.
       Button {
-        inspector = inspector == nil ? lastInspector : nil
+        menuCommands?.toggleInspector?()
       } label: {
         EmptyView()
       }
@@ -512,9 +611,9 @@ struct MainWindow: View {
     }
     .toolbar {
       SessionToolbar(
-        worktree: state.worktree(of: selectedTab), selectedTab: $selectedTab, kind: meterKind,
+        worktree: state.worktree(of: selectedTab), selectedTab: tabBinding, kind: meterKind,
         live: status.live(selectedTab), inspector: $inspector, status: status, commands: menuCommands,
-        path: store.worktree(of: selectedTab)?.path, claimed: autoClaimed
+        path: store.worktree(of: selectedTab)?.path, claimed: isMain ? autoClaimed : nil, panels: isMain
       ) { kind in
         startTab(like: selectedTab, kind: kind)
       }
@@ -523,7 +622,7 @@ struct MainWindow: View {
     .modifier(
       GitButtonOverlay(session: selectedTab) { id in
         guard let id else {
-          selection = .overview
+          if isMain { selection = .overview } else { windows.askMain(.overview) }
           return
         }
         selectedTab = id
@@ -577,6 +676,33 @@ struct LaunchPreview {
       // The session screen, no panel, the system appearance: what a user sees.
       return LaunchPreview()
     #endif
+  }
+}
+
+/// A secondary window with no session shown (SecondaryShell.tsx): one line and the next step, like the welcome page.
+private struct SecondaryEmpty: View {
+  /// The window's project; nil for a window of every project.
+  let project: String?
+
+  var body: some View {
+    VStack(spacing: 8) {
+      Text(project.map { String(ui: "\($0) 没有在这里显示的会话") } ?? String(ui: "这个窗口没有在显示的会话"))
+        .font(.system(size: 13, weight: .semibold))
+      Text("从侧栏选一个会话，或按 ⌘N 新建。关掉这个窗口，会话照常运行。")
+        .font(.system(size: 13))
+        .foregroundStyle(.secondary)
+    }
+    .multilineTextAlignment(.center)
+    .padding(.horizontal, 24)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+}
+
+extension View {
+  /// The modifier only where `on` holds (fixed for a view's life, so its identity does not change).
+  @ViewBuilder
+  func only(_ on: Bool, _ apply: (Self) -> some View) -> some View {
+    if on { apply(self) } else { self }
   }
 }
 

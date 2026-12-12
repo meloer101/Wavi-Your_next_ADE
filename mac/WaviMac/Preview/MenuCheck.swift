@@ -95,11 +95,13 @@
       let keys = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, ShortcutsPane.keys($0)) })
       let leftover = rows.map(\.id).filter(ShortcutsPane.unbound.contains)
       check(
-        "设置 · 快捷键 lists only bound keys: ⌃⌘S for the sidebar, ⌃⌘W for a pane, none for several windows or the browser",
+        "设置 · 快捷键 lists only bound keys: ⌃⌘S for the sidebar, ⌃⌘W for a pane, ⇧⌘O for a project's window, none "
+          + "for the browser",
         leftover.isEmpty && keys["toggle-sidebar"] == "⌃⌘S" && keys["close-pane"] == "⌃⌘W"
-          && keys["open-project-in-window"] == nil && keys["address"] == nil && keys["find"] == "⌘F"
+          && keys["open-project-in-window"] == "⇧⌘O" && keys["address"] == nil && keys["find"] == "⌘F"
           && keys["next-attention"] == "⌘J" && keys["new-tab"] == "⌘T",
-        "\(rows.count) rows, sidebar \(keys["toggle-sidebar"] ?? "nil"), pane \(keys["close-pane"] ?? "nil")")
+        "\(rows.count) rows, sidebar \(keys["toggle-sidebar"] ?? "nil"), pane \(keys["close-pane"] ?? "nil"), window "
+          + (keys["open-project-in-window"] ?? "nil"))
 
       let context = PaletteContext(project: "acme-web", onBoard: true, inspectorOpen: true, git: nil)
       let actions = ShellState.preview.paletteEntries(without: [], context).filter { $0.section == .actions }
@@ -138,11 +140,12 @@
       let expected: [(String, String, NSEvent.ModifierFlags)] = [
         ("额度…", "u", [.command, .shift]), ("定时任务…", "t", [.command, .shift]), ("新建会话", "n", command),
         ("新建标签", "t", command), ("下一个标签", "\t", [.control]), ("上一个标签", "\t", [.control, .shift]),
-        ("打开项目…", "o", command), ("关闭会话", "w", command), ("在终端中查找…", "f", command),
+        ("打开项目…", "o", command), ("在新窗口中打开项目…", "o", [.command, .shift]), ("关闭会话", "w", command),
+        ("在终端中查找…", "f", command),
         ("跳转到…", "k", command), ("看板", "a", [.command, .shift]), ("下一个需要你的会话", "j", command),
         ("重命名会话", "", []), ("Git 下一步", "m", [.command, .shift]), ("显示 / 隐藏侧栏", "s", [.command, .control]),
         ("显示 / 隐藏右侧栏", "b", [.command, .shift]), ("向右拆分", "d", command), ("关掉这一格", "w", [.command, .control]),
-        ("放大", "+", command), ("缩小", "-", command), ("实际大小", "0", command),
+        ("把这一格移到新窗口", "", []), ("放大", "+", command), ("缩小", "-", command), ("实际大小", "0", command),
         ("退出并结束所有会话…", "q", [.command, .option]),
       ]
       let missing = expected.filter { want in

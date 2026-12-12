@@ -1,7 +1,7 @@
-// ⌘D / ⇧⌘D's new pane (Figma 139K, the pane 选一个会话): the sessions the sidebar lists and no pane shows, in sidebar
-// order, filtered as you type (the overview's filter: `p:` project, `s:` status, words); ↑↓ choose, ⏎ shows one, Esc
-// cancels the pane (split/SplitArea.tsx PanePicker, model.ts pickerRows). While its field has the keyboard no session
-// pane is the focused one. Clicking a session in the sidebar, ⌘K or ⌘N fill it too (PaneLayout.reconcile).
+// ⌘D / ⇧⌘D's new pane (Figma 139K, the pane 选一个会话): the sessions the sidebar lists and no pane of any window shows
+// (PRD F20 · 多窗口), in sidebar order, filtered as you type (the overview's filter: `p:` project, `s:` status, words);
+// ↑↓ choose, ⏎ shows one, Esc cancels the pane (split/SplitArea.tsx PanePicker, model.ts pickerRows). While its field
+// has the keyboard no session pane is the focused one. Clicking a session in the sidebar, ⌘K or ⌘N fill it too (PaneLayout.reconcile).
 import SwiftUI
 import WaviKit
 
@@ -14,6 +14,7 @@ struct PanePicker: View {
   @State private var moved = false
   @Environment(SessionTabs.self) private var tabs
   @Environment(StatusStore.self) private var status
+  @Environment(AppWindows.self) private var windows: AppWindows?
 
   var body: some View {
     let rows = rows
@@ -109,9 +110,10 @@ struct PanePicker: View {
     .accessibilityLabel(Text("选择这一格显示的会话"))
   }
 
-  /// Every session the sidebar lists (folded projects too) that no pane shows, in sidebar order, that the filter keeps.
+  /// Every session the sidebar lists (folded projects too) that no pane of any window shows, in sidebar order, that the
+  /// filter keeps.
   private var rows: [SessionRowState] {
-    let shown = Set(layout.shown(active))
+    let shown = Set(layout.shown(active)).union(windows?.shownAnywhere ?? [])
     let tokens = FilterTokens(layout.pickerFilter)
     let tiles = Dictionary(store.shell.board.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     var rows: [SessionRowState] = []

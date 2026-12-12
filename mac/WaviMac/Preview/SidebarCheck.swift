@@ -153,10 +153,9 @@
       // 在右侧分屏.
       let layout = PaneLayout()
       layout.outer = CGRect(x: 0, y: 0, width: 1200, height: 800)
-      var active = ids[0]
-      layout.active = { active }
-      layout.setActive = { active = $0 }
+      layout.setActive(ids[0])
       layout.splitTabRight(ids[1])
+      let active = layout.active() ?? ""
       check(
         "在右侧分屏 puts the tab right of the shown session", layout.split?.paneIds == [ids[0], ids[1]] && active == ids[1],
         "panes \(String(describing: layout.split?.paneIds)), active \(active)")

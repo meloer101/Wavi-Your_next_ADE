@@ -1,9 +1,10 @@
 // The session screen's toolbar (Figma 138A): the worktree's session tabs on the leading side; on the trailing side
 // 恢复后发送“继续” and the usage meter (Usage/, Figma 139J), the git split button, the four panel buttons and … (Figma
-// 140E: 终端 / 模拟器, then 重命名… / 在 Finder 中显示 / 复制路径 / 关闭会话; 移到新窗口 comes with several windows, P6).
-// Toolbar items, so the system draws the glass and its shadows. A tab turns into a field for its name on a double click
-// or 重命名… (Figma 140F); + opens the agent menu (141J), a tab's menu has 在右侧分屏 (141K) and a tab drags to reorder
-// or into the panes (141L).
+// 140E: 终端 / 模拟器, then 重命名… / 在 Finder 中显示 / 复制路径 / 移到新窗口 / 关闭会话). A secondary window has no right
+// panel, so neither the panel buttons nor 终端 / 模拟器 (PRD F20 · 多窗口). Toolbar items, so the system draws the glass
+// and its shadows. A tab turns into a field for its name on a double click or 重命名… (Figma 140F); + opens the agent
+// menu (141J), a tab's menu has 在右侧分屏 and 移到新窗口 (141K), and a tab drags to reorder, into the panes (141L) or
+// out of the window into a new one (142B). A tab another pane or window shows has a hairline outline (142A).
 import SwiftUI
 import WaviKit
 
@@ -22,6 +23,8 @@ struct SessionToolbar: ToolbarContent {
   let path: String?
   /// 自动领取 #N: the shown session's claimed issue (Figma 146E).
   var claimed: AutoClaimed? = nil
+  /// The right panel's buttons: only the main window has the panel.
+  var panels = true
   /// The + menu's choice: a new tab of that agent in the shown session's worktree.
   let startTab: (AgentKind) -> Void
 
@@ -76,26 +79,30 @@ struct SessionToolbar: ToolbarContent {
       GitSplitButton(session: selectedTab)
     }
     ToolbarSpacer(.fixed, placement: .primaryAction)
-    ToolbarItemGroup(placement: .primaryAction) {
-      ForEach([InspectorView.browser, .git, .worktree, .files]) { view in
-        PanelToggle(view: view, inspector: $inspector)
+    if panels {
+      ToolbarItemGroup(placement: .primaryAction) {
+        ForEach([InspectorView.browser, .git, .worktree, .files]) { view in
+          PanelToggle(view: view, inspector: $inspector)
+        }
       }
+      ToolbarSpacer(.fixed, placement: .primaryAction)
     }
-    ToolbarSpacer(.fixed, placement: .primaryAction)
     ToolbarItem(placement: .primaryAction) {
       Menu {
-        ForEach([InspectorView.terminal, .simulator]) { view in
-          Button {
-            inspector = view
-          } label: {
-            Label {
-              Text(view.title)
-            } icon: {
-              Image(systemName: view.symbol)
+        if panels {
+          ForEach([InspectorView.terminal, .simulator]) { view in
+            Button {
+              inspector = view
+            } label: {
+              Label {
+                Text(view.title)
+              } icon: {
+                Image(systemName: view.symbol)
+              }
             }
           }
+          Divider()
         }
-        Divider()
         Button("重命名…") { commands?.rename?() }
           .disabled(commands?.rename == nil)
         Button("在 Finder 中显示") {
@@ -108,6 +115,8 @@ struct SessionToolbar: ToolbarContent {
           NSPasteboard.general.setString(path, forType: .string)
         }
         .disabled(path == nil)
+        Button("移到新窗口") { commands?.moveToNewWindow?() }
+          .disabled(commands?.moveToNewWindow == nil)
         Divider()
         Button("关闭会话") { commands?.closeSession?() }
           .keyboardShortcut("w")
@@ -153,6 +162,7 @@ struct SessionTabBar: View {
   @Environment(SessionTabs.self) private var sessions
   @Environment(WorkspaceStore.self) private var store
   @Environment(PaneLayout.self) private var panes: PaneLayout?
+  @Environment(AppWindows.self) private var windows: AppWindows?
   /// Each tab's place in the strip.
   @State private var frames: [String: CGRect] = [:]
   /// A tab being dragged along the strip: where it would land (an index among the tabs).
@@ -162,9 +172,14 @@ struct SessionTabBar: View {
 
   var body: some View {
     let open = sessions.open(tabs)
+    // Shown in another pane or window (Tabs.tsx `elsewhere`): outlined (142A).
+    let elsewhere = (windows?.shownAnywhere ?? Set(panes?.shown(panes?.active()) ?? [])).subtracting([selection])
     HStack(spacing: 0) {
       ForEach(open) { tab in
-        SessionTab(tab: tab, selected: tab.id == selection, panes: panes) {
+        SessionTab(
+          tab: tab, selected: tab.id == selection, elsewhere: elsewhere.contains(tab.id), panes: panes,
+          moveOut: windows.map { windows in { windows.moveToNewWindow(tab.id) } }
+        ) {
           selection = tab.id
         } close: { ids in
           if let next = sessions.request(ids, selected: selection) { selection = next }
@@ -244,8 +259,13 @@ struct SessionTabBar: View {
   }
 
   private func dragged(_ id: String, at point: CGPoint, open: [SessionTabState]) {
+    // Esc ended this drag: the rest of the gesture does nothing.
+    if panes?.isCancelled(id) == true {
+      landing = nil
+      return
+    }
     if inBand(point) || panes == nil {
-      panes?.drag = nil
+      panes?.endDrag()
       landing = (id, index(at: point.x, open: open))
     } else if let window = NSApp.keyWindow, let pointer = window.pointerInContent {
       landing = nil
@@ -256,13 +276,15 @@ struct SessionTabBar: View {
   private func dropped(_ id: String, at point: CGPoint) {
     let was = landing
     landing = nil
-    if inBand(point) || panes == nil {
-      panes?.drag = nil
+    if panes?.isCancelled(id) == true {
+      panes?.dragEnded(id, at: .zero)
+    } else if inBand(point) || panes == nil {
+      panes?.endDrag()
       if let was { store.moveTab(id, to: was.index) }
     } else if let window = NSApp.keyWindow, let pointer = window.pointerInContent {
       panes?.dragEnded(id, at: pointer)
     } else {
-      panes?.drag = nil
+      panes?.endDrag()
     }
   }
 
@@ -283,7 +305,11 @@ struct SessionTabBar: View {
 private struct SessionTab: View {
   let tab: SessionTabState
   let selected: Bool
+  /// Shown in another pane or window: a hairline outline (142A).
+  let elsewhere: Bool
   let panes: PaneLayout?
+  /// 移到新窗口; nil without several windows.
+  let moveOut: (() -> Void)?
   let select: () -> Void
   let close: ([String]) -> Void
   @State private var hovering = false
@@ -322,6 +348,8 @@ private struct SessionTab: View {
       .background {
         if selected {
           Capsule().fill(.fill.secondary)
+        } else if elsewhere {
+          Capsule().strokeBorder(.separator, lineWidth: 1)
         }
       }
       .contentShape(.capsule)
@@ -349,13 +377,15 @@ private struct SessionTab: View {
         if !store.isPreview { sessions.renaming = tab.id }
       }
     )
-    // 141K (tab-actions.ts `openTabContextMenu`); 移到新窗口 comes with P6.
+    // 141K (tab-actions.ts `openTabContextMenu`).
     .contextMenu {
       Button("重命名") { sessions.renaming = tab.id }
         .disabled(store.isPreview)
       Button("在右侧分屏") { panes?.splitTabRight(tab.id) }
         .keyboardShortcut("d")
         .disabled(panes == nil)
+      Button("移到新窗口") { moveOut?() }
+        .disabled(moveOut == nil || store.isPreview)
       Divider()
       Button("关闭会话") { close([tab.id]) }
         .keyboardShortcut("w")

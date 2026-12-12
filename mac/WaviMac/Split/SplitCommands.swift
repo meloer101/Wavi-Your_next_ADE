@@ -1,6 +1,7 @@
 // The split's keys in the 显示 menu (PRD F20, src/main/windows.ts's View menu, shortcuts.ts): ⌘D / ⇧⌘D split the pane
 // with the keyboard right / down (the new pane picks its session first), ⌃⌘W 关掉这一格 closes it, ⌥⌘ arrows move the
-// keyboard to the neighbouring pane. ⌘W stays 关闭会话. They act on the key window's panes (its focused scene value).
+// keyboard to the neighbouring pane, 把这一格移到新窗口 gives its session a window of its own (PRD F20 · 多窗口). ⌘W
+// stays 关闭会话. They act on the key window's panes (its focused scene value).
 import SwiftUI
 import WaviKit
 
@@ -41,6 +42,8 @@ struct SplitCommands: Commands {
         .keyboardShortcut(.upArrow, modifiers: [.command, .option])
       Button(String(ui: "移到下面的格")) { target?.focusToward(.down) }
         .keyboardShortcut(.downArrow, modifiers: [.command, .option])
+      Button(String(ui: "把这一格移到新窗口")) { target?.moveFocusedToNewWindow(from: NSApp.keyWindow?.frame) }
+        .disabled(target?.active() == nil)
     }
   }
 }

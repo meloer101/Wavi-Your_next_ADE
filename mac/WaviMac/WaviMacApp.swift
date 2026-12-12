@@ -1,5 +1,6 @@
 // The native Mac app (PRD §6.21): the main window shell (ROADMAP N3 unit 1) on the user's workspace (WorkspaceStore;
-// PreviewData with `-WaviPreview`); its CLI sessions are live terminals in the pty daemon (unit 2).
+// PreviewData with `-WaviPreview`); its CLI sessions are live terminals in the pty daemon (unit 2). Secondary windows
+// (PRD F20 · 多窗口) are the second scene, one window per AppWindows record, over the same stores.
 import SwiftUI
 import WaviCore
 
@@ -9,6 +10,8 @@ struct WaviMacApp: App {
   @NSApplicationDelegateAdaptor private var delegate: AppDelegate
   private let launch: LaunchPreview
   @State private var store: WorkspaceStore
+  /// Every window's panes and the secondary windows (PRD F20 · 多窗口).
+  @State private var windows: AppWindows
   @State private var terminals: Terminals
   @State private var chats: ChatStore
   @State private var overlays: Overlays
@@ -52,6 +55,14 @@ struct WaviMacApp: App {
     // Before anything starts a child: the first read is blocking (scutil, at most 2 s), as followSystemProxy is.
     proxy = store.isPreview ? nil : SystemProxyFollower.follow()
     _store = State(initialValue: store)
+    let windows = AppWindows(store: store)
+    _windows = State(initialValue: windows)
+    // ⌘Q keeps the secondary windows for the next launch: windows closing as the app goes are not forgotten.
+    NotificationCenter.default.addObserver(
+      forName: NSApplication.willTerminateNotification, object: nil, queue: .main
+    ) { _ in
+      MainActor.assumeIsolated { windows.quitting = true }
+    }
     let terminals = Terminals()
     _terminals = State(initialValue: terminals)
     let ports = SessionPorts()
@@ -138,6 +149,7 @@ struct WaviMacApp: App {
       MenuCheck.scheduleIfRequested(store, terminals, guis, gitButtons)
       AppearanceCheck.scheduleIfRequested(store, terminals)
       SidebarCheck.scheduleIfRequested(store, worktreeServices, gitButtons, automation)
+      WindowsCheck.scheduleIfRequested(store, windows, worktreeServices, gitButtons, automation)
       GuiChatCheck.scheduleIfRequested()
       GitBoardsCheck.scheduleIfRequested(store, worktreeServices, gitButtons, automation, terminals, guis)
       FilesPanelCheck.scheduleIfRequested(store, terminals)
@@ -161,27 +173,12 @@ struct WaviMacApp: App {
 
   var body: some Scene {
     Window("Wavi", id: "main") {
-      MainWindow(store: store, launch: launch)
+      shared(MainWindow(store: store, windows: windows, launch: launch))
         // `restoreBounds`'s limits (src/main/windows.ts), and the frame kept between runs.
         .frame(minWidth: 960, minHeight: 600)
         .background(WindowFrameKeeper(enabled: !store.isPreview))
-        .environment(terminals)
-        .environment(chats)
-        .environment(overlays)
-        .environment(prompts)
-        .environment(guis)
-        .environment(watches)
-        .environment(gitGraphs)
-        .environment(worktreeServices)
-        .environment(gitButtons)
-        .environment(\.simulators, simulators)
-        .environment(store)
-        .environment(dispatch)
-        .environment(automation)
-        .environment(ports)
         .onAppear { automation.mainWindow(shown: true, store) }
         .onDisappear { automation.mainWindow(shown: false, store) }
-        .environment(BrowserPages.shared)
     }
     .defaultSize(width: 1440, height: 900)
     // The frame comes back from window-state.json (WindowFrameKeeper), not from the system's window restoration.
@@ -193,8 +190,40 @@ struct WaviMacApp: App {
       OpenProjectCommands()
       SplitCommands()
     }
+    // A secondary window: its frame comes back from workspace.json (WindowTracker), not the system's restoration.
+    WindowGroup(id: SecondaryScene.id, for: String.self) { $key in
+      if let key, windows.record(key) != nil {
+        shared(MainWindow(store: store, windows: windows, key: key, launch: LaunchPreview()))
+      }
+    }
+    .defaultSize(width: AppWindows.newSize.width, height: AppWindows.newSize.height)
+    .restorationBehavior(.disabled)
+    .windowToolbarStyle(.unified)
+    // Its own File items (New Window, Close on ⌘W) would undo WindowMenus' File menu; windows open from Wavi's items.
+    .commandsRemoved()
     SettingsScene()
       .environment(automation)
       .environment(store)
+  }
+
+  /// What every window's views read: the app's stores and services.
+  private func shared(_ content: some View) -> some View {
+    content
+      .environment(terminals)
+      .environment(chats)
+      .environment(overlays)
+      .environment(prompts)
+      .environment(guis)
+      .environment(watches)
+      .environment(gitGraphs)
+      .environment(worktreeServices)
+      .environment(gitButtons)
+      .environment(\.simulators, simulators)
+      .environment(store)
+      .environment(dispatch)
+      .environment(automation)
+      .environment(ports)
+      .environment(windows)
+      .environment(BrowserPages.shared)
   }
 }

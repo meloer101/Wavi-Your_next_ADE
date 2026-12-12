@@ -13,11 +13,10 @@ struct ShortcutsPane: View {
     "close-pane": ["Ctrl+CmdOrCtrl+W"],
   ]
 
-  /// Rows whose keys the native app does not bind yet, with the unit that brings them (docs/ROADMAP.md N4): several
-  /// windows (P6), the terminal's line and word keys and pasted files (P8), multi-select clicks in the sidebar (P5),
-  /// 插入路径到终端 (P8).
+  /// Rows whose keys the native app does not bind yet, with the unit that brings them (docs/ROADMAP.md N4): the
+  /// terminal's line and word keys and pasted files (P8), multi-select clicks in the sidebar (P5), 插入路径到终端 (P8).
   static let unbound: Set<String> = [
-    "open-project-in-window", "delete-line", "line-ends", "word", "paste-file", "file-insert", "multi-pick",
+    "delete-line", "line-ends", "word", "paste-file", "file-insert", "multi-pick",
   ]
 
   /// What the page lists.

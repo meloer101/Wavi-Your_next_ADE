@@ -1,8 +1,10 @@
 // The main area's split (PRD F20 · Figma 139K) as one window holds it: the tree of panes (WaviKit's SplitNode, nil =
-// the shown session alone), the area it is laid out in, the ⌘D picker's filter, and a session being dragged onto it.
-// The session with the keyboard is the window's shown session (MainWindow's `selectedTab`); every change here takes
-// it and returns the one that has the keyboard after, as the Electron store's split actions do
-// (src/renderer/state/workspace.ts openPicker / pickForPane / closePane / dropSession, split/commands.ts).
+// the shown session alone), the session with the keyboard (the window's shown session), the area it is laid out in,
+// the ⌘D picker's filter, and a session being dragged onto it. Every change here takes the session with the keyboard
+// and returns the one that has it after, as the Electron store's split actions do (src/renderer/state/workspace.ts
+// openPicker / pickForPane / closePane / dropSession, split/commands.ts). Each window has one (AppWindows): a session
+// put in a pane leaves the other windows (`claim`), and one dragged out of the window or moved by the menu gets a
+// window of its own (`moveOut`, PRD F20 · 多窗口). Esc during a drag cancels it (split/drag.ts).
 import SwiftUI
 import WaviKit
 
@@ -10,7 +12,13 @@ import WaviKit
 @Observable
 final class PaneLayout {
   /// Two to four panes; nil while one session fills the area.
-  private(set) var split: SplitNode?
+  private(set) var split: SplitNode? {
+    didSet { if split != oldValue { changed() } }
+  }
+  /// The session with the keyboard, "" for none: the window's shown session.
+  var current = "" {
+    didSet { if current != oldValue { changed() } }
+  }
   /// The main area's frame in the window (SwiftUI's global space), as last laid out.
   var outer: CGRect = .zero
   /// The ⌘D / ⇧⌘D picker has the keyboard: no session pane is the focused one (Figma 139K).
@@ -31,7 +39,17 @@ final class PaneLayout {
     var drop: SplitDrop?
     /// The pointer in the area, when it is over it.
     var local: CGPoint?
+    /// The pointer is outside the window: releasing opens the session in a new window (142B).
+    var outside = false
   }
+
+  /// The window's content size (SwiftUI's global space of the window starts at its top-left): a drag past it is out of
+  /// the window.
+  var windowSize: CGSize = .zero
+  /// The drag Esc cancelled: its further moves and its release do nothing.
+  @ObservationIgnored private var cancelled: String?
+  /// Watches for Esc while a drag is on.
+  @ObservationIgnored private var escape: Any?
 
   /// Figma 139K: split panes start 20 right of the sidebar and 8 below the toolbar, and end 16 from the window's
   /// trailing edge and 8 above its bottom; one session fills the column.
@@ -52,9 +70,28 @@ final class PaneLayout {
   /// The size the panes share.
   var area: SplitSize { SplitSize(width: frame.width, height: frame.height) }
 
-  /// The window's session with the keyboard, and how to give it to another (set by the window).
-  @ObservationIgnored var active: () -> String? = { nil }
-  @ObservationIgnored var setActive: (String) -> Void = { _ in }
+  /// The window's session with the keyboard, nil for none.
+  func active() -> String? { current.isEmpty ? nil : current }
+
+  /// Gives the keyboard to another session.
+  func setActive(_ id: String) { current = id }
+
+  /// The window's panes and keyboard as WaviKit's PaneView (what workspace.json saves).
+  var view: PaneView { PaneView(split: split, activeSessionId: active()) }
+
+  /// Takes another window's panes (a restored window, or a session taken out by another window).
+  func load(_ view: PaneView) {
+    split = view.split.flatMap { $0.paneIds.count >= 2 ? $0 : nil }
+    current = view.activeSessionId ?? ""
+    picking = false
+  }
+
+  /// A session put in a pane here: it leaves the other windows (AppWindows.claim).
+  @ObservationIgnored var claim: (String) -> Void = { _ in }
+  /// A session to move to a new window of its own, with its frame (Electron's coordinates) when it was dragged out.
+  @ObservationIgnored var moveOut: (String, WindowBounds?) -> Void = { _, _ in }
+  /// The panes or the keyboard changed: the windows are saved.
+  @ObservationIgnored var changed: () -> Void = {}
 
   /// The panes as a tree, a lone session included; nil when the window shows none.
   func root(_ active: String?) -> SplitNode? {
@@ -102,6 +139,7 @@ final class PaneLayout {
   /// The picker shows `id`: it takes the picker's pane and the keyboard.
   func pick(_ id: String) -> String? {
     guard let split, split.hasPane(SplitNode.pickerPane), !split.hasPane(id) else { return nil }
+    claim(id)
     self.split = split.replacing(SplitNode.pickerPane, with: id)
     picking = false
     return id
@@ -128,6 +166,7 @@ final class PaneLayout {
   /// A session dropped on a pane: replaces it, or a new pane on that side; one already shown moves. It gets the keyboard.
   func drop(_ id: String, on target: String, zone: DropZone, active: String?) -> String? {
     guard let tree = root(active), tree.hasPane(target) else { return active }
+    claim(id)
     let next = tree.placing(id, on: target, zone: zone)
     split = next.paneIds.count >= 2 ? next : nil
     return id
@@ -161,19 +200,74 @@ final class PaneLayout {
 
   // MARK: - Drags (split/drag.ts)
 
-  /// A session dragged to a point of the window: where it would land.
+  /// A session dragged to a point of the window: where it would land; past the window's edge, a new window.
   func dragMoved(_ id: String, to location: CGPoint) {
-    let (drop, local) = dropAt(location, dragged: id, active: active())
-    drag = SessionDrag(id: id, location: location, drop: drop, local: local)
+    guard cancelled != id else { return }
+    let outside =
+      windowSize != .zero && !CGRect(origin: .zero, size: windowSize).contains(location)
+    let (drop, local) = outside ? (nil, nil) : dropAt(location, dragged: id, active: active())
+    if drag == nil { watchEscape() }
+    drag = SessionDrag(id: id, location: location, drop: drop, local: local, outside: outside)
   }
 
-  /// Released: dropped where it would land, unless that is refused or off the area.
-  func dragEnded(_ id: String, at location: CGPoint) {
+  /// Released: dropped where it would land, unless that is refused or off the area; outside the window, the session
+  /// moves to a new window there (`screen`: the pointer on screen, AppKit's coordinates), about the size of its pane.
+  func dragEnded(_ id: String, at location: CGPoint, screen: CGPoint? = NSEvent.mouseLocation) {
+    if cancelled == id {
+      cancelled = nil
+      return
+    }
     dragMoved(id, to: location)
-    let target = drag?.drop
-    drag = nil
-    guard let target, target.refused == nil else { return }
+    let last = drag
+    endDrag()
+    if last?.outside == true {
+      moveOut(id, screen.map { newWindowFrame(id, at: $0) })
+      return
+    }
+    guard let target = last?.drop, target.refused == nil else { return }
     setActive(drop(id, on: target.id, zone: target.zone, active: active()) ?? id)
+  }
+
+  /// Esc during a drag (split/drag.ts `escape`): it ends where it started, nothing dropped; the gesture's further moves
+  /// and its release are ignored.
+  func cancelDrag() {
+    guard let drag else { return }
+    cancelled = drag.id
+    endDrag()
+  }
+
+  /// Whether Esc cancelled the drag of `id` (its gesture has not ended yet).
+  func isCancelled(_ id: String) -> Bool { cancelled == id }
+
+  /// The drag is over: the chip goes and Esc is no longer watched.
+  func endDrag() {
+    drag = nil
+    if let escape { NSEvent.removeMonitor(escape) }
+    escape = nil
+  }
+
+  private func watchEscape() {
+    guard escape == nil else { return }
+    escape = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+      // Esc (key code 53) while a session is dragged; any other key, or Esc after the drag, goes on as usual.
+      guard event.keyCode == 53 else { return event }
+      let cancelled = MainActor.assumeIsolated { () -> Bool in
+        guard let self, self.drag != nil else { return false }
+        self.cancelDrag()
+        return true
+      }
+      return cancelled ? nil : event
+    }
+  }
+
+  /// A dragged-out session's window: under the pointer, the title bar where it was grabbed (split/commands.ts), about
+  /// the size of its pane (the default size for a session not in a pane).
+  private func newWindowFrame(_ id: String, at point: CGPoint) -> WindowBounds {
+    let pane = split == nil ? nil : panes(active()).first { $0.id == id }
+    let width = pane?.rect.width ?? AppWindows.newSize.width
+    let height = pane?.rect.height ?? AppWindows.newSize.height
+    let top = WindowGeometry.electron(NSRect(x: point.x, y: point.y, width: 0, height: 0))
+    return WindowBounds(x: top.x - 80, y: top.y - 22, width: width.rounded(), height: height.rounded())
   }
 
   // MARK: - Commands (split/commands.ts), from the 显示 menu and the checks
@@ -193,6 +287,20 @@ final class PaneLayout {
     }
     guard !tree.hasPane(tab), tree.canSplit(active, side: .right, area: area) else { return }
     setActive(drop(tab, on: active, zone: .side(.right), active: active) ?? tab)
+  }
+
+  /// 显示 › 把这一格移到新窗口 (split/commands.ts `moveFocusedPaneToNewWindow`): the session with the keyboard, as a
+  /// window of about its pane's size offset from this one; nothing while the picker has the keyboard.
+  func moveFocusedToNewWindow(from frame: NSRect?) {
+    guard let id = active(), !picking else { return }
+    let pane = split == nil ? nil : panes(id).first { $0.id == id }
+    let bounds = frame.map { frame -> WindowBounds in
+      let origin = WindowGeometry.electron(frame)
+      return WindowBounds(
+        x: origin.x + 128, y: origin.y + 70, width: (pane?.rect.width ?? AppWindows.newSize.width).rounded(),
+        height: (pane?.rect.height ?? AppWindows.newSize.height).rounded())
+    }
+    moveOut(id, bounds)
   }
 
   /// ⌃⌘W: closes the pane the keyboard is in; its session keeps running.
