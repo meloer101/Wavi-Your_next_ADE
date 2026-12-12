@@ -106,19 +106,39 @@ struct Sidebar: View {
         Section {
           if !sessions.collapsed.contains(section.id) {
             ForEach(section.rows) { row in
-              // 138A2 leaves 4 more between two sections than the system does, whose header height is fixed.
+              // 138A2 leaves 4 more between two sections than the system does, whose header height is fixed; it goes
+              // under the section's last line, a row's members and lines included.
               let gap: CGFloat = row.id == section.rows.last?.id && section.id != sections.last?.id ? 4 : 0
               let selected = selection == .session(row.id) || picked.contains(row.id)
+              let trailing = row.fold == nil && row.after.isEmpty
               SidebarItem(
-                selected: selected, outlined: !selected && onScreen.contains(row.id), gapAbove: 2, gapBelow: gap
+                selected: selected, outlined: !selected && onScreen.contains(row.id), gapAbove: 2,
+                gapBelow: trailing ? gap : 0
               ) {
                 click(row.id)
               } label: {
                 SessionRow(row: row)
+                  .padding(.leading, CGFloat(row.depth) * SideLineRow.indent)
               }
               .sessionDragSource(row.id, layout: panes)
               .contextMenu { rowMenu(row.id, picks: picks) }
               .id(SidebarSelection.session(row.id))
+              if let fold = row.fold {
+                SidebarItem(selected: false, gapAbove: 2, gapBelow: row.after.isEmpty ? gap : 0) {
+                  store.toggleGroup(owner: row.id, tabs: row.tabs)
+                } label: {
+                  MembersFoldRow(fold: fold)
+                }
+                .accessibilityAddTraits(.isButton)
+              }
+              ForEach(row.after, id: \.id) { line in
+                SidebarItem(selected: false, gapAbove: 2, gapBelow: line.id == row.after.last?.id ? gap : 0) {
+                  picked = []
+                  select(.session(row.id))
+                } label: {
+                  SideLineRow(line: line)
+                }
+              }
             }
           }
         } header: {
@@ -575,7 +595,7 @@ struct SessionRow: View {
     VStack(alignment: .leading, spacing: 2) {
       HStack(spacing: 6) {
         StatusGlyph(status: live.glyph)
-        Text(verbatim: row.title)
+        Text(verbatim: row.shownTitle ?? row.title)
           .foregroundStyle(Color(nsColor: SidebarPanelStyle.label))
           .font(.system(size: 13, weight: .medium))
           .lineLimit(1)
@@ -605,11 +625,21 @@ struct SessionRow: View {
     }
     // Lines of 16 and 14, 7 over and under: a 46 pill, and with the 2 over it one row every 48 (138A2 Session Row).
     .padding(.vertical, 7)
+    .overlay(alignment: .bottomLeading) {
+      if let progress = Todos.progress(status.facts.todos[row.id] ?? []) { TodoLine(progress: progress) }
+    }
+  }
+
+  /// The second line's text: what the session does, or for a session a 定时任务 opened `定时 · <branch>` (Figma 142K)
+  /// unless it waits on you.
+  private func action(_ live: SessionLive) -> String {
+    guard row.scheduled, live.glyph != .waiting, live.glyph != .error else { return live.action }
+    return String(ui: "定时 · \(row.branch)")
   }
 
   private func actionLine(_ live: SessionLive) -> some View {
     HStack(spacing: 6) {
-      Text(verbatim: live.action)
+      Text(verbatim: action(live))
         .foregroundStyle(
           live.glyph == .waiting
             ? AnyShapeStyle(SessionStatus.waiting.tint) : AnyShapeStyle(Color(nsColor: SidebarPanelStyle.secondary))
@@ -668,6 +698,118 @@ struct PrTag: View {
     case .passing: ("checkmark", .green)
     case .failing: ("xmark", .red)
     case .pending: ("circle.dashed", Color(nsColor: SidebarPanelStyle.tertiary))
+    }
+  }
+}
+
+/// The 1 pt line along the foot of a row whose agent keeps a todo list: as long as the share done (Figma 142C,
+/// MetaChips.tsx `TodoLine`). Drawn under the pill's text, in the label's colour.
+private struct TodoLine: View {
+  let progress: TodoProgress
+
+  var body: some View {
+    GeometryReader { box in
+      Rectangle()
+        .fill(Color(nsColor: SidebarPanelStyle.label))
+        .frame(width: box.size.width * CGFloat(progress.done) / CGFloat(max(progress.total, 1)), height: 1)
+        .frame(maxHeight: .infinity, alignment: .bottom)
+    }
+    .accessibilityHidden(true)
+  }
+}
+
+/// `› N 个成员` and a small glyph and count per status, most urgent first (Figma 111G / 111H, sidebar/FoldRow.tsx): the
+/// one row that stands for a session's members; a click opens or folds them and selects nothing.
+private struct MembersFoldRow: View {
+  let fold: FoldRow
+
+  var body: some View {
+    HStack(spacing: 6) {
+      Image(systemName: fold.expanded ? "chevron.down" : "chevron.right")
+        .font(.system(size: 10, weight: .semibold))
+        .foregroundStyle(Color(nsColor: SidebarPanelStyle.tertiary))
+        .frame(width: 16)
+      Text("\(fold.total) 个成员")
+        .foregroundStyle(Color(nsColor: SidebarPanelStyle.secondary))
+      HStack(spacing: 8) {
+        ForEach(fold.counts, id: \.status) { count in
+          HStack(spacing: 3) {
+            StatusGlyph(status: StatusRules.glyph(count.status, phase: nil), size: 10)
+              .frame(width: 12, height: 12)
+            Text(verbatim: String(count.count)).monospacedDigit()
+              .foregroundStyle(Color(nsColor: SidebarPanelStyle.secondary))
+          }
+        }
+      }
+      Spacer(minLength: 0)
+    }
+    .font(.system(size: 11))
+    .frame(height: 18)
+    .padding(.vertical, 6)
+    .padding(.leading, SideLineRow.inset(fold.depth))
+    .accessibilityElement(children: .combine)
+    .accessibilityValue(Text(fold.expanded ? "已展开" : "已折叠"))
+  }
+}
+
+/// A line under a session (Figma 44B / 83B / 82′F / 142D, sidebar/SubagentRow.tsx): a subagent (status · task · model),
+/// a dispatched session waiting for 开始 (a dashed circle, 待开始), the agent team's `队伍 · N 人` line, or a teammate
+/// with what it does on a second line. Display only: a click selects the session it hangs under.
+struct SideLineRow: View {
+  let line: SideRow
+  /// A nested session row's indent per level.
+  static let indent: CGFloat = 16
+
+  /// Where a line's glyph column starts at `depth` (1 for a session's own lines): 10 in from its session's glyph.
+  static func inset(_ depth: Int) -> CGFloat { 10 + CGFloat(max(depth - 1, 0)) * indent }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      HStack(spacing: 6) {
+        glyph.frame(width: 16, height: 16)
+        Text(verbatim: line.title)
+          .foregroundStyle(Color(nsColor: SidebarPanelStyle.label))
+          .font(.system(size: 12))
+          .lineLimit(1)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        if let right = line.right ?? (line.model.isEmpty ? nil : line.model) {
+          Text(verbatim: right)
+            .foregroundStyle(Color(nsColor: SidebarPanelStyle.tertiary))
+            .font(.system(size: 11))
+            .lineLimit(1)
+            .fixedSize()
+        }
+      }
+      .frame(height: 18)
+      if let detail = line.detail {
+        Text(verbatim: detail)
+          .foregroundStyle(Color(nsColor: SidebarPanelStyle.secondary))
+          .font(.system(size: 11))
+          .lineLimit(1)
+          .frame(height: 14)
+          .padding(.leading, 22)
+      }
+    }
+    .padding(.vertical, 6)
+    .padding(.leading, Self.inset(line.depth))
+    .accessibilityElement(children: .combine)
+  }
+
+  @ViewBuilder private var glyph: some View {
+    switch line.kind {
+    case .team:
+      Image(systemName: "person.3")
+        .font(.system(size: 11))
+        .foregroundStyle(Color(nsColor: SidebarPanelStyle.secondary))
+    case .pending:
+      Circle()
+        .strokeBorder(style: StrokeStyle(lineWidth: 1.2, dash: [2, 2]))
+        .foregroundStyle(Color(nsColor: SidebarPanelStyle.tertiary))
+        .frame(width: 11, height: 11)
+        .accessibilityLabel(Text("待开始"))
+    default:
+      StatusGlyph(
+        status: StatusRules.glyph(line.glyph ?? (line.attention ? .needsYou : .running), phase: nil), size: 11)
     }
   }
 }

@@ -1,0 +1,761 @@
+{
+  "teams": {
+    "loop": {
+      "startedAt": 0,
+      "members": [
+        {
+          "name": "lead",
+          "agentId": "",
+          "state": "idle",
+          "spans": [
+            {
+              "from": 0,
+              "to": 12000,
+              "kind": "working"
+            }
+          ]
+        },
+        {
+          "name": "coder",
+          "agentId": "acoder",
+          "state": "idle",
+          "spans": [
+            {
+              "from": 12000,
+              "to": 240000,
+              "kind": "working"
+            }
+          ]
+        },
+        {
+          "name": "reviewer",
+          "agentId": "areviewer",
+          "state": "working",
+          "spans": [
+            {
+              "from": 480000,
+              "kind": "working"
+            }
+          ]
+        },
+        {
+          "name": "docs",
+          "agentId": "adocs",
+          "state": "asking",
+          "spans": [
+            {
+              "from": 540000,
+              "kind": "asking"
+            }
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "from": "lead",
+          "to": "docs",
+          "text": "补文档",
+          "at": 6000
+        },
+        {
+          "from": "coder",
+          "to": "reviewer",
+          "text": "第 1 版好了",
+          "at": 240000
+        },
+        {
+          "from": "reviewer",
+          "to": "coder",
+          "text": "退回",
+          "at": 360000
+        },
+        {
+          "from": "coder",
+          "to": "reviewer",
+          "text": "第 2 版好了",
+          "at": 480000
+        },
+        {
+          "from": "coder",
+          "to": "coder",
+          "text": "自言自语",
+          "at": 510000
+        },
+        {
+          "from": "nobody",
+          "to": "coder",
+          "text": "不在队伍里",
+          "at": 540000
+        }
+      ]
+    },
+    "fresh": {
+      "startedAt": 0,
+      "members": [
+        {
+          "name": "lead",
+          "agentId": "",
+          "state": "idle",
+          "spans": [
+            {
+              "from": 0,
+              "to": 10,
+              "kind": "working"
+            }
+          ]
+        }
+      ],
+      "messages": []
+    },
+    "old": {
+      "startedAt": 0,
+      "members": [
+        {
+          "name": "lead",
+          "agentId": "",
+          "state": "working",
+          "spans": [
+            {
+              "from": 0,
+              "to": 300000,
+              "kind": "working"
+            },
+            {
+              "from": 1800000,
+              "kind": "working"
+            }
+          ]
+        },
+        {
+          "name": "a",
+          "agentId": "aa",
+          "state": "asking",
+          "spans": [
+            {
+              "from": 1200000,
+              "to": 1500000,
+              "kind": "working"
+            },
+            {
+              "from": 2040000,
+              "kind": "asking"
+            }
+          ]
+        },
+        {
+          "name": "b",
+          "agentId": "ab",
+          "state": "idle",
+          "spans": [
+            {
+              "from": 60000,
+              "to": 120000,
+              "kind": "working"
+            }
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "from": "lead",
+          "to": "b",
+          "text": "旧的",
+          "at": 60000
+        },
+        {
+          "from": "b",
+          "to": "lead",
+          "text": "回到 lead",
+          "at": 1560000
+        },
+        {
+          "from": "lead",
+          "to": "a",
+          "text": "下一步",
+          "at": 1800000
+        }
+      ]
+    },
+    "just now": {
+      "startedAt": 0,
+      "members": [
+        {
+          "name": "lead",
+          "agentId": "",
+          "state": "working",
+          "spans": [
+            {
+              "from": 0,
+              "to": 300000,
+              "kind": "working"
+            },
+            {
+              "from": 1800000,
+              "kind": "working"
+            }
+          ]
+        },
+        {
+          "name": "a",
+          "agentId": "aa",
+          "state": "asking",
+          "spans": [
+            {
+              "from": 1200000,
+              "to": 1500000,
+              "kind": "working"
+            },
+            {
+              "from": 2040000,
+              "kind": "asking"
+            }
+          ]
+        },
+        {
+          "name": "b",
+          "agentId": "ab",
+          "state": "idle",
+          "spans": [
+            {
+              "from": 60000,
+              "to": 120000,
+              "kind": "working"
+            }
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "from": "lead",
+          "to": "b",
+          "text": "旧的",
+          "at": 60000
+        },
+        {
+          "from": "b",
+          "to": "lead",
+          "text": "回到 lead",
+          "at": 1560000
+        },
+        {
+          "from": "lead",
+          "to": "a",
+          "text": "下一步",
+          "at": 1800000
+        }
+      ]
+    }
+  },
+  "zh": [
+    {
+      "name": "loop",
+      "now": 600000,
+      "out": {
+        "bars": [
+          {
+            "lane": 0,
+            "left": 0,
+            "width": 2,
+            "kind": "done"
+          },
+          {
+            "lane": 1,
+            "left": 2,
+            "width": 38,
+            "kind": "done"
+          },
+          {
+            "lane": 2,
+            "left": 80,
+            "width": 20,
+            "kind": "working"
+          },
+          {
+            "lane": 3,
+            "left": 90,
+            "width": 10,
+            "kind": "asking"
+          }
+        ],
+        "arrows": [
+          {
+            "x": 1,
+            "from": 0,
+            "to": 3,
+            "label": "补文档",
+            "latest": false,
+            "gap": 2,
+            "room": 99
+          },
+          {
+            "x": 40,
+            "from": 1,
+            "to": 2,
+            "label": "第 1 版好了",
+            "latest": false,
+            "gap": 1,
+            "room": 20
+          },
+          {
+            "x": 60,
+            "from": 2,
+            "to": 1,
+            "label": "退回",
+            "latest": false,
+            "gap": 1,
+            "room": 20
+          },
+          {
+            "x": 80,
+            "from": 1,
+            "to": 2,
+            "label": "第 2 版好了",
+            "latest": true,
+            "gap": 1,
+            "room": 20
+          }
+        ],
+        "ticks": [
+          {
+            "left": 0,
+            "label": "10m 前"
+          },
+          {
+            "left": 50,
+            "label": "5m 前"
+          },
+          {
+            "left": 100,
+            "label": "现在"
+          }
+        ]
+      }
+    },
+    {
+      "name": "fresh",
+      "now": 1000,
+      "out": {
+        "bars": [
+          {
+            "lane": 0,
+            "left": 99.16666666666667,
+            "width": 0.4,
+            "kind": "done"
+          }
+        ],
+        "arrows": [],
+        "ticks": [
+          {
+            "left": 0,
+            "label": "2m 前"
+          },
+          {
+            "left": 50,
+            "label": "1m 前"
+          },
+          {
+            "left": 100,
+            "label": "现在"
+          }
+        ]
+      }
+    },
+    {
+      "name": "old",
+      "now": 2400000,
+      "out": {
+        "bars": [
+          {
+            "lane": 0,
+            "left": 66.66666666666666,
+            "width": 33.33333333333334,
+            "kind": "working"
+          },
+          {
+            "lane": 1,
+            "left": 33.33333333333333,
+            "width": 16.66666666666667,
+            "kind": "done"
+          },
+          {
+            "lane": 1,
+            "left": 80,
+            "width": 20,
+            "kind": "asking"
+          }
+        ],
+        "arrows": [
+          {
+            "x": 53.333333333333336,
+            "from": 2,
+            "to": 0,
+            "label": "回到 lead",
+            "latest": false,
+            "gap": 0,
+            "room": 13.333333333333321
+          },
+          {
+            "x": 66.66666666666666,
+            "from": 0,
+            "to": 1,
+            "label": "下一步",
+            "latest": true,
+            "gap": 0,
+            "room": 33.33333333333334
+          }
+        ],
+        "ticks": [
+          {
+            "left": 0,
+            "label": "30m 前"
+          },
+          {
+            "left": 50,
+            "label": "15m 前"
+          },
+          {
+            "left": 100,
+            "label": "现在"
+          }
+        ]
+      }
+    },
+    {
+      "name": "just now",
+      "now": 1820000,
+      "out": {
+        "bars": [
+          {
+            "lane": 0,
+            "left": 0,
+            "width": 15.555555555555555,
+            "kind": "done"
+          },
+          {
+            "lane": 0,
+            "left": 98.88888888888889,
+            "width": 1.1111111111111143,
+            "kind": "working"
+          },
+          {
+            "lane": 1,
+            "left": 65.55555555555556,
+            "width": 16.666666666666657,
+            "kind": "done"
+          },
+          {
+            "lane": 1,
+            "left": 100,
+            "width": 0.4,
+            "kind": "asking"
+          },
+          {
+            "lane": 2,
+            "left": 2.2222222222222223,
+            "width": 3.333333333333333,
+            "kind": "done"
+          }
+        ],
+        "arrows": [
+          {
+            "x": 2.2222222222222223,
+            "from": 0,
+            "to": 2,
+            "label": "旧的",
+            "latest": false,
+            "gap": 1,
+            "room": 83.33333333333333
+          },
+          {
+            "x": 85.55555555555556,
+            "from": 2,
+            "to": 0,
+            "label": "回到 lead",
+            "latest": false,
+            "gap": 0,
+            "room": 13.333333333333329
+          },
+          {
+            "x": 98.88888888888889,
+            "from": 0,
+            "to": 1,
+            "label": "下一步",
+            "latest": true,
+            "gap": 0,
+            "room": 1.1111111111111143
+          }
+        ],
+        "ticks": [
+          {
+            "left": 0,
+            "label": "30m 前"
+          },
+          {
+            "left": 50,
+            "label": "15m 前"
+          },
+          {
+            "left": 100,
+            "label": "现在"
+          }
+        ]
+      }
+    }
+  ],
+  "en": [
+    {
+      "name": "loop",
+      "now": 600000,
+      "out": {
+        "bars": [
+          {
+            "lane": 0,
+            "left": 0,
+            "width": 2,
+            "kind": "done"
+          },
+          {
+            "lane": 1,
+            "left": 2,
+            "width": 38,
+            "kind": "done"
+          },
+          {
+            "lane": 2,
+            "left": 80,
+            "width": 20,
+            "kind": "working"
+          },
+          {
+            "lane": 3,
+            "left": 90,
+            "width": 10,
+            "kind": "asking"
+          }
+        ],
+        "arrows": [
+          {
+            "x": 1,
+            "from": 0,
+            "to": 3,
+            "label": "补文档",
+            "latest": false,
+            "gap": 2,
+            "room": 99
+          },
+          {
+            "x": 40,
+            "from": 1,
+            "to": 2,
+            "label": "第 1 版好了",
+            "latest": false,
+            "gap": 1,
+            "room": 20
+          },
+          {
+            "x": 60,
+            "from": 2,
+            "to": 1,
+            "label": "退回",
+            "latest": false,
+            "gap": 1,
+            "room": 20
+          },
+          {
+            "x": 80,
+            "from": 1,
+            "to": 2,
+            "label": "第 2 版好了",
+            "latest": true,
+            "gap": 1,
+            "room": 20
+          }
+        ],
+        "ticks": [
+          {
+            "left": 0,
+            "label": "10m ago"
+          },
+          {
+            "left": 50,
+            "label": "5m ago"
+          },
+          {
+            "left": 100,
+            "label": "now"
+          }
+        ]
+      }
+    },
+    {
+      "name": "fresh",
+      "now": 1000,
+      "out": {
+        "bars": [
+          {
+            "lane": 0,
+            "left": 99.16666666666667,
+            "width": 0.4,
+            "kind": "done"
+          }
+        ],
+        "arrows": [],
+        "ticks": [
+          {
+            "left": 0,
+            "label": "2m ago"
+          },
+          {
+            "left": 50,
+            "label": "1m ago"
+          },
+          {
+            "left": 100,
+            "label": "now"
+          }
+        ]
+      }
+    },
+    {
+      "name": "old",
+      "now": 2400000,
+      "out": {
+        "bars": [
+          {
+            "lane": 0,
+            "left": 66.66666666666666,
+            "width": 33.33333333333334,
+            "kind": "working"
+          },
+          {
+            "lane": 1,
+            "left": 33.33333333333333,
+            "width": 16.66666666666667,
+            "kind": "done"
+          },
+          {
+            "lane": 1,
+            "left": 80,
+            "width": 20,
+            "kind": "asking"
+          }
+        ],
+        "arrows": [
+          {
+            "x": 53.333333333333336,
+            "from": 2,
+            "to": 0,
+            "label": "回到 lead",
+            "latest": false,
+            "gap": 0,
+            "room": 13.333333333333321
+          },
+          {
+            "x": 66.66666666666666,
+            "from": 0,
+            "to": 1,
+            "label": "下一步",
+            "latest": true,
+            "gap": 0,
+            "room": 33.33333333333334
+          }
+        ],
+        "ticks": [
+          {
+            "left": 0,
+            "label": "30m ago"
+          },
+          {
+            "left": 50,
+            "label": "15m ago"
+          },
+          {
+            "left": 100,
+            "label": "now"
+          }
+        ]
+      }
+    },
+    {
+      "name": "just now",
+      "now": 1820000,
+      "out": {
+        "bars": [
+          {
+            "lane": 0,
+            "left": 0,
+            "width": 15.555555555555555,
+            "kind": "done"
+          },
+          {
+            "lane": 0,
+            "left": 98.88888888888889,
+            "width": 1.1111111111111143,
+            "kind": "working"
+          },
+          {
+            "lane": 1,
+            "left": 65.55555555555556,
+            "width": 16.666666666666657,
+            "kind": "done"
+          },
+          {
+            "lane": 1,
+            "left": 100,
+            "width": 0.4,
+            "kind": "asking"
+          },
+          {
+            "lane": 2,
+            "left": 2.2222222222222223,
+            "width": 3.333333333333333,
+            "kind": "done"
+          }
+        ],
+        "arrows": [
+          {
+            "x": 2.2222222222222223,
+            "from": 0,
+            "to": 2,
+            "label": "旧的",
+            "latest": false,
+            "gap": 1,
+            "room": 83.33333333333333
+          },
+          {
+            "x": 85.55555555555556,
+            "from": 2,
+            "to": 0,
+            "label": "回到 lead",
+            "latest": false,
+            "gap": 0,
+            "room": 13.333333333333329
+          },
+          {
+            "x": 98.88888888888889,
+            "from": 0,
+            "to": 1,
+            "label": "下一步",
+            "latest": true,
+            "gap": 0,
+            "room": 1.1111111111111143
+          }
+        ],
+        "ticks": [
+          {
+            "left": 0,
+            "label": "30m ago"
+          },
+          {
+            "left": 50,
+            "label": "15m ago"
+          },
+          {
+            "left": 100,
+            "label": "now"
+          }
+        ]
+      }
+    }
+  ]
+}

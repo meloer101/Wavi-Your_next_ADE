@@ -42,6 +42,7 @@ struct MainWindow: View {
   @Environment(Overlays.self) private var overlays
   @Environment(GitButtons.self) private var gitButtons
   @Environment(WorktreeServices.self) private var worktreeServices
+  @Environment(DispatchHub.self) private var dispatch
 
   init(store: WorkspaceStore, windows: AppWindows, key: String = AppWindows.main, launch: LaunchPreview) {
     self.store = store
@@ -215,6 +216,7 @@ struct MainWindow: View {
         sessionTabs.endTerminal = { [terminals, guis] id in
           if guis.isGui(id) { guis.close(id) } else { terminals.close(id) }
         }
+        sessionTabs.confirms = { [dispatch] in dispatch.confirms }
         guard isMain else { return }
         connectWindows()
         if store.isPreview, panes.current.isEmpty, let first = Self.firstSession(store, launch) {
@@ -276,6 +278,12 @@ struct MainWindow: View {
       }
       .onChange(of: selection) { _, row in
         if row == .overview { find.dismiss() }
+      }
+      // A session shown opens the groups above it, so its row is not folded away (workspace.ts `expandGroups`).
+      .onChange(of: selectedTab, initial: true) { _, id in
+        guard !id.isEmpty, !sessionTabs.groupByStatus else { return }
+        let sessions = store.file.sessions.map { GroupSession(id: $0.id, status: .idle, dispatchedBy: $0.dispatchedBy) }
+        store.expandGroups(SessionGroups.ancestors(sessions, id))
       }
       .onChange(of: columns) { _, now in
         if !isMain { windows.setSidebarCollapsed(key, now == .detailOnly) }
@@ -561,6 +569,10 @@ struct MainWindow: View {
           .id(id)
         // The setup script failed or was not run (Figma 144C).
         SetupStrip(session: id)
+        // Claude's agent team under the lead's terminal (Figma 142E).
+        TeamStrip(session: id)
+          .padding(.horizontal, 20)
+          .padding(.bottom, 12)
         // Dispatch's confirm bar and held messages (139M): 8 under the terminal surface, at its width.
         DispatchBars(session: id, agent: agent(id))
           .id(id)
@@ -631,7 +643,8 @@ struct MainWindow: View {
       SessionToolbar(
         worktree: state.worktree(of: selectedTab), selectedTab: tabBinding, kind: meterKind,
         live: status.live(selectedTab), inspector: inspectorBinding, status: status, commands: menuCommands,
-        path: store.worktree(of: selectedTab)?.path, claimed: isMain ? autoClaimed : nil, panels: isMain
+        path: store.worktree(of: selectedTab)?.path, claimed: isMain ? autoClaimed : nil,
+        scheduledBy: store.session(selectedTab)?.scheduledBy?.name, panels: isMain
       ) { kind in
         startTab(like: selectedTab, kind: kind)
       }

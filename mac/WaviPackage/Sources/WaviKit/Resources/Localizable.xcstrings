@@ -805,6 +805,24 @@
         }
       }
     },
+    "%lldm 前" : {
+      "comment" : "team strip: lane axis (team/lane-layout.ts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldm ago"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldm 前"
+          }
+        }
+      }
+    },
     "- 不要写署名，不要提到 AI，不要写本机的绝对路径。\n只回答 JSON：{\"title\": \"<标题>\", \"body\": \"<正文>\"}。" : {
       "comment" : "AI 写 prompt (ship-writer): PR text instructions, tail",
       "localizations" : {
@@ -3916,6 +3934,24 @@
         }
       }
     },
+    "待开始" : {
+      "comment" : "sidebar: lines under a session (sidebar/model.ts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting to start"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待开始"
+          }
+        }
+      }
+    },
     "必需的检查没通过：%@" : {
       "comment" : "pull requests",
       "localizations" : {
@@ -5390,6 +5426,24 @@
         }
       }
     },
+    "现在" : {
+      "comment" : "team strip: lane axis (team/lane-layout.ts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "now"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在"
+          }
+        }
+      }
+    },
     "现在合并不了" : {
       "comment" : "ship (main)",
       "localizations" : {
@@ -6365,6 +6419,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Missed"
+          }
+        }
+      }
+    },
+    "队伍 · %lld 人" : {
+      "comment" : "sidebar: lines under a session (sidebar/model.ts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Team · %lld member"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Team · %lld members"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "队伍 · %lld 人"
           }
         }
       }

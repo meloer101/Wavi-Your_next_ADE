@@ -1,0 +1,1746 @@
+{
+  "rows": [
+    {
+      "id": "a",
+      "title": "Cookie 会话迁移",
+      "status": "running",
+      "askingAgents": [
+        "sub2"
+      ]
+    },
+    {
+      "id": "b",
+      "title": "登录接口测试",
+      "status": "done_unread"
+    },
+    {
+      "id": "c",
+      "title": "Cookie 会话迁移 · Codex",
+      "status": "needs_you",
+      "dispatchedBy": "a"
+    },
+    {
+      "id": "d",
+      "title": "Cookie 会话迁移 · Gemini",
+      "status": "idle",
+      "dispatchedBy": "a"
+    },
+    {
+      "id": "g",
+      "title": "Cookie 会话迁移 · Codex · Pi",
+      "status": "error",
+      "dispatchedBy": "c"
+    },
+    {
+      "id": "e",
+      "title": "梳理 auth 中间件的调用链",
+      "status": "running"
+    },
+    {
+      "id": "f",
+      "title": "孤儿",
+      "status": "exited",
+      "dispatchedBy": "gone"
+    },
+    {
+      "id": "x",
+      "title": "环 1",
+      "status": "idle",
+      "dispatchedBy": "y"
+    },
+    {
+      "id": "y",
+      "title": "环 2",
+      "status": "running",
+      "dispatchedBy": "x"
+    }
+  ],
+  "groups": {
+    "a": {
+      "children": [
+        "c",
+        "d"
+      ],
+      "items": [],
+      "total": 3,
+      "counts": [
+        {
+          "status": "needs_you",
+          "count": 1
+        },
+        {
+          "status": "error",
+          "count": 1
+        },
+        {
+          "status": "idle",
+          "count": 1
+        }
+      ]
+    },
+    "c": {
+      "children": [
+        "g"
+      ],
+      "items": [],
+      "total": 1,
+      "counts": [
+        {
+          "status": "error",
+          "count": 1
+        }
+      ]
+    },
+    "x": {
+      "children": [
+        "y"
+      ],
+      "items": [],
+      "total": 1,
+      "counts": [
+        {
+          "status": "running",
+          "count": 1
+        }
+      ]
+    },
+    "y": {
+      "children": [
+        "x"
+      ],
+      "items": [],
+      "total": 1,
+      "counts": [
+        {
+          "status": "idle",
+          "count": 1
+        }
+      ]
+    }
+  },
+  "withItems": {
+    "a": {
+      "children": [
+        "c",
+        "d"
+      ],
+      "items": [
+        {
+          "id": "sub1",
+          "status": "running"
+        },
+        {
+          "id": "sub2",
+          "status": "needs_you"
+        }
+      ],
+      "total": 5,
+      "counts": [
+        {
+          "status": "needs_you",
+          "count": 2
+        },
+        {
+          "status": "error",
+          "count": 1
+        },
+        {
+          "status": "running",
+          "count": 1
+        },
+        {
+          "status": "idle",
+          "count": 1
+        }
+      ]
+    },
+    "c": {
+      "children": [
+        "g"
+      ],
+      "items": [],
+      "total": 1,
+      "counts": [
+        {
+          "status": "error",
+          "count": 1
+        }
+      ]
+    },
+    "e": {
+      "children": [],
+      "items": [
+        {
+          "id": "t",
+          "status": "idle"
+        }
+      ],
+      "total": 1,
+      "counts": [
+        {
+          "status": "idle",
+          "count": 1
+        }
+      ]
+    },
+    "x": {
+      "children": [
+        "y"
+      ],
+      "items": [],
+      "total": 1,
+      "counts": [
+        {
+          "status": "running",
+          "count": 1
+        }
+      ]
+    },
+    "y": {
+      "children": [
+        "x"
+      ],
+      "items": [],
+      "total": 1,
+      "counts": [
+        {
+          "status": "idle",
+          "count": 1
+        }
+      ]
+    }
+  },
+  "ancestors": [
+    {
+      "id": "a",
+      "out": []
+    },
+    {
+      "id": "b",
+      "out": []
+    },
+    {
+      "id": "c",
+      "out": [
+        "a"
+      ]
+    },
+    {
+      "id": "d",
+      "out": [
+        "a"
+      ]
+    },
+    {
+      "id": "g",
+      "out": [
+        "c",
+        "a"
+      ]
+    },
+    {
+      "id": "e",
+      "out": []
+    },
+    {
+      "id": "f",
+      "out": []
+    },
+    {
+      "id": "x",
+      "out": [
+        "y"
+      ]
+    },
+    {
+      "id": "y",
+      "out": [
+        "x"
+      ]
+    }
+  ],
+  "members": [
+    {
+      "id": "sub1",
+      "status": "running"
+    },
+    {
+      "id": "sub2",
+      "status": "needs_you"
+    },
+    {
+      "id": "teammate:a2",
+      "status": "needs_you"
+    }
+  ],
+  "titles": [
+    {
+      "title": "Cookie 会话迁移 · Codex",
+      "parent": "Cookie 会话迁移",
+      "out": "Codex"
+    },
+    {
+      "title": "Cookie 会话迁移 · ",
+      "parent": "Cookie 会话迁移",
+      "out": "Cookie 会话迁移 · "
+    },
+    {
+      "title": "别的",
+      "parent": "Cookie 会话迁移",
+      "out": "别的"
+    },
+    {
+      "title": "Cookie 会话迁移 · Codex",
+      "parent": null,
+      "out": "Cookie 会话迁移 · Codex"
+    }
+  ],
+  "zh": {
+    "team": [
+      {
+        "id": "team",
+        "title": "队伍 · 3 人",
+        "kind": "team"
+      },
+      {
+        "id": "teammate:a1",
+        "title": "researcher",
+        "kind": "teammate",
+        "glyph": "running",
+        "right": "Opus 5.5",
+        "detail": "读 src/middleware/*.ts",
+        "attention": false
+      },
+      {
+        "id": "teammate:a2",
+        "title": "reviewer",
+        "kind": "teammate",
+        "glyph": "needs_you",
+        "right": "Opus 5.5",
+        "detail": "等你确认：要不要保留旧的 header 认证",
+        "attention": true
+      },
+      {
+        "id": "teammate:a3",
+        "title": "tester",
+        "kind": "teammate",
+        "glyph": "idle",
+        "right": "Sonnet 5.5",
+        "detail": "空闲",
+        "attention": false
+      }
+    ],
+    "pending": {
+      "a": [
+        {
+          "id": "pending:p1",
+          "title": "Codex：补 cookie 过期的测试",
+          "kind": "pending",
+          "right": "待开始"
+        },
+        {
+          "id": "pending:p2",
+          "title": "第二个",
+          "kind": "pending",
+          "right": "待开始"
+        }
+      ]
+    },
+    "items": {
+      "a": [
+        {
+          "id": "sub1",
+          "title": "搜索 refresh 的调用点",
+          "model": "Haiku 4.5"
+        },
+        {
+          "id": "sub2",
+          "title": "审查 cookie 选项",
+          "model": "Sonnet 5.5"
+        },
+        {
+          "id": "pending:p1",
+          "title": "Codex：补 cookie 过期的测试",
+          "kind": "pending",
+          "right": "待开始"
+        },
+        {
+          "id": "pending:p2",
+          "title": "第二个",
+          "kind": "pending",
+          "right": "待开始"
+        }
+      ],
+      "c": [
+        {
+          "id": "sub3",
+          "title": "读测试",
+          "model": "Haiku 4.5"
+        }
+      ],
+      "g": [
+        {
+          "id": "sub4",
+          "title": "孙辈的子 agent"
+        }
+      ],
+      "e": [
+        {
+          "id": "team",
+          "title": "队伍 · 3 人",
+          "kind": "team"
+        },
+        {
+          "id": "teammate:a1",
+          "title": "researcher",
+          "kind": "teammate",
+          "glyph": "running",
+          "right": "Opus 5.5",
+          "detail": "读 src/middleware/*.ts",
+          "attention": false
+        },
+        {
+          "id": "teammate:a2",
+          "title": "reviewer",
+          "kind": "teammate",
+          "glyph": "needs_you",
+          "right": "Opus 5.5",
+          "detail": "等你确认：要不要保留旧的 header 认证",
+          "attention": true
+        },
+        {
+          "id": "teammate:a3",
+          "title": "tester",
+          "kind": "teammate",
+          "glyph": "idle",
+          "right": "Sonnet 5.5",
+          "detail": "空闲",
+          "attention": false
+        }
+      ]
+    },
+    "nested": [
+      {
+        "expanded": "none",
+        "out": [
+          {
+            "id": "a",
+            "depth": 0,
+            "title": "Cookie 会话迁移",
+            "fold": {
+              "ownerId": "a",
+              "expanded": false,
+              "total": 6,
+              "counts": [
+                {
+                  "status": "needs_you",
+                  "count": 2
+                },
+                {
+                  "status": "error",
+                  "count": 1
+                },
+                {
+                  "status": "running",
+                  "count": 2
+                },
+                {
+                  "status": "idle",
+                  "count": 1
+                }
+              ],
+              "depth": 1
+            },
+            "after": [
+              {
+                "sessionId": "a",
+                "id": "pending:p1",
+                "title": "Codex：补 cookie 过期的测试",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "pending",
+                "right": "待开始"
+              },
+              {
+                "sessionId": "a",
+                "id": "pending:p2",
+                "title": "第二个",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "pending",
+                "right": "待开始"
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "depth": 0,
+            "title": "登录接口测试",
+            "fold": null,
+            "after": []
+          },
+          {
+            "id": "e",
+            "depth": 0,
+            "title": "梳理 auth 中间件的调用链",
+            "fold": {
+              "ownerId": "e",
+              "expanded": false,
+              "total": 3,
+              "counts": [
+                {
+                  "status": "needs_you",
+                  "count": 1
+                },
+                {
+                  "status": "running",
+                  "count": 1
+                },
+                {
+                  "status": "idle",
+                  "count": 1
+                }
+              ],
+              "depth": 1
+            },
+            "after": []
+          },
+          {
+            "id": "f",
+            "depth": 0,
+            "title": "孤儿",
+            "fold": null,
+            "after": []
+          }
+        ]
+      },
+      {
+        "expanded": "a",
+        "out": [
+          {
+            "id": "a",
+            "depth": 0,
+            "title": "Cookie 会话迁移",
+            "fold": {
+              "ownerId": "a",
+              "expanded": true,
+              "total": 6,
+              "counts": [
+                {
+                  "status": "needs_you",
+                  "count": 2
+                },
+                {
+                  "status": "error",
+                  "count": 1
+                },
+                {
+                  "status": "running",
+                  "count": 2
+                },
+                {
+                  "status": "idle",
+                  "count": 1
+                }
+              ],
+              "depth": 1
+            },
+            "after": []
+          },
+          {
+            "id": "c",
+            "depth": 1,
+            "title": "Codex",
+            "fold": {
+              "ownerId": "c",
+              "expanded": false,
+              "total": 2,
+              "counts": [
+                {
+                  "status": "error",
+                  "count": 1
+                },
+                {
+                  "status": "running",
+                  "count": 1
+                }
+              ],
+              "depth": 2
+            },
+            "after": []
+          },
+          {
+            "id": "d",
+            "depth": 1,
+            "title": "Gemini",
+            "fold": null,
+            "after": [
+              {
+                "sessionId": "a",
+                "id": "sub1",
+                "title": "搜索 refresh 的调用点",
+                "model": "Haiku 4.5",
+                "attention": false,
+                "depth": 1
+              },
+              {
+                "sessionId": "a",
+                "id": "sub2",
+                "title": "审查 cookie 选项",
+                "model": "Sonnet 5.5",
+                "attention": true,
+                "depth": 1
+              },
+              {
+                "sessionId": "a",
+                "id": "pending:p1",
+                "title": "Codex：补 cookie 过期的测试",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "pending",
+                "right": "待开始"
+              },
+              {
+                "sessionId": "a",
+                "id": "pending:p2",
+                "title": "第二个",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "pending",
+                "right": "待开始"
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "depth": 0,
+            "title": "登录接口测试",
+            "fold": null,
+            "after": []
+          },
+          {
+            "id": "e",
+            "depth": 0,
+            "title": "梳理 auth 中间件的调用链",
+            "fold": {
+              "ownerId": "e",
+              "expanded": false,
+              "total": 3,
+              "counts": [
+                {
+                  "status": "needs_you",
+                  "count": 1
+                },
+                {
+                  "status": "running",
+                  "count": 1
+                },
+                {
+                  "status": "idle",
+                  "count": 1
+                }
+              ],
+              "depth": 1
+            },
+            "after": []
+          },
+          {
+            "id": "f",
+            "depth": 0,
+            "title": "孤儿",
+            "fold": null,
+            "after": []
+          }
+        ]
+      },
+      {
+        "expanded": "ac",
+        "out": [
+          {
+            "id": "a",
+            "depth": 0,
+            "title": "Cookie 会话迁移",
+            "fold": {
+              "ownerId": "a",
+              "expanded": true,
+              "total": 6,
+              "counts": [
+                {
+                  "status": "needs_you",
+                  "count": 2
+                },
+                {
+                  "status": "error",
+                  "count": 1
+                },
+                {
+                  "status": "running",
+                  "count": 2
+                },
+                {
+                  "status": "idle",
+                  "count": 1
+                }
+              ],
+              "depth": 1
+            },
+            "after": []
+          },
+          {
+            "id": "c",
+            "depth": 1,
+            "title": "Codex",
+            "fold": {
+              "ownerId": "c",
+              "expanded": true,
+              "total": 2,
+              "counts": [
+                {
+                  "status": "error",
+                  "count": 1
+                },
+                {
+                  "status": "running",
+                  "count": 1
+                }
+              ],
+              "depth": 2
+            },
+            "after": []
+          },
+          {
+            "id": "g",
+            "depth": 2,
+            "title": "Pi",
+            "fold": null,
+            "after": [
+              {
+                "sessionId": "c",
+                "id": "sub3",
+                "title": "读测试",
+                "model": "Haiku 4.5",
+                "attention": false,
+                "depth": 2
+              }
+            ]
+          },
+          {
+            "id": "d",
+            "depth": 1,
+            "title": "Gemini",
+            "fold": null,
+            "after": [
+              {
+                "sessionId": "a",
+                "id": "sub1",
+                "title": "搜索 refresh 的调用点",
+                "model": "Haiku 4.5",
+                "attention": false,
+                "depth": 1
+              },
+              {
+                "sessionId": "a",
+                "id": "sub2",
+                "title": "审查 cookie 选项",
+                "model": "Sonnet 5.5",
+                "attention": true,
+                "depth": 1
+              },
+              {
+                "sessionId": "a",
+                "id": "pending:p1",
+                "title": "Codex：补 cookie 过期的测试",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "pending",
+                "right": "待开始"
+              },
+              {
+                "sessionId": "a",
+                "id": "pending:p2",
+                "title": "第二个",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "pending",
+                "right": "待开始"
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "depth": 0,
+            "title": "登录接口测试",
+            "fold": null,
+            "after": []
+          },
+          {
+            "id": "e",
+            "depth": 0,
+            "title": "梳理 auth 中间件的调用链",
+            "fold": {
+              "ownerId": "e",
+              "expanded": false,
+              "total": 3,
+              "counts": [
+                {
+                  "status": "needs_you",
+                  "count": 1
+                },
+                {
+                  "status": "running",
+                  "count": 1
+                },
+                {
+                  "status": "idle",
+                  "count": 1
+                }
+              ],
+              "depth": 1
+            },
+            "after": []
+          },
+          {
+            "id": "f",
+            "depth": 0,
+            "title": "孤儿",
+            "fold": null,
+            "after": []
+          }
+        ]
+      },
+      {
+        "expanded": "all",
+        "out": [
+          {
+            "id": "a",
+            "depth": 0,
+            "title": "Cookie 会话迁移",
+            "fold": {
+              "ownerId": "a",
+              "expanded": true,
+              "total": 6,
+              "counts": [
+                {
+                  "status": "needs_you",
+                  "count": 2
+                },
+                {
+                  "status": "error",
+                  "count": 1
+                },
+                {
+                  "status": "running",
+                  "count": 2
+                },
+                {
+                  "status": "idle",
+                  "count": 1
+                }
+              ],
+              "depth": 1
+            },
+            "after": []
+          },
+          {
+            "id": "c",
+            "depth": 1,
+            "title": "Codex",
+            "fold": {
+              "ownerId": "c",
+              "expanded": true,
+              "total": 2,
+              "counts": [
+                {
+                  "status": "error",
+                  "count": 1
+                },
+                {
+                  "status": "running",
+                  "count": 1
+                }
+              ],
+              "depth": 2
+            },
+            "after": []
+          },
+          {
+            "id": "g",
+            "depth": 2,
+            "title": "Pi",
+            "fold": null,
+            "after": [
+              {
+                "sessionId": "c",
+                "id": "sub3",
+                "title": "读测试",
+                "model": "Haiku 4.5",
+                "attention": false,
+                "depth": 2
+              }
+            ]
+          },
+          {
+            "id": "d",
+            "depth": 1,
+            "title": "Gemini",
+            "fold": null,
+            "after": [
+              {
+                "sessionId": "a",
+                "id": "sub1",
+                "title": "搜索 refresh 的调用点",
+                "model": "Haiku 4.5",
+                "attention": false,
+                "depth": 1
+              },
+              {
+                "sessionId": "a",
+                "id": "sub2",
+                "title": "审查 cookie 选项",
+                "model": "Sonnet 5.5",
+                "attention": true,
+                "depth": 1
+              },
+              {
+                "sessionId": "a",
+                "id": "pending:p1",
+                "title": "Codex：补 cookie 过期的测试",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "pending",
+                "right": "待开始"
+              },
+              {
+                "sessionId": "a",
+                "id": "pending:p2",
+                "title": "第二个",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "pending",
+                "right": "待开始"
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "depth": 0,
+            "title": "登录接口测试",
+            "fold": null,
+            "after": []
+          },
+          {
+            "id": "e",
+            "depth": 0,
+            "title": "梳理 auth 中间件的调用链",
+            "fold": {
+              "ownerId": "e",
+              "expanded": true,
+              "total": 3,
+              "counts": [
+                {
+                  "status": "needs_you",
+                  "count": 1
+                },
+                {
+                  "status": "running",
+                  "count": 1
+                },
+                {
+                  "status": "idle",
+                  "count": 1
+                }
+              ],
+              "depth": 1
+            },
+            "after": [
+              {
+                "sessionId": "e",
+                "id": "team",
+                "title": "队伍 · 3 人",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "team"
+              },
+              {
+                "sessionId": "e",
+                "id": "teammate:a1",
+                "title": "researcher",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "teammate",
+                "glyph": "running",
+                "right": "Opus 5.5",
+                "detail": "读 src/middleware/*.ts"
+              },
+              {
+                "sessionId": "e",
+                "id": "teammate:a2",
+                "title": "reviewer",
+                "model": "",
+                "attention": true,
+                "depth": 1,
+                "kind": "teammate",
+                "glyph": "needs_you",
+                "right": "Opus 5.5",
+                "detail": "等你确认：要不要保留旧的 header 认证"
+              },
+              {
+                "sessionId": "e",
+                "id": "teammate:a3",
+                "title": "tester",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "teammate",
+                "glyph": "idle",
+                "right": "Sonnet 5.5",
+                "detail": "空闲"
+              }
+            ]
+          },
+          {
+            "id": "f",
+            "depth": 0,
+            "title": "孤儿",
+            "fold": null,
+            "after": []
+          }
+        ]
+      }
+    ]
+  },
+  "en": {
+    "team": [
+      {
+        "id": "team",
+        "title": "Team · 3 members",
+        "kind": "team"
+      },
+      {
+        "id": "teammate:a1",
+        "title": "researcher",
+        "kind": "teammate",
+        "glyph": "running",
+        "right": "Opus 5.5",
+        "detail": "读 src/middleware/*.ts",
+        "attention": false
+      },
+      {
+        "id": "teammate:a2",
+        "title": "reviewer",
+        "kind": "teammate",
+        "glyph": "needs_you",
+        "right": "Opus 5.5",
+        "detail": "Confirm: 要不要保留旧的 header 认证",
+        "attention": true
+      },
+      {
+        "id": "teammate:a3",
+        "title": "tester",
+        "kind": "teammate",
+        "glyph": "idle",
+        "right": "Sonnet 5.5",
+        "detail": "Idle",
+        "attention": false
+      }
+    ],
+    "pending": {
+      "a": [
+        {
+          "id": "pending:p1",
+          "title": "Codex：补 cookie 过期的测试",
+          "kind": "pending",
+          "right": "Waiting to start"
+        },
+        {
+          "id": "pending:p2",
+          "title": "第二个",
+          "kind": "pending",
+          "right": "Waiting to start"
+        }
+      ]
+    },
+    "items": {
+      "a": [
+        {
+          "id": "sub1",
+          "title": "搜索 refresh 的调用点",
+          "model": "Haiku 4.5"
+        },
+        {
+          "id": "sub2",
+          "title": "审查 cookie 选项",
+          "model": "Sonnet 5.5"
+        },
+        {
+          "id": "pending:p1",
+          "title": "Codex：补 cookie 过期的测试",
+          "kind": "pending",
+          "right": "Waiting to start"
+        },
+        {
+          "id": "pending:p2",
+          "title": "第二个",
+          "kind": "pending",
+          "right": "Waiting to start"
+        }
+      ],
+      "c": [
+        {
+          "id": "sub3",
+          "title": "读测试",
+          "model": "Haiku 4.5"
+        }
+      ],
+      "g": [
+        {
+          "id": "sub4",
+          "title": "孙辈的子 agent"
+        }
+      ],
+      "e": [
+        {
+          "id": "team",
+          "title": "Team · 3 members",
+          "kind": "team"
+        },
+        {
+          "id": "teammate:a1",
+          "title": "researcher",
+          "kind": "teammate",
+          "glyph": "running",
+          "right": "Opus 5.5",
+          "detail": "读 src/middleware/*.ts",
+          "attention": false
+        },
+        {
+          "id": "teammate:a2",
+          "title": "reviewer",
+          "kind": "teammate",
+          "glyph": "needs_you",
+          "right": "Opus 5.5",
+          "detail": "Confirm: 要不要保留旧的 header 认证",
+          "attention": true
+        },
+        {
+          "id": "teammate:a3",
+          "title": "tester",
+          "kind": "teammate",
+          "glyph": "idle",
+          "right": "Sonnet 5.5",
+          "detail": "Idle",
+          "attention": false
+        }
+      ]
+    },
+    "nested": [
+      {
+        "expanded": "none",
+        "out": [
+          {
+            "id": "a",
+            "depth": 0,
+            "title": "Cookie 会话迁移",
+            "fold": {
+              "ownerId": "a",
+              "expanded": false,
+              "total": 6,
+              "counts": [
+                {
+                  "status": "needs_you",
+                  "count": 2
+                },
+                {
+                  "status": "error",
+                  "count": 1
+                },
+                {
+                  "status": "running",
+                  "count": 2
+                },
+                {
+                  "status": "idle",
+                  "count": 1
+                }
+              ],
+              "depth": 1
+            },
+            "after": [
+              {
+                "sessionId": "a",
+                "id": "pending:p1",
+                "title": "Codex：补 cookie 过期的测试",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "pending",
+                "right": "Waiting to start"
+              },
+              {
+                "sessionId": "a",
+                "id": "pending:p2",
+                "title": "第二个",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "pending",
+                "right": "Waiting to start"
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "depth": 0,
+            "title": "登录接口测试",
+            "fold": null,
+            "after": []
+          },
+          {
+            "id": "e",
+            "depth": 0,
+            "title": "梳理 auth 中间件的调用链",
+            "fold": {
+              "ownerId": "e",
+              "expanded": false,
+              "total": 3,
+              "counts": [
+                {
+                  "status": "needs_you",
+                  "count": 1
+                },
+                {
+                  "status": "running",
+                  "count": 1
+                },
+                {
+                  "status": "idle",
+                  "count": 1
+                }
+              ],
+              "depth": 1
+            },
+            "after": []
+          },
+          {
+            "id": "f",
+            "depth": 0,
+            "title": "孤儿",
+            "fold": null,
+            "after": []
+          }
+        ]
+      },
+      {
+        "expanded": "a",
+        "out": [
+          {
+            "id": "a",
+            "depth": 0,
+            "title": "Cookie 会话迁移",
+            "fold": {
+              "ownerId": "a",
+              "expanded": true,
+              "total": 6,
+              "counts": [
+                {
+                  "status": "needs_you",
+                  "count": 2
+                },
+                {
+                  "status": "error",
+                  "count": 1
+                },
+                {
+                  "status": "running",
+                  "count": 2
+                },
+                {
+                  "status": "idle",
+                  "count": 1
+                }
+              ],
+              "depth": 1
+            },
+            "after": []
+          },
+          {
+            "id": "c",
+            "depth": 1,
+            "title": "Codex",
+            "fold": {
+              "ownerId": "c",
+              "expanded": false,
+              "total": 2,
+              "counts": [
+                {
+                  "status": "error",
+                  "count": 1
+                },
+                {
+                  "status": "running",
+                  "count": 1
+                }
+              ],
+              "depth": 2
+            },
+            "after": []
+          },
+          {
+            "id": "d",
+            "depth": 1,
+            "title": "Gemini",
+            "fold": null,
+            "after": [
+              {
+                "sessionId": "a",
+                "id": "sub1",
+                "title": "搜索 refresh 的调用点",
+                "model": "Haiku 4.5",
+                "attention": false,
+                "depth": 1
+              },
+              {
+                "sessionId": "a",
+                "id": "sub2",
+                "title": "审查 cookie 选项",
+                "model": "Sonnet 5.5",
+                "attention": true,
+                "depth": 1
+              },
+              {
+                "sessionId": "a",
+                "id": "pending:p1",
+                "title": "Codex：补 cookie 过期的测试",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "pending",
+                "right": "Waiting to start"
+              },
+              {
+                "sessionId": "a",
+                "id": "pending:p2",
+                "title": "第二个",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "pending",
+                "right": "Waiting to start"
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "depth": 0,
+            "title": "登录接口测试",
+            "fold": null,
+            "after": []
+          },
+          {
+            "id": "e",
+            "depth": 0,
+            "title": "梳理 auth 中间件的调用链",
+            "fold": {
+              "ownerId": "e",
+              "expanded": false,
+              "total": 3,
+              "counts": [
+                {
+                  "status": "needs_you",
+                  "count": 1
+                },
+                {
+                  "status": "running",
+                  "count": 1
+                },
+                {
+                  "status": "idle",
+                  "count": 1
+                }
+              ],
+              "depth": 1
+            },
+            "after": []
+          },
+          {
+            "id": "f",
+            "depth": 0,
+            "title": "孤儿",
+            "fold": null,
+            "after": []
+          }
+        ]
+      },
+      {
+        "expanded": "ac",
+        "out": [
+          {
+            "id": "a",
+            "depth": 0,
+            "title": "Cookie 会话迁移",
+            "fold": {
+              "ownerId": "a",
+              "expanded": true,
+              "total": 6,
+              "counts": [
+                {
+                  "status": "needs_you",
+                  "count": 2
+                },
+                {
+                  "status": "error",
+                  "count": 1
+                },
+                {
+                  "status": "running",
+                  "count": 2
+                },
+                {
+                  "status": "idle",
+                  "count": 1
+                }
+              ],
+              "depth": 1
+            },
+            "after": []
+          },
+          {
+            "id": "c",
+            "depth": 1,
+            "title": "Codex",
+            "fold": {
+              "ownerId": "c",
+              "expanded": true,
+              "total": 2,
+              "counts": [
+                {
+                  "status": "error",
+                  "count": 1
+                },
+                {
+                  "status": "running",
+                  "count": 1
+                }
+              ],
+              "depth": 2
+            },
+            "after": []
+          },
+          {
+            "id": "g",
+            "depth": 2,
+            "title": "Pi",
+            "fold": null,
+            "after": [
+              {
+                "sessionId": "c",
+                "id": "sub3",
+                "title": "读测试",
+                "model": "Haiku 4.5",
+                "attention": false,
+                "depth": 2
+              }
+            ]
+          },
+          {
+            "id": "d",
+            "depth": 1,
+            "title": "Gemini",
+            "fold": null,
+            "after": [
+              {
+                "sessionId": "a",
+                "id": "sub1",
+                "title": "搜索 refresh 的调用点",
+                "model": "Haiku 4.5",
+                "attention": false,
+                "depth": 1
+              },
+              {
+                "sessionId": "a",
+                "id": "sub2",
+                "title": "审查 cookie 选项",
+                "model": "Sonnet 5.5",
+                "attention": true,
+                "depth": 1
+              },
+              {
+                "sessionId": "a",
+                "id": "pending:p1",
+                "title": "Codex：补 cookie 过期的测试",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "pending",
+                "right": "Waiting to start"
+              },
+              {
+                "sessionId": "a",
+                "id": "pending:p2",
+                "title": "第二个",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "pending",
+                "right": "Waiting to start"
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "depth": 0,
+            "title": "登录接口测试",
+            "fold": null,
+            "after": []
+          },
+          {
+            "id": "e",
+            "depth": 0,
+            "title": "梳理 auth 中间件的调用链",
+            "fold": {
+              "ownerId": "e",
+              "expanded": false,
+              "total": 3,
+              "counts": [
+                {
+                  "status": "needs_you",
+                  "count": 1
+                },
+                {
+                  "status": "running",
+                  "count": 1
+                },
+                {
+                  "status": "idle",
+                  "count": 1
+                }
+              ],
+              "depth": 1
+            },
+            "after": []
+          },
+          {
+            "id": "f",
+            "depth": 0,
+            "title": "孤儿",
+            "fold": null,
+            "after": []
+          }
+        ]
+      },
+      {
+        "expanded": "all",
+        "out": [
+          {
+            "id": "a",
+            "depth": 0,
+            "title": "Cookie 会话迁移",
+            "fold": {
+              "ownerId": "a",
+              "expanded": true,
+              "total": 6,
+              "counts": [
+                {
+                  "status": "needs_you",
+                  "count": 2
+                },
+                {
+                  "status": "error",
+                  "count": 1
+                },
+                {
+                  "status": "running",
+                  "count": 2
+                },
+                {
+                  "status": "idle",
+                  "count": 1
+                }
+              ],
+              "depth": 1
+            },
+            "after": []
+          },
+          {
+            "id": "c",
+            "depth": 1,
+            "title": "Codex",
+            "fold": {
+              "ownerId": "c",
+              "expanded": true,
+              "total": 2,
+              "counts": [
+                {
+                  "status": "error",
+                  "count": 1
+                },
+                {
+                  "status": "running",
+                  "count": 1
+                }
+              ],
+              "depth": 2
+            },
+            "after": []
+          },
+          {
+            "id": "g",
+            "depth": 2,
+            "title": "Pi",
+            "fold": null,
+            "after": [
+              {
+                "sessionId": "c",
+                "id": "sub3",
+                "title": "读测试",
+                "model": "Haiku 4.5",
+                "attention": false,
+                "depth": 2
+              }
+            ]
+          },
+          {
+            "id": "d",
+            "depth": 1,
+            "title": "Gemini",
+            "fold": null,
+            "after": [
+              {
+                "sessionId": "a",
+                "id": "sub1",
+                "title": "搜索 refresh 的调用点",
+                "model": "Haiku 4.5",
+                "attention": false,
+                "depth": 1
+              },
+              {
+                "sessionId": "a",
+                "id": "sub2",
+                "title": "审查 cookie 选项",
+                "model": "Sonnet 5.5",
+                "attention": true,
+                "depth": 1
+              },
+              {
+                "sessionId": "a",
+                "id": "pending:p1",
+                "title": "Codex：补 cookie 过期的测试",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "pending",
+                "right": "Waiting to start"
+              },
+              {
+                "sessionId": "a",
+                "id": "pending:p2",
+                "title": "第二个",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "pending",
+                "right": "Waiting to start"
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "depth": 0,
+            "title": "登录接口测试",
+            "fold": null,
+            "after": []
+          },
+          {
+            "id": "e",
+            "depth": 0,
+            "title": "梳理 auth 中间件的调用链",
+            "fold": {
+              "ownerId": "e",
+              "expanded": true,
+              "total": 3,
+              "counts": [
+                {
+                  "status": "needs_you",
+                  "count": 1
+                },
+                {
+                  "status": "running",
+                  "count": 1
+                },
+                {
+                  "status": "idle",
+                  "count": 1
+                }
+              ],
+              "depth": 1
+            },
+            "after": [
+              {
+                "sessionId": "e",
+                "id": "team",
+                "title": "Team · 3 members",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "team"
+              },
+              {
+                "sessionId": "e",
+                "id": "teammate:a1",
+                "title": "researcher",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "teammate",
+                "glyph": "running",
+                "right": "Opus 5.5",
+                "detail": "读 src/middleware/*.ts"
+              },
+              {
+                "sessionId": "e",
+                "id": "teammate:a2",
+                "title": "reviewer",
+                "model": "",
+                "attention": true,
+                "depth": 1,
+                "kind": "teammate",
+                "glyph": "needs_you",
+                "right": "Opus 5.5",
+                "detail": "Confirm: 要不要保留旧的 header 认证"
+              },
+              {
+                "sessionId": "e",
+                "id": "teammate:a3",
+                "title": "tester",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "teammate",
+                "glyph": "idle",
+                "right": "Sonnet 5.5",
+                "detail": "Idle"
+              }
+            ]
+          },
+          {
+            "id": "f",
+            "depth": 0,
+            "title": "孤儿",
+            "fold": null,
+            "after": []
+          }
+        ]
+      }
+    ]
+  }
+}

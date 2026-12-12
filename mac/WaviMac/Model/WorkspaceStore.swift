@@ -520,6 +520,27 @@ final class WorkspaceStore {
     set(next)
   }
 
+  /// Opens or folds a worktree row's members (`toggleWorktreeGroups`): open when any of its tabs is, so folding drops
+  /// every tab; opening adds the row's own id.
+  func toggleGroup(owner: String, tabs: [String]) {
+    guard !isPreview else { return }
+    var next = file
+    let open = Set(file.expandedGroups)
+    next.expandedGroups =
+      tabs.contains(where: open.contains)
+      ? file.expandedGroups.filter { !tabs.contains($0) } : file.expandedGroups + [owner]
+    set(next)
+  }
+
+  /// Opens the groups of `ids` (a selected session's dispatchers, workspace.ts `expandGroups`).
+  func expandGroups(_ ids: [String]) {
+    let add = ids.filter { !file.expandedGroups.contains($0) }
+    guard !isPreview, !add.isEmpty else { return }
+    var next = file
+    next.expandedGroups += add
+    set(next)
+  }
+
   /// The sidebar's saved grouping and folds, as section ids.
   var savedSidebar: (groupByStatus: Bool, collapsed: Set<String>) {
     (
@@ -904,11 +925,14 @@ final class WorkspaceStore {
         let sessions = file.sessions.filter { $0.worktreeId == worktree.id }
         guard let first = sessions.first else { continue }
         let current = file.worktreeTabs[worktree.id].flatMap { id in sessions.first { $0.id == id } } ?? first
+        var dispatchers: [String: String] = [:]
+        for session in sessions { if let by = session.dispatchedBy { dispatchers[session.id] = by } }
         rows.append(
           SessionRowState(
             id: current.id, title: current.title, agent: AgentMarkKind(current.kind), status: .idle,
             action: current.lastReply ?? "", time: "", cli: !current.gui, worktreePath: worktree.path,
-            branch: worktree.branch))
+            branch: worktree.branch, tabs: sessions.map(\.id), dispatchedBy: dispatchers,
+            scheduled: current.scheduledBy != nil))
         worktreeStates.append(
           WorktreeState(
             tabs: sessions.map { SessionTabState(id: $0.id, title: $0.title, status: .idle) }))
@@ -921,7 +945,8 @@ final class WorkspaceStore {
       }
       groups.append(ProjectGroupState(id: project.id, name: project.name, folder: project.rootPath, rows: rows))
     }
-    return ShellState(groups: groups, worktrees: worktreeStates, board: board)
+    return ShellState(
+      groups: groups, worktrees: worktreeStates, board: board, expandedGroups: Set(file.expandedGroups))
   }
 }
 

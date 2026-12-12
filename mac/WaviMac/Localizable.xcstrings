@@ -251,6 +251,24 @@
         }
       }
     },
+    "%@ · Claude 的 /loop" : {
+      "comment" : "session meta (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Claude’s /loop"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Claude 的 /loop"
+          }
+        }
+      }
+    },
     "%@ 不是本地分支" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: merge blocker; the base branch",
       "localizations" : {
@@ -972,6 +990,24 @@
         }
       }
     },
+    "%lld / %lld 已完成" : {
+      "comment" : "session meta (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld / %lld done"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld / %lld 已完成"
+          }
+        }
+      }
+    },
     "%lld 个" : {
       "comment" : "Settings · Automation (Figma 139D)",
       "localizations" : {
@@ -1457,6 +1493,36 @@
         }
       }
     },
+    "%lld 条" : {
+      "comment" : "session meta (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld timer"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld timers"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 条"
+          }
+        }
+      }
+    },
     "%lld 条派活消息还没送进去：%@" : {
       "comment" : "Held dispatch messages",
       "extractionState" : "manual",
@@ -1664,6 +1730,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude 写作模型"
+          }
+        }
+      }
+    },
+    "Claude 的 /loop" : {
+      "comment" : "session meta (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude’s /loop"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude 的 /loop"
           }
         }
       }
@@ -2457,6 +2541,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "一次"
+          }
+        }
+      }
+    },
+    "一次 · %@" : {
+      "comment" : "session meta (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Once · %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一次 · %@"
           }
         }
       }
@@ -3334,6 +3436,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "任务"
+          }
+        }
+      }
+    },
+    "任务 %lld/%lld：%@" : {
+      "comment" : "session meta (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tasks %lld/%lld: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任务 %lld/%lld：%@"
           }
         }
       }
@@ -5371,6 +5491,24 @@
         }
       }
     },
+    "去处理" : {
+      "comment" : "session meta (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to it"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "去处理"
+          }
+        }
+      }
+    },
     "参数无效" : {
       "comment" : "New session: why the worktree could not be created",
       "localizations" : {
@@ -7067,6 +7205,24 @@
         }
       }
     },
+    "定时 · %@" : {
+      "comment" : "session meta (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scheduled · %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "定时 · %@"
+          }
+        }
+      }
+    },
     "定时任务" : {
       "comment" : "Settings · Automation (Figma 139D) group and Settings · Shortcuts (Figma 139G) row",
       "localizations" : {
@@ -7244,6 +7400,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "展开动态"
+          }
+        }
+      }
+    },
+    "展开队伍" : {
+      "comment" : "session meta (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expand team"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展开队伍"
           }
         }
       }
@@ -8520,6 +8694,24 @@
         }
       }
     },
+    "待开始" : {
+      "comment" : "session meta (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting to start"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待开始"
+          }
+        }
+      }
+    },
     "待派发" : {
       "comment" : "task board: a card no agent has taken (state word / action line)",
       "extractionState" : "manual",
@@ -9151,6 +9343,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "把 #%lld 派给主理人"
+          }
+        }
+      }
+    },
+    "把 /compact 放进输入行（不回车）" : {
+      "comment" : "session meta (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put /compact into the input line (without Enter)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把 /compact 放进输入行（不回车）"
           }
         }
       }
@@ -9834,6 +10044,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "收起动态"
+          }
+        }
+      }
+    },
+    "收起队伍" : {
+      "comment" : "session meta (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapse team"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起队伍"
           }
         }
       }
@@ -12612,6 +12840,24 @@
         }
       }
     },
+    "没有放进输入行" : {
+      "comment" : "session meta (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not put into the input line"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有放进输入行"
+          }
+        }
+      }
+    },
     "没有派发：%@" : {
       "comment" : "Task card detail: a recent event with its reason",
       "extractionState" : "manual",
@@ -13533,6 +13779,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "由 %@ 贴出"
+          }
+        }
+      }
+    },
+    "由定时任务「%@」开出" : {
+      "comment" : "session meta (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opened by the schedule “%@”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由定时任务「%@」开出"
           }
         }
       }

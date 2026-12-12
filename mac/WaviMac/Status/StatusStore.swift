@@ -213,6 +213,7 @@ final class StatusStore {
     let glyph = StatusRules.glyph(state.status, phase: state.phase)
     let action = StatusRules.actionLine(state, fallback: fallbacks[id] ?? "")
     let since = StatusRules.since(state)
+    facts.setAsking(id, state.asks.map(\.agent))
     // Assigning an equal value still notifies observers: only what changed is set.
     if live.glyph != glyph { live.glyph = glyph }
     if live.action != action { live.action = action }
