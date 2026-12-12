@@ -64,7 +64,7 @@ struct Sidebar: View {
             ForEach(group.rows) { row in
               // 138A2 leaves 4 more between two projects than the system does, whose header height is fixed.
               let gap: CGFloat = row.id == group.rows.last?.id && group.id != shown.last?.id ? 4 : 0
-              SidebarItem(selected: selection == .session(row.id), gapBelow: gap) {
+              SidebarItem(selected: selection == .session(row.id), gapAbove: 2, gapBelow: gap) {
                 select(.session(row.id))
               } label: {
                 SessionRow(row: row)
@@ -179,7 +179,8 @@ struct SidebarToggle: View {
 /// the 264 pt sidebar, 138A2), radius 8, filled with SidebarPanelStyle.selection.
 private struct SidebarItem<Label: View>: View {
   let selected: Bool
-  /// Empty space under the pill, part of the row.
+  /// Empty space over and under the pill, part of the row (138A2's list leaves 2 between items).
+  var gapAbove: CGFloat = 0
   var gapBelow: CGFloat = 0
   let action: () -> Void
   @ViewBuilder let label: Label
@@ -194,6 +195,7 @@ private struct SidebarItem<Label: View>: View {
         .contentShape(.rect)
         // The list's rows start 8 from the sidebar's edges; the pill is 2 further in.
         .padding(.horizontal, 2)
+        .padding(.top, gapAbove)
         .padding(.bottom, gapBelow)
     }
     .buttonStyle(.plain)
@@ -202,18 +204,18 @@ private struct SidebarItem<Label: View>: View {
   }
 }
 
-/// 总览 and 设置: a symbol about 17 pt wide in a 20 pt box, 7 before a 13 pt medium title (138A2 Item).
+/// 总览 and 设置: a symbol about 17 pt wide in a 22 pt box, 6 before a 13 pt medium title (138A2 Item).
 private struct SidebarNavLabel: View {
   let title: LocalizedStringKey
   let symbol: String
   let tinted: Bool
 
   var body: some View {
-    HStack(spacing: 7) {
+    HStack(spacing: 6) {
       Image(systemName: symbol)
         .font(.system(size: 18))
         .foregroundStyle(tinted ? AnyShapeStyle(.tint) : AnyShapeStyle(Color(nsColor: SidebarPanelStyle.label)))
-        .frame(width: 20)
+        .frame(width: 22)
       Text(title)
         .font(.system(size: 13, weight: .medium))
         .foregroundStyle(Color(nsColor: SidebarPanelStyle.label))
@@ -237,7 +239,7 @@ private struct SectionHeader: View {
         Spacer(minLength: 0)
         // 138A2 Disclosure: a 24 pt box at x 220–244 of the sidebar, in line with the rows' agent marks.
         Image(systemName: "chevron.down")
-          .foregroundStyle(Color(nsColor: SidebarPanelStyle.disclosure))
+          .foregroundStyle(Color(nsColor: SidebarPanelStyle.tertiary))
           .rotationEffect(.degrees(expanded ? 0 : -90))
           .frame(width: 24)
           .padding(.trailing, 16)
@@ -272,22 +274,25 @@ struct SessionRow: View {
           .frame(maxWidth: .infinity, alignment: .leading)
         AgentMark(agent: row.agent, size: 14)
       }
+      .frame(height: 16)
       HStack(spacing: 6) {
         Text(verbatim: live.action)
           .foregroundStyle(
-            live.glyph == .waiting ? AnyShapeStyle(SessionStatus.waiting.tint) : AnyShapeStyle(.secondary)
+            live.glyph == .waiting
+              ? AnyShapeStyle(SessionStatus.waiting.tint) : AnyShapeStyle(Color(nsColor: SidebarPanelStyle.secondary))
           )
           .lineLimit(1)
           .frame(maxWidth: .infinity, alignment: .leading)
         if let since = live.since {
           ElapsedText(since: since)
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(Color(nsColor: SidebarPanelStyle.tertiary))
         }
       }
       .font(.system(size: 11))
+      .frame(height: 14)
       .padding(.leading, 22)
     }
-    // 46 high; with the list's 2 between rows, one row every 48 (138A2 Session Row).
-    .padding(.vertical, 8)
+    // Lines of 16 and 14, 7 over and under: a 46 pill, and with the 2 over it one row every 48 (138A2 Session Row).
+    .padding(.vertical, 7)
   }
 }

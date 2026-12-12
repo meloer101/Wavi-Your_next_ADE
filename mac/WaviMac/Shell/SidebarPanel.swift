@@ -20,7 +20,10 @@ enum SidebarPanelStyle {
   /// The selected row's pill: label at 12 % (138A2 renders #DDDDDD / #2B2B2B on the tinted glass); `.primary` at 11 %
   /// came out nearly invisible in the glass.
   static let selection = NSColor.dynamic(light: .black.withAlphaComponent(0.12), dark: .white.withAlphaComponent(0.12))
-  static let disclosure = NSColor.dynamic(light: .black.withAlphaComponent(0.25), dark: .white.withAlphaComponent(0.25))
+  /// A row's action line (138A2 Action: label at 50 % in light, 55 % in dark), and its time and a project's disclosure
+  /// chevron at 25 % (Time, Disclosure): the system's secondary and tertiary colours come out darker in the glass.
+  static let secondary = NSColor.dynamic(light: .black.withAlphaComponent(0.5), dark: .white.withAlphaComponent(0.55))
+  static let tertiary = NSColor.dynamic(light: .black.withAlphaComponent(0.25), dark: .white.withAlphaComponent(0.25))
   /// The glass's 1 px rim, lit from the top left (138A2 renders it at 94 on the top and left edges, 83 on the bottom and
   /// right in dark; a black 8 % line in light).
   static let rimLit = NSColor.dynamic(light: .black.withAlphaComponent(0.08), dark: .white.withAlphaComponent(0.28))
