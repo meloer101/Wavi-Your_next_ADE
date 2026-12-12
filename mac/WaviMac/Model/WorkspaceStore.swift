@@ -247,6 +247,10 @@ final class WorkspaceStore {
     return ["TR_PORT": OrderedJSON.number(port).stringify()]
   }
 
+  /// The daemon refused to start the session: its launch is dropped, so no pane starts it again by itself (a remount,
+  /// another window); only 重新启动 does (session-terminal.ts: a refused spawn leaves the terminal exited).
+  func spawnRefused(_ id: String) { requests[id] = nil }
+
   /// 重新启动 on the launch-issue bar: the issue is cleared and the launch prepared again, so its pane spawns it.
   func restart(_ id: String) async {
     requests[id] = nil

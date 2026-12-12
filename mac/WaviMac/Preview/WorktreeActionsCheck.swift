@@ -36,7 +36,7 @@
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
         try? encoder.encode(results).write(to: URL(fileURLWithPath: out))
-        exit(results.allSatisfy(\.pass) ? 0 : 1)
+        await CheckExit.quit(results.allSatisfy(\.pass) ? 0 : 1)
       }
     }
 

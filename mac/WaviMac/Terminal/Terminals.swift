@@ -51,6 +51,8 @@ final class Terminals {
   @ObservationIgnored private var connecting = false
   /// What runs once the daemon is connected again after it died (GuiSessions takes the new one).
   @ObservationIgnored var onReconnected: (() async -> Void)?
+  /// The daemon refused to start a session (WorkspaceStore drops its launch, so no pane starts it again by itself).
+  @ObservationIgnored var onRefused: ((String) -> Void)?
 
   static var location: DaemonLocation { DaemonLocation(profile: AppProfile.dir) }
 
@@ -74,7 +76,10 @@ final class Terminals {
         issues.lifecycle(id, event)
         ScriptRuns.shared.lifecycle(id, event)
         switch event {
-        case .exited, .failed: self?.ended(id)
+        case .exited: self?.ended(id)
+        case .failed:
+          self?.ended(id)
+          self?.onRefused?(id)
         case .spawned: self?.signals.forget(id)
         default: break
         }

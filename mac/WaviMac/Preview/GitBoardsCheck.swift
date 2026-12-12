@@ -56,7 +56,7 @@
           encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
           try? encoder.encode(results).write(to: URL(fileURLWithPath: path))
           if case .ready(let daemon) = terminals.phase { await daemon.connection.shutdown(killSessions: true) }
-          exit(results.allSatisfy(\.pass) ? 0 : 1)
+          await CheckExit.quit(results.allSatisfy(\.pass) ? 0 : 1)
         }
       }
     }

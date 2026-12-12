@@ -41,7 +41,7 @@
       var progress: [Result] = []
       DispatchQueue.main.asyncAfter(deadline: .now() + 300) {
         write(progress + [Result(check: "browser agent", pass: false, detail: "the check stopped answering")], to: path)
-        exit(1)
+        Task { await CheckExit.quit(1) }
       }
       DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
         Task { @MainActor in
@@ -54,7 +54,7 @@
           results.append(Result(check: "the check ran to its end", pass: true, detail: ""))
           if case .ready(let daemon) = terminals.phase { await daemon.connection.shutdown(killSessions: true) }
           write(results, to: path)
-          exit(results.allSatisfy(\.pass) ? 0 : 1)
+          await CheckExit.quit(results.allSatisfy(\.pass) ? 0 : 1)
         }
       }
     }

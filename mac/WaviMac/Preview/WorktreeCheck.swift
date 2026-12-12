@@ -40,7 +40,7 @@
           let encoder = JSONEncoder()
           encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
           try? encoder.encode(results).write(to: URL(fileURLWithPath: path))
-          exit(results.allSatisfy(\.pass) ? 0 : 1)
+          await CheckExit.quit(results.allSatisfy(\.pass) ? 0 : 1)
         }
       }
     }
@@ -276,7 +276,7 @@
         _ = await wait(seconds: 10) { terminals.issues.issues[refused] != nil }
         StatusPreview.window?.selectedTab.wrappedValue = refused
       }
-      let spawnLine = "终端无法启动：invalid terminal size 0x0"
+      let spawnLine = "终端无法启动：invalid terminal size"
       let spawnText = await waitText(refused ?? "", equal: spawnLine)
       let restart = LaunchIssueBar.drawn[refused ?? ""]?.restart
       check(
@@ -285,17 +285,27 @@
         "agent \(agent?.rawValue ?? "none uninstalled"), issue \(String(describing: terminals.issues.issues[refused ?? ""])), "
           + "bar \(spawnText ?? "none"), 重新启动 \(restart != nil)")
       await restart?()
+      // The session is an agent that is not installed (so nothing real starts): 重新启动 starts it again, and what
+      // follows is that agent's own issue (没有找到 X 命令), no longer the refused spawn.
+      func missing(_ id: String) -> Bool {
+        if case .missingCli = terminals.issues.issues[id] { true } else { false }
+      }
       let restarted = await wait(seconds: 20) {
         refused.map { id in
-          if case .running = daemon.terminal(id).state { terminals.issues.issues[id] == nil } else { false }
+          if case .running = daemon.terminal(id).state {
+            terminals.issues.issues[id] == nil || missing(id)
+          } else {
+            false
+          }
         } ?? false
       }
       await settle()
+      let after = LaunchIssueBar.drawn[refused ?? ""]?.summary
       check(
-        "重新启动 spawns the session again and the bar goes",
-        restarted && LaunchIssueBar.drawn[refused ?? ""] == nil,
-        "state \(refused.map { "\(daemon.terminal($0).state)" } ?? "none"), "
-          + "bar \(LaunchIssueBar.drawn[refused ?? ""] != nil)")
+        "重新启动 spawns the session again and the refused-spawn bar goes (the agent that is not installed then says so)",
+        restarted && after != spawnLine && (after == nil || refused.map(missing) == true),
+        "restarted \(restarted), state \(refused.map { "\(daemon.terminal($0).state)" } ?? "none"), issue "
+          + "\(String(describing: terminals.issues.issues[refused ?? ""])), bar \(after ?? "none")")
 
       let ids = [id, inMain, inWorktree, failed, refused].compactMap { $0 }
       for id in ids { daemon.terminal(id).kill() }

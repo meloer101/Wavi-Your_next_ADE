@@ -59,9 +59,13 @@ struct WaviMacApp: App {
     _windows = State(initialValue: windows)
     let terminals = Terminals()
     _terminals = State(initialValue: terminals)
+    #if DEBUG
+      CheckExit.terminals = terminals
+    #endif
     let ports = SessionPorts()
     _ports = State(initialValue: ports)
     store.prepareLaunch = { [hooks = terminals.hooks] in await hooks.prepare($0, $1, $2, $3) }
+    terminals.onRefused = { [weak store] id in store?.spawnRefused(id) }
     terminals.hooks.onAgentSessionId = { [weak store] id, agentSessionId in
       store?.noteAgentSessionId(id, agentSessionId)
     }
