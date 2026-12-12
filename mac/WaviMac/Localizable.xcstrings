@@ -321,6 +321,24 @@
         }
       }
     },
+    "%@ 合写" : {
+      "comment" : "Git commit hover card: a co-author",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "with %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 合写"
+          }
+        }
+      }
+    },
     "%@ 屏幕" : {
       "comment" : "iOS Simulator view: accessibility label of the device's screen; the argument is the device name",
       "extractionState" : "manual",
@@ -551,6 +569,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 没有响应：没有程序在监听这个端口"
+          }
+        }
+      }
+    },
+    "%@ 的模型" : {
+      "comment" : "Task board new-card box: the leader menu's model column",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ models"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的模型"
           }
         }
       }
@@ -1127,6 +1163,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 个成员"
+          }
+        }
+      }
+    },
+    "%lld 个提交不在任何分支上" : {
+      "comment" : "Worktree hover card: a warning",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld commits on no branch"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个提交不在任何分支上"
           }
         }
       }
@@ -2502,6 +2556,42 @@
         }
       }
     },
+    "上游" : {
+      "comment" : "Git branch hover card",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upstream"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上游"
+          }
+        }
+      }
+    },
+    "上游已删除" : {
+      "comment" : "Git branch hover card",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upstream deleted"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上游已删除"
+          }
+        }
+      }
+    },
     "上级卡片已经不在了" : {
       "comment" : "task board: a refused card",
       "extractionState" : "manual",
@@ -2973,6 +3063,24 @@
         }
       }
     },
+    "主目录" : {
+      "comment" : "Worktree hover card: the main checkout",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "main folder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主目录"
+          }
+        }
+      }
+    },
     "主目录不能删除" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -3026,6 +3134,24 @@
         }
       }
     },
+    "二进制" : {
+      "comment" : "Git commit hover card: a binary file's line counts",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "binary"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "二进制"
+          }
+        }
+      }
+    },
     "二进制文件，无法预览" : {
       "comment" : "File preview of a binary file.",
       "localizations" : {
@@ -3039,6 +3165,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "二进制文件，无法预览"
+          }
+        }
+      }
+    },
+    "交给 agent" : {
+      "comment" : "GitHub issue detail: opens New Session with the issue as the task",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hand to Agent"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交给 agent"
           }
         }
       }
@@ -3328,6 +3472,24 @@
         }
       }
     },
+    "你贴的" : {
+      "comment" : "Task card detail: who made the card",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasted by you"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你贴的"
+          }
+        }
+      }
+    },
     "侧栏、看板多选" : {
       "comment" : "Settings · Shortcuts (Figma 139G): row",
       "localizations" : {
@@ -3577,6 +3739,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "允许手机连接"
+          }
+        }
+      }
+    },
+    "先添加一个项目，再贴卡片" : {
+      "comment" : "Task board: the new-card box with no project",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a project first, then paste a card"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先添加一个项目，再贴卡片"
           }
         }
       }
@@ -6239,6 +6419,24 @@
         }
       }
     },
+    "复制完整 SHA" : {
+      "comment" : "Git commit hover card",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy full SHA"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制完整 SHA"
+          }
+        }
+      }
+    },
     "复制提交说明" : {
       "comment" : "Git graph row context menu: copy the commit's subject",
       "localizations" : {
@@ -6428,6 +6626,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "子任务"
+          }
+        }
+      }
+    },
+    "子任务 %lld" : {
+      "comment" : "Task card detail: the children heading with their count",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtasks %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "子任务 %lld"
           }
         }
       }
@@ -7538,6 +7754,24 @@
         }
       }
     },
+    "已派发" : {
+      "comment" : "Task card detail: a recent event",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dispatched"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已派发"
+          }
+        }
+      }
+    },
     "已清理 %lld 个 worktree" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -7791,6 +8025,24 @@
         }
       }
     },
+    "开始" : {
+      "comment" : "Task card detail: a recent event",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "started"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始"
+          }
+        }
+      }
+    },
     "开始 %lld 个" : {
       "comment" : "The dispatch confirm bar: start every waiting session",
       "extractionState" : "manual",
@@ -7955,6 +8207,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "待你审阅"
+          }
+        }
+      }
+    },
+    "待审阅" : {
+      "comment" : "GitHub page: a claimed issue whose report waits for approval",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To review"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待审阅"
           }
         }
       }
@@ -8784,7 +9054,7 @@
       }
     },
     "排队" : {
-      "comment" : "GUI workflow card: an agent waiting to start",
+      "comment" : "GUI workflow card: an agent waiting to start; GitHub page: a claimed issue waiting for its turn",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9214,6 +9484,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "收起动态"
+          }
+        }
+      }
+    },
+    "改动 %lld 个文件" : {
+      "comment" : "Git commit hover card",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld files changed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改动 %lld 个文件"
           }
         }
       }
@@ -9737,6 +10025,24 @@
         }
       }
     },
+    "无法读取改动" : {
+      "comment" : "Git commit hover card",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't read the changes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取改动"
+          }
+        }
+      }
+    },
     "无法读取未提交的改动" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: the changed files could not be read",
       "localizations" : {
@@ -9750,6 +10056,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法读取未提交的改动"
+          }
+        }
+      }
+    },
+    "无法读取这个 worktree" : {
+      "comment" : "Git graph: a worktree pill's hover card when git cannot list it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't read this worktree"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取这个 worktree"
           }
         }
       }
@@ -10256,6 +10580,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最多 4 格 · 放到格子中间来替换"
+          }
+        }
+      }
+    },
+    "最近活动" : {
+      "comment" : "Task card detail: the card's recent events",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近活动"
           }
         }
       }
@@ -11110,6 +11452,24 @@
         }
       }
     },
+    "正在合并或推送" : {
+      "comment" : "Git button: 批准 clicked again while its chain runs",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merging or pushing"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在合并或推送"
+          }
+        }
+      }
+    },
     "正在启动" : {
       "comment" : "iOS Simulator view: the simulator is booting",
       "extractionState" : "manual",
@@ -11211,6 +11571,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在读取 worktree…"
+          }
+        }
+      }
+    },
+    "正在读取…" : {
+      "comment" : "Git graph: a worktree pill's hover card while git lists it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取…"
           }
         }
       }
@@ -11417,6 +11795,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有 .worktreeinclude 要复制的文件，也没有 setup 脚本"
+          }
+        }
+      }
+    },
+    "没有 worktree" : {
+      "comment" : "Git branch hover card",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no worktree"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有 worktree"
           }
         }
       }
@@ -11741,6 +12137,24 @@
         }
       }
     },
+    "没有派发：%@" : {
+      "comment" : "Task card detail: a recent event with its reason",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not dispatched: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有派发：%@"
+          }
+        }
+      }
+    },
     "没有自动归档：%@" : {
       "comment" : "archive (PRD F15)",
       "extractionState" : "manual",
@@ -11985,6 +12399,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没能送进去，请稍后再试。"
+          }
+        }
+      }
+    },
+    "没装" : {
+      "comment" : "Task board new-card box: agents that are not installed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not installed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没装"
           }
         }
       }
@@ -12241,6 +12673,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "点击"
+          }
+        }
+      }
+    },
+    "父提交" : {
+      "comment" : "Git commit hover card",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parents"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "父提交"
           }
         }
       }
@@ -12506,6 +12956,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "用默认编辑器打开 · ⌘↩"
+          }
+        }
+      }
+    },
+    "由 %@ 贴出" : {
+      "comment" : "Task card detail: the session that made the card",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasted by %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由 %@ 贴出"
           }
         }
       }
@@ -13625,6 +14093,42 @@
         }
       }
     },
+    "自动领取 #%@" : {
+      "comment" : "Session header: the issue this session claimed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto-claimed #%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动领取 #%@"
+          }
+        }
+      }
+    },
+    "自动领取的 issue · 点击看详情" : {
+      "comment" : "Session header chip's tooltip",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto-claimed issue · click for details"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动领取的 issue · 点击看详情"
+          }
+        }
+      }
+    },
     "自己人直接领，外人等 label" : {
       "comment" : "Settings · Automation (Figma 139D)",
       "localizations" : {
@@ -14066,6 +14570,24 @@
         }
       }
     },
+    "读不到改动" : {
+      "comment" : "Git button: 批准 could not read the worktree",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't read the changes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读不到改动"
+          }
+        }
+      }
+    },
     "读取" : {
       "comment" : "A tool row's verb in the GUI transcript (src/renderer/gui/model.ts verbs).",
       "localizations" : {
@@ -14301,6 +14823,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "贴上"
+          }
+        }
+      }
+    },
+    "贴出" : {
+      "comment" : "Task card detail: a recent event",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pasted"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "贴出"
           }
         }
       }
@@ -14692,6 +15232,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "返回目录树 · Esc"
+          }
+        }
+      }
+    },
+    "还在检查这个 worktree" : {
+      "comment" : "Git button: 批准 before the preflight answered",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Still checking this worktree"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还在检查这个 worktree"
           }
         }
       }
@@ -15825,6 +16383,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "间隔"
+          }
+        }
+      }
+    },
+    "附件" : {
+      "comment" : "Task card detail: the card's files",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attachments"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "附件"
+          }
+        }
+      }
+    },
+    "附件没能复制，卡片没有贴上" : {
+      "comment" : "Task board: a new card whose files could not be copied",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The attachments could not be copied; the card was not pasted"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "附件没能复制，卡片没有贴上"
           }
         }
       }

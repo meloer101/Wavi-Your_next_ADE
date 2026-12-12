@@ -36,32 +36,37 @@ extension GitButtons {
   }
 
   /// A click on step `id` from the button, its menu, ⇧⌘M or ⌘K (act.ts `actOnStep`, run.ts `runGitStep`).
-  func run(_ id: GitStepId, _ place: GitPlace) async {
-    guard preview == nil else { return }
+  @discardableResult
+  func run(_ id: GitStepId, _ place: GitPlace) async -> Bool {
+    guard preview == nil else { return false }
+    if id == .approve {
+      await approve(place)
+      return true
+    }
     // These open something: no git runs.
     if id == .archive {
       await archive(place)
-      return
+      return true
     }
     if id == .openPr {
       if let url = services.prStatus(place.path)?.pr?.url { PrPage.open(url, worktree: place.path) }
-      return
+      return true
     }
-    guard start(place.path, id) else { return }
+    guard start(place.path, id) else { return false }
     defer { end(place.path) }
     var label = id.rawValue
     func say(_ outcome: Outcome) {
       show(place.path, ok: outcome.ok, text: outcome.text, detail: outcome.detail, undo: outcome.undo)
     }
     await reload(place, force: true)
-    guard let state = state(place), let changes = reads[place.path]?.changes else {
+    guard let state = rawState(place), let changes = reads[place.path]?.changes else {
       say(.refused(String(ui: "不是 git 仓库")))
-      return
+      return false
     }
     guard let step = GitButton.stepOf(state, id), step.blocker == nil else {
       let step = GitButton.stepOf(state, id)
       say(.refused(step?.label ?? String(ui: "现在不能这样做"), step?.blocker))
-      return
+      return false
     }
     label = step.label
     let context = StepContext(
@@ -72,17 +77,19 @@ extension GitButtons {
         try await sendReview(context)
       } catch {
         say(.refused(String(ui: "\(label)失败"), "\(error)"))
+        return false
       }
-      return
+      return true
     case .resolve, .mergeRemote:
       if let text = handoffText(context) {
         do {
           try await handToAgent(place, text)
         } catch {
           say(.refused(String(ui: "\(label)失败"), "\(error)"))
+          return false
         }
       }
-      return
+      return true
     default:
       break
     }
@@ -102,7 +109,9 @@ extension GitButtons {
     default: outcome = nil
     }
     await refresh(place)
-    if let outcome { say(outcome) }
+    guard let outcome else { return false }
+    say(outcome)
+    return outcome.ok
   }
 
   // MARK: - the steps
@@ -249,6 +258,8 @@ extension GitButtons {
     var request = c.target
     request["message"] = .string("")
     request["method"] = .string("squash")
+    // 批准 of a claimed issue (PRD F26): the squash message ends with `Closes #N`.
+    if let closes = closing[c.place.path] { request["closes"] = .number(Double(closes)) }
     if let title = c.place.agentTitle?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty {
       request["title"] = .string(title)
     }

@@ -12,6 +12,8 @@ final class Overlays {
   /// The worktree folder the new-session sheet preselects as its workdir when it opens (the right panel's
   /// + 新建会话); the sheet clears it.
   var newSessionWorktree: String?
+  /// 看板 · GitHub's 交给 agent: the item's task the sheet opens with; the sheet clears it.
+  var newSessionHand: HandTask?
   var settings = false
   /// ⇧⌘T's 定时任务 sheet over the main window.
   var schedules = false

@@ -34,24 +34,44 @@ enum TaskBoardPreview {
     return switch id {
     case "cookie":
       CardSession(
-        status: .running, agent: .claude, action: "运行 pnpm vitest run server/auth", since: minutes(18),
-        title: "Cookie 会话迁移")
+        status: .running, agent: .claude, action: "运行 pnpm vitest run server/auth", since: minutes(18))
     case "login-tests":
       CardSession(
-        status: .doneUnread, agent: .codex, action: "改了 4 个文件 · 检查通过", since: minutes(9), title: "登录接口测试")
+        status: .doneUnread, agent: .codex, action: "改了 4 个文件 · 检查通过", since: minutes(9))
     case "storage":
       CardSession(
-        status: .needsYou, agent: .claude, action: "等你确认：运行 pnpm lint", since: minutes(6),
-        title: "移除 localStorage 读写")
+        status: .needsYou, agent: .claude, action: "等你确认：运行 pnpm lint", since: minutes(6))
     case "middleware":
       CardSession(
-        status: .running, agent: .gemini, action: "运行 pnpm vitest run server/auth", since: minutes(3),
-        title: "梳理 auth 中间件的调用链")
+        status: .running, agent: .gemini, action: "运行 pnpm vitest run server/auth", since: minutes(3))
     case "lcp":
       CardSession(
-        status: .error, agent: .gemini, action: "vite build 失败", since: minutes(2), title: "修首页 LCP")
+        status: .error, agent: .gemini, action: "vite build 失败", since: minutes(2))
     default: nil
     }
+  }
+
+  /// The model column Figma 146F draws for each preview leader.
+  static func models(_ agent: CliAgent) -> [GuiConfigValue] {
+    switch agent {
+    case .claude:
+      [
+        GuiConfigValue(value: "opus", label: "Opus 5.5"), GuiConfigValue(value: "sonnet", label: "Sonnet 5.5"),
+        GuiConfigValue(value: "haiku", label: "Haiku 5.5"),
+      ]
+    case .codex:
+      [
+        GuiConfigValue(value: "gpt-5.5", label: "GPT-5.5"),
+        GuiConfigValue(value: "gpt-5.5-mini", label: "GPT-5.5 mini"),
+      ]
+    default: []
+    }
+  }
+
+  /// 146G's status line and 派发 for #18; the other cards show none.
+  static func detailInfo(_ card: TaskCard) -> TaskDetailInfo {
+    card.seq == 18
+      ? TaskDetailInfo(model: "Opus 5.5", branch: "jacoy/refresh-tests", dispatcher: "Claude Code") : TaskDetailInfo()
   }
 
   private static let started = WallClock.milliseconds()

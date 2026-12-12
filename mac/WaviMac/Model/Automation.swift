@@ -334,11 +334,19 @@ final class Automation {
     let issues = IssueRunner(
       watcher: issueService.watcher, board: board, store: store, terminals: terminals, driver: driver)
     issues.state = { [weak self] in self?.issueWatch }
+    // 批准 #N on the git button (PRD F26): the records it reads and the reports its chain sends.
+    gitButtons.issueRecords = { [weak self] in self?.issueWatch?.issues ?? [] }
+    gitButtons.reportIssue = { [weak self] report in await self?.reportIssue(report) }
     #if DEBUG
       attachedDriver = driver
     #endif
     link.schedules = schedules
     link.issues = issues
+  }
+
+  /// A report from the window side of 自动领取 (批准's 已批准 / 已合并); the state it answers is shown at once.
+  func reportIssue(_ raw: OrderedJSON) async {
+    issueWatch = await issueService.watcher.report(raw)
   }
 
   private func hookSignal(_ signal: HookSignal) {

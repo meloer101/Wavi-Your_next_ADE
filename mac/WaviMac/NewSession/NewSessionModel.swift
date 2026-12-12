@@ -296,6 +296,8 @@ struct NewSessionSource {
   var firstMessage = true
   /// The worktree the sheet opens on; nil for ⌘N and the other ways in.
   var worktree: PresetWorktree?
+  /// 看板 · GitHub's 交给 agent: the item's task, title and link (sheet-store.ts `SheetTask`).
+  var hand: HandTask?
 }
 
 /// The sheet's form: the user's choices over the project's defaults (NewSessionSheet.tsx `Sheet`). A fresh one per
@@ -320,7 +322,7 @@ final class NewSessionForm {
     self.source = source
     let wanted = source.worktree?.projectID ?? project
     projectID = wanted.flatMap { id in source.projects.first { $0.id == id }?.id } ?? source.projects.first?.id
-    self.task = task
+    self.task = source.hand?.prompt ?? task
   }
 
   var project: NewSessionSource.Project? { source.projects.first { $0.id == projectID } }
@@ -375,7 +377,15 @@ final class NewSessionForm {
 
   var base: String? { baseChoice ?? git?.defaultBase }
   var baseBranch: BranchState? { git?.branches.first { $0.name == base } }
-  var branch: String { branchInput ?? git?.suggestedBranch ?? "" }
+  var branch: String { branchInput ?? handBranch ?? git?.suggestedBranch ?? "" }
+
+  /// 交给 agent: the branch named after the item (`itemBranch`), numbered past the project's local branches.
+  private var handBranch: String? {
+    guard let hand = source.hand, let git, git.repo else { return nil }
+    return GitHubBoard.itemBranch(
+      prefix: git.prefix, kind: .issue, number: hand.link.number, title: hand.itemTitle,
+      taken: Set(git.branches.filter { !$0.remote }.map(\.name)))
+  }
 
   /// The branch another worktree has out, when 基于 points at one.
   var elsewhere: BranchState? { workdir == .worktree && baseBranch?.elsewhere == true ? baseBranch : nil }

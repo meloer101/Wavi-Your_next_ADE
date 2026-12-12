@@ -18,8 +18,15 @@ struct TaskCanvas: View {
   let open: (String) -> Void
   let enterSession: (String) -> Void
   let stopSession: (String) -> Void
-  let dispatch: (TaskCard, CliAgent) -> Void
+  /// Starts a card's leader with the model picked (nil: 默认).
+  let dispatch: (TaskCard, CliAgent, String?) -> Void
   let focusBoard: () -> Void
+  /// The agents that could lead a card but are not installed (the box's 没装).
+  var missing: [CliAgent] = []
+  /// An agent's models, for the box's model column.
+  var models: (CliAgent) async -> [GuiConfigValue] = { _ in [] }
+  /// A card's model, branch and dispatcher for its detail.
+  var detailInfo: (TaskCard) -> TaskDetailInfo = { _ in TaskDetailInfo() }
 
   @State private var probe = CanvasProbe.Box()
   @State private var wheel = MonitorBox()
@@ -49,8 +56,11 @@ struct TaskCanvas: View {
       ForEach(placed.filter { visible.intersects($0.1) }, id: \.0.id) { item in
         if let card = byId[item.0.id] {
           note(card, placed: item.0, rect: item.1, drawing: drawing, info: infos[card.id] ?? TaskNoteInfo())
+            .transition(.asymmetric(insertion: .identity, removal: .opacity.combined(with: .scale(scale: 0.96))))
         }
       }
+      // A card that goes fades out (200 ms) while the rest close the gap; pan, zoom and drags keep the same cards.
+      .animation(.easeOut(duration: reduceMotion ? 0.12 : 0.2), value: cards.map(\.id))
       if let box = model.marquee {
         let rect = CGRect(
           x: min(box.from.x, box.to.x), y: min(box.from.y, box.to.y), width: abs(box.from.x - box.to.x),
@@ -65,10 +75,10 @@ struct TaskCanvas: View {
       panes
       if let compose = model.compose {
         TaskComposeBox(
-          model: model, state: compose, leaders: leaders,
-          onPasted: { card, agent in
+          model: model, state: compose, leaders: leaders, missing: missing, models: models,
+          onPasted: { card, agent, picked in
             focusBoard()
-            if let agent { dispatch(card, agent) }
+            if let agent { dispatch(card, agent, picked) }
           })
       }
     }
@@ -198,6 +208,7 @@ struct TaskCanvas: View {
       scale: TaskLayout.scale(model.view.zoom), selected: model.selected.contains(id),
       dimmed: model.matching.map { !$0.contains(id) } ?? false, dragging: dragging && !reduceMotion
     )
+    .modifier(TaskNoteMotion(cue: model.cues[id], reduce: reduceMotion))
     .contentShape(.rect(cornerRadius: TaskNoteStyle.radius))
     .onTapGesture(count: 2) { open(id) }
     .simultaneousGesture(
@@ -222,8 +233,13 @@ struct TaskCanvas: View {
       arrowEdge: .trailing
     ) {
       TaskDetail(
-        model: model, cardId: id, cards: cards, editsTitle: model.detailEditsTitle,
-        enterSession: enterSession, stopSession: stopSession)
+        model: model, cardId: id, cards: cards, editsTitle: model.detailEditsTitle, info: detailInfo(card.task),
+        enterSession: enterSession, stopSession: stopSession,
+        redispatch: model.canRedispatch(card) && !leaders.isEmpty
+          ? {
+            model.detail = nil
+            model.redispatch = id
+          } : nil)
     }
     .popover(
       isPresented: Binding(
@@ -232,7 +248,7 @@ struct TaskCanvas: View {
     ) {
       TaskRedispatch(card: card.task, leaders: leaders) { agent in
         model.redispatch = nil
-        dispatch(card.task, agent)
+        dispatch(card.task, agent, nil)
       }
     }
     .frame(width: rect.width, height: rect.height)
@@ -444,7 +460,7 @@ struct CanvasProbe: NSViewRepresentable {
 // MARK: - Panes
 
 /// 「动态」 (Panes.tsx ActivityPanel): what happened on the board, newest first; ⌥D folds it.
-private struct TaskActivityPane: View {
+struct TaskActivityPane: View {
   let model: TaskBoardModel
   static let shown = 6
 

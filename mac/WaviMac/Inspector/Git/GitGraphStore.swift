@@ -43,8 +43,23 @@ struct GraphPill: Hashable, Sendable {
   var sessions: [String] = []
   /// Preview pills: a drawn status instead of a session's.
   var previewStatus: PreviewStatus?
+  /// Worktree pills: the worktree's folder as git lists it (symlinks resolved).
+  var path: String?
 
   enum PreviewStatus: Hashable, Sendable { case running, waiting }
+
+  /// Which card the pill opens (graph-model.ts `pillCardKey`): a worktree pill, or a local branch checked out in a
+  /// worktree, the worktree's card; any other local branch its own; remote branches and tags none (the pointer is
+  /// then on the row).
+  static func cardKey(_ pill: GraphPill, worktrees: [GitWorktreeEntry]) -> String? {
+    switch pill.kind {
+    case .worktree: return pill.path.map { "worktree:\($0)" }
+    case .local:
+      if let checkedOut = worktrees.first(where: { $0.branch == pill.name }) { return "worktree:\(checkedOut.path)" }
+      return "branch:\(pill.name)"
+    case .remote, .tag: return nil
+    }
+  }
 }
 
 /// The graph of one root as loaded so far.
@@ -127,7 +142,7 @@ struct GraphData: Equatable, Sendable {
       guard let head = worktree.head, let ids = byReal[worktree.path] else { continue }
       if let branch = worktree.branch { shownAsWorktree.insert(branch) }
       let name = worktree.branch ?? (worktree.path as NSString).lastPathComponent
-      pills[head, default: []].append(GraphPill(kind: .worktree, name: name, sessions: ids))
+      pills[head, default: []].append(GraphPill(kind: .worktree, name: name, sessions: ids, path: worktree.path))
     }
     let order: [GitRefKind: Int] = [.local: 0, .remote: 1, .tag: 2]
     // A stable sort, as JavaScript's.

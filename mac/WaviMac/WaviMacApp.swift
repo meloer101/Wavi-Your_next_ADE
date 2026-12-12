@@ -114,6 +114,7 @@ struct WaviMacApp: App {
     branchSync.follow()
     Task { await automation.run(store, terminals) }
     Task { await gitButtons.autoArchiver?.follow() }
+    SessionCardsWatch.start(store)
     ports.follow(store, terminals)
     delegate.terminals = terminals
     delegate.store = store
@@ -138,6 +139,7 @@ struct WaviMacApp: App {
       AppearanceCheck.scheduleIfRequested(store, terminals)
       SidebarCheck.scheduleIfRequested(store, worktreeServices, gitButtons, automation)
       GuiChatCheck.scheduleIfRequested()
+      GitBoardsCheck.scheduleIfRequested(store, worktreeServices, gitButtons, automation, terminals, guis)
       FilesPanelCheck.scheduleIfRequested(store, terminals)
       GitPanelCheck.scheduleIfRequested(store, terminals, gitGraphs)
       GitActionsCheck.scheduleIfRequested(store, terminals, gitGraphs)

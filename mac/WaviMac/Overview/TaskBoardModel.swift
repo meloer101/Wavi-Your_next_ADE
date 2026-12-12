@@ -17,7 +17,6 @@ struct CardSession {
   let action: String
   /// Since when the card's time counts, epoch ms.
   let since: Double?
-  let title: String
 }
 
 /// One card as drawn: the task, its state and its bound session (`joinCards`).
@@ -27,6 +26,19 @@ struct TaskCardState: Identifiable {
   let session: CardSession?
 
   var id: String { task.id }
+}
+
+/// A card's motion (motion.ts / Note.module.css): it lands (a root), slides out of its parent (a child, staggered), its
+/// pin drops, it finishes, it is canceled.
+struct TaskNoteCue: Equatable {
+  enum Kind: Equatable {
+    case land
+    case slide(Int)
+    case pin, done, cancel
+  }
+
+  let kind: Kind
+  let count: Int
 }
 
 /// The new-card box: where it opens and what it adds to (PRD F9 v1.250 / v1.252).
@@ -85,6 +97,8 @@ final class TaskBoardModel {
   var tall: Set<String> = []
   /// What the board's filter leaves (nil: no filter); the rest is drawn dim.
   var matching: Set<String>?
+  /// The motion each card last got (PRD F9 v1.250 动效), with a count that changes each time it plays again.
+  var cues: [String: TaskNoteCue] = [:]
 
   let isPreview: Bool
   @ObservationIgnored private var board: TaskBoard?
@@ -165,6 +179,8 @@ final class TaskBoardModel {
     case .parent: String(ui: "上级卡片已经不在了")
     case .depth: String(ui: "子任务最多两层")
     case .limit: String(ui: "这个项目的卡片已经满了")
+    // The rules admit it: what is left to fail is copying its files, or writing the board.
+    case nil where !(draft.attachments ?? []).isEmpty: String(ui: "附件没能复制，卡片没有贴上")
     case nil: String(ui: "没能贴上这张卡片")
     }
   }
@@ -249,7 +265,25 @@ final class TaskBoardModel {
   func noteActivity(_ cards: [TaskCardState]) {
     let next = TaskActivity.snapshot(cards.map { ($0.task, $0.state) })
     events = TaskActivity.append(events, TaskActivity.diff(snapshot, next, at: now()))
+    cue(TaskMotion.diff(snapshot, next))
     snapshot = next
+  }
+
+  private func cue(_ moved: TaskMotion.Events) {
+    guard !moved.isEmpty else { return }
+    var next = cues
+    let play = { (id: String, kind: TaskNoteCue.Kind) in
+      next[id] = TaskNoteCue(kind: kind, count: (next[id]?.count ?? 0) + 1)
+    }
+    // A card made with its session lands or slides; its pin is not dropped a second time.
+    let entering = Set(moved.land + moved.slide.map(\.id))
+    for id in moved.pin where !entering.contains(id) { play(id, .pin) }
+    for id in moved.done { play(id, .done) }
+    for id in moved.cancel { play(id, .cancel) }
+    for id in moved.land { play(id, .land) }
+    for slide in moved.slide { play(slide.id, .slide(slide.order)) }
+    for id in moved.removed { next[id] = nil }
+    cues = next
   }
 
   /// Something the board did that no look at the cards shows (a leader that did not start).

@@ -20,6 +20,8 @@ struct SessionToolbar: ToolbarContent {
   let commands: WindowCommands?
   /// The shown session's worktree folder, for 在 Finder 中显示 and 复制路径.
   let path: String?
+  /// 自动领取 #N: the shown session's claimed issue (Figma 146E).
+  var claimed: AutoClaimed? = nil
   /// The + menu's choice: a new tab of that agent in the shown session's worktree.
   let startTab: (AgentKind) -> Void
 
@@ -32,10 +34,18 @@ struct SessionToolbar: ToolbarContent {
     return phase != nil && phase != .notStarted && phase != .exited
   }
 
-  var body: some ToolbarContent {
+  /// The tabs, then 自动领取 #N in its own capsule.
+  @ToolbarContentBuilder private var leading: some ToolbarContent {
     ToolbarItem(placement: .navigation) {
       SessionTabBar(tabs: worktree.tabs, selection: $selectedTab, start: startTab)
     }
+    if let claimed {
+      ToolbarItem(placement: .navigation) { AutoClaimedChip(claimed: claimed) }
+    }
+  }
+
+  var body: some ToolbarContent {
+    leading
     ToolbarSpacer(.flexible)
     let now = Date().timeIntervalSince1970 * 1000
     let _ = live.glyph

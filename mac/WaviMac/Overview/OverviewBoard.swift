@@ -387,11 +387,19 @@ struct OverviewBoard: View {
     return TaskCanvas(
       model: tasks, cards: cards, leaders: leaders, filterFocused: filterFocused, open: openCard,
       enterSession: enter, stopSession: stop,
-      dispatch: { card, agent in
+      dispatch: { card, agent, picked in
         let store = store
-        Task { await tasks.dispatchLeader(card, agent: agent, store: store) }
+        Task { await tasks.dispatchLeader(card, agent: agent, model: picked, store: store) }
       },
-      focusBoard: { boardFocused = true }
+      focusBoard: { boardFocused = true },
+      missing: store.isPreview
+        ? [.gemini, .qwen, .kimi] : LeaderPicks.agents(installed: Set(store.agents.agents)).missing,
+      models: { [guis, preview = store.isPreview] agent in
+        if preview { return TaskBoardPreview.models(agent) }
+        guard case .ok(let catalog) = await guis.catalog.models(agent) else { return [] }
+        return catalog.models
+      },
+      detailInfo: detailInfo
     )
     .task { await tasks.open(userData: AppProfile.dir) }
     .onChange(of: signature, initial: true) {
@@ -424,6 +432,15 @@ struct OverviewBoard: View {
     store.isPreview ? [.claude, .codex] : TaskBoardModel.leaders(store.agents)
   }
 
+  /// A card's detail: its session's model and branch, and the session that pasted it (the preview's are drawn).
+  private func detailInfo(_ card: TaskCard) -> TaskDetailInfo {
+    if store.isPreview { return TaskBoardPreview.detailInfo(card) }
+    let session = card.sessionId.flatMap { store.session($0) }
+    return TaskDetailInfo(
+      model: session?.dispatchModel, branch: card.sessionId.flatMap { store.worktree(of: $0)?.branch },
+      dispatcher: card.createdBy == "user" ? nil : store.session(card.createdBy)?.title)
+  }
+
   /// What a card shows of its bound session: its live status and line (the preview's are drawn).
   private func cardSession(_ id: String) -> CardSession? {
     if store.isPreview { return TaskBoardPreview.session(id) }
@@ -431,7 +448,7 @@ struct OverviewBoard: View {
     let live = status.live(id)
     return CardSession(
       status: status.state(id)?.status ?? .idle, agent: AgentMarkKind(session.kind), action: live.action,
-      since: live.since, title: session.title)
+      since: live.since)
   }
 
   /// ↵, a double-click, 打开: a card whose session is still on the board opens that session over the board

@@ -96,6 +96,13 @@ final class GitButtons {
   @ObservationIgnored weak var panelView: NSView?
   /// Counts the moves of those views: the result line is placed again.
   private(set) var layoutTick = 0
+  /// 批准 (PRD F26): the claimed issues 自动领取 keeps (set by Automation.attach), what this window merged, the
+  /// chain running per worktree path, and the issue a running 合并 closes.
+  @ObservationIgnored var issueRecords: () -> [IssueRecord] = { [] }
+  @ObservationIgnored var reportIssue: (OrderedJSON) async -> Void = { _ in }
+  var approvedIssues: Set<String> = []
+  var approving: [String: Int] = [:]
+  @ObservationIgnored var closing: [String: Int] = [:]
   #if DEBUG
     /// The result line's frame in window coordinates (the checks read it).
     @ObservationIgnored var lineFrame: CGRect?
@@ -195,9 +202,17 @@ final class GitButtons {
 
   // MARK: - the button's state
 
-  /// The button of `place` (facts.ts `gitPlanOf`); nil while its change list is unread (or it is no git worktree).
+  /// The button of `place` as drawn (facts.ts `gitPlanOf`): 批准 #N in the primary's place while a claimed issue
+  /// waits (or its chain runs); nil while its change list is unread (or it is no git worktree).
   func state(_ place: GitPlace) -> GitButtonState? {
     if let preview { return preview.state }
+    guard let state = rawState(place) else { return nil }
+    let issue = approving[place.path] ?? waitingIssue(place)?.record.number
+    return GitButton.withApproval(state, issue: issue, lang: lang)
+  }
+
+  /// The button's own state, without 批准: what its steps run from.
+  func rawState(_ place: GitPlace) -> GitButtonState? {
     guard let read = reads[place.path] else { return nil }
     let pr = services.prStatus(place.path)
     let changes = read.changes
