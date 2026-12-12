@@ -54,6 +54,20 @@ enum TaskBoardPreview {
     }
   }
 
+  /// The model column Figma 146F draws for each preview leader.
+  static func models(_ agent: CliAgent) -> [GuiConfigValue] {
+    switch agent {
+    case .claude:
+      [
+        GuiConfigValue(value: "opus", label: "Opus 5.5"), GuiConfigValue(value: "sonnet", label: "Sonnet 5.5"),
+        GuiConfigValue(value: "haiku", label: "Haiku 5.5"),
+      ]
+    case .codex:
+      [GuiConfigValue(value: "gpt-5.5", label: "GPT-5.5"), GuiConfigValue(value: "gpt-5.5-mini", label: "GPT-5.5 mini")]
+    default: []
+    }
+  }
+
   private static let started = WallClock.milliseconds()
 
   /// 139P's 「动态」, newest first.

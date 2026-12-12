@@ -18,8 +18,13 @@ struct TaskCanvas: View {
   let open: (String) -> Void
   let enterSession: (String) -> Void
   let stopSession: (String) -> Void
-  let dispatch: (TaskCard, CliAgent) -> Void
+  /// Starts a card's leader with the model picked (nil: 默认).
+  let dispatch: (TaskCard, CliAgent, String?) -> Void
   let focusBoard: () -> Void
+  /// The agents that could lead a card but are not installed (the box's 没装).
+  var missing: [CliAgent] = []
+  /// An agent's models, for the box's model column.
+  var models: (CliAgent) async -> [GuiConfigValue] = { _ in [] }
 
   @State private var probe = CanvasProbe.Box()
   @State private var wheel = MonitorBox()
@@ -65,10 +70,10 @@ struct TaskCanvas: View {
       panes
       if let compose = model.compose {
         TaskComposeBox(
-          model: model, state: compose, leaders: leaders,
-          onPasted: { card, agent in
+          model: model, state: compose, leaders: leaders, missing: missing, models: models,
+          onPasted: { card, agent, picked in
             focusBoard()
-            if let agent { dispatch(card, agent) }
+            if let agent { dispatch(card, agent, picked) }
           })
       }
     }
@@ -232,7 +237,7 @@ struct TaskCanvas: View {
     ) {
       TaskRedispatch(card: card.task, leaders: leaders) { agent in
         model.redispatch = nil
-        dispatch(card.task, agent)
+        dispatch(card.task, agent, nil)
       }
     }
     .frame(width: rect.width, height: rect.height)

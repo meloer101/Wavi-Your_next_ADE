@@ -11,13 +11,22 @@ struct TaskComposeBox: View {
   let model: TaskBoardModel
   let state: TaskComposeState
   let leaders: [CliAgent]
-  /// The card was made: the board takes the keyboard back and starts its leader, if one was chosen.
-  let onPasted: (TaskCard, CliAgent?) -> Void
+  /// The agents that could lead a card but are not installed (没装, greyed).
+  var missing: [CliAgent] = []
+  /// An agent's models as its CLI lists them (asked once per box), for the model column.
+  var models: (CliAgent) async -> [GuiConfigValue] = { _ in [] }
+  /// The card was made: the board takes the keyboard back and starts its leader with the model picked, if one was
+  /// chosen.
+  let onPasted: (TaskCard, CliAgent?, String?) -> Void
 
   @State private var text = ""
   @State private var project: String = ""
   @State private var leader: String = UserDefaults.standard.string(forKey: Self.leaderKey) ?? Self.none
   @State private var busy = false
+  /// Files to copy for the card (v1.275), at most `TaskLimits.attachments`.
+  @State private var attachments: [String] = []
+  @State private var probed: [CliAgent: [GuiConfigValue]] = [:]
+  @State private var picks = LeaderModels.saved()
 
   static let width: CGFloat = 460
   static let leaderKey = "taskBoard.leader"
@@ -25,12 +34,26 @@ struct TaskComposeBox: View {
   static let none = "none"
 
   private var child: Bool { state.parentId != nil }
+  private var chosen: CliAgent? { leaders.first { $0.rawValue == leader } }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
-      TaskComposeField(text: $text, placeholder: String(ui: "任务标题"), send: paste, cancel: cancel)
-        .frame(height: 76)
+      if !attachments.isEmpty {
+        TaskAttachmentRow(paths: attachments) { path in attachments.removeAll { $0 == path } }
+      }
+      TaskComposeField(
+        text: $text, placeholder: String(ui: "任务标题"), send: paste, cancel: cancel,
+        attach: { add($0.map(\.path)) }
+      )
+      .frame(height: 76)
       HStack(spacing: 8) {
+        Button(action: pick) {
+          Image(systemName: "plus").frame(width: 16, height: 16)
+        }
+        .buttonStyle(.borderless)
+        .disabled(attachments.count >= TaskLimits.attachments)
+        .help(Text("添加附件"))
+        .accessibilityLabel(Text("添加附件"))
         if !child {
           if model.projects.count > 1 {
             Picker(selection: $project) {
@@ -42,18 +65,7 @@ struct TaskComposeBox: View {
             .fixedSize()
             .accessibilityLabel(Text("项目"))
           }
-          Picker(selection: $leader) {
-            ForEach(leaders, id: \.self) { agent in
-              Text(verbatim: agent.spec.label).tag(agent.rawValue)
-            }
-            if !leaders.isEmpty { Divider() }
-            Text("暂不派发").tag(Self.none)
-          } label: {
-            Text("主理人")
-          }
-          .labelsHidden()
-          .fixedSize()
-          .accessibilityLabel(Text("主理人"))
+          leaderMenu
         }
         Spacer()
         Button(action: paste) {
@@ -85,14 +97,113 @@ struct TaskComposeBox: View {
         ? remembered ?? "" : model.projects.first?.id ?? ""
       if leader != Self.none, !leaders.contains(where: { $0.rawValue == leader }) { leader = Self.none }
     }
+    .task {
+      for agent in leaders where agent.spec.modelFlag != nil {
+        probed[agent] = LeaderPicks.models(agent, probed: await models(agent))
+      }
+    }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Text("贴一张"))
+  }
+
+  /// The leader button (Figma 146F): the agent's mark and its model (or the agent's name on 默认), else 暂不派发; its
+  /// menu lists each installed agent with its models in a submenu (「<Agent> 的模型」: 默认, then the CLI's), 暂不派发,
+  /// then the agents not installed, greyed.
+  private var leaderMenu: some View {
+    Menu {
+      ForEach(leaders, id: \.self) { agent in
+        let listed = probed[agent] ?? []
+        let used = LeaderPicks.usedPick(picks[agent.rawValue], offered: listed.map(\.value))
+        Menu {
+          Section(String(ui: "\(agent.spec.label) 的模型")) {
+            Toggle(isOn: Binding(get: { chosen == agent && used == nil }, set: { _ in choose(agent, model: nil) })) {
+              Text("默认")
+            }
+            ForEach(listed, id: \.value) { option in
+              Toggle(
+                isOn: Binding(
+                  get: { chosen == agent && used == option.value }, set: { _ in choose(agent, model: option.value) })
+              ) {
+                Text(verbatim: option.label)
+              }
+            }
+          }
+        } label: {
+          Label {
+            Text(verbatim: agent.spec.label)
+          } icon: {
+            Image(nsImage: PopUpImage.agent(agent).image ?? NSImage())
+          }
+        } primaryAction: {
+          choose(agent, model: used)
+        }
+      }
+      Divider()
+      Button("暂不派发") { leader = Self.none }
+      if !missing.isEmpty {
+        Section("没装") {
+          ForEach(missing, id: \.self) { agent in
+            Button {
+            } label: {
+              Label {
+                Text(verbatim: agent.spec.label)
+              } icon: {
+                Image(nsImage: PopUpImage.agent(agent).image ?? NSImage())
+              }
+            }
+            .disabled(true)
+          }
+        }
+      }
+    } label: {
+      HStack(spacing: 4) {
+        if let agent = chosen {
+          AgentMark(agent: AgentMarkKind(.agent(agent)), size: 14)
+          Text(verbatim: leaderLabel(agent))
+        } else {
+          Text("暂不派发")
+        }
+      }
+    }
+    .fixedSize()
+    .accessibilityLabel(Text("主理人"))
+  }
+
+  /// The model's label while one is picked and listed, else the agent's name.
+  private func leaderLabel(_ agent: CliAgent) -> String {
+    let listed = probed[agent] ?? []
+    guard let used = LeaderPicks.usedPick(picks[agent.rawValue], offered: listed.map(\.value)) else {
+      return agent.spec.label
+    }
+    return listed.first { $0.value == used }?.label ?? agent.spec.label
+  }
+
+  private func choose(_ agent: CliAgent, model: String?) {
+    leader = agent.rawValue
+    picks[agent.rawValue] = model
+    LeaderModels.save(picks)
+  }
+
+  /// + : the system's file panel; several at once.
+  private func pick() {
+    let panel = NSOpenPanel()
+    panel.allowsMultipleSelection = true
+    panel.canChooseDirectories = false
+    guard panel.runModal() == .OK else { return }
+    add(panel.urls.map(\.path))
+  }
+
+  /// New paths, each once, up to the card's limit (Compose.tsx `add`).
+  private func add(_ paths: [String]) {
+    for path in paths where !attachments.contains(path) && attachments.count < TaskLimits.attachments {
+      attachments.append(path)
+    }
   }
 
   /// The box's centre: at the click (its top-left there) or the canvas's middle, kept inside the canvas.
   private var place: CGPoint {
     let size = model.size
-    let half = CGSize(width: Self.width / 2, height: 64)
+    let half = CGSize(width: Self.width / 2, height: attachments.isEmpty ? 64 : 104)
     let wanted =
       state.pos != nil || state.parentId != nil
       ? CGPoint(x: state.at.x + half.width, y: state.at.y + half.height) : state.at
@@ -108,8 +219,12 @@ struct TaskComposeBox: View {
     busy = true
     let draft = TaskDraft(
       projectId: projectId, title: split.title, parentId: state.parentId,
-      body: split.body.isEmpty ? nil : split.body, pos: state.pos)
-    let agent = child ? nil : leaders.first { $0.rawValue == leader }
+      body: split.body.isEmpty ? nil : split.body, attachments: attachments.isEmpty ? nil : attachments,
+      pos: state.pos)
+    let agent = child ? nil : chosen
+    let picked = agent.flatMap { agent in
+      LeaderPicks.usedPick(picks[agent.rawValue], offered: (probed[agent] ?? []).map(\.value))
+    }
     Task {
       defer { busy = false }
       guard let made = await model.create(draft) else { return }
@@ -119,7 +234,7 @@ struct TaskComposeBox: View {
       }
       model.selected = [made.id]
       model.compose = nil
-      onPasted(made, agent)
+      onPasted(made, agent, picked)
     }
   }
 
@@ -129,12 +244,97 @@ struct TaskComposeBox: View {
   }
 }
 
+/// The model picked per agent for a card's leader, remembered on this Mac (picks.ts `leaderPicks.models`); absent
+/// means 默认.
+enum LeaderModels {
+  static let key = "taskBoard.leaderModels"
+
+  static func saved() -> [String: String] {
+    (UserDefaults.standard.dictionary(forKey: key) as? [String: String]) ?? [:]
+  }
+
+  static func save(_ picks: [String: String]) { UserDefaults.standard.set(picks, forKey: key) }
+}
+
+/// A card's files (Figma 146F / 146G): a picture is a 64 pt thumbnail, any other file a chip with its name; `remove`
+/// draws the ×.
+struct TaskAttachmentRow: View {
+  let paths: [String]
+  var remove: ((String) -> Void)?
+
+  private static let images: Set<String> = ["png", "jpg", "jpeg", "gif", "webp"]
+
+  var body: some View {
+    HStack(alignment: .center, spacing: 8) {
+      ForEach(paths, id: \.self) { path in
+        let name = (path as NSString).lastPathComponent
+        if Self.images.contains((path as NSString).pathExtension.lowercased()) {
+          Thumbnail(path: path)
+            .overlay(alignment: .topTrailing) { removeButton(path, name: name).offset(x: 4, y: -4) }
+            .help(Text(verbatim: name))
+            .onTapGesture { NSWorkspace.shared.open(URL(fileURLWithPath: path)) }
+        } else {
+          HStack(spacing: 4) {
+            Image(systemName: "doc").foregroundStyle(.secondary)
+            Text(verbatim: name).lineLimit(1).truncationMode(.middle)
+            removeButton(path, name: name)
+          }
+          .font(.system(size: 12))
+          .padding(.horizontal, 6)
+          .frame(height: 22)
+          .background(Color(nsColor: .quaternarySystemFill), in: .rect(cornerRadius: 6))
+          .onTapGesture { NSWorkspace.shared.open(URL(fileURLWithPath: path)) }
+        }
+      }
+    }
+  }
+
+  @ViewBuilder
+  private func removeButton(_ path: String, name: String) -> some View {
+    if let remove {
+      Button {
+        remove(path)
+      } label: {
+        Image(systemName: "xmark").font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary)
+          .frame(width: 14, height: 14)
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel(Text("移除 \(name)"))
+    }
+  }
+
+  /// 64 pt, radius 8; the picture once it is read, a picture glyph meanwhile or when it cannot be read.
+  private struct Thumbnail: View {
+    let path: String
+    @State private var image: NSImage?
+
+    var body: some View {
+      ZStack {
+        RoundedRectangle(cornerRadius: 8).fill(Color(nsColor: .quaternarySystemFill))
+        if let image {
+          Image(nsImage: image).resizable().scaledToFill()
+        } else {
+          Image(systemName: "photo").font(.system(size: 18)).foregroundStyle(.tertiary)
+        }
+      }
+      .frame(width: 64, height: 64)
+      .clipShape(.rect(cornerRadius: 8))
+      .task(id: path) {
+        let path = path
+        image = await Task.detached { NSImage(contentsOfFile: path) }.value
+      }
+    }
+  }
+}
+
 /// The box's text: the GUI composer's text view, ⏎ pastes, ⇧⏎ a new line, Esc drops the box.
 struct TaskComposeField: NSViewRepresentable {
   @Binding var text: String
   let placeholder: String
   let send: () -> Void
   let cancel: () -> Void
+  /// Files pasted or dropped into the text (the composer's paste: Finder files, a picture as data).
+  var attach: ([AttachmentState]) -> Void = { _ in }
 
   func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
 
@@ -174,7 +374,7 @@ struct TaskComposeField: NSViewRepresentable {
 
   /// Esc is "stop" for a composer that is busy: here it always drops the box.
   private var actions: ComposerActions {
-    ComposerActions(send: send, busy: { true }, stop: cancel)
+    ComposerActions(send: send, busy: { true }, stop: cancel, attach: attach)
   }
 
   func updateNSView(_ scroll: NSScrollView, context: Context) {

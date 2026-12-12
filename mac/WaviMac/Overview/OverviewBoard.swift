@@ -387,11 +387,17 @@ struct OverviewBoard: View {
     return TaskCanvas(
       model: tasks, cards: cards, leaders: leaders, filterFocused: filterFocused, open: openCard,
       enterSession: enter, stopSession: stop,
-      dispatch: { card, agent in
+      dispatch: { card, agent, picked in
         let store = store
-        Task { await tasks.dispatchLeader(card, agent: agent, store: store) }
+        Task { await tasks.dispatchLeader(card, agent: agent, model: picked, store: store) }
       },
-      focusBoard: { boardFocused = true }
+      focusBoard: { boardFocused = true },
+      missing: store.isPreview ? [.gemini, .qwen, .kimi] : LeaderPicks.agents(installed: Set(store.agents.agents)).missing,
+      models: { [guis, preview = store.isPreview] agent in
+        if preview { return TaskBoardPreview.models(agent) }
+        guard case .ok(let catalog) = await guis.catalog.models(agent) else { return [] }
+        return catalog.models
+      }
     )
     .task { await tasks.open(userData: AppProfile.dir) }
     .onChange(of: signature, initial: true) {
