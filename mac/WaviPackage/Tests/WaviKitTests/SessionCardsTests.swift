@@ -21,8 +21,10 @@ import Testing
   @Test func leavesOutShellsRunsLeadersAndOwnCards() {
     #expect(!SessionCards.wantsCard(kind: .shell, runScript: false, id: "a", leaderSessions: [], ownCard: []))
     #expect(!SessionCards.wantsCard(kind: .shell, runScript: true, id: "a", leaderSessions: [], ownCard: []))
-    #expect(!SessionCards.wantsCard(kind: .agent(.claude), runScript: false, id: "a", leaderSessions: ["a"], ownCard: []))
-    #expect(!SessionCards.wantsCard(kind: .agent(.claude), runScript: false, id: "a", leaderSessions: [], ownCard: ["a"]))
+    #expect(
+      !SessionCards.wantsCard(kind: .agent(.claude), runScript: false, id: "a", leaderSessions: ["a"], ownCard: []))
+    #expect(
+      !SessionCards.wantsCard(kind: .agent(.claude), runScript: false, id: "a", leaderSessions: [], ownCard: ["a"]))
   }
 
   @Test func subCardGoesUnderTheCallersCard() {
@@ -36,7 +38,9 @@ import Testing
   }
 
   @Test func subCardOnlyWithDepthRoom() {
-    let tree = [Self.card("r"), Self.card("c", parent: "r", session: "mid"), Self.card("g", parent: "c", session: "deep")]
+    let tree = [
+      Self.card("r"), Self.card("c", parent: "r", session: "mid"), Self.card("g", parent: "c", session: "deep"),
+    ]
     #expect(SessionCards.planSubCard(tree, caller: "mid", title: "Child", task: "x")?.parentId == "c")
     #expect(SessionCards.planSubCard(tree, caller: "deep", title: "Child", task: "x") == nil)
   }
@@ -58,7 +62,9 @@ import Testing
   }
 
   // root a → b → c, and a second root d
-  static let tasks = [card("a", seq: 1), card("b", seq: 2, parent: "a"), card("c", seq: 3, parent: "b"), card("d", seq: 4)]
+  static let tasks = [
+    card("a", seq: 1), card("b", seq: 2, parent: "a"), card("c", seq: 3, parent: "b"), card("d", seq: 4),
+  ]
 
   @Test func topmostOfABranch() {
     #expect(SessionCards.topmost(Self.tasks, ["c", "a", "d"]) == ["a", "d"])

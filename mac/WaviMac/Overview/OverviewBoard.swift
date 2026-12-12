@@ -448,7 +448,7 @@ struct OverviewBoard: View {
     let live = status.live(id)
     return CardSession(
       status: status.state(id)?.status ?? .idle, agent: AgentMarkKind(session.kind), action: live.action,
-      since: live.since, title: session.title)
+      since: live.since)
   }
 
   /// ↵, a double-click, 打开: a card whose session is still on the board opens that session over the board

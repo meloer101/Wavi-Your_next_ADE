@@ -95,10 +95,13 @@ struct MainWindow: View {
         }
       }
       // The worktree the right panel's + 新建会话 opened it on is preselected, and cleared when it closes.
-      .sheet(isPresented: Bindable(overlays).newSession, onDismiss: {
-        overlays.newSessionWorktree = nil
-        overlays.newSessionHand = nil
-      }) {
+      .sheet(
+        isPresented: Bindable(overlays).newSession,
+        onDismiss: {
+          overlays.newSessionWorktree = nil
+          overlays.newSessionHand = nil
+        }
+      ) {
         if store.isPreview {
           NewSessionSheet(state: state, project: state.group(of: selectedTab)?.id)
         } else {

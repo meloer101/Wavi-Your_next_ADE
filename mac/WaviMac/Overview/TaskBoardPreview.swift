@@ -34,22 +34,19 @@ enum TaskBoardPreview {
     return switch id {
     case "cookie":
       CardSession(
-        status: .running, agent: .claude, action: "运行 pnpm vitest run server/auth", since: minutes(18),
-        title: "Cookie 会话迁移")
+        status: .running, agent: .claude, action: "运行 pnpm vitest run server/auth", since: minutes(18))
     case "login-tests":
       CardSession(
-        status: .doneUnread, agent: .codex, action: "改了 4 个文件 · 检查通过", since: minutes(9), title: "登录接口测试")
+        status: .doneUnread, agent: .codex, action: "改了 4 个文件 · 检查通过", since: minutes(9))
     case "storage":
       CardSession(
-        status: .needsYou, agent: .claude, action: "等你确认：运行 pnpm lint", since: minutes(6),
-        title: "移除 localStorage 读写")
+        status: .needsYou, agent: .claude, action: "等你确认：运行 pnpm lint", since: minutes(6))
     case "middleware":
       CardSession(
-        status: .running, agent: .gemini, action: "运行 pnpm vitest run server/auth", since: minutes(3),
-        title: "梳理 auth 中间件的调用链")
+        status: .running, agent: .gemini, action: "运行 pnpm vitest run server/auth", since: minutes(3))
     case "lcp":
       CardSession(
-        status: .error, agent: .gemini, action: "vite build 失败", since: minutes(2), title: "修首页 LCP")
+        status: .error, agent: .gemini, action: "vite build 失败", since: minutes(2))
     default: nil
     }
   }

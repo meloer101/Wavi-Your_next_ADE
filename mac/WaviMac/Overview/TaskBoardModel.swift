@@ -17,7 +17,6 @@ struct CardSession {
   let action: String
   /// Since when the card's time counts, epoch ms.
   let since: Double?
-  let title: String
 }
 
 /// One card as drawn: the task, its state and its bound session (`joinCards`).
