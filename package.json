@@ -31,6 +31,7 @@
     "postinstall": "patch-package --error-on-fail && electron-builder install-app-deps && (chmod +x node_modules/node-pty/prebuilds/darwin-*/spawn-helper 2>/dev/null || true)",
     "icon": "scripts/make-icon.sh",
     "app:install": "npm run build && node scripts/install-app.mjs",
+    "app:install:mac": "npm run build && bash mac/install.sh",
     "dist": "npm run build && node scripts/dist.mjs",
     "dist:dir": "npm run build && node scripts/dist.mjs --dir",
     "test:packaged": "playwright test -c playwright.packaged.config.ts",
