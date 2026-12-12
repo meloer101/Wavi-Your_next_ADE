@@ -61,7 +61,7 @@ final class Terminals {
     if crashes.isEmpty { TerminalSnapshots.prune() }
     guard let executable = Bundle.main.url(forAuxiliaryExecutable: "WaviDaemon")?.path else {
       hooks.connected(nil)
-      phase = .failed(reason: String(localized: "app 里缺少终端服务 WaviDaemon，请重新安装 Wavi。"), detail: nil)
+      phase = .failed(reason: String(ui: "app 里缺少终端服务 WaviDaemon，请重新安装 Wavi。"), detail: nil)
       return
     }
     do {
@@ -94,7 +94,7 @@ final class Terminals {
       panel.connected(self, terminals)
     } catch {
       hooks.connected(nil)
-      phase = .failed(reason: String(localized: "连不上终端服务。"), detail: "\(error)")
+      phase = .failed(reason: String(ui: "连不上终端服务。"), detail: "\(error)")
     }
   }
 

@@ -497,20 +497,20 @@ private struct TaskActivityPane: View {
   static func text(_ e: TaskActivity.Event) -> String {
     let seq = Int(e.seq)
     switch e.kind {
-    case .added: return String(localized: "#\(seq) \(e.title) 贴出")
-    case .started: return String(localized: "#\(seq) \(e.title) 开始")
-    case .dispatched: return String(localized: "#\(seq) \(e.title) 已派发")
-    case .done: return String(localized: "#\(seq) \(e.title) 完成")
-    case .attention: return String(localized: "#\(seq) \(e.title) 等你处理")
-    case .error: return String(localized: "#\(seq) \(e.title) 出错")
-    case .canceled: return String(localized: "#\(seq) \(e.title) 已取消")
+    case .added: return String(ui: "#\(seq) \(e.title) 贴出")
+    case .started: return String(ui: "#\(seq) \(e.title) 开始")
+    case .dispatched: return String(ui: "#\(seq) \(e.title) 已派发")
+    case .done: return String(ui: "#\(seq) \(e.title) 完成")
+    case .attention: return String(ui: "#\(seq) \(e.title) 等你处理")
+    case .error: return String(ui: "#\(seq) \(e.title) 出错")
+    case .canceled: return String(ui: "#\(seq) \(e.title) 已取消")
     case .split:
       let parent = Int(e.parentSeq ?? 0)
-      if let to = e.toSeq { return String(localized: "#\(parent) 拆出 #\(seq) – #\(Int(to))") }
-      return String(localized: "#\(parent) 拆出 #\(seq)")
+      if let to = e.toSeq { return String(ui: "#\(parent) 拆出 #\(seq) – #\(Int(to))") }
+      return String(ui: "#\(parent) 拆出 #\(seq)")
     case .notDispatched:
-      let lang: Lang = Bundle.main.preferredLocalizations.first == "en" ? .en : .zh
-      return String(localized: "#\(seq) 没有派发：\((e.reason ?? .failed).reason(lang))")
+      let lang: Lang = AppLang.lang
+      return String(ui: "#\(seq) 没有派发：\((e.reason ?? .failed).reason(lang))")
     }
   }
 }

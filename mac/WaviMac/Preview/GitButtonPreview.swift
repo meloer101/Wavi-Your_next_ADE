@@ -28,7 +28,7 @@ import WaviKit
       case .result:
         let state = GitButton.state(facts(uncommitted: 0, ahead: 1, behindBase: 0, operation: nil), lang: lang)
         let result = GitResult(
-          serial: 1, ok: true, text: String(localized: "已提交 \(String(3)) 个文件"), detail: "Bake the cookies",
+          serial: 1, ok: true, text: String(ui: "已提交 \(String(3)) 个文件"), detail: "Bake the cookies",
           undo: .commit("4c1b2a9"))
         return (state, result)
       }

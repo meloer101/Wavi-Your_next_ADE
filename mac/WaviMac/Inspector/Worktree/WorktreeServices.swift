@@ -12,7 +12,7 @@ import WaviKit
 
 /// The Worktree view's git: the app's language and runner.
 enum WorktreeGit {
-  static let lang: Lang = Bundle.main.preferredLocalizations.first == "en" ? .en : .zh
+  static var lang: Lang { AppLang.lang }
   static let runner = GitRunner(lang: lang)
 }
 

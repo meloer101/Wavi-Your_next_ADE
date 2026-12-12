@@ -13,7 +13,7 @@ final class IssueRunner {
   private let store: WorkspaceStore
   private let terminals: Terminals
   private let driver: SessionDriver
-  private let lang: Lang
+  private var lang: Lang { AppLang.lang }
   /// The watcher's state, as it last said (reconcile reads the records and the projects).
   var state: () -> IssueWatchState? = { nil }
   var notify: (StatusNotification) -> Void = { Notifier.post($0) }
@@ -27,14 +27,13 @@ final class IssueRunner {
 
   init(
     watcher: IssueWatcher, board: GitHubBoardService, store: WorkspaceStore, terminals: Terminals,
-    driver: SessionDriver, lang: Lang
+    driver: SessionDriver
   ) {
     self.watcher = watcher
     self.board = board
     self.store = store
     self.terminals = terminals
     self.driver = driver
-    self.lang = lang
   }
 
   private func report(_ fields: [(String, OrderedJSON)]) async {
@@ -101,7 +100,7 @@ final class IssueRunner {
       prefix: git.prefix, number: record.number, title: record.title, taken: Set(git.branches.map(\.name)),
       now: Date().timeIntervalSince1970 * 1000)
     if let problem = BranchProblem.of(branch, branches: git.branches) {
-      return await drop(record.key, String(localized: problem.text(branch)))
+      return await drop(record.key, String(ui: problem.text(branch)))
     }
     let folder = worktreeFolder(for: branch, taken: Set(git.takenFolders))
     let path = "\(git.worktreesDir)/\(folder)"

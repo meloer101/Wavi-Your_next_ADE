@@ -13,11 +13,14 @@ extension FocusedValues {
 
 /// ⌘O in the 文件 menu (the Electron app's SHORTCUTS['open-project']).
 struct OpenProjectCommands: Commands {
+  /// 设置 · 外观 · 界面语言: the menu is built again in the new language when it changes (AppLang).
+  @AppStorage(AppLang.key) private var language = AppSettings.Language.system.rawValue
   @FocusedValue(\.openProject) private var openProject
 
   var body: some Commands {
+    let _ = language
     CommandGroup(after: .newItem) {
-      Button("打开项目…") { openProject?() }
+      Button(String(ui: "打开项目…")) { openProject?() }
         .keyboardShortcut("o")
         .disabled(openProject == nil)
     }
@@ -57,7 +60,7 @@ struct ProjectOpener {
     panel.canChooseDirectories = true
     panel.canChooseFiles = false
     panel.allowsMultipleSelection = false
-    panel.prompt = String(localized: "打开")
+    panel.prompt = String(ui: "打开")
     let agent = agent ?? Self.lastAgent(store) ?? Self.defaultAgent(store.agents)
     panel.begin { response in
       guard response == .OK, let url = panel.url else { return }

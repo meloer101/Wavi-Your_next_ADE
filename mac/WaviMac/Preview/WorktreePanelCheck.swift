@@ -98,7 +98,7 @@
       let diff = await git(root, ["diff", "--stat", "main", "feat", "--"]).out
       check(
         "合并 merges feat into main and the sheet says so",
-        doneLines.first?.hasPrefix(String(localized: "已合并到 \("main")")) == true && mainLog.contains(featSubject)
+        doneLines.first?.hasPrefix(String(ui: "已合并到 \("main")")) == true && mainLog.contains(featSubject)
           && diff.isEmpty,
         "sheet \(doneLines), failure \(sheet.failure ?? "none"), main log has \"\(featSubject)\": "
           + "\(mainLog.contains(featSubject)), diff main..feat \"\(diff)\"")

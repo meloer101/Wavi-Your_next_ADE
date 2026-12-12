@@ -78,7 +78,7 @@ struct CommandPalette: View {
     self.history = history
     let model = PaletteModel(entries: state.paletteEntries(without: closed, context) + history)
     #if DEBUG
-      if PaletteHistoryPreview.requested { model.search(String(localized: "历史")) }
+      if PaletteHistoryPreview.requested { model.search(String(ui: "历史")) }
     #endif
     _model = State(initialValue: model)
   }
@@ -338,9 +338,9 @@ struct PaletteSearchField: NSViewRepresentable {
     field.cell?.usesSingleLineMode = true
     field.cell?.isScrollable = true
     field.placeholderAttributedString = NSAttributedString(
-      string: String(localized: "跳转到会话或运行操作…"),
+      string: String(ui: "跳转到会话或运行操作…"),
       attributes: [.font: NSFont.systemFont(ofSize: 20), .foregroundColor: PaletteTextField.placeholderColor])
-    field.setAccessibilityLabel(String(localized: "搜索会话和操作"))
+    field.setAccessibilityLabel(String(ui: "搜索会话和操作"))
     field.delegate = context.coordinator
     return field
   }

@@ -116,7 +116,7 @@ final class AutoArchiver {
       case .script(let message, _): message
       }
     if let message {
-      buttons.show(path, ok: false, text: String(localized: "没有自动归档：\(message)"))
+      buttons.show(path, ok: false, text: String(ui: "没有自动归档：\(message)"))
     }
   }
 

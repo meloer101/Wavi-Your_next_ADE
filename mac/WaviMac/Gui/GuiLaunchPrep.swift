@@ -20,11 +20,11 @@ enum GuiLaunchPrep {
     let agent = launch.agent
     guard let driver = agent.gui else {
       throw GuiLaunchFailure(
-        GuiAgents.noGuiReason(agent, lang: lang) ?? String(localized: "这个智能体只能用 CLI"))
+        GuiAgents.noGuiReason(agent, lang: lang) ?? String(ui: "这个智能体只能用 CLI"))
     }
     var isFolder: ObjCBool = false
     guard FileManager.default.fileExists(atPath: launch.cwd, isDirectory: &isFolder), isFolder.boolValue else {
-      throw GuiLaunchFailure(String(localized: "文件夹 \(launch.cwd) 不存在"))
+      throw GuiLaunchFailure(String(ui: "文件夹 \(launch.cwd) 不存在"))
     }
     let realCwd = URL(fileURLWithPath: launch.cwd).resolvingSymlinksInPath().path
     let base = AppEnvironment.current()
@@ -44,7 +44,7 @@ enum GuiLaunchPrep {
           claudeSettingsPath: hookSet?.settingsPath, claudeVersion: version,
           extraArgs: GuiAttachments.takesSystemPromptArgs(driver.guiProtocol) ? dispatch?.extraArgs ?? [] : [])),
       !argv.isEmpty
-    else { throw GuiLaunchFailure(String(localized: "这个智能体只能用 CLI")) }
+    else { throw GuiLaunchFailure(String(ui: "这个智能体只能用 CLI")) }
     var env = base
     for variable in GuiLaunchCommand.env(agent, permission: launch.permission) { env[variable.name] = variable.value }
     for (name, value) in hookSet?.env ?? [:] { env[name] = value }
@@ -62,7 +62,7 @@ enum GuiLaunchPrep {
       // AgentProcess runs no shell: the binary by its path, with the login shell's PATH.
       if !argv[0].hasPrefix("/") {
         guard let path = AgentsInstalled.executableOnPath(loginPath, argv[0]) else {
-          throw GuiLaunchFailure(String(localized: "找不到 \(argv[0])"))
+          throw GuiLaunchFailure(String(ui: "找不到 \(argv[0])"))
         }
         argv[0] = path
       }
@@ -104,7 +104,7 @@ enum GuiLaunchPrep {
   }
 
   /// The language of what the session says above its composer.
-  static var lang: Lang { Bundle.main.preferredLocalizations.first == "en" ? .en : .zh }
+  static var lang: Lang { AppLang.lang }
 
   /// `claude --version` (agents-installed.ts `agentVersion`), once per run; nil when it gives none within 5 s.
   private static func claudeVersion(_ loginPath: String, env: [String: String]) async -> String? {

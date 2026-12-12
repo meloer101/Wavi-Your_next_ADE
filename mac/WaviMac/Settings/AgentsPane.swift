@@ -99,14 +99,14 @@ struct AgentsPane: View {
       let found = CliAgent.allCases.filter(installed.contains).map { agent in
         let version = versions[agent]
         return [
-          agent.spec.label, version ?? "", String(localized: Self.accuracyText(agent, version)),
-          Self.noteText(agent, version).map { String(localized: $0) } ?? "",
+          agent.spec.label, version ?? "", String(ui: Self.accuracyText(agent, version)),
+          Self.noteText(agent, version).map { String(ui: $0) } ?? "",
         ].joined(separator: " | ")
       }
       let shown = shownMissing(missing).map {
-        "\($0.spec.label) | \(String(localized: Self.copyText(copied == $0)))"
+        "\($0.spec.label) | \(String(ui: Self.copyText(copied == $0)))"
       }
-      let more = missing.count > Self.shownMissing ? [String(localized: Self.moreText(allMissing, missing.count))] : []
+      let more = missing.count > Self.shownMissing ? [String(ui: Self.moreText(allMissing, missing.count))] : []
       return found + shown + more
     }
   #endif
@@ -144,7 +144,7 @@ struct AgentsPane: View {
     HStack(spacing: 12) {
       AgentName(agent: agent)
         .frame(maxWidth: .infinity, alignment: .leading)
-      Button(String(localized: Self.copyText(copied == agent))) { copy(agent) }
+      Button(String(ui: Self.copyText(copied == agent))) { copy(agent) }
         .controlSize(.small)
         .help(Text(verbatim: agent.spec.install))
     }

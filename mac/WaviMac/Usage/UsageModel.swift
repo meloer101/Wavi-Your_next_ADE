@@ -36,7 +36,7 @@ final class UsageModel {
   /// Sends asked for with 恢复后发送“继续”, by session; transient, as the Electron window's.
   private(set) var armed: [String: LimitStop] = [:]
 
-  @ObservationIgnored var lang: Lang = Bundle.main.preferredLocalizations.first == "en" ? .en : .zh
+  var lang: Lang { AppLang.lang }
   @ObservationIgnored var now: () -> Double = { Date().timeIntervalSince1970 * 1000 }
   @ObservationIgnored var post: (StatusNotification) -> Void = { Notifier.post($0) }
   /// The window's live status: whether a session is stopped, and its notification title.
@@ -295,6 +295,6 @@ final class UsageModel {
   }
 
   private static func sendFailed(_ prompt: String) -> String {
-    String(localized: "额度已恢复，但没能发送“\(prompt)”")
+    String(ui: "额度已恢复，但没能发送“\(prompt)”")
   }
 }

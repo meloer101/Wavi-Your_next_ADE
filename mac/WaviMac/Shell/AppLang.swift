@@ -1,0 +1,127 @@
+// 设置 · 外观 · 界面语言 for the whole app (src/main/language.ts, through WaviCore's AppLanguage): 中文 or English
+// whatever the system's languages, or 跟随系统. Every text the app writes reads it: `String(ui:)` for the catalog's
+// strings, the windows' `\.locale` for SwiftUI's `Text`, `AppLang.lang` for the logic that takes a `Lang`. A change
+// applies at once: the views that read it redraw, the menus are rebuilt. The language is also written to the app's
+// `AppleLanguages`, so what AppKit draws itself (the app menu's Hide and Quit, the Edit menu's system items, the
+// standard panels) follows from the next launch; 跟随系统 takes back only a value Wavi wrote, so a language picked for
+// the app in System Settings stays.
+import Foundation
+import Observation
+import WaviCore
+import WaviKit
+
+@MainActor
+@Observable
+final class AppLang {
+  static let shared = AppLang()
+
+  /// The language now; a view whose text reads it (through `String(ui:)` or `lang`) redraws when it changes.
+  private(set) var lang: Lang
+
+  /// The language for code off the main thread: the last one set on it.
+  nonisolated(unsafe) private(set) static var current: Lang = .zh
+
+  /// The locale the catalog's text is looked up in.
+  nonisolated static var locale: Locale { locale(current) }
+
+  /// The current language, read from anywhere.
+  nonisolated static var lang: Lang { current }
+
+  nonisolated static func locale(_ lang: Lang) -> Locale { Locale(identifier: lang == .zh ? "zh-Hans" : "en") }
+
+  static let key = "appearance.language"
+  /// Set while `AppleLanguages` holds a value Wavi wrote.
+  private static let wroteKey = "appearance.language.wroteAppleLanguages"
+
+  @ObservationIgnored private var language: AppLanguage?
+  @ObservationIgnored private var observer: NSObjectProtocol?
+
+  private init() {
+    let preference = Self.preference()
+    Self.writeAppleLanguages(preference)
+    let language = AppLanguage(settings: Self.settings(preference))
+    lang = language.lang
+    Self.current = language.lang
+    self.language = language
+  }
+
+  /// Sets the language from the stored setting and starts following it. Call it first, before anything builds text.
+  static func start() {
+    let lang = shared
+    guard lang.observer == nil else { return }
+    lang.observer = NotificationCenter.default.addObserver(
+      forName: UserDefaults.didChangeNotification, object: nil, queue: nil
+    ) { _ in
+      // At once when the main thread changed the value (the menus and views that update after it read the new one).
+      onMain { shared.settingsChanged() }
+    }
+  }
+
+  private func settingsChanged() {
+    // Writing AppleLanguages posts the change again, at once.
+    guard let language, !Self.writing else { return }
+    let preference = Self.preference()
+    // Even when the language stays (中文 → 跟随系统 on a Chinese system): AppleLanguages follows the setting.
+    Self.writeAppleLanguages(preference)
+    language.settingsChanged(Self.settings(preference))
+    guard language.lang != lang else { return }
+    Self.current = language.lang
+    lang = language.lang
+  }
+
+  private static func preference() -> AppSettings.Language {
+    UserDefaults.standard.string(forKey: key).flatMap(AppSettings.Language.init(rawValue:)) ?? .system
+  }
+
+  private static func settings(_ preference: AppSettings.Language) -> AppSettings {
+    var settings = AppSettings.defaults
+    settings.appearance.language = preference
+    return settings
+  }
+
+  /// The app's `AppleLanguages` (its own defaults domain, as System Settings writes a per-app language).
+  private static func writeAppleLanguages(_ preference: AppSettings.Language) {
+    let defaults = UserDefaults.standard
+    writing = true
+    defer { writing = false }
+    switch preference {
+    case .zh, .en:
+      let tag = preference == .zh ? "zh-Hans" : "en"
+      guard defaults.persistentDomain(forName: domain)?["AppleLanguages"] as? [String] != [tag] else { return }
+      defaults.set([tag], forKey: "AppleLanguages")
+      defaults.set(true, forKey: wroteKey)
+    case .system:
+      guard defaults.bool(forKey: wroteKey) else { return }
+      defaults.removeObject(forKey: wroteKey)
+      defaults.removeObject(forKey: "AppleLanguages")
+    }
+  }
+
+  private static var writing = false
+  private static var domain: String { Bundle.main.bundleIdentifier ?? "app.wavi.mac.dev" }
+}
+
+extension String {
+  /// The app catalog's text for `resource` in 设置 · 外观's language (`AppLang`), whatever the system's. Inside a view's
+  /// body it also makes the view redraw when the language changes.
+  init(ui resource: LocalizedStringResource) {
+    var resource = resource
+    resource.locale = AppLang.locale
+    if Thread.isMainThread { MainActor.assumeIsolated { _ = AppLang.shared.lang } }
+    self.init(localized: resource)
+  }
+
+  /// A catalog entry with its own key (`worktree.operation.merge`) and Chinese default.
+  init(ui key: StaticString, defaultValue: String.LocalizationValue) {
+    self.init(ui: LocalizedStringResource(key, defaultValue: defaultValue))
+  }
+}
+
+/// Runs `work` on the main actor: now when on the main thread, else as soon as it is free.
+nonisolated func onMain(_ work: @escaping @MainActor @Sendable () -> Void) {
+  if Thread.isMainThread {
+    MainActor.assumeIsolated(work)
+  } else {
+    DispatchQueue.main.async(execute: work)
+  }
+}

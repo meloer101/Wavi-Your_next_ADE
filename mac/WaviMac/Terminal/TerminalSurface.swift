@@ -1,7 +1,9 @@
 // The terminal engine behind a CLI session: SwiftTerm's TerminalView (MIT, THIRD_PARTY_NOTICES.md) in SwiftUI. The
-// only file that knows the engine, so swapping it stays one file. Like src/renderer/terminal/xterm-surface.ts: SF Mono
-// 13 with PingFang SC after it (CJK takes two cells), 10 000 lines of scrollback, colours from the system palette in
-// light and dark over the session column's background; output is acknowledged once fed (flow control). A session's view
+// only file that knows the engine, so swapping it stays one file. Like src/renderer/terminal/xterm-surface.ts: the type
+// 设置 · 外观 sets (TerminalAppearance: family, Chinese family after it, size, line height, ligatures; a change redraws
+// every terminal), 10 000 lines of scrollback, colours from the system palette in light and dark over the session
+// column's background; screen reader mode gives VoiceOver the screen and reads out new lines; output is acknowledged
+// once fed (flow control). 设置 · 外观's preview terminal (`TerminalPreview`) draws a sample the same way. A session's view
 // lives while its process does, so its scrollback survives switching sessions; an ended one goes once it is off screen.
 // A session the daemon does not hold paints its last screen from disk before its process starts (the cold path after
 // a reboot, session-terminal.ts `start`); one whose process died with the daemon keeps its view, frozen, until 全部恢复
@@ -110,12 +112,14 @@ enum TerminalZoom {
     case bigger, smaller, reset
   }
 
-  /// The terminals' size (P4 makes it the 外观 setting's).
-  static let baseSize = 13
+  /// The terminals' size: 设置 · 外观 · 字号.
+  static var baseSize: Int { TerminalAppearance.current.fontSize }
   static let limits = 9...28
   private static var steps: [String: Int] = [:]
 
-  static func size(_ id: String) -> Int { baseSize + (steps[id] ?? 0) }
+  static func size(_ id: String) -> Int {
+    min(max(baseSize + (steps[id] ?? 0), limits.lowerBound), limits.upperBound)
+  }
 
   /// Every terminal back to the base size (the split ended).
   static func resetAll() {
@@ -217,6 +221,26 @@ enum TerminalInput {
   @MainActor
   func terminalColumns(_ id: String) -> Int? { EngineView.existing(id)?.getTerminal().cols }
 
+  @MainActor
+  func terminalRows(_ id: String) -> Int? { EngineView.existing(id)?.getTerminal().rows }
+
+  /// The terminal font's family and the families cascaded after it.
+  @MainActor
+  func terminalFont(_ id: String) -> (family: String, cascade: [String])? {
+    guard let font = EngineView.existing(id)?.font else { return nil }
+    let cascade = (font.fontDescriptor.object(forKey: .cascadeList) as? [NSFontDescriptor] ?? []).compactMap {
+      $0.object(forKey: .family) as? String
+    }
+    return (font.familyName ?? "", cascade)
+  }
+
+  /// What VoiceOver gets from the terminal: whether it is in the tree, its role and its text.
+  @MainActor
+  func terminalAccessibility(_ id: String) -> (element: Bool, role: NSAccessibility.Role?, value: String)? {
+    guard let view = EngineView.existing(id) else { return nil }
+    return (view.isAccessibilityElement(), view.accessibilityRole(), view.accessibilityValue() as? String ?? "")
+  }
+
   /// Told the terminal id each time a terminal's screen changed (the split check's input latency).
   @MainActor
   enum TerminalChanges {
@@ -233,6 +257,7 @@ private final class EngineView: TerminalView {
   private static var views: [String: EngineView] = [:]
 
   static func view(for terminal: DaemonTerminal, request: HostSpawnRequest, held: Bool) -> EngineView {
+    followAppearance
     if let view = views[terminal.id] {
       // A view kept from a daemon that died: the new daemon's process starts in it (全部恢复).
       if view.session !== terminal { view.restart(terminal, request: request) }
@@ -259,6 +284,14 @@ private final class EngineView: TerminalView {
   }
 
   static func existing(_ id: String) -> EngineView? { views[id] }
+
+  /// 设置 · 外观 changed: every terminal takes the new type (each at its own ⌘+ / ⌘- size) and screen reader mode.
+  private static let followAppearance: Void = {
+    TerminalAppearance.follow()
+    TerminalAppearance.onChange.append { appearance in
+      for (id, view) in views { view.apply(appearance, size: TerminalZoom.size(id)) }
+    }
+  }()
 
   /// Drops a closed session's view and its scrollback.
   static func drop(_ id: String) {
@@ -297,8 +330,10 @@ private final class EngineView: TerminalView {
     session = terminal
     self.request = request
     self.held = held
+    let appearance = TerminalAppearance.current
     super.init(
-      frame: CGRect(x: 0, y: 0, width: 800, height: 600), font: Self.font(size: TerminalZoom.size(terminal.id)))
+      frame: CGRect(x: 0, y: 0, width: 800, height: 600), font: appearance.font(size: TerminalZoom.size(terminal.id)))
+    lineHeight = appearance.lineHeight
     terminalDelegate = self
     optionAsMetaKey = false
     getTerminal().changeHistorySize(10_000)
@@ -316,6 +351,7 @@ private final class EngineView: TerminalView {
       guard let self else { return }
       feed(text: text)
       session.parsed(text.utf16.count)
+      if TerminalAppearance.current.screenReader { scheduleReading() }
     }
   }
 
@@ -331,7 +367,7 @@ private final class EngineView: TerminalView {
     held = false
     if getTerminal().isCurrentBufferAlternate { feed(text: "\u{1b}[?1049l") }
     feed(text: "\u{1b}[0m\u{1b}[?1000l\u{1b}[?1002l\u{1b}[?1003l\u{1b}[?1006l\u{1b}[?2004l\u{1b}[?25h")
-    feed(text: "\r\n\u{1b}[2m\(String(localized: "[终端进程已重启]"))\u{1b}[0m\r\n")
+    feed(text: "\r\n\u{1b}[2m\(String(ui: "[终端进程已重启]"))\u{1b}[0m\r\n")
     listen()
     if window != nil { session.setVisible(true) }
     startIfSized(frame.size)
@@ -339,20 +375,22 @@ private final class EngineView: TerminalView {
 
   required init?(coder: NSCoder) { fatalError("not used") }
 
-  /// SF Mono, PingFang SC next for CJK (src/renderer/terminal/appearance.ts keeps a CJK family in every stack).
-  private static func font(size: Int) -> NSFont {
-    let points = CGFloat(size)
-    let base = NSFont.monospacedSystemFont(ofSize: points, weight: .regular)
-    let cascade = base.fontDescriptor.addingAttributes([
-      .cascadeList: [NSFontDescriptor(name: "PingFang SC", size: points)]
-    ])
-    return NSFont(descriptor: cascade, size: points) ?? base
-  }
-
   /// A new size: SwiftTerm measures the cell again and resizes the grid, and the container fits the rows again.
   func setFontSize(_ size: Int) {
-    font = Self.font(size: size)
-    superview?.resizeSubviews(withOldSize: superview?.bounds.size ?? .zero)
+    apply(TerminalAppearance.current, size: size)
+  }
+
+  /// The type of `appearance` at `size`; the cell is measured again only when the font or the line height changed.
+  func apply(_ appearance: TerminalAppearance, size: Int) {
+    let next = appearance.font(size: size)
+    if next != font || CGFloat(appearance.lineHeight) != lineHeight {
+      font = next
+      lineHeight = appearance.lineHeight
+      superview?.resizeSubviews(withOldSize: superview?.bounds.size ?? .zero)
+      showMarked()
+    }
+    if !appearance.screenReader { spoken = [] }
+    NSAccessibility.post(element: self, notification: .valueChanged)
   }
 
   /// One cell's size.
@@ -399,24 +437,60 @@ private final class EngineView: TerminalView {
     applyColors()
   }
 
-  /// Foreground, background, caret and the 16 ANSI colours from the system palette of the current appearance.
   private func applyColors() {
-    effectiveAppearance.performAsCurrentDrawingAppearance {
-      let background = NSColor.sessionColumn.usingColorSpace(.sRGB) ?? .white
-      nativeBackgroundColor = background
-      nativeForegroundColor = Self.blend(.labelColor, over: background)
-      caretColor = .controlAccentColor
-      let dim = Self.blend(.secondaryLabelColor, over: background)
-      let ansi: [NSColor] = [
-        Self.blend(.labelColor, over: background), .systemRed, .systemGreen, .systemOrange, .systemBlue,
-        .systemPurple, .systemCyan, dim,
-        dim, .systemRed, .systemGreen, .systemYellow, .systemBlue, .systemPink, .systemTeal,
-        Self.blend(.tertiaryLabelColor, over: background),
-      ]
-      installColors(ansi.map(Self.terminalColor))
-    }
-    needsDisplay = true
+    paintSystemColors()
     showMarked()
+  }
+
+  // MARK: - Screen reader mode
+
+  // 设置 · 外观 · 读屏模式 (xterm's `screenReaderMode`): VoiceOver reads the terminal as a text area holding the screen,
+  // and new lines are read out as they come, a short pause after the output settles. Off, the terminal stays out of
+  // the accessibility tree, as it was.
+
+  /// The screen's lines when they were last read out.
+  private var spoken: [String] = []
+  private var reading: DispatchWorkItem?
+
+  override func isAccessibilityElement() -> Bool { TerminalAppearance.current.screenReader }
+  override func accessibilityRole() -> NSAccessibility.Role? { .textArea }
+  override func accessibilityRoleDescription() -> String? { String(ui: "终端") }
+  override func accessibilityLabel() -> String? { String(ui: "终端") }
+  override func accessibilityValue() -> Any? { screenLines().joined(separator: "\n") }
+
+  private func screenLines() -> [String] {
+    let terminal = getTerminal()
+    return (0..<terminal.rows).map { terminal.getLine(row: $0)?.translateToString(trimRight: true) ?? "" }
+  }
+
+  private func scheduleReading() {
+    reading?.cancel()
+    let work = DispatchWorkItem { [weak self] in self?.readNewLines() }
+    reading = work
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
+  }
+
+  /// Reads out the lines from the first one that changed since the last reading (scrolled output shifts them all:
+  /// then the new last lines), at most ten.
+  private func readNewLines() {
+    let lines = screenLines()
+    defer { spoken = lines }
+    NSAccessibility.post(element: self, notification: .valueChanged)
+    let last = lines.lastIndex { !$0.isEmpty } ?? -1
+    guard last >= 0 else { return }
+    var first = lines.indices.first { $0 >= spoken.count || lines[$0] != spoken[$0] } ?? lines.count
+    // Scrolled: the old last line moved up; read only what came after it.
+    if let end = spoken.lastIndex(where: { !$0.isEmpty }), first < end,
+      let moved = lines[..<end].lastIndex(of: spoken[end])
+    {
+      first = moved + 1
+    }
+    if first > last { return }
+    let text = lines[max(first, last - 9)...last].filter { !$0.isEmpty }.joined(separator: "\n")
+    guard !text.isEmpty else { return }
+    NSAccessibility.post(
+      element: NSApp as Any, notification: .announcementRequested,
+      userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.medium.rawValue])
   }
 
   // MARK: - Marked text
@@ -460,8 +534,30 @@ private final class EngineView: TerminalView {
       width: markedLabel.fittingSize.width, height: cell.height)
   }
 
+}
+
+extension TerminalView {
+  /// Foreground, background, caret and the 16 ANSI colours from the system palette of the current appearance.
+  fileprivate func paintSystemColors() {
+    effectiveAppearance.performAsCurrentDrawingAppearance {
+      let background = NSColor.sessionColumn.usingColorSpace(.sRGB) ?? .white
+      nativeBackgroundColor = background
+      nativeForegroundColor = Self.blend(.labelColor, over: background)
+      caretColor = .controlAccentColor
+      let dim = Self.blend(.secondaryLabelColor, over: background)
+      let ansi: [NSColor] = [
+        Self.blend(.labelColor, over: background), .systemRed, .systemGreen, .systemOrange, .systemBlue,
+        .systemPurple, .systemCyan, dim,
+        dim, .systemRed, .systemGreen, .systemYellow, .systemBlue, .systemPink, .systemTeal,
+        Self.blend(.tertiaryLabelColor, over: background),
+      ]
+      installColors(ansi.map(Self.terminalColor))
+    }
+    needsDisplay = true
+  }
+
   /// A label colour (black or white at some alpha) as the solid colour it shows over `background`.
-  private static func blend(_ color: NSColor, over background: NSColor) -> NSColor {
+  fileprivate static func blend(_ color: NSColor, over background: NSColor) -> NSColor {
     guard let top = color.usingColorSpace(.sRGB) else { return color }
     let a = top.alphaComponent
     return NSColor(
@@ -470,7 +566,7 @@ private final class EngineView: TerminalView {
       blue: top.blueComponent * a + background.blueComponent * (1 - a), alpha: 1)
   }
 
-  private static func terminalColor(_ color: NSColor) -> SwiftTerm.Color {
+  fileprivate static func terminalColor(_ color: NSColor) -> SwiftTerm.Color {
     let c = color.usingColorSpace(.sRGB) ?? .black
     func unit(_ v: CGFloat) -> UInt16 { UInt16(max(0, min(1, v)) * 65535) }
     return SwiftTerm.Color(red: unit(c.redComponent), green: unit(c.greenComponent), blue: unit(c.blueComponent))
@@ -518,5 +614,130 @@ extension EngineView: @preconcurrency TerminalViewDelegate {
     #if DEBUG
       TerminalChanges.changed?(session.id)
     #endif
+  }
+}
+
+// MARK: - 设置 · 外观's preview
+
+/// 设置 · 外观's preview (Figma 141A; src/renderer/settings/PreviewTerminal.tsx): a terminal with no process showing a
+/// sample session in the type the rows below set, exactly as tall as the sample needs at its width (soft wraps
+/// included); it takes no clicks or keys.
+struct TerminalPreview: NSViewRepresentable {
+  let appearance: TerminalAppearance
+
+  func makeNSView(context: Context) -> TerminalPreviewHost { TerminalPreviewHost() }
+
+  func updateNSView(_ host: TerminalPreviewHost, context: Context) { host.show(appearance) }
+
+  func sizeThatFits(_ proposal: ProposedViewSize, nsView host: TerminalPreviewHost, context: Context) -> CGSize? {
+    let width = proposal.width ?? 560
+    return CGSize(width: width, height: host.height(forWidth: width, appearance))
+  }
+}
+
+final class TerminalPreviewHost: NSView {
+  private let engine = PreviewEngine(frame: CGRect(x: 0, y: 0, width: 560, height: 200))
+  private var shown: TerminalAppearance?
+
+  init() {
+    super.init(frame: .zero)
+    clipsToBounds = true
+    addSubview(engine)
+  }
+
+  required init?(coder: NSCoder) { fatalError("not used") }
+
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+  func show(_ appearance: TerminalAppearance) {
+    guard appearance != shown else { return }
+    shown = appearance
+    engine.font = appearance.font(size: appearance.fontSize)
+    engine.lineHeight = appearance.lineHeight
+    layoutEngine()
+  }
+
+  /// The sample's rows at the columns `width` holds.
+  func height(forWidth width: CGFloat, _ appearance: TerminalAppearance) -> CGFloat {
+    let font = appearance.font(size: appearance.fontSize)
+    let cellWidth = max(1, font.advancement(forGlyph: font.glyph(withName: "W")).width)
+    let line = CTFontGetAscent(font) + CTFontGetDescent(font) + CTFontGetLeading(font)
+    let cellHeight = ceil(line * max(1, appearance.lineHeight))
+    let columns = max(1, Int(width / cellWidth))
+    return CGFloat(PreviewSample.rows(columns: columns)) * cellHeight
+  }
+
+  override func layout() {
+    super.layout()
+    layoutEngine()
+  }
+
+  /// The engine a scroller wider than the host (the host clips it), the sample written again at the new size.
+  private func layoutEngine() {
+    let frame = CGRect(x: 0, y: 0, width: bounds.width + EngineView.scrollerWidth, height: bounds.height)
+    if engine.frame != frame { engine.frame = frame }
+    engine.feed(text: PreviewSample.screen)
+  }
+}
+
+private final class PreviewEngine: TerminalView {
+  override init(frame: CGRect) {
+    super.init(frame: frame)
+    paintSystemColors()
+  }
+
+  required init?(coder: NSCoder) { fatalError("not used") }
+
+  override func viewDidChangeEffectiveAppearance() {
+    super.viewDidChangeEffectiveAppearance()
+    paintSystemColors()
+  }
+}
+
+/// The sample session (preview-sample.ts, Figma 07): a prompt, ANSI colours, and CJK and box-drawing lines that show
+/// two-cell alignment at a glance. Not interface text: the same in both languages.
+enum PreviewSample {
+  private static let dim = "\u{1b}[90m"
+  private static let green = "\u{1b}[32m"
+  private static let blue = "\u{1b}[34m"
+  private static let accent = "\u{1b}[38;2;224;138;94m"
+  private static let bold = "\u{1b}[1m"
+  private static let reset = "\u{1b}[0m"
+
+  static let lines: [String] = [
+    "\(dim)> 把登录态迁移到 httpOnly cookie，过期后自动刷新\(reset)",
+    "",
+    "● 我先看一下现在的会话是怎么存的。",
+    "\(green)●\(reset) \(bold)Read\(reset)(src/auth/session.ts)",
+    "\(dim)  ⎿  Read 84 lines\(reset)",
+    "",
+    "  中英混排 \(blue)abc\(reset) 对齐 \(green)123\(reset) 检查",
+    "\(dim)  ┌──────────┬──────────┐\(reset)",
+    "\(dim)  │ 中文宽度 │ ASCII    │\(reset)",
+    "\(dim)  └──────────┴──────────┘\(reset)",
+    "",
+    "\(accent)✻ Simmering… \(reset)\(dim)(12s · esc to interrupt)\(reset)",
+  ]
+
+  /// A full reset, the caret hidden, then the sample: replayed whole after a resize re-wraps the screen.
+  static let screen = "\u{1b}c\u{1b}[?25l" + lines.joined(separator: "\r\n")
+
+  /// Rows the sample takes at `columns`, soft wraps counted (`sampleRows`).
+  static func rows(columns: Int) -> Int {
+    lines.reduce(0) { rows, line in
+      let plain = line.replacingOccurrences(of: #"\u{1b}\[[0-9;]*m"#, with: "", options: .regularExpression)
+      return rows + max(1, Int((Double(cells(plain)) / Double(columns)).rounded(.up)))
+    }
+  }
+
+  /// Cells a line takes: CJK and full-width forms two, everything else one (`cellWidth`).
+  static func cells(_ text: String) -> Int {
+    text.unicodeScalars.reduce(0) { width, scalar in
+      let wide: [ClosedRange<UInt32>] = [
+        0x1100...0x115F, 0x2E80...0x303E, 0x3041...0x33FF, 0x3400...0x4DBF, 0x4E00...0x9FFF, 0xF900...0xFAFF,
+        0xFF00...0xFF60, 0xFFE0...0xFFE6,
+      ]
+      return width + (wide.contains { $0.contains(scalar.value) } ? 2 : 1)
+    }
   }
 }

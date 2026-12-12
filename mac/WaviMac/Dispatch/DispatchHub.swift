@@ -30,7 +30,7 @@ final class DispatchHub {
   @ObservationIgnored var focused: () -> Bool = { NSApp.isActive }
   @ObservationIgnored var post: (StatusNotification) -> Void = { Notifier.post($0) }
   @ObservationIgnored var now: () -> Double = WallClock.milliseconds
-  @ObservationIgnored let lang: Lang = Bundle.main.preferredLocalizations.first == "en" ? .en : .zh
+  var lang: Lang { AppLang.lang }
 
   @ObservationIgnored private let store: WorkspaceStore
   @ObservationIgnored private let terminals: Terminals
@@ -421,7 +421,7 @@ final class DispatchHub {
     let head = Dispatch.confirmHead(starts: waiting.count - adopts, adopts: adopts, lang: lang)
     post(
       StatusNotification(
-        title: String(localized: "「\(caller.session.title)」\(head)"), body: String(localized: "在 Wavi 里确认要不要开始。"),
+        title: String(ui: "「\(caller.session.title)」\(head)"), body: String(ui: "在 Wavi 里确认要不要开始。"),
         tag: caller.session.id))
   }
 
@@ -486,7 +486,7 @@ final class DispatchHub {
       }
       let text = Dispatch.noticeText(
         outcome, children: started, notAdopted: notAdopted, notStarted: notStarted, lang: lang)
-      Task { await deliverMessage(parentId, text, key: "notice:\(mine[0].callId)", title: String(localized: "派活结果")) }
+      Task { await deliverMessage(parentId, text, key: "notice:\(mine[0].callId)", title: String(ui: "派活结果")) }
     }
   }
 
@@ -599,7 +599,7 @@ final class DispatchHub {
       depth: depth(of: leader.session.id) + 1, lang: lang)
     Task {
       await deliverMessage(
-        childId, brief, key: "adopt:\(callId)", title: String(localized: "来自「\(leader.session.title)」"))
+        childId, brief, key: "adopt:\(callId)", title: String(ui: "来自「\(leader.session.title)」"))
     }
     return .success(
       StartedChild(
@@ -619,7 +619,7 @@ final class DispatchHub {
     if !focused() {
       post(
         StatusNotification(
-          title: String(localized: "「\(caller.session.title)」要你决定"), body: Dispatch.tellLabel(text),
+          title: String(ui: "「\(caller.session.title)」要你决定"), body: Dispatch.tellLabel(text),
           tag: caller.session.id))
     }
     return .ok(
@@ -790,7 +790,7 @@ final class DispatchHub {
     }
     let framed = Words.of(lang).framed(caller.session.title, text)
     let outcome = await deliverMessage(
-      id, framed, key: Self.sendKey(request.callId), title: String(localized: "来自「\(caller.session.title)」"))
+      id, framed, key: Self.sendKey(request.callId), title: String(ui: "来自「\(caller.session.title)」"))
     if outcome {
       return .ok(
         "It is in. A busy agent reads it after its current step or turn, and Wavi reports back when its turn ends.")

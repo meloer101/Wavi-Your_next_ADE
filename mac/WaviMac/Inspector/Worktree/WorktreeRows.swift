@@ -64,7 +64,7 @@ enum WorktreeRows {
   static let collapsed = ""
 
   static func shortSha(_ sha: String?) -> String {
-    guard let sha else { return String(localized: "无提交") }
+    guard let sha else { return String(ui: "无提交") }
     return String(sha.prefix(7))
   }
 
@@ -99,22 +99,22 @@ enum WorktreeRows {
   static func checkoutNotes(_ info: GitWorktreeInfo) -> [String] {
     var notes: [String] = []
     if info.rebasing != nil {
-      notes.append(String(localized: "变基中"))
+      notes.append(String(ui: "变基中"))
     } else if info.branch == nil {
       if let count = info.unreachableCommits, count > 0 {
-        notes.append(String(localized: "分离的 HEAD · \(count) 个提交不在分支上"))
+        notes.append(String(ui: "分离的 HEAD · \(count) 个提交不在分支上"))
       } else {
-        notes.append(String(localized: "分离的 HEAD"))
+        notes.append(String(ui: "分离的 HEAD"))
       }
     }
-    if info.locked { notes.append(String(localized: "已锁定")) }
-    if info.prunable != nil { notes.append(String(localized: "文件夹已不在")) }
+    if info.locked { notes.append(String(ui: "已锁定")) }
+    if info.prunable != nil { notes.append(String(ui: "文件夹已不在")) }
     return notes
   }
 
   /// Commits of its own: `↑N`; 已合并 once they are all in the base; nothing at 0 or without a base (`formatAhead`).
   static func aheadText(_ info: GitWorktreeInfo) -> String {
-    if info.merged && info.base != nil { return String(localized: "已合并") }
+    if info.merged && info.base != nil { return String(ui: "已合并") }
     if let ahead = info.ahead, ahead > 0 { return "↑\(ahead)" }
     return ""
   }
@@ -125,7 +125,7 @@ enum WorktreeRows {
     if info.merged && info.base != nil { return inCleanable ? "" : ahead }
     var parts: [String] = []
     if !ahead.isEmpty { parts.append(ahead) }
-    if sessions > 0 { parts.append(String(localized: "\(sessions) 个会话")) }
+    if sessions > 0 { parts.append(String(ui: "\(sessions) 个会话")) }
     return parts.joined(separator: " · ")
   }
 

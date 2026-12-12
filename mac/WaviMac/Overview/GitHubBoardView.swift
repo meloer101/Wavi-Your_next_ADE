@@ -44,7 +44,7 @@ final class GitHubBoardModel {
     let set = Mutex<Set<String>>([])
   }
 
-  nonisolated static let lang: Lang = Bundle.main.preferredLocalizations.first == "en" ? .en : .zh
+  nonisolated static var lang: Lang { AppLang.lang }
 
   init(preview: Bool) {
     isPreview = preview
@@ -415,13 +415,13 @@ private struct GitHubRow: View {
   /// `prTags`: 草稿, then 待你审阅, 已批准 or 要求修改.
   static func tags(_ pr: BoardPr) -> [(text: String, attention: Bool)] {
     var out: [(String, Bool)] = []
-    if pr.draft { out.append((String(localized: "草稿"), false)) }
+    if pr.draft { out.append((String(ui: "草稿"), false)) }
     if pr.reviewRequestedFromMe {
-      out.append((String(localized: "待你审阅"), true))
+      out.append((String(ui: "待你审阅"), true))
     } else if pr.review == .approved {
-      out.append((String(localized: "已批准"), false))
+      out.append((String(ui: "已批准"), false))
     } else if pr.review == .changesRequested {
-      out.append((String(localized: "要求修改"), true))
+      out.append((String(ui: "要求修改"), true))
     }
     return out
   }
@@ -498,14 +498,14 @@ private struct GitHubDetailSheet: View {
     let now = Date().timeIntervalSince1970
     let ago = { (ms: Double) in ms > 0 ? StatusRules.elapsed(now - ms / 1000) : "" }
     var meta: [String] = [stateWord(d)]
-    let _ = meta.append(String(localized: "\(d.author) \(ago(d.createdAt)) 前创建"))
+    let _ = meta.append(String(ui: "\(d.author) \(ago(d.createdAt)) 前创建"))
     let _ = d.labels.isEmpty ? () : meta.append(d.labels.joined(separator: "、"))
-    let _ = d.assignees.isEmpty ? () : meta.append(String(localized: "指派给 \(d.assignees.joined(separator: "、"))"))
+    let _ = d.assignees.isEmpty ? () : meta.append(String(ui: "指派给 \(d.assignees.joined(separator: "、"))"))
     Text(verbatim: meta.joined(separator: " · ")).foregroundStyle(.secondary)
     if let pr = d.pr {
       Text(
         verbatim:
-          "\(pr.headRef) → \(pr.baseRef) · +\(pr.additions) −\(pr.deletions) · \(String(localized: "\(pr.changedFiles) 个文件"))"
+          "\(pr.headRef) → \(pr.baseRef) · +\(pr.additions) −\(pr.deletions) · \(String(ui: "\(pr.changedFiles) 个文件"))"
       )
       .foregroundStyle(.secondary)
       if !pr.checks.isEmpty {
@@ -530,7 +530,7 @@ private struct GitHubDetailSheet: View {
       }
     }
     Divider()
-    Text(markdown(d.body.isEmpty ? String(localized: "*没有正文*") : d.body))
+    Text(markdown(d.body.isEmpty ? String(ui: "*没有正文*") : d.body))
     if !d.comments.isEmpty {
       Divider()
       Text("评论").font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
@@ -548,11 +548,11 @@ private struct GitHubDetailSheet: View {
   }
 
   private func stateWord(_ d: BoardDetail) -> String {
-    if d.pr?.draft == true && d.state == .open { return String(localized: "草稿") }
+    if d.pr?.draft == true && d.state == .open { return String(ui: "草稿") }
     switch d.state {
-    case .open: return String(localized: "打开")
-    case .merged: return String(localized: "已合并")
-    case .closed: return String(localized: "已关闭")
+    case .open: return String(ui: "打开")
+    case .merged: return String(ui: "已合并")
+    case .closed: return String(ui: "已关闭")
     }
   }
 

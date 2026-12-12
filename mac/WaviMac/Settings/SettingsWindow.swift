@@ -108,6 +108,8 @@ struct SettingsWindow: View {
       .background(Color(nsColor: .sessionColumn).ignoresSafeArea())
     }
     .frame(minWidth: 760, minHeight: 520)
+    // 设置 · 外观 · 界面语言: every Text in the window looks its string up in it, and switches with it.
+    .environment(\.locale, AppLang.locale(AppLang.shared.lang))
     .background {
       // Esc closes settings, as the Electron dialog does (a menu open in the pane takes its own Esc first).
       Button("关闭设置") { dismissWindow(id: SettingsScene.id) }

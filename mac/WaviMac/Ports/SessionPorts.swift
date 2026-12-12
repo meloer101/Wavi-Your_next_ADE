@@ -69,11 +69,11 @@ final class SessionPorts {
     guard let scanner, let entry = scanner.listener(session: sessionId, pid: port.pid) else { return }
     let alert = NSAlert()
     alert.alertStyle = .warning
-    alert.messageText = String(localized: "结束监听 :\(entry.port) 的进程？")
-    let label = entry.label.isEmpty ? String(localized: "进程") : entry.label
-    alert.informativeText = String(localized: "\(label)（pid \(entry.pid)）会收到 SIGTERM。")
-    alert.addButton(withTitle: String(localized: "结束进程")).hasDestructiveAction = true
-    alert.addButton(withTitle: String(localized: "取消"))
+    alert.messageText = String(ui: "结束监听 :\(entry.port) 的进程？")
+    let label = entry.label.isEmpty ? String(ui: "进程") : entry.label
+    alert.informativeText = String(ui: "\(label)（pid \(entry.pid)）会收到 SIGTERM。")
+    alert.addButton(withTitle: String(ui: "结束进程")).hasDestructiveAction = true
+    alert.addButton(withTitle: String(ui: "取消"))
     guard alert.runModal() == .alertFirstButtonReturn else { return }
     await scanner.scanFresh()
     guard let again = scanner.listener(session: sessionId, pid: entry.pid),

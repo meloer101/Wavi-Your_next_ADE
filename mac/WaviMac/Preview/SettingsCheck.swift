@@ -152,7 +152,7 @@
       let segmented = all(NSSegmentedControl.self, in: window.contentView)
       // Both have three segments; 主题's first is 跟随系统.
       let threes = segmented.filter { $0.segmentCount == 3 }
-      let isTheme = { (control: NSSegmentedControl) in control.label(forSegment: 0) == String(localized: "跟随系统") }
+      let isTheme = { (control: NSSegmentedControl) in control.label(forSegment: 0) == String(ui: "跟随系统") }
       guard let theme = threes.first(where: isTheme), let weight = threes.first(where: { !isTheme($0) }) else {
         check("theme and weight controls", false, "segmented controls \(segmented.map(\.segmentCount))")
         return results

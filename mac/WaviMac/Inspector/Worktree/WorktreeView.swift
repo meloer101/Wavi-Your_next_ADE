@@ -340,7 +340,7 @@ private struct WorktreeRowView: View {
         // A row that is not picked has no menu here; a picked one offers only 删除 (PRD v1.216 ③).
         if picked {
           if env.pickedCount > 0 {
-            Button(String(localized: "删除 \(env.pickedCount) 个 worktree…"), action: env.deletePicked)
+            Button(String(ui: "删除 \(env.pickedCount) 个 worktree…"), action: env.deletePicked)
               .disabled(env.busy)
           } else {
             Button("没有可以删除的") {}.disabled(true)

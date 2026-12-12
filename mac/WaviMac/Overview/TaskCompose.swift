@@ -28,7 +28,7 @@ struct TaskComposeBox: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
-      TaskComposeField(text: $text, placeholder: String(localized: "任务标题"), send: paste, cancel: cancel)
+      TaskComposeField(text: $text, placeholder: String(ui: "任务标题"), send: paste, cancel: cancel)
         .frame(height: 76)
       HStack(spacing: 8) {
         if !child {

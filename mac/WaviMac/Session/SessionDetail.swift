@@ -1,4 +1,5 @@
-// The GUI session screen (Figma 138A): the transcript column, 680 wide and centred (600 with the right panel open), and
+// The GUI session screen (Figma 138A): the transcript column, centred, as wide as 设置 · 外观 · 对话宽度 sets (窄: 680, 600
+// with the right panel open; 铺满 with a 24 margin each side), and
 // the composer floating over its bottom, or the prompt bar while the agent waits on you (138C / 138D). A workspace
 // session's chat comes from its agent (GuiSessions).
 import SwiftUI
@@ -10,8 +11,10 @@ struct SessionDetail: View {
   @Environment(ChatStore.self) private var chats
   @Environment(PromptStore.self) private var prompts
   @Environment(GuiSessions.self) private var guis
+  @Environment(\.chatWidth) private var chatWidth
 
-  private var columnWidth: CGFloat { inspectorOpen ? 600 : 680 }
+  private var columnWidth: CGFloat { ChatColumn.width(chatWidth, inspectorOpen: inspectorOpen) }
+  private var margin: CGFloat { chatWidth == .full ? 24 : 0 }
 
   var body: some View {
     ScrollView {
@@ -19,6 +22,7 @@ struct SessionDetail: View {
       TranscriptView(sessionID: sessionID, session: chats.session(sessionID))
         .id(sessionID)
         .frame(maxWidth: columnWidth)
+        .padding(.horizontal, margin)
         .padding(.top, 24)
         .padding(.bottom, 120)
         .frame(maxWidth: .infinity)
@@ -40,6 +44,7 @@ struct SessionDetail: View {
         }
       }
       .frame(maxWidth: columnWidth)
+      .padding(.horizontal, margin)
       // 16 above the window's bottom edge, as the composer in 138A (y 804–884 of 900).
       .padding(.bottom, 16)
       .frame(maxWidth: .infinity)

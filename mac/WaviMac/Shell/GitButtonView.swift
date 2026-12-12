@@ -111,7 +111,7 @@ enum GitMenu {
 
   /// The button's label: the step's, but 解决冲突 for the conflict hand-off (139I; the menu row names the agent).
   static func title(_ step: GitStep) -> String {
-    step.id == .resolve ? String(localized: "解决冲突") : step.label
+    step.id == .resolve ? String(ui: "解决冲突") : step.label
   }
 
   nonisolated static func symbol(_ id: GitStepId, alert: Bool) -> String {

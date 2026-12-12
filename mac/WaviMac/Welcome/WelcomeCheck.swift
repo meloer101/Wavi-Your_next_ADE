@@ -60,7 +60,7 @@
       }
       for _ in 0..<50 where !(store.loaded && store.agentsKnown) { await settle() }
       await settle(3)
-      let expected = String(localized: Welcome.hello(hour: Calendar.current.component(.hour, from: .now)))
+      let expected = String(ui: Welcome.hello(hour: Calendar.current.component(.hour, from: .now)))
       let name = await UserFullName().value()
       let first = drawn
       check(
@@ -80,7 +80,7 @@
       let item = NSApp.mainMenu?.items.lazy.compactMap(\.submenu).flatMap(\.items)
         .first { $0.keyEquivalent == "o" && $0.keyEquivalentModifierMask == .command }
       check(
-        "⌘O 打开项目… is in the menus", item?.title == String(localized: "打开项目…"),
+        "⌘O 打开项目… is in the menus", item?.title == String(ui: "打开项目…"),
         "item \(item?.title ?? "none")")
 
       guard let opener else { return }

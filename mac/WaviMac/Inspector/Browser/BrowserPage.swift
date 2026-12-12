@@ -68,11 +68,11 @@ final class BrowserPage: NSObject {
   static func loadErrorText(_ error: NSError, url: String) -> String {
     let host = WebURL.parse(url)?.hostAndPort ?? url
     switch error.code {
-    case NSURLErrorCannotConnectToHost: return String(localized: "\(host) 没有响应：没有程序在监听这个端口")
-    case NSURLErrorCannotFindHost, NSURLErrorDNSLookupFailed: return String(localized: "找不到 \(host)")
-    case NSURLErrorNotConnectedToInternet: return String(localized: "网络未连接")
-    case NSURLErrorTimedOut: return String(localized: "\(host) 连接超时")
-    default: return String(localized: "打不开 \(host)（\(error.localizedDescription)）")
+    case NSURLErrorCannotConnectToHost: return String(ui: "\(host) 没有响应：没有程序在监听这个端口")
+    case NSURLErrorCannotFindHost, NSURLErrorDNSLookupFailed: return String(ui: "找不到 \(host)")
+    case NSURLErrorNotConnectedToInternet: return String(ui: "网络未连接")
+    case NSURLErrorTimedOut: return String(ui: "\(host) 连接超时")
+    default: return String(ui: "打不开 \(host)（\(error.localizedDescription)）")
     }
   }
 }
@@ -142,7 +142,7 @@ extension BrowserPage: WKNavigationDelegate {
   }
 
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-    report(loadError: .some(String(localized: "页面崩溃了，点刷新重新载入")))
+    report(loadError: .some(String(ui: "页面崩溃了，点刷新重新载入")))
   }
 
   func webView(_ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge) async -> (

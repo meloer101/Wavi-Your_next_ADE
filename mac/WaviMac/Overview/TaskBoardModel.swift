@@ -160,12 +160,12 @@ final class TaskBoardModel {
 
   private func refusal(_ draft: TaskDraft) -> String {
     switch TaskCards.check(draft, in: tasks) {
-    case .title: String(localized: "标题不能为空，也不能超过 120 个字")
-    case .body: String(localized: "正文太长了")
-    case .parent: String(localized: "上级卡片已经不在了")
-    case .depth: String(localized: "子任务最多两层")
-    case .limit: String(localized: "这个项目的卡片已经满了")
-    case nil: String(localized: "没能贴上这张卡片")
+    case .title: String(ui: "标题不能为空，也不能超过 120 个字")
+    case .body: String(ui: "正文太长了")
+    case .parent: String(ui: "上级卡片已经不在了")
+    case .depth: String(ui: "子任务最多两层")
+    case .limit: String(ui: "这个项目的卡片已经满了")
+    case nil: String(ui: "没能贴上这张卡片")
     }
   }
 
@@ -212,17 +212,17 @@ final class TaskBoardModel {
       ok = false
     }
     undoText = nil
-    if ok { selected = Set(cards.map(\.id)) } else { problem = String(localized: "没能撤销这次删除") }
+    if ok { selected = Set(cards.map(\.id)) } else { problem = String(ui: "没能撤销这次删除") }
   }
 
   /// 「已删除 #12 和 2 张子任务」, or 「已删除 5 张任务」 when several were picked (selection.ts `deletedSummary`).
   static func removedText(_ cards: [TaskCard]) -> String {
     let ids = Set(cards.map(\.id))
     let tops = cards.filter { $0.parentId.map { !ids.contains($0) } ?? true }
-    guard tops.count == 1, let top = tops.first else { return String(localized: "已删除 \(cards.count) 张任务") }
+    guard tops.count == 1, let top = tops.first else { return String(ui: "已删除 \(cards.count) 张任务") }
     let seq = Int(top.seq)
     let below = cards.count - 1
-    return below > 0 ? String(localized: "已删除 #\(seq) 和 \(below) 张子任务") : String(localized: "已删除 #\(seq)")
+    return below > 0 ? String(ui: "已删除 #\(seq) 和 \(below) 张子任务") : String(ui: "已删除 #\(seq)")
   }
 
   private func showUndo(_ text: String) {

@@ -264,7 +264,7 @@ extension ChatItemState {
 
   fileprivate var argument: String {
     switch self {
-    case .tool(_, _, let arg, _, _, let todos?): arg.isEmpty ? String(localized: "\(todos.count) 项") : arg
+    case .tool(_, _, let arg, _, _, let todos?): arg.isEmpty ? String(ui: "\(todos.count) 项") : arg
     case .tool(_, _, let arg, _, _, _): arg
     case .thinking(_, let text, _): text
     default: ""
@@ -368,10 +368,10 @@ enum StepSummary {
       let seconds = calls.reduce(0) { sum, call in
         if case .thinking(_, _, let s?) = call { sum + s } else { sum }
       }
-      return seconds > 0 ? String(localized: "思考了 \(duration(seconds))") : String(localized: "思考了")
+      return seconds > 0 ? String(ui: "思考了 \(duration(seconds))") : String(ui: "思考了")
     }
     if tools.count == 1, let call = tools.first {
-      return [String(localized: call.verb), call.argument].filter { !$0.isEmpty }.joined(separator: " ")
+      return [String(ui: call.verb), call.argument].filter { !$0.isEmpty }.joined(separator: " ")
     }
     var order: [Kind] = []
     var counts: [Kind: Int] = [:]
@@ -389,32 +389,32 @@ enum StepSummary {
     }
     return order.map { kind in
       if kind == .skill, counts[kind] == 1, let name = seen[kind]?.first, !name.isEmpty {
-        return String(localized: "用了 Skill \(name)")
+        return String(ui: "用了 Skill \(name)")
       }
       return phrase(kind, counts[kind] ?? 0)
     }
-    .joined(separator: String(localized: "，"))
+    .joined(separator: String(ui: "，"))
   }
 
   private static func phrase(_ kind: Kind, _ n: Int) -> String {
     switch kind {
-    case .run: String(localized: "运行了 \(n) 条命令")
-    case .output: String(localized: "读取了 \(n) 次输出")
-    case .stop: String(localized: "停止了 \(n) 条命令")
-    case .read: String(localized: "读取了 \(n) 个文件")
-    case .edit: String(localized: "编辑了 \(n) 个文件")
-    case .write: String(localized: "写入了 \(n) 个文件")
-    case .delete: String(localized: "删除了 \(n) 个文件")
-    case .move: String(localized: "移动了 \(n) 个文件")
-    case .search: String(localized: "搜索了 \(n) 次")
-    case .webSearch: String(localized: "搜索了 \(n) 次网页")
-    case .fetch: String(localized: "读取了 \(n) 个网页")
-    case .todo: String(localized: "更新了任务")
-    case .skill: String(localized: "用了 \(n) 个 Skill")
-    case .think: String(localized: "思考了 \(n) 次")
-    case .mode: String(localized: "切换了模式")
-    case .tool: String(localized: "用了 \(n) 次工具")
-    case .other(let name): String(localized: "用了 \(name) \(n) 次")
+    case .run: String(ui: "运行了 \(n) 条命令")
+    case .output: String(ui: "读取了 \(n) 次输出")
+    case .stop: String(ui: "停止了 \(n) 条命令")
+    case .read: String(ui: "读取了 \(n) 个文件")
+    case .edit: String(ui: "编辑了 \(n) 个文件")
+    case .write: String(ui: "写入了 \(n) 个文件")
+    case .delete: String(ui: "删除了 \(n) 个文件")
+    case .move: String(ui: "移动了 \(n) 个文件")
+    case .search: String(ui: "搜索了 \(n) 次")
+    case .webSearch: String(ui: "搜索了 \(n) 次网页")
+    case .fetch: String(ui: "读取了 \(n) 个网页")
+    case .todo: String(ui: "更新了任务")
+    case .skill: String(ui: "用了 \(n) 个 Skill")
+    case .think: String(ui: "思考了 \(n) 次")
+    case .mode: String(ui: "切换了模式")
+    case .tool: String(ui: "用了 \(n) 次工具")
+    case .other(let name): String(ui: "用了 \(name) \(n) 次")
     }
   }
 

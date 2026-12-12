@@ -21,16 +21,16 @@ enum WorktreeDeleteRules {
 
   /// Why this worktree must not be deleted, or nil when it may be after a confirmation (`deleteBlocker`).
   static func blocker(_ info: GitWorktreeInfo, sessions: [WorktreeSession]) -> String? {
-    if info.isMain { return String(localized: "主目录不能删除") }
-    if sessions.contains(where: { isActive($0.status) }) { return String(localized: "有会话正在运行或等你处理，先结束它") }
-    if !info.detailed { return String(localized: "还没读完它的状态，稍后再试") }
-    if info.locked { return String(localized: "已被 git worktree lock 锁定") }
-    if info.rebasing != nil { return String(localized: "正在变基，先完成或中止") }
-    guard let dirty = info.dirtyCount else { return String(localized: "无法确认有没有未提交的改动") }
-    if dirty > 0 { return String(localized: "有 \(dirty) 个未提交的改动，先提交或丢弃") }
+    if info.isMain { return String(ui: "主目录不能删除") }
+    if sessions.contains(where: { isActive($0.status) }) { return String(ui: "有会话正在运行或等你处理，先结束它") }
+    if !info.detailed { return String(ui: "还没读完它的状态，稍后再试") }
+    if info.locked { return String(ui: "已被 git worktree lock 锁定") }
+    if info.rebasing != nil { return String(ui: "正在变基，先完成或中止") }
+    guard let dirty = info.dirtyCount else { return String(ui: "无法确认有没有未提交的改动") }
+    if dirty > 0 { return String(ui: "有 \(dirty) 个未提交的改动，先提交或丢弃") }
     if info.branch == nil, info.head != nil {
-      guard let unreachable = info.unreachableCommits else { return String(localized: "无法确认它的提交是否都在分支上") }
-      if unreachable > 0 { return String(localized: "有 \(unreachable) 个提交不在任何分支上，先给它建一个分支") }
+      guard let unreachable = info.unreachableCommits else { return String(ui: "无法确认它的提交是否都在分支上") }
+      if unreachable > 0 { return String(ui: "有 \(unreachable) 个提交不在任何分支上，先给它建一个分支") }
     }
     return nil
   }
@@ -50,7 +50,7 @@ enum WorktreeDeleteRules {
     var remove: [WorktreeRow] = []
     var skip: [(row: WorktreeRow, reason: String)] = []
     for row in rows {
-      let reason = row.sessions.isEmpty ? blocker(row.info, sessions: row.sessions) : String(localized: "有会话")
+      let reason = row.sessions.isEmpty ? blocker(row.info, sessions: row.sessions) : String(ui: "有会话")
       if let reason { skip.append((row, reason)) } else { remove.append(row) }
     }
     return (remove, skip)
@@ -58,22 +58,22 @@ enum WorktreeDeleteRules {
 
   /// What deleting keeps: the branch, or (detached) nothing, its commits being on other branches (`keptText`).
   static func keptText(_ info: GitWorktreeInfo) -> String {
-    info.branch.map { String(localized: "分支 \($0) 保留") } ?? String(localized: "它的提交都已在其他分支上")
+    info.branch.map { String(ui: "分支 \($0) 保留") } ?? String(ui: "它的提交都已在其他分支上")
   }
 
   /// A refusal of GitWorktreeService.removeWorktree in words (actions.ts `removeFailureText`).
   static func failureText(_ reason: WorktreeRemoveRefusal, message: String?) -> String {
     switch reason {
-    case .dirty: String(localized: "有未提交的改动")
-    case .unverified: String(localized: "无法确认有没有会丢的改动或提交")
-    case .changed: String(localized: "改动和确认时不一样了，没有删除，再点一次删除")
-    case .unreachableCommits: String(localized: "有 \(message ?? "") 个提交不在任何分支上")
-    case .busy: String(localized: "正在变基")
-    case .locked: String(localized: "已被锁定")
-    case .main: String(localized: "主目录不能删除")
-    case .unknown: String(localized: "它已经不在 git worktree 列表里")
-    case .submodules: String(localized: "含有子模块")
-    case .git: message ?? String(localized: "git 拒绝删除")
+    case .dirty: String(ui: "有未提交的改动")
+    case .unverified: String(ui: "无法确认有没有会丢的改动或提交")
+    case .changed: String(ui: "改动和确认时不一样了，没有删除，再点一次删除")
+    case .unreachableCommits: String(ui: "有 \(message ?? "") 个提交不在任何分支上")
+    case .busy: String(ui: "正在变基")
+    case .locked: String(ui: "已被锁定")
+    case .main: String(ui: "主目录不能删除")
+    case .unknown: String(ui: "它已经不在 git worktree 列表里")
+    case .submodules: String(ui: "含有子模块")
+    case .git: message ?? String(ui: "git 拒绝删除")
     }
   }
 
@@ -106,7 +106,7 @@ enum WorktreeDeleteRules {
     return (shown + (left > 0 ? [more(left)] : [])).joined(separator: separator)
   }
 
-  static func more(_ count: Int) -> String { String(localized: "…还有 \(count) 个") }
+  static func more(_ count: Int) -> String { String(ui: "…还有 \(count) 个") }
 
   /// One line of the uncommitted list: `· path`, a long path cut to its last characters (`uncommittedLine`).
   static func uncommittedLine(_ file: String) -> String {
@@ -136,9 +136,9 @@ enum WorktreeDeleteRules {
 
   // MARK: - the confirmations' words (actions.ts)
 
-  static var ignoredFiles: String { String(localized: "被 .gitignore 忽略的文件（如 .env、node_modules）也会一起删除。") }
+  static var ignoredFiles: String { String(ui: "被 .gitignore 忽略的文件（如 .env、node_modules）也会一起删除。") }
 
-  static func closing(_ count: Int) -> String { count > 0 ? String(localized: "这里的 \(count) 个会话会一起关闭。") : "" }
+  static func closing(_ count: Int) -> String { count > 0 ? String(ui: "这里的 \(count) 个会话会一起关闭。") : "" }
 
   static func deleteDetail(_ row: WorktreeRow) -> String {
     let folder = WorktreeRows.tildePath(row.openPath)
@@ -149,7 +149,7 @@ enum WorktreeDeleteRules {
   /// What 丢弃并删除 loses, then the ordinary delete sentence (`discardDetail`).
   static func discardDetail(_ row: WorktreeRow) -> String {
     let count = row.info.dirtyCount ?? 0
-    let intro = String(localized: "\(count) 项未提交的改动会丢失，找不回来：")
+    let intro = String(ui: "\(count) 项未提交的改动会丢失，找不回来：")
     let tail = deleteDetail(row)
     let files = uncommittedList(
       row.info.dirtyFiles, total: count, budget: max(0, detailMax - intro.count - tail.count - 2))

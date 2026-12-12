@@ -121,7 +121,7 @@ private struct FindField: NSViewRepresentable {
 
   func makeNSView(context: Context) -> NSSearchField {
     let field = NSSearchField()
-    field.placeholderString = String(localized: "在终端中查找")
+    field.placeholderString = String(ui: "在终端中查找")
     field.delegate = context.coordinator
     field.sendsSearchStringImmediately = true
     field.sendsWholeSearchString = false

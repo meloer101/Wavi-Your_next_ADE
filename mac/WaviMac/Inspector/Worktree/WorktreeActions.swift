@@ -140,7 +140,7 @@ extension WorktreePanelModel {
         return try await GitWorktreeService(runner: WorktreeGit.runner).removeWorktree(
           root, path: path, force: force, discard: discard)
       } catch {
-        return .refused(.git, message: String(localized: "出错了"))
+        return .refused(.git, message: String(ui: "出错了"))
       }
     }.value
     if case .removed = result { host?.store.forgetWorktrees(row.worktreeIds) }
@@ -152,23 +152,23 @@ extension WorktreePanelModel {
   func delete(_ row: WorktreeRow) async {
     let discarding = WorktreeDeleteRules.discardable(row)
     if let blocker = WorktreeDeleteRules.blocker(row.info, sessions: row.sessions), !discarding {
-      notice = String(localized: "不能删除 \(row.name)：\(blocker)")
+      notice = String(ui: "不能删除 \(row.name)：\(blocker)")
       return
     }
     let confirmed =
       discarding
       ? await ask(
-        String(localized: "丢弃未提交的改动并删除「\(row.name)」？"), detail: WorktreeDeleteRules.discardDetail(row),
-        confirmLabel: String(localized: "丢弃并删除"))
+        String(ui: "丢弃未提交的改动并删除「\(row.name)」？"), detail: WorktreeDeleteRules.discardDetail(row),
+        confirmLabel: String(ui: "丢弃并删除"))
       : await ask(
-        String(localized: "删除 worktree「\(row.name)」？"),
+        String(ui: "删除 worktree「\(row.name)」？"),
         detail: WorktreeDeleteRules.withinBudget(WorktreeDeleteRules.deleteDetail(row)),
-        confirmLabel: String(localized: "删除"))
+        confirmLabel: String(ui: "删除"))
     guard confirmed else { return }
     let current = fresh(row)
     let stillDiscarding = discarding && WorktreeDeleteRules.discardable(current)
     if !stillDiscarding, let late = WorktreeDeleteRules.blocker(current.info, sessions: current.sessions) {
-      notice = String(localized: "不能删除 \(row.name)：\(late)")
+      notice = String(ui: "不能删除 \(row.name)：\(late)")
       return
     }
     busy = true
@@ -178,13 +178,13 @@ extension WorktreePanelModel {
     var result = await removeWithSessions(current, discard: discard)
     if case .refused(.submodules, _) = result {
       let force = await ask(
-        String(localized: "「\(row.name)」含有子模块，git 不肯直接删除"),
-        detail: String(localized: "已确认没有未提交的改动。强制删除会连同子模块的文件夹一起删掉。\(WorktreeDeleteRules.ignoredFiles)"),
-        confirmLabel: String(localized: "强制删除"))
+        String(ui: "「\(row.name)」含有子模块，git 不肯直接删除"),
+        detail: String(ui: "已确认没有未提交的改动。强制删除会连同子模块的文件夹一起删掉。\(WorktreeDeleteRules.ignoredFiles)"),
+        confirmLabel: String(ui: "强制删除"))
       if force { result = await removeWithSessions(current, force: true, discard: discard) }
     }
     switch result {
-    case .removed: notice = String(localized: "已删除 \(row.name)")
+    case .removed: notice = String(ui: "已删除 \(row.name)")
     case .refused(let reason, let message):
       notice = String(
         localized: "没有删除 \(row.name)：\(WorktreeDeleteRules.failureText(reason, message: message))")
@@ -198,15 +198,15 @@ extension WorktreePanelModel {
   @discardableResult
   func cleanUp(_ rows: [WorktreeRow], delete: Bool = false) async -> Bool {
     let plan = WorktreeDeleteRules.cleanupPlan(rows)
-    let separator = String(localized: "；")
-    let skipped = plan.skip.map { String(localized: "\($0.row.name)（\($0.reason)）") }
+    let separator = String(ui: "；")
+    let skipped = plan.skip.map { String(ui: "\($0.row.name)（\($0.reason)）") }
     if plan.remove.isEmpty {
       if skipped.isEmpty {
-        notice = delete ? String(localized: "没有可以删除的 worktree") : String(localized: "没有可以清理的 worktree")
+        notice = delete ? String(ui: "没有可以删除的 worktree") : String(ui: "没有可以清理的 worktree")
       } else {
         let list = WorktreeDeleteRules.listWithin(
           skipped, separator: separator, budget: WorktreeDeleteRules.nothingMax, more: WorktreeDeleteRules.more)
-        notice = delete ? String(localized: "没有可以删除的：\(list)") : String(localized: "没有可以清理的：\(list)")
+        notice = delete ? String(ui: "没有可以删除的：\(list)") : String(ui: "没有可以清理的：\(list)")
       }
       return false
     }
@@ -218,9 +218,9 @@ extension WorktreePanelModel {
       more: WorktreeDeleteRules.more)
     let count = plan.remove.count
     let confirmed = await ask(
-      delete ? String(localized: "删除 \(count) 个 worktree？") : String(localized: "清理 \(count) 个 worktree？"),
+      delete ? String(ui: "删除 \(count) 个 worktree？") : String(ui: "清理 \(count) 个 worktree？"),
       detail: WorktreeDeleteRules.withinBudget(Self.cleanDetail(listed, skippedShort)),
-      confirmLabel: delete ? String(localized: "删除") : String(localized: "清理"))
+      confirmLabel: delete ? String(ui: "删除") : String(ui: "清理"))
     guard confirmed else { return false }
     busy = true
     notice = nil
@@ -230,28 +230,28 @@ extension WorktreePanelModel {
       // Removing a folder with node_modules takes seconds: say how far it is.
       notice =
         delete
-        ? String(localized: "正在删除 \(index + 1) / \(count)…") : String(localized: "正在清理 \(index + 1) / \(count)…")
+        ? String(ui: "正在删除 \(index + 1) / \(count)…") : String(ui: "正在清理 \(index + 1) / \(count)…")
       let current = fresh(row)
       if !current.sessions.isEmpty {
-        failed.append(String(localized: "\(row.name)（\(String(localized: "有会话"))）"))
+        failed.append(String(ui: "\(row.name)（\(String(ui: "有会话"))）"))
         continue
       }
       switch await removeWithSessions(current) {
       case .removed: removed += 1
       case .refused(let reason, let message):
         failed.append(
-          String(localized: "\(row.name)（\(WorktreeDeleteRules.failureText(reason, message: message))）"))
+          String(ui: "\(row.name)（\(WorktreeDeleteRules.failureText(reason, message: message))）"))
       }
     }
     let failures = failed.joined(separator: separator)
     if failed.isEmpty {
       notice =
-        delete ? String(localized: "已删除 \(removed) 个 worktree") : String(localized: "已清理 \(removed) 个 worktree")
+        delete ? String(ui: "已删除 \(removed) 个 worktree") : String(ui: "已清理 \(removed) 个 worktree")
     } else {
       notice =
         delete
-        ? String(localized: "已删除 \(removed) 个；没删掉：\(failures)")
-        : String(localized: "已清理 \(removed) 个；没删掉：\(failures)")
+        ? String(ui: "已删除 \(removed) 个；没删掉：\(failures)")
+        : String(ui: "已清理 \(removed) 个；没删掉：\(failures)")
     }
     busy = false
     refresh()
@@ -259,15 +259,15 @@ extension WorktreePanelModel {
   }
 
   private static func cleanDetail(_ listed: String, _ skipped: String) -> String {
-    let base = String(localized: "\(listed)\n\n文件夹会被删除，分支保留。\(WorktreeDeleteRules.ignoredFiles)")
-    return skipped.isEmpty ? base : base + "\n" + String(localized: "跳过：\(skipped)")
+    let base = String(ui: "\(listed)\n\n文件夹会被删除，分支保留。\(WorktreeDeleteRules.ignoredFiles)")
+    return skipped.isEmpty ? base : base + "\n" + String(ui: "跳过：\(skipped)")
   }
 
   /// ⌫ or the picked rows' menu: the same rule as 清理, one confirmation; only the rows this run was about leave the
   /// pick (`deletePickedInteractive`).
   func deletePicked() async {
     if busy {
-      notice = String(localized: "上一次删除还没结束")
+      notice = String(ui: "上一次删除还没结束")
       return
     }
     let rows = pickedRows

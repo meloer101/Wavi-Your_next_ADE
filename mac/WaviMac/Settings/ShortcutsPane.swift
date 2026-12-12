@@ -60,8 +60,8 @@ struct ShortcutsPane: View {
 
   /// The keys as drawn: alternatives apart, the ends of a range joined by an en dash.
   static func keys(_ row: ShortcutList.Row) -> String {
-    let click = String(localized: "点击")
-    let space = String(localized: "空格")
+    let click = String(ui: "点击")
+    let space = String(ui: "空格")
     return row.keys.map { ShortcutList.keyText($0, click: click, space: space) }
       .joined(separator: row.range ? " – " : "   ")
   }

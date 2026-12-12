@@ -91,7 +91,7 @@ final class FilesStore {
   /// The workspace's files, kept for the app's life as the Electron store is.
   static let shared = FilesStore(
     source: .disk(
-      WorktreeFileService(runner: GitRunner(lang: Bundle.main.preferredLocalizations.first == "en" ? .en : .zh))))
+      WorktreeFileService(runner: GitRunner(lang: AppLang.lang))))
   /// The preview's drawn files.
   static let preview = FilesStore(source: .preview)
 

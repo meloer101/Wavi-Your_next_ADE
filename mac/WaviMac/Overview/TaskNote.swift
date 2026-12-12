@@ -89,12 +89,12 @@ extension TaskState {
   /// The card's state word (Note.tsx `states`), its accessibility value.
   var word: String {
     switch self {
-    case .idle: String(localized: "待派发")
-    case .working: String(localized: "进行中")
-    case .attention: String(localized: "等你处理")
-    case .done: String(localized: "已完成")
-    case .error: String(localized: "出错")
-    case .canceled: String(localized: "已取消")
+    case .idle: String(ui: "待派发")
+    case .working: String(ui: "进行中")
+    case .attention: String(ui: "等你处理")
+    case .done: String(ui: "已完成")
+    case .error: String(ui: "出错")
+    case .canceled: String(ui: "已取消")
     }
   }
 }
@@ -103,18 +103,18 @@ extension TaskActionLine {
   /// What the line says (Note.tsx `useActionText`).
   var text: String {
     switch self {
-    case .waiting(let count): String(localized: "\(count) 个子任务等你处理")
+    case .waiting(let count): String(ui: "\(count) 个子任务等你处理")
     case .text(let said): said
     case .failed(let reason): reason
     case .key(let key):
       switch key {
-      case .unassigned: String(localized: "待派发")
-      case .done: String(localized: "已完成")
-      case .doneReview: String(localized: "已完成 · 等你审阅")
-      case .canceled: String(localized: "已取消")
-      case .working: String(localized: "进行中")
-      case .idle: String(localized: "空闲")
-      case .error: String(localized: "出错")
+      case .unassigned: String(ui: "待派发")
+      case .done: String(ui: "已完成")
+      case .doneReview: String(ui: "已完成 · 等你审阅")
+      case .canceled: String(ui: "已取消")
+      case .working: String(ui: "进行中")
+      case .idle: String(ui: "空闲")
+      case .error: String(ui: "出错")
       }
     }
   }
@@ -147,7 +147,7 @@ struct TaskNote: View {
       lastReply: nil, waitingBelow: info.waiting)
     // 139P's error card says what failed after the word.
     if case .key(.error) = line, let action = card.session?.action, !action.isEmpty {
-      line = .failed(String(localized: "出错：\(action)"))
+      line = .failed(String(ui: "出错：\(action)"))
     }
     return line
   }

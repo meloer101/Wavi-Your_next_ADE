@@ -113,8 +113,8 @@ struct UsagePane: View {
 
   private func tokens(_ vendor: CliAgent, view: UsageView?) -> String {
     switch stats {
-    case .loading: return String(localized: "读取中…")
-    case .failed: return String(localized: "读取失败")
+    case .loading: return String(ui: "读取中…")
+    case .failed: return String(ui: "读取失败")
     case .ok:
       let count = view?.byAgent.first { $0.agent.agent == vendor }?.row.tokens ?? 0
       return "\(UsageStats.formatTokens(count, lang: model.lang)) token"

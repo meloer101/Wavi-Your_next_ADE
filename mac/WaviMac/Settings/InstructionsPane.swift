@@ -51,7 +51,7 @@ struct InstructionsPane: View {
     }
     .task { rows = await InstructionsService.shared.list() }
     #if DEBUG
-      .onChange(of: rows.map { "\($0.path) | \($0.exists ? "" : String(localized: "未创建"))" }, initial: true) {
+      .onChange(of: rows.map { "\($0.path) | \($0.exists ? "" : String(ui: "未创建"))" }, initial: true) {
         _, lines in SettingsPanesProbe.instructionRows = lines
       }
       .onAppear {
@@ -102,7 +102,7 @@ private struct InstructionRow: View {
         HStack(spacing: 2) {
           ForEach(row.agents, id: \.self) { AgentMark(agent: AgentMarkKind(.agent($0))) }
         }
-        Text(verbatim: row.agents.map(\.spec.label).joined(separator: String(localized: "、")))
+        Text(verbatim: row.agents.map(\.spec.label).joined(separator: String(ui: "、")))
           .font(.system(size: 13))
           .foregroundStyle(selected ? .primary : .secondary)
           .lineLimit(1)

@@ -46,7 +46,7 @@ final class SessionFacts {
 /// the accessible name.
 struct TurnChecksLine: View {
   let view: TurnCheckView
-  static let lang: Lang = Bundle.main.preferredLocalizations.first == "en" ? .en : .zh
+  static var lang: Lang { AppLang.lang }
 
   var body: some View {
     HStack(spacing: 4) {

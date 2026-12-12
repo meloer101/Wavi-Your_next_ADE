@@ -30,6 +30,8 @@ struct WaviMacApp: App {
   private let proxy: SystemProxyFollower?
 
   init() {
+    // First: everything below may write text (设置 · 外观 · 界面语言).
+    AppLang.start()
     #if DEBUG
       // A flag without a value (`-WaviPreview`) would leave the next word unpaired, and AppKit opens unpaired words as
       // documents, which keeps the main window from opening.
@@ -61,7 +63,7 @@ struct WaviMacApp: App {
     if !store.isPreview {
       store.repoScripts = RepoScriptsService(
         path: (AppProfile.dir as NSString).appendingPathComponent("repo-scripts.json"),
-        lang: Bundle.main.preferredLocalizations.first == "en" ? .en : .zh)
+        lang: AppLang.lang)
     }
     terminals.panel.workspace = store
     store.launchIssues = terminals.issues
@@ -129,6 +131,7 @@ struct WaviMacApp: App {
       SignalCheck.scheduleIfRequested(terminals)
       LifecycleCheck.scheduleIfRequested(store, terminals, guis)
       MenuCheck.scheduleIfRequested(store, terminals, guis, gitButtons)
+      AppearanceCheck.scheduleIfRequested(store, terminals)
       FilesPanelCheck.scheduleIfRequested(store, terminals)
       GitPanelCheck.scheduleIfRequested(store, terminals, gitGraphs)
       GitActionsCheck.scheduleIfRequested(store, terminals, gitGraphs)

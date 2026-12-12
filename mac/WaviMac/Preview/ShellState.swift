@@ -44,12 +44,12 @@ enum SessionStatus {
   /// The status in words, in the interface language (what ⌘K and the overview filter match).
   var word: String {
     switch self {
-    case .waiting: String(localized: "等你处理")
-    case .running: String(localized: "运行中")
-    case .done: String(localized: "已完成")
-    case .idle: String(localized: "空闲")
-    case .error: String(localized: "出错")
-    case .exited: String(localized: "已退出")
+    case .waiting: String(ui: "等你处理")
+    case .running: String(ui: "运行中")
+    case .done: String(ui: "已完成")
+    case .idle: String(ui: "空闲")
+    case .error: String(ui: "出错")
+    case .exited: String(ui: "已退出")
     }
   }
 }

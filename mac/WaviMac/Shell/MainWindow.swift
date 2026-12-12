@@ -19,6 +19,9 @@ struct MainWindow: View {
   @State private var sessionTabs: SessionTabs
   /// 设置 · 外观's 字重, handed down to the chat (ChatWeight).
   @AppStorage(ChatWeight.key) private var chatWeight = 400
+  /// 设置 · 外观's 对话字号 and 对话宽度, handed down to the chat (ChatSize, ChatColumn).
+  @AppStorage(ChatSize.key) private var chatSize = AppSettings.defaults.appearance.chat.fontSize
+  @AppStorage(ChatColumn.key) private var chatWidth = AppSettings.defaults.appearance.chat.width
   /// The saved session has been put on screen once the workspace was read.
   @State private var restored = false
   /// The main area's panes (PRD F20).
@@ -119,6 +122,10 @@ struct MainWindow: View {
       .environment(sessionTabs)
       .environment(find)
       .environment(\.chatWeight, chatWeight)
+      // 设置 · 外观 · 界面语言: every Text in the window looks its string up in it.
+      .environment(\.locale, AppLang.locale(AppLang.shared.lang))
+      .environment(\.chatSize, chatSize)
+      .environment(\.chatWidth, chatWidth)
       .onAppear {
         sessionTabs.endTerminal = { [terminals, guis] id in
           if guis.isGui(id) { guis.close(id) } else { terminals.close(id) }

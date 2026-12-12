@@ -283,13 +283,13 @@ final class BrowserPages {
       lastExternalAt = now
       if let link = URL(string: url) { openOutside(link) }
     case .blocked:
-      setNotice(page.worktree, String(localized: "拦下了页面自己打开的新窗口"))
+      setNotice(page.worktree, String(ui: "拦下了页面自己打开的新窗口"))
     }
   }
 
   func downloadRefused(_ worktree: String, file: String?) {
-    let name = file.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "一个文件")
-    setNotice(worktree, String(localized: "页面想下载 \(name)，已拦下；需要的话用系统浏览器打开这个页面"))
+    let name = file.flatMap { $0.isEmpty ? nil : $0 } ?? String(ui: "一个文件")
+    setNotice(worktree, String(ui: "页面想下载 \(name)，已拦下；需要的话用系统浏览器打开这个页面"))
   }
 
   #if DEBUG

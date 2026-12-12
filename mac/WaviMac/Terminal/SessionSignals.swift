@@ -92,7 +92,7 @@ final class SessionSignals {
   private func marker(_ id: String, _ agent: CliAgent, _ marker: AgentMarker) {
     if marker == .missing {
       issues.report(id, .missingCli(agent.spec.label))
-      let hint = String(localized: "[没有找到 \(agent.cliBinary) 命令 · 安装：\(agent.cliInstall)]")
+      let hint = String(ui: "[没有找到 \(agent.cliBinary) 命令 · 安装：\(agent.cliInstall)]")
       // After the view has parsed the chunk that carried the marker.
       Task { @MainActor [printLine] in printLine(id, "\r\n\u{1B}[2m\(hint)\u{1B}[0m\r\n") }
     }

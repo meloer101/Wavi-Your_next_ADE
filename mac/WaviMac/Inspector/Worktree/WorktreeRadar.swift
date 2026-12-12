@@ -14,33 +14,33 @@ struct RadarDetailLine: Equatable {
 
   /// The selected row's lines for `mark` (`radarDetailLines`).
   static func lines(_ mark: RadarMark) -> [RadarDetailLine] {
-    let separator = String(localized: "、")
+    let separator = String(ui: "、")
     func files(_ conflicts: [MergeConflict]) -> String { conflicts.map(\.path).joined(separator: separator) }
     func reasons(_ conflicts: [MergeConflict]) -> String {
       conflicts.map { conflict in
         let reason = GitHandoff.conflictReason(conflict.type, lang: WorktreeGit.lang)
-        return String(localized: "\(conflict.path)（\(reason)）")
+        return String(ui: "\(conflict.path)（\(reason)）")
       }.joined(separator: "\n")
     }
     var lines = mark.pairs.map { pair in
       RadarDetailLine(
-        text: String(localized: "和 \(pair.name) 冲突"), files: files(pair.conflicts),
-        help: String(localized: "和 \(pair.name) 会冲突：\n\(reasons(pair.conflicts))"))
+        text: String(ui: "和 \(pair.name) 冲突"), files: files(pair.conflicts),
+        help: String(ui: "和 \(pair.name) 会冲突：\n\(reasons(pair.conflicts))"))
     }
     let me = mark.selfWorktree
     if !me.baseConflicts.isEmpty {
       lines.append(
         RadarDetailLine(
-          text: String(localized: "和 \(me.base) 冲突"), files: files(me.baseConflicts),
-          help: String(localized: "合并到 \(me.base) 会冲突：\n\(reasons(me.baseConflicts))")))
+          text: String(ui: "和 \(me.base) 冲突"), files: files(me.baseConflicts),
+          help: String(ui: "合并到 \(me.base) 会冲突：\n\(reasons(me.baseConflicts))")))
     }
     if me.behind > 0 && (me.baseMoved || !me.baseConflicts.isEmpty) {
-      let text = String(localized: "\(me.base) 已前进，落后 \(me.behind) 个提交")
+      let text = String(ui: "\(me.base) 已前进，落后 \(me.behind) 个提交")
       lines.append(RadarDetailLine(text: text, files: "", help: text))
     }
     if !lines.isEmpty && me.uncommitted {
       lines.append(
-        RadarDetailLine(text: String(localized: "含未提交的改动"), files: "", help: String(localized: "冲突检查包括还没提交的改动")))
+        RadarDetailLine(text: String(ui: "含未提交的改动"), files: "", help: String(ui: "冲突检查包括还没提交的改动")))
     }
     return lines
   }

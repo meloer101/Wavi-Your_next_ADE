@@ -21,28 +21,28 @@ extension GitButtons {
   /// archive script fails. What stopped it is the result line.
   func archive(_ place: GitPlace) async {
     if let blocker = archiveBlocker(place) {
-      show(place.path, ok: false, text: String(localized: "归档"), detail: blocker)
+      show(place.path, ok: false, text: String(ui: "归档"), detail: blocker)
       return
     }
     let script = await archiveScript(place.path)
-    var lines = [String(localized: "停止这里的会话")]
+    var lines = [String(ui: "停止这里的会话")]
     if let script {
       let oneLine = script.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-      lines.append(String(localized: "运行 archive：\(oneLine)"))
+      lines.append(String(ui: "运行 archive：\(oneLine)"))
     }
-    lines.append(String(localized: "工作区（含未提交的改动）记在本地，侧栏里先收起来"))
-    lines.append(String(localized: "之后可以在跳转（⌘K）的历史里恢复"))
+    lines.append(String(ui: "工作区（含未提交的改动）记在本地，侧栏里先收起来"))
+    lines.append(String(ui: "之后可以在跳转（⌘K）的历史里恢复"))
     let branch = place.branch.isEmpty ? (place.path as NSString).lastPathComponent : place.branch
     guard
       await GitAlerts.confirm(
-        message: String(localized: "归档 \(branch)"), detail: lines.joined(separator: "\n"),
-        confirm: String(localized: "归档"), destructive: false)
+        message: String(ui: "归档 \(branch)"), detail: lines.joined(separator: "\n"),
+        confirm: String(ui: "归档"), destructive: false)
     else { return }
     var outcome = await archiveWorktree(place)
     if case .script(let message, let output) = outcome {
       guard
         await GitAlerts.confirm(
-          message: String(localized: "\(message)，还没归档"), detail: output, confirm: String(localized: "仍然归档"),
+          message: String(ui: "\(message)，还没归档"), detail: output, confirm: String(ui: "仍然归档"),
           destructive: false)
       else { return }
       outcome = await archiveWorktree(place, ignoreScriptFailure: true)
@@ -50,7 +50,7 @@ extension GitButtons {
     switch outcome {
     case .archived: break
     case .blocked(let message), .snapshot(let message), .script(let message, _):
-      show(place.path, ok: false, text: String(localized: "归档"), detail: message)
+      show(place.path, ok: false, text: String(ui: "归档"), detail: message)
     }
   }
 
@@ -75,7 +75,7 @@ extension GitButtons {
     let scripts = store.repoScripts
     let info = try? await scripts?.info(place.path, portBase: await SettingsFile.shared.store.settings().portBase)
     if unattended, info?.scripts.archive != nil, info?.approved == false {
-      return .blocked(String(localized: "这个仓库的 archive 脚本要先在 Mac 上批准一次"))
+      return .blocked(String(ui: "这个仓库的 archive 脚本要先在 Mac 上批准一次"))
     }
     // Stopped: the sessions (a GUI session's agent too; restoring reopens its conversation by id) and the 终端 view's
     // shells, before the archive script runs in their folder.
@@ -95,8 +95,8 @@ extension GitButtons {
         let result = try? await run.value
         if result?.code != 0, !ignoreScriptFailure {
           let message =
-            result?.code.map { String(localized: "archive 脚本没通过（退出码 \(String($0))）") }
-            ?? String(localized: "archive 脚本没能运行")
+            result?.code.map { String(ui: "archive 脚本没通过（退出码 \(String($0))）") }
+            ?? String(ui: "archive 脚本没能运行")
           return .script(message: message, output: result?.output.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")
         }
       }
@@ -111,7 +111,7 @@ extension GitButtons {
       select(shown)
       return .archived
     case .failed(let message):
-      return .snapshot(String(localized: "没能记下工作区：\(message)"))
+      return .snapshot(String(ui: "没能记下工作区：\(message)"))
     }
   }
 
@@ -121,7 +121,7 @@ extension GitButtons {
     guard let worktree = store.file.worktrees.first(where: { $0.id == worktreeId }), let archived = worktree.archived,
       let project = store.file.projects.first(where: { $0.id == worktree.projectId })
     else {
-      await restoreFailed(String(localized: "这个归档已经不在了"))
+      await restoreFailed(String(ui: "这个归档已经不在了"))
       return
     }
     let request = JSONValue.object([
@@ -141,7 +141,7 @@ extension GitButtons {
 
   private func restoreFailed(_ detail: String) async {
     _ = await GitAlerts.confirm(
-      message: String(localized: "没能恢复这个归档"), detail: detail, confirm: String(localized: "好"), destructive: false,
+      message: String(ui: "没能恢复这个归档"), detail: detail, confirm: String(ui: "好"), destructive: false,
       cancel: nil)
   }
 }

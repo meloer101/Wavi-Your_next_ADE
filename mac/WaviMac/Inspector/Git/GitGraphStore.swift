@@ -193,7 +193,7 @@ final class GitGraphStore {
   /// Signature checks: one at a time per root, a request while one runs asks for one more.
   @ObservationIgnored private var checks: [String: (running: Bool, again: Bool)] = [:]
   @ObservationIgnored private let service = GitGraphService(
-    runner: GitRunner(lang: Bundle.main.preferredLocalizations.first == "en" ? .en : .zh))
+    runner: GitRunner(lang: AppLang.lang))
 
   func state(_ root: String) -> RootGraph { roots[root] ?? RootGraph() }
 

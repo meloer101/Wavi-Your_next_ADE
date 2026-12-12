@@ -69,13 +69,13 @@ struct SchedulesSheet: View {
 private func whatLabel(_ schedule: Schedule, _ store: WorkspaceStore) -> String {
   switch schedule.action {
   case .send(let id):
-    let title = store.session(id)?.title ?? String(localized: "已关闭的会话")
-    return String(localized: "发给「\(title)」")
+    let title = store.session(id)?.title ?? String(ui: "已关闭的会话")
+    return String(ui: "发给「\(title)」")
   case .new(let a):
-    let project = store.file.projects.first { $0.id == a.projectId }?.name ?? String(localized: "已移除的项目")
-    let model = a.model.map { String(localized: "（\($0)）") } ?? ""
-    let check = a.precheck == nil ? "" : String(localized: " · 有前置检查")
-    return String(localized: "在 \(project) 开 \(a.agent.spec.label)\(model)\(check)")
+    let project = store.file.projects.first { $0.id == a.projectId }?.name ?? String(ui: "已移除的项目")
+    let model = a.model.map { String(ui: "（\($0)）") } ?? ""
+    let check = a.precheck == nil ? "" : String(ui: " · 有前置检查")
+    return String(ui: "在 \(project) 开 \(a.agent.spec.label)\(model)\(check)")
   }
 }
 
@@ -197,7 +197,7 @@ private struct ScheduleRow: View {
     let when = ScheduleLabels.when(at, now: now, lang: automation.lang, zone: .current)
     // Only today's is a bare `HH:mm`.
     guard when.count == 5, when.first?.isNumber == true else { return when }
-    return "\(String(localized: "今天")) \(when)"
+    return "\(String(ui: "今天")) \(when)"
   }
 
   private var enabled: Binding<Bool> {
@@ -268,7 +268,7 @@ final class ScheduleFormModel: Identifiable {
     until = now.addingTimeInterval(30 * 24 * 3600)
     projectId = projects.first?.id
     guard let source else { return }
-    name = copy ? String(String(localized: "\(source.name) 副本").prefix(ScheduleLimits.maxName)) : source.name
+    name = copy ? String(String(ui: "\(source.name) 副本").prefix(ScheduleLimits.maxName)) : source.name
     prompt = source.prompt
     missed = source.missed
     if let day = source.until.flatMap(Self.day) {
@@ -436,7 +436,7 @@ struct ScheduleForm: View {
           }
           Picker("权限", selection: Binding(get: { level }, set: { model.permission = $0 })) {
             ForEach(levels, id: \.self) { level in
-              Text(verbatim: level?.label(automation.lang) ?? String(localized: "默认")).tag(level)
+              Text(verbatim: level?.label(automation.lang) ?? String(ui: "默认")).tag(level)
             }
           }
         }
@@ -572,7 +572,7 @@ struct ScheduleForm: View {
   private var defaultBaseTitle: String {
     let git = model.git
     let name = git.flatMap { $0.defaultBranch ?? $0.currentBranch ?? $0.branches.first { !$0.remote }?.name }
-    return name.map { "\($0) · \(String(localized: "项目默认"))" } ?? String(localized: "项目默认")
+    return name.map { "\($0) · \(String(ui: "项目默认"))" } ?? String(ui: "项目默认")
   }
 
   private var models: [String] {

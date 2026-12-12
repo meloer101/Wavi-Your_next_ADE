@@ -79,7 +79,12 @@ final class StatusStore {
   /// A session now needs the fast tick (it runs, or its screen is watched): self-heal must not wait for a slow one.
   @ObservationIgnored var needsFastTicks: (() -> Void)?
 
-  @ObservationIgnored var lang: Lang = Bundle.main.preferredLocalizations.first == "en" ? .en : .zh
+  /// 设置 · 外观's language; a check may pin one.
+  var lang: Lang {
+    get { pinnedLang ?? AppLang.lang }
+    set { pinnedLang = newValue }
+  }
+  @ObservationIgnored private var pinnedLang: Lang?
   @ObservationIgnored var now: () -> Double = { Date().timeIntervalSince1970 * 1000 }
   /// "项目 · 会话" for a notification.
   @ObservationIgnored var noticeTitle: (String) -> String = { $0 }

@@ -42,9 +42,9 @@ struct NewSessionSheet: View {
           SegmentedChoice(
             identifier: "newSession.workdir",
             segments: [
-              .init(title: String(localized: "新 worktree"), enabled: !form.notRepo),
+              .init(title: String(ui: "新 worktree"), enabled: !form.notRepo),
               .init(
-                title: String(localized: "当前目录"), help: form.presetWorktree.map { form.tilde($0.path) }),
+                title: String(ui: "当前目录"), help: form.presetWorktree.map { form.tilde($0.path) }),
             ],
             selected: form.workdir == .worktree ? 0 : 1
           ) { form.workdirChoice = $0 == 0 ? .worktree : .current }
@@ -73,10 +73,10 @@ struct NewSessionSheet: View {
             SegmentedChoice(
               identifier: "newSession.ui",
               segments: [
-                .init(title: "GUI", enabled: !ui.guiDisabled, help: ui.guiReason.map { String(localized: $0) }),
+                .init(title: "GUI", enabled: !ui.guiDisabled, help: ui.guiReason.map { String(ui: $0) }),
                 .init(
                   title: "CLI", enabled: !ui.cliDisabled,
-                  help: ui.cliDisabled ? ui.needs.map { String(localized: "CLI 要先装 \($0.binary)") } : nil),
+                  help: ui.cliDisabled ? ui.needs.map { String(ui: "CLI 要先装 \($0.binary)") } : nil),
               ],
               selected: ui.value == .gui ? 0 : 1
             ) { form.uiChoice = $0 == 0 ? .gui : .cli }
@@ -249,16 +249,16 @@ struct NewSessionSheet: View {
     let groups = git.grouped
     func title(_ branch: BranchState) -> String {
       branch.name == git.currentBranch && !branch.remote
-        ? String(localized: "\(branch.name)（当前分支）") : branch.name
+        ? String(ui: "\(branch.name)（当前分支）") : branch.name
     }
-    var entries: [PopUpEntry] = [.header(String(localized: "本地分支"))]
+    var entries: [PopUpEntry] = [.header(String(ui: "本地分支"))]
     entries += groups.local.map {
       .item(
         id: $0.name, title: title($0),
         image: .symbol($0.elsewhere ? "arrow.trianglehead.pull" : "arrow.trianglehead.branch"))
     }
     if !groups.remote.isEmpty {
-      entries += [.separator, .header(String(localized: "远程分支"))]
+      entries += [.separator, .header(String(ui: "远程分支"))]
       entries += groups.remote.map { .item(id: $0.name, title: $0.name, image: .symbol("globe")) }
     }
     return entries
@@ -267,20 +267,20 @@ struct NewSessionSheet: View {
   /// Under 当前目录 the button is off and names the checked-out branch.
   private var basePlaceholder: String? {
     guard form.workdir == .current else { return form.git == nil ? "…" : nil }
-    return String(localized: "\(form.currentBranch ?? "HEAD")（当前分支）")
+    return String(ui: "\(form.currentBranch ?? "HEAD")（当前分支）")
   }
 
   /// 已安装 (each with its mark) · 其他: 终端 · how many more are not installed.
   private var agentEntries: [PopUpEntry] {
-    var entries: [PopUpEntry] = [.header(String(localized: "已安装"))]
+    var entries: [PopUpEntry] = [.header(String(ui: "已安装"))]
     entries += form.source.agents.listed.map {
       .item(id: AgentKind.agent($0).rawValue, title: $0.spec.label, image: .agent($0))
     }
-    entries += [.separator, .header(String(localized: "其他"))]
-    entries.append(.item(id: AgentKind.shell.rawValue, title: String(localized: "终端"), image: .shell))
+    entries += [.separator, .header(String(ui: "其他"))]
+    entries.append(.item(id: AgentKind.shell.rawValue, title: String(ui: "终端"), image: .shell))
     let missing = form.source.agents.missing
     if missing > 0 {
-      entries += [.separator, .note(String(localized: "还有 \(missing) 家没装：在设置 · 智能体里看怎么装"))]
+      entries += [.separator, .note(String(ui: "还有 \(missing) 家没装：在设置 · 智能体里看怎么装"))]
     }
     return entries
   }

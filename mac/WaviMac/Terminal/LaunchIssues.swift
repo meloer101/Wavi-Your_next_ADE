@@ -25,9 +25,9 @@ enum LaunchIssue: Equatable {
     switch self {
     case .worktreeFailed(let line): return (line, false)
     case _ where terminal: return nil
-    case .cwdMissing(let path): return (String(localized: "项目目录不存在：\(path)"), false)
-    case .spawnFailed(let message): return (String(localized: "终端无法启动：\(message)"), true)
-    case .missingCli(let agent): return (String(localized: "没有找到 \(agent) 命令，安装后重试"), true)
+    case .cwdMissing(let path): return (String(ui: "项目目录不存在：\(path)"), false)
+    case .spawnFailed(let message): return (String(ui: "终端无法启动：\(message)"), true)
+    case .missingCli(let agent): return (String(ui: "没有找到 \(agent) 命令，安装后重试"), true)
     }
   }
 }
@@ -83,23 +83,23 @@ struct AgentErrorSteps: Equatable {
   static func of(_ state: SessionState?, limitNote: String?) -> AgentErrorSteps? {
     guard let state, state.kind != .shell, state.status == .error else { return nil }
     if state.phase == .exited {
-      return AgentErrorSteps(summary: state.currentAction ?? String(localized: "进程异常退出"), canFix: true, retry: .resume)
+      return AgentErrorSteps(summary: state.currentAction ?? String(ui: "进程异常退出"), canFix: true, retry: .resume)
     }
     if let limitNote { return AgentErrorSteps(summary: limitNote, canFix: false, retry: .continue) }
-    return AgentErrorSteps(summary: state.currentAction ?? String(localized: "这一轮出错了"), canFix: true, retry: .continue)
+    return AgentErrorSteps(summary: state.currentAction ?? String(ui: "这一轮出错了"), canFix: true, retry: .continue)
   }
 
   /// What 让 agent 修复 types: one line, marked as Wavi's (the error is not what the user asked).
   static func fixPrompt(_ summary: String, lang: Lang) -> String {
-    PullRequests.waviTextMark(lang) + String(localized: "刚才出错了（\(summary)）。请先找出原因并修复，然后继续之前的任务。")
+    PullRequests.waviTextMark(lang) + String(ui: "刚才出错了（\(summary)）。请先找出原因并修复，然后继续之前的任务。")
   }
 
   /// Why nothing may be typed now (send-protocol.ts `sendRefusal`): a confirmation, or (Claude Code, Codex) a choice
   /// menu over the input line, whose Enter would pick an option instead of sending.
   static func refusal(_ kind: AgentKind, screen: String) -> String? {
-    if StartupScreen.detectBlockingDialog(screen) != nil { return String(localized: "终端里有确认框，请先在终端中处理") }
+    if StartupScreen.detectBlockingDialog(screen) != nil { return String(ui: "终端里有确认框，请先在终端中处理") }
     if kind == .agent(.claude) || kind == .agent(.codex), LimitResume.resumeScreen(kind, viewport: screen) == .dialog {
-      return String(localized: "终端里有选择框，请先在终端中处理")
+      return String(ui: "终端里有选择框，请先在终端中处理")
     }
     return nil
   }
@@ -153,7 +153,7 @@ struct LaunchIssueBar: View {
   /// 终端进程意外退出，已自动重启 · N 个会话需要恢复 · 全部恢复 (EngineRestartedCard.tsx).
   private var restartedBar: some View {
     let count = terminals.lost.filter { store.session($0) != nil }.count
-    return bar(String(localized: "终端进程意外退出，已自动重启"), detail: String(localized: "\(count) 个会话需要恢复")) {
+    return bar(String(ui: "终端进程意外退出，已自动重启"), detail: String(ui: "\(count) 个会话需要恢复")) {
       Button("全部恢复") { run { await terminals.recoverAll(store) } }
         .disabled(!terminals.isReady)
     }
@@ -170,7 +170,7 @@ struct LaunchIssueBar: View {
           Text(verbatim: detail).foregroundStyle(.secondary)
         }
         if let failure {
-          Text(verbatim: String(localized: "没能完成：\(failure)")).foregroundStyle(.secondary)
+          Text(verbatim: String(ui: "没能完成：\(failure)")).foregroundStyle(.secondary)
         }
       }
       .lineLimit(1)
@@ -245,7 +245,7 @@ struct LaunchIssueBar: View {
       if status.state(session)?.phase == .ready { return }
       try await Task.sleep(for: .milliseconds(200))
     }
-    throw SendRefused(reason: String(localized: "agent 没有启动"))
+    throw SendRefused(reason: String(ui: "agent 没有启动"))
   }
 
   /// Types a line and Enter, unless a menu covers the input line.
@@ -255,7 +255,7 @@ struct LaunchIssueBar: View {
       throw SendRefused(reason: reason)
     }
     let sent = await SessionDriver(store: store, terminals: terminals, guis: guis).typeIn(session, text)
-    if !sent { throw SendRefused(reason: String(localized: "终端没有在运行")) }
+    if !sent { throw SendRefused(reason: String(ui: "终端没有在运行")) }
   }
 }
 

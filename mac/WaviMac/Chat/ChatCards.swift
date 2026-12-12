@@ -172,18 +172,20 @@ enum ChatFont {
 }
 
 extension View {
-  /// The transcript's body type (`Wavi/Transcript/Regular`, 13 pt) at 设置 · 外观's 字重; redrawn when the weight changes.
+  /// The transcript's body type (`Wavi/Transcript/Regular`, 13 pt at the default) at 设置 · 外观's 字重 and 对话字号;
+  /// redrawn when either changes.
   func chatBodyFont() -> some View { modifier(ChatBodyFont()) }
 }
 
 private struct ChatBodyFont: ViewModifier {
   @Environment(\.chatWeight) private var weight
+  @Environment(\.chatSize) private var size
 
   func body(content: Content) -> some View {
     #if DEBUG
       ChatFontProbe.drawn[weight, default: 0] += 1
     #endif
-    return content.font(.system(size: 13, weight: ChatWeight.font(weight)))
+    return content.font(.system(size: ChatSize.points(size), weight: ChatWeight.font(weight)))
   }
 }
 

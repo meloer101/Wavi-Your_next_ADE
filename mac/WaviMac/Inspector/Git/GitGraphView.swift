@@ -377,14 +377,14 @@ extension GraphPill {
 enum GraphAge {
   static func text(_ seconds: Double) -> String {
     let s = Int(max(0, seconds))
-    if s < 60 { return String(localized: "\(s) 秒") }
-    if s < 3600 { return String(localized: "\(s / 60) 分钟") }
-    if s < 86_400 { return String(localized: "\(s / 3600) 小时") }
+    if s < 60 { return String(ui: "\(s) 秒") }
+    if s < 3600 { return String(ui: "\(s / 60) 分钟") }
+    if s < 86_400 { return String(ui: "\(s / 3600) 小时") }
     let days = s / 86_400
-    if days == 1 { return String(localized: "昨天") }
-    if days < 14 { return String(localized: "\(days) 天") }
-    if days < 60 { return String(localized: "\(days / 7) 周") }
-    if days < 365 { return String(localized: "\(days / 30) 个月") }
-    return String(localized: "\(days / 365) 年")
+    if days == 1 { return String(ui: "昨天") }
+    if days < 14 { return String(ui: "\(days) 天") }
+    if days < 60 { return String(ui: "\(days / 7) 周") }
+    if days < 365 { return String(ui: "\(days / 30) 个月") }
+    return String(ui: "\(days / 365) 年")
   }
 }

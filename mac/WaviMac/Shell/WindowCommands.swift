@@ -3,6 +3,7 @@
 // does nothing; ⌘K runs the same commands. The split's items are SplitCommands, ⌥⌘Q is QuitCommands, ⌘O is
 // OpenProjectCommands. Not here yet: 在新窗口中打开项目… (⇧⌘O) and 把这一格移到新窗口 come with several windows (P6).
 import SwiftUI
+import WaviKit
 
 /// What the main window can do from the menus and ⌘K; a nil command is greyed.
 struct WindowCommands {
@@ -38,60 +39,63 @@ extension FocusedValues {
 }
 
 struct WindowMenus: Commands {
+  /// 设置 · 外观 · 界面语言: the menu is built again in the new language when it changes (AppLang).
+  @AppStorage(AppLang.key) private var language = AppSettings.Language.system.rawValue
   let overlays: Overlays
   @FocusedValue(\.windowCommands) private var commands
 
   var body: some Commands {
+    let _ = language
     CommandGroup(replacing: .appSettings) {
-      Button("设置…") { overlays.settings = true }
+      Button(String(ui: "设置…")) { overlays.settings = true }
         .keyboardShortcut(",")
         .disabled(blocked)
-      Button("额度…") { openSettings(.usage) }
+      Button(String(ui: "额度…")) { openSettings(.usage) }
         .keyboardShortcut("u", modifiers: [.command, .shift])
         .disabled(blocked)
-      Button("定时任务…") { commands?.schedules() }
+      Button(String(ui: "定时任务…")) { commands?.schedules() }
         .keyboardShortcut("t", modifiers: [.command, .shift])
         .disabled(commands == nil)
     }
     CommandGroup(replacing: .newItem) {
-      Button("新建会话") { overlays.newSession = true }
+      Button(String(ui: "新建会话")) { overlays.newSession = true }
         .keyboardShortcut("n")
         .disabled(blocked)
-      item("新建标签", commands?.newTab).keyboardShortcut("t")
-      item("下一个标签", commands?.stepTab.map { step in { step(1) } })
+      item(String(ui: "新建标签"), commands?.newTab).keyboardShortcut("t")
+      item(String(ui: "下一个标签"), commands?.stepTab.map { step in { step(1) } })
         .keyboardShortcut(.tab, modifiers: .control)
-      item("上一个标签", commands?.stepTab.map { step in { step(-1) } })
+      item(String(ui: "上一个标签"), commands?.stepTab.map { step in { step(-1) } })
         .keyboardShortcut(.tab, modifiers: [.control, .shift])
       Divider()
     }
     // ⌘W closes the shown session, not the window (the Electron app's File menu has no window Close either).
     CommandGroup(replacing: .saveItem) {
       Divider()
-      item("关闭会话", commands?.closeSession).keyboardShortcut("w")
+      item(String(ui: "关闭会话"), commands?.closeSession).keyboardShortcut("w")
     }
     CommandGroup(after: .pasteboard) {
       Divider()
-      item("在终端中查找…", commands?.find).keyboardShortcut("f")
+      item(String(ui: "在终端中查找…"), commands?.find).keyboardShortcut("f")
     }
-    CommandMenu("会话") {
-      Button("跳转到…") { overlays.palette.toggle() }
+    CommandMenu(String(ui: "会话")) {
+      Button(String(ui: "跳转到…")) { overlays.palette.toggle() }
         .keyboardShortcut("k")
         .disabled(overlays.sheetOpen)
-      item("看板", commands?.toggleBoard).keyboardShortcut("a", modifiers: [.command, .shift])
-      item("下一个需要你的会话", commands?.nextAttention).keyboardShortcut("j")
+      item(String(ui: "看板"), commands?.toggleBoard).keyboardShortcut("a", modifiers: [.command, .shift])
+      item(String(ui: "下一个需要你的会话"), commands?.nextAttention).keyboardShortcut("j")
       Divider()
-      item("重命名会话", commands?.rename)
-      item("Git 下一步", commands?.gitNext).keyboardShortcut("m", modifiers: [.command, .shift])
+      item(String(ui: "重命名会话"), commands?.rename)
+      item(String(ui: "Git 下一步"), commands?.gitNext).keyboardShortcut("m", modifiers: [.command, .shift])
     }
     CommandGroup(replacing: .sidebar) {
-      item("显示 / 隐藏侧栏", commands?.toggleSidebar).keyboardShortcut("s", modifiers: [.command, .control])
-      item("显示 / 隐藏右侧栏", commands?.toggleInspector).keyboardShortcut("b", modifiers: [.command, .shift])
+      item(String(ui: "显示 / 隐藏侧栏"), commands?.toggleSidebar).keyboardShortcut("s", modifiers: [.command, .control])
+      item(String(ui: "显示 / 隐藏右侧栏"), commands?.toggleInspector).keyboardShortcut("b", modifiers: [.command, .shift])
     }
     CommandGroup(replacing: .toolbar) {
       Divider()
-      item("放大", commands?.zoom.map { zoom in { zoom(.bigger) } }).keyboardShortcut("+")
-      item("缩小", commands?.zoom.map { zoom in { zoom(.smaller) } }).keyboardShortcut("-")
-      item("实际大小", commands?.zoom.map { zoom in { zoom(.reset) } }).keyboardShortcut("0")
+      item(String(ui: "放大"), commands?.zoom.map { zoom in { zoom(.bigger) } }).keyboardShortcut("+")
+      item(String(ui: "缩小"), commands?.zoom.map { zoom in { zoom(.smaller) } }).keyboardShortcut("-")
+      item(String(ui: "实际大小"), commands?.zoom.map { zoom in { zoom(.reset) } }).keyboardShortcut("0")
       Divider()
     }
   }
@@ -99,7 +103,7 @@ struct WindowMenus: Commands {
   /// The palette or a sheet over the main window: what would open behind it stays off.
   private var blocked: Bool { overlays.palette || overlays.sheetOpen }
 
-  private func item(_ title: LocalizedStringKey, _ action: (() -> Void)?) -> some View {
+  private func item(_ title: String, _ action: (() -> Void)?) -> some View {
     Button(title) { action?() }
       .disabled(action == nil)
   }

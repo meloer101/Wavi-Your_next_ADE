@@ -65,7 +65,7 @@ struct SimulatorView: View {
     return ZStack {
       SimulatorScreenView(
         model: model, orientation: current?.orientation ?? .portrait, live: model.live, shows: model.shows,
-        label: String(localized: "\(device.name) 屏幕"))
+        label: String(ui: "\(device.name) 屏幕"))
       if !model.live, let current {
         VStack(spacing: 8) {
           if current.phase == .failed {

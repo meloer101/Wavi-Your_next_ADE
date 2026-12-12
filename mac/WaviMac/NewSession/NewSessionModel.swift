@@ -239,20 +239,20 @@ enum NewSessionMemory {
 func worktreeFailureText(_ reason: WorktreeCreateRefusal?, message: String?) -> String {
   let why: String
   switch reason {
-  case .branchExists: why = String(localized: "分支已经存在")
-  case .folderExists: why = String(localized: "文件夹已经存在")
-  case .baseMissing: why = String(localized: "找不到「基于」的分支")
-  case .notARepo: why = String(localized: "项目文件夹不是 git 仓库")
-  case .invalid: why = String(localized: "参数无效")
+  case .branchExists: why = String(ui: "分支已经存在")
+  case .folderExists: why = String(ui: "文件夹已经存在")
+  case .baseMissing: why = String(ui: "找不到「基于」的分支")
+  case .notARepo: why = String(ui: "项目文件夹不是 git 仓库")
+  case .invalid: why = String(ui: "参数无效")
   case .git:
     let line = message?.split(separator: "\n", omittingEmptySubsequences: false)
       .first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     why =
       line.map { String($0).replacingOccurrences(of: "^fatal:\\s*", with: "", options: .regularExpression) }
-      ?? String(localized: "git 出错了")
+      ?? String(ui: "git 出错了")
   case nil: why = message ?? ""
   }
-  return String(localized: "没能创建 worktree：\(why)")
+  return String(ui: "没能创建 worktree：\(why)")
 }
 
 /// The worktree folder for a branch: its last segment made safe, numbered when taken (`folderNameFor`).
@@ -381,13 +381,13 @@ final class NewSessionForm {
   var elsewhere: BranchState? { workdir == .worktree && baseBranch?.elsewhere == true ? baseBranch : nil }
   var prepareText: String? {
     guard let git else { return nil }
-    let setup = git.hasSetup ? String(localized: "运行 setup 脚本") : nil
+    let setup = git.hasSetup ? String(ui: "运行 setup 脚本") : nil
     guard git.includeCount > 0 else { return setup }
-    let shown = git.includeFiles.prefix(2).joined(separator: String(localized: "、"))
+    let shown = git.includeFiles.prefix(2).joined(separator: String(ui: "、"))
     let copy =
       git.includeCount > 2
-      ? String(localized: "复制 \(shown) 等 \(git.includeCount) 项") : String(localized: "复制 \(shown)")
-    return setup.map { String(localized: "\(copy)，\($0)") } ?? copy
+      ? String(ui: "复制 \(shown) 等 \(git.includeCount) 项") : String(ui: "复制 \(shown)")
+    return setup.map { String(ui: "\(copy)，\($0)") } ?? copy
   }
 
   var prepare: Bool { prepareChoice && prepareText != nil }

@@ -74,7 +74,7 @@
       let loaded = await until(20000) { line("OpenCode")?.contains("1.4.2") == true }
       let precise = word("状态 准确")
       let estimated = word("状态 估计")
-      let note = String(localized: "升级到 \("2.0.0") 以上才有准确状态")
+      let note = String(ui: "升级到 \("2.0.0") 以上才有准确状态")
       let claude = line("Claude Code") ?? ""
       let codex = line("Codex") ?? ""
       let opencode = line("OpenCode") ?? ""
@@ -289,7 +289,7 @@
       return condition()
     }
 
-    private static func word(_ key: String.LocalizationValue) -> String { String(localized: key) }
+    private static func word(_ key: String.LocalizationValue) -> String { String(ui: LocalizedStringResource(key)) }
 
     private static func textFields(_ window: NSWindow) -> [NSTextField] {
       all(NSTextField.self, in: window.contentView).filter { $0.isEditable }

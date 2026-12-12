@@ -310,7 +310,7 @@ private struct OtherField: NSViewRepresentable {
 
   func makeNSView(context: Context) -> OtherTextField {
     let field = OtherTextField()
-    field.placeholderString = String(localized: "其他…")
+    field.placeholderString = String(ui: "其他…")
     field.bezelStyle = .roundedBezel
     field.font = .systemFont(ofSize: 13)
     field.lineBreakMode = .byTruncatingTail

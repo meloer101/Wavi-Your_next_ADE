@@ -34,7 +34,8 @@ final class Automation {
   /// GitHub reads (a claimed issue's detail for its first message).
   @ObservationIgnored private nonisolated let board: GitHubBoardService
   nonisolated let remoteService: RemoteService
-  let lang: Lang
+  /// 设置 · 外观's language, read each time.
+  nonisolated var lang: Lang { AppLang.lang }
 
   /// What the services' callbacks read off the main actor.
   private final class Shared: Sendable {
@@ -75,8 +76,7 @@ final class Automation {
     func issueRunner(on store: WorkspaceStore, _ terminals: Terminals) -> IssueRunner? {
       guard let attachedDriver else { return nil }
       let runner = IssueRunner(
-        watcher: issueService.watcher, board: board, store: store, terminals: terminals, driver: attachedDriver,
-        lang: lang)
+        watcher: issueService.watcher, board: board, store: store, terminals: terminals, driver: attachedDriver)
       runner.state = { [weak self] in self?.issueWatch }
       return runner
     }
@@ -99,8 +99,7 @@ final class Automation {
 
   /// `listenHost`: where the phone server listens (the check's loopback; else every interface).
   init(gh: GhClient, listenHost: String = "0.0.0.0") {
-    let lang = WorktreeGit.lang
-    self.lang = lang
+    let lang = AppLang.lang
     let shared = Shared()
     self.shared = shared
     let link = link
@@ -125,12 +124,12 @@ final class Automation {
         return true
       }, changed: { events.yield(.schedules($0)) },
       paused: { shared.settings.withLock { $0.schedules.paused } },
-      agentsMayCreate: { shared.settings.withLock { $0.schedules.agents } }, lang: { lang })
+      agentsMayCreate: { shared.settings.withLock { $0.schedules.agents } }, lang: { AppLang.lang })
     let runner = GitRunner(lang: lang)
     let board = GitHubBoardService(gh: gh, runner: runner, lang: lang, isProjectRoot: isProjectRoot)
     self.board = board
     issueService = IssueWatchService(
-      userData: profile, board: board, scripts: ScriptRun(), lang: { lang }, rootOf: roots,
+      userData: profile, board: board, scripts: ScriptRun(), lang: { AppLang.lang }, rootOf: roots,
       workspaceOk: { projectId, root, worktree in roots(projectId) == root && isFolder(worktree) },
       // Claims wait for a window that can open their session (the watcher holds them until `windowReady`).
       fire: { [link] fire in
@@ -183,7 +182,7 @@ final class Automation {
       RemoteServiceDeps(
         userData: profile, attachmentsDir: NodePath.join(NSTemporaryDirectory(), "wavi/attachments"),
         version: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0",
-        settings: { shared.settings.withLock { ($0.remote.enabled, Int($0.remote.port)) } }, lang: { lang },
+        settings: { shared.settings.withLock { ($0.remote.enabled, Int($0.remote.port)) } }, lang: { AppLang.lang },
         windows: RemoteWindows(ask: { _, _ in nil }, status: { events.yield(.remote($0)) }), agents: agents,
         reads: reads, listenHost: listenHost))
   }
@@ -330,10 +329,10 @@ final class Automation {
   func attach(_ store: WorkspaceStore, _ terminals: Terminals, driver: SessionDriver, gitButtons: GitButtons) {
     guard !store.isPreview, link.schedules == nil else { return }
     let schedules = ScheduleRunner(
-      service: scheduleService, store: store, terminals: terminals, driver: driver, gitButtons: gitButtons, lang: lang)
+      service: scheduleService, store: store, terminals: terminals, driver: driver, gitButtons: gitButtons)
     schedules.schedules = { [weak self] in self?.schedules ?? [] }
     let issues = IssueRunner(
-      watcher: issueService.watcher, board: board, store: store, terminals: terminals, driver: driver, lang: lang)
+      watcher: issueService.watcher, board: board, store: store, terminals: terminals, driver: driver)
     issues.state = { [weak self] in self?.issueWatch }
     #if DEBUG
       attachedDriver = driver

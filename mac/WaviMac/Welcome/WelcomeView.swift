@@ -27,7 +27,7 @@ struct WelcomeView: View {
     #if DEBUG
       let _ = WelcomeCheck.note(
         WelcomeCheck.Drawn(
-          greeting: String(localized: Welcome.hello(hour: hour)), name: name, shortcuts: hasProjects,
+          greeting: String(ui: Welcome.hello(hour: hour)), name: name, shortcuts: hasProjects,
           install: needsInstall, shown: shown),
         opener: opener)
     #endif
@@ -139,7 +139,7 @@ struct WelcomeView: View {
 
   /// "下午好，Alex", or just "下午好" without a name (empty-main.ts greeting).
   static func greeting(hour: Int, name: String) -> Text {
-    let hello = String(localized: Welcome.hello(hour: hour))
+    let hello = String(ui: Welcome.hello(hour: hour))
     return name.isEmpty ? Text(verbatim: hello) : Text("\(hello)，\(name)")
   }
 

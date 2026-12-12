@@ -23,11 +23,11 @@ settings:
 packages:
   WaviPackage:
     path: WaviPackage
-  # The terminal view (MIT, THIRD_PARTY_NOTICES.md). 1.11.2 is the last release whose library needs neither the Metal
+  # The terminal view (MIT, THIRD_PARTY_NOTICES.md): SwiftTerm 1.11.2's macOS sources, kept in Packages/SwiftTerm with
+  # Wavi's patches (its Package.swift lists them). 1.11.2 is the last release whose library needs neither the Metal
   # toolchain (1.12–1.18 compile a shader) nor a build plugin (1.19 on, which command-line builds must approve).
   SwiftTerm:
-    url: https://github.com/migueldeicaza/SwiftTerm
-    exactVersion: 1.11.2
+    path: Packages/SwiftTerm
 targets:
   WaviMac:
     type: application

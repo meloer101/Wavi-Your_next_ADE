@@ -83,7 +83,7 @@ enum StatusRules {
   static func single(id: String, title: String, status: AgentStatus, action: String?, reply: String?)
     -> StatusNotification
   {
-    let label = String(localized: statusLabel(status))
+    let label = String(ui: statusLabel(status))
     let detail = status == .doneUnread ? reply : action
     let body = detail.map { $0.isEmpty ? label : "\(label) · \($0)" } ?? label
     return StatusNotification(title: title, body: body, tag: id)
@@ -92,8 +92,8 @@ enum StatusRules {
   /// Several turns finished together: one notification that opens the overview.
   static func merged(titles: [String]) -> StatusNotification {
     StatusNotification(
-      title: String(localized: "\(titles.count) 个会话已完成"),
-      body: titles.joined(separator: String(localized: "、", comment: "Separator between session titles in a list")),
+      title: String(ui: "\(titles.count) 个会话已完成"),
+      body: titles.joined(separator: String(ui: "、")),
       tag: overviewTag)
   }
 
@@ -140,9 +140,9 @@ enum StatusRules {
   /// The row's time as Figma 138A writes it: `40 秒`, `4 分钟`, `3 小时`, `2 天`.
   static func elapsed(_ seconds: Double) -> String {
     let s = Int(max(0, seconds))
-    if s < 60 { return String(localized: "\(s) 秒") }
-    if s < 3600 { return String(localized: "\(s / 60) 分钟") }
-    if s < 86_400 { return String(localized: "\(s / 3600) 小时") }
-    return String(localized: "\(s / 86_400) 天")
+    if s < 60 { return String(ui: "\(s) 秒") }
+    if s < 3600 { return String(ui: "\(s / 60) 分钟") }
+    if s < 86_400 { return String(ui: "\(s / 3600) 小时") }
+    return String(ui: "\(s / 86_400) 天")
   }
 }

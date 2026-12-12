@@ -731,7 +731,7 @@ final class WorkspaceStore {
 
   /// A new session's title: the agent's name, 终端 for a shell (workspace-model.ts DEFAULT_SESSION_TITLE).
   static func defaultTitle(_ kind: AgentKind) -> String {
-    kind.agent?.spec.label ?? String(localized: "终端")
+    kind.agent?.spec.label ?? String(ui: "终端")
   }
 
   private static func object(_ entries: [(String, OrderedJSON)]) -> OrderedJSON { .object(JSONObject(entries)) }

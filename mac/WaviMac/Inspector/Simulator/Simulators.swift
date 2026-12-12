@@ -36,7 +36,7 @@ final class Simulators: Sendable {
   /// SimulatorService.idleStopMs (isolated to SimulatorActor there): a helper stops a minute after its last view.
   static let idleStopMs = 60_000
 
-  static var lang: Lang { Bundle.main.preferredLocalizations.first == "en" ? .en : .zh }
+  static var lang: Lang { AppLang.lang }
 
   /// The real thing: simctl, the bundled serve-sim on the login shell's `node`, `<profile>/simulator.json`.
   static func live(userData: String) -> Simulators {

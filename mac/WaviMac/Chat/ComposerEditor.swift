@@ -4,6 +4,7 @@
 // instead of text.
 import AppKit
 import SwiftUI
+import WaviKit
 
 struct ComposerEditor: NSViewRepresentable {
   @Binding var text: String
@@ -12,6 +13,7 @@ struct ComposerEditor: NSViewRepresentable {
   /// What the editor asks of the composer.
   let actions: ComposerActions
   @Environment(\.chatWeight) private var weight
+  @Environment(\.chatSize) private var size
 
   func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -27,7 +29,7 @@ struct ComposerEditor: NSViewRepresentable {
     view.importsGraphics = false
     view.allowsUndo = true
     view.drawsBackground = false
-    view.font = ComposerTextView.font(weight)
+    view.font = ComposerTextView.font(weight, size)
     view.textColor = ComposerTextView.textColor
     view.textContainerInset = .zero
     view.textContainer?.lineFragmentPadding = 0
@@ -35,8 +37,8 @@ struct ComposerEditor: NSViewRepresentable {
     view.isVerticallyResizable = true
     view.isHorizontallyResizable = false
     view.autoresizingMask = [.width]
-    view.defaultParagraphStyle = ComposerTextView.paragraph
-    view.typingAttributes = ComposerTextView.attributes(ComposerTextView.font(weight))
+    view.defaultParagraphStyle = ComposerTextView.paragraph(size)
+    view.typingAttributes = ComposerTextView.attributes(ComposerTextView.font(weight, size), size)
     view.isAutomaticQuoteSubstitutionEnabled = false
     view.isAutomaticDashSubstitutionEnabled = false
     view.registerForDraggedTypes([.fileURL])
@@ -52,7 +54,7 @@ struct ComposerEditor: NSViewRepresentable {
     context.coordinator.parent = self
     view.actions = actions
     view.placeholder = placeholder
-    view.apply(weight: weight)
+    view.apply(weight: weight, size: size)
     // Only text changed from outside (a send) is written back; while an input method
     // composes, the view's own string is ahead of the binding and must stay.
     if view.string != text, !view.hasMarkedText() {
@@ -89,14 +91,17 @@ struct ComposerActions {
 }
 
 final class ComposerTextView: NSTextView {
-  static func font(_ weight: Int) -> NSFont { .systemFont(ofSize: 13, weight: ChatWeight.nsFont(weight)) }
-  /// 19 pt lines, as the transcript (Figma `Wavi/Transcript/Regular`).
-  static let paragraph: NSParagraphStyle = {
+  /// 设置 · 外观's 字重 and 对话字号, as the transcript's body.
+  static func font(_ weight: Int, _ size: Double) -> NSFont {
+    .systemFont(ofSize: ChatSize.points(size), weight: ChatWeight.nsFont(weight))
+  }
+  /// 19 pt lines at the default size, as the transcript (Figma `Wavi/Transcript/Regular`).
+  static func paragraph(_ size: Double) -> NSParagraphStyle {
     let style = NSMutableParagraphStyle()
-    style.minimumLineHeight = 19
-    style.maximumLineHeight = 19
+    style.minimumLineHeight = ChatSize.lineHeight(size)
+    style.maximumLineHeight = ChatSize.lineHeight(size)
     return style
-  }()
+  }
   /// The label colour as outside the glass: the glass gives the field a vibrant appearance, where `labelColor` is a
   /// lighter grey made for blending (measured 72 on white against the SwiftUI labels' 0), and a text view does not blend.
   static let textColor = NSColor(name: nil) { appearance in
@@ -109,8 +114,8 @@ final class ComposerTextView: NSTextView {
     }
     return color
   }
-  static func attributes(_ font: NSFont) -> [NSAttributedString.Key: Any] {
-    [.font: font, .paragraphStyle: paragraph, .foregroundColor: textColor]
+  static func attributes(_ font: NSFont, _ size: Double) -> [NSAttributedString.Key: Any] {
+    [.font: font, .paragraphStyle: paragraph(size), .foregroundColor: textColor]
   }
   /// The field grows with its text up to this many lines, then scrolls.
   static let maxLines: CGFloat = 10
@@ -173,19 +178,29 @@ final class ComposerTextView: NSTextView {
   private let ownUndoManager = UndoManager()
   override var undoManager: UndoManager? { ownUndoManager }
 
-  /// 设置 · 外观's 字重, applied to the text already typed as well.
-  func apply(weight: Int) {
-    let font = Self.font(weight)
+  /// 设置 · 外观's 字重 and 对话字号, applied to the text already typed as well.
+  func apply(weight: Int, size: Double) {
+    let font = Self.font(weight, size)
     guard self.font != font else { return }
     self.font = font
-    typingAttributes = Self.attributes(font)
+    chatSize = size
+    defaultParagraphStyle = Self.paragraph(size)
+    typingAttributes = Self.attributes(font, size)
+    if let storage = textStorage, storage.length > 0 {
+      storage.addAttributes(
+        [.font: font, .paragraphStyle: Self.paragraph(size)], range: NSRange(location: 0, length: storage.length))
+    }
+    invalidateIntrinsicContentSize()
     needsDisplay = true
   }
+
+  /// The size the text is drawn at (the placeholder's too).
+  private var chatSize = AppSettings.defaults.appearance.chat.fontSize
 
   override func draw(_ dirtyRect: NSRect) {
     super.draw(dirtyRect)
     guard string.isEmpty, !hasMarkedText() else { return }
-    var attributes = Self.attributes(font ?? Self.font(ChatWeight.stored))
+    var attributes = Self.attributes(font ?? Self.font(ChatWeight.stored, chatSize), chatSize)
     attributes[.foregroundColor] = NSColor.tertiaryLabelColor
     (placeholder as NSString).draw(
       at: NSPoint(x: textContainerOrigin.x, y: textContainerOrigin.y), withAttributes: attributes)
@@ -206,7 +221,8 @@ final class ComposerTextView: NSTextView {
     ).height
     // A trailing new line starts a line the measurement leaves out.
     if string.hasSuffix("\n") { height += 19 }
-    return min(max(ceil(height), 19), 19 * Self.maxLines)
+    let line = ChatSize.lineHeight(chatSize)
+    return min(max(ceil(height), line), line * Self.maxLines)
   }
 
   override func doCommand(by selector: Selector) {

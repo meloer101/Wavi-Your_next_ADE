@@ -193,7 +193,7 @@ extension TaskBoardModel {
     guard let card = await list().first(where: { $0.id == card.id }),
       card.sessionId.map({ store.session($0) == nil }) ?? true
     else { return }
-    let lang: Lang = Bundle.main.preferredLocalizations.first == "en" ? .en : .zh
+    let lang: Lang = AppLang.lang
     if let reason = await startLeader(card, agent: agent, store: store) {
       noteEvents([TaskActivity.Event(at: now(), kind: .notDispatched, seq: card.seq, title: card.title, reason: reason)]
       )

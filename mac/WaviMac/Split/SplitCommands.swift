@@ -10,6 +10,8 @@ extension FocusedValues {
 }
 
 struct SplitCommands: Commands {
+  /// 设置 · 外观 · 界面语言: the menu is built again in the new language when it changes (AppLang).
+  @AppStorage(AppLang.key) private var language = AppSettings.Language.system.rawValue
   @FocusedValue(\.paneLayout) private var layout
 
   /// The key window's panes; during `-WaviSplitCheck`, run in the background with no key window, the main window's.
@@ -21,22 +23,23 @@ struct SplitCommands: Commands {
   }
 
   var body: some Commands {
+    let _ = language
     CommandGroup(after: .sidebar) {
       Divider()
-      Button("向右拆分") { target?.splitFocused(.right) }
+      Button(String(ui: "向右拆分")) { target?.splitFocused(.right) }
         .keyboardShortcut("d")
-      Button("向下拆分") { target?.splitFocused(.bottom) }
+      Button(String(ui: "向下拆分")) { target?.splitFocused(.bottom) }
         .keyboardShortcut("d", modifiers: [.command, .shift])
       // ⌃⌘W, not the Electron app's ⌥⌘W: that is the system's 全部关闭 (macOS convention wins, N4 decision).
-      Button("关掉这一格") { target?.closeFocused() }
+      Button(String(ui: "关掉这一格")) { target?.closeFocused() }
         .keyboardShortcut("w", modifiers: [.command, .control])
-      Button("移到左边的格") { target?.focusToward(.left) }
+      Button(String(ui: "移到左边的格")) { target?.focusToward(.left) }
         .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
-      Button("移到右边的格") { target?.focusToward(.right) }
+      Button(String(ui: "移到右边的格")) { target?.focusToward(.right) }
         .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
-      Button("移到上面的格") { target?.focusToward(.up) }
+      Button(String(ui: "移到上面的格")) { target?.focusToward(.up) }
         .keyboardShortcut(.upArrow, modifiers: [.command, .option])
-      Button("移到下面的格") { target?.focusToward(.down) }
+      Button(String(ui: "移到下面的格")) { target?.focusToward(.down) }
         .keyboardShortcut(.downArrow, modifiers: [.command, .option])
     }
   }

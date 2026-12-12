@@ -286,7 +286,7 @@ private struct IssueProjectRows: View {
         SettingsRow(label: "权限") {
           Picker("权限", selection: save(\.permission, settings.permission)) {
             ForEach(permissions, id: \.self) { level in
-              Text(verbatim: level?.label(automation.lang) ?? String(localized: "默认")).tag(level)
+              Text(verbatim: level?.label(automation.lang) ?? String(ui: "默认")).tag(level)
             }
           }
         }
@@ -314,7 +314,7 @@ private struct IssueProjectRows: View {
     return CliAgent.allCases.filter { found == nil || found?.agents.contains($0) == true || $0 == settings.agent }.map {
       agent in
       let eligible = IssueWatch.agentCanReportTurn(agent, ui: settings.ui)
-      let title = eligible ? agent.spec.label : "\(agent.spec.label) · \(String(localized: "看不出一轮结束"))"
+      let title = eligible ? agent.spec.label : "\(agent.spec.label) · \(String(ui: "看不出一轮结束"))"
       return .item(id: agent.rawValue, title: title, image: .agent(agent), enabled: eligible)
     }
   }

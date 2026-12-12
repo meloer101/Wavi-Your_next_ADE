@@ -28,10 +28,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let active = store?.activeSessionCount() ?? 0
     if active > 0 {
       let alert = NSAlert()
-      alert.messageText = String(localized: "退出并结束所有会话？")
-      alert.informativeText = String(localized: "有 \(active) 个会话正在运行或等你处理，结束后它们会中断。")
-      alert.addButton(withTitle: String(localized: "结束并退出"))
-      alert.addButton(withTitle: String(localized: "取消"))
+      alert.messageText = String(ui: "退出并结束所有会话？")
+      alert.informativeText = String(ui: "有 \(active) 个会话正在运行或等你处理，结束后它们会中断。")
+      alert.addButton(withTitle: String(ui: "结束并退出"))
+      alert.addButton(withTitle: String(ui: "取消"))
       let response: NSApplication.ModalResponse
       if let window = NSApp.mainWindow ?? NSApp.keyWindow {
         response = await alert.beginSheetModal(for: window)
@@ -61,11 +61,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 /// 退出并结束所有会话… under 退出 Wavi in the app menu (Figma 140C).
 struct QuitCommands: Commands {
+  /// 设置 · 外观 · 界面语言: the menu is built again in the new language when it changes (AppLang).
+  @AppStorage(AppLang.key) private var language = AppSettings.Language.system.rawValue
   let delegate: AppDelegate
 
   var body: some Commands {
+    let _ = language
     CommandGroup(after: .appTermination) {
-      Button("退出并结束所有会话…") {
+      Button(String(ui: "退出并结束所有会话…")) {
         Task { await delegate.quitEndingSessions() }
       }
       .keyboardShortcut("q", modifiers: [.command, .option])

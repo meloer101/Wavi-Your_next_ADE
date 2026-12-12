@@ -184,16 +184,16 @@ struct SessionKeys: ViewModifier {
 
   private var confirmTitle: String {
     let ids = tabs.pendingClose
-    if ids.count == 1 { return String(localized: "「\(tabs.title(ids[0]))」正在运行或等你处理，关闭会中断它。") }
-    return String(localized: "关闭 \(ids.count) 个会话？")
+    if ids.count == 1 { return String(ui: "「\(tabs.title(ids[0]))」正在运行或等你处理，关闭会中断它。") }
+    return String(ui: "关闭 \(ids.count) 个会话？")
   }
 
   private var confirmMessage: String {
     let ids = tabs.pendingClose
     guard ids.count > 1 else { return "" }
     let active = ids.count { status.state($0).map { StatusRules.isActive($0.status) } ?? false }
-    let keeps = String(localized: "worktree 和分支都留着。")
-    return active > 0 ? String(localized: "其中 \(active) 个正在运行或等你处理，关闭会中断它们。") + "\n" + keeps : keeps
+    let keeps = String(ui: "worktree 和分支都留着。")
+    return active > 0 ? String(ui: "其中 \(active) 个正在运行或等你处理，关闭会中断它们。") + "\n" + keeps : keeps
   }
 
   private func key(_ key: KeyEquivalent, _ modifiers: EventModifiers, _ action: @escaping () -> Void) -> some View {

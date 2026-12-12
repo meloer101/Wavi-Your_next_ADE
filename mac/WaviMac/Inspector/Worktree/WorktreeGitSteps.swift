@@ -60,7 +60,7 @@ extension WorktreePanelModel {
     }
     guard let step = GitButton.stepOf(state, id) else { return }
     if let blocker = step.blocker {
-      notice = blocker.isEmpty ? step.label : String(localized: "\(step.label)：\(blocker)")
+      notice = blocker.isEmpty ? step.label : String(ui: "\(step.label)：\(blocker)")
       return
     }
     stepRunning = true
@@ -82,13 +82,13 @@ extension WorktreePanelModel {
       case .created(_, let number, let existed, _, _, _):
         notice =
           existed
-          ? String(localized: "分支已有 PR #\(String(number ?? 0))") : String(localized: "已创建 PR #\(String(number ?? 0))")
+          ? String(ui: "分支已有 PR #\(String(number ?? 0))") : String(ui: "已创建 PR #\(String(number ?? 0))")
       case .failed(let message, let failure):
-        notice = String(localized: "\(step.label)失败：\(failure?.message ?? message)")
+        notice = String(ui: "\(step.label)失败：\(failure?.message ?? message)")
       }
     case .mergePr:
       guard let pr = status?.pr, let details = pr.details else {
-        notice = String(localized: "\(step.label)失败：\(GitText(WorktreeGit.lang).checking)")
+        notice = String(ui: "\(step.label)失败：\(GitText(WorktreeGit.lang).checking)")
         break
       }
       var request = target
@@ -99,9 +99,9 @@ extension WorktreePanelModel {
       let result = await Task.detached { await prs.mergePullRequest(raw) }.value
       switch result {
       case .done(let outcome, let message, _):
-        notice = outcome == .merged ? String(localized: "已合并 PR #\(String(pr.number))") : message
+        notice = outcome == .merged ? String(ui: "已合并 PR #\(String(pr.number))") : message
       case .refused(_, let message, let failure, _):
-        notice = String(localized: "\(step.label)失败：\(failure?.message ?? message)")
+        notice = String(ui: "\(step.label)失败：\(failure?.message ?? message)")
       }
     default:
       break
@@ -120,9 +120,9 @@ extension WorktreePanelModel {
       return message
     case .refused(_, let message, let failure, let behind):
       if let behind {
-        return String(localized: "推送被拒") + " · " + String(localized: "远程有 \(behind) 个本地没有的提交")
+        return String(ui: "推送被拒") + " · " + String(ui: "远程有 \(behind) 个本地没有的提交")
       }
-      return String(localized: "\(step.label)失败：\(failure?.message ?? message)")
+      return String(ui: "\(step.label)失败：\(failure?.message ?? message)")
     }
   }
 }

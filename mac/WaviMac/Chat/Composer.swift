@@ -25,7 +25,7 @@ struct ComposerView: View {
         }
         .scrollIndicators(.hidden)
       }
-      ComposerEditor(text: text, placeholder: String(localized: "回复"), actions: actions)
+      ComposerEditor(text: text, placeholder: String(ui: "回复"), actions: actions)
         .padding(.horizontal, 7)
         .padding(.bottom, 4)
       HStack(spacing: 2) {
@@ -50,7 +50,7 @@ struct ComposerView: View {
         if session.efforts.count > 1 {
           ComposerPicker(
             title: "推理强度", selection: pick(\.picks.effort, session.choose(effort:)),
-            options: session.efforts.map { ($0, String(localized: Effort.title($0))) }
+            options: session.efforts.map { ($0, String(ui: Effort.title($0))) }
           ) {
             Image(systemName: "gauge.with.needle")
             Text(Effort.title(session.picks.effort))

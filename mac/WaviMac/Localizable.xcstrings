@@ -9340,6 +9340,16 @@
         }
       }
     },
+    "日文" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Japanese"
+          }
+        }
+      }
+    },
     "日期" : {
       "comment" : "Scheduled tasks list and form (PRD F24)",
       "localizations" : {
@@ -12527,6 +12537,16 @@
         }
       }
     },
+    "简体中文" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simplified Chinese"
+          }
+        }
+      }
+    },
     "简单是可靠的前提" : {
       "comment" : "Welcome quote",
       "extractionState" : "manual",
@@ -12558,6 +12578,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "粘贴截图或文件"
+          }
+        }
+      }
+    },
+    "繁体中文" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traditional Chinese"
           }
         }
       }
@@ -12712,6 +12742,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "终端里有选择框，请先在终端中处理"
+          }
+        }
+      }
+    },
+    "终端预览" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminal preview"
           }
         }
       }
@@ -15240,6 +15280,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "面板的主按钮（合并、归档、创建…）"
+          }
+        }
+      }
+    },
+    "韩文" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korean"
           }
         }
       }

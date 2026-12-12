@@ -1,7 +1,9 @@
-// 设置 · 外观 (Figma 138N; src/renderer/settings/AppearancePane.tsx, PRD v1.263 / v1.267): the interface language and
-// theme, the terminal's type, the chat's size, weight and width, screen reader mode. The theme applies at once and the
-// chat weight to every transcript row and composer on screen; the other rows are kept (UserDefaults `appearance.*`, defaults as
-// AppSettings.defaults) until the views they set read them.
+// 设置 · 外观 (Figma 138N, 141A / 141B; src/renderer/settings/AppearancePane.tsx, PRD v1.263 / v1.267): a preview
+// terminal, the interface language and theme, the terminal's type, the chat's size, weight and width, screen reader
+// mode. Every row applies at once (UserDefaults `appearance.*`, defaults as AppSettings.defaults): the language to every
+// window and the menu (AppLang), the theme to the app, the terminal rows to every terminal (TerminalAppearance), the
+// chat rows to every transcript and composer (MainWindow hands them down). The Chinese font menu is grouped by the
+// language each family is drawn for.
 import AppKit
 import SwiftUI
 import WaviKit
@@ -63,9 +65,40 @@ enum ChatWeight {
   }
 }
 
+/// 对话字号 (12–18, PRD F23 v1.127): the transcript's and composer's body in points, one under the setting, so the
+/// default 14 draws 138A's 13 pt (Electron draws its CSS 14 px); lines keep 138A's 19 / 13 leading.
+enum ChatSize {
+  static let key = "appearance.chat.fontSize"
+
+  static func points(_ size: Double) -> CGFloat {
+    CGFloat(min(max(size, AppSettings.chatFontSizeRange.lowerBound), AppSettings.chatFontSizeRange.upperBound) - 1)
+  }
+
+  static func lineHeight(_ size: Double) -> CGFloat { (points(size) * 19 / 13).rounded() }
+}
+
+/// 对话宽度 (map.ts `CHAT_COLUMN`): the chat column. 窄 is 138A's 680 (600 with the right panel open), 中 and 宽
+/// Electron's 960 and 1280, 铺满 the whole session column.
+enum ChatColumn {
+  static let key = "appearance.chat.width"
+
+  static func width(_ width: AppSettings.ChatWidth, inspectorOpen: Bool) -> CGFloat {
+    switch width {
+    case .narrow: inspectorOpen ? 600 : 680
+    case .medium: 960
+    case .wide: 1280
+    case .full: .infinity
+    }
+  }
+}
+
 extension EnvironmentValues {
   /// 设置 · 外观's 字重 (ChatWeight), set by the main window.
   @Entry var chatWeight = 400
+  /// 设置 · 外观's 对话字号 (ChatSize), set by the main window.
+  @Entry var chatSize = AppSettings.defaults.appearance.chat.fontSize
+  /// 设置 · 外观's 对话宽度 (ChatColumn), set by the main window.
+  @Entry var chatWidth = AppSettings.defaults.appearance.chat.width
 }
 
 struct AppearancePane: View {
@@ -76,19 +109,30 @@ struct AppearancePane: View {
   @AppStorage("appearance.fontSize") private var fontSize = AppSettings.defaults.appearance.fontSize
   @AppStorage("appearance.lineHeight") private var lineHeight = AppSettings.defaults.appearance.lineHeight
   @AppStorage("appearance.ligatures") private var ligatures = AppSettings.defaults.appearance.ligatures
-  @AppStorage("appearance.chat.fontSize") private var chatSize = AppSettings.defaults.appearance.chat.fontSize
+  @AppStorage(ChatSize.key) private var chatSize = AppSettings.defaults.appearance.chat.fontSize
   @AppStorage(ChatWeight.key) private var chatWeight = AppSettings.defaults.appearance.chat.fontWeight
-  @AppStorage("appearance.chat.width") private var chatWidth = AppSettings.defaults.appearance.chat.width
+  @AppStorage(ChatColumn.key) private var chatWidth = AppSettings.defaults.appearance.chat.width
   @AppStorage("appearance.screenReader") private var screenReader = AppSettings.defaults.appearance.screenReader
   @State private var fonts = FontLists.empty
 
   var body: some View {
     SettingsPane(title: "外观") {
+      TerminalPreview(
+        appearance: TerminalAppearance(
+          latinFont: latinFont, cjkFont: cjkFont, fontSize: Int(fontSize), lineHeight: lineHeight,
+          ligatures: ligatures, screenReader: false)
+      )
+      .padding(.horizontal, 14)
+      .padding(.vertical, 12)
+      .background(Color(nsColor: .sessionColumn), in: .rect(cornerRadius: 8))
+      .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
+      .accessibilityElement()
+      .accessibilityLabel("终端预览")
       SettingsGroup(title: "通用") {
         SettingsRow(label: "界面语言") {
           // Each language's own name, whatever the interface shows.
           menu(
-            "language", [("system", String(localized: "跟随系统")), ("zh", "中文"), ("en", "English")],
+            "language", [("system", String(ui: "跟随系统")), ("zh", "中文"), ("en", "English")],
             selection: language, width: Self.menuWidth
           ) { language = $0 }
         }
@@ -106,7 +150,7 @@ struct AppearancePane: View {
           fontMenu("latinFont", selection: $latinFont, families: fonts.latin)
         }
         SettingsRow(label: "中文字体") {
-          fontMenu("cjkFont", selection: $cjkFont, families: fonts.cjk)
+          cjkMenu
         }
         SettingsRow(label: "字号") {
           numberMenu("fontSize", Self.fontSizes(current: fontSize), selection: $fontSize)
@@ -136,7 +180,7 @@ struct AppearancePane: View {
             [
               (AppSettings.ChatWidth.narrow.rawValue, "720"), (AppSettings.ChatWidth.medium.rawValue, "960"),
               (AppSettings.ChatWidth.wide.rawValue, "1280"),
-              (AppSettings.ChatWidth.full.rawValue, String(localized: "铺满")),
+              (AppSettings.ChatWidth.full.rawValue, String(ui: "铺满")),
             ],
             selection: chatWidth.rawValue, width: Self.numberWidth
           ) { chatWidth = AppSettings.ChatWidth(rawValue: $0) ?? chatWidth }
@@ -168,6 +212,20 @@ struct AppearancePane: View {
     {
       selection.wrappedValue = $0
     }
+  }
+
+  /// The Chinese font menu (141B): 简体中文, 繁体中文, 日文, 韩文, 其他, each under its header; a family that is not
+  /// installed (or not listed) first, in its own group.
+  private var cjkMenu: some View {
+    let families = fonts.cjk.contains(cjkFont) ? fonts.cjk : [cjkFont] + fonts.cjk
+    var entries: [PopUpEntry] = []
+    for (group, members) in FontLists.grouped(families) {
+      if !entries.isEmpty { entries.append(.separator) }
+      entries.append(.header(group.title))
+      entries += members.map { .item(id: $0, title: FontLists.display($0)) }
+    }
+    return PopUpChoice(identifier: "appearance.cjkFont", entries: entries, selection: cjkFont) { cjkFont = $0 }
+      .frame(width: Self.menuWidth)
   }
 
   /// A menu of numbers, each shown as `number(_:)` writes it.
@@ -237,13 +295,61 @@ struct FontLists: Sendable {
         })
       let languages = NSFontDescriptor.AttributeName(rawValue: kCTFontLanguagesAttribute as String)
       let cjk = Set(
-        NSFontDescriptor(fontAttributes: [languages: ["zh-Hans"]]).matchingFontDescriptors(withMandatoryKeys: [
-          languages
-        ])
-        .compactMap { $0.object(forKey: .family) as? String }
+        ["zh-Hans", "zh-Hant", "ja", "ko"].flatMap { language in
+          NSFontDescriptor(fontAttributes: [languages: [language]]).matchingFontDescriptors(withMandatoryKeys: [
+            languages
+          ])
+          .compactMap { $0.object(forKey: .family) as? String }
+        }
         .filter { !$0.hasPrefix(".") })
-      return FontLists(latin: latin.sorted(), cjk: cjk.sorted())
+      // PingFang SC, the default, first (fonts.ts `pinFirst`).
+      let sorted = cjk.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+      return FontLists(
+        latin: latin.sorted(),
+        cjk: sorted.contains("PingFang SC") ? ["PingFang SC"] + sorted.filter { $0 != "PingFang SC" } : sorted)
     }.value
+  }
+
+  /// The language a CJK family is drawn for, by its name (fonts.ts `cjkGroupKey`), in the menu's order.
+  enum Group: CaseIterable {
+    case simplified, traditional, japanese, korean, other
+
+    var title: String {
+      switch self {
+      case .simplified: String(ui: "简体中文")
+      case .traditional: String(ui: "繁体中文")
+      case .japanese: String(ui: "日文")
+      case .korean: String(ui: "韩文")
+      case .other: String(ui: "其他")
+      }
+    }
+
+    static func of(_ family: String) -> Group {
+      func matches(_ pattern: String) -> Bool {
+        family.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
+      }
+      if matches(#"\b(tc|hk|hc)\b|繁|[體]|pmingliu|mingliu|dfkai|lihei|lisong|apple lisung"#) { return .traditional }
+      if matches(
+        #"\b(sc|gb)\b|简|[体]|pingfang|heiti|songti|kaiti|fangsong|yuanti|st(heiti|song|kaiti|fangsong|xihei)|microsoft ya ?hei|simsun|simhei|wenquanyi|lantinghei|思源"#
+      ) {
+        return .simplified
+      }
+      if matches(
+        #"\bjp\b|hiragino (sans|mincho|kaku|maru)|osaka|meiryo|yu (gothic|mincho)|ms (p?gothic|p?mincho)|ヒラギノ|游"#)
+      {
+        return .japanese
+      }
+      if matches(#"\bkr\b|apple ?(sd )?gothic|applemyungjo|nanum|malgun|batang|gulim|dotum|한"#) { return .korean }
+      return .other
+    }
+  }
+
+  /// `families` by group, in the menu's order, each keeping its order (fonts.ts `groupCjkFamilies`); empty groups left out.
+  static func grouped(_ families: [String]) -> [(group: Group, families: [String])] {
+    Group.allCases.compactMap { group in
+      let members = families.filter { Group.of($0) == group }
+      return members.isEmpty ? nil : (group, members)
+    }
   }
 
   /// "Variable" is how the bundled family is built, not part of its name (the Electron app's displayFamily).

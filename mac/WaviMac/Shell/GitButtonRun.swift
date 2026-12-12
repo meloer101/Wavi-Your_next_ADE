@@ -55,12 +55,12 @@ extension GitButtons {
     }
     await reload(place, force: true)
     guard let state = state(place), let changes = reads[place.path]?.changes else {
-      say(.refused(String(localized: "不是 git 仓库")))
+      say(.refused(String(ui: "不是 git 仓库")))
       return
     }
     guard let step = GitButton.stepOf(state, id), step.blocker == nil else {
       let step = GitButton.stepOf(state, id)
-      say(.refused(step?.label ?? String(localized: "现在不能这样做"), step?.blocker))
+      say(.refused(step?.label ?? String(ui: "现在不能这样做"), step?.blocker))
       return
     }
     label = step.label
@@ -71,7 +71,7 @@ extension GitButtons {
       do {
         try await sendReview(context)
       } catch {
-        say(.refused(String(localized: "\(label)失败"), "\(error)"))
+        say(.refused(String(ui: "\(label)失败"), "\(error)"))
       }
       return
     case .resolve, .mergeRemote:
@@ -79,7 +79,7 @@ extension GitButtons {
         do {
           try await handToAgent(place, text)
         } catch {
-          say(.refused(String(localized: "\(label)失败"), "\(error)"))
+          say(.refused(String(ui: "\(label)失败"), "\(error)"))
         }
       }
       return
@@ -108,7 +108,7 @@ extension GitButtons {
   // MARK: - the steps
 
   private func failed(_ c: StepContext, _ message: String, _ failure: GitFailure? = nil) -> Outcome {
-    .refused(String(localized: "\(c.step.label)失败"), failure?.message ?? message)
+    .refused(String(ui: "\(c.step.label)失败"), failure?.message ?? message)
   }
 
   /// The CLI that writes the commit message or the PR text: the session's, when Wavi can run it headless.
@@ -131,7 +131,7 @@ extension GitButtons {
     switch await services.prs.commitWorktree(.object(commit)) {
     case .committed(let sha, let subject):
       let text =
-        paths.count == 1 ? String(localized: "已提交 1 个文件") : String(localized: "已提交 \(String(paths.count)) 个文件")
+        paths.count == 1 ? String(ui: "已提交 1 个文件") : String(ui: "已提交 \(String(paths.count)) 个文件")
       return Outcome(ok: true, text: text, detail: subject, undo: .commit(sha))
     case .refused(_, let message, _, let failure):
       return failed(c, message, failure)
@@ -148,9 +148,9 @@ extension GitButtons {
     await refresh(place)
     switch result {
     case .done:
-      show(place.path, ok: true, text: String(localized: "已撤销提交"), detail: String(localized: "改动回到未提交"))
+      show(place.path, ok: true, text: String(ui: "已撤销提交"), detail: String(ui: "改动回到未提交"))
     case .refused(let message):
-      show(place.path, ok: false, text: String(localized: "撤销失败"), detail: message)
+      show(place.path, ok: false, text: String(ui: "撤销失败"), detail: message)
     }
   }
 
@@ -170,16 +170,16 @@ extension GitButtons {
   }
 
   private func pulledText(_ n: Int?) -> String {
-    n.map { String(localized: "已拉取 \(String($0)) 个提交") } ?? String(localized: "已拉取")
+    n.map { String(ui: "已拉取 \(String($0)) 个提交") } ?? String(ui: "已拉取")
   }
 
   private func pushedText(_ n: Int?) -> String {
-    n.map { String(localized: "已推送 \(String($0)) 个提交") } ?? String(localized: "已推送")
+    n.map { String(ui: "已推送 \(String($0)) 个提交") } ?? String(ui: "已推送")
   }
 
   /// A push the remote refused because it moved: what the button now offers is 拉取.
   private func rejected(_ behind: Int) -> Outcome {
-    .refused(String(localized: "推送被拒"), String(localized: "远程有 \(behind) 个本地没有的提交"))
+    .refused(String(ui: "推送被拒"), String(ui: "远程有 \(behind) 个本地没有的提交"))
   }
 
   private func push(_ c: StepContext) async -> Outcome {
@@ -213,7 +213,7 @@ extension GitButtons {
       return .done(pulledText(pulled?.commits), pulled?.from)
     case .conflicts(let files):
       // The rebase stopped in the checkout that has the base out: the button there takes it (B9).
-      return .refused(String(localized: "拉取停在冲突上"), filesText(files.count))
+      return .refused(String(ui: "拉取停在冲突上"), filesText(files.count))
     case .failed(let failure):
       return failed(c, failure.message, failure)
     case .blocked(let message):
@@ -222,13 +222,13 @@ extension GitButtons {
   }
 
   private func filesText(_ n: Int) -> String {
-    n == 1 ? String(localized: "1 个文件") : String(localized: "\(String(n)) 个文件")
+    n == 1 ? String(ui: "1 个文件") : String(ui: "\(String(n)) 个文件")
   }
 
   private func update(_ c: StepContext) async -> Outcome {
     switch await services.ship.syncWorktree(.object(c.target)) {
     case .synced(_, let baseNotCaughtUp):
-      return .done(String(localized: "已从 \(c.base) 更新"), baseNotCaughtUp)
+      return .done(String(ui: "已从 \(c.base) 更新"), baseNotCaughtUp)
     case .blocked(let message):
       return failed(c, message)
     case .failed(let failure):
@@ -241,7 +241,7 @@ extension GitButtons {
         ? .syncMerge(base: onto.onto, baseRef: onto.ontoRef, branch: c.branch, behind: behind, conflicts: list)
         : .syncRebase(base: onto.onto, baseRef: onto.ontoRef, branch: c.branch, behind: behind, conflicts: list)
       return await handed(
-        c, GitHandoff.agentHandoffPrompt(handoff, lang: lang), .refused(String(localized: "会和 \(c.base) 冲突")))
+        c, GitHandoff.agentHandoffPrompt(handoff, lang: lang), .refused(String(ui: "会和 \(c.base) 冲突")))
     }
   }
 
@@ -255,12 +255,12 @@ extension GitButtons {
     switch await services.ship.shipToMain(.object(request)) {
     case .done(let commit, _, _, _, _, _):
       Self.remember(c.place.root, .main)
-      return .done(String(localized: "已合并到 \(c.base)"), String(commit.prefix(7)))
+      return .done(String(ui: "已合并到 \(c.base)"), String(commit.prefix(7)))
     case .refused(_, let message, let conflicts, let failure, _):
       if let conflicts, !conflicts.isEmpty {
         let text = GitHandoff.mergeConflictPrompt(
           base: c.base, branch: c.branch, conflicts: conflicts.map { .path($0) }, lang: lang)
-        return await handed(c, text, .refused(String(localized: "会和 \(c.base) 冲突")))
+        return await handed(c, text, .refused(String(ui: "会和 \(c.base) 冲突")))
       }
       return failed(c, message, failure)
     }
@@ -275,7 +275,7 @@ extension GitButtons {
     var written: String?
     func line(_ undo: Bool) {
       show(
-        path, ok: true, text: String(localized: "正在创建 PR"), detail: written, undo: undo ? .cancelPr : nil,
+        path, ok: true, text: String(ui: "正在创建 PR"), detail: written, undo: undo ? .cancelPr : nil,
         pending: true)
     }
     line(true)
@@ -301,7 +301,7 @@ extension GitButtons {
       line(true)
     }
     await wait.value
-    if cancelled { return .done(String(localized: "已取消创建 PR")) }
+    if cancelled { return .done(String(ui: "已取消创建 PR")) }
     // From here the PR is being sent: nothing left to take back until it exists.
     undoable[path] = nil
     line(false)
@@ -317,11 +317,11 @@ extension GitButtons {
       Self.remember(c.place.root, .pr)
       Self.rememberUndonePr(path, nil)
       let n = number ?? 0
-      if existed { return .done(String(localized: "分支已有 PR #\(String(n))")) }
+      if existed { return .done(String(ui: "分支已有 PR #\(String(n))")) }
       // The new PR's page, in the worktree's page of the built-in browser (run.ts).
       PrPage.open(url, worktree: c.place.path)
       let outcome = Outcome.done(
-        String(localized: "已创建 PR #\(String(n))"), PullRequests.prTitle(finalTitle, branch: branch))
+        String(ui: "已创建 PR #\(String(n))"), PullRequests.prTitle(finalTitle, branch: branch))
       guard let number else { return outcome }
       return Outcome(
         ok: true, text: outcome.text, detail: outcome.detail,
@@ -349,11 +349,11 @@ extension GitButtons {
       Self.remember(place.root, exit)
       await refresh(place)
       let detail =
-        branchError.map { String(localized: "远程分支没删掉：\($0)") }
-        ?? (branchDeleted ? String(localized: "已删除远程分支") : nil)
-      show(place.path, ok: true, text: String(localized: "已关闭 PR #\(String(number))"), detail: detail)
+        branchError.map { String(ui: "远程分支没删掉：\($0)") }
+        ?? (branchDeleted ? String(ui: "已删除远程分支") : nil)
+      show(place.path, ok: true, text: String(ui: "已关闭 PR #\(String(number))"), detail: detail)
     case .failed(let message):
-      show(place.path, ok: false, text: String(localized: "撤销失败"), detail: message)
+      show(place.path, ok: false, text: String(ui: "撤销失败"), detail: message)
     }
   }
 
@@ -379,7 +379,7 @@ extension GitButtons {
     case .done(let outcome, let message, let baseNotCaughtUp):
       Self.remember(c.place.root, .pr)
       return outcome == .merged
-        ? .done(String(localized: "已合并 PR #\(String(pr.number))"), baseNotCaughtUp) : .done(message)
+        ? .done(String(ui: "已合并 PR #\(String(pr.number))"), baseNotCaughtUp) : .done(message)
     case .refused(_, let message, let failure, _):
       return failed(c, message, failure)
     }
@@ -402,11 +402,11 @@ extension GitButtons {
     switch result {
     case .done:
       return .done(
-        action == .abort ? String(localized: "已中止 \(kind.rawValue)") : String(localized: "已继续 \(kind.rawValue)"))
+        action == .abort ? String(ui: "已中止 \(kind.rawValue)") : String(ui: "已继续 \(kind.rawValue)"))
     case .failed(let failure): return failed(c, failure.message, failure)
     case .blocked(let message): return failed(c, message)
     case .conflicts(let files), .confirm(let files):
-      return .refused(String(localized: "\(kind.rawValue) 停在冲突上"), filesText(files.count))
+      return .refused(String(ui: "\(kind.rawValue) 停在冲突上"), filesText(files.count))
     }
   }
 
@@ -415,14 +415,14 @@ extension GitButtons {
     var listed: [String] = []
     for file in files.prefix(8) {
       let next = listed + [GitHandoff.oneLine(file)]
-      let more = next.count < files.count ? "\n" + String(localized: "等 \(String(files.count)) 个文件") : ""
+      let more = next.count < files.count ? "\n" + String(ui: "等 \(String(files.count)) 个文件") : ""
       if next.joined(separator: "\n").utf16.count + more.utf16.count > 500 { break }
       listed = next
     }
-    if listed.count < files.count { listed.append(String(localized: "等 \(String(files.count)) 个文件")) }
+    if listed.count < files.count { listed.append(String(ui: "等 \(String(files.count)) 个文件")) }
     return await GitAlerts.confirm(
-      message: String(localized: "中止 \(kind.rawValue) 会丢掉 \(String(files.count)) 个文件里已解决或改过的内容"),
-      detail: listed.joined(separator: "\n"), confirm: String(localized: "中止"), destructive: true)
+      message: String(ui: "中止 \(kind.rawValue) 会丢掉 \(String(files.count)) 个文件里已解决或改过的内容"),
+      detail: listed.joined(separator: "\n"), confirm: String(ui: "中止"), destructive: true)
   }
 
   // MARK: - hand-offs and 审阅
@@ -448,9 +448,9 @@ extension GitButtons {
     let name = Self.agentLabel(c.place.agentKind) ?? "agent"
     do {
       try await handToAgent(c.place, text)
-      return Outcome(ok: said.ok, text: said.text, detail: String(localized: "说明放进了 \(name) 的输入行"))
+      return Outcome(ok: said.ok, text: said.text, detail: String(ui: "说明放进了 \(name) 的输入行"))
     } catch {
-      return .refused(String(localized: "没能交给 \(name)"), "\(error)")
+      return .refused(String(ui: "没能交给 \(name)"), "\(error)")
     }
   }
 
@@ -522,7 +522,7 @@ enum AgentInput {
     if gitButtons.store.session(session)?.gui == true {
       await gitButtons.guis.open(session)
       guard let backend = gitButtons.chats.session(session).backend else {
-        throw GitStepError(String(localized: "会话还没有启动"))
+        throw GitStepError(String(ui: "会话还没有启动"))
       }
       backend.send(text, attachments: [])
       note(session, text)
@@ -545,7 +545,7 @@ enum AgentInput {
       try? await Task.sleep(for: .milliseconds(100))
     }
     guard case .ready(let daemon) = gitButtons.terminals.phase, gitButtons.store.spawnRequest(session) != nil else {
-      throw GitStepError(String(localized: "会话还没有启动"))
+      throw GitStepError(String(ui: "会话还没有启动"))
     }
     daemon.terminal(session).write(data)
   }
@@ -567,7 +567,7 @@ enum GitAlerts {
 
   /// `cancel` nil: a notice with its one button.
   static func confirm(
-    message: String, detail: String, confirm: String, destructive: Bool, cancel: String? = String(localized: "取消")
+    message: String, detail: String, confirm: String, destructive: Bool, cancel: String? = String(ui: "取消")
   ) async -> Bool {
     #if DEBUG
       if let answer { return answer(message) }

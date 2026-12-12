@@ -26,8 +26,8 @@ struct MergeCheckLine: Equatable, Identifiable {
 enum MergeLines {
   static func operation(_ op: GitOperation) -> String {
     switch op {
-    case .merge: String(localized: "worktree.operation.merge", defaultValue: "合并")
-    case .rebase: String(localized: "worktree.operation.rebase", defaultValue: "变基")
+    case .merge: String(ui: "worktree.operation.merge", defaultValue: "合并")
+    case .rebase: String(ui: "worktree.operation.rebase", defaultValue: "变基")
     case .cherryPick: "cherry-pick"
     case .revert: "revert"
     }
@@ -36,22 +36,22 @@ enum MergeLines {
   /// One line for a blocker; the sheet offers nothing but 关闭 then (`blockerText`).
   static func blockerText(_ blocker: MergeBlocker, branch: String, base: String) -> String {
     switch blocker {
-    case .detached: return String(localized: "这个 worktree 不在任何分支上")
-    case .noBase: return String(localized: "不知道要合并到哪个分支")
-    case .baseMissing(let missing): return String(localized: "\(missing) 不是本地分支")
+    case .detached: return String(ui: "这个 worktree 不在任何分支上")
+    case .noBase: return String(ui: "不知道要合并到哪个分支")
+    case .baseMissing(let missing): return String(ui: "\(missing) 不是本地分支")
     case .busy(let at, let op):
-      let place = at == .worktree ? String(localized: "这个 worktree") : String(localized: "\(base) 所在的目录")
-      return String(localized: "\(place)正在\(operation(op))，先完成或中止它")
+      let place = at == .worktree ? String(ui: "这个 worktree") : String(ui: "\(base) 所在的目录")
+      return String(ui: "\(place)正在\(operation(op))，先完成或中止它")
     case .nothing(let merged):
       return merged
-        ? String(localized: "\(branch) 已经全部合并到 \(base)") : String(localized: "\(branch) 还没有自己的提交")
-    case .oldGit: return String(localized: "git 版本太旧，需要 2.38 或更新")
+        ? String(ui: "\(branch) 已经全部合并到 \(base)") : String(ui: "\(branch) 还没有自己的提交")
+    case .oldGit: return String(ui: "git 版本太旧，需要 2.38 或更新")
     case .baseDirty(let files):
-      let list = files.joined(separator: String(localized: "、"))
-      return String(localized: "\(base) 所在的目录有未提交的改动，和这次合并改到了同样的文件：\(list)")
-    case .main: return String(localized: "这是项目主目录，没有要合并到的分支")
-    case .worktreeDirty: return String(localized: "worktree 里有未提交的改动，不能 rebase")
-    case .unverified(let message): return String(localized: "检查失败：\(message)")
+      let list = files.joined(separator: String(ui: "、"))
+      return String(ui: "\(base) 所在的目录有未提交的改动，和这次合并改到了同样的文件：\(list)")
+    case .main: return String(ui: "这是项目主目录，没有要合并到的分支")
+    case .worktreeDirty: return String(ui: "worktree 里有未提交的改动，不能 rebase")
+    case .unverified(let message): return String(ui: "检查失败：\(message)")
     }
   }
 
@@ -68,51 +68,51 @@ enum MergeLines {
       let first =
         merged
         ? MergeCheckLine(tone: .ok, text: text, meta: String(check.head.prefix(7)))
-        : MergeCheckLine(tone: .muted, text: text, meta: String(localized: "领先 0"))
+        : MergeCheckLine(tone: .muted, text: text, meta: String(ui: "领先 0"))
       return [first] + uncommittedLines(check)
     }
     if let blocker = check.blocker {
       return [MergeCheckLine(tone: .error, text: blockerText(blocker, branch: check.branch, base: check.base))]
     }
     var lines = [
-      MergeCheckLine(tone: .ok, text: String(localized: "领先 \(check.base) \(check.ahead) 个提交"), meta: "↑\(check.ahead)")
+      MergeCheckLine(tone: .ok, text: String(ui: "领先 \(check.base) \(check.ahead) 个提交"), meta: "↑\(check.ahead)")
     ]
     if !check.conflicts.isEmpty {
       lines.append(
         MergeCheckLine(
           tone: .warn,
           text: check.behind > 0
-            ? String(localized: "\(check.base) 有 \(check.behind) 个新提交，与本分支冲突")
-            : String(localized: "与 \(check.base) 冲突"),
+            ? String(ui: "\(check.base) 有 \(check.behind) 个新提交，与本分支冲突")
+            : String(ui: "与 \(check.base) 冲突"),
           meta: check.behind > 0 ? "↓\(check.behind)" : nil))
     } else if check.behind > 0 {
       lines.append(
         MergeCheckLine(
-          tone: .ok, text: String(localized: "\(check.base) 有 \(check.behind) 个新提交，可以自动合并"),
+          tone: .ok, text: String(ui: "\(check.base) 有 \(check.behind) 个新提交，可以自动合并"),
           meta: "↓\(check.behind)"))
     }
     lines += uncommittedLines(check)
     if let upstream = check.upstream, check.upstreamAhead > 0 {
       lines.append(
         MergeCheckLine(
-          tone: .warn, text: String(localized: "\(upstream) 有 \(check.upstreamAhead) 个提交还没拉到本地 \(check.base)")))
+          tone: .warn, text: String(ui: "\(upstream) 有 \(check.upstreamAhead) 个提交还没拉到本地 \(check.base)")))
     }
     return lines
   }
 
   static func uncommittedLines(_ check: MergePrecheck) -> [MergeCheckLine] {
     guard let count = check.uncommitted else {
-      return [MergeCheckLine(tone: .warn, text: String(localized: "读不出 worktree 里有没有未提交的改动"))]
+      return [MergeCheckLine(tone: .warn, text: String(ui: "读不出 worktree 里有没有未提交的改动"))]
     }
     if count > 0 {
-      return [MergeCheckLine(tone: .warn, text: String(localized: "worktree 里有 \(count) 个未提交的改动，不会合并进去"))]
+      return [MergeCheckLine(tone: .warn, text: String(ui: "worktree 里有 \(count) 个未提交的改动，不会合并进去"))]
     }
     return []
   }
 
   /// Lines after a merge: the squash commit on the local base (`resultLines`).
   static func resultLines(commit: String, base: String) -> [MergeCheckLine] {
-    [MergeCheckLine(tone: .ok, text: String(localized: "已合并到 \(base)"), meta: String(commit.prefix(7)))]
+    [MergeCheckLine(tone: .ok, text: String(ui: "已合并到 \(base)"), meta: String(commit.prefix(7)))]
   }
 }
 
@@ -224,7 +224,7 @@ final class MergeSheetModel: Identifiable {
     switch result {
     case .refused(let reason, let message, _, _, let stale):
       if stale || reason == .conflicts {
-        note = String(localized: "分支或基线在检查之后又变了，已重新检查")
+        note = String(ui: "分支或基线在检查之后又变了，已重新检查")
         check()
         return
       }
@@ -272,7 +272,7 @@ struct MergeSheetView: View {
 
   private var header: some View {
     VStack(alignment: .leading, spacing: 6) {
-      Text(verbatim: String(localized: "合并到 \(model.shown?.base.nonEmpty ?? "…")"))
+      Text(verbatim: String(ui: "合并到 \(model.shown?.base.nonEmpty ?? "…")"))
         .font(.headline)
       if let check = model.shown, !check.branch.isEmpty {
         HStack(spacing: 6) {
@@ -293,7 +293,7 @@ struct MergeSheetView: View {
     case .checking:
       Text("正在检查…").font(.callout).foregroundStyle(.secondary)
     case .failedCheck(let message):
-      MergeLineView(line: MergeCheckLine(tone: .error, text: String(localized: "没能检查：\(message)")))
+      MergeLineView(line: MergeCheckLine(tone: .error, text: String(ui: "没能检查：\(message)")))
     case .done(_, let lines):
       ForEach(lines) { MergeLineView(line: $0) }
     case .ready(let check), .merging(let check):
@@ -316,7 +316,7 @@ struct MergeSheetView: View {
           }
         }
         if conflicts.count > Self.maxListedConflicts {
-          Text(verbatim: String(localized: "还有 \(conflicts.count - Self.maxListedConflicts) 个文件"))
+          Text(verbatim: String(ui: "还有 \(conflicts.count - Self.maxListedConflicts) 个文件"))
             .font(.caption)
             .foregroundStyle(.secondary)
         }

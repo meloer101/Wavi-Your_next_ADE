@@ -105,39 +105,39 @@ extension ShellState {
     if let project = context.project {
       entries += [
         action(
-          .newSession, String(localized: "新建会话…"), symbol: "square.and.pencil", detail: project, shortcut: "⌘N",
+          .newSession, String(ui: "新建会话…"), symbol: "square.and.pencil", detail: project, shortcut: "⌘N",
           keywords: "new session worktree branch xinjian huihua"),
         action(
-          .newAgent(.agent(.claude)), String(localized: "新建 Claude Code 会话"), symbol: "plus", detail: project,
+          .newAgent(.agent(.claude)), String(ui: "新建 Claude Code 会话"), symbol: "plus", detail: project,
           keywords: "new claude code session"),
         action(
-          .newAgent(.agent(.codex)), String(localized: "新建 Codex 会话"), symbol: "plus", detail: project,
+          .newAgent(.agent(.codex)), String(ui: "新建 Codex 会话"), symbol: "plus", detail: project,
           keywords: "new codex session"),
         action(
-          .newAgent(.shell), String(localized: "新建终端"), symbol: "apple.terminal", detail: project,
+          .newAgent(.shell), String(ui: "新建终端"), symbol: "apple.terminal", detail: project,
           keywords: "new shell terminal session zhongduan"),
       ]
     }
     return entries + [
       action(
-        .openProject, String(localized: "打开项目…"), symbol: "folder.badge.plus", shortcut: "⌘O",
+        .openProject, String(ui: "打开项目…"), symbol: "folder.badge.plus", shortcut: "⌘O",
         keywords: "open add project folder dakai xiangmu"),
       action(
-        .schedules, String(localized: "定时任务"), symbol: "clock", shortcut: "⇧⌘T",
+        .schedules, String(ui: "定时任务"), symbol: "clock", shortcut: "⇧⌘T",
         keywords: "schedule scheduled task cron loop automation 定时 dingshi renwu"),
       action(
-        .toggleBoard, context.onBoard ? String(localized: "关闭看板") : String(localized: "打开看板"),
+        .toggleBoard, context.onBoard ? String(ui: "关闭看板") : String(ui: "打开看板"),
         symbol: "square.grid.2x2", shortcut: "⇧⌘A",
         keywords: "overview kanban board github issue pr status progress 状态 总览 进度 zonglan"),
       action(
-        .toggleSidebar, String(localized: "显示或隐藏侧栏"), symbol: "sidebar.left", shortcut: "⌃⌘S",
+        .toggleSidebar, String(ui: "显示或隐藏侧栏"), symbol: "sidebar.left", shortcut: "⌃⌘S",
         keywords: "toggle show hide sidebar 侧栏 cebian"),
       action(
-        .toggleInspector, context.inspectorOpen ? String(localized: "关闭右侧栏") : String(localized: "打开右侧栏"),
+        .toggleInspector, context.inspectorOpen ? String(ui: "关闭右侧栏") : String(ui: "打开右侧栏"),
         symbol: "sidebar.right", shortcut: "⇧⌘B",
         keywords: "right panel files git browser worktree terminal shell ios simulator 文件 终端 模拟器 浏览器 youcelan"),
       action(
-        .settings, String(localized: "打开设置"), symbol: "gearshape", shortcut: "⌘,",
+        .settings, String(ui: "打开设置"), symbol: "gearshape", shortcut: "⌘,",
         keywords: "settings preferences 设置 shezhi"),
     ]
   }

@@ -22,7 +22,7 @@ final class ScheduleRunner {
   private let terminals: Terminals
   private let driver: SessionDriver
   private let gitButtons: GitButtons
-  private let lang: Lang
+  private var lang: Lang { AppLang.lang }
   /// The tasks, as the scheduler last listed them (自动归档 reads the task's setting and runs).
   var schedules: () -> [Schedule] = { [] }
   /// Waiting sends by task: a newer run of the same task replaces the one still waiting (T3 Code #26987).
@@ -33,14 +33,13 @@ final class ScheduleRunner {
 
   init(
     service: ScheduleService, store: WorkspaceStore, terminals: Terminals, driver: SessionDriver,
-    gitButtons: GitButtons, lang: Lang
+    gitButtons: GitButtons
   ) {
     self.service = service
     self.store = store
     self.terminals = terminals
     self.driver = driver
     self.gitButtons = gitButtons
-    self.lang = lang
   }
 
   private func status(_ id: String) -> WaviKit.SessionStatus? { terminals.hooks.status?.state(id)?.status }
@@ -97,7 +96,7 @@ final class ScheduleRunner {
     guard let base = git.branches.first(where: { $0.name == action.base }) else { return fail(.noBranch(action.base)) }
     if base.elsewhere { return fail(.branchElsewhere(action.base)) }
     if let problem = BranchProblem.of(branch, branches: git.branches) {
-      return Outcome(outcome: .failed, reason: String(localized: problem.text(branch)))
+      return Outcome(outcome: .failed, reason: String(ui: problem.text(branch)))
     }
     let folder = worktreeFolder(for: branch, taken: Set(git.takenFolders))
     let ui = UiRow.of(.agent(action.agent), choice: action.ui, installed)?.value ?? .cli

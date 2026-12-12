@@ -24,10 +24,10 @@ enum GraphMenu {
     if let pill = pills.first(where: { $0.kind == .worktree && !$0.sessions.isEmpty }),
       let id = pill.urgentSession(status)
     {
-      items.append(GraphMenuItem(action: .session(id), title: String(localized: "切换到会话 · \(pill.name)")))
+      items.append(GraphMenuItem(action: .session(id), title: String(ui: "切换到会话 · \(pill.name)")))
     }
-    items.append(GraphMenuItem(action: .copySha, title: String(localized: "复制 SHA")))
-    items.append(GraphMenuItem(action: .copySubject, title: String(localized: "复制提交说明")))
+    items.append(GraphMenuItem(action: .copySha, title: String(ui: "复制 SHA")))
+    items.append(GraphMenuItem(action: .copySubject, title: String(ui: "复制提交说明")))
     return items
   }
 

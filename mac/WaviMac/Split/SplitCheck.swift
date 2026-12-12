@@ -442,7 +442,7 @@
 
     /// A menu item chosen, as a click on it does.
     private static func menu(_ title: String) {
-      let title = String(localized: String.LocalizationValue(title))
+      let title = String(ui: LocalizedStringResource(String.LocalizationValue(title)))
       guard let item = items().first(where: { $0.title == title }), let menu = item.menu else { return }
       menu.performActionForItem(at: menu.index(of: item))
     }
@@ -450,7 +450,7 @@
     /// The split's items with their shortcuts, and any other item with the same shortcut.
     private static func shortcuts() -> (mine: [String], clashes: [String]) {
       let titles = ["向右拆分", "向下拆分", "关掉这一格", "移到左边的格", "移到右边的格", "移到上面的格", "移到下面的格"]
-        .map { String(localized: String.LocalizationValue($0)) }
+        .map { String(ui: LocalizedStringResource(String.LocalizationValue($0))) }
       func key(_ item: NSMenuItem) -> String {
         let mask = item.keyEquivalentModifierMask
         let arrows: [String: String] = ["\u{F702}": "←", "\u{F703}": "→", "\u{F700}": "↑", "\u{F701}": "↓"]
