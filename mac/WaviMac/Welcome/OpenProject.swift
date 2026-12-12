@@ -38,8 +38,14 @@ struct ProjectOpener {
       show(latest)
       return
     }
-    let ui = GuiAgents.startUi(.agent(agent), found: Self.found(store.agents))
-    let request = NewSessionRequest(project: project, plan: .current, agent: .agent(agent), ui: ui, task: nil)
+    start(project: project, kind: .agent(agent))
+  }
+
+  /// ⌘K's 新建 Claude Code / Codex 会话 and 新建终端 (workspace.ts `addSession`): a session in the project's main
+  /// checkout, shown; an agent's 界面 by `GuiAgents.startUi`.
+  func start(project: String, kind: AgentKind) {
+    let ui = kind == .shell ? nil : GuiAgents.startUi(kind, found: Self.found(store.agents))
+    let request = NewSessionRequest(project: project, plan: .current, agent: kind, ui: ui, task: nil)
     guard let id = ui == .gui ? guis.create(request) : store.create(request) else { return }
     show(id)
   }

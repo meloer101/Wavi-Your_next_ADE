@@ -1,9 +1,10 @@
-// The ⌘K command palette (Figma 138E, the Electron app's CommandPalette.tsx): one Liquid Glass panel 640 wide, centred
-// 110 pt below the window's top edge, a search field over the results grouped 会话 / 操作. Typing filters and puts the
+// The ⌘K command palette (Figma 138E / 140H, the Electron app's CommandPalette.tsx): one Liquid Glass panel 640 wide,
+// centred 110 pt below the window's top edge, a search field over the results grouped 会话 / 操作 / Git / 历史. Typing filters and puts the
 // selection back on the first row; ↑ / ↓ (also Tab / ⇧Tab, ⌃N / ⌃J, ⌃P / ⌃K) move it, stopping at both ends; ⏎ runs it
 // and closes; Esc, ⌘K or a click outside closes. Keys an input method is composing with stay with the input method.
 import AppKit
 import SwiftUI
+import WaviKit
 
 /// The palette's query and selection; fresh each time the palette opens, as in the Electron app.
 @MainActor
@@ -47,28 +48,35 @@ final class PaletteModel {
 struct CommandPalette: View {
   @Binding var selection: SidebarSelection?
   @Binding var selectedTab: String
-  @Binding var inspector: InspectorView?
-  @Binding var columns: NavigationSplitViewVisibility
   @State private var model: PaletteModel
   @Environment(Overlays.self) private var overlays
   @Environment(GitButtons.self) private var gitButtons
   private let state: ShellState
   private let closed: Set<String>
+  /// The window's commands: the actions run what the menus run.
+  private let commands: WindowCommands
+  private let opener: ProjectOpener
+  /// The project new sessions start in, by id.
+  private let project: String?
+  private let context: PaletteContext
   /// 历史's rows, after the sessions and actions.
   private let history: [PaletteEntry]
 
   init(
     state: ShellState, closed: Set<String>, selection: Binding<SidebarSelection?>, selectedTab: Binding<String>,
-    inspector: Binding<InspectorView?>, columns: Binding<NavigationSplitViewVisibility>, history: [PaletteEntry] = []
+    commands: WindowCommands, opener: ProjectOpener, project: Project?, context: PaletteContext,
+    history: [PaletteEntry] = []
   ) {
     _selection = selection
     _selectedTab = selectedTab
-    _inspector = inspector
-    _columns = columns
     self.state = state
     self.closed = closed
+    self.commands = commands
+    self.opener = opener
+    self.project = project?.id
+    self.context = context
     self.history = history
-    let model = PaletteModel(entries: state.paletteEntries(without: closed) + history)
+    let model = PaletteModel(entries: state.paletteEntries(without: closed, context) + history)
     #if DEBUG
       if PaletteHistoryPreview.requested { model.search(String(localized: "历史")) }
     #endif
@@ -84,7 +92,7 @@ struct CommandPalette: View {
     }
     .ignoresSafeArea()
     // Read live: a session closed while the palette is open leaves it.
-    .onChange(of: closed) { _, closed in model.replace(state.paletteEntries(without: closed) + history) }
+    .onChange(of: closed) { _, closed in model.replace(state.paletteEntries(without: closed, context) + history) }
   }
 
   private var panel: some View {
@@ -120,19 +128,25 @@ struct CommandPalette: View {
       selection = .session(id)
     case .newSession:
       overlays.newSession = true
+    case .newAgent(let kind):
+      if let project { opener.start(project: project, kind: kind) }
+    case .openProject:
+      opener.pick()
+    case .schedules:
+      commands.schedules()
+    case .toggleBoard:
+      commands.toggleBoard()
     case .toggleSidebar:
-      withAnimation { columns = columns == .detailOnly ? .all : .detailOnly }
+      commands.toggleSidebar()
+    case .toggleInspector:
+      // The panel floats in the session screen: from the board it opens on the session last shown.
+      if selection == .overview, !selectedTab.isEmpty { selection = .session(selectedTab) }
+      commands.toggleInspector?()
     case .settings:
       overlays.settings = true
-    case .overview:
-      selection = .overview
-    case .inspector(let view):
-      // The panel floats in the session screen: from the overview the view opens on the session last shown.
-      if selection == .overview {
-        selection = .session(selectedTab)
-        inspector = view
-      } else {
-        inspector = inspector == view ? nil : view
+    case .git(let step):
+      if let place = gitButtons.place(selectedTab), gitButtons.running[place.path] == nil {
+        Task { await gitButtons.run(step, place) }
       }
     case .archived(let worktree):
       Task { await gitButtons.restore(worktree) }
@@ -226,14 +240,16 @@ private struct SectionTitle: View {
   let section: PaletteSection
 
   var body: some View {
-    Text(section == .sessions ? "会话" : section == .actions ? "操作" : "历史")
-      .font(.system(size: 11, weight: .semibold))
-      .foregroundStyle(.secondary)
-      .padding(.leading, 10)
-      .padding(.top, 8)
-      .padding(.bottom, 4)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .accessibilityAddTraits(.isHeader)
+    Text(
+      section == .sessions ? "会话" : section == .actions ? "操作" : section == .git ? LocalizedStringKey("Git") : "历史"
+    )
+    .font(.system(size: 11, weight: .semibold))
+    .foregroundStyle(.secondary)
+    .padding(.leading, 10)
+    .padding(.top, 8)
+    .padding(.bottom, 4)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .accessibilityAddTraits(.isHeader)
   }
 }
 

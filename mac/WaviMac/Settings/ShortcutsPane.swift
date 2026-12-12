@@ -1,13 +1,39 @@
 // 设置 · 快捷键 (Figma 139G; src/renderer/settings/ShortcutsPane.tsx): every shortcut, grouped by where it works; the
 // action on the left, the keys on the right. Read-only (no rebinding): elsewhere the hints show only on hover (PRD
-// v1.210), so this page is where they are all seen. The table is WaviKit's ShortcutList.
+// v1.210), so this page is where they are all seen. The table is WaviKit's ShortcutList (the Electron app's), as the
+// native app binds it (`groups`): its own keys where they differ, without the ones it does not bind yet.
 import SwiftUI
 import WaviKit
 
 struct ShortcutsPane: View {
+  /// The native app's keys where they are not the Electron app's: ⌃⌘S hides the sidebar (⌘B is the system's bold in
+  /// text), ⌃⌘W closes a pane (⌥⌘W is the system's 全部关闭).
+  static let nativeKeys: [String: [String]] = [
+    "toggle-sidebar": ["Ctrl+CmdOrCtrl+S"],
+    "close-pane": ["Ctrl+CmdOrCtrl+W"],
+  ]
+
+  /// Rows whose keys the native app does not bind yet, with the unit that brings them (docs/ROADMAP.md N4): several
+  /// windows (P6), the terminal's line and word keys and pasted files (P8), the browser's keys (P10), multi-select
+  /// clicks in the sidebar (P5), 插入路径到终端 (P8).
+  static let unbound: Set<String> = [
+    "open-project-in-window", "delete-line", "line-ends", "word", "paste-file", "address", "reload", "history",
+    "annotate", "port-outside", "file-insert", "multi-pick",
+  ]
+
+  /// What the page lists.
+  static var groups: [ShortcutList.Group] {
+    ShortcutList.groups.compactMap { group in
+      let rows = group.rows.filter { !unbound.contains($0.id) }.map { row in
+        nativeKeys[row.id].map { ShortcutList.Row(row.id, $0, range: row.range) } ?? row
+      }
+      return rows.isEmpty ? nil : ShortcutList.Group(id: group.id, rows: rows)
+    }
+  }
+
   var body: some View {
     SettingsPane(title: "快捷键") {
-      ForEach(ShortcutList.groups, id: \.id) { group in
+      ForEach(Self.groups, id: \.id) { group in
         SettingsGroup(title: Self.groupTitle(group.id)) {
           ForEach(group.rows, id: \.id) { row in
             HStack(spacing: 12) {

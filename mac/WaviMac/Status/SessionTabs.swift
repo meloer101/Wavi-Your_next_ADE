@@ -14,6 +14,11 @@ final class SessionTabs {
   var collapsed: Set<String> = []
   /// Sessions whose close waits for the user to confirm it.
   var pendingClose: [String] = []
+  /// The session whose tab is a field for its new name (重命名会话, a double click on the tab).
+  var renaming: String?
+  /// ⌘W and the tab steps of the window's shown session, for the menus; set by SessionKeys.
+  @ObservationIgnored var closeShown: (() -> Void)?
+  @ObservationIgnored var stepTab: ((Int) -> Void)?
   /// Ends a closed session's process and drops its terminal view (Terminals.close); set by the main window.
   @ObservationIgnored var endTerminal: (String) -> Void = { _ in }
 
@@ -111,6 +116,7 @@ struct SessionKeys: ViewModifier {
   func body(content: Content) -> some View {
     content
       .background {
+        // The keys work in the window itself; the menus show ⌘W and ⌃Tab / ⌃⇧Tab too (WindowMenus).
         Group {
           key("w", .command) { closeShown() }
           key(.tab, .control) { step(1) }
@@ -149,7 +155,11 @@ struct SessionKeys: ViewModifier {
         status.setViewing(shown: viewing.shown, focused: viewing.focused)
       }
       // A badge set while the app was still launching does not show: set it again once the window is up.
-      .onAppear { status.showBadge() }
+      .onAppear {
+        status.showBadge()
+        tabs.closeShown = closeShown
+        tabs.stepTab = step
+      }
       .onChange(of: overlays.notice, initial: true) { _, tag in
         guard let tag else { return }
         overlays.notice = nil

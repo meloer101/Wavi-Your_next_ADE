@@ -1,7 +1,6 @@
-// What the ⌘K palette lists (the Electron app's entries.ts): every session in sidebar order, then the actions the
-// native app can run now, in Figma 138E's order, then 历史 (archived worktrees, PaletteHistory.swift). The Electron
-// app's other entries come with their features: 新建 Claude Code / Codex 会话, 新建终端, 打开项目…, 定时任务 and the Git
-// group (切换分支… in 138E, the merge chain's steps).
+// What the ⌘K palette lists (the Electron app's entries.ts, Figma 140H): every session in sidebar order, then the
+// actions in entries.ts's order (the new-session ones name the project they start in), then Git (the git button's steps
+// that can run now, git-actions/palette.ts), then 历史 (archived worktrees, PaletteHistory.swift).
 import Foundation
 import WaviKit
 
@@ -9,16 +8,23 @@ import WaviKit
 enum PaletteSection: Int {
   case sessions
   case actions
+  case git
   case history
 }
 
 enum PaletteTarget: Equatable {
   case session(String)
   case newSession
+  /// 新建 Claude Code / Codex 会话, 新建终端: in the project's main checkout, no sheet.
+  case newAgent(AgentKind)
+  case openProject
+  case schedules
+  case toggleBoard
   case toggleSidebar
+  case toggleInspector
   case settings
-  case overview
-  case inspector(InspectorView)
+  /// A step of the git button of the shown session's worktree.
+  case git(GitStepId)
   /// An archived worktree (⌘K 历史), by id: restored when run.
   case archived(String)
 }
@@ -33,7 +39,7 @@ struct PaletteEntry: Identifiable {
   let section: PaletteSection
   let target: PaletteTarget
   let title: String
-  /// The secondary text: the project for a session, 右侧栏 for a panel view.
+  /// The secondary text: the project for a session or a new one, what a git step acts on.
   var detail = ""
   /// The match field the detail is drawn from, for its highlight.
   var detailKey = "detail"
@@ -50,10 +56,20 @@ struct RankedEntry {
   let ranges: [String: [Range<Int>]]
 }
 
+/// What the actions read of the window: the project new sessions start in, the screen, the git button.
+struct PaletteContext {
+  /// The shown session's project, else the first one (entries.ts `currentProject`); nil with none.
+  var project: String?
+  var onBoard = false
+  var inspectorOpen = false
+  var git: GitButtonState?
+}
+
 extension ShellState {
-  /// Sessions, then actions. A sidebar row lists its worktree's tabs in tab order (⌘K stays per session, PRD v1.296);
-  /// closed sessions are left out, each on its own (a closed row's open tabs stay).
-  func paletteEntries(without closed: Set<String> = []) -> [PaletteEntry] {
+  /// Sessions, then actions, then Git. A sidebar row lists its worktree's tabs in tab order (⌘K stays per session, PRD
+  /// v1.296); closed sessions are left out, each on its own (a closed row's open tabs stay).
+  func paletteEntries(without closed: Set<String> = [], _ context: PaletteContext = PaletteContext()) -> [PaletteEntry]
+  {
     var seen = closed
     var sessions: [PaletteEntry] = []
     for group in groups {
@@ -64,7 +80,7 @@ extension ShellState {
         }
       }
     }
-    return sessions + actionEntries()
+    return sessions + actionEntries(context) + gitEntries(context.git)
   }
 
   private func sessionEntry(_ id: String, project: String) -> PaletteEntry {
@@ -84,27 +100,69 @@ extension ShellState {
       ])
   }
 
-  private func actionEntries() -> [PaletteEntry] {
-    let panel = String(localized: "右侧栏")
-    return [
+  private func actionEntries(_ context: PaletteContext) -> [PaletteEntry] {
+    var entries: [PaletteEntry] = []
+    if let project = context.project {
+      entries += [
+        action(
+          .newSession, String(localized: "新建会话…"), symbol: "square.and.pencil", detail: project, shortcut: "⌘N",
+          keywords: "new session worktree branch xinjian huihua"),
+        action(
+          .newAgent(.agent(.claude)), String(localized: "新建 Claude Code 会话"), symbol: "plus", detail: project,
+          keywords: "new claude code session"),
+        action(
+          .newAgent(.agent(.codex)), String(localized: "新建 Codex 会话"), symbol: "plus", detail: project,
+          keywords: "new codex session"),
+        action(
+          .newAgent(.shell), String(localized: "新建终端"), symbol: "apple.terminal", detail: project,
+          keywords: "new shell terminal session zhongduan"),
+      ]
+    }
+    return entries + [
       action(
-        .newSession, String(localized: "新建会话"), symbol: "square.and.pencil", shortcut: "⌘N",
-        keywords: "new session worktree branch xinjian huihua"),
+        .openProject, String(localized: "打开项目…"), symbol: "folder.badge.plus", shortcut: "⌘O",
+        keywords: "open add project folder dakai xiangmu"),
+      action(
+        .schedules, String(localized: "定时任务"), symbol: "clock", shortcut: "⇧⌘T",
+        keywords: "schedule scheduled task cron loop automation 定时 dingshi renwu"),
+      action(
+        .toggleBoard, context.onBoard ? String(localized: "关闭看板") : String(localized: "打开看板"),
+        symbol: "square.grid.2x2", shortcut: "⇧⌘A",
+        keywords: "overview kanban board github issue pr status progress 状态 总览 进度 zonglan"),
       action(
         .toggleSidebar, String(localized: "显示或隐藏侧栏"), symbol: "sidebar.left", shortcut: "⌃⌘S",
         keywords: "toggle show hide sidebar 侧栏 cebian"),
       action(
+        .toggleInspector, context.inspectorOpen ? String(localized: "关闭右侧栏") : String(localized: "打开右侧栏"),
+        symbol: "sidebar.right", shortcut: "⇧⌘B",
+        keywords: "right panel files git browser worktree terminal shell ios simulator 文件 终端 模拟器 浏览器 youcelan"),
+      action(
         .settings, String(localized: "打开设置"), symbol: "gearshape", shortcut: "⌘,",
         keywords: "settings preferences 设置 shezhi"),
-      action(
-        .overview, String(localized: "总览"), symbol: "square.grid.2x2",
-        keywords: "overview kanban board status progress 看板 进度 zonglan"),
     ]
-      + InspectorView.allCases.map { view in
-        action(
-          .inspector(view), String(localized: view.title), symbol: view.symbol, detail: panel,
-          keywords: "right panel \(view.rawValue) \(Self.panelKeywords[view] ?? "") 右侧栏 youcelan")
-      }
+  }
+
+  /// git-actions/palette.ts `paletteGitActions`: the diverged branch's step or 批准 first, then the ⌄ menu's steps,
+  /// those that can run now; the button's own step shows ⇧⌘M.
+  private func gitEntries(_ state: GitButtonState?) -> [PaletteEntry] {
+    guard let state else { return [] }
+    let primary = state.primary
+    typealias Row = (id: GitStepId, label: String, count: GitCount?, blocker: String?)
+    let lead: [Row] =
+      primary.id == .mergeRemote || primary.id == .approve
+      ? [(primary.id, primary.label, primary.count, primary.blocker)] : []
+    let rows = lead + state.menu.flatMap { $0 }.map { Row($0.id, $0.label, $0.count, $0.blocker) }
+    return rows.filter { $0.blocker == nil }.map { step in
+      let count = step.count.map(GitMenu.countText) ?? ""
+      return PaletteEntry(
+        id: "git:\(step.id.rawValue)", section: .git, target: .git(step.id), title: step.label, detail: count,
+        leading: .symbol(GitMenu.symbol(step.id, alert: false)), shortcut: step.id == primary.id ? "⇧⌘M" : nil,
+        fields: [
+          MatchField(key: "title", text: step.label, weight: 3),
+          MatchField(key: "detail", text: count, weight: 1.5),
+          MatchField(key: "keywords", text: "git \(step.id.rawValue)", weight: 1),
+        ])
+    }
   }
 
   private func action(
@@ -120,16 +178,6 @@ extension ShellState {
         MatchField(key: "keywords", text: keywords, weight: 1),
       ])
   }
-
-  /// Each language's words for the panel views, Chinese with its pinyin, so a search in either language finds them.
-  private static let panelKeywords: [InspectorView: String] = [
-    .browser: "browser web 浏览器 liulanqi",
-    .git: "changes commit diff 变更 提交",
-    .worktree: "branch 分支 fenzhi",
-    .files: "files 文件 wenjian",
-    .terminal: "terminal shell 终端 zhongduan",
-    .simulator: "ios iphone simulator 模拟器 moniqi",
-  ]
 
   private static func agentName(_ agent: AgentMarkKind) -> String {
     agent.cli?.spec.label ?? "Shell"

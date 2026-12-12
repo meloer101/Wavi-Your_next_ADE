@@ -128,6 +128,7 @@ struct WaviMacApp: App {
       HookCheck.scheduleIfRequested(store, terminals)
       SignalCheck.scheduleIfRequested(terminals)
       LifecycleCheck.scheduleIfRequested(store, terminals, guis)
+      MenuCheck.scheduleIfRequested(store, terminals, guis, gitButtons)
       FilesPanelCheck.scheduleIfRequested(store, terminals)
       GitPanelCheck.scheduleIfRequested(store, terminals, gitGraphs)
       GitActionsCheck.scheduleIfRequested(store, terminals, gitGraphs)
@@ -176,7 +177,7 @@ struct WaviMacApp: App {
     .windowToolbarStyle(.unified)
     .commands {
       QuitCommands(delegate: delegate)
-      OverlayCommands(overlays: overlays)
+      WindowMenus(overlays: overlays)
       OpenProjectCommands()
       SplitCommands()
     }

@@ -2,7 +2,7 @@
 // (keys sent to the window, no system-wide input, the window need not be in front): the matcher against the Electron
 // app's match.test.ts cases, the ranking, where the panel sits, the empty query's rows, typing, the keys (↑ ↓ Tab ⇧Tab
 // ⌃N ⌃J ⌃P ⌃K ⏎ Esc ⌘K), an input method's composition, a click outside, and that ⏎ on an entry does what it says:
-// a session is then the one shown, 打开设置 opens the settings window, 新建会话 its sheet, 总览 shows the overview.
+// a session is then the one shown, 打开设置 opens the settings window, 新建会话 its sheet, 打开看板 shows the board.
 #if DEBUG
   import AppKit
 
@@ -164,23 +164,24 @@
         abs(trailing - 300) <= 3 && top >= 116 && top <= 136,
         "field \(frame.integral), trailing edge midX + \(trailing), top \(top)")
 
-      let titles = model.results.map(\.entry.title)
+      // The Git group follows the drawn git button; the sessions and actions are checked here.
+      let titles = model.results.filter { $0.entry.section != .git }.map(\.entry.title)
       let expected = [
         "Cookie 会话迁移", "审一遍 refresh 的改动", "补 auth 的测试", "登录接口测试", "移除 localStorage 读写",
-        "梳理 auth 中间件的调用链", "Worktree 多会话标签页", "侧栏状态聚合", "新建会话", "显示或隐藏侧栏", "打开设置", "总览",
-        "浏览器", "Git", "Worktree", "文件", "终端", "模拟器",
+        "梳理 auth 中间件的调用链", "Worktree 多会话标签页", "侧栏状态聚合", "新建会话…", "新建 Claude Code 会话", "新建 Codex 会话",
+        "新建终端", "打开项目…", "定时任务", "打开看板", "显示或隐藏侧栏", "打开右侧栏", "打开设置",
       ]
       check(
-        "the empty query: sessions in sidebar and tab order, then 新建会话 · 显示或隐藏侧栏 · 打开设置 (138E), the first selected",
+        "the empty query: sessions in sidebar and tab order, then 140H's actions, the first selected",
         titles == expected && model.selected == 0, "\(titles), selected \(model.selected)")
-      let shortcuts = model.results.compactMap(\.entry.shortcut)
-      check("138E's shortcuts", shortcuts == ["⌘N", "⌃⌘S", "⌘,"], "\(shortcuts)")
+      let shortcuts = model.results.filter { $0.entry.section == .actions }.compactMap(\.entry.shortcut)
+      check("140H's shortcuts", shortcuts == ["⌘N", "⌘O", "⇧⌘T", "⇧⌘A", "⌃⌘S", "⇧⌘B", "⌘,"], "\(shortcuts)")
 
       // A session closed while the palette is open leaves it at once (the palette reads its entries live).
       if let tabs = StatusPreview.window?.tabs, let shown = StatusPreview.window?.selectedTab.wrappedValue {
         _ = tabs.close(["sidebar"], selected: shown)
         await settle()
-        let left = model.results.map(\.entry.title)
+        let left = model.results.filter { $0.entry.section != .git }.map(\.entry.title)
         check(
           "a session closed while ⌘K is open leaves it", !left.contains("侧栏状态聚合") && left.count == expected.count - 1,
           "\(left.count) entries, 侧栏状态聚合 listed \(left.contains("侧栏状态聚合"))")
@@ -281,7 +282,7 @@
       } reset: {
         overlays.newSession = false
       }
-      results += await run(window, overlays, query: "总览") {
+      results += await run(window, overlays, query: "打开看板") {
         find(ComposerTextView.self, in: window.contentView) == nil
       } reset: {
       }
@@ -334,10 +335,13 @@
       func settle() async { try? await Task.sleep(for: .milliseconds(400)) }
       overlays.palette = true
       await settle()
-      guard let editor = find(PaletteTextField.self, in: window.contentView)?.currentEditor() as? NSTextView else {
+      guard let field = find(PaletteTextField.self, in: window.contentView),
+        let editor = field.currentEditor() as? NSTextView
+      else {
         return [Result(check: "⏎ on \(query)", pass: false, detail: "no search field")]
       }
       type(editor, query)
+      let picked = (field.delegate as? PaletteSearchField.Coordinator)?.model.current?.title ?? "none"
       press(window, code: 36, "\r")
       await settle()
       let open = overlays.palette
@@ -346,7 +350,8 @@
       await settle()
       return [
         Result(
-          check: "⏎ on \(query) closes the palette and runs it", pass: !open && did, detail: "open \(open), ran \(did)")
+          check: "⏎ on \(query) closes the palette and runs it", pass: !open && did,
+          detail: "picked \(picked), open \(open), ran \(did)")
       ]
     }
 

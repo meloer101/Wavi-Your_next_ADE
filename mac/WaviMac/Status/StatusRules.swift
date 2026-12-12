@@ -33,6 +33,22 @@ enum StatusRules {
     status == .needsYou || status == .error || status == .doneUnread
   }
 
+  /// ⌘J (sidebar/model.ts `nextAttentionSessionId`): the sessions that need the user, most urgent first (status order,
+  /// then the latest activity), and the one after `current` in that queue, round to the first; nil when none does.
+  static func nextAttention(_ sessions: [(id: String, state: SessionState)], after current: String?) -> String? {
+    let order: [AgentStatus] = [.needsYou, .error, .doneUnread, .running, .idle, .exited]
+    let queue = sessions.filter { needsAttention($0.state.status) }
+      .sorted {
+        let a = order.firstIndex(of: $0.state.status) ?? order.count
+        let b = order.firstIndex(of: $1.state.status) ?? order.count
+        return a != b ? a < b : $0.state.lastActivityAt > $1.state.lastActivityAt
+      }
+      .map(\.id)
+    guard !queue.isEmpty else { return nil }
+    let at = current.flatMap { queue.firstIndex(of: $0) } ?? -1
+    return queue[(at + 1) % queue.count]
+  }
+
   /// Running or waiting: closing it interrupts the agent, so closing asks first (lifecycle.ts `isActiveStatus`).
   static func isActive(_ status: AgentStatus) -> Bool { status == .running || status == .needsYou }
 

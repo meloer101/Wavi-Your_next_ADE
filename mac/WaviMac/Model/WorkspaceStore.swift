@@ -595,6 +595,32 @@ final class WorkspaceStore {
     updateSession(id) { $0.agentSessionId = agentSessionId }
   }
 
+  /// Renames a session (session-actions.ts `renameSession`): runs of white space become one space, the ends are trimmed
+  /// and the title is cut at 200 characters; a blank or unchanged title keeps the old one. The agent's own title never
+  /// replaces it afterwards (`titleSource: user`, PRD F2).
+  func renameSession(_ id: String, _ input: String) {
+    guard let title = Self.sessionTitle(input), let session = session(id), title != session.title else { return }
+    updateSession(id) {
+      $0.title = title
+      $0.titleSource = .user
+    }
+  }
+
+  /// A typed title as it is saved; nil when it is blank.
+  static func sessionTitle(_ input: String) -> String? {
+    let words = input.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    return words.isEmpty ? nil : String(words.prefix(200))
+  }
+
+  /// ⌘T (tab-actions.ts `newTabLikeActive`): a new session in the worktree of `id`, of its agent, CLI or GUI as it is;
+  /// nil when `id` is no session or its worktree is archived.
+  func newTabRequest(like id: String) -> NewSessionRequest? {
+    guard let session = session(id), let worktree = worktree(of: id), worktree.archived == nil else { return nil }
+    let plan: CreatePlan = worktree.isMain ? .current : .existing(path: worktree.path, branch: worktree.branch)
+    let ui: SessionUi? = session.kind == .shell ? nil : session.ui
+    return NewSessionRequest(project: worktree.projectId, plan: plan, agent: session.kind, ui: ui, task: nil)
+  }
+
   /// The sessions running or waiting for the user (lifecycle.ts `countActive`): what 退出并结束所有会话 would interrupt.
   func activeSessionCount() -> Int {
     file.sessions.filter { session in

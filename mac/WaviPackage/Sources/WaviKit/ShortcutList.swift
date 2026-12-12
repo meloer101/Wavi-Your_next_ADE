@@ -12,7 +12,7 @@ public enum ShortcutList {
     /// The keys are the two ends of a range (⌘1 – ⌘9), not alternatives.
     public let range: Bool
 
-    init(_ id: String, _ keys: [String], range: Bool = false) {
+    public init(_ id: String, _ keys: [String], range: Bool = false) {
       self.id = id
       self.keys = keys
       self.range = range
@@ -22,6 +22,11 @@ public enum ShortcutList {
   public struct Group: Hashable, Sendable {
     public let id: String
     public let rows: [Row]
+
+    public init(id: String, rows: [Row]) {
+      self.id = id
+      self.rows = rows
+    }
   }
 
   public static let groups: [Group] = [

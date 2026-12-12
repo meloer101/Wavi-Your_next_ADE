@@ -1611,6 +1611,23 @@
         }
       }
     },
+    "Git 下一步" : {
+      "comment" : "App menus (Figma 140I–K)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git Next Step"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git 下一步"
+          }
+        }
+      }
+    },
     "GitHub" : {
       "comment" : "overview page",
       "localizations" : {
@@ -2281,6 +2298,40 @@
         }
       }
     },
+    "上一个" : {
+      "comment" : "Terminal find bar (Figma 140G)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一个"
+          }
+        }
+      }
+    },
+    "上一个标签" : {
+      "comment" : "App menus (Figma 140I–K)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous Tab"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一个标签"
+          }
+        }
+      }
+    },
     "上一次删除还没结束" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -2359,6 +2410,23 @@
         }
       }
     },
+    "下一个" : {
+      "comment" : "Terminal find bar (Figma 140G)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一个"
+          }
+        }
+      }
+    },
     "下一个 / 上一个标签" : {
       "comment" : "Settings · Shortcuts (Figma 139G): row",
       "localizations" : {
@@ -2372,6 +2440,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下一个 / 上一个标签"
+          }
+        }
+      }
+    },
+    "下一个标签" : {
+      "comment" : "App menus (Figma 140I–K)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next Tab"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一个标签"
           }
         }
       }
@@ -2407,6 +2492,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下一个等你处理的会话"
+          }
+        }
+      }
+    },
+    "下一个需要你的会话" : {
+      "comment" : "App menus (Figma 140I–K)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next Session Needing You"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一个需要你的会话"
           }
         }
       }
@@ -3668,6 +3770,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关闭右侧栏"
+          }
+        }
+      }
+    },
+    "关闭看板" : {
+      "comment" : "⌘K palette actions (Figma 140H)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close board"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭看板"
           }
         }
       }
@@ -5021,23 +5140,6 @@
         }
       }
     },
-    "右侧栏" : {
-      "comment" : "The ⌘K palette: detail of a right-panel view entry",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Right panel"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "右侧栏"
-          }
-        }
-      }
-    },
     "合并" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: merge sheet primary button",
       "localizations" : {
@@ -5536,6 +5638,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在线"
+          }
+        }
+      }
+    },
+    "在终端中查找" : {
+      "comment" : "Terminal find bar (Figma 140G)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find in terminal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在终端中查找"
+          }
+        }
+      }
+    },
+    "在终端中查找…" : {
+      "comment" : "App menus (Figma 140I–K)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find in Terminal…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在终端中查找…"
           }
         }
       }
@@ -6157,6 +6293,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "定时任务"
+          }
+        }
+      }
+    },
+    "定时任务…" : {
+      "comment" : "App menus (Figma 140I–K)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scheduled Tasks…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "定时任务…"
+          }
+        }
+      }
+    },
+    "实际大小" : {
+      "comment" : "App menus (Figma 140I–K)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actual Size"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实际大小"
           }
         }
       }
@@ -7800,6 +7970,23 @@
         }
       }
     },
+    "打开右侧栏" : {
+      "comment" : "⌘K palette actions (Figma 140H)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open right panel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开右侧栏"
+          }
+        }
+      }
+    },
     "打开文件夹" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: row action: opens the worktree's folder in Finder",
       "localizations" : {
@@ -7813,6 +8000,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开文件夹"
+          }
+        }
+      }
+    },
+    "打开看板" : {
+      "comment" : "⌘K palette actions (Figma 140H)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open board"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开看板"
           }
         }
       }
@@ -8843,6 +9047,40 @@
         }
       }
     },
+    "新建 Claude Code 会话" : {
+      "comment" : "⌘K palette actions (Figma 140H)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Claude Code session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建 Claude Code 会话"
+          }
+        }
+      }
+    },
+    "新建 Codex 会话" : {
+      "comment" : "⌘K palette actions (Figma 140H)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Codex session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建 Codex 会话"
+          }
+        }
+      }
+    },
     "新建会话" : {
       "comment" : "sidebar and tab bar button",
       "localizations" : {
@@ -8860,6 +9098,23 @@
         }
       }
     },
+    "新建会话…" : {
+      "comment" : "⌘K palette actions (Figma 140H)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New session…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建会话…"
+          }
+        }
+      }
+    },
     "新建定时任务" : {
       "comment" : "Scheduled tasks list and form (PRD F24)",
       "localizations" : {
@@ -8873,6 +9128,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新建定时任务"
+          }
+        }
+      }
+    },
+    "新建标签" : {
+      "comment" : "App menus (Figma 140I–K)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Tab"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建标签"
           }
         }
       }
@@ -9167,6 +9439,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "昨天"
+          }
+        }
+      }
+    },
+    "显示 / 隐藏侧栏" : {
+      "comment" : "App menus (Figma 140I–K)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show / Hide Sidebar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示 / 隐藏侧栏"
+          }
+        }
+      }
+    },
+    "显示 / 隐藏右侧栏" : {
+      "comment" : "App menus (Figma 140I–K)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show / Hide Right Panel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示 / 隐藏右侧栏"
           }
         }
       }
@@ -14660,6 +14966,40 @@
         }
       }
     },
+    "重命名…" : {
+      "comment" : "Session header … menu and tab (Figma 140E / 140F)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重命名…"
+          }
+        }
+      }
+    },
+    "重命名会话" : {
+      "comment" : "App menus (Figma 140I–K)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename Session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重命名会话"
+          }
+        }
+      }
+    },
     "重新启动" : {
       "comment" : "Launch-issue bar: start the session again (SessionErrorBar.tsx restart)",
       "extractionState" : "manual",
@@ -15112,6 +15452,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "额度"
+          }
+        }
+      }
+    },
+    "额度…" : {
+      "comment" : "App menus (Figma 140I–K)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usage…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "额度…"
           }
         }
       }

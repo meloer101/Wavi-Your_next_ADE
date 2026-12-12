@@ -105,14 +105,14 @@ enum GitMenu {
     }
   }
 
-  static func countText(_ count: GitCount) -> String { "\(count.way == .up ? "↑" : "↓")\(count.n)" }
+  nonisolated static func countText(_ count: GitCount) -> String { "\(count.way == .up ? "↑" : "↓")\(count.n)" }
 
   /// The button's label: the step's, but 解决冲突 for the conflict hand-off (139I; the menu row names the agent).
   static func title(_ step: GitStep) -> String {
     step.id == .resolve ? String(localized: "解决冲突") : step.label
   }
 
-  static func symbol(_ id: GitStepId, alert: Bool) -> String {
+  nonisolated static func symbol(_ id: GitStepId, alert: Bool) -> String {
     if alert { return "exclamationmark.triangle.fill" }
     switch id {
     case .commit, .approve: return "checkmark"

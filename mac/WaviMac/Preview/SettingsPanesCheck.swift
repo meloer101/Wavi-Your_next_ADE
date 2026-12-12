@@ -261,12 +261,14 @@
     private static func shortcuts(_ window: NSWindow, _ check: (String, Bool, String) -> Void) async {
       SettingsPanesProbe.shortcutKeys = [:]
       UserDefaults.standard.set(SettingsSection.shortcuts.rawValue, forKey: SettingsWindow.sectionKey)
-      let rows = ShortcutList.groups.flatMap(\.rows)
+      let rows = ShortcutsPane.groups.flatMap(\.rows)
       _ = await until(3000) { SettingsPanesProbe.shortcutKeys.count == rows.count }
       let absent = rows.filter { SettingsPanesProbe.shortcutKeys[$0.id] != ShortcutsPane.keys($0) }.map(\.id)
       check(
         "快捷键 shows every row with its keys (read-only: nothing stored)",
-        absent.isEmpty && SettingsPanesProbe.shortcutKeys["nth"] == "⌘1 – ⌘9",
+        absent.isEmpty && SettingsPanesProbe.shortcutKeys["nth"] == "⌘1 – ⌘9"
+          && SettingsPanesProbe.shortcutKeys["toggle-sidebar"] == "⌃⌘S"
+          && SettingsPanesProbe.shortcutKeys["close-pane"] == "⌃⌘W" && SettingsPanesProbe.shortcutKeys["word"] == nil,
         "\(rows.count) rows, drawn \(SettingsPanesProbe.shortcutKeys.count), wrong or missing \(absent), "
           + "nth \(SettingsPanesProbe.shortcutKeys["nth"] ?? "nil")")
     }

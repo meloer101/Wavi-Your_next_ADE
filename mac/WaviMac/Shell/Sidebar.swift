@@ -162,7 +162,8 @@ struct WindowButton: View {
   }
 }
 
-/// Hides or shows the sidebar column; it replaces the system toggle so it can sit before 新建会话 (Figma 138A).
+/// Hides or shows the sidebar column; it replaces the system toggle so it can sit before 新建会话 (Figma 138A). The 显示
+/// menu shows its ⌃⌘S too (WindowMenus).
 struct SidebarToggle: View {
   @Binding var columns: NavigationSplitViewVisibility
 

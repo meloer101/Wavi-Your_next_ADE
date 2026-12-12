@@ -101,6 +101,65 @@ func restartTerminalView(_ id: String, _ terminal: DaemonTerminal, _ request: Ho
 @MainActor
 func focusTerminalView(_ id: String) { EngineView.focus(id) }
 
+/// ⌘+ / ⌘- / ⌘0 (registry.ts `stepTerminalZoom`): one session's terminal a point bigger or smaller, within the font
+/// size setting's limits (settings.ts `LIMITS.fontSize`, 9–28), or back to the base size; the other terminals keep
+/// theirs. A view made later for the session starts at its size.
+@MainActor
+enum TerminalZoom {
+  enum Step {
+    case bigger, smaller, reset
+  }
+
+  /// The terminals' size (P4 makes it the 外观 setting's).
+  static let baseSize = 13
+  static let limits = 9...28
+  private static var steps: [String: Int] = [:]
+
+  static func size(_ id: String) -> Int { baseSize + (steps[id] ?? 0) }
+
+  static func step(_ id: String, _ step: Step) {
+    let wanted =
+      switch step {
+      case .reset: baseSize
+      case .bigger: size(id) + 1
+      case .smaller: size(id) - 1
+      }
+    let next = min(max(wanted, limits.lowerBound), limits.upperBound) - baseSize
+    steps[id] = next == 0 ? nil : next
+    EngineView.existing(id)?.setFontSize(size(id))
+  }
+}
+
+/// ⌘F (TerminalSearch.tsx): the next match of `term` in a session's terminal, above the last one (`backwards`, older
+/// output) or below it, selected and scrolled into view; the search wraps round. False when nothing matches or the
+/// session has no view.
+@MainActor
+func findInTerminal(_ id: String, _ term: String, backwards: Bool) -> Bool {
+  guard let view = EngineView.existing(id) else { return false }
+  return backwards ? view.findPrevious(term) : view.findNext(term)
+}
+
+/// Ends a search: the selection goes.
+@MainActor
+func clearTerminalFind(_ id: String) { EngineView.existing(id)?.clearSearch() }
+
+/// How many times `term` occurs in a session's terminal, scrollback included, as SwiftTerm's search steps through them
+/// (case ignored, matches inside one line joined across its wraps, none overlapping).
+@MainActor
+func terminalMatchCount(_ id: String, _ term: String) -> Int {
+  guard !term.isEmpty, let terminal = EngineView.existing(id)?.getTerminal() else { return 0 }
+  let text = terminal.getText(start: Position(col: 0, row: 0), end: Position(col: terminal.cols, row: Int(Int32.max)))
+  var count = 0
+  for line in text.replacingOccurrences(of: "\u{0}", with: "").split(separator: "\n", omittingEmptySubsequences: true) {
+    var from = line.startIndex
+    while let found = line.range(of: term, options: .caseInsensitive, range: from..<line.endIndex) {
+      count += 1
+      from = found.upperBound
+    }
+  }
+  return count
+}
+
 /// A terminal's own title (OSC 0 / 2), by terminal id: Terminals routes it to the right panel's 终端 tabs and to the
 /// live status.
 @MainActor
@@ -137,6 +196,16 @@ enum TerminalInput {
   /// A terminal's view, for the debug checks (whether it is the same view after a split moved it).
   @MainActor
   func terminalView(_ id: String) -> NSView? { EngineView.existing(id) }
+
+  /// A terminal's selected text and font size (what ⌘F found, what ⌘+ made it), for the menu check.
+  @MainActor
+  func terminalSelection(_ id: String) -> String? { EngineView.existing(id)?.getSelection() }
+
+  @MainActor
+  func terminalFontSize(_ id: String) -> CGFloat? { EngineView.existing(id)?.font.pointSize }
+
+  @MainActor
+  func terminalColumns(_ id: String) -> Int? { EngineView.existing(id)?.getTerminal().cols }
 
   /// Told the terminal id each time a terminal's screen changed (the split check's input latency).
   @MainActor
@@ -217,7 +286,8 @@ private final class EngineView: TerminalView {
     session = terminal
     self.request = request
     self.held = held
-    super.init(frame: CGRect(x: 0, y: 0, width: 800, height: 600), font: Self.font)
+    super.init(
+      frame: CGRect(x: 0, y: 0, width: 800, height: 600), font: Self.font(size: TerminalZoom.size(terminal.id)))
     terminalDelegate = self
     optionAsMetaKey = false
     getTerminal().changeHistorySize(10_000)
@@ -258,14 +328,21 @@ private final class EngineView: TerminalView {
 
   required init?(coder: NSCoder) { fatalError("not used") }
 
-  /// SF Mono 13, PingFang SC next for CJK (src/renderer/terminal/appearance.ts keeps a CJK family in every stack).
-  private static let font: NSFont = {
-    let base = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
+  /// SF Mono, PingFang SC next for CJK (src/renderer/terminal/appearance.ts keeps a CJK family in every stack).
+  private static func font(size: Int) -> NSFont {
+    let points = CGFloat(size)
+    let base = NSFont.monospacedSystemFont(ofSize: points, weight: .regular)
     let cascade = base.fontDescriptor.addingAttributes([
-      .cascadeList: [NSFontDescriptor(name: "PingFang SC", size: 13)]
+      .cascadeList: [NSFontDescriptor(name: "PingFang SC", size: points)]
     ])
-    return NSFont(descriptor: cascade, size: 13) ?? base
-  }()
+    return NSFont(descriptor: cascade, size: points) ?? base
+  }
+
+  /// A new size: SwiftTerm measures the cell again and resizes the grid, and the container fits the rows again.
+  func setFontSize(_ size: Int) {
+    font = Self.font(size: size)
+    superview?.resizeSubviews(withOldSize: superview?.bounds.size ?? .zero)
+  }
 
   /// One cell's size.
   private var cell: CGSize {
@@ -362,7 +439,7 @@ private final class EngineView: TerminalView {
     markedLabel.attributedStringValue = NSAttributedString(
       string: marked,
       attributes: [
-        .font: Self.font, .foregroundColor: nativeForegroundColor,
+        .font: font, .foregroundColor: nativeForegroundColor,
         .underlineStyle: NSUnderlineStyle.single.rawValue,
       ])
     markedLabel.backgroundColor = nativeBackgroundColor

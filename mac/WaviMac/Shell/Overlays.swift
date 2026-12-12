@@ -30,23 +30,3 @@ enum OverlayName: String {
   case newSession
   case settings
 }
-
-/// ⌘K, ⌘N and ⌘, in the app's menus (the Electron app's SHORTCUTS: 'command-palette', 'new-session', 'settings').
-struct OverlayCommands: Commands {
-  let overlays: Overlays
-
-  var body: some Commands {
-    CommandGroup(replacing: .newItem) {
-      Button("新建会话") { overlays.newSession = true }
-        .keyboardShortcut("n")
-    }
-    CommandGroup(replacing: .appSettings) {
-      Button("设置…") { overlays.settings = true }
-        .keyboardShortcut(",")
-    }
-    CommandGroup(after: .sidebar) {
-      Button("命令面板") { overlays.palette.toggle() }
-        .keyboardShortcut("k")
-    }
-  }
-}
