@@ -130,6 +130,11 @@ struct OverviewBoard: View {
         }
         .pickerStyle(.segmented)
       }
+      // 进度's plan usage, one chip per vendor (Figma 142G).
+      if model.page == .progress {
+        ToolbarItem(placement: .navigation) { PlanUsage() }
+          .sharedBackgroundVisibility(.hidden)
+      }
       ToolbarSpacer(.flexible)
     }
     .searchable(text: $model.filter, placement: .toolbar, prompt: Text(model.page.filterPrompt))

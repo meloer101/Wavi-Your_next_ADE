@@ -273,6 +273,37 @@ final class WorktreePanelModel {
     return (agents.first { $0.id == shownSession } ?? agents.first)?.title ?? row.sessions.first?.title
   }
 
+  /// 让 agent rebase's target (merge/model.ts `agentSessionFor`): the worktree's shown agent session, else its first.
+  func rebaseTarget(_ row: WorktreeRow) -> WorktreeSession? {
+    let agents = row.sessions.filter { $0.kind != .shell }
+    return agents.first { $0.id == shownSession } ?? agents.first
+  }
+
+  /// conflict-radar/model.ts `rebasePrompt`: the radar's own worktree as the rebase instruction.
+  static func rebasePrompt(_ mark: RadarMark, lang: Lang) -> String {
+    let me = mark.selfWorktree
+    return GitHandoff.rebaseInstruction(
+      base: me.base, branch: me.branch, behind: me.behind, conflicts: me.baseConflicts.map(ConflictFile.conflict),
+      uncommitted: me.uncommitted, lang: lang)
+  }
+
+  /// 让 agent rebase (conflict-radar/actions.ts `rebaseWithAgent`): shows the agent session and puts the instruction
+  /// into its input line, unsent; when it cannot, the notice says why.
+  func rebaseWithAgent(
+    _ row: WorktreeRow, mark: RadarMark, gitButtons: GitButtons, select: @MainActor (String) -> Void
+  ) async {
+    guard let target = rebaseTarget(row) else { return }
+    select(target.id)
+    do {
+      try await AgentInput.insert(
+        Self.rebasePrompt(mark, lang: WorktreeGit.lang), session: target.id, gitButtons: gitButtons)
+      focusTerminalView(target.id)
+    } catch {
+      let agent = target.kind.agent?.spec.label ?? "agent"
+      notice = String(ui: "没能交给 \(agent)：\(error.localizedDescription)")
+    }
+  }
+
   func closeMerge() {
     merge = nil
     refresh()

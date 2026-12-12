@@ -46,18 +46,22 @@ struct RadarDetailLine: Equatable {
   }
 }
 
-/// 冲突 / 落后 in the row's last column: only the shape has colour.
+/// 冲突 / 落后 in the row's last column, or the whole label (`和 jacob/otter 会冲突`, the session overlay's bar, Figma
+/// 142H): only the shape has colour.
 struct RadarTagView: View {
   let mark: RadarMark
+  var short = true
 
   var body: some View {
     HStack(spacing: 3) {
       Image(systemName: mark.tone == .conflict ? "exclamationmark.octagon" : "arrow.down")
         .font(.caption2)
         .foregroundStyle(mark.tone == .conflict ? AnyShapeStyle(.red) : AnyShapeStyle(.orange))
-      Text(mark.tone == .conflict ? "冲突" : "落后")
-        .font(.caption)
-        .foregroundStyle(.secondary)
+      Group {
+        if short { Text(mark.tone == .conflict ? "冲突" : "落后") } else { Text(verbatim: mark.label).lineLimit(1) }
+      }
+      .font(.caption)
+      .foregroundStyle(.secondary)
     }
     .help(Text(verbatim: mark.detail))
     .accessibilityElement(children: .ignore)

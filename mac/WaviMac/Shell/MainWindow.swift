@@ -145,8 +145,8 @@ struct MainWindow: View {
       .background { zoomKey }
       // The board's 会话浮层: its scrim covers the whole window, sidebar included (PRD F9).
       .overlay {
-        if isMain, selection == .overview, let id = overview.overlay {
-          SessionOverlay(sessionId: id, close: { overview.overlay = nil }) { id in
+        if isMain, selection == .overview, overview.layout != nil {
+          SessionOverlay(model: overview, board: tiles.map(\.id)) { id in
             overview.overlay = nil
             selectedTab = id
             selection = .session(id)

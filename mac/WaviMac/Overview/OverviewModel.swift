@@ -2,14 +2,19 @@
 // window, so the filter and the selection are still there when you come back from a session, as in the Electron app's
 // overview store. The filter and the order of the cards follow src/renderer/overview/model.ts.
 import SwiftUI
+import WaviKit
 
 @MainActor
 @Observable
 final class OverviewModel {
   var page = OverviewPage.progress {
     didSet {
-      // Each page filters its own things: switching clears the field (the Electron store's setTab).
-      if page != oldValue { filter = "" }
+      // Each page filters its own things: switching clears the field and closes the overlay (the Electron store's
+      // setTab).
+      if page != oldValue {
+        filter = ""
+        overlay = nil
+      }
     }
   }
   var filter = ""
@@ -17,8 +22,53 @@ final class OverviewModel {
   var selected: String?
   /// Whether the selection is drawn: only once a key or a click has moved it, so the board opens as 138G draws it.
   var showsSelection = false
-  /// The session open over the board (会话浮层, PRD F9 进度 and v1.312), from a 进度 or a 任务 card.
-  var overlay: String?
+  /// The sessions tiled over the board (会话浮层, PRD F9 进度 and v1.312; at most four, WaviKit OverlayLayout); nil:
+  /// closed. ⇧⌘A leaves the board with it and finds it again; entering a session closes it.
+  var layout: OverlayLayout?
+  /// The overlay shows one more tile for picking the next session to add; it sits in `layout` as the picker's slot.
+  private(set) var picking = false
+  /// Where the overlay sits once its edges were dragged (window points); nil: the default, centred. Kept while the
+  /// app runs (the Electron app keeps it in localStorage).
+  var overlayRect: SplitRect?
+
+  /// A 进度 or 任务 card's session alone over the board, or the overlay closed (`openOverlay`); reads the first tile.
+  var overlay: String? {
+    get { layout?.ids.first }
+    set {
+      layout = newValue.map(OverlayLayout.single)
+      picking = false
+      if let newValue { selected = newValue }
+    }
+  }
+
+  /// The picked session: the picker's tile becomes it, or it joins the overlay (`addPane`).
+  func addPane(_ id: String) {
+    guard let layout else {
+      overlay = id
+      return
+    }
+    self.layout = picking ? layout.replacing(OverlayLayout.pickerSlot, with: id) : layout.adding(id)
+    picking = false
+    selected = id
+  }
+
+  /// A tile's ×: closing the last one closes the overlay, picker included (`closePane`).
+  func closePane(_ id: String) {
+    let next = layout?.removing(id)
+    if let next, !next.ids.isEmpty {
+      layout = next
+    } else {
+      layout = nil
+      picking = false
+    }
+  }
+
+  /// 并排 opens the picker's tile; 取消 takes it away (`setPicking`).
+  func setPicking(_ on: Bool) {
+    guard let layout, on != picking else { return }
+    picking = on
+    self.layout = on ? layout.adding(OverlayLayout.pickerSlot) : layout.removing(OverlayLayout.pickerSlot)
+  }
   /// 进度's batch (⌘ / ⇧ click): the cards picked, and the one the last plain or ⌘ click was on.
   var picked: Set<String> = []
   var pickAnchor: String?

@@ -798,6 +798,42 @@
         }
       }
     },
+    "%@ 额度 %@已用 %lld%%" : {
+      "comment" : "board overlay, plan usage, conflict radar (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ usage %2$@ %3$lld%% used"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 额度 %@已用 %lld%%"
+          }
+        }
+      }
+    },
+    "%@ 额度 %@已用完" : {
+      "comment" : "board overlay, plan usage, conflict radar (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ usage %2$@ used up"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 额度 %@已用完"
+          }
+        }
+      }
+    },
     "%@失败" : {
       "comment" : "git split button in the toolbar",
       "extractionState" : "manual",
@@ -8490,6 +8526,42 @@
         }
       }
     },
+    "并排" : {
+      "comment" : "board overlay, plan usage, conflict radar (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Side by side"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "并排"
+          }
+        }
+      }
+    },
+    "并排添加会话" : {
+      "comment" : "board overlay, plan usage, conflict radar (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a session side by side"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "并排添加会话"
+          }
+        }
+      }
+    },
     "开始" : {
       "comment" : "Task card detail: a recent event",
       "extractionState" : "manual",
@@ -9365,6 +9437,24 @@
         }
       }
     },
+    "把 rebase 说明放进 %@ 的输入行，看过后按回车发送" : {
+      "comment" : "board overlay, plan usage, conflict radar (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put the rebase instructions into %@’s input line; press Return to send once you’ve checked them"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把 rebase 说明放进 %@ 的输入行，看过后按回车发送"
+          }
+        }
+      }
+    },
     "把路径插入终端" : {
       "comment" : "Settings · Shortcuts (Figma 139G): row",
       "localizations" : {
@@ -9504,6 +9594,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拖动调整大小，双击两边等分"
+          }
+        }
+      }
+    },
+    "拖动调整大小，双击恢复默认" : {
+      "comment" : "board overlay, plan usage, conflict radar (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag to resize, double-click to reset"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖动调整大小，双击恢复默认"
           }
         }
       }
@@ -12948,6 +13056,24 @@
         }
       }
     },
+    "没能交给 %@：%@" : {
+      "comment" : "board overlay, plan usage, conflict radar (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t hand off to %1$@: %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能交给 %@：%@"
+          }
+        }
+      }
+    },
     "没能停下 %@" : {
       "comment" : "GUI chat: 停止 on a workflow run did not stop it; %@ is the run",
       "extractionState" : "manual",
@@ -13348,6 +13474,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加"
+          }
+        }
+      }
+    },
+    "添加会话" : {
+      "comment" : "board overlay, plan usage, conflict radar (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加会话"
           }
         }
       }
@@ -13917,6 +14061,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "看板"
+          }
+        }
+      }
+    },
+    "看板上没有其他会话了。" : {
+      "comment" : "board overlay, plan usage, conflict radar (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No other sessions on the board."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看板上没有其他会话了。"
           }
         }
       }
@@ -15263,6 +15425,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "计划"
+          }
+        }
+      }
+    },
+    "让 agent rebase" : {
+      "comment" : "board overlay, plan usage, conflict radar (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let agent rebase"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让 agent rebase"
           }
         }
       }

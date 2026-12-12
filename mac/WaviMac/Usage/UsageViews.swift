@@ -270,3 +270,87 @@ struct LimitResumeButton: View {
     static var pane: [String] = []
   }
 #endif
+
+/// 看板 · 进度's plan usage (Figma 142G, Overview.tsx `PlanUsage`): one chip per vendor with data, its mark, the pace
+/// bar and the top window (`5h 57%`, `5h 用完 · 14:20 恢复`), each opening the popover with every vendor.
+struct PlanUsage: View {
+  private var model: UsageModel { .shared }
+
+  var body: some View {
+    TimelineView(.periodic(from: .now, by: 15)) { timeline in
+      let now = timeline.date.timeIntervalSince1970 * 1000
+      let vendors = UsageDisplay.orderVendors(Array(model.usage.values), current: nil, now: now)
+      HStack(spacing: 14) {
+        ForEach(vendors, id: \.vendor) { usage in
+          if let top = UsageDisplay.topWindow(usage, now: now) {
+            PlanUsageChip(usage: usage, top: top, now: now)
+          }
+        }
+      }
+    }
+  }
+}
+
+private struct PlanUsageChip: View {
+  let usage: VendorUsage
+  let top: UsageWindow
+  let now: Double
+  @State private var open = false
+
+  private var model: UsageModel { .shared }
+
+  var body: some View {
+    let bar = UsageDisplay.paceBar(top, now: now)
+    let window = UsageDisplay.windowLabel(usage.vendor, minutes: top.minutes, scope: top.scope, lang: model.lang)
+    Button {
+      open.toggle()
+    } label: {
+      HStack(spacing: 6) {
+        AgentMark(agent: AgentMarkKind(.agent(usage.vendor)), size: 14)
+        if !bar.exhausted { PaceBarView(bar: bar) }
+        if bar.exhausted {
+          Text(verbatim: UsageDisplay.usageChipText(top, now: now, lang: model.lang)).fontWeight(.semibold)
+        } else {
+          Text(verbatim: "\(window) \(UsageDisplay.percentText(top.percent))")
+            .fontWeight(UsageDisplay.isHigh(top.percent) ? .semibold : .regular)
+            .foregroundStyle(UsageDisplay.isHigh(top.percent) ? .primary : .secondary)
+        }
+      }
+      .font(.system(size: 12))
+      .monospacedDigit()
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(
+      Text(
+        verbatim: bar.exhausted
+          ? String(ui: "\(UsageDisplay.vendorLabel(usage.vendor)) 额度 \(window)已用完")
+          : String(ui: "\(UsageDisplay.vendorLabel(usage.vendor)) 额度 \(window)已用 \(Int(top.percent.rounded()))%"))
+    )
+    .popover(isPresented: $open, arrowEdge: .bottom) {
+      UsagePopover(session: "", kind: nil)
+    }
+    .onChange(of: open) { _, shown in if shown { model.refresh(all: false) } }
+  }
+}
+
+/// The chip's 28 × 4 bar (Figma 33F · A, MetaChips.tsx `PaceMeter`): under the used part, how much of the window's time
+/// has passed; `over` after the used part is drawn heavier.
+private struct PaceBarView: View {
+  let bar: PaceBar
+
+  var body: some View {
+    ZStack(alignment: .leading) {
+      Capsule().fill(.quaternary)
+      if let pace = bar.pace {
+        Capsule().fill(.tertiary).frame(width: 28 * pace / 100)
+      }
+      Capsule().fill(.secondary).frame(width: 28 * bar.used / 100)
+      if bar.over > 0 {
+        Capsule().fill(.primary).frame(width: 28 * bar.over / 100).offset(x: 28 * bar.used / 100)
+      }
+    }
+    .frame(width: 28, height: 4)
+    .accessibilityHidden(true)
+  }
+}
