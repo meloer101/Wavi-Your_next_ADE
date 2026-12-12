@@ -156,15 +156,18 @@ struct TaskComposeBox: View {
         }
       }
     } label: {
-      HStack(spacing: 4) {
-        if let agent = chosen {
-          AgentMark(agent: AgentMarkKind(.agent(agent)), size: 14)
+      if let agent = chosen {
+        Label {
           Text(verbatim: leaderLabel(agent))
-        } else {
-          Text("暂不派发")
+        } icon: {
+          Image(nsImage: PopUpImage.agent(agent).image ?? NSImage())
         }
+      } else {
+        Text("暂不派发")
       }
     }
+    .menuStyle(.button)
+    .buttonStyle(.borderless)
     .fixedSize()
     .accessibilityLabel(Text("主理人"))
   }
@@ -431,16 +434,12 @@ struct TaskDetail: View {
       VStack(alignment: .leading, spacing: 12) {
         header(card)
         statusLine(card)
-        TextEditor(text: $notes)
-          .font(.system(size: 13))
-          .scrollContentBackground(.hidden)
-          .frame(minHeight: 44, maxHeight: 160)
-          .overlay(alignment: .topLeading) {
-            if notes.isEmpty {
-              Text("说明").font(.system(size: 13)).foregroundStyle(.tertiary).allowsHitTesting(false)
-            }
-          }
-          .accessibilityLabel(Text("说明"))
+        TextField(text: $notes, prompt: Text("说明"), axis: .vertical) {
+          Text("说明")
+        }
+        .textFieldStyle(.plain)
+        .font(.system(size: 13))
+        .lineLimit(1...10)
         if let files = card.task.attachments, !files.isEmpty {
           TaskAttachmentRow(paths: files)
             .accessibilityElement(children: .contain)
@@ -481,7 +480,7 @@ struct TaskDetail: View {
         footer(card)
       }
       .padding(16)
-      .frame(width: 460)
+      .frame(width: 640)
       .onAppear {
         title = card.task.title
         notes = card.task.body
@@ -497,7 +496,7 @@ struct TaskDetail: View {
   private func header(_ card: TaskCardState) -> some View {
     HStack(spacing: 6) {
       StatusGlyph(status: card.state.glyph)
-      Text(verbatim: "#\(Int(card.task.seq))").monospacedDigit().foregroundStyle(.secondary)
+      Text(verbatim: "#\(Int(card.task.seq))").monospacedDigit().foregroundStyle(.secondary).fixedSize()
       TextField(text: $title, prompt: Text("任务标题")) {
         Text("标题")
       }
@@ -505,24 +504,29 @@ struct TaskDetail: View {
       .font(.system(size: 14, weight: .semibold))
       .focused($titleFocused)
       .onSubmit(save)
-      .layoutPriority(1)
+      .frame(minWidth: 120, idealWidth: titleWidth(card.task.title))
+      .fixedSize(horizontal: true, vertical: false)
       if let place = placeLine(card) {
         Text(verbatim: place).font(.system(size: 12)).foregroundStyle(.tertiary).lineLimit(1)
+          .truncationMode(.middle)
       }
       Spacer(minLength: 8)
-      if let redispatch {
-        Button("派给主理人…", action: redispatch)
-      }
-      if let id = card.task.sessionId, card.session != nil {
-        if card.state == .working {
-          Button("停止") { stopSession(id) }
+      HStack(spacing: 6) {
+        if let redispatch {
+          Button("派给主理人…", action: redispatch)
         }
-        Button("进入会话") {
-          model.detail = nil
-          enterSession(id)
+        if let id = card.task.sessionId, card.session != nil {
+          if card.state == .working {
+            Button("停止") { stopSession(id) }
+          }
+          Button("进入会话") {
+            model.detail = nil
+            enterSession(id)
+          }
+          .keyboardShortcut(.return, modifiers: [])
         }
-        .keyboardShortcut(.return, modifiers: [])
       }
+      .fixedSize()
     }
     .font(.system(size: 13))
     .controlSize(.small)
@@ -589,6 +593,12 @@ struct TaskDetail: View {
     .buttonStyle(.borderless)
     .font(.system(size: 12))
     .foregroundStyle(.secondary)
+  }
+
+  /// The title field as wide as its text, up to half the detail.
+  private func titleWidth(_ text: String) -> CGFloat {
+    let width = (text as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 14, weight: .semibold)]).width
+    return min(320, ceil(width) + 8)
   }
 
   /// 「acme-web › 登录改成 Cookie 会话」: the project, and the parent card's title for a sub-card.

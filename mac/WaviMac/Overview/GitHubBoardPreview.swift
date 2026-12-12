@@ -66,7 +66,7 @@ enum GitHubBoardPreview {
   /// The sessions started on the issues: #48's runs, #45's has finished its turn.
   @MainActor static var linked: [String: PersistedSession] {
     let text = """
-      {"projects":[{"id":"acme-web","name":"acme-web","rootPath":"/Users/preview/code/acme-web"}],
+      {"version":\(WorkspaceFile.version),"projects":[{"id":"acme-web","name":"acme-web","rootPath":"/Users/preview/code/acme-web"}],
        "worktrees":[{"id":"w1","projectId":"acme-web","path":"/Users/preview/code/acme-web","branch":"main",
          "baseBranch":"main","isMain":true}],
        "sessions":[

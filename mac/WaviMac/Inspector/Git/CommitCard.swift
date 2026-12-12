@@ -60,9 +60,9 @@ struct CommitCard: View {
       CardHairline()
       HStack(spacing: 6) {
         Text(verbatim: commit.author).lineLimit(1)
-        ForEach(Array((shown??.coAuthors ?? []).enumerated()), id: \.offset) { i, person in
+        ForEach(Array((shown??.coAuthors ?? []).enumerated()), id: \.offset) { _, person in
           let agent = GitCards.agentOfCoAuthor(name: person.name, email: person.email)
-          if i > 0 { Text(verbatim: "·").foregroundStyle(.tertiary) }
+          Text(verbatim: "·").foregroundStyle(.tertiary)
           HStack(spacing: 4) {
             if let agent { AgentMark(agent: AgentMarkKind(.agent(agent)), size: 14) }
             Text("\(agent?.shortName ?? (person.name.isEmpty ? person.email : person.name)) 合写")

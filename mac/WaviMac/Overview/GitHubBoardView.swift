@@ -494,7 +494,7 @@ private struct GitHubRow: View {
 
 /// The item's detail (77′C / 77′D): the title bar, the meta line, a PR's branches, size, review and checks, the body
 /// and the latest comments. GitHub text is shown as plain Markdown; links open in the browser.
-private struct GitHubDetailSheet: View {
+struct GitHubDetailSheet: View {
   let model: GitHubBoardModel
   let item: GitHubBoardModel.OpenItem
   /// 交给 agent: the 新建会话 sheet with the item's task.
