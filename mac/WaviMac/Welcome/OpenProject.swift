@@ -11,11 +11,13 @@ extension FocusedValues {
   @Entry var openProject: (() -> Void)?
 }
 
-/// ⌘O in the 文件 menu (the Electron app's SHORTCUTS['open-project']).
+/// ⌘O in the 文件 menu (the Electron app's SHORTCUTS['open-project']), and ⇧⌘O under it.
 struct OpenProjectCommands: Commands {
   /// 设置 · 外观 · 界面语言: the menu is built again in the new language when it changes (AppLang).
   @AppStorage(AppLang.key) private var language = AppSettings.Language.system.rawValue
   @FocusedValue(\.openProject) private var openProject
+  /// ⇧⌘O right under it, as the Electron app's File menu has it (PRD F20 · 多窗口).
+  @FocusedValue(\.windowCommands) private var commands
 
   var body: some Commands {
     let _ = language
@@ -23,6 +25,9 @@ struct OpenProjectCommands: Commands {
       Button(String(ui: "打开项目…")) { openProject?() }
         .keyboardShortcut("o")
         .disabled(openProject == nil)
+      Button(String(ui: "在新窗口中打开项目…")) { commands?.openProjectInWindow?() }
+        .keyboardShortcut("o", modifiers: [.command, .shift])
+        .disabled(commands?.openProjectInWindow == nil)
     }
   }
 }

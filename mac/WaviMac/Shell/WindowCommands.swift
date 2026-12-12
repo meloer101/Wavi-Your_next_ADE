@@ -1,7 +1,7 @@
 // The app's menus (Figma 140I–K; the Electron app's src/main/windows.ts menu and SHORTCUTS): the main window publishes
 // what it can do now (`WindowCommands`, a focused scene value) and the menus run it, so a command is greyed where it
 // does nothing; ⌘K runs the same commands. The split's items (把这一格移到新窗口 among them) are SplitCommands, ⌥⌘Q is
-// QuitCommands, ⌘O is OpenProjectCommands; 在新窗口中打开项目… (⇧⌘O) is here (PRD F20 · 多窗口). Each window publishes
+// QuitCommands, ⌘O and under it 在新窗口中打开项目… (⇧⌘O, PRD F20 · 多窗口) are OpenProjectCommands. Each window publishes
 // its own commands, so they act in the window with the keyboard.
 import SwiftUI
 import WaviKit
@@ -71,9 +71,6 @@ struct WindowMenus: Commands {
         .keyboardShortcut(.tab, modifiers: .control)
       item(String(ui: "上一个标签"), commands?.stepTab.map { step in { step(-1) } })
         .keyboardShortcut(.tab, modifiers: [.control, .shift])
-      Divider()
-      item(String(ui: "在新窗口中打开项目…"), commands?.openProjectInWindow)
-        .keyboardShortcut("o", modifiers: [.command, .shift])
     }
     // ⌘W closes the shown session, not the window (the Electron app's File menu has no window Close either).
     CommandGroup(replacing: .saveItem) {

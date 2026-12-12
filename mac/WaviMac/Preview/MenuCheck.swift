@@ -151,13 +151,18 @@
       let missing = expected.filter { want in
         !items.contains { $0.title == want.0 && $0.key.lowercased() == want.1 && $0.modifiers == want.2 }
       }.map(\.0)
+      // ⇧⌘O right under 打开项目… (the Electron app's File menu).
+      let open = items.firstIndex { $0.title == "打开项目…" }
+      let inWindow = items.firstIndex { $0.title == "在新窗口中打开项目…" }
+      let ordered = open.map { $0 + 1 } == inWindow
       let plainW = items.filter { $0.key.lowercased() == "w" && $0.modifiers == command }.map(\.title)
       let gone = ["命令面板", "关闭", "Close"].filter { title in items.contains { $0.title == title } }
       return [
         Result(
-          check: "the menus have 140I–K's items with their keys; ⌘W is only 关闭会话; no window Close or 命令面板",
-          pass: missing.isEmpty && plainW == ["关闭会话"] && gone.isEmpty,
-          detail: "missing \(missing), ⌘W on \(plainW), left \(gone)")
+          check: "the menus have 140I–K's items with their keys, ⇧⌘O under 打开项目…; ⌘W is only 关闭会话; no window Close or "
+            + "命令面板",
+          pass: missing.isEmpty && plainW == ["关闭会话"] && gone.isEmpty && ordered,
+          detail: "missing \(missing), ⌘W on \(plainW), left \(gone), ⇧⌘O under 打开项目… \(ordered)")
       ]
     }
 

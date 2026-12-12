@@ -3285,23 +3285,6 @@
         }
       }
     },
-    "从侧栏选一个会话，或按 ⌘N 新建。关掉这个窗口，会话照常运行。" : {
-      "comment" : "Several windows (PRD F20)",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pick a session in the sidebar, or press ⌘N for a new one. Closing this window leaves the sessions running."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从侧栏选一个会话，或按 ⌘N 新建。关掉这个窗口，会话照常运行。"
-          }
-        }
-      }
-    },
     "任务" : {
       "comment" : "overview page; agent task list header",
       "localizations" : {

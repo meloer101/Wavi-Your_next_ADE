@@ -691,22 +691,17 @@ struct LaunchPreview {
   }
 }
 
-/// A secondary window with no session shown (SecondaryShell.tsx): one line and the next step, like the welcome page.
+/// A secondary window with no session shown (SecondaryShell.tsx's title; its hint left out, PRD F20 · 多窗口).
 private struct SecondaryEmpty: View {
   /// The window's project; nil for a window of every project.
   let project: String?
 
   var body: some View {
-    VStack(spacing: 8) {
-      Text(project.map { String(ui: "\($0) 没有在这里显示的会话") } ?? String(ui: "这个窗口没有在显示的会话"))
-        .font(.system(size: 13, weight: .semibold))
-      Text("从侧栏选一个会话，或按 ⌘N 新建。关掉这个窗口，会话照常运行。")
-        .font(.system(size: 13))
-        .foregroundStyle(.secondary)
-    }
-    .multilineTextAlignment(.center)
-    .padding(.horizontal, 24)
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    Text(project.map { String(ui: "\($0) 没有在这里显示的会话") } ?? String(ui: "这个窗口没有在显示的会话"))
+      .font(.system(size: 13, weight: .semibold))
+      .multilineTextAlignment(.center)
+      .padding(.horizontal, 24)
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 }
 
