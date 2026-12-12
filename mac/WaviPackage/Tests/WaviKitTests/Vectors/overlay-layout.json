@@ -1,0 +1,2236 @@
+{
+  "steps": [
+    {
+      "op": {
+        "op": "single",
+        "id": "a"
+      },
+      "layout": {
+        "columns": [
+          {
+            "ids": [
+              "a"
+            ],
+            "sizes": [
+              1
+            ]
+          }
+        ],
+        "sizes": [
+          1
+        ]
+      },
+      "ids": [
+        "a"
+      ],
+      "corner": "a",
+      "measure": {
+        "tiles": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 0,
+            "width": 1000,
+            "height": 600
+          }
+        ],
+        "handles": []
+      }
+    },
+    {
+      "op": {
+        "op": "add",
+        "id": "a"
+      },
+      "layout": {
+        "columns": [
+          {
+            "ids": [
+              "a"
+            ],
+            "sizes": [
+              1
+            ]
+          }
+        ],
+        "sizes": [
+          1
+        ]
+      },
+      "ids": [
+        "a"
+      ],
+      "corner": "a",
+      "measure": {
+        "tiles": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 0,
+            "width": 1000,
+            "height": 600
+          }
+        ],
+        "handles": []
+      }
+    },
+    {
+      "op": {
+        "op": "add",
+        "id": "b"
+      },
+      "layout": {
+        "columns": [
+          {
+            "ids": [
+              "a"
+            ],
+            "sizes": [
+              1
+            ]
+          },
+          {
+            "ids": [
+              "b"
+            ],
+            "sizes": [
+              1
+            ]
+          }
+        ],
+        "sizes": [
+          0.5,
+          0.5
+        ]
+      },
+      "ids": [
+        "a",
+        "b"
+      ],
+      "corner": "b",
+      "measure": {
+        "tiles": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 0,
+            "width": 494,
+            "height": 600
+          },
+          {
+            "id": "b",
+            "x": 506,
+            "y": 0,
+            "width": 494,
+            "height": 600
+          }
+        ],
+        "handles": [
+          {
+            "kind": "column",
+            "index": 0,
+            "x": 494,
+            "y": 0,
+            "width": 12,
+            "height": 600
+          }
+        ]
+      }
+    },
+    {
+      "op": {
+        "op": "add",
+        "id": "overlay:picker"
+      },
+      "layout": {
+        "columns": [
+          {
+            "ids": [
+              "a"
+            ],
+            "sizes": [
+              1
+            ]
+          },
+          {
+            "ids": [
+              "b",
+              "overlay:picker"
+            ],
+            "sizes": [
+              0.5,
+              0.5
+            ]
+          }
+        ],
+        "sizes": [
+          0.5,
+          0.5
+        ]
+      },
+      "ids": [
+        "a",
+        "b"
+      ],
+      "corner": "b",
+      "measure": {
+        "tiles": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 0,
+            "width": 494,
+            "height": 600
+          },
+          {
+            "id": "b",
+            "x": 506,
+            "y": 0,
+            "width": 494,
+            "height": 294
+          },
+          {
+            "id": "overlay:picker",
+            "x": 506,
+            "y": 306,
+            "width": 494,
+            "height": 294
+          }
+        ],
+        "handles": [
+          {
+            "kind": "column",
+            "index": 0,
+            "x": 494,
+            "y": 0,
+            "width": 12,
+            "height": 600
+          },
+          {
+            "kind": "row",
+            "column": 1,
+            "index": 0,
+            "x": 506,
+            "y": 294,
+            "width": 494,
+            "height": 12
+          }
+        ]
+      }
+    },
+    {
+      "op": {
+        "op": "replace",
+        "slot": "overlay:picker",
+        "id": "c"
+      },
+      "layout": {
+        "columns": [
+          {
+            "ids": [
+              "a"
+            ],
+            "sizes": [
+              1
+            ]
+          },
+          {
+            "ids": [
+              "b",
+              "c"
+            ],
+            "sizes": [
+              0.5,
+              0.5
+            ]
+          }
+        ],
+        "sizes": [
+          0.5,
+          0.5
+        ]
+      },
+      "ids": [
+        "a",
+        "b",
+        "c"
+      ],
+      "corner": "b",
+      "measure": {
+        "tiles": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 0,
+            "width": 494,
+            "height": 600
+          },
+          {
+            "id": "b",
+            "x": 506,
+            "y": 0,
+            "width": 494,
+            "height": 294
+          },
+          {
+            "id": "c",
+            "x": 506,
+            "y": 306,
+            "width": 494,
+            "height": 294
+          }
+        ],
+        "handles": [
+          {
+            "kind": "column",
+            "index": 0,
+            "x": 494,
+            "y": 0,
+            "width": 12,
+            "height": 600
+          },
+          {
+            "kind": "row",
+            "column": 1,
+            "index": 0,
+            "x": 506,
+            "y": 294,
+            "width": 494,
+            "height": 12
+          }
+        ]
+      }
+    },
+    {
+      "op": {
+        "op": "add",
+        "id": "d"
+      },
+      "layout": {
+        "columns": [
+          {
+            "ids": [
+              "a",
+              "d"
+            ],
+            "sizes": [
+              0.5,
+              0.5
+            ]
+          },
+          {
+            "ids": [
+              "b",
+              "c"
+            ],
+            "sizes": [
+              0.5,
+              0.5
+            ]
+          }
+        ],
+        "sizes": [
+          0.5,
+          0.5
+        ]
+      },
+      "ids": [
+        "a",
+        "d",
+        "b",
+        "c"
+      ],
+      "corner": "b",
+      "measure": {
+        "tiles": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 0,
+            "width": 494,
+            "height": 294
+          },
+          {
+            "id": "d",
+            "x": 0,
+            "y": 306,
+            "width": 494,
+            "height": 294
+          },
+          {
+            "id": "b",
+            "x": 506,
+            "y": 0,
+            "width": 494,
+            "height": 294
+          },
+          {
+            "id": "c",
+            "x": 506,
+            "y": 306,
+            "width": 494,
+            "height": 294
+          }
+        ],
+        "handles": [
+          {
+            "kind": "row",
+            "column": 0,
+            "index": 0,
+            "x": 0,
+            "y": 294,
+            "width": 494,
+            "height": 12
+          },
+          {
+            "kind": "column",
+            "index": 0,
+            "x": 494,
+            "y": 0,
+            "width": 12,
+            "height": 600
+          },
+          {
+            "kind": "row",
+            "column": 1,
+            "index": 0,
+            "x": 506,
+            "y": 294,
+            "width": 494,
+            "height": 12
+          }
+        ]
+      }
+    },
+    {
+      "op": {
+        "op": "add",
+        "id": "e"
+      },
+      "layout": {
+        "columns": [
+          {
+            "ids": [
+              "a",
+              "d"
+            ],
+            "sizes": [
+              0.5,
+              0.5
+            ]
+          },
+          {
+            "ids": [
+              "b",
+              "c"
+            ],
+            "sizes": [
+              0.5,
+              0.5
+            ]
+          }
+        ],
+        "sizes": [
+          0.5,
+          0.5
+        ]
+      },
+      "ids": [
+        "a",
+        "d",
+        "b",
+        "c"
+      ],
+      "corner": "b",
+      "measure": {
+        "tiles": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 0,
+            "width": 494,
+            "height": 294
+          },
+          {
+            "id": "d",
+            "x": 0,
+            "y": 306,
+            "width": 494,
+            "height": 294
+          },
+          {
+            "id": "b",
+            "x": 506,
+            "y": 0,
+            "width": 494,
+            "height": 294
+          },
+          {
+            "id": "c",
+            "x": 506,
+            "y": 306,
+            "width": 494,
+            "height": 294
+          }
+        ],
+        "handles": [
+          {
+            "kind": "row",
+            "column": 0,
+            "index": 0,
+            "x": 0,
+            "y": 294,
+            "width": 494,
+            "height": 12
+          },
+          {
+            "kind": "column",
+            "index": 0,
+            "x": 494,
+            "y": 0,
+            "width": 12,
+            "height": 600
+          },
+          {
+            "kind": "row",
+            "column": 1,
+            "index": 0,
+            "x": 506,
+            "y": 294,
+            "width": 494,
+            "height": 12
+          }
+        ]
+      }
+    },
+    {
+      "op": {
+        "op": "columns",
+        "index": 0,
+        "delta": 0.2
+      },
+      "layout": {
+        "columns": [
+          {
+            "ids": [
+              "a",
+              "d"
+            ],
+            "sizes": [
+              0.5,
+              0.5
+            ]
+          },
+          {
+            "ids": [
+              "b",
+              "c"
+            ],
+            "sizes": [
+              0.5,
+              0.5
+            ]
+          }
+        ],
+        "sizes": [
+          0.7,
+          0.30000000000000004
+        ]
+      },
+      "ids": [
+        "a",
+        "d",
+        "b",
+        "c"
+      ],
+      "corner": "b",
+      "measure": {
+        "tiles": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 0,
+            "width": 691.5999999999999,
+            "height": 294
+          },
+          {
+            "id": "d",
+            "x": 0,
+            "y": 306,
+            "width": 691.5999999999999,
+            "height": 294
+          },
+          {
+            "id": "b",
+            "x": 703.5999999999999,
+            "y": 0,
+            "width": 296.40000000000003,
+            "height": 294
+          },
+          {
+            "id": "c",
+            "x": 703.5999999999999,
+            "y": 306,
+            "width": 296.40000000000003,
+            "height": 294
+          }
+        ],
+        "handles": [
+          {
+            "kind": "row",
+            "column": 0,
+            "index": 0,
+            "x": 0,
+            "y": 294,
+            "width": 691.5999999999999,
+            "height": 12
+          },
+          {
+            "kind": "column",
+            "index": 0,
+            "x": 691.5999999999999,
+            "y": 0,
+            "width": 12,
+            "height": 600
+          },
+          {
+            "kind": "row",
+            "column": 1,
+            "index": 0,
+            "x": 703.5999999999999,
+            "y": 294,
+            "width": 296.40000000000003,
+            "height": 12
+          }
+        ]
+      }
+    },
+    {
+      "op": {
+        "op": "columns",
+        "index": 0,
+        "delta": 0.9
+      },
+      "layout": {
+        "columns": [
+          {
+            "ids": [
+              "a",
+              "d"
+            ],
+            "sizes": [
+              0.5,
+              0.5
+            ]
+          },
+          {
+            "ids": [
+              "b",
+              "c"
+            ],
+            "sizes": [
+              0.5,
+              0.5
+            ]
+          }
+        ],
+        "sizes": [
+          0.85,
+          0.15000000000000002
+        ]
+      },
+      "ids": [
+        "a",
+        "d",
+        "b",
+        "c"
+      ],
+      "corner": "b",
+      "measure": {
+        "tiles": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 0,
+            "width": 839.8,
+            "height": 294
+          },
+          {
+            "id": "d",
+            "x": 0,
+            "y": 306,
+            "width": 839.8,
+            "height": 294
+          },
+          {
+            "id": "b",
+            "x": 851.8,
+            "y": 0,
+            "width": 148.20000000000002,
+            "height": 294
+          },
+          {
+            "id": "c",
+            "x": 851.8,
+            "y": 306,
+            "width": 148.20000000000002,
+            "height": 294
+          }
+        ],
+        "handles": [
+          {
+            "kind": "row",
+            "column": 0,
+            "index": 0,
+            "x": 0,
+            "y": 294,
+            "width": 839.8,
+            "height": 12
+          },
+          {
+            "kind": "column",
+            "index": 0,
+            "x": 839.8,
+            "y": 0,
+            "width": 12,
+            "height": 600
+          },
+          {
+            "kind": "row",
+            "column": 1,
+            "index": 0,
+            "x": 851.8,
+            "y": 294,
+            "width": 148.20000000000002,
+            "height": 12
+          }
+        ]
+      }
+    },
+    {
+      "op": {
+        "op": "rows",
+        "column": 1,
+        "index": 0,
+        "delta": -0.1
+      },
+      "layout": {
+        "columns": [
+          {
+            "ids": [
+              "a",
+              "d"
+            ],
+            "sizes": [
+              0.5,
+              0.5
+            ]
+          },
+          {
+            "ids": [
+              "b",
+              "c"
+            ],
+            "sizes": [
+              0.4,
+              0.6
+            ]
+          }
+        ],
+        "sizes": [
+          0.85,
+          0.15000000000000002
+        ]
+      },
+      "ids": [
+        "a",
+        "d",
+        "b",
+        "c"
+      ],
+      "corner": "b",
+      "measure": {
+        "tiles": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 0,
+            "width": 839.8,
+            "height": 294
+          },
+          {
+            "id": "d",
+            "x": 0,
+            "y": 306,
+            "width": 839.8,
+            "height": 294
+          },
+          {
+            "id": "b",
+            "x": 851.8,
+            "y": 0,
+            "width": 148.20000000000002,
+            "height": 235.20000000000002
+          },
+          {
+            "id": "c",
+            "x": 851.8,
+            "y": 247.20000000000002,
+            "width": 148.20000000000002,
+            "height": 352.8
+          }
+        ],
+        "handles": [
+          {
+            "kind": "row",
+            "column": 0,
+            "index": 0,
+            "x": 0,
+            "y": 294,
+            "width": 839.8,
+            "height": 12
+          },
+          {
+            "kind": "column",
+            "index": 0,
+            "x": 839.8,
+            "y": 0,
+            "width": 12,
+            "height": 600
+          },
+          {
+            "kind": "row",
+            "column": 1,
+            "index": 0,
+            "x": 851.8,
+            "y": 235.20000000000002,
+            "width": 148.20000000000002,
+            "height": 12
+          }
+        ]
+      }
+    },
+    {
+      "op": {
+        "op": "rows",
+        "column": 1,
+        "index": 0,
+        "delta": -1
+      },
+      "layout": {
+        "columns": [
+          {
+            "ids": [
+              "a",
+              "d"
+            ],
+            "sizes": [
+              0.5,
+              0.5
+            ]
+          },
+          {
+            "ids": [
+              "b",
+              "c"
+            ],
+            "sizes": [
+              0.15,
+              0.85
+            ]
+          }
+        ],
+        "sizes": [
+          0.85,
+          0.15000000000000002
+        ]
+      },
+      "ids": [
+        "a",
+        "d",
+        "b",
+        "c"
+      ],
+      "corner": "b",
+      "measure": {
+        "tiles": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 0,
+            "width": 839.8,
+            "height": 294
+          },
+          {
+            "id": "d",
+            "x": 0,
+            "y": 306,
+            "width": 839.8,
+            "height": 294
+          },
+          {
+            "id": "b",
+            "x": 851.8,
+            "y": 0,
+            "width": 148.20000000000002,
+            "height": 88.2
+          },
+          {
+            "id": "c",
+            "x": 851.8,
+            "y": 100.2,
+            "width": 148.20000000000002,
+            "height": 499.8
+          }
+        ],
+        "handles": [
+          {
+            "kind": "row",
+            "column": 0,
+            "index": 0,
+            "x": 0,
+            "y": 294,
+            "width": 839.8,
+            "height": 12
+          },
+          {
+            "kind": "column",
+            "index": 0,
+            "x": 839.8,
+            "y": 0,
+            "width": 12,
+            "height": 600
+          },
+          {
+            "kind": "row",
+            "column": 1,
+            "index": 0,
+            "x": 851.8,
+            "y": 88.2,
+            "width": 148.20000000000002,
+            "height": 12
+          }
+        ]
+      }
+    },
+    {
+      "op": {
+        "op": "rows",
+        "column": 5,
+        "index": 0,
+        "delta": 0.1
+      },
+      "layout": {
+        "columns": [
+          {
+            "ids": [
+              "a",
+              "d"
+            ],
+            "sizes": [
+              0.5,
+              0.5
+            ]
+          },
+          {
+            "ids": [
+              "b",
+              "c"
+            ],
+            "sizes": [
+              0.15,
+              0.85
+            ]
+          }
+        ],
+        "sizes": [
+          0.85,
+          0.15000000000000002
+        ]
+      },
+      "ids": [
+        "a",
+        "d",
+        "b",
+        "c"
+      ],
+      "corner": "b",
+      "measure": {
+        "tiles": [
+          {
+            "id": "a",
+            "x": 0,
+            "y": 0,
+            "width": 839.8,
+            "height": 294
+          },
+          {
+            "id": "d",
+            "x": 0,
+            "y": 306,
+            "width": 839.8,
+            "height": 294
+          },
+          {
+            "id": "b",
+            "x": 851.8,
+            "y": 0,
+            "width": 148.20000000000002,
+            "height": 88.2
+          },
+          {
+            "id": "c",
+            "x": 851.8,
+            "y": 100.2,
+            "width": 148.20000000000002,
+            "height": 499.8
+          }
+        ],
+        "handles": [
+          {
+            "kind": "row",
+            "column": 0,
+            "index": 0,
+            "x": 0,
+            "y": 294,
+            "width": 839.8,
+            "height": 12
+          },
+          {
+            "kind": "column",
+            "index": 0,
+            "x": 839.8,
+            "y": 0,
+            "width": 12,
+            "height": 600
+          },
+          {
+            "kind": "row",
+            "column": 1,
+            "index": 0,
+            "x": 851.8,
+            "y": 88.2,
+            "width": 148.20000000000002,
+            "height": 12
+          }
+        ]
+      }
+    },
+    {
+      "op": {
+        "op": "move",
+        "dragged": "a",
+        "target": "c",
+        "zone": "center"
+      },
+      "layout": {
+        "columns": [
+          {
+            "ids": [
+              "c",
+              "d"
+            ],
+            "sizes": [
+              0.5,
+              0.5
+            ]
+          },
+          {
+            "ids": [
+              "b",
+              "a"
+            ],
+            "sizes": [
+              0.15,
+              0.85
+            ]
+          }
+        ],
+        "sizes": [
+          0.85,
+          0.15000000000000002
+        ]
+      },
+      "ids": [
+        "c",
+        "d",
+        "b",
+        "a"
+      ],
+      "corner": "b",
+      "measure": {
+        "tiles": [
+          {
+            "id": "c",
+            "x": 0,
+            "y": 0,
+            "width": 839.8,
+            "height": 294
+          },
+          {
+            "id": "d",
+            "x": 0,
+            "y": 306,
+            "width": 839.8,
+            "height": 294
+          },
+          {
+            "id": "b",
+            "x": 851.8,
+            "y": 0,
+            "width": 148.20000000000002,
+            "height": 88.2
+          },
+          {
+            "id": "a",
+            "x": 851.8,
+            "y": 100.2,
+            "width": 148.20000000000002,
+            "height": 499.8
+          }
+        ],
+        "handles": [
+          {
+            "kind": "row",
+            "column": 0,
+            "index": 0,
+            "x": 0,
+            "y": 294,
+            "width": 839.8,
+            "height": 12
+          },
+          {
+            "kind": "column",
+            "index": 0,
+            "x": 839.8,
+            "y": 0,
+            "width": 12,
+            "height": 600
+          },
+          {
+            "kind": "row",
+            "column": 1,
+            "index": 0,
+            "x": 851.8,
+            "y": 88.2,
+            "width": 148.20000000000002,
+            "height": 12
+          }
+        ]
+      }
+    },
+    {
+      "op": {
+        "op": "move",
+        "dragged": "d",
+        "target": "b",
+        "zone": "top"
+      },
+      "layout": {
+        "columns": [
+          {
+            "ids": [
+              "c"
+            ],
+            "sizes": [
+              1
+            ]
+          },
+          {
+            "ids": [
+              "d",
+              "b",
+              "a"
+            ],
+            "sizes": [
+              0.075,
+              0.075,
+              0.85
+            ]
+          }
+        ],
+        "sizes": [
+          0.85,
+          0.15000000000000002
+        ]
+      },
+      "ids": [
+        "c",
+        "d",
+        "b",
+        "a"
+      ],
+      "corner": "d",
+      "measure": {
+        "tiles": [
+          {
+            "id": "c",
+            "x": 0,
+            "y": 0,
+            "width": 839.8,
+            "height": 600
+          },
+          {
+            "id": "d",
+            "x": 851.8,
+            "y": 0,
+            "width": 148.20000000000002,
+            "height": 43.199999999999996
+          },
+          {
+            "id": "b",
+            "x": 851.8,
+            "y": 55.199999999999996,
+            "width": 148.20000000000002,
+            "height": 43.199999999999996
+          },
+          {
+            "id": "a",
+            "x": 851.8,
+            "y": 110.39999999999999,
+            "width": 148.20000000000002,
+            "height": 489.59999999999997
+          }
+        ],
+        "handles": [
+          {
+            "kind": "column",
+            "index": 0,
+            "x": 839.8,
+            "y": 0,
+            "width": 12,
+            "height": 600
+          },
+          {
+            "kind": "row",
+            "column": 1,
+            "index": 0,
+            "x": 851.8,
+            "y": 43.199999999999996,
+            "width": 148.20000000000002,
+            "height": 12
+          },
+          {
+            "kind": "row",
+            "column": 1,
+            "index": 1,
+            "x": 851.8,
+            "y": 98.39999999999999,
+            "width": 148.20000000000002,
+            "height": 12
+          }
+        ]
+      }
+    },
+    {
+      "op": {
+        "op": "move",
+        "dragged": "c",
+        "target": "b",
+        "zone": "right"
+      },
+      "layout": {
+        "columns": [
+          {
+            "ids": [
+              "d",
+              "b",
+              "a"
+            ],
+            "sizes": [
+              0.075,
+              0.075,
+              0.85
+            ]
+          },
+          {
+            "ids": [
+              "c"
+            ],
+            "sizes": [
+              1
+            ]
+          }
+        ],
+        "sizes": [
+          0.5,
+          0.5
+        ]
+      },
+      "ids": [
+        "d",
+        "b",
+        "a",
+        "c"
+      ],
+      "corner": "c",
+      "measure": {
+        "tiles": [
+          {
+            "id": "d",
+            "x": 0,
+            "y": 0,
+            "width": 494,
+            "height": 43.199999999999996
+          },
+          {
+            "id": "b",
+            "x": 0,
+            "y": 55.199999999999996,
+            "width": 494,
+            "height": 43.199999999999996
+          },
+          {
+            "id": "a",
+            "x": 0,
+            "y": 110.39999999999999,
+            "width": 494,
+            "height": 489.59999999999997
+          },
+          {
+            "id": "c",
+            "x": 506,
+            "y": 0,
+            "width": 494,
+            "height": 600
+          }
+        ],
+        "handles": [
+          {
+            "kind": "row",
+            "column": 0,
+            "index": 0,
+            "x": 0,
+            "y": 43.199999999999996,
+            "width": 494,
+            "height": 12
+          },
+          {
+            "kind": "row",
+            "column": 0,
+            "index": 1,
+            "x": 0,
+            "y": 98.39999999999999,
+            "width": 494,
+            "height": 12
+          },
+          {
+            "kind": "column",
+            "index": 0,
+            "x": 494,
+            "y": 0,
+            "width": 12,
+            "height": 600
+          }
+        ]
+      }
+    },
+    {
+      "op": {
+        "op": "move",
+        "dragged": "b",
+        "target": "b",
+        "zone": "left"
+      },
+      "layout": {
+        "columns": [
+          {
+            "ids": [
+              "d",
+              "b",
+              "a"
+            ],
+            "sizes": [
+              0.075,
+              0.075,
+              0.85
+            ]
+          },
+          {
+            "ids": [
+              "c"
+            ],
+            "sizes": [
+              1
+            ]
+          }
+        ],
+        "sizes": [
+          0.5,
+          0.5
+        ]
+      },
+      "ids": [
+        "d",
+        "b",
+        "a",
+        "c"
+      ],
+      "corner": "c",
+      "measure": {
+        "tiles": [
+          {
+            "id": "d",
+            "x": 0,
+            "y": 0,
+            "width": 494,
+            "height": 43.199999999999996
+          },
+          {
+            "id": "b",
+            "x": 0,
+            "y": 55.199999999999996,
+            "width": 494,
+            "height": 43.199999999999996
+          },
+          {
+            "id": "a",
+            "x": 0,
+            "y": 110.39999999999999,
+            "width": 494,
+            "height": 489.59999999999997
+          },
+          {
+            "id": "c",
+            "x": 506,
+            "y": 0,
+            "width": 494,
+            "height": 600
+          }
+        ],
+        "handles": [
+          {
+            "kind": "row",
+            "column": 0,
+            "index": 0,
+            "x": 0,
+            "y": 43.199999999999996,
+            "width": 494,
+            "height": 12
+          },
+          {
+            "kind": "row",
+            "column": 0,
+            "index": 1,
+            "x": 0,
+            "y": 98.39999999999999,
+            "width": 494,
+            "height": 12
+          },
+          {
+            "kind": "column",
+            "index": 0,
+            "x": 494,
+            "y": 0,
+            "width": 12,
+            "height": 600
+          }
+        ]
+      }
+    },
+    {
+      "op": {
+        "op": "move",
+        "dragged": "c",
+        "target": "a",
+        "zone": "bottom"
+      },
+      "layout": {
+        "columns": [
+          {
+            "ids": [
+              "d",
+              "b",
+              "a",
+              "c"
+            ],
+            "sizes": [
+              0.075,
+              0.075,
+              0.425,
+              0.425
+            ]
+          }
+        ],
+        "sizes": [
+          1
+        ]
+      },
+      "ids": [
+        "d",
+        "b",
+        "a",
+        "c"
+      ],
+      "corner": "d",
+      "measure": {
+        "tiles": [
+          {
+            "id": "d",
+            "x": 0,
+            "y": 0,
+            "width": 1000,
+            "height": 42.3
+          },
+          {
+            "id": "b",
+            "x": 0,
+            "y": 54.3,
+            "width": 1000,
+            "height": 42.3
+          },
+          {
+            "id": "a",
+            "x": 0,
+            "y": 108.6,
+            "width": 1000,
+            "height": 239.7
+          },
+          {
+            "id": "c",
+            "x": 0,
+            "y": 360.29999999999995,
+            "width": 1000,
+            "height": 239.7
+          }
+        ],
+        "handles": [
+          {
+            "kind": "row",
+            "column": 0,
+            "index": 0,
+            "x": 0,
+            "y": 42.3,
+            "width": 1000,
+            "height": 12
+          },
+          {
+            "kind": "row",
+            "column": 0,
+            "index": 1,
+            "x": 0,
+            "y": 96.6,
+            "width": 1000,
+            "height": 12
+          },
+          {
+            "kind": "row",
+            "column": 0,
+            "index": 2,
+            "x": 0,
+            "y": 348.29999999999995,
+            "width": 1000,
+            "height": 12
+          }
+        ]
+      }
+    },
+    {
+      "op": {
+        "op": "move",
+        "dragged": "d",
+        "target": "a",
+        "zone": "left"
+      },
+      "layout": {
+        "columns": [
+          {
+            "ids": [
+              "d"
+            ],
+            "sizes": [
+              1
+            ]
+          },
+          {
+            "ids": [
+              "b",
+              "a",
+              "c"
+            ],
+            "sizes": [
+              0.08108108108108107,
+              0.45945945945945943,
+              0.45945945945945943
+            ]
+          }
+        ],
+        "sizes": [
+          0.5,
+          0.5
+        ]
+      },
+      "ids": [
+        "d",
+        "b",
+        "a",
+        "c"
+      ],
+      "corner": "b",
+      "measure": {
+        "tiles": [
+          {
+            "id": "d",
+            "x": 0,
+            "y": 0,
+            "width": 494,
+            "height": 600
+          },
+          {
+            "id": "b",
+            "x": 506,
+            "y": 0,
+            "width": 494,
+            "height": 46.702702702702695
+          },
+          {
+            "id": "a",
+            "x": 506,
+            "y": 58.702702702702695,
+            "width": 494,
+            "height": 264.64864864864865
+          },
+          {
+            "id": "c",
+            "x": 506,
+            "y": 335.35135135135135,
+            "width": 494,
+            "height": 264.64864864864865
+          }
+        ],
+        "handles": [
+          {
+            "kind": "column",
+            "index": 0,
+            "x": 494,
+            "y": 0,
+            "width": 12,
+            "height": 600
+          },
+          {
+            "kind": "row",
+            "column": 1,
+            "index": 0,
+            "x": 506,
+            "y": 46.702702702702695,
+            "width": 494,
+            "height": 12
+          },
+          {
+            "kind": "row",
+            "column": 1,
+            "index": 1,
+            "x": 506,
+            "y": 323.35135135135135,
+            "width": 494,
+            "height": 12
+          }
+        ]
+      }
+    },
+    {
+      "op": {
+        "op": "remove",
+        "id": "a"
+      },
+      "layout": {
+        "columns": [
+          {
+            "ids": [
+              "d"
+            ],
+            "sizes": [
+              1
+            ]
+          },
+          {
+            "ids": [
+              "b",
+              "c"
+            ],
+            "sizes": [
+              0.15,
+              0.8500000000000001
+            ]
+          }
+        ],
+        "sizes": [
+          0.5,
+          0.5
+        ]
+      },
+      "ids": [
+        "d",
+        "b",
+        "c"
+      ],
+      "corner": "b",
+      "measure": {
+        "tiles": [
+          {
+            "id": "d",
+            "x": 0,
+            "y": 0,
+            "width": 494,
+            "height": 600
+          },
+          {
+            "id": "b",
+            "x": 506,
+            "y": 0,
+            "width": 494,
+            "height": 88.2
+          },
+          {
+            "id": "c",
+            "x": 506,
+            "y": 100.2,
+            "width": 494,
+            "height": 499.80000000000007
+          }
+        ],
+        "handles": [
+          {
+            "kind": "column",
+            "index": 0,
+            "x": 494,
+            "y": 0,
+            "width": 12,
+            "height": 600
+          },
+          {
+            "kind": "row",
+            "column": 1,
+            "index": 0,
+            "x": 506,
+            "y": 88.2,
+            "width": 494,
+            "height": 12
+          }
+        ]
+      }
+    },
+    {
+      "op": {
+        "op": "remove",
+        "id": "zz"
+      },
+      "layout": {
+        "columns": [
+          {
+            "ids": [
+              "d"
+            ],
+            "sizes": [
+              1
+            ]
+          },
+          {
+            "ids": [
+              "b",
+              "c"
+            ],
+            "sizes": [
+              0.15,
+              0.8500000000000001
+            ]
+          }
+        ],
+        "sizes": [
+          0.5,
+          0.5
+        ]
+      },
+      "ids": [
+        "d",
+        "b",
+        "c"
+      ],
+      "corner": "b",
+      "measure": {
+        "tiles": [
+          {
+            "id": "d",
+            "x": 0,
+            "y": 0,
+            "width": 494,
+            "height": 600
+          },
+          {
+            "id": "b",
+            "x": 506,
+            "y": 0,
+            "width": 494,
+            "height": 88.2
+          },
+          {
+            "id": "c",
+            "x": 506,
+            "y": 100.2,
+            "width": 494,
+            "height": 499.80000000000007
+          }
+        ],
+        "handles": [
+          {
+            "kind": "column",
+            "index": 0,
+            "x": 494,
+            "y": 0,
+            "width": 12,
+            "height": 600
+          },
+          {
+            "kind": "row",
+            "column": 1,
+            "index": 0,
+            "x": 506,
+            "y": 88.2,
+            "width": 494,
+            "height": 12
+          }
+        ]
+      }
+    },
+    {
+      "op": {
+        "op": "remove",
+        "id": "c"
+      },
+      "layout": {
+        "columns": [
+          {
+            "ids": [
+              "d"
+            ],
+            "sizes": [
+              1
+            ]
+          },
+          {
+            "ids": [
+              "b"
+            ],
+            "sizes": [
+              1
+            ]
+          }
+        ],
+        "sizes": [
+          0.5,
+          0.5
+        ]
+      },
+      "ids": [
+        "d",
+        "b"
+      ],
+      "corner": "b",
+      "measure": {
+        "tiles": [
+          {
+            "id": "d",
+            "x": 0,
+            "y": 0,
+            "width": 494,
+            "height": 600
+          },
+          {
+            "id": "b",
+            "x": 506,
+            "y": 0,
+            "width": 494,
+            "height": 600
+          }
+        ],
+        "handles": [
+          {
+            "kind": "column",
+            "index": 0,
+            "x": 494,
+            "y": 0,
+            "width": 12,
+            "height": 600
+          }
+        ]
+      }
+    },
+    {
+      "op": {
+        "op": "remove",
+        "id": "d"
+      },
+      "layout": {
+        "columns": [
+          {
+            "ids": [
+              "b"
+            ],
+            "sizes": [
+              1
+            ]
+          }
+        ],
+        "sizes": [
+          1
+        ]
+      },
+      "ids": [
+        "b"
+      ],
+      "corner": "b",
+      "measure": {
+        "tiles": [
+          {
+            "id": "b",
+            "x": 0,
+            "y": 0,
+            "width": 1000,
+            "height": 600
+          }
+        ],
+        "handles": []
+      }
+    },
+    {
+      "op": {
+        "op": "replace",
+        "slot": "overlay:picker",
+        "id": "x"
+      },
+      "layout": {
+        "columns": [
+          {
+            "ids": [
+              "b"
+            ],
+            "sizes": [
+              1
+            ]
+          }
+        ],
+        "sizes": [
+          1
+        ]
+      },
+      "ids": [
+        "b"
+      ],
+      "corner": "b",
+      "measure": {
+        "tiles": [
+          {
+            "id": "b",
+            "x": 0,
+            "y": 0,
+            "width": 1000,
+            "height": 600
+          }
+        ],
+        "handles": []
+      }
+    },
+    {
+      "op": {
+        "op": "remove",
+        "id": "b"
+      },
+      "layout": {
+        "columns": [],
+        "sizes": []
+      },
+      "ids": [],
+      "corner": null,
+      "measure": {
+        "tiles": [],
+        "handles": []
+      }
+    }
+  ],
+  "resize": [
+    {
+      "edge": "e",
+      "dx": 150.4,
+      "dy": 0,
+      "start": {
+        "x": 100,
+        "y": 80,
+        "width": 700,
+        "height": 500
+      },
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "out": {
+        "x": 100,
+        "y": 80,
+        "width": 850,
+        "height": 500
+      }
+    },
+    {
+      "edge": "e",
+      "dx": 900,
+      "dy": 0,
+      "start": {
+        "x": 100,
+        "y": 80,
+        "width": 700,
+        "height": 500
+      },
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "out": {
+        "x": 100,
+        "y": 80,
+        "width": 1084,
+        "height": 500
+      }
+    },
+    {
+      "edge": "w",
+      "dx": -300,
+      "dy": 0,
+      "start": {
+        "x": 100,
+        "y": 80,
+        "width": 700,
+        "height": 500
+      },
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "out": {
+        "x": 16,
+        "y": 80,
+        "width": 784,
+        "height": 500
+      }
+    },
+    {
+      "edge": "w",
+      "dx": 400,
+      "dy": 0,
+      "start": {
+        "x": 100,
+        "y": 80,
+        "width": 700,
+        "height": 500
+      },
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "out": {
+        "x": 320,
+        "y": 80,
+        "width": 480,
+        "height": 500
+      }
+    },
+    {
+      "edge": "n",
+      "dx": 0,
+      "dy": -100.5,
+      "start": {
+        "x": 100,
+        "y": 80,
+        "width": 700,
+        "height": 500
+      },
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "out": {
+        "x": 100,
+        "y": 16,
+        "width": 700,
+        "height": 564
+      }
+    },
+    {
+      "edge": "s",
+      "dx": 0,
+      "dy": 500,
+      "start": {
+        "x": 100,
+        "y": 80,
+        "width": 700,
+        "height": 500
+      },
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "out": {
+        "x": 100,
+        "y": 80,
+        "width": 700,
+        "height": 704
+      }
+    },
+    {
+      "edge": "ne",
+      "dx": 33.5,
+      "dy": -20.5,
+      "start": {
+        "x": 100,
+        "y": 80,
+        "width": 700,
+        "height": 500
+      },
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "out": {
+        "x": 100,
+        "y": 60,
+        "width": 734,
+        "height": 521
+      }
+    },
+    {
+      "edge": "sw",
+      "dx": -12.2,
+      "dy": 7.7,
+      "start": {
+        "x": 100,
+        "y": 80,
+        "width": 700,
+        "height": 500
+      },
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "out": {
+        "x": 88,
+        "y": 80,
+        "width": 712,
+        "height": 508
+      }
+    },
+    {
+      "edge": "se",
+      "dx": -500,
+      "dy": -500,
+      "start": {
+        "x": 100,
+        "y": 80,
+        "width": 700,
+        "height": 500
+      },
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "out": {
+        "x": 100,
+        "y": 80,
+        "width": 480,
+        "height": 320
+      }
+    },
+    {
+      "edge": "nw",
+      "dx": -500,
+      "dy": -500,
+      "start": {
+        "x": 100,
+        "y": 80,
+        "width": 700,
+        "height": 500
+      },
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "out": {
+        "x": 16,
+        "y": 16,
+        "width": 784,
+        "height": 564
+      }
+    }
+  ],
+  "fit": [
+    {
+      "rect": {
+        "x": 100,
+        "y": 80,
+        "width": 700,
+        "height": 500
+      },
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "out": {
+        "x": 100,
+        "y": 80,
+        "width": 700,
+        "height": 500
+      }
+    },
+    {
+      "rect": {
+        "x": 100,
+        "y": 80,
+        "width": 700,
+        "height": 500
+      },
+      "viewport": {
+        "width": 600,
+        "height": 400
+      },
+      "out": {
+        "x": 16,
+        "y": 16,
+        "width": 568,
+        "height": 368
+      }
+    },
+    {
+      "rect": {
+        "x": 900,
+        "y": 600,
+        "width": 700,
+        "height": 500
+      },
+      "viewport": {
+        "width": 1000,
+        "height": 700
+      },
+      "out": {
+        "x": 284,
+        "y": 184,
+        "width": 700,
+        "height": 500
+      }
+    },
+    {
+      "rect": {
+        "x": 100,
+        "y": 80,
+        "width": 700,
+        "height": 500
+      },
+      "viewport": {
+        "width": 300,
+        "height": 200
+      },
+      "out": {
+        "x": 0,
+        "y": 0,
+        "width": 300,
+        "height": 200
+      }
+    }
+  ]
+}

@@ -23,6 +23,8 @@ struct SessionToolbar: ToolbarContent {
   let path: String?
   /// 自动领取 #N: the shown session's claimed issue (Figma 146E).
   var claimed: AutoClaimed? = nil
+  /// The 定时任务 that opened the shown session (Figma 142K).
+  var scheduledBy: String? = nil
   /// The right panel's buttons: only the main window has the panel.
   var panels = true
   /// The + menu's choice: a new tab of that agent in the shown session's worktree.
@@ -37,13 +39,38 @@ struct SessionToolbar: ToolbarContent {
     return phase != nil && phase != .notStarted && phase != .exited
   }
 
-  /// The tabs, then 自动领取 #N in its own capsule.
+  /// The tabs, then 自动领取 #N, the 定时任务 that opened the session and Claude's /loop, each in its own capsule
+  /// (Figma 146E, 142K).
   @ToolbarContentBuilder private var leading: some ToolbarContent {
     ToolbarItem(placement: .navigation) {
       SessionTabBar(tabs: worktree.tabs, selection: $selectedTab, start: startTab)
     }
     if let claimed {
       ToolbarItem(placement: .navigation) { AutoClaimedChip(claimed: claimed) }
+    }
+    if let scheduledBy {
+      ToolbarItem(placement: .navigation) { ScheduledByChip(name: scheduledBy) }
+    }
+    if status.facts.crons[selectedTab]?.isEmpty == false {
+      ToolbarItem(placement: .navigation) { LoopBadge(session: selectedTab) }
+    }
+  }
+
+  /// The todo chip, the meter and /compact (Figma 142C, 142F): one builder item, as the body takes ten.
+  @ToolbarContentBuilder private func meters(now: Double) -> some ToolbarContent {
+    if status.facts.todos[selectedTab]?.isEmpty == false {
+      ToolbarItem(placement: .primaryAction) { TodoChip(session: selectedTab) }
+      ToolbarSpacer(.fixed, placement: .primaryAction)
+    }
+    if UsageMeter.face(session: selectedTab, kind: kind, now: now) != nil {
+      ToolbarItem(placement: .primaryAction) {
+        UsageMeter(session: selectedTab, kind: kind)
+      }
+      ToolbarSpacer(.fixed, placement: .primaryAction)
+      if CompactButton.shows(selectedTab) {
+        ToolbarItem(placement: .primaryAction) { CompactButton(session: selectedTab) }
+        ToolbarSpacer(.fixed, placement: .primaryAction)
+      }
     }
   }
 
@@ -67,12 +94,7 @@ struct SessionToolbar: ToolbarContent {
       }
       .sharedBackgroundVisibility(.hidden)
     }
-    if UsageMeter.face(session: selectedTab, kind: kind, now: now) != nil {
-      ToolbarItem(placement: .primaryAction) {
-        UsageMeter(session: selectedTab, kind: kind)
-      }
-      ToolbarSpacer(.fixed, placement: .primaryAction)
-    }
+    meters(now: now)
     ToolbarItem(placement: .primaryAction) {
       // The git split button (GitButtonView.swift): two controls in one item, so the glass is one capsule with no
       // divider (Menu's own split style draws one).

@@ -98,6 +98,11 @@ final class WorktreeServices {
     for status in statuses { prStatuses[status.worktree] = status }
   }
 
+  #if DEBUG
+    /// A radar report as the radar would send it (SessionMetaCheck: the overlay's mark and 让 agent rebase).
+    func showRadar(_ report: RadarReport) { reports[report.root] = report }
+  #endif
+
   /// Whether gh is ready: statuses are shown only then (`usePrStatus`).
   func prStatus(_ worktree: String) -> PrStatus? { ghState == .ready ? prStatuses[worktree] : nil }
 

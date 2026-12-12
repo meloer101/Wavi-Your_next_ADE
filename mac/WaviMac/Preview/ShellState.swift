@@ -110,6 +110,17 @@ struct SessionRowState: Identifiable {
   /// Its worktree's folder and branch: the row's PR tag (Figma 141I) is the PR poll's for that folder.
   var worktreePath: String?
   var branch = ""
+  /// The worktree's tabs (the row stands for all of them, PRD v1.296) and who dispatched each (PRD F21).
+  var tabs: [String] = []
+  var dispatchedBy: [String: String] = [:]
+  /// Opened by a 定时任务 (PRD F24): the second line reads `定时 · <branch>` (Figma 142K).
+  var scheduled = false
+  // What SessionTabs works out as it draws (sidebar/model.ts `withChildrenNested`): the nesting, the title drawn, the
+  // members' fold row and the lines under the row.
+  var depth = 0
+  var shownTitle: String?
+  var fold: FoldRow?
+  var after: [SideRow] = []
 }
 
 struct ProjectGroupState: Identifiable {
@@ -188,6 +199,8 @@ struct ShellState {
   var groups: [ProjectGroupState]
   var worktrees: [WorktreeState]
   var board: [BoardTileState]
+  /// Sessions whose members are drawn under them (workspace.json `expandedGroups`, PRD v1.243).
+  var expandedGroups: Set<String> = []
 
   /// The worktree a session (sidebar row or tab) belongs to; the first one when none lists it, no tabs when there is
   /// none.

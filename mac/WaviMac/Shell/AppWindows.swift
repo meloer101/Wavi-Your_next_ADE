@@ -413,6 +413,7 @@ extension ShellState {
     let rows = Set(kept.flatMap { $0.rows.map(\.id) })
     let trees = worktrees.filter { $0.tabs.contains { rows.contains($0.id) } }
     let sessions = Set(trees.flatMap { $0.tabs.map(\.id) })
-    return ShellState(groups: kept, worktrees: trees, board: board.filter { sessions.contains($0.id) })
+    return ShellState(
+      groups: kept, worktrees: trees, board: board.filter { sessions.contains($0.id) }, expandedGroups: expandedGroups)
   }
 }

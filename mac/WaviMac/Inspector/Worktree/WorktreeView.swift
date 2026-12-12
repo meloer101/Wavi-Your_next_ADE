@@ -54,6 +54,9 @@ struct WorktreeRowEnv {
   var pick: (WorktreeRow, _ range: Bool) -> Void = { _, _ in }
   var merge: (WorktreeRow) -> Void = { _ in }
   var reveal: (WorktreeRow) -> Void = { _ in }
+  /// 让 agent rebase: the agent it goes to (nil: no agent session in the worktree), and the hand-off.
+  var rebaseAgent: (WorktreeRow) -> String? = { _ in nil }
+  var rebase: (WorktreeRow, RadarMark) -> Void = { _, _ in }
   var step: (WorktreeRow, GitStepId) -> Void = { _, _ in }
   var start: (WorktreeRow, AgentKind) -> Void = { _, _ in }
   var copy: (WorktreeRow) -> Void = { _ in }
@@ -76,6 +79,7 @@ private struct LiveWorktrees: View {
   @Environment(WorktreeServices.self) private var services
   @Environment(SessionTabs.self) private var tabs
   @Environment(Terminals.self) private var terminals
+  @Environment(GitButtons.self) private var gitButtons
   @Environment(\.inspectorActions) private var actions
   @FocusState private var focused: Bool
   @State private var cards = HoverCards()
@@ -218,6 +222,10 @@ private struct LiveWorktrees: View {
       pick: { row, range in model.pick(row, range: range) },
       merge: { model.openMerge($0) },
       reveal: { NSWorkspace.shared.open(URL(fileURLWithPath: $0.openPath)) },
+      rebaseAgent: { row in model.rebaseTarget(row).map { $0.kind.agent?.spec.label ?? "agent" } },
+      rebase: { [gitButtons, actions] row, mark in
+        Task { await model.rebaseWithAgent(row, mark: mark, gitButtons: gitButtons, select: actions.select) }
+      },
       step: { row, id in Task { await model.runGitStep(id, row: row, agentTitle: model.agentTitle(row)) } },
       start: { row, kind in model.startSession(row, kind: kind) },
       copy: { model.copyPath($0) },
@@ -414,6 +422,11 @@ private struct WorktreeRowView: View {
         }
         Button("打开文件夹") { env.reveal(row) }
           .disabled(row.info.prunable != nil)
+        // The base moved on (or a rebase would conflict): the instruction goes to the worktree's agent (Figma 142I).
+        if let radar, ConflictRadarRules.wantsRebase(radar.selfWorktree), let agent = env.rebaseAgent(row) {
+          Button("让 agent rebase") { env.rebase(row, radar) }
+            .help(Text("把 rebase 说明放进 \(agent) 的输入行，看过后按回车发送"))
+        }
         Spacer(minLength: 0)
         moreMenu
       }

@@ -4,6 +4,7 @@
 // removes them from it.
 import Observation
 import SwiftUI
+import WaviKit
 
 @MainActor
 @Observable
@@ -86,13 +87,97 @@ final class SessionTabs {
 
   /// The sidebar's sections: a project each, or with `groupByStatus` one per status that has sessions, in the
   /// overview's order (sidebar/model.ts `buildStatusGroups`). By status, a row moves when its session's status changes.
+  /// By project a dispatched worktree's row goes under the row that started it and a session's members fold into one
+  /// row unless its group is open (`withChildrenNested`); by status the rows are flat and only their own subagents,
+  /// team and confirms fold under them.
   func sections(_ groups: [ProjectGroupState]) -> [SidebarSection] {
     let groups = open(groups)
-    guard groupByStatus else { return groups.map { SidebarSection(kind: .project($0), rows: $0.rows) } }
+    let lines = SessionGroups.sideItems(
+      subagents: status.facts.subagents, teams: status.facts.teams, pending: pendingLines(), lang: status.lang)
+    let expanded = state.expandedGroups
+    guard groupByStatus else {
+      return groups.map {
+        SidebarSection(kind: .project($0), rows: nest($0.rows, lines: lines, expanded: expanded, flat: false))
+      }
+    }
     let rows = groups.flatMap(\.rows)
     return SessionStatus.boardOrder.compactMap { glyph in
       let these = rows.filter { status.live($0.id).glyph == glyph }
-      return these.isEmpty ? nil : SidebarSection(kind: .status(glyph), rows: these)
+      return these.isEmpty
+        ? nil : SidebarSection(kind: .status(glyph), rows: nest(these, lines: lines, expanded: expanded, flat: true))
+    }
+  }
+
+  /// `wavi run` starts waiting for 开始 (Figma 83B); DispatchHub's, set by the main window.
+  @ObservationIgnored var confirms: () -> [PendingStart] = { [] }
+
+  private func pendingLines() -> [String: [SideItem]] {
+    let waiting = confirms().compactMap { confirm -> (childId: String, parentId: String, title: String)? in
+      guard case .start(let ids, _, _, let plan) = confirm else { return nil }
+      return (ids.childId, ids.parentId, plan.item.title)
+    }
+    return SessionGroups.pendingItems(waiting, lang: status.lang)
+  }
+
+  /// sidebar/model.ts `unitContext` + `withChildrenNested`: a row reports to the row of the worktree whose tab started
+  /// one of its tabs (a cycle is cut), its lines are its tabs' lines (a plain subagent's ask told by its own tab), and its
+  /// group is open when any of its tabs is listed in `expanded`.
+  private func nest(_ rows: [SessionRowState], lines: [String: [SideItem]], expanded: Set<String>, flat: Bool)
+    -> [SessionRowState]
+  {
+    var rowOf: [String: String] = [:]
+    for row in rows { for tab in row.tabs.isEmpty ? [row.id] : row.tabs { rowOf[tab] = row.id } }
+    var parent: [String: String] = [:]
+    if !flat {
+      for row in rows {
+        for tab in row.tabs {
+          if let by = row.dispatchedBy[tab], let up = rowOf[by], up != row.id {
+            parent[row.id] = up
+            break
+          }
+        }
+      }
+      for start in Array(parent.keys) {
+        var seen: Set<String> = [start]
+        var at = parent[start]
+        while let up = at {
+          if up == start {
+            parent[start] = nil
+            break
+          }
+          if seen.contains(up) { break }
+          seen.insert(up)
+          at = parent[up]
+        }
+      }
+    }
+    var items: [String: [SideItem]] = [:]
+    for row in rows {
+      var seen: Set<String> = []
+      var merged: [SideItem] = []
+      for tab in row.tabs.isEmpty ? [row.id] : row.tabs {
+        let asking = status.facts.asking[tab] ?? []
+        for var item in lines[tab] ?? [] where !seen.contains(item.id) {
+          seen.insert(item.id)
+          if item.kind == nil && item.attention == nil { item.attention = asking.contains(item.id) }
+          merged.append(item)
+        }
+      }
+      if !merged.isEmpty { items[row.id] = merged }
+    }
+    let open = Set(
+      rows.filter { row in (row.tabs.isEmpty ? [row.id] : row.tabs).contains(where: expanded.contains) }.map(\.id))
+    let sessions = rows.map {
+      NestSession(id: $0.id, title: $0.title, status: status.live($0.id).glyph.stored, dispatcher: parent[$0.id])
+    }
+    let byId = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+    return SessionGroups.nest(sessions, items: items, expanded: open).compactMap { nested in
+      guard var row = byId[nested.id] else { return nil }
+      row.depth = nested.depth
+      row.shownTitle = nested.title == row.title ? nil : nested.title
+      row.fold = nested.fold
+      row.after = nested.after
+      return row
     }
   }
 

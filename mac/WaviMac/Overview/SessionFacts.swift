@@ -1,7 +1,9 @@
-// What a session's hooks say besides its status, for the board's cards (PRD F9 进度 卡片: 这一轮的检查, v1.243 成员):
-// the turn's checks (WaviKit TurnChecks, src/renderer/turn-checks/TurnChecksTag.tsx) and a Claude agent team (WaviKit
-// AgentTeam, src/renderer/overview/CardMembers.tsx). StatusStore hands every agent event here; the state machine
-// passes these two through without a status change.
+// What a session's hooks say besides its status (PRD F9 进度 卡片, F11 / F12, F21, F24): the turn's checks (WaviKit
+// TurnChecks, src/renderer/turn-checks/TurnChecksTag.tsx), a Claude agent team (WaviKit AgentTeam,
+// src/renderer/overview/CardMembers.tsx), the todo list (todo-progress.ts), the subagents the agent started, Claude's own
+// session timers (`/loop`) and the subagents whose asks are pending (controller.ts `askingAgentsOf`): the port of the
+// renderer's session-meta/store.ts. StatusStore hands every agent event here; the state machine passes these through
+// without a status change. A plain terminal's hand-started agent that ends takes what it reported with it.
 import Observation
 import SwiftUI
 import WaviKit
@@ -11,21 +13,56 @@ import WaviKit
 final class SessionFacts {
   private(set) var checks: [String: TurnCheckView] = [:]
   private(set) var teams: [String: TeamState] = [:]
+  private(set) var todos: [String: [TodoItem]] = [:]
+  private(set) var subagents: [String: [SubagentInfo]] = [:]
+  private(set) var crons: [String: [SessionCron]] = [:]
+  /// Subagents whose asks are pending, by session; absent when none.
+  private(set) var asking: [String: [String]] = [:]
+  /// The model the agent reports it runs (`agentSettings`), as the CLI names it: the team strip's lead lane.
+  private(set) var models: [String: String] = [:]
 
   func take(_ id: String, _ event: AgentEvent) {
     switch event {
-    case .checks(let json):
-      let view = TurnChecks(json: json)?.view
+    case .checks(let turn):
+      let view = turn.view
       if checks[id] != view { checks[id] = view }
     case .team(let team):
       if teams[id] != team { teams[id] = team }
+    case .todos(let items):
+      let next = items.isEmpty ? nil : items
+      if todos[id] != next { todos[id] = next }
+    case .subagents(let items):
+      let next = items.isEmpty ? nil : items
+      if subagents[id] != next { subagents[id] = next }
+    case .crons(let items):
+      let next = items.isEmpty ? nil : items
+      if crons[id] != next { crons[id] = next }
+    case .agentSettings(let model, _, _):
+      guard let model else { break }
+      let label = model.hasPrefix("claude-") ? Subagents.claudeModelLabel(model) ?? model : model
+      if models[id] != label { models[id] = label }
+    case .agentExit:
+      forget(id)
     default: break
     }
   }
 
+  /// The subagents a session's asks came from (`''`, the main thread, is not one).
+  func setAsking(_ id: String, _ agents: [String]) {
+    var ids: [String] = []
+    for agent in agents where !agent.isEmpty && !ids.contains(agent) { ids.append(agent) }
+    let next = ids.isEmpty ? nil : ids
+    if asking[id] != next { asking[id] = next }
+  }
+
   func forget(_ id: String) {
-    checks[id] = nil
-    teams[id] = nil
+    if checks[id] != nil { checks[id] = nil }
+    if teams[id] != nil { teams[id] = nil }
+    if todos[id] != nil { todos[id] = nil }
+    if subagents[id] != nil { subagents[id] = nil }
+    if crons[id] != nil { crons[id] = nil }
+    if asking[id] != nil { asking[id] = nil }
+    if models[id] != nil { models[id] = nil }
   }
 
   /// The preview's facts: 登录接口测试 ran its tests and lint this turn (138G draws the line on a 待审阅 card).

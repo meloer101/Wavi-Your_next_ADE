@@ -1,0 +1,4788 @@
+{
+  "zones": [
+    {
+      "zone": "Asia/Shanghai",
+      "cases": [
+        {
+          "name": "a busy month compared with the last",
+          "now": 1794207600000,
+          "data": {
+            "buckets": [
+              {
+                "hour": 1794189600000,
+                "agent": "claude",
+                "model": "m",
+                "project": "wavi",
+                "input": 0,
+                "output": 0,
+                "cacheRead": 48200000,
+                "cacheWrite": 0,
+                "cost": 48.2,
+                "unpriced": 0
+              },
+              {
+                "hour": 1792461600000,
+                "agent": "codex",
+                "model": "m",
+                "project": "wavi",
+                "input": 0,
+                "output": 0,
+                "cacheRead": 30000000,
+                "cacheWrite": 0,
+                "cost": 30,
+                "unpriced": 0
+              },
+              {
+                "hour": 1790301600000,
+                "agent": "claude",
+                "model": "m",
+                "project": "wavi",
+                "input": 0,
+                "output": 0,
+                "cacheRead": 2000000,
+                "cacheWrite": 0,
+                "cost": 2,
+                "unpriced": 0
+              }
+            ],
+            "sessions": [
+              {
+                "agent": "claude",
+                "id": "a",
+                "start": 1794186000000,
+                "end": 1794196800000
+              },
+              {
+                "agent": "codex",
+                "id": "b",
+                "start": 1794193200000,
+                "end": 1794200400000
+              }
+            ],
+            "firstAt": {
+              "claude": 1777600800000,
+              "codex": 1777600800000
+            }
+          },
+          "periods": {
+            "week": {
+              "zh": {
+                "bars": [
+                  "11/3 二",
+                  "11/4 三",
+                  "11/5 四",
+                  "11/6 五",
+                  "11/7 六",
+                  "11/8 日",
+                  "今天"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "4,820",
+                    "unit": "万",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$48",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "2",
+                    "unit": "",
+                    "sub": "最多同时 2 个",
+                    "change": false
+                  },
+                  {
+                    "label": "连续使用",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "7 天里用了 1 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "11/3 Tue",
+                  "11/4 Wed",
+                  "11/5 Thu",
+                  "11/6 Fri",
+                  "11/7 Sat",
+                  "11/8 Sun",
+                  "Today"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "48.2",
+                    "unit": "M",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$48",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "2",
+                    "unit": "",
+                    "sub": "up to 2 at once",
+                    "change": false
+                  },
+                  {
+                    "label": "Current streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 1 of 7 days",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "month": {
+              "zh": {
+                "bars": [
+                  "10/11",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/18",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/25",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "11/1",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "今天"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "7,820",
+                    "unit": "万",
+                    "sub": "比上月 +3810%",
+                    "change": true
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$78",
+                    "unit": "",
+                    "sub": "比上月 +3810%",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "2",
+                    "unit": "",
+                    "sub": "最多同时 2 个",
+                    "change": false
+                  },
+                  {
+                    "label": "连续使用",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "30 天里用了 2 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "10/11",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/18",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/25",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "11/1",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "Today"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "78.2",
+                    "unit": "M",
+                    "sub": "vs last month +3810%",
+                    "change": true
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$78",
+                    "unit": "",
+                    "sub": "vs last month +3810%",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "2",
+                    "unit": "",
+                    "sub": "up to 2 at once",
+                    "change": false
+                  },
+                  {
+                    "label": "Current streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 2 of 30 days",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "year": {
+              "zh": {
+                "bars": [
+                  "12 月",
+                  "1 月",
+                  "2 月",
+                  "3 月",
+                  "4 月",
+                  "5 月",
+                  "6 月",
+                  "7 月",
+                  "8 月",
+                  "9 月",
+                  "10 月",
+                  "11 月"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "8,020",
+                    "unit": "万",
+                    "sub": "5 月 1 日起",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$80",
+                    "unit": "",
+                    "sub": "月均 $11",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "2",
+                    "unit": "",
+                    "sub": "最多同时 2 个",
+                    "change": false
+                  },
+                  {
+                    "label": "最长连续",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "有记录的 193 天里用了 3 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "Dec",
+                  "Jan",
+                  "Feb",
+                  "Mar",
+                  "Apr",
+                  "May",
+                  "Jun",
+                  "Jul",
+                  "Aug",
+                  "Sep",
+                  "Oct",
+                  "Nov"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "80.2",
+                    "unit": "M",
+                    "sub": "from May 1",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$80",
+                    "unit": "",
+                    "sub": "$11 / month",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "2",
+                    "unit": "",
+                    "sub": "up to 2 at once",
+                    "change": false
+                  },
+                  {
+                    "label": "Longest streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 3 of 193 recorded days",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "all": {
+              "zh": {
+                "bars": [
+                  "5 月",
+                  "6 月",
+                  "7 月",
+                  "8 月",
+                  "9 月",
+                  "10 月",
+                  "11 月"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "8,020",
+                    "unit": "万",
+                    "sub": "5 月 1 日起",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$80",
+                    "unit": "",
+                    "sub": "月均 $11",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "2",
+                    "unit": "",
+                    "sub": "最多同时 2 个",
+                    "change": false
+                  },
+                  {
+                    "label": "最长连续",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "有记录的 193 天里用了 3 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "May",
+                  "Jun",
+                  "Jul",
+                  "Aug",
+                  "Sep",
+                  "Oct",
+                  "Nov"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "80.2",
+                    "unit": "M",
+                    "sub": "from May 1",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$80",
+                    "unit": "",
+                    "sub": "$11 / month",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "2",
+                    "unit": "",
+                    "sub": "up to 2 at once",
+                    "change": false
+                  },
+                  {
+                    "label": "Longest streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 3 of 193 recorded days",
+                    "change": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "first log inside the period, some unpriced",
+          "now": 1794207600000,
+          "data": {
+            "buckets": [
+              {
+                "hour": 1794103200000,
+                "agent": "claude",
+                "model": "m",
+                "project": "wavi",
+                "input": 0,
+                "output": 0,
+                "cacheRead": 900,
+                "cacheWrite": 0,
+                "cost": 0.0009,
+                "unpriced": 300
+              }
+            ],
+            "sessions": [],
+            "firstAt": {
+              "claude": 1793844000000
+            }
+          },
+          "periods": {
+            "week": {
+              "zh": {
+                "bars": [
+                  "11/3 二",
+                  "11/4 三",
+                  "11/5 四",
+                  "11/6 五",
+                  "11/7 六",
+                  "11/8 日",
+                  "今天"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "900",
+                    "unit": "",
+                    "sub": "11 月 5 日起",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "未定价 33%",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "连续使用",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "5 天里用了 1 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "11/3 Tue",
+                  "11/4 Wed",
+                  "11/5 Thu",
+                  "11/6 Fri",
+                  "11/7 Sat",
+                  "11/8 Sun",
+                  "Today"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "900",
+                    "unit": "",
+                    "sub": "from Nov 5",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "33% unpriced",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Current streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 1 of 5 days",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "month": {
+              "zh": {
+                "bars": [
+                  "10/11",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/18",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/25",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "11/1",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "今天"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "900",
+                    "unit": "",
+                    "sub": "11 月 5 日起",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "未定价 33%",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "连续使用",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "5 天里用了 1 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "10/11",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/18",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/25",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "11/1",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "Today"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "900",
+                    "unit": "",
+                    "sub": "from Nov 5",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "33% unpriced",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Current streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 1 of 5 days",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "year": {
+              "zh": {
+                "bars": [
+                  "12 月",
+                  "1 月",
+                  "2 月",
+                  "3 月",
+                  "4 月",
+                  "5 月",
+                  "6 月",
+                  "7 月",
+                  "8 月",
+                  "9 月",
+                  "10 月",
+                  "11 月"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "900",
+                    "unit": "",
+                    "sub": "11 月 5 日起",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "未定价 33%",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "最长连续",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "有记录的 5 天里用了 1 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "Dec",
+                  "Jan",
+                  "Feb",
+                  "Mar",
+                  "Apr",
+                  "May",
+                  "Jun",
+                  "Jul",
+                  "Aug",
+                  "Sep",
+                  "Oct",
+                  "Nov"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "900",
+                    "unit": "",
+                    "sub": "from Nov 5",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "33% unpriced",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Longest streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 1 of 5 recorded days",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "all": {
+              "zh": {
+                "bars": [
+                  "11 月"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "900",
+                    "unit": "",
+                    "sub": "11 月 5 日起",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "未定价 33%",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "最长连续",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "有记录的 5 天里用了 1 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "Nov"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "900",
+                    "unit": "",
+                    "sub": "from Nov 5",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "33% unpriced",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Longest streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 1 of 5 recorded days",
+                    "change": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "one day streak",
+          "now": 1794207600000,
+          "data": {
+            "buckets": [
+              {
+                "hour": 1794189600000,
+                "agent": "pi",
+                "model": "m",
+                "project": "wavi",
+                "input": 0,
+                "output": 0,
+                "cacheRead": 1,
+                "cacheWrite": 0,
+                "cost": 0.000001,
+                "unpriced": 0
+              }
+            ],
+            "sessions": [],
+            "firstAt": {
+              "pi": 1794186000000
+            }
+          },
+          "periods": {
+            "week": {
+              "zh": {
+                "bars": [
+                  "11/3 二",
+                  "11/4 三",
+                  "11/5 四",
+                  "11/6 五",
+                  "11/7 六",
+                  "11/8 日",
+                  "今天"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "1",
+                    "unit": "",
+                    "sub": "11 月 9 日起",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "连续使用",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "1 天里用了 1 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "11/3 Tue",
+                  "11/4 Wed",
+                  "11/5 Thu",
+                  "11/6 Fri",
+                  "11/7 Sat",
+                  "11/8 Sun",
+                  "Today"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "1",
+                    "unit": "",
+                    "sub": "from Nov 9",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Current streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 1 of 1 days",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "month": {
+              "zh": {
+                "bars": [
+                  "10/11",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/18",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/25",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "11/1",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "今天"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "1",
+                    "unit": "",
+                    "sub": "11 月 9 日起",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "连续使用",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "1 天里用了 1 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "10/11",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/18",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/25",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "11/1",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "Today"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "1",
+                    "unit": "",
+                    "sub": "from Nov 9",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Current streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 1 of 1 days",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "year": {
+              "zh": {
+                "bars": [
+                  "12 月",
+                  "1 月",
+                  "2 月",
+                  "3 月",
+                  "4 月",
+                  "5 月",
+                  "6 月",
+                  "7 月",
+                  "8 月",
+                  "9 月",
+                  "10 月",
+                  "11 月"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "1",
+                    "unit": "",
+                    "sub": "11 月 9 日起",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "月均 $0",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "最长连续",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "有记录的 1 天里用了 1 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "Dec",
+                  "Jan",
+                  "Feb",
+                  "Mar",
+                  "Apr",
+                  "May",
+                  "Jun",
+                  "Jul",
+                  "Aug",
+                  "Sep",
+                  "Oct",
+                  "Nov"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "1",
+                    "unit": "",
+                    "sub": "from Nov 9",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "$0 / month",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Longest streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 1 of 1 recorded days",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "all": {
+              "zh": {
+                "bars": [
+                  "11 月"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "1",
+                    "unit": "",
+                    "sub": "11 月 9 日起",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "月均 $0",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "最长连续",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "有记录的 1 天里用了 1 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "Nov"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "1",
+                    "unit": "",
+                    "sub": "from Nov 9",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "$0 / month",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Longest streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 1 of 1 recorded days",
+                    "change": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "nothing on record",
+          "now": 1794207600000,
+          "data": {
+            "buckets": [],
+            "sessions": [],
+            "firstAt": {}
+          },
+          "periods": {
+            "week": {
+              "zh": {
+                "bars": [
+                  "11/3 二",
+                  "11/4 三",
+                  "11/5 四",
+                  "11/6 五",
+                  "11/7 六",
+                  "11/8 日",
+                  "今天"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "连续使用",
+                    "num": "0",
+                    "unit": "天",
+                    "sub": "",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "11/3 Tue",
+                  "11/4 Wed",
+                  "11/5 Thu",
+                  "11/6 Fri",
+                  "11/7 Sat",
+                  "11/8 Sun",
+                  "Today"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Current streak",
+                    "num": "0",
+                    "unit": "days",
+                    "sub": "",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "month": {
+              "zh": {
+                "bars": [
+                  "10/11",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/18",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/25",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "11/1",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "今天"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "连续使用",
+                    "num": "0",
+                    "unit": "天",
+                    "sub": "",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "10/11",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/18",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/25",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "11/1",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "Today"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Current streak",
+                    "num": "0",
+                    "unit": "days",
+                    "sub": "",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "year": {
+              "zh": {
+                "bars": [
+                  "12 月",
+                  "1 月",
+                  "2 月",
+                  "3 月",
+                  "4 月",
+                  "5 月",
+                  "6 月",
+                  "7 月",
+                  "8 月",
+                  "9 月",
+                  "10 月",
+                  "11 月"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "最长连续",
+                    "num": "0",
+                    "unit": "天",
+                    "sub": "",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "Dec",
+                  "Jan",
+                  "Feb",
+                  "Mar",
+                  "Apr",
+                  "May",
+                  "Jun",
+                  "Jul",
+                  "Aug",
+                  "Sep",
+                  "Oct",
+                  "Nov"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Longest streak",
+                    "num": "0",
+                    "unit": "days",
+                    "sub": "",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "all": {
+              "zh": {
+                "bars": [
+                  "11 月"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "最长连续",
+                    "num": "0",
+                    "unit": "天",
+                    "sub": "",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "Nov"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Longest streak",
+                    "num": "0",
+                    "unit": "days",
+                    "sub": "",
+                    "change": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "two years of months",
+          "now": 1794207600000,
+          "data": {
+            "buckets": [
+              {
+                "hour": 1735657200000,
+                "agent": "codex",
+                "model": "m",
+                "project": "wavi",
+                "input": 0,
+                "output": 0,
+                "cacheRead": 5000,
+                "cacheWrite": 0,
+                "cost": 0.005,
+                "unpriced": 0
+              },
+              {
+                "hour": 1772910000000,
+                "agent": "claude",
+                "model": "m",
+                "project": "wavi",
+                "input": 0,
+                "output": 0,
+                "cacheRead": 9000000,
+                "cacheWrite": 0,
+                "cost": 9,
+                "unpriced": 0
+              }
+            ],
+            "sessions": [],
+            "firstAt": {
+              "codex": 1735657200000,
+              "claude": 1772910000000
+            }
+          },
+          "periods": {
+            "week": {
+              "zh": {
+                "bars": [
+                  "11/3 二",
+                  "11/4 三",
+                  "11/5 四",
+                  "11/6 五",
+                  "11/7 六",
+                  "11/8 日",
+                  "今天"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "连续使用",
+                    "num": "0",
+                    "unit": "天",
+                    "sub": "7 天里用了 0 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "11/3 Tue",
+                  "11/4 Wed",
+                  "11/5 Thu",
+                  "11/6 Fri",
+                  "11/7 Sat",
+                  "11/8 Sun",
+                  "Today"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Current streak",
+                    "num": "0",
+                    "unit": "days",
+                    "sub": "used on 0 of 7 days",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "month": {
+              "zh": {
+                "bars": [
+                  "10/11",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/18",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/25",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "11/1",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "今天"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "连续使用",
+                    "num": "0",
+                    "unit": "天",
+                    "sub": "30 天里用了 0 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "10/11",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/18",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/25",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "11/1",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "Today"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Current streak",
+                    "num": "0",
+                    "unit": "days",
+                    "sub": "used on 0 of 30 days",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "year": {
+              "zh": {
+                "bars": [
+                  "12 月",
+                  "1 月",
+                  "2 月",
+                  "3 月",
+                  "4 月",
+                  "5 月",
+                  "6 月",
+                  "7 月",
+                  "8 月",
+                  "9 月",
+                  "10 月",
+                  "11 月"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "900",
+                    "unit": "万",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$9",
+                    "unit": "",
+                    "sub": "月均 $1",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "最长连续",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "有记录的 344 天里用了 1 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "Dec",
+                  "Jan",
+                  "Feb",
+                  "Mar",
+                  "Apr",
+                  "May",
+                  "Jun",
+                  "Jul",
+                  "Aug",
+                  "Sep",
+                  "Oct",
+                  "Nov"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "9.00",
+                    "unit": "M",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$9",
+                    "unit": "",
+                    "sub": "$1 / month",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Longest streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 1 of 344 recorded days",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "all": {
+              "zh": {
+                "bars": [
+                  "12 月",
+                  "",
+                  "2 月",
+                  "",
+                  "4 月",
+                  "",
+                  "6 月",
+                  "",
+                  "8 月",
+                  "",
+                  "10 月",
+                  "",
+                  "12 月",
+                  "",
+                  "2 月",
+                  "",
+                  "4 月",
+                  "",
+                  "6 月",
+                  "",
+                  "8 月",
+                  "",
+                  "10 月",
+                  "11 月"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "901",
+                    "unit": "万",
+                    "sub": "12 月 31 日起",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$9",
+                    "unit": "",
+                    "sub": "月均 $0",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "最长连续",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "有记录的 679 天里用了 2 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "Dec",
+                  "",
+                  "Feb",
+                  "",
+                  "Apr",
+                  "",
+                  "Jun",
+                  "",
+                  "Aug",
+                  "",
+                  "Oct",
+                  "",
+                  "Dec",
+                  "",
+                  "Feb",
+                  "",
+                  "Apr",
+                  "",
+                  "Jun",
+                  "",
+                  "Aug",
+                  "",
+                  "Oct",
+                  "Nov"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "9.01",
+                    "unit": "M",
+                    "sub": "from Dec 31",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$9",
+                    "unit": "",
+                    "sub": "$0 / month",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Longest streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 2 of 679 recorded days",
+                    "change": false
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "zone": "America/New_York",
+      "cases": [
+        {
+          "name": "a busy month compared with the last",
+          "now": 1794254400000,
+          "data": {
+            "buckets": [
+              {
+                "hour": 1794236400000,
+                "agent": "claude",
+                "model": "m",
+                "project": "wavi",
+                "input": 0,
+                "output": 0,
+                "cacheRead": 48200000,
+                "cacheWrite": 0,
+                "cost": 48.2,
+                "unpriced": 0
+              },
+              {
+                "hour": 1792504800000,
+                "agent": "codex",
+                "model": "m",
+                "project": "wavi",
+                "input": 0,
+                "output": 0,
+                "cacheRead": 30000000,
+                "cacheWrite": 0,
+                "cost": 30,
+                "unpriced": 0
+              },
+              {
+                "hour": 1790344800000,
+                "agent": "claude",
+                "model": "m",
+                "project": "wavi",
+                "input": 0,
+                "output": 0,
+                "cacheRead": 2000000,
+                "cacheWrite": 0,
+                "cost": 2,
+                "unpriced": 0
+              }
+            ],
+            "sessions": [
+              {
+                "agent": "claude",
+                "id": "a",
+                "start": 1794232800000,
+                "end": 1794243600000
+              },
+              {
+                "agent": "codex",
+                "id": "b",
+                "start": 1794240000000,
+                "end": 1794247200000
+              }
+            ],
+            "firstAt": {
+              "claude": 1777644000000,
+              "codex": 1777644000000
+            }
+          },
+          "periods": {
+            "week": {
+              "zh": {
+                "bars": [
+                  "11/3 二",
+                  "11/4 三",
+                  "11/5 四",
+                  "11/6 五",
+                  "11/7 六",
+                  "11/8 日",
+                  "今天"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "4,820",
+                    "unit": "万",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$48",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "2",
+                    "unit": "",
+                    "sub": "最多同时 2 个",
+                    "change": false
+                  },
+                  {
+                    "label": "连续使用",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "7 天里用了 1 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "11/3 Tue",
+                  "11/4 Wed",
+                  "11/5 Thu",
+                  "11/6 Fri",
+                  "11/7 Sat",
+                  "11/8 Sun",
+                  "Today"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "48.2",
+                    "unit": "M",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$48",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "2",
+                    "unit": "",
+                    "sub": "up to 2 at once",
+                    "change": false
+                  },
+                  {
+                    "label": "Current streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 1 of 7 days",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "month": {
+              "zh": {
+                "bars": [
+                  "10/11",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/18",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/25",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "11/1",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "今天"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "7,820",
+                    "unit": "万",
+                    "sub": "比上月 +3810%",
+                    "change": true
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$78",
+                    "unit": "",
+                    "sub": "比上月 +3810%",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "2",
+                    "unit": "",
+                    "sub": "最多同时 2 个",
+                    "change": false
+                  },
+                  {
+                    "label": "连续使用",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "30 天里用了 2 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "10/11",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/18",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/25",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "11/1",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "Today"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "78.2",
+                    "unit": "M",
+                    "sub": "vs last month +3810%",
+                    "change": true
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$78",
+                    "unit": "",
+                    "sub": "vs last month +3810%",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "2",
+                    "unit": "",
+                    "sub": "up to 2 at once",
+                    "change": false
+                  },
+                  {
+                    "label": "Current streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 2 of 30 days",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "year": {
+              "zh": {
+                "bars": [
+                  "12 月",
+                  "1 月",
+                  "2 月",
+                  "3 月",
+                  "4 月",
+                  "5 月",
+                  "6 月",
+                  "7 月",
+                  "8 月",
+                  "9 月",
+                  "10 月",
+                  "11 月"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "8,020",
+                    "unit": "万",
+                    "sub": "5 月 1 日起",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$80",
+                    "unit": "",
+                    "sub": "月均 $11",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "2",
+                    "unit": "",
+                    "sub": "最多同时 2 个",
+                    "change": false
+                  },
+                  {
+                    "label": "最长连续",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "有记录的 193 天里用了 3 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "Dec",
+                  "Jan",
+                  "Feb",
+                  "Mar",
+                  "Apr",
+                  "May",
+                  "Jun",
+                  "Jul",
+                  "Aug",
+                  "Sep",
+                  "Oct",
+                  "Nov"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "80.2",
+                    "unit": "M",
+                    "sub": "from May 1",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$80",
+                    "unit": "",
+                    "sub": "$11 / month",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "2",
+                    "unit": "",
+                    "sub": "up to 2 at once",
+                    "change": false
+                  },
+                  {
+                    "label": "Longest streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 3 of 193 recorded days",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "all": {
+              "zh": {
+                "bars": [
+                  "5 月",
+                  "6 月",
+                  "7 月",
+                  "8 月",
+                  "9 月",
+                  "10 月",
+                  "11 月"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "8,020",
+                    "unit": "万",
+                    "sub": "5 月 1 日起",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$80",
+                    "unit": "",
+                    "sub": "月均 $11",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "2",
+                    "unit": "",
+                    "sub": "最多同时 2 个",
+                    "change": false
+                  },
+                  {
+                    "label": "最长连续",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "有记录的 193 天里用了 3 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "May",
+                  "Jun",
+                  "Jul",
+                  "Aug",
+                  "Sep",
+                  "Oct",
+                  "Nov"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "80.2",
+                    "unit": "M",
+                    "sub": "from May 1",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$80",
+                    "unit": "",
+                    "sub": "$11 / month",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "2",
+                    "unit": "",
+                    "sub": "up to 2 at once",
+                    "change": false
+                  },
+                  {
+                    "label": "Longest streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 3 of 193 recorded days",
+                    "change": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "first log inside the period, some unpriced",
+          "now": 1794254400000,
+          "data": {
+            "buckets": [
+              {
+                "hour": 1794150000000,
+                "agent": "claude",
+                "model": "m",
+                "project": "wavi",
+                "input": 0,
+                "output": 0,
+                "cacheRead": 900,
+                "cacheWrite": 0,
+                "cost": 0.0009,
+                "unpriced": 300
+              }
+            ],
+            "sessions": [],
+            "firstAt": {
+              "claude": 1793890800000
+            }
+          },
+          "periods": {
+            "week": {
+              "zh": {
+                "bars": [
+                  "11/3 二",
+                  "11/4 三",
+                  "11/5 四",
+                  "11/6 五",
+                  "11/7 六",
+                  "11/8 日",
+                  "今天"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "900",
+                    "unit": "",
+                    "sub": "11 月 5 日起",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "未定价 33%",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "连续使用",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "5 天里用了 1 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "11/3 Tue",
+                  "11/4 Wed",
+                  "11/5 Thu",
+                  "11/6 Fri",
+                  "11/7 Sat",
+                  "11/8 Sun",
+                  "Today"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "900",
+                    "unit": "",
+                    "sub": "from Nov 5",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "33% unpriced",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Current streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 1 of 5 days",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "month": {
+              "zh": {
+                "bars": [
+                  "10/11",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/18",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/25",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "11/1",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "今天"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "900",
+                    "unit": "",
+                    "sub": "11 月 5 日起",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "未定价 33%",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "连续使用",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "5 天里用了 1 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "10/11",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/18",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/25",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "11/1",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "Today"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "900",
+                    "unit": "",
+                    "sub": "from Nov 5",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "33% unpriced",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Current streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 1 of 5 days",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "year": {
+              "zh": {
+                "bars": [
+                  "12 月",
+                  "1 月",
+                  "2 月",
+                  "3 月",
+                  "4 月",
+                  "5 月",
+                  "6 月",
+                  "7 月",
+                  "8 月",
+                  "9 月",
+                  "10 月",
+                  "11 月"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "900",
+                    "unit": "",
+                    "sub": "11 月 5 日起",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "未定价 33%",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "最长连续",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "有记录的 5 天里用了 1 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "Dec",
+                  "Jan",
+                  "Feb",
+                  "Mar",
+                  "Apr",
+                  "May",
+                  "Jun",
+                  "Jul",
+                  "Aug",
+                  "Sep",
+                  "Oct",
+                  "Nov"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "900",
+                    "unit": "",
+                    "sub": "from Nov 5",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "33% unpriced",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Longest streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 1 of 5 recorded days",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "all": {
+              "zh": {
+                "bars": [
+                  "11 月"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "900",
+                    "unit": "",
+                    "sub": "11 月 5 日起",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "未定价 33%",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "最长连续",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "有记录的 5 天里用了 1 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "Nov"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "900",
+                    "unit": "",
+                    "sub": "from Nov 5",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "33% unpriced",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Longest streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 1 of 5 recorded days",
+                    "change": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "one day streak",
+          "now": 1794254400000,
+          "data": {
+            "buckets": [
+              {
+                "hour": 1794236400000,
+                "agent": "pi",
+                "model": "m",
+                "project": "wavi",
+                "input": 0,
+                "output": 0,
+                "cacheRead": 1,
+                "cacheWrite": 0,
+                "cost": 0.000001,
+                "unpriced": 0
+              }
+            ],
+            "sessions": [],
+            "firstAt": {
+              "pi": 1794232800000
+            }
+          },
+          "periods": {
+            "week": {
+              "zh": {
+                "bars": [
+                  "11/3 二",
+                  "11/4 三",
+                  "11/5 四",
+                  "11/6 五",
+                  "11/7 六",
+                  "11/8 日",
+                  "今天"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "1",
+                    "unit": "",
+                    "sub": "11 月 9 日起",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "连续使用",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "1 天里用了 1 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "11/3 Tue",
+                  "11/4 Wed",
+                  "11/5 Thu",
+                  "11/6 Fri",
+                  "11/7 Sat",
+                  "11/8 Sun",
+                  "Today"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "1",
+                    "unit": "",
+                    "sub": "from Nov 9",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Current streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 1 of 1 days",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "month": {
+              "zh": {
+                "bars": [
+                  "10/11",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/18",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/25",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "11/1",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "今天"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "1",
+                    "unit": "",
+                    "sub": "11 月 9 日起",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "连续使用",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "1 天里用了 1 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "10/11",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/18",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/25",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "11/1",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "Today"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "1",
+                    "unit": "",
+                    "sub": "from Nov 9",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Current streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 1 of 1 days",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "year": {
+              "zh": {
+                "bars": [
+                  "12 月",
+                  "1 月",
+                  "2 月",
+                  "3 月",
+                  "4 月",
+                  "5 月",
+                  "6 月",
+                  "7 月",
+                  "8 月",
+                  "9 月",
+                  "10 月",
+                  "11 月"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "1",
+                    "unit": "",
+                    "sub": "11 月 9 日起",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "月均 $0",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "最长连续",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "有记录的 1 天里用了 1 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "Dec",
+                  "Jan",
+                  "Feb",
+                  "Mar",
+                  "Apr",
+                  "May",
+                  "Jun",
+                  "Jul",
+                  "Aug",
+                  "Sep",
+                  "Oct",
+                  "Nov"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "1",
+                    "unit": "",
+                    "sub": "from Nov 9",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "$0 / month",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Longest streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 1 of 1 recorded days",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "all": {
+              "zh": {
+                "bars": [
+                  "11 月"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "1",
+                    "unit": "",
+                    "sub": "11 月 9 日起",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "月均 $0",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "最长连续",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "有记录的 1 天里用了 1 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "Nov"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "1",
+                    "unit": "",
+                    "sub": "from Nov 9",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "$0 / month",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Longest streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 1 of 1 recorded days",
+                    "change": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "nothing on record",
+          "now": 1794254400000,
+          "data": {
+            "buckets": [],
+            "sessions": [],
+            "firstAt": {}
+          },
+          "periods": {
+            "week": {
+              "zh": {
+                "bars": [
+                  "11/3 二",
+                  "11/4 三",
+                  "11/5 四",
+                  "11/6 五",
+                  "11/7 六",
+                  "11/8 日",
+                  "今天"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "连续使用",
+                    "num": "0",
+                    "unit": "天",
+                    "sub": "",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "11/3 Tue",
+                  "11/4 Wed",
+                  "11/5 Thu",
+                  "11/6 Fri",
+                  "11/7 Sat",
+                  "11/8 Sun",
+                  "Today"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Current streak",
+                    "num": "0",
+                    "unit": "days",
+                    "sub": "",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "month": {
+              "zh": {
+                "bars": [
+                  "10/11",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/18",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/25",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "11/1",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "今天"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "连续使用",
+                    "num": "0",
+                    "unit": "天",
+                    "sub": "",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "10/11",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/18",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/25",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "11/1",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "Today"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Current streak",
+                    "num": "0",
+                    "unit": "days",
+                    "sub": "",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "year": {
+              "zh": {
+                "bars": [
+                  "12 月",
+                  "1 月",
+                  "2 月",
+                  "3 月",
+                  "4 月",
+                  "5 月",
+                  "6 月",
+                  "7 月",
+                  "8 月",
+                  "9 月",
+                  "10 月",
+                  "11 月"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "最长连续",
+                    "num": "0",
+                    "unit": "天",
+                    "sub": "",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "Dec",
+                  "Jan",
+                  "Feb",
+                  "Mar",
+                  "Apr",
+                  "May",
+                  "Jun",
+                  "Jul",
+                  "Aug",
+                  "Sep",
+                  "Oct",
+                  "Nov"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Longest streak",
+                    "num": "0",
+                    "unit": "days",
+                    "sub": "",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "all": {
+              "zh": {
+                "bars": [
+                  "11 月"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "最长连续",
+                    "num": "0",
+                    "unit": "天",
+                    "sub": "",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "Nov"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Longest streak",
+                    "num": "0",
+                    "unit": "days",
+                    "sub": "",
+                    "change": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "name": "two years of months",
+          "now": 1794254400000,
+          "data": {
+            "buckets": [
+              {
+                "hour": 1735704000000,
+                "agent": "codex",
+                "model": "m",
+                "project": "wavi",
+                "input": 0,
+                "output": 0,
+                "cacheRead": 5000,
+                "cacheWrite": 0,
+                "cost": 0.005,
+                "unpriced": 0
+              },
+              {
+                "hour": 1772953200000,
+                "agent": "claude",
+                "model": "m",
+                "project": "wavi",
+                "input": 0,
+                "output": 0,
+                "cacheRead": 9000000,
+                "cacheWrite": 0,
+                "cost": 9,
+                "unpriced": 0
+              }
+            ],
+            "sessions": [],
+            "firstAt": {
+              "codex": 1735704000000,
+              "claude": 1772953200000
+            }
+          },
+          "periods": {
+            "week": {
+              "zh": {
+                "bars": [
+                  "11/3 二",
+                  "11/4 三",
+                  "11/5 四",
+                  "11/6 五",
+                  "11/7 六",
+                  "11/8 日",
+                  "今天"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "连续使用",
+                    "num": "0",
+                    "unit": "天",
+                    "sub": "7 天里用了 0 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "11/3 Tue",
+                  "11/4 Wed",
+                  "11/5 Thu",
+                  "11/6 Fri",
+                  "11/7 Sat",
+                  "11/8 Sun",
+                  "Today"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Current streak",
+                    "num": "0",
+                    "unit": "days",
+                    "sub": "used on 0 of 7 days",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "month": {
+              "zh": {
+                "bars": [
+                  "10/11",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/18",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/25",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "11/1",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "今天"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "连续使用",
+                    "num": "0",
+                    "unit": "天",
+                    "sub": "30 天里用了 0 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "10/11",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/18",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "10/25",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "11/1",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "",
+                  "Today"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Current streak",
+                    "num": "0",
+                    "unit": "days",
+                    "sub": "used on 0 of 30 days",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "year": {
+              "zh": {
+                "bars": [
+                  "12 月",
+                  "1 月",
+                  "2 月",
+                  "3 月",
+                  "4 月",
+                  "5 月",
+                  "6 月",
+                  "7 月",
+                  "8 月",
+                  "9 月",
+                  "10 月",
+                  "11 月"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "900",
+                    "unit": "万",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$9",
+                    "unit": "",
+                    "sub": "月均 $1",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "最长连续",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "有记录的 344 天里用了 1 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "Dec",
+                  "Jan",
+                  "Feb",
+                  "Mar",
+                  "Apr",
+                  "May",
+                  "Jun",
+                  "Jul",
+                  "Aug",
+                  "Sep",
+                  "Oct",
+                  "Nov"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "9.00",
+                    "unit": "M",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$9",
+                    "unit": "",
+                    "sub": "$1 / month",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Longest streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 1 of 344 recorded days",
+                    "change": false
+                  }
+                ]
+              }
+            },
+            "all": {
+              "zh": {
+                "bars": [
+                  "12 月",
+                  "",
+                  "2 月",
+                  "",
+                  "4 月",
+                  "",
+                  "6 月",
+                  "",
+                  "8 月",
+                  "",
+                  "10 月",
+                  "",
+                  "12 月",
+                  "",
+                  "2 月",
+                  "",
+                  "4 月",
+                  "",
+                  "6 月",
+                  "",
+                  "8 月",
+                  "",
+                  "10 月",
+                  "11 月"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "901",
+                    "unit": "万",
+                    "sub": "12 月 31 日起",
+                    "change": false
+                  },
+                  {
+                    "label": "API 等价",
+                    "num": "$9",
+                    "unit": "",
+                    "sub": "月均 $0",
+                    "change": false
+                  },
+                  {
+                    "label": "会话",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "最长连续",
+                    "num": "1",
+                    "unit": "天",
+                    "sub": "有记录的 679 天里用了 2 天",
+                    "change": false
+                  }
+                ]
+              },
+              "en": {
+                "bars": [
+                  "Dec",
+                  "",
+                  "Feb",
+                  "",
+                  "Apr",
+                  "",
+                  "Jun",
+                  "",
+                  "Aug",
+                  "",
+                  "Oct",
+                  "",
+                  "Dec",
+                  "",
+                  "Feb",
+                  "",
+                  "Apr",
+                  "",
+                  "Jun",
+                  "",
+                  "Aug",
+                  "",
+                  "Oct",
+                  "Nov"
+                ],
+                "kpis": [
+                  {
+                    "label": "Token",
+                    "num": "9.01",
+                    "unit": "M",
+                    "sub": "from Dec 31",
+                    "change": false
+                  },
+                  {
+                    "label": "API equivalent",
+                    "num": "$9",
+                    "unit": "",
+                    "sub": "$0 / month",
+                    "change": false
+                  },
+                  {
+                    "label": "Sessions",
+                    "num": "0",
+                    "unit": "",
+                    "sub": "",
+                    "change": false
+                  },
+                  {
+                    "label": "Longest streak",
+                    "num": "1",
+                    "unit": "day",
+                    "sub": "used on 2 of 679 recorded days",
+                    "change": false
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "niceMax": [
+    {
+      "n": 0,
+      "out": 1
+    },
+    {
+      "n": 0.3,
+      "out": 0.4
+    },
+    {
+      "n": 1,
+      "out": 1
+    },
+    {
+      "n": 7,
+      "out": 10
+    },
+    {
+      "n": 10,
+      "out": 10
+    },
+    {
+      "n": 11,
+      "out": 20
+    },
+    {
+      "n": 99,
+      "out": 100
+    },
+    {
+      "n": 250,
+      "out": 250
+    },
+    {
+      "n": 999,
+      "out": 1000
+    },
+    {
+      "n": 1000,
+      "out": 1000
+    },
+    {
+      "n": 1001,
+      "out": 2000
+    },
+    {
+      "n": 12345,
+      "out": 20000
+    },
+    {
+      "n": 2000000,
+      "out": 2000000
+    },
+    {
+      "n": 2400000,
+      "out": 2500000
+    },
+    {
+      "n": 48200000,
+      "out": 50000000
+    },
+    {
+      "n": 100000000,
+      "out": 100000000
+    },
+    {
+      "n": 150000000,
+      "out": 200000000
+    },
+    {
+      "n": 990000000,
+      "out": 1000000000
+    },
+    {
+      "n": 1000000000,
+      "out": 1000000000
+    },
+    {
+      "n": 3200000000,
+      "out": 4000000000
+    }
+  ],
+  "axis": {
+    "zh": [
+      {
+        "n": 0,
+        "max": 0,
+        "out": "0"
+      },
+      {
+        "n": 0,
+        "max": 0,
+        "out": "0"
+      },
+      {
+        "n": 0.3,
+        "max": 0.3,
+        "out": "0"
+      },
+      {
+        "n": 0.15,
+        "max": 0.3,
+        "out": "0"
+      },
+      {
+        "n": 1,
+        "max": 1,
+        "out": "1"
+      },
+      {
+        "n": 0.5,
+        "max": 1,
+        "out": "1"
+      },
+      {
+        "n": 7,
+        "max": 7,
+        "out": "7"
+      },
+      {
+        "n": 3.5,
+        "max": 7,
+        "out": "4"
+      },
+      {
+        "n": 10,
+        "max": 10,
+        "out": "10"
+      },
+      {
+        "n": 5,
+        "max": 10,
+        "out": "5"
+      },
+      {
+        "n": 11,
+        "max": 11,
+        "out": "11"
+      },
+      {
+        "n": 5.5,
+        "max": 11,
+        "out": "6"
+      },
+      {
+        "n": 99,
+        "max": 99,
+        "out": "99"
+      },
+      {
+        "n": 49.5,
+        "max": 99,
+        "out": "50"
+      },
+      {
+        "n": 250,
+        "max": 250,
+        "out": "250"
+      },
+      {
+        "n": 125,
+        "max": 250,
+        "out": "125"
+      },
+      {
+        "n": 999,
+        "max": 999,
+        "out": "999"
+      },
+      {
+        "n": 499.5,
+        "max": 999,
+        "out": "500"
+      },
+      {
+        "n": 1000,
+        "max": 1000,
+        "out": "1K"
+      },
+      {
+        "n": 500,
+        "max": 1000,
+        "out": "0.5K"
+      },
+      {
+        "n": 1001,
+        "max": 1001,
+        "out": "1K"
+      },
+      {
+        "n": 500.5,
+        "max": 1001,
+        "out": "0.5K"
+      },
+      {
+        "n": 12345,
+        "max": 12345,
+        "out": "12.35K"
+      },
+      {
+        "n": 6172.5,
+        "max": 12345,
+        "out": "6.17K"
+      },
+      {
+        "n": 2000000,
+        "max": 2000000,
+        "out": "2M"
+      },
+      {
+        "n": 1000000,
+        "max": 2000000,
+        "out": "1M"
+      },
+      {
+        "n": 2400000,
+        "max": 2400000,
+        "out": "2.4M"
+      },
+      {
+        "n": 1200000,
+        "max": 2400000,
+        "out": "1.2M"
+      },
+      {
+        "n": 48200000,
+        "max": 48200000,
+        "out": "48.2M"
+      },
+      {
+        "n": 24100000,
+        "max": 48200000,
+        "out": "24.1M"
+      },
+      {
+        "n": 100000000,
+        "max": 100000000,
+        "out": "1 亿"
+      },
+      {
+        "n": 50000000,
+        "max": 100000000,
+        "out": "0.5 亿"
+      },
+      {
+        "n": 150000000,
+        "max": 150000000,
+        "out": "1.5 亿"
+      },
+      {
+        "n": 75000000,
+        "max": 150000000,
+        "out": "0.75 亿"
+      },
+      {
+        "n": 990000000,
+        "max": 990000000,
+        "out": "9.9 亿"
+      },
+      {
+        "n": 495000000,
+        "max": 990000000,
+        "out": "4.95 亿"
+      },
+      {
+        "n": 1000000000,
+        "max": 1000000000,
+        "out": "10 亿"
+      },
+      {
+        "n": 500000000,
+        "max": 1000000000,
+        "out": "5 亿"
+      },
+      {
+        "n": 3200000000,
+        "max": 3200000000,
+        "out": "32 亿"
+      },
+      {
+        "n": 1600000000,
+        "max": 3200000000,
+        "out": "16 亿"
+      }
+    ],
+    "en": [
+      {
+        "n": 0,
+        "max": 0,
+        "out": "0"
+      },
+      {
+        "n": 0,
+        "max": 0,
+        "out": "0"
+      },
+      {
+        "n": 0.3,
+        "max": 0.3,
+        "out": "0"
+      },
+      {
+        "n": 0.15,
+        "max": 0.3,
+        "out": "0"
+      },
+      {
+        "n": 1,
+        "max": 1,
+        "out": "1"
+      },
+      {
+        "n": 0.5,
+        "max": 1,
+        "out": "1"
+      },
+      {
+        "n": 7,
+        "max": 7,
+        "out": "7"
+      },
+      {
+        "n": 3.5,
+        "max": 7,
+        "out": "4"
+      },
+      {
+        "n": 10,
+        "max": 10,
+        "out": "10"
+      },
+      {
+        "n": 5,
+        "max": 10,
+        "out": "5"
+      },
+      {
+        "n": 11,
+        "max": 11,
+        "out": "11"
+      },
+      {
+        "n": 5.5,
+        "max": 11,
+        "out": "6"
+      },
+      {
+        "n": 99,
+        "max": 99,
+        "out": "99"
+      },
+      {
+        "n": 49.5,
+        "max": 99,
+        "out": "50"
+      },
+      {
+        "n": 250,
+        "max": 250,
+        "out": "250"
+      },
+      {
+        "n": 125,
+        "max": 250,
+        "out": "125"
+      },
+      {
+        "n": 999,
+        "max": 999,
+        "out": "999"
+      },
+      {
+        "n": 499.5,
+        "max": 999,
+        "out": "500"
+      },
+      {
+        "n": 1000,
+        "max": 1000,
+        "out": "1K"
+      },
+      {
+        "n": 500,
+        "max": 1000,
+        "out": "0.5K"
+      },
+      {
+        "n": 1001,
+        "max": 1001,
+        "out": "1K"
+      },
+      {
+        "n": 500.5,
+        "max": 1001,
+        "out": "0.5K"
+      },
+      {
+        "n": 12345,
+        "max": 12345,
+        "out": "12.35K"
+      },
+      {
+        "n": 6172.5,
+        "max": 12345,
+        "out": "6.17K"
+      },
+      {
+        "n": 2000000,
+        "max": 2000000,
+        "out": "2M"
+      },
+      {
+        "n": 1000000,
+        "max": 2000000,
+        "out": "1M"
+      },
+      {
+        "n": 2400000,
+        "max": 2400000,
+        "out": "2.4M"
+      },
+      {
+        "n": 1200000,
+        "max": 2400000,
+        "out": "1.2M"
+      },
+      {
+        "n": 48200000,
+        "max": 48200000,
+        "out": "48.2M"
+      },
+      {
+        "n": 24100000,
+        "max": 48200000,
+        "out": "24.1M"
+      },
+      {
+        "n": 100000000,
+        "max": 100000000,
+        "out": "100M"
+      },
+      {
+        "n": 50000000,
+        "max": 100000000,
+        "out": "50M"
+      },
+      {
+        "n": 150000000,
+        "max": 150000000,
+        "out": "150M"
+      },
+      {
+        "n": 75000000,
+        "max": 150000000,
+        "out": "75M"
+      },
+      {
+        "n": 990000000,
+        "max": 990000000,
+        "out": "990M"
+      },
+      {
+        "n": 495000000,
+        "max": 990000000,
+        "out": "495M"
+      },
+      {
+        "n": 1000000000,
+        "max": 1000000000,
+        "out": "1B"
+      },
+      {
+        "n": 500000000,
+        "max": 1000000000,
+        "out": "0.5B"
+      },
+      {
+        "n": 3200000000,
+        "max": 3200000000,
+        "out": "3.2B"
+      },
+      {
+        "n": 1600000000,
+        "max": 3200000000,
+        "out": "1.6B"
+      }
+    ]
+  },
+  "share": [
+    {
+      "s": 0,
+      "out": "0%"
+    },
+    {
+      "s": 0.001,
+      "out": "<1%"
+    },
+    {
+      "s": 0.0099,
+      "out": "<1%"
+    },
+    {
+      "s": 0.01,
+      "out": "1%"
+    },
+    {
+      "s": 0.105,
+      "out": "11%"
+    },
+    {
+      "s": 0.115,
+      "out": "12%"
+    },
+    {
+      "s": 0.5,
+      "out": "50%"
+    },
+    {
+      "s": 0.995,
+      "out": "100%"
+    },
+    {
+      "s": 1,
+      "out": "100%"
+    }
+  ]
+}

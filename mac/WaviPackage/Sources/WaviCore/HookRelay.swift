@@ -10,10 +10,10 @@
 // bridge.ts `applyReading`) and every Claude and Codex transcript's token spend (TranscriptMeter: `spend`,
 // `sourceOf`); what they find comes out as AgentEvents like a hook's.
 //
-// The todo list follows the todo tools (todo-progress.ts `applyTodoTool`, WaviKit `Todos`) and a permission prompt
-// carries what "allow always" would allow (permission-scope.ts, WaviKit `AllowAlwaysScope`).
-//
-// Not ported yet (their WaviKit logic is not either): the turn's checks (turn-checks.ts, check-commands.ts, N2b).
+// The todo list follows the todo tools (todo-progress.ts `applyTodoTool`, WaviKit `Todos`), the turn's checks follow
+// prompts, edits and Bash calls (bridge.ts `followChecks`, WaviKit `TurnChecks` and `CheckCommands`, a folder's
+// package.json scripts through `scripts`) and a permission prompt carries what "allow always" would allow
+// (permission-scope.ts, WaviKit `AllowAlwaysScope`).
 import Foundation
 import WaviKit
 
@@ -143,6 +143,8 @@ public final class HookRelay {
     var todos: [TodoItem] = []
     /// False once the agent said it is off the vendor's plan (AgentEvent `billing`).
     var plan = true
+    /// The checks of the current turn (PRD F9 / F4 “这一轮跑过哪些检查”).
+    var checks = TurnChecks.empty
     var model: String?
     var effort: String?
     var permission: String?
@@ -173,6 +175,8 @@ public final class HookRelay {
   /// False behind a daemon that answers a relayed PermissionRequest before the hold ends (`relayOutlastsHold`).
   private let relayHolds: Bool
   private let rule: AutoCompactRule
+  /// A folder's package.json scripts, so `npm run check` counts as what it runs.
+  private let scripts: ScriptsLookup?
   private let now: () -> Double
   private let newId: () -> String
 
@@ -183,6 +187,7 @@ public final class HookRelay {
     rule: AutoCompactRule = SessionMeta.autoCompactRuleFromEnv(AppEnvironment.current()),
     dataDirs: AgentDataDirs = HookRelay.defaultDataDirs(),
     timeoutMs: Int = HookRelay.permissionTimeoutMs, scheduler: any HookScheduler = TaskHookScheduler(),
+    scripts: ScriptsLookup? = PackageScriptsReader().lookup,
     now: @escaping () -> Double = { Date().timeIntervalSince1970 * 1000 },
     newId: @escaping () -> String = { UUID().uuidString.lowercased() }
   ) {
@@ -190,6 +195,7 @@ public final class HookRelay {
     self.rule = rule
     self.timeoutMs = timeoutMs
     self.scheduler = scheduler
+    self.scripts = scripts
     self.now = now
     self.newId = newId
     relayHolds = HookEndpointInfo.relayOutlastsHold(endpoint, holdMs: HookRelay.permissionTimeoutMs)
@@ -259,6 +265,7 @@ public final class HookRelay {
     if let context = kept.context { emit(sessionId, agent, .context(context)) }
     if !kept.todos.isEmpty { emit(sessionId, agent, .todos(kept.todos)) }
     if !kept.plan { emit(sessionId, agent, .billing(plan: false)) }
+    if kept.checks.any { emit(sessionId, agent, .checks(kept.checks)) }
     if kept.model != nil || kept.effort != nil || kept.permission != nil {
       emit(sessionId, agent, .agentSettings(model: kept.model, effort: kept.effort, permission: kept.permission))
     }
@@ -372,6 +379,39 @@ public final class HookRelay {
     emit(sessionId, agent, .todos(todos))
   }
 
+  /// Only a change is emitted; a new turn of a session that never edited or checked anything changes nothing on screen.
+  private func setChecks(_ sessionId: String, _ agent: HookAgent, _ checks: TurnChecks) {
+    var current = metaOf(sessionId)
+    let silent = TurnChecks.same(current.checks, checks) || (!current.checks.any && !checks.any)
+    current.checks = checks
+    meta[sessionId] = current
+    if silent { return }
+    emit(sessionId, agent, .checks(checks))
+  }
+
+  private static let editTools: Set<String> = ["Edit", "Write", "MultiEdit", "NotebookEdit"]
+
+  /// What this hook says about the turn's checks (bridge.ts `followChecks`): a new turn, an edit, a finished Bash call.
+  /// Wavi's own messages (a hand-off) continue the user's turn.
+  private func followChecks(_ sessionId: String, _ agent: HookAgent, at: Double, _ normalized: NormalizedHook) {
+    var checks = metaOf(sessionId).checks
+    if normalized.cleared { checks = TurnChecks(since: 0, edited: false, runs: [], known: checks.known) }
+    let byWavi = normalized.events.contains {
+      if case .promptSubmit(let prompt) = $0 { TurnChecks.isWaviPrompt(prompt) } else { false }
+    }
+    if normalized.newTurn && !byWavi { checks = checks.beginTurn(at: at) }
+    for event in normalized.events {
+      if case .toolEnd(let tool, _, let ok, _) = event, ok, Self.editTools.contains(tool) {
+        checks = checks.recordEdit()
+      }
+    }
+    if let call = normalized.bashCall {
+      checks = checks.recordRuns(
+        CheckCommands.checkRunsOf(call.command, call.result, at: at, dir: call.dir ?? "/", scripts: scripts))
+    }
+    setChecks(sessionId, agent, checks)
+  }
+
   private func setPlan(_ sessionId: String, _ agent: HookAgent, _ plan: Bool) {
     meter.setPlan(sessionId, plan)
     var current = metaOf(sessionId)
@@ -456,6 +496,7 @@ public final class HookRelay {
       // Sent by the shim after an agent started by hand ended (Codex has no SessionEnd of its own).
       setTodos(sessionId, agent, [])
       setContext(sessionId, agent, nil)
+      setChecks(sessionId, agent, .empty)
       var current = metaOf(sessionId)
       current.plan = true
       meta[sessionId] = current
@@ -487,6 +528,10 @@ public final class HookRelay {
       setTodos(sessionId, agent, next)
     }
     if let usage = normalized.usage, metaOf(sessionId).plan { emit(.usage(usage)) }
+    let toolEnded = normalized.events.contains { if case .toolEnd = $0 { true } else { false } }
+    if normalized.cleared || normalized.newTurn || normalized.bashCall != nil || toolEnded {
+      followChecks(sessionId, agent, at: at, normalized)
+    }
 
     // The user answered in the TUI (or the turn moved on): withdraw what is still shown.
     switch normalized.clears {

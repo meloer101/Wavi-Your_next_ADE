@@ -1,7 +1,8 @@
-// 设置 · 额度 (Figma 139B; src/renderer/settings/UsagePane.tsx, PRD F11 · 额度页): the period, then a group per plan
-// vendor (Claude Code, Codex) — its windows with their reset and used %, and the tokens the agent's own logs on this Mac
-// record for the period — and 提醒 (settings.json `alerts.usage`). Opening the page asks every account once (the
-// service keeps its own limits) and scans the logs.
+// 设置 · 额度 (Figma 139B / 142J; src/renderer/settings/UsagePane.tsx, PRD F11 · 额度页): the period, then a group per
+// plan vendor (Claude Code, Codex) — its windows with their reset and used %, and the tokens the agent's own logs on this
+// Mac record for the period — then the statistics of every agent's logs (UsageStatsViews.swift) and 提醒
+// (settings.json `alerts.usage`). Opening the page asks every account once (the service keeps its own limits) and scans
+// the logs.
 import SwiftUI
 import WaviCore
 import WaviKit
@@ -11,10 +12,19 @@ struct UsagePane: View {
     case loading
     case failed
     case ok(UsageDataset)
+
+    var loaded: Bool { if case .ok = self { true } else { false } }
+  }
+
+  private struct HeatKey: Equatable {
+    let day: Date
+    let loaded: Bool
   }
 
   @State private var period = StatsPeriod.month
   @State private var stats = Stats.loading
+  /// The past year's heatmap: made once the logs are read and again each new day, not on every 15 s tick.
+  @State private var heat: Heatmap?
   @State private var installed: Set<CliAgent> = []
   @Bindable private var settings = SettingsFile.shared
 
@@ -44,11 +54,18 @@ struct UsagePane: View {
         ForEach(vendors(now), id: \.self) { vendor in
           vendorGroup(vendor, view: view, now: now)
         }
+        // The token statistics of every agent's logs (Figma 142J).
+        if let view, let heat {
+          UsageStatsSection(view: view, heat: heat, lang: model.lang)
+        }
         SettingsGroup(title: "提醒") {
           SettingsRow(label: Self.alertLabel) {
             Toggle(Self.alertLabel, isOn: alerts).toggleStyle(.switch)
           }
         }
+      }
+      .task(id: HeatKey(day: Calendar.current.startOfDay(for: timeline.date), loaded: stats.loaded)) {
+        if case .ok(let data) = stats { heat = UsageStats.heatmap(data, now: now) }
       }
     }
     #if DEBUG

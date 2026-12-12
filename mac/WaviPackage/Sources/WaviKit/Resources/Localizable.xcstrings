@@ -683,6 +683,24 @@
         }
       }
     },
+    "%@起" : {
+      "comment" : "settings · usage: statistics (settings/usage/labels.ts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "from %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@起"
+          }
+        }
+      }
+    },
     "%@里有进行中的%@：先完成或放弃它" : {
       "comment" : "ship (main): a place (this worktree, the base's working tree), an operation's name",
       "localizations" : {
@@ -760,6 +778,36 @@
         }
       }
     },
+    "%lld 天" : {
+      "comment" : "settings · usage: statistics (settings/usage/labels.ts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld days"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 天"
+          }
+        }
+      }
+    },
     "%lld 天前归档" : {
       "comment" : "archive: the 历史 row's age, two days or more",
       "localizations" : {
@@ -767,6 +815,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Archived %lld days ago"
+          }
+        }
+      }
+    },
+    "%lld 天里用了 %lld 天" : {
+      "comment" : "settings · usage: statistics (settings/usage/labels.ts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "used on %2$lld of %1$lld days"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 天里用了 %lld 天"
           }
         }
       }
@@ -801,6 +867,42 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld/%lld 起" : {
+      "comment" : "settings · usage: statistics (settings/usage/labels.ts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "from %lld/%lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld/%lld 起"
+          }
+        }
+      }
+    },
+    "%lldm 前" : {
+      "comment" : "team strip: lane axis (team/lane-layout.ts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldm ago"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldm 前"
           }
         }
       }
@@ -944,6 +1046,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "API error"
+          }
+        }
+      }
+    },
+    "API 等价" : {
+      "comment" : "settings · usage: statistics (settings/usage/labels.ts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API equivalent"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API 等价"
           }
         }
       }
@@ -2585,6 +2705,24 @@
         }
       }
     },
+    "今天" : {
+      "comment" : "settings · usage: statistics (settings/usage/labels.ts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天"
+          }
+        }
+      }
+    },
     "从 %@ 拉取" : {
       "comment" : "git button",
       "localizations" : {
@@ -2658,6 +2796,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The code went back, the conversation did not: %@"
+          }
+        }
+      }
+    },
+    "会话" : {
+      "comment" : "settings · usage: statistics (settings/usage/labels.ts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会话"
           }
         }
       }
@@ -3916,6 +4072,24 @@
         }
       }
     },
+    "待开始" : {
+      "comment" : "sidebar: lines under a session (sidebar/model.ts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting to start"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待开始"
+          }
+        }
+      }
+    },
     "必需的检查没通过：%@" : {
       "comment" : "pull requests",
       "localizations" : {
@@ -4653,6 +4827,90 @@
         }
       }
     },
+    "最多同时 %lld 个" : {
+      "comment" : "settings · usage: statistics (settings/usage/labels.ts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "up to %lld at once"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最多同时 %lld 个"
+          }
+        }
+      }
+    },
+    "最忙 %@ · %@" : {
+      "comment" : "settings · usage: statistics (settings/usage/labels.ts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busiest %1$@ · %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最忙 %@ · %@"
+          }
+        }
+      }
+    },
+    "最长连续" : {
+      "comment" : "settings · usage: statistics (settings/usage/labels.ts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longest streak"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最长连续"
+          }
+        }
+      }
+    },
+    "最长连续 %lld 天" : {
+      "comment" : "settings · usage: statistics (settings/usage/labels.ts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Longest streak %lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Longest streak %lld days"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最长连续 %lld 天"
+          }
+        }
+      }
+    },
     "最高" : {
       "comment" : "gui-chat: the composer's pickers (Figma 56, 65); reasoning effort",
       "localizations" : {
@@ -4660,6 +4918,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Max"
+          }
+        }
+      }
+    },
+    "月均 %@" : {
+      "comment" : "settings · usage: statistics (settings/usage/labels.ts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ / month"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月均 %@"
           }
         }
       }
@@ -4675,6 +4951,24 @@
         }
       }
     },
+    "有记录的 %lld 天里用了 %lld 天" : {
+      "comment" : "settings · usage: statistics (settings/usage/labels.ts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "used on %2$lld of %1$lld recorded days"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有记录的 %lld 天里用了 %lld 天"
+          }
+        }
+      }
+    },
     "未命名检查" : {
       "comment" : "pull requests",
       "localizations" : {
@@ -4682,6 +4976,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unnamed check"
+          }
+        }
+      }
+    },
+    "未定价 %@" : {
+      "comment" : "settings · usage: statistics (settings/usage/labels.ts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ unpriced"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未定价 %@"
           }
         }
       }
@@ -4968,6 +5280,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "every %lld h"
+          }
+        }
+      }
+    },
+    "比上周" : {
+      "comment" : "settings · usage: statistics (settings/usage/labels.ts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vs last week"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比上周"
+          }
+        }
+      }
+    },
+    "比上月" : {
+      "comment" : "settings · usage: statistics (settings/usage/labels.ts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vs last month"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比上月"
           }
         }
       }
@@ -5386,6 +5734,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fast mode is turned off by an environment variable"
+          }
+        }
+      }
+    },
+    "现在" : {
+      "comment" : "team strip: lane axis (team/lane-layout.ts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "now"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在"
           }
         }
       }
@@ -6325,6 +6691,24 @@
         }
       }
     },
+    "连续使用" : {
+      "comment" : "settings · usage: statistics (settings/usage/labels.ts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current streak"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连续使用"
+          }
+        }
+      }
+    },
     "退出了（退出码 %@）" : {
       "comment" : "gui catalog: why an agent's models could not be listed (Figma 65, shown with 重试)",
       "localizations" : {
@@ -6365,6 +6749,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Missed"
+          }
+        }
+      }
+    },
+    "队伍 · %lld 人" : {
+      "comment" : "sidebar: lines under a session (sidebar/model.ts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Team · %lld member"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Team · %lld members"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "队伍 · %lld 人"
           }
         }
       }
