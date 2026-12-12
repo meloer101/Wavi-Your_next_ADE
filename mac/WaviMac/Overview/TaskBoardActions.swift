@@ -231,6 +231,8 @@ extension TaskBoardModel {
     // bound is never launched, so there is no process and no folder, and its record goes (`discard`).
     let request = NewSessionRequest(project: card.projectId, plan: plan, agent: .agent(agent), ui: .cli, task: nil)
     guard let id = store.create(request, launch: launch, holdWorktree: true) else { return .noSession }
+    // A card's leader is bound to that card: no root card of its own (session-cards.ts `expectOwnCard`).
+    SessionCardsWatch.expectOwnCard(id)
     #if DEBUG
       await Self.leaderProbe?(.bind, id)
     #endif

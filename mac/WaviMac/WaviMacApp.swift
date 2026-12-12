@@ -114,6 +114,7 @@ struct WaviMacApp: App {
     branchSync.follow()
     Task { await automation.run(store, terminals) }
     Task { await gitButtons.autoArchiver?.follow() }
+    SessionCardsWatch.start(store)
     ports.follow(store, terminals)
     delegate.terminals = terminals
     delegate.store = store

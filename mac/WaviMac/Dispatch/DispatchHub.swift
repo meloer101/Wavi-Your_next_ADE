@@ -517,6 +517,8 @@ final class DispatchHub {
       fields.append(("ui", .string("gui")))
       if let permission { fields.append(("guiPermission", .string(permission.rawValue))) }
     }
+    // The child's card is its own (`--task`) or one under the caller's, never a root card (session-cards.ts).
+    SessionCardsWatch.expectOwnCard(childId)
     guard
       let make = try? JSONDecoder().decode(JSONValue.self, from: Data(plan.request.json.stringify().utf8)),
       store.addChild(
@@ -524,7 +526,14 @@ final class DispatchHub {
         make: make, fields: fields,
         launch: AgentLaunchOptions(
           model: plan.item.model, permission: ui == .cli ? permission : nil, initialPrompt: brief)) != nil
-    else { return nil }
+    else {
+      SessionCardsWatch.forgetOwnCard(childId)
+      return nil
+    }
+    if card == nil {
+      SessionCardsWatch.addSubCard(
+        caller: caller.session.id, child: childId, title: plan.item.title, task: plan.item.task)
+    }
     Task { [driver] in await driver.startEagerly(childId, gui: ui == .gui) }
     return StartedChild(id: childId, agent: plan.item.agent, title: plan.item.title, branch: plan.branch)
   }
