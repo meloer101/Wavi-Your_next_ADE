@@ -1,8 +1,9 @@
 // Keeps the cold-path disk snapshots (`<userData>/terminal-snapshots/<id>.json`) current while no app is attached, so
 // a reboot after hours of an agent running with the app closed still paints its latest screen (PRD §6.8). Ported from
-// src/pty-daemon/disk-snapshots.ts, with the file format of src/main/terminal-snapshot-file.ts. One writer at a time:
-// the renderer saves while a client is attached to the session, this writes only for detached sessions, after their
-// output has been quiet a while.
+// src/pty-daemon/disk-snapshots.ts, with the file format of src/main/terminal-snapshot-file.ts. Detached sessions are
+// written after their output has been quiet a while; every running session at once when the app goes and when the
+// daemon exits (`writeNow`), since the native app keeps no screen of its own to save (the Electron renderer saved on
+// unload; its writes and these use different temp files, so neither tears the other).
 import Darwin
 import Foundation
 import WaviKit
@@ -105,10 +106,16 @@ final class DiskSnapshots {
     writes.sync {}
   }
 
+  /// Writes these sessions' screens now, attached or not when `includingAttached` (the app went, or the daemon is about
+  /// to exit); returns once they are on disk when `wait`.
+  func writeNow(_ ids: [String], wait: Bool, includingAttached: Bool = false) {
+    for id in ids { write(id, wait: wait, includingAttached: includingAttached) }
+  }
+
   /// The screen is captured here (the mirror lives on the main queue), the file written on `writes`.
-  private func write(_ id: String, wait: Bool) {
+  private func write(_ id: String, wait: Bool, includingAttached: Bool = false) {
     cancel(id)
-    guard !isAttached(id), let snapshot = capture(id), !snapshot.data.isEmpty else { return }
+    guard includingAttached || !isAttached(id), let snapshot = capture(id), !snapshot.data.isEmpty else { return }
     let save = self.save
     let work: @Sendable () -> Void = {
       do {
@@ -136,7 +143,8 @@ func saveSnapshotFile(dir: String, id: String, snapshot: DiskSnapshot) throws {
   try FileManager.default.createDirectory(
     atPath: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
   let path = (dir as NSString).appendingPathComponent("\(id).json")
-  let tmp = "\(path).tmp"
+  // Not the app's `<file>.tmp`: an Electron renderer saving the same session at the same moment would tear it.
+  let tmp = "\(path).ptyd.tmp"
   unlink(tmp)
   guard
     FileManager.default.createFile(

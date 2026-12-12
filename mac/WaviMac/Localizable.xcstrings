@@ -1006,6 +1006,35 @@
         }
       }
     },
+    "%lld 个会话需要恢复" : {
+      "comment" : "Session bar under the terminal (Figma 140A / 140B)",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 session needs recovering"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sessions need recovering"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个会话需要恢复"
+          }
+        }
+      }
+    },
     "%lld 个子任务等你处理" : {
       "comment" : "task board: a parent card's line; how many below wait on you",
       "extractionState" : "manual",
@@ -1719,6 +1748,23 @@
         }
       }
     },
+    "[终端进程已重启]" : {
+      "comment" : "Wavi's line in a terminal after the pty daemon was restarted",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[Terminal process restarted]"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[终端进程已重启]"
+          }
+        }
+      }
+    },
     "agent 建的 · %@ 到期" : {
       "comment" : "Scheduled tasks list and form (PRD F24)",
       "localizations" : {
@@ -1732,6 +1778,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "agent 建的 · %@ 到期"
+          }
+        }
+      }
+    },
+    "agent 没有启动" : {
+      "comment" : "Session bar under the terminal (Figma 140A / 140B): send refused",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent did not start"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "agent 没有启动"
           }
         }
       }
@@ -3360,6 +3423,23 @@
         }
       }
     },
+    "全部恢复" : {
+      "comment" : "Session bar under the terminal (Figma 140A / 140B)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recover all"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部恢复"
+          }
+        }
+      }
+    },
     "全部暂停" : {
       "comment" : "Settings · Automation (Figma 139D)",
       "localizations" : {
@@ -4193,6 +4273,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刚刚"
+          }
+        }
+      }
+    },
+    "刚才出错了（%@）。请先找出原因并修复，然后继续之前的任务。" : {
+      "comment" : "让 agent 修复's prompt typed into the agent: the error line",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something just went wrong (%@). Find the cause and fix it first, then continue the previous task."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刚才出错了（%@）。请先找出原因并修复，然后继续之前的任务。"
           }
         }
       }
@@ -9446,6 +9543,35 @@
         }
       }
     },
+    "有 %lld 个会话正在运行或等你处理，结束后它们会中断。" : {
+      "comment" : "Quit (Figma 140C / 140D): active sessions",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 session is running or needs you. Ending it will interrupt it."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sessions are running or need you. Ending them will interrupt them."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有 %lld 个会话正在运行或等你处理，结束后它们会中断。"
+          }
+        }
+      }
+    },
     "有 %lld 个提交不在任何分支上，先给它建一个分支" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -10912,6 +11038,23 @@
         }
       }
     },
+    "没能完成：%@" : {
+      "comment" : "Session bar under the terminal (Figma 140A / 140B): why the last action did not go through",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't finish: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能完成：%@"
+          }
+        }
+      }
+    },
     "没能开始监听" : {
       "comment" : "Settings · Phone (Figma 139F)",
       "localizations" : {
@@ -12182,19 +12325,36 @@
         }
       }
     },
-    "终端服务意外停止了。" : {
-      "comment" : "Terminal failure: the daemon connection was lost.",
+    "终端没有在运行" : {
+      "comment" : "Session bar under the terminal (Figma 140A / 140B): send refused",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The terminal service stopped unexpectedly."
+            "value" : "The terminal is not running"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "终端服务意外停止了。"
+            "value" : "终端没有在运行"
+          }
+        }
+      }
+    },
+    "终端进程意外退出，已自动重启" : {
+      "comment" : "Session bar under the terminal (Figma 140A / 140B)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The terminal process quit unexpectedly and was restarted"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终端进程意外退出，已自动重启"
           }
         }
       }
@@ -12212,6 +12372,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "终端连不上"
+          }
+        }
+      }
+    },
+    "终端里有确认框，请先在终端中处理" : {
+      "comment" : "Session bar under the terminal (Figma 140A / 140B): send refused",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The terminal shows a confirmation; handle it there first"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终端里有确认框，请先在终端中处理"
+          }
+        }
+      }
+    },
+    "终端里有选择框，请先在终端中处理" : {
+      "comment" : "Session bar under the terminal (Figma 140A / 140B): send refused",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The terminal shows a choice; handle it there first"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终端里有选择框，请先在终端中处理"
+          }
+        }
+      }
+    },
+    "结束并退出" : {
+      "comment" : "Quit (Figma 140C / 140D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End and quit"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束并退出"
           }
         }
       }
@@ -12728,6 +12939,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "计划"
+          }
+        }
+      }
+    },
+    "让 agent 修复" : {
+      "comment" : "Session bar under the terminal (Figma 140A / 140B)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask agent to fix"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让 agent 修复"
           }
         }
       }
@@ -13745,6 +13973,23 @@
         }
       }
     },
+    "这一轮出错了" : {
+      "comment" : "Session bar under the terminal (Figma 140A / 140B)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This turn failed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这一轮出错了"
+          }
+        }
+      }
+    },
     "这个 worktree" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: where an operation is in progress",
       "localizations" : {
@@ -14002,6 +14247,23 @@
         }
       }
     },
+    "进程异常退出" : {
+      "comment" : "Session bar under the terminal (Figma 140A / 140B)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The process exited unexpectedly"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进程异常退出"
+          }
+        }
+      }
+    },
     "进行中" : {
       "comment" : "task board: a card whose agent is working",
       "extractionState" : "manual",
@@ -14132,6 +14394,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "退出并结束所有会话"
+          }
+        }
+      }
+    },
+    "退出并结束所有会话…" : {
+      "comment" : "Quit (Figma 140C / 140D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit and End All Sessions…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出并结束所有会话…"
+          }
+        }
+      }
+    },
+    "退出并结束所有会话？" : {
+      "comment" : "Quit (Figma 140C / 140D)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit and end all sessions?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出并结束所有会话？"
           }
         }
       }
@@ -14432,6 +14728,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重试"
+          }
+        }
+      }
+    },
+    "重试这一轮" : {
+      "comment" : "Session bar under the terminal (Figma 140A / 140B)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retry this turn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重试这一轮"
           }
         }
       }

@@ -38,6 +38,15 @@ public actor TerminalSnapshotFiles {
     return TerminalSnapshot.parse(OrderedJSON.parse(text))
   }
 
+  /// Reads a session's snapshot at once, off the actor (a terminal view about to start paints it before its process):
+  /// nil when there is none, it is unreadable or the id is invalid. A write in flight is not waited for.
+  public nonisolated static func read(dir: String, _ sessionId: String) -> TerminalSnapshot? {
+    guard let id = try? checked(sessionId), let text = try? AtomicFile.read(NodePath.join(dir, "\(id).json")) else {
+      return nil
+    }
+    return TerminalSnapshot.parse(OrderedJSON.parse(text))
+  }
+
   /// Returns once this snapshot, or a newer one of the same session, is on disk; throws on an invalid id or snapshot,
   /// or when the last write failed.
   public func save(_ sessionId: String, _ snapshot: TerminalSnapshot) async throws {

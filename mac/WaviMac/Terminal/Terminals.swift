@@ -1,7 +1,9 @@
 // The app's terminals (ROADMAP N3 unit 2): one connection to the pty daemon this app embeds (Contents/MacOS/WaviDaemon),
 // started detached in the app's own profile (AppProfile: `~/Library/Application Support/<bundle id>/daemon`), never the
 // installed Wavi's or `npm run dev`'s. Sessions outlive the app; a relaunch attaches to them and shows the daemon's
-// screen (the last one, for a session whose process has ended).
+// screen (the last one, for a session whose process has ended). A daemon that dies is started again after a backoff
+// (src/main/pty/index.ts `handleHostCrash`); the sessions it took with them keep their screen and wait for 全部恢复
+// (N4 P2, Figma 140A).
 import Foundation
 import Observation
 import SwiftUI
@@ -19,6 +21,16 @@ final class Terminals {
   }
 
   private(set) var phase = Phase.connecting
+  /// Connected to a daemon now.
+  var isReady: Bool {
+    if case .ready = phase { return true }
+    return false
+  }
+  /// The workspace's sessions whose process died with the daemon (`pty:host-restarted`): their pane keeps the screen
+  /// and offers 全部恢复 until they are started again or closed.
+  private(set) var lost: Set<String> = []
+  /// When the daemon died, within the last minute (CRASH_WINDOW_MS): a crash loop backs off.
+  @ObservationIgnored private var crashes: [ContinuousClock.Instant] = []
   /// The agents' hooks and what the processes do, for the live status.
   @ObservationIgnored let hooks = AgentHooks()
   /// The right panel's 终端 shells (PRD F17), in the same daemon.
@@ -36,11 +48,17 @@ final class Terminals {
   /// Started with no pane (`startHeadless`); `released`: let go for the pane that now shows it.
   @ObservationIgnored private var headless: Set<String> = []
   @ObservationIgnored private var released: Set<String> = []
+  @ObservationIgnored private var connecting = false
+  /// What runs once the daemon is connected again after it died (GuiSessions takes the new one).
+  @ObservationIgnored var onReconnected: (() async -> Void)?
 
   static var location: DaemonLocation { DaemonLocation(profile: AppProfile.dir) }
 
   func connect() async {
-    guard case .connecting = phase else { return }
+    guard case .connecting = phase, !connecting else { return }
+    connecting = true
+    defer { connecting = false }
+    if crashes.isEmpty { TerminalSnapshots.prune() }
     guard let executable = Bundle.main.url(forAuxiliaryExecutable: "WaviDaemon")?.path else {
       hooks.connected(nil)
       phase = .failed(reason: String(localized: "app 里缺少终端服务 WaviDaemon，请重新安装 Wavi。"), detail: nil)
@@ -69,7 +87,8 @@ final class Terminals {
       connection.onLost = { [weak self, weak terminals] in
         // GUI sessions' agents in the daemon: their pending requests fail and their transports end (PipeLink).
         terminals?.pipes.lost()
-        self?.phase = .failed(reason: String(localized: "终端服务意外停止了。"), detail: nil)
+        guard let self, let terminals else { return }
+        daemonLost(terminals)
       }
       phase = .ready(terminals)
       panel.connected(self, terminals)
@@ -79,10 +98,105 @@ final class Terminals {
     }
   }
 
+  // MARK: - A daemon that died
+
+  /// `hostRestartDelay` (src/shared/lifecycle.ts): 0.5 s for the first crash in a minute, doubling up to 30 s.
+  static func restartDelay(recentCrashes: Int) -> Duration {
+    let n = max(1, recentCrashes)
+    return .milliseconds(min(30_000, 500 << min(n - 1, 16)))
+  }
+
+  /// The daemon went away without being asked: every live terminal went with it. Their sessions are marked lost, told
+  /// their process ended (exit code -1, as main's `notifyExit`), and a new daemon is started after the backoff; one that
+  /// cannot be started is tried again, backing off further (main's `ensureHost` tries on the next spawn).
+  private func daemonLost(_ daemon: DaemonTerminals) {
+    let gone = daemon.live
+    // Lost before the exit is told: the bar is 全部恢复's from the first frame, never the error bar's.
+    lost.formUnion(gone.filter { !PanelTerminalId.isPanel($0) })
+    // The old DaemonTerminal keeps its `.running` state: that is what keeps a lost session's view (`forgetIfEnded`).
+    for id in gone { daemon.onLifecycle?(id, .exited(HostExit(exitCode: -1))) }
+    for id in gone where PanelTerminalId.isPanel(id) { dropTerminalView(id) }
+    held = []
+    headless = []
+    released = []
+    TerminalTitles.changed = nil
+    phase = .connecting
+    Task { @MainActor [weak self] in
+      while let self {
+        let now = ContinuousClock.now
+        crashes = crashes.filter { now - $0 < .seconds(60) } + [now]
+        try? await Task.sleep(for: Self.restartDelay(recentCrashes: crashes.count))
+        await connect()
+        if case .ready = phase {
+          await onReconnected?()
+          return
+        }
+        phase = .connecting
+      }
+    }
+  }
+
+  /// 全部恢复: every lost session that is still in the workspace starts again in place, an agent on its conversation
+  /// (host-restart.ts `recoverLostSessions`; the resume comes with the session's launch, WorkspaceStore.prepare): its
+  /// view, shown or not, gets the new process; a session that has none starts with no pane. Only once the new daemon
+  /// is up, so the launches carry its hook socket; each session stays lost until its new launch is ready.
+  func recoverAll(_ store: WorkspaceStore) async {
+    guard case .ready(let daemon) = phase else { return }
+    let ids = lost.filter { store.session($0) != nil }
+    lost.subtract(lost.filter { store.session($0) == nil })
+    let starts = ids.map { id in
+      Task { @MainActor in
+        await store.restart(id)
+        if let request = store.spawnRequest(id), !restartTerminalView(id, daemon.terminal(id), request) {
+          startHeadless(id, request)
+        }
+        settleLost(id)
+      }
+    }
+    for start in starts { await start.value }
+  }
+
+  /// A lost session started again some other way (重新启动, closed): it no longer waits for 全部恢复.
+  func settleLost(_ id: String) {
+    if lost.contains(id) { lost.remove(id) }
+  }
+
+  // MARK: - Quitting
+
+  /// A logout, restart or shutdown is under way: the daemon writes its screens and ends its sessions on the SIGTERM
+  /// that follows.
+  func systemShutdown() {
+    if case .ready(let daemon) = phase { daemon.connection.systemShutdown() }
+  }
+
+  /// The app quits: the daemon keeps the sessions running, detached.
+  func disconnect() {
+    if case .ready(let daemon) = phase { daemon.connection.close() }
+  }
+
+  /// 退出并结束所有会话: the daemon writes every screen, ends every session and exits; the quit waits for it at most
+  /// 2 s (src/main/pty/index.ts `will-quit`).
+  func endAll() async {
+    guard case .ready(let daemon) = phase else { return }
+    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+      let once = ResumeOnce(continuation)
+      Task { @MainActor in
+        await daemon.connection.shutdown(killSessions: true)
+        once.resume()
+      }
+      Task { @MainActor in
+        try? await Task.sleep(for: .seconds(2))
+        once.resume()
+      }
+    }
+  }
+
   /// Closes a session as the Electron app's close does: its process is killed in the daemon and its view (with the
   /// scrollback) is dropped.
   func close(_ id: String) {
     if case .ready(let daemon) = phase { daemon.terminal(id).kill() }
+    settleLost(id)
+    TerminalSnapshots.remove(id)
     hooks.closed(id)
     signals.forget(id)
     issues.clear(id)
@@ -155,6 +269,19 @@ final class Terminals {
   }
 }
 
+/// Resumes a continuation the first time only (whichever of two waits ends first).
+@MainActor
+private final class ResumeOnce {
+  private var continuation: CheckedContinuation<Void, Never>?
+
+  init(_ continuation: CheckedContinuation<Void, Never>) { self.continuation = continuation }
+
+  func resume() {
+    continuation?.resume()
+    continuation = nil
+  }
+}
+
 /// A CLI session in the session column (Figma 138B Terminal Surface): 14 / 12 pt inside the content area.
 struct TerminalPane: View {
   let session: String
@@ -170,6 +297,9 @@ struct TerminalPane: View {
   var body: some View {
     Group {
       switch terminals.phase {
+      case _ where terminals.lost.contains(session):
+        // Its process died with the daemon: the screen stays as it was until 全部恢复 (Figma 140A).
+        FrozenTerminal(session: session)
       case .ready(let daemon):
         // Before the surface is made: a headless child must be let go for its pane to attach (a no-op otherwise).
         let _ = terminals.releaseHeadless(session)

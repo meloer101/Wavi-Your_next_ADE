@@ -29,6 +29,8 @@ final class AgentHooks {
   }
   private var relay: HookRelay?
   private var launcher: HookLauncher?
+  /// The conversation id a session's agent reports at its start (WorkspaceStore saves it for the next start).
+  var onAgentSessionId: ((_ session: String, _ agentSessionId: String) -> Void)?
   /// A launch with hooks that hears nothing: `hooksSilent` for its session.
   private lazy var watchdog = StartWatchdog { [weak self] id in self?.status?.signal(id, .hooksSilent) }
   /// Whether the daemon connection was made (or failed): launches wait for it, since the hooks need its socket.
@@ -78,6 +80,8 @@ final class AgentHooks {
           relay.handle(hook, reply: reply)
         }
         self.relay = relay
+        // A daemon started again after the last one died: the old one's socket check goes with it.
+        self.launcher?.health.stop()
         let launcher = HookLauncher(endpoint: endpoint, profileDir: AppProfile.dir, hooksDir: dir, relay: relay)
         launcher.startWatchdog = watchdog
         launcher.health.onHealth = { [weak self] health in self?.serverHealth = health }
@@ -214,6 +218,7 @@ final class AgentHooks {
     watchdog.observe(signal)
     remote?(signal)
     guard case .event(let envelope) = signal else { return }
+    if case .sessionStart(let agentSessionId?) = envelope.event { onAgentSessionId?(envelope.sessionId, agentSessionId) }
     status?.handle(envelope.sessionId, envelope.event)
   }
 }

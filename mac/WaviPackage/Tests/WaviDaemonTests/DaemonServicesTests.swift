@@ -591,6 +591,38 @@ private func detachedSessionPrinted(_ client: Client, _ id: String) throws {
   #expect((try? String(contentsOfFile: path, encoding: .utf8))?.contains("typed late") == true)
 }
 
+/// A session that has printed its line while the app is attached.
+private func attachedSessionPrinted(_ client: Client, _ id: String) throws {
+  try client.request(spawn(id, #"echo "shown $((40+2))"; exec sleep 30"#))
+  _ = try client.event(isSpawned)
+  _ = try client.event { if case .data(_, let data, _) = $0 { data.contains("shown 42") } else { false } }
+}
+
+@Test func attachedScreensGoToDiskAtOnceWhenTheAppLeaves() throws {
+  // The native app saves no screen itself: the daemon writes them as it goes, without the quiet period.
+  let daemon = try RunningDaemon(environment: ["TR_PTYD_SNAPSHOT_QUIET_MS": "60000"])
+  var client: Client? = try daemon.connect()
+  _ = try welcome(client!)
+  try attachedSessionPrinted(client!, "left")
+  let path = daemon.profile + "/terminal-snapshots/left.json"
+  #expect(!FileManager.default.fileExists(atPath: path))
+  client = nil
+  #expect(waitForFile(path, seconds: 2)?.contains("shown 42") == true)
+  #expect(!FileManager.default.fileExists(atPath: path + ".ptyd.tmp"))
+}
+
+@Test func attachedScreensAreWrittenWhenTheAppEndsTheSessions() throws {
+  // ⌥⌘Q: the screens are on disk before the sessions end, so the next launch paints them.
+  let daemon = try RunningDaemon(environment: ["TR_PTYD_SNAPSHOT_QUIET_MS": "60000"])
+  let client = try daemon.connect()
+  _ = try welcome(client)
+  try attachedSessionPrinted(client, "ended")
+  try client.send(.shutdown(killSessions: true))
+  #expect(waitForExit(daemon))
+  let path = daemon.profile + "/terminal-snapshots/ended.json"
+  #expect((try? String(contentsOfFile: path, encoding: .utf8))?.contains("shown 42") == true)
+}
+
 @Test func sigtermEndsSessionsOnlyDuringALogout() throws {
   let daemon = try RunningDaemon(environment: ["TR_PTYD_SNAPSHOT_QUIET_MS": "60000"])
   let client = try daemon.connect()

@@ -97,6 +97,10 @@ public final class DaemonConnection {
   /// nil clears it (src/main/pty/index.ts `setDaemonWake`).
   public func wake(at: Double?, app: String?) { send(.wake(at: at, app: app)) }
 
+  /// A logout, restart or shutdown is under way (src/main/pty/index.ts `notifySystemShutdown`): the daemon writes its
+  /// screens now and ends its sessions on the SIGTERM that follows instead of keeping them.
+  public func systemShutdown() { send(.systemShutdown) }
+
   /// Disconnects; the daemon keeps every session running, detached.
   public func close() {
     guard !closed else { return }

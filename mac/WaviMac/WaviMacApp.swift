@@ -5,6 +5,8 @@ import WaviCore
 
 @main
 struct WaviMacApp: App {
+  /// Quitting: 退出并结束所有会话…, and the logout notice to the daemon (Shell/Quit.swift).
+  @NSApplicationDelegateAdaptor private var delegate: AppDelegate
   private let launch: LaunchPreview
   @State private var store: WorkspaceStore
   @State private var terminals: Terminals
@@ -51,6 +53,9 @@ struct WaviMacApp: App {
     let ports = SessionPorts()
     _ports = State(initialValue: ports)
     store.prepareLaunch = { [hooks = terminals.hooks] in await hooks.prepare($0, $1, $2, $3) }
+    terminals.hooks.onAgentSessionId = { [weak store] id, agentSessionId in
+      store?.noteAgentSessionId(id, agentSessionId)
+    }
     automation.connect(terminals.hooks)
     // The one RepoScriptsService (`<profile>/repo-scripts.json`): every terminal's TR_PORT, the setup scripts.
     if !store.isPreview {
@@ -94,6 +99,8 @@ struct WaviMacApp: App {
       await terminals.connect()
       await guis.connected()
     }
+    // A daemon started again after the last one died: GUI sessions' new agents run in it.
+    terminals.onReconnected = { await guis.connected() }
     Task {
       await store.load()
       await dispatch.start()
@@ -102,6 +109,8 @@ struct WaviMacApp: App {
     Task { await automation.run(store, terminals) }
     Task { await gitButtons.autoArchiver?.follow() }
     ports.follow(store, terminals)
+    delegate.terminals = terminals
+    delegate.store = store
     #if DEBUG
       WindowSnapshot.scheduleIfRequested()
       KeyCheck.scheduleIfRequested(chats, session: launch.session ?? "cookie")
@@ -118,6 +127,7 @@ struct WaviMacApp: App {
       ModelCheck.scheduleIfRequested(store, terminals)
       HookCheck.scheduleIfRequested(store, terminals)
       SignalCheck.scheduleIfRequested(terminals)
+      LifecycleCheck.scheduleIfRequested(store, terminals, guis)
       FilesPanelCheck.scheduleIfRequested(store, terminals)
       GitPanelCheck.scheduleIfRequested(store, terminals, gitGraphs)
       GitActionsCheck.scheduleIfRequested(store, terminals, gitGraphs)
@@ -139,6 +149,9 @@ struct WaviMacApp: App {
   var body: some Scene {
     Window("Wavi", id: "main") {
       MainWindow(store: store, launch: launch)
+        // `restoreBounds`'s limits (src/main/windows.ts), and the frame kept between runs.
+        .frame(minWidth: 960, minHeight: 600)
+        .background(WindowFrameKeeper(enabled: !store.isPreview))
         .environment(terminals)
         .environment(chats)
         .environment(overlays)
@@ -158,8 +171,11 @@ struct WaviMacApp: App {
         .environment(BrowserPages.shared)
     }
     .defaultSize(width: 1440, height: 900)
+    // The frame comes back from window-state.json (WindowFrameKeeper), not from the system's window restoration.
+    .restorationBehavior(.disabled)
     .windowToolbarStyle(.unified)
     .commands {
+      QuitCommands(delegate: delegate)
       OverlayCommands(overlays: overlays)
       OpenProjectCommands()
       SplitCommands()

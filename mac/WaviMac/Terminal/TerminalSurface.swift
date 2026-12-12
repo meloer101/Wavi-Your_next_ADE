@@ -3,6 +3,9 @@
 // 13 with PingFang SC after it (CJK takes two cells), 10 000 lines of scrollback, colours from the system palette in
 // light and dark over the session column's background; output is acknowledged once fed (flow control). A session's view
 // lives while its process does, so its scrollback survives switching sessions; an ended one goes once it is off screen.
+// A session the daemon does not hold paints its last screen from disk before its process starts (the cold path after
+// a reboot, session-terminal.ts `start`); one whose process died with the daemon keeps its view, frozen, until 全部恢复
+// starts a new process in it (`restart`).
 // SwiftTerm 1.11.2 does not draw an input method's marked text; this view does (1.14+ would draw it itself).
 import AppKit
 import SwiftTerm
@@ -38,6 +41,28 @@ struct TerminalSurface: NSViewRepresentable {
   }
 }
 
+/// A session whose process died with the daemon: its view as it was, taking no input, until 全部恢复; nothing when it
+/// had none.
+struct FrozenTerminal: NSViewRepresentable {
+  let session: String
+
+  func makeNSView(context: Context) -> NSView {
+    let container = Container()
+    if let engine = EngineView.existing(session) {
+      engine.removeFromSuperview()
+      container.addSubview(engine)
+      container.resizeSubviews(withOldSize: .zero)
+    }
+    return container
+  }
+
+  func updateNSView(_ container: NSView, context: Context) {}
+
+  static func dismantleNSView(_ container: NSView, coordinator: ()) {
+    for case let engine as EngineView in container.subviews { engine.removeFromSuperview() }
+  }
+}
+
 /// Holds the engine at its top edge, as tall as the rows that fit: SwiftTerm lays rows out from the bottom, so the
 /// part of a row left over would otherwise show above the first line. The engine reaches past the trailing edge by
 /// its scroller, which the container clips: SwiftTerm 1.11.2 always shows a legacy scroller and has no setting for it,
@@ -62,6 +87,15 @@ private final class Container: NSView {
 /// Forgets a closed session's terminal view (its scrollback) for good.
 @MainActor
 func dropTerminalView(_ id: String) { EngineView.drop(id) }
+
+/// 全部恢复: the session's view, on screen or not, gets the new daemon's process (`EngineView.restart`); false when it
+/// has no view.
+@MainActor
+func restartTerminalView(_ id: String, _ terminal: DaemonTerminal, _ request: HostSpawnRequest) -> Bool {
+  guard let view = EngineView.existing(id) else { return false }
+  if view.session !== terminal { view.restart(terminal, request: request) }
+  return true
+}
 
 /// Puts the keyboard in a session's terminal, when it is on screen (a split pane got the keyboard).
 @MainActor
@@ -120,7 +154,11 @@ private final class EngineView: TerminalView {
   private static var views: [String: EngineView] = [:]
 
   static func view(for terminal: DaemonTerminal, request: HostSpawnRequest, held: Bool) -> EngineView {
-    if let view = views[terminal.id], view.session === terminal { return view }
+    if let view = views[terminal.id] {
+      // A view kept from a daemon that died: the new daemon's process starts in it (全部恢复).
+      if view.session !== terminal { view.restart(terminal, request: request) }
+      return view
+    }
     let view = EngineView(terminal: terminal, request: request, held: held)
     views[terminal.id] = view
     return view
@@ -161,9 +199,9 @@ private final class EngineView: TerminalView {
   /// The width SwiftTerm keeps for its scroller (`Container` clips it).
   static let scrollerWidth = NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
 
-  private let session: DaemonTerminal
+  private(set) var session: DaemonTerminal
   private var request: HostSpawnRequest
-  private let held: Bool
+  private var held: Bool
   /// Whether it takes the keyboard when it comes on screen.
   var takesFocus = true
   /// What the input method is composing, drawn at the caret until it commits.
@@ -184,11 +222,38 @@ private final class EngineView: TerminalView {
     optionAsMetaKey = false
     getTerminal().changeHistorySize(10_000)
     applyColors()
-    terminal.onOutput = { [weak self] text in
+    // Before the process: a right-panel shell's id comes back for a later run's new shell, so an old screen under it
+    // is not this one's.
+    if !held, !PanelTerminalId.isPanel(terminal.id), let snapshot = TerminalSnapshots.load(terminal.id) {
+      feed(text: snapshot.data)
+    }
+    listen()
+  }
+
+  private func listen() {
+    session.onOutput = { [weak self] text in
       guard let self else { return }
       feed(text: text)
       session.parsed(text.utf16.count)
     }
+  }
+
+  /// The process this view showed died with the daemon: a new one starts in the same view, below its scrollback
+  /// (session-terminal.ts `restart`). The dead one may have left the alternate screen, mouse reporting, bracketed paste
+  /// or a hidden caret on: each is switched off by itself, since SwiftTerm's soft reset (`ESC [ ! p`, xterm.js's
+  /// choice) homes the caret, as its leaving the alternate screen does even when it is not on it, and the line below
+  /// would overwrite the old screen.
+  func restart(_ terminal: DaemonTerminal, request: HostSpawnRequest) {
+    session.onOutput = nil
+    session = terminal
+    self.request = request
+    held = false
+    if getTerminal().isCurrentBufferAlternate { feed(text: "\u{1b}[?1049l") }
+    feed(text: "\u{1b}[0m\u{1b}[?1000l\u{1b}[?1002l\u{1b}[?1003l\u{1b}[?1006l\u{1b}[?2004l\u{1b}[?25h")
+    feed(text: "\r\n\u{1b}[2m\(String(localized: "[终端进程已重启]"))\u{1b}[0m\r\n")
+    listen()
+    if window != nil { session.setVisible(true) }
+    startIfSized(frame.size)
   }
 
   required init?(coder: NSCoder) { fatalError("not used") }
@@ -229,7 +294,11 @@ private final class EngineView: TerminalView {
 
   override func setFrameSize(_ newSize: NSSize) {
     super.setFrameSize(newSize)
-    // Started once the view has its real size, so the shell sees the right columns and rows from its first line.
+    startIfSized(newSize)
+  }
+
+  /// Started once the view has its real size, so the shell sees the right columns and rows from its first line.
+  private func startIfSized(_ newSize: NSSize) {
     guard session.state == .idle, newSize.width > 50, newSize.height > 30 else { return }
     let terminal = getTerminal()
     request.cols = terminal.cols

@@ -42,6 +42,16 @@ public final class DaemonTerminals {
     }
   }
 
+  /// The terminals attaching, spawning or running now: what a lost daemon takes with it.
+  public var live: [String] {
+    terminals.compactMap { id, terminal in
+      switch terminal.state {
+      case .attaching, .spawning, .running: id
+      case .idle, .exited, .failed: nil
+      }
+    }
+  }
+
   public init(connection: DaemonConnection) {
     self.connection = connection
     pipes = HostPipeLink(

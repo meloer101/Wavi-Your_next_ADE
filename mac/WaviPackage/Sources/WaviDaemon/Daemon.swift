@@ -178,6 +178,11 @@ final class Daemon {
     signalSources.append(term)
   }
 
+  /// The terminal sessions whose process runs: the screens worth keeping on disk.
+  private func liveScreens() -> [String] {
+    host.list().filter { $0.exit == nil && $0.pipe != true }.map(\.id)
+  }
+
   private func systemShutdownInProgress() -> Bool {
     guard let at = systemShutdownAt else { return false }
     return DispatchTime.now().uptimeNanoseconds - at <= systemShutdownWindowNs
@@ -287,10 +292,9 @@ final class Daemon {
     active = nil
     for rid in Array(relays.keys) { settleRelay(rid, RelayReply(status: 200, body: "")) }
     host.detachAll()
-    // The renderer saved on unload, unless the app crashed: write every screen once more from here (at once when the
-    // system is going down: the quiet period would outlast us).
-    for session in host.list() where session.exit == nil && session.pipe != true { snapshots.touch(session.id) }
-    if systemShutdownInProgress() { snapshots.flush() }
+    // Every screen goes to disk now (the native app saves none itself; the Electron renderer saved on unload, unless
+    // it crashed), waiting for the writes when the system is going down: we may be ended right after.
+    snapshots.writeNow(liveScreens(), wait: systemShutdownInProgress())
     log("app disconnected; sessions keep running: \(host.liveCount)")
     idle.update()
   }
@@ -386,9 +390,10 @@ final class Daemon {
     log("shutting down: \(reason)\(killSessions ? " (ending sessions)" : "")")
     idle.stop()
     wake.stop()
-    // Screens changed since the app left go to disk first (logout's SIGTERM: the cold path after the reboot shows
-    // them). `flush` writes on this thread and waits for quiet-timer writes already queued, so they are done well within
-    // the TS daemon's 1 s.
+    // Every running session's screen goes to disk first, attached or not (⌥⌘Q, logout's SIGTERM: the next launch or the
+    // cold path after the reboot shows them). The writes run on this thread and `flush` waits for quiet-timer writes
+    // already queued, so they are done well within the TS daemon's 1 s.
+    snapshots.writeNow(liveScreens(), wait: true, includingAttached: true)
     snapshots.flush()
     snapshots.cancelAll()
     if killSessions { host.killAll() }

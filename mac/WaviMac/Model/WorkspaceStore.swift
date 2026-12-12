@@ -204,7 +204,15 @@ final class WorkspaceStore {
     }
     preparing.insert(id)
     defer { preparing.remove(id) }
-    let launch = await prepareLaunch(session.kind, id, worktree.path, launchOptions[id] ?? AgentLaunchOptions())
+    // Every start but a new session's first goes on with the saved conversation (session-start-plan.ts `planStart`
+    // with `resume`; its first message and effort are dropped then): a relaunch, a reboot, 重新启动, 全部恢复.
+    var options = launchOptions[id] ?? AgentLaunchOptions()
+    if let saved = session.agentSessionId { options.resumeAgentSessionId = saved }
+    // A CLI without hooks never reports an id: once started, it continues its folder's latest conversation next time.
+    if case .agent(let agent) = session.kind, agent.spec.status != .hooks, agent.spec.continueLatest != nil {
+      updateSession(id) { $0.agentSessionId = AgentLaunch.continueLatest }
+    }
+    let launch = await prepareLaunch(session.kind, id, worktree.path, options)
     let env = launch.env.merging(await portEnv(worktree.path)) { $1 }
     // Closed while it was being prepared.
     guard self.session(id) != nil, let program = launch.argv.first else { return }
@@ -578,6 +586,21 @@ final class WorkspaceStore {
     var next = file
     next.sessions[at] = session
     set(next)
+  }
+
+  /// The conversation id an agent's SessionStart hook reports (session-start-plan.ts `agentSessionIdPatch`): saved, so
+  /// the session's next start resumes it; a later one (after `/clear`) replaces it.
+  func noteAgentSessionId(_ id: String, _ agentSessionId: String) {
+    guard AgentLaunch.isSafeAgentSessionId(agentSessionId), session(id)?.kind != .shell else { return }
+    updateSession(id) { $0.agentSessionId = agentSessionId }
+  }
+
+  /// The sessions running or waiting for the user (lifecycle.ts `countActive`): what 退出并结束所有会话 would interrupt.
+  func activeSessionCount() -> Int {
+    file.sessions.filter { session in
+      guard let state = status?.state(session.id) else { return false }
+      return state.status == .running || state.status == .needsYou
+    }.count
   }
 
   /// Figma 65: what the user last chose with an agent, for its next new GUI session (`rememberGuiPicks`).
