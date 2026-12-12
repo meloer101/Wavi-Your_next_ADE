@@ -523,10 +523,19 @@
       let spin = await runner.run(
         .eval(js: "while (true) {}"), session: session, worktree: worktree, deadline: deadline(3000))
       let spinTime = ContinuousClock.now - start
-      async let snapshot = runner.run(.snapshot, session: session, worktree: worktree, deadline: deadline(3000))
-      async let queued = runner.run(.console, session: session, worktree: worktree, deadline: deadline(1500))
-      let (shot, behind) = await (snapshot, queued)
-      let pairTime = ContinuousClock.now - start - spinTime
+      // Commands on a worktree run in the order `run` is entered. The snapshot is entered first (a main-actor task,
+      // started before this one sleeps); two `async let` children would race to the main actor, and a console entered
+      // first runs at once (it reads no page script) and answers.
+      let shotStart = ContinuousClock.now
+      let snapshot = Task { @MainActor in
+        let result = await runner.run(.snapshot, session: session, worktree: worktree, deadline: deadline(3000))
+        return (result, ContinuousClock.now - shotStart)
+      }
+      try? await Task.sleep(for: .milliseconds(100))
+      let behindStart = ContinuousClock.now
+      let behind = await runner.run(.console, session: session, worktree: worktree, deadline: deadline(1500))
+      let behindTime = ContinuousClock.now - behindStart
+      let (shot, shotTime) = await snapshot.value
       let console = await runner.run(.console, session: session, worktree: worktree, deadline: deadline(3000))
       func text(_ result: WaviResult) -> String { "\(result)" }
       return [
@@ -534,10 +543,11 @@
           check: "a page stuck in a script fails eval and snapshot by their deadline, a command queued behind gives up"
             + " at its own, and the queue goes on",
           pass: text(spin).contains("did not finish") && spinTime < .seconds(4)
-            && text(shot).contains("did not answer within") && text(behind).contains("took too long")
-            && pairTime < .seconds(4) && text(console).contains(BrowserAgent.pageNote),
-          detail: "eval \(spinTime) \(text(spin)) / snapshot \(text(shot)) / queued \(text(behind)) (\(pairTime)) / "
-            + "console \(text(console).prefix(120))")
+            && text(shot).contains("did not answer within") && shotTime < .seconds(4)
+            && text(behind).contains("took too long") && behindTime < .seconds(2.5)
+            && text(console).contains(BrowserAgent.pageNote),
+          detail: "eval \(spinTime) \(text(spin)) / snapshot \(shotTime) \(text(shot)) / queued \(behindTime) "
+            + "\(text(behind)) / console \(text(console).prefix(120))")
       ]
     }
 
