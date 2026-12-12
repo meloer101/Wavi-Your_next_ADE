@@ -43,7 +43,7 @@
           }
           results.append(Result(check: "the check ran to its end", pass: true, detail: ""))
           write(results, path)
-          exit(results.allSatisfy(\.pass) ? 0 : 1)
+          await CheckExit.quit(results.allSatisfy(\.pass) ? 0 : 1)
         }
       }
     }
