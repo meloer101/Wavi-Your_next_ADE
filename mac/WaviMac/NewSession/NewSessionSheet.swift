@@ -99,7 +99,22 @@ struct NewSessionSheet: View {
             }
           }
         }
-        if form.source.firstMessage {
+        if form.leaderOffered {
+          row(nil) {
+            Toggle(
+              "作为 leader",
+              isOn: Binding {
+                form.leader
+              } set: {
+                form.leaderChoice = $0
+              }
+            )
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .accessibilityIdentifier("newSession.leader")
+          }
+        }
+        if form.showsTask {
           row("任务", alignment: .top) {
             TaskField(text: $form.task, focused: $taskFocused, actions: taskActions)
               .padding(.leading, 8)
@@ -135,7 +150,7 @@ struct NewSessionSheet: View {
         Button("取消", action: cancel)
           .keyboardShortcut(.cancelAction)
         // ⌘⏎ from any control, as in the Electron sheet; prominent as the sheet's default.
-        Button(form.sends ? LocalizedStringKey("创建并发送") : LocalizedStringKey("创建"), action: create)
+        Button(createTitle, action: create)
           .keyboardShortcut(.return, modifiers: .command)
           .buttonStyle(.borderedProminent)
           .disabled(!form.canCreate)
@@ -195,6 +210,11 @@ struct NewSessionSheet: View {
   }
 
   private var advancedShown: Bool { form.advancedOpen || form.branchProblem != nil }
+
+  private var createTitle: LocalizedStringKey {
+    if form.leader { return "创建 leader" }
+    return form.sends ? "创建并发送" : "创建"
+  }
 
   @ViewBuilder private var advanced: some View {
     row("分支名", error: form.branchProblem.map { Text($0.text(form.branch)) }) {
@@ -272,6 +292,15 @@ struct NewSessionSheet: View {
 
   /// 已安装 (each with its mark) · 其他: 终端 · how many more are not installed.
   private var agentEntries: [PopUpEntry] {
+    // A leader: the agents that can lead, one that cannot here dimmed with why (Figma 81C).
+    if form.leader {
+      return CliAgent.allCases.filter { Dispatch.canLead(.agent($0)) }.map { agent in
+        let block = Dispatch.leaderBlock(.agent(agent), ui: .cli, check: form.source.leader?.check, lang: AppLang.lang)
+        return .item(
+          id: AgentKind.agent(agent).rawValue, title: block.map { "\(agent.spec.label) · \($0)" } ?? agent.spec.label,
+          image: .agent(agent), enabled: block == nil)
+      }
+    }
     var entries: [PopUpEntry] = [.header(String(ui: "已安装"))]
     entries += form.source.agents.listed.map {
       .item(id: AgentKind.agent($0).rawValue, title: $0.spec.label, image: .agent($0))

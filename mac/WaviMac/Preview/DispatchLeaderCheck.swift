@@ -1,0 +1,298 @@
+// Debug builds only: the P13 half of `-WaviDispatchCheck` (PRD F21 / F24, Figma 148), run after DispatchCheck's own
+// steps on the same profile (which turns 设置 · 自动化 · leader 会话 on in its settings.json): a leader made through the
+// new-session sheet's form (作为 leader: main checkout, CLI only, its flags on the launch), its row and header, `wavi
+// tell` on its row until the user answers, `wavi adopt` of the user's session through the confirm bar and the adopted
+// child's header, a snapshot child whose worktree goes when it is closed, a GUI leader's dispatch drawn in its chat
+// (the graph, the notice, a report card, the members strip) and `wavi schedule` / `schedules` / `unschedule` round trips
+// through the 定时任务 service. `-WaviDispatchShots <dir>` then draws Figma 148B–I off screen, light and dark.
+#if DEBUG
+  import AppKit
+  import SwiftUI
+  import WaviCore
+  import WaviKit
+
+  @MainActor
+  enum DispatchLeaderCheck {
+    typealias Wavi = (String, Bool, Bool, [String]) async -> String
+    typealias Check = (String, Bool, String) -> Void
+
+    static func run(
+      _ store: WorkspaceStore, _ terminals: Terminals, _ chats: ChatStore, _ guis: GuiSessions, _ hub: DispatchHub,
+      shots: DispatchShots, notes: () -> [StatusNotification], wavi: Wavi, check: Check
+    ) async {
+      guard let status = terminals.hooks.status, let project = store.file.projects.first,
+        let main = store.file.worktrees.first(where: { $0.projectId == project.id && $0.isMain })
+      else { return check("P13 setup", false, "no status or project") }
+      _ = await wait(seconds: 5) { DispatchHub.leaderOn }
+
+      // 1. 新建 leader…: the sheet opens with 作为 leader on; the form forces the main checkout, a terminal, no 高级.
+      var source = store.newSessionSource(worktree: main.path)
+      source.guiSessions = true
+      source.leader = hub.leaderOffer(store, on: true)
+      let form = NewSessionForm(source: source, project: project.id)
+      await form.loadGit()
+      var drawnSource = source
+      drawnSource.projects = drawnSource.projects.map { p in
+        var p = p
+        p.git = form.read[p.id]
+        return p
+      }
+      shots.shoot(
+        "148B-sheet", CGSize(width: 536, height: 460),
+        AnyView(NewSessionSheet(source: drawnSource, project: project.id, task: "盯着 demo 的 issue，新开的分给子会话去修，每小时看一次进度")))
+      form.task = "盯着 demo 的 issue，每小时看一次进度"
+      check(
+        "the sheet offers 作为 leader for a project with none, on from 新建 leader…, CLI only in the main checkout",
+        form.leaderOffered && form.leader && form.workdir == .current && form.ui?.value == .cli
+          && form.ui?.guiDisabled == true && !form.showsAdvanced && form.showsTask && form.canCreate
+          && form.agent == .agent(.claude),
+        "offered \(form.leaderOffered) leader \(form.leader) workdir \(form.workdir) ui \(String(describing: form.ui?.value)) "
+          + "advanced \(form.showsAdvanced) task \(form.showsTask) create \(form.canCreate)")
+      form.agentChoice = .agent(.gemini)
+      let refusedAgent = form.agent
+      form.agentChoice = .agent(.claude)
+      guard let request = form.create(), request.leader,
+        let leader = DispatchHub.createLeader(request, store: store, terminals: terminals, guis: guis)
+      else { return check("创建 leader makes the project's leader", false, "no request or session") }
+      check(
+        "创建 leader makes the project's leader; an agent that cannot lead gives way to Claude Code",
+        store.leader(of: project.id) == leader && hub.isLeader(leader) && refusedAgent == .agent(.claude)
+          && store.worktree(of: leader)?.isMain == true,
+        "leader \(store.leader(of: project.id) ?? "none") new \(leader) agent \(refusedAgent)")
+      let offerAfter = hub.leaderOffer(store)
+      check(
+        "a project with a leader is offered no other (the menu's 新建 leader… and the sheet's switch go)",
+        offerAfter?.leaderless.contains(project.id) == false
+          && NewSessionForm(
+            source: {
+              var s = source
+              s.leader = offerAfter
+              return s
+            }(), project: project.id
+          )
+          .leaderOffered == false,
+        "leaderless \(offerAfter?.leaderless ?? [])")
+      // Shown, its terminal launches with a leader's flags.
+      SplitCheck.layout?.setActive(leader)
+      let argv = { (try? String(contentsOfFile: main.path + "/.fake-argv", encoding: .utf8)) ?? "" }
+      let launched = await wait(seconds: 20) { argv().contains("--disallowedTools") && argv().contains("盯着 demo") }
+      check(
+        "the leader launches with --disallowedTools and its task as the first message", launched,
+        "argv \(argv().prefix(300))")
+      let row = store.shell.groups.flatMap(\.rows).first { $0.id == leader || $0.tabs.contains(leader) }
+      let tabs = SessionTabs(state: { store.shell }, status: status)
+      func sidebar() -> some View {
+        Sidebar(
+          groups: store.shell.groups, selection: .constant(.session(leader)), columns: .constant(.all), openProject: {}
+        )
+        .environment(tabs).environment(status)
+      }
+      shots.shoot(
+        "148C-leader", CGSize(width: 760, height: 884),
+        AnyView(
+          HStack(alignment: .top, spacing: 16) {
+            sidebar().frame(width: 264)
+            LeaderBadge(session: leader).environment(status)
+          }))
+      check(
+        "its sidebar row reads leader · <branch>; its header has leader · 本小时叫醒 0 次",
+        row?.leader == true && row?.branch == main.branch && hub.wokenThisHour(leader) == 0,
+        "row \(String(describing: row?.leader)) \(row?.branch ?? "-") woken \(hub.wokenThisHour(leader))")
+
+      // 2. wavi tell: on the leader's row (等你处理, its question) until the user sends a line there.
+      let before = notes().count
+      let told = await wavi(leader, false, false, ["tell", "旧的「记住我」还留吗？\n留的话 refresh 也要跟着改"])
+      let live = status.live(leader)
+      check(
+        "wavi tell from the leader puts its question on the row as 等你处理, with a notification",
+        told.contains("until they answer in your terminal") && live.glyph == .waiting
+          && live.action == "旧的「记住我」还留吗？" && notes().dropFirst(before).contains { $0.title.contains("要你决定") },
+        "wavi: \(told) glyph \(live.glyph) action \(live.action) notes \(notes().dropFirst(before).map(\.title))")
+      shots.shoot("148D-tell", CGSize(width: 264, height: 884), AnyView(sidebar()))
+      let other = await wavi("s-gui", false, false, ["tell", "x"])
+      check("wavi tell from a session that does not lead is refused", other.contains("not_allowed"), "wavi: \(other)")
+      status.handle(leader, .promptSubmit(prompt: "留着"))
+      let cleared = await wait(seconds: 3) { hub.tells[leader] == nil && status.live(leader).glyph != .waiting }
+      check(
+        "a line the user sends in the leader answers it: the row is no longer waiting", cleared,
+        "tells \(hub.tells) glyph \(status.live(leader).glyph)")
+
+      // 3. wavi adopt: the user's session under the leader through the confirm bar; its header names the leader.
+      let adopted = await wavi(leader, false, false, ["adopt", "s-user", "Run the login tests and report"])
+      let asked = status.live(leader).action
+      check(
+        "wavi adopt waits for 开始 on the leader, whose row asks 想接管 1 个会话",
+        adopted.contains("waits for the user's 开始") && hub.confirms.contains { $0.isAdopt && $0.childId == "s-user" }
+          && asked == "想接管 1 个会话",
+        "wavi: \(adopted) row \(asked)")
+      hub.decide(parent: leader, go: true)
+      let under = await wait(seconds: 5) { store.session("s-user")?.dispatchedBy == leader }
+      shots.shoot(
+        "148E-child", CGSize(width: 360, height: 60),
+        AnyView(DispatchedByChip(session: "s-user", open: { _ in }).padding(16)))
+      check(
+        "开始 moves the user's session under the leader; its header names who dispatched it",
+        under && hub.confirms.isEmpty && status.waviAsk(leader) == nil,
+        "dispatchedBy \(store.session("s-user")?.dispatchedBy ?? "none")")
+
+      // 4. A snapshot child: its worktree is removed when its last session closes.
+      try? "# demo\nWIP\n".write(toFile: main.path + "/README.md", atomically: true, encoding: .utf8)
+      let snapRun = await wavi(leader, false, false, ["run", "claude", "Read the draft", "--base", "snapshot"])
+      let snapConfirm = hub.confirms.first { $0.parentId == leader }
+      hub.decide(parent: leader, go: true)
+      var snapPath = ""
+      if let snapConfirm {
+        _ = await wait(seconds: 30) {
+          store.session(snapConfirm.childId) != nil && !store.isMakingWorktree(snapConfirm.childId)
+        }
+        snapPath = store.worktree(of: snapConfirm.childId)?.path ?? ""
+      }
+      let made =
+        !snapPath.isEmpty
+        && ((try? String(contentsOfFile: snapPath + "/README.md", encoding: .utf8)) ?? "").contains("WIP")
+      if let child = snapConfirm?.childId {
+        terminals.close(child)
+        DispatchHub.close([child], store: store)
+      }
+      let removed = await wait(seconds: 20) {
+        !snapPath.isEmpty && !FileManager.default.fileExists(atPath: snapPath)
+          && !store.file.worktrees.contains { $0.path == snapPath }
+      }
+      check(
+        "a snapshot child has the dispatcher's uncommitted file; closing it removes its worktree folder and record",
+        snapRun.contains("snapshot") && made && removed, "wavi: \(snapRun.prefix(200)) path \(snapPath) made \(made)")
+      try? "# demo\n".write(toFile: main.path + "/README.md", atomically: true, encoding: .utf8)
+
+      await gui(chats, guis, hub, status, wavi: wavi, check: check)
+      await schedules(hub, status, leader: leader, wavi: wavi, check: check)
+    }
+
+    /// A GUI dispatcher's dispatch in its chat (e2e gui-dispatch): fake-claude's "dispatch" turn runs two `wavi run`.
+    private static func gui(
+      _ chats: ChatStore, _ guis: GuiSessions, _ hub: DispatchHub, _ status: StatusStore,
+      wavi: Wavi, check: Check
+    ) async {
+      let chat = chats.session("s-gui")
+      let delivered = await guis.deliver("s-gui", "dispatch two sessions")
+      let graphed = await wait(seconds: 30) {
+        chat.items.contains { if case .dispatch(_, let ids, _) = $0 { ids.count == 2 } else { false } }
+      }
+      let graphIds =
+        chat.items.lazy.compactMap { item -> [String]? in
+          if case .dispatch(_, let ids, _) = item { return ids }
+          return nil
+        }.first ?? []
+      let pendingView = hub.dispatchView(ids: graphIds, facts: chat.dispatchFacts, status: status)
+      let bash = chat.items.filter { if case .tool(let t) = $0 { t.name == "Bash" } else { false } }.count
+      check(
+        "two wavi run calls are one graph that asks for 开始, in the chat instead of a bar",
+        delivered == true && graphed && pendingView.nodes.count == 2
+          && pendingView.nodes.allSatisfy { $0.state == .pending } && bash == 0
+          && Set(graphIds).isSubset(of: chat.dispatchFacts.drawn)
+          && DispatchGui.undrawnWaiting("s-gui", confirms: hub.confirms, drawn: chat.dispatchFacts.drawn).isEmpty,
+        "delivered \(String(describing: delivered)) graph \(graphIds) states \(pendingView.nodes.map(\.state)) bash \(bash)"
+      )
+      hub.decide(parent: "s-gui", go: true)
+      let noticed = await wait(seconds: 30) {
+        chat.items.contains {
+          if case .wavi(_, .notice(let n), _) = $0 { n.outcome == .started && n.ids.count == 2 } else { false }
+        }
+      }
+      let running = hub.dispatchView(ids: graphIds, facts: chat.dispatchFacts, status: status)
+      let users = chat.items.filter { if case .user = $0 { true } else { false } }.count
+      check(
+        "开始 opens them: the nodes leave pending, the notice is a line (not a bubble)",
+        noticed && running.nodes.allSatisfy { $0.state != .pending } && users == 1,
+        "noticed \(noticed) states \(running.nodes.map(\.state)) user bubbles \(users)")
+      // A child's report is a card, counted on the graph.
+      if let first = graphIds.first {
+        let out = await wavi(first, true, false, ["report", "Added 4 login tests"])
+        let carded = await wait(seconds: 40) {
+          chat.items.contains {
+            if case .wavi(_, .report(let reports), _) = $0 {
+              reports.contains { $0.childId == first && $0.excerpt.contains("Added 4 login tests") }
+            } else {
+              false
+            }
+          }
+        }
+        let view = hub.dispatchView(ids: graphIds, facts: chat.dispatchFacts, status: status)
+        let ids = DispatchGui.childIds("s-gui", sessions: hub.dispatchChildren(status), confirms: hub.confirms)
+        let strip = hub.dispatchView(ids: ids, facts: chat.dispatchFacts, status: status)
+        check(
+          "a child's report is a card, counted on the graph; the members strip shows over the composer",
+          out.contains("Reported to") && carded && view.reports == 1
+            && DispatchGui.stripShown(strip, lastUserAt: chat.dispatchFacts.lastUserAt)
+            && strip.nodes.contains { $0.id == first },
+          "wavi: \(out.prefix(200)) card \(carded) reports \(view.reports) strip \(strip.nodes.map(\.title))")
+      }
+    }
+
+    /// `wavi schedule` / `schedules` / `unschedule` (PRD F24) through the window's 定时任务 service.
+    private static func schedules(
+      _ hub: DispatchHub, _ status: StatusStore, leader: String, wavi: Wavi, check: Check
+    ) async {
+      guard let service = hub.automation?.scheduleService else {
+        return check("wavi schedule reaches the 定时任务 service", false, "no automation")
+      }
+      let asked = await wavi(leader, false, false, ["schedule", "Check the CI and fix what broke", "--every", "30m"])
+      check(
+        "wavi schedule waits for 开始 under the session, which asks 想建 1 个定时任务",
+        asked.contains("waits for the user's 开始") && asked.contains("每隔 30 分钟")
+          && hub.scheduleRequests.count == 1 && status.live(leader).action == "想建 1 个定时任务",
+        "wavi: \(asked) requests \(hub.scheduleRequests.count) row \(status.live(leader).action)")
+      await hub.decideSchedules(leader, go: true)
+      let made = await service.list().first { $0.createdBy == leader }
+      let told = (hub.held[leader] ?? []).contains {
+        if case .message(_, _, let text) = $0 { text.contains("The user started your scheduled task") } else { false }
+      }
+      check(
+        "开始 makes the task through the 定时任务 service, made by that session, expiring in 7 days; it is told",
+        made != nil && made?.expiresAt != nil && made?.timing == .interval(minutes: 30) && hub.scheduleRequests.isEmpty
+          && status.waviAsk(leader) == nil && told,
+        "task \(String(describing: made?.id)) expires \(String(describing: made?.expiresAt)) told \(told)")
+      let listed = await wavi(leader, false, false, ["schedules"])
+      let others = await wavi("s-gui", false, false, ["schedules"])
+      let foreign = await wavi("s-gui", false, false, ["unschedule", made?.id ?? "x"])
+      check(
+        "wavi schedules lists the session's own tasks; another session sees none and cannot remove it",
+        made.map { listed.contains("\($0.id)  Check the CI and fix what broke · 每隔 30 分钟 · to this session, until") }
+          == true && others.contains("You have no scheduled tasks.") && foreign.contains("not_found"),
+        "list: \(listed) other: \(others) unschedule: \(foreign)")
+      let removed = await wavi(leader, false, false, ["unschedule", made?.id ?? "x"])
+      let gone = await service.list().allSatisfy { $0.id != made?.id }
+      let empty = await wavi(leader, false, false, ["schedules"])
+      check(
+        "wavi unschedule removes it; wavi schedules is empty again",
+        removed.contains("Removed \"Check the CI and fix what broke\".") && gone
+          && empty.contains("You have no scheduled tasks."),
+        "unschedule: \(removed) list: \(empty)")
+      let past = await wavi(leader, false, false, ["schedule", "x", "--at", "2020-01-01T09:00"])
+      _ = await wavi(leader, false, false, ["schedule", "Nightly deps", "--daily", "03:00"])
+      await hub.decideSchedules(leader, go: false)
+      let declined = (hub.held[leader] ?? []).contains {
+        if case .message(_, _, let text) = $0 { text.contains("The user declined your scheduled task.") } else { false }
+      }
+      let none = await service.list().allSatisfy { $0.createdBy != leader }
+      check(
+        "a moment in the past is refused; 拒绝 makes nothing and the session hears it was declined",
+        past.contains("--at is in the past.") && declined && none, "past: \(past) declined \(declined) none \(none)")
+      hub.automation?.update("schedules", [("agents", .bool(false))])
+      _ = await wait(seconds: 5) { !DispatchHub.agentSchedulesOn }
+      let off = await wavi(leader, false, false, ["schedule", "x", "--every", "1h"])
+      hub.automation?.update("schedules", [("agents", .bool(true))])
+      _ = await wait(seconds: 5) { DispatchHub.agentSchedulesOn }
+      check(
+        "with 让 agent 建定时任务 off, wavi schedule is refused",
+        off.contains("not_allowed") && off.contains("设置 · 自动化 · 定时任务"), "wavi: \(off)")
+    }
+
+    static func wait(seconds: Int, _ done: () async -> Bool) async -> Bool {
+      for _ in 0..<(seconds * 10) {
+        if await done() { return true }
+        try? await Task.sleep(for: .milliseconds(100))
+      }
+      return await done()
+    }
+  }
+#endif

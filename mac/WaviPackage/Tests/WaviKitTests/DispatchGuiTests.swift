@@ -23,7 +23,8 @@ private let confirms: [PendingStart] = (ordered.object?["confirms"]?.array ?? []
 
 private let sessions: [DispatchChild] = (vectors["sessions"]?.array ?? []).map { s in
   DispatchChild(
-    id: s["id"]?.string ?? "", agent: s["kind"]?.string.flatMap(CliAgent.init(rawValue:)), title: s["title"]?.string ?? "",
+    id: s["id"]?.string ?? "", agent: s["kind"]?.string.flatMap(CliAgent.init(rawValue:)),
+    title: s["title"]?.string ?? "",
     status: s["status"]?.string.flatMap(SessionStatus.init(rawValue:)) ?? .idle, exited: s["phase"]?.string == "exited",
     startedAt: s["startedAt"]?.number ?? 0, lastActivityAt: s["lastActivityAt"]?.number ?? 0,
     finishedAt: s["finishedAt"]?.number, turnStartedAt: s["turnStartedAt"]?.number,
@@ -130,7 +131,9 @@ private func expectedView(_ v: JSONValue?) -> JSONValue? {
     var outcomes: [String: (outcome: DispatchNode.Declined, title: String)] = [:]
     if case .object(let o)? = c["outcomes"] {
       for (id, v) in o {
-        outcomes[id] = (v["outcome"]?.string.flatMap(DispatchNode.Declined.init(rawValue:)) ?? .declined, v["title"]?.string ?? "")
+        outcomes[id] = (
+          v["outcome"]?.string.flatMap(DispatchNode.Declined.init(rawValue:)) ?? .declined, v["title"]?.string ?? ""
+        )
       }
     }
     var changes: [String: String] = [:]

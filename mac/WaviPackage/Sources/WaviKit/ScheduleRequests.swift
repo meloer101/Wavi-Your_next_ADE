@@ -43,9 +43,6 @@ public enum ScheduleRequests {
     notifyBody: "Confirm in Wavi whether to start it.")
   static func text(_ lang: Lang) -> Text { lang == .zh ? zh : en }
 
-  /// The bar's 开始 in the interface language (what the reply names).
-  public static func startWord(_ lang: Lang) -> String { text(lang).start }
-
   /// 定时任务 / Scheduled task: the title of what waits under the session for 送进去.
   public static func taskWord(_ lang: Lang) -> String { text(lang).task }
 
@@ -168,7 +165,8 @@ public enum ScheduleRequests {
   /// `wavi unschedule <id>`: the task to remove, or the refusal (not a task this session made).
   public static func removal(_ schedules: [Schedule], id: String, sessionId: String) -> Result<Schedule, Refusal> {
     guard let task = schedules.first(where: { $0.id == id }), task.createdBy == sessionId else {
-      return .failure(Refusal(result: .fail(.notFound, "No scheduled task of yours has that id (wavi schedules lists them).")))
+      return .failure(
+        Refusal(result: .fail(.notFound, "No scheduled task of yours has that id (wavi schedules lists them).")))
     }
     return .success(task)
   }

@@ -211,6 +211,8 @@ struct NewSessionRequest: Equatable {
   let ui: SessionUi?
   /// The first message, sent once the agent is up; nil when there is none (or the session is a terminal).
   let task: String?
+  /// 作为 leader (PRD F21 v1.198): the session becomes its project's leader once added.
+  var leader = false
 }
 
 /// The requests 创建 made in this run of the app (what NewSessionCheck reads).
@@ -298,6 +300,16 @@ struct NewSessionSource {
   var worktree: PresetWorktree?
   /// 看板 · GitHub's 交给 agent: the item's task, title and link (sheet-store.ts `SheetTask`).
   var hand: HandTask?
+  /// 作为 leader is offered (设置 · 自动化 · leader 会话 on): nil when it is not.
+  var leader: LeaderOffer?
+}
+
+/// What 作为 leader needs to know (NewSessionSheet.tsx `leaderAllowed`): the projects that have no leader, whether the
+/// sheet opens with it on (the project menu's 新建 leader…), and what keeps Codex from leading here.
+struct LeaderOffer {
+  var leaderless: Set<String>
+  var on = false
+  var check: LeaderCheck?
 }
 
 /// The sheet's form: the user's choices over the project's defaults (NewSessionSheet.tsx `Sheet`). A fresh one per
@@ -315,6 +327,8 @@ final class NewSessionForm {
   var prepareChoice = true
   var advancedOpen = false
   var task = ""
+  /// The 作为 leader switch as the user set it; nil: as the sheet opened.
+  var leaderChoice: Bool?
   /// Git states read while the sheet is open, by project id.
   private(set) var read: [String: ProjectGitState] = [:]
 
@@ -328,6 +342,20 @@ final class NewSessionForm {
   var project: NewSessionSource.Project? { source.projects.first { $0.id == projectID } }
   var git: ProjectGitState? { project.flatMap { $0.git ?? read[$0.id] } }
   var notRepo: Bool { git?.repo == false }
+
+  /// 作为 leader is offered for this project: the setting is on, the project has no leader, no GitHub task is handed.
+  var leaderOffered: Bool {
+    guard let offer = source.leader, let projectID, source.hand == nil else { return false }
+    return offer.leaderless.contains(projectID)
+  }
+
+  /// The session will be the project's leader: it runs in the main checkout, in a terminal, without 高级.
+  var leader: Bool { leaderOffered && (leaderChoice ?? source.leader?.on ?? false) }
+
+  /// Why the chosen agent cannot lead here, while 作为 leader is on (the agent menu's note, Figma 81C).
+  var leaderBlock: String? {
+    leader ? Dispatch.leaderBlock(agent, ui: .cli, check: source.leader?.check, lang: AppLang.lang) : nil
+  }
 
   /// Reads the chosen project's git state when the source has none (NewSessionSheet.tsx's `newSessionInfo` effect).
   func loadGit() async {
@@ -346,7 +374,7 @@ final class NewSessionForm {
   /// 工作目录 (WaviKit's `Workdir`): the choice made, else 当前目录 when the sheet opened on a worktree of the project,
   /// else what the project used last (`initialWorkdir`).
   var workdir: Workdir {
-    if notRepo { return .current }
+    if notRepo || leader { return .current }
     if let workdirChoice { return workdirChoice }
     if presetWorktree != nil { return .current }
     return NewSession.initialWorkdir(NewSessionMemory.workdir, projectId: projectID ?? "", repo: true)
@@ -361,18 +389,31 @@ final class NewSessionForm {
     return git?.currentBranch
   }
 
-  /// 当前目录: the preset linked worktree's folder (another session there), else the project's main checkout.
+  /// 当前目录: the preset linked worktree's folder (another session there), else the project's main checkout; a leader
+  /// always the main checkout.
   private var currentPlan: CreatePlan {
-    guard let preset = presetWorktree, !preset.isMain else { return .current }
+    guard !leader, let preset = presetWorktree, !preset.isMain else { return .current }
     return .existing(path: preset.path, branch: preset.branch)
   }
 
   var agent: AgentKind {
-    agentChoice ?? projectID.flatMap { NewSessionMemory.agent[$0] } ?? .agent(.claude)
+    let chosen = agentChoice ?? projectID.flatMap { NewSessionMemory.agent[$0] } ?? .agent(.claude)
+    // A leader is a terminal Claude Code or Codex: any other remembered agent gives way to Claude Code.
+    return leader && !Dispatch.canLead(chosen) ? .agent(.claude) : chosen
   }
 
   var ui: UiRow? {
-    UiRow.of(agent, choice: uiChoice ?? projectID.flatMap { NewSessionMemory.ui[$0] } ?? .gui, source.agents)
+    guard
+      var row = UiRow.of(
+        agent, choice: uiChoice ?? projectID.flatMap { NewSessionMemory.ui[$0] } ?? .gui, source.agents)
+    else { return nil }
+    if leader {
+      row.value = .cli
+      row.guiDisabled = true
+      row.guiReason = "GUI 会话还不能当 leader"
+      row.forced = true
+    }
+    return row
   }
 
   var base: String? { baseChoice ?? git?.defaultBase }
@@ -401,7 +442,7 @@ final class NewSessionForm {
   }
 
   var prepare: Bool { prepareChoice && prepareText != nil }
-  var showsAdvanced: Bool { git?.repo == true && workdir == .worktree && elsewhere == nil }
+  var showsAdvanced: Bool { !leader && git?.repo == true && workdir == .worktree && elsewhere == nil }
   var folder: String { worktreeFolder(for: branch, taken: Set(git?.takenFolders ?? [])) }
   var folderPath: String { tilde("\(git?.worktreesDir ?? "")/\(folder)") }
 
@@ -422,9 +463,11 @@ final class NewSessionForm {
 
   /// 创建并发送 when there is a first message for an agent, else 创建.
   var sends: Bool {
-    source.firstMessage && agent != .shell && !task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    showsTask && agent != .shell && !task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
   }
-  var canCreate: Bool { project != nil && plan != nil }
+  /// 任务: offered by the source, or for a leader (its standing task, Figma 148B).
+  var showsTask: Bool { source.firstMessage || leader }
+  var canCreate: Bool { project != nil && plan != nil && leaderBlock == nil }
 
   /// The request 创建 makes, remembering the project's choices as the Electron app does (a forced value is not one).
   func create() -> NewSessionRequest? {
@@ -438,7 +481,7 @@ final class NewSessionForm {
     if source.guiSessions, let ui, !ui.forced { NewSessionMemory.ui[project.id] = ui.value }
     let request = NewSessionRequest(
       project: project.id, plan: plan, agent: agent, ui: ui.map { source.guiSessions ? $0.value : .cli },
-      task: sends ? task : nil)
+      task: sends ? task : nil, leader: leader)
     NewSessionRequests.record(request)
     return request
   }

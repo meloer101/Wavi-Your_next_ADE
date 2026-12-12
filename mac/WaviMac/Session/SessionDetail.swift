@@ -61,8 +61,9 @@ struct SessionDetail: View {
         if session.isEmpty, let project = session.project, prompts.prompt(sessionID) == nil {
           WelcomeLine(project: project).padding(.bottom, 96)
         }
-        // Dispatch's confirm bar and held messages (PRD F21), over the composer.
-        DispatchBars(session: sessionID, agent: agent)
+        // Dispatch over the composer (PRD F21, Figma 148H / 148I): the members strip, requests no graph draws, an
+        // agent's 定时任务 to start, the reports that wait for 送进去.
+        GuiDispatchBars(session: sessionID, agent: agent, chat: session)
           .id(sessionID)
         // Figma 138C / 138D: while the agent waits on you, its card takes the composer's place (PromptBar/).
         if let prompt = prompts.prompt(sessionID) {

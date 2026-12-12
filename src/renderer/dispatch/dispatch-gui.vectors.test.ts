@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { isWaviRun, noticeText, parseNoticeText, parseReportText, planChild, reportText, waviRunIds, type ChildReport, type PendingStart } from '@shared/dispatch'
+import { isWaviRun, noticeText, parseNoticeText, parseReportText, planChild, reportText, waviRunIds, type ChildReport, type PendingStart, type StartedChild } from '@shared/dispatch'
 import { setLang, type Lang } from '@shared/i18n'
 import type { ChatItem } from '@shared/transcript-chat'
 import type { Session } from '@shared/types'
@@ -22,7 +22,7 @@ afterEach(() => setLang('zh'))
 const session = (id: string, over: Partial<Session> = {}): Session => ({ id, worktreeId: 'w1', kind: 'claude', title: `${id} title`, status: 'idle', startedAt: 100, lastActivityAt: 100, ...over })
 
 const plan = planChild({
-  item: { agent: 'codex', task: 'Fix the cookie refresh\nKeep the API', title: '刷新接口改读 cookie', model: 'gpt-5.5', base: 'head', gui: false },
+  item: { agent: 'codex', task: 'Fix the cookie refresh\nKeep the API', title: '刷新接口改读 cookie', model: 'gpt-5.5', base: 'head' },
   root: '/r',
   base: 'main',
   from: '/r',
@@ -95,9 +95,9 @@ function compute(): unknown {
   })
   const noticeTexts = LANGS.flatMap((lang) => {
     setLang(lang)
-    const kids = [
-      { id: 'kid1', agent: 'claude' as const, title: '补 Safari 下的登录态测试', branch: 'jacoy/a' },
-      { id: 'kid2', agent: 'codex' as const, title: '刷新接口改读 cookie', branch: '', adopted: true }
+    const kids: StartedChild[] = [
+      { id: 'kid1', agent: 'claude', title: '补 Safari 下的登录态测试', branch: 'jacoy/a' },
+      { id: 'kid2', agent: 'codex', title: '刷新接口改读 cookie', branch: '', adopted: true }
     ]
     return [noticeText('started', kids), noticeText('declined', kids), noticeText('timeout', kids.slice(0, 1)), noticeText('started', [], [{ id: 'x', title: 'X', reason: 'gone' }])]
   })
@@ -127,7 +127,7 @@ function compute(): unknown {
     {
       name: 'two calls in one turn, one running, one refused, a subagent’s',
       items: [
-        { kind: 'user', id: 'u1', at: 10, text: 'go' },
+        { kind: 'user', id: 'u1', at: 10, images: 0, text: 'go' },
         tool('t1', { output: RUN_OUT }),
         tool('t2', { output: 'Started session kid9 (codex, "Two") on branch jacoy/two.', input: 'cd /r && wavi run codex "Two"', arg: 'cd /r && wavi run…' }),
         tool('t3', { state: 'running' }),
@@ -135,18 +135,18 @@ function compute(): unknown {
         tool('t5', { output: RUN_OUT, parent: 'agent1' }),
         tool('t6', { name: 'Read', arg: 'x', output: RUN_OUT }),
         tool('t7', { output: '' }),
-        { kind: 'user', id: 'u2', at: 20, text: 'again' },
+        { kind: 'user', id: 'u2', at: 20, images: 0, text: 'again' },
         tool('t8', { output: 'Started session kid12 (claude, "Four") on branch b.' })
       ]
     },
     {
       name: 'wavi messages in the chat',
       items: [
-        { kind: 'user', id: 'u1', at: 10, text: 'go' },
-        { kind: 'user', id: 'u2', at: 30, text: noticeTexts[0]! },
-        { kind: 'user', id: 'u3', at: 40, text: noticeTexts[1]! },
-        { kind: 'user', id: 'u4', at: 50, text: reportTexts[0]! },
-        { kind: 'user', id: 'u5', at: 60, text: noticeTexts[6]! },
+        { kind: 'user', id: 'u1', at: 10, images: 0, text: 'go' },
+        { kind: 'user', id: 'u2', at: 30, images: 0, text: noticeTexts[0]! },
+        { kind: 'user', id: 'u3', at: 40, images: 0, text: noticeTexts[1]! },
+        { kind: 'user', id: 'u4', at: 50, images: 0, text: reportTexts[0]! },
+        { kind: 'user', id: 'u5', at: 60, images: 0, text: noticeTexts[6]! },
         { kind: 'text', id: 'x1', at: 70, text: 'reply' }
       ]
     },

@@ -15,6 +15,10 @@ final class GuiChatMap {
   /// The streamed reply's Markdown, parsed a paragraph at a time.
   private var live = LiveMarkdown()
   private var drawn: Drawn?
+  /// Wavi's own messages read back, by item id, while their text is the same (DispatchGui.waviMessage).
+  private var wavis: [String: (text: String, message: WaviMessage?)] = [:]
+  /// The sessions a `wavi run` output names, by that output (DispatchGui.waviRunIds).
+  private var runIds: [String: [String]] = [:]
 
   /// What the transcript was last made from.
   private struct Drawn: Equatable {
@@ -92,12 +96,33 @@ final class GuiChatMap {
       ? GuiFeed.runRow(
         items: drawn.items, live: drawn.live, busy: drawn.busy, busySince: drawn.busySince, waiting: drawn.waiting)
       : nil
+    // Dispatch (Figma 148F–I): the turn's `wavi run` calls as one graph, Wavi's messages as cards and lines.
+    let rows = DispatchGui.rows(branched.items) { output in
+      if let ids = runIds[output] { return ids }
+      let ids = DispatchGui.waviRunIds(DispatchGui.plainOutput(output))
+      runIds[output] = ids
+      return ids
+    }
+    if runIds.count > 200 { runIds = [:] }
     var (top, children) = GuiFeed.split(branched.items)
     // The step the run row carries is not drawn twice; it becomes a row when it is done. Split first, so its own items
     // stay under it (not drawn now) rather than falling to the top.
     if let running = row?.tool { top.removeAll { $0.id == running.id } }
     var seen: Set<String> = []
-    var out = top.compactMap { item(of: $0, children: children, seen: &seen) }
+    var out = top.compactMap { source -> ChatItemState? in
+      switch source {
+      case .tool(let tool) where rows[tool.id] != nil:
+        guard case .graph(let ids)? = rows[tool.id] else { return nil }
+        return .dispatch(id: tool.id, ids: ids, at: tool.at)
+      case .user(let user):
+        if let message = wavi(user) { return .wavi(id: user.id, message: message, at: user.at) }
+        return item(of: source, children: children, seen: &seen)
+      default:
+        return item(of: source, children: children, seen: &seen)
+      }
+    }
+    let facts = dispatchFacts(branched.items, rows: rows)
+    if chat.dispatchFacts != facts { chat.dispatchFacts = facts }
     for id in texts.keys where !seen.contains(id) { texts[id] = nil }
     if current, let streamed = drawn.live, !streamed.text.isEmpty {
       switch streamed.kind {
@@ -121,6 +146,37 @@ final class GuiChatMap {
         since: row.since)
     }
     if chat.run != run { chat.run = run }
+  }
+
+  /// A user item that is Wavi's own message, read once per text; nil for the user's own words.
+  private func wavi(_ user: ChatUser) -> WaviMessage? {
+    guard Dispatch.looksLikeReport(user.text) else { return nil }
+    if let kept = wavis[user.id], kept.text == user.text { return kept.message }
+    let message = DispatchGui.waviMessage(user.text)
+    wavis[user.id] = (user.text, message)
+    return message
+  }
+
+  /// The chat's dispatch facts (gui/model.ts `reportedChildren`, `dispatchOutcomes`, `lastUserAt`), set only when they
+  /// change.
+  private func dispatchFacts(_ items: [ChatItem], rows: [String: DispatchRow]) -> DispatchChatFacts {
+    var facts = DispatchChatFacts()
+    for item in items {
+      guard case .user(let user) = item else { continue }
+      if !Dispatch.looksLikeReport(user.text) { facts.lastUserAt = user.at }
+      switch wavi(user) {
+      case .report(let reports)?: for r in reports { facts.reported.insert(r.childId) }
+      case .notice(let notice)? where notice.outcome != .started:
+        for (i, id) in notice.ids.enumerated() {
+          facts.outcomes[id] = .init(
+            declined: notice.outcome == .declined ? .declined : .timeout,
+            title: i < notice.titles.count ? notice.titles[i] : "")
+        }
+      default: break
+      }
+    }
+    for row in rows.values { if case .graph(let ids) = row { facts.drawn.formUnion(ids) } }
+    return facts
   }
 
   /// One transcript item, a tool's own items under it; nil for what the chat does not draw (an unknown line).

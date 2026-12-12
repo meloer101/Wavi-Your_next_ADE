@@ -17,6 +17,7 @@ final class ChatStore {
   func session(_ id: String) -> ChatSession {
     if let session = sessions[id] { return session }
     let session = ChatSession.empty()
+    session.owner = id
     sessions[id] = session
     return session
   }
@@ -33,6 +34,7 @@ final class ChatStore {
       session.efforts = []
     }
     session.backend = backend
+    session.owner = id
     sessions[id] = session
     return session
   }

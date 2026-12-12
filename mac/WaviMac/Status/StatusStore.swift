@@ -63,6 +63,9 @@ final class StatusStore {
   @ObservationIgnored private var lives: [String: SessionLive] = [:]
   /// The row's line from before any signal (the session's saved action), used while the agent has said nothing.
   @ObservationIgnored private var fallbacks: [String: String] = [:]
+  /// Wavi's own question about a session (controller.ts `waviAsks`): a request to confirm, a 定时任务 to start, a
+  /// leader's `wavi tell`. While one is open the session shows 等你处理 with its label, whatever its agent does.
+  @ObservationIgnored private var asks: [String: (label: String, since: Double)] = [:]
   @ObservationIgnored private var shown: Set<String> = []
   @ObservationIgnored private var focused = false
   /// Finished turns waiting to be announced together.
@@ -131,6 +134,7 @@ final class StatusStore {
 
   /// The session closed: it no longer counts anywhere.
   func forget(_ id: String) {
+    asks[id] = nil
     states[id] = nil
     lives[id] = nil
     fallbacks[id] = nil
@@ -208,11 +212,30 @@ final class StatusStore {
 
   func lookedAt(_ id: String) -> Bool { focused && shown.contains(id) }
 
+  /// Opens (`label`) or closes (nil) Wavi's own question about a session (controller.ts `setWaviAsk`).
+  func setWaviAsk(_ id: String, _ label: String?) {
+    let open = asks[id]
+    if let label {
+      guard open?.label != label else { return }
+      asks[id] = (label, open?.since ?? now())
+    } else {
+      guard open != nil else { return }
+      asks[id] = nil
+    }
+    guard let state = states[id] else { return }
+    publish(id, state)
+    updateBadge()
+  }
+
+  /// The label of Wavi's open question about a session, if any.
+  func waviAsk(_ id: String) -> String? { asks[id]?.label }
+
   private func publish(_ id: String, _ state: SessionState) {
     let live = live(id)
-    let glyph = StatusRules.glyph(state.status, phase: state.phase)
-    let action = StatusRules.actionLine(state, fallback: fallbacks[id] ?? "")
-    let since = StatusRules.since(state)
+    let ask = asks[id]
+    let glyph = ask != nil ? .waiting : StatusRules.glyph(state.status, phase: state.phase)
+    let action = ask?.label ?? StatusRules.actionLine(state, fallback: fallbacks[id] ?? "")
+    let since = ask?.since ?? StatusRules.since(state)
     facts.setAsking(id, state.asks.map(\.agent))
     // Assigning an equal value still notifies observers: only what changed is set.
     if live.glyph != glyph { live.glyph = glyph }
@@ -243,7 +266,7 @@ final class StatusStore {
   }
 
   private func updateBadge() {
-    let count = StatusRules.badgeCount(states.values.map(\.status))
+    let count = StatusRules.badgeCount(states.map { asks[$0.key] != nil ? .needsYou : $0.value.status })
     guard count != badge else { return }
     badge = count
     attention = count

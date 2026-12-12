@@ -115,6 +115,8 @@ struct SessionRowState: Identifiable {
   var dispatchedBy: [String: String] = [:]
   /// Opened by a 定时任务 (PRD F24): the second line reads `定时 · <branch>` (Figma 142K).
   var scheduled = false
+  /// Its project's leader (PRD F21 v1.198): the second line reads `leader · <branch>` (Figma 148C).
+  var leader = false
   // What SessionTabs works out as it draws (sidebar/model.ts `withChildrenNested`): the nesting, the title drawn, the
   // members' fold row and the lines under the row.
   var depth = 0

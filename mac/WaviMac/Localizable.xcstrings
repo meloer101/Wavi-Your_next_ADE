@@ -18133,6 +18133,744 @@
           }
         }
       }
+    },
+    "本小时叫醒 %lld 次" : {
+      "comment" : "leader header: report wake-ups in the last hour",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "woken %lld times this hour"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本小时叫醒 %lld 次"
+          }
+        }
+      }
+    },
+    "派活方" : {
+      "comment" : "who started a dispatched session (not the project leader)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dispatcher"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "派活方"
+          }
+        }
+      }
+    },
+    "由「%@」派出" : {
+      "comment" : "dispatched child header: dispatcher's title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispatched from “%@”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由「%@」派出"
+          }
+        }
+      }
+    },
+    "%@ 在 %@ 派出\n%@ · 报告会送回 %@" : {
+      "comment" : "dispatched child header tooltip: role, time, command, role",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ dispatched it at %2$@\n%3$@ · its report goes back to the %4$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 在 %@ 派出\n%@ · 报告会送回 %@"
+          }
+        }
+      }
+    },
+    "作为 leader" : {
+      "comment" : "new-session sheet: make the session the project's leader",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As leader"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作为 leader"
+          }
+        }
+      }
+    },
+    "创建 leader" : {
+      "comment" : "new-session sheet button with 作为 leader on",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create leader"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建 leader"
+          }
+        }
+      }
+    },
+    "GUI 会话还不能当 leader" : {
+      "comment" : "new-session sheet: GUI segment hover with 作为 leader on",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A GUI session cannot be the leader yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GUI 会话还不能当 leader"
+          }
+        }
+      }
+    },
+    "新建 leader…" : {
+      "comment" : "project menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New leader…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建 leader…"
+          }
+        }
+      }
+    },
+    "想建 %lld 个定时任务" : {
+      "comment" : "an agent's wavi schedule waiting for Start",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wants to create %lld scheduled tasks"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "想建 %lld 个定时任务"
+          }
+        }
+      }
+    },
+    "发给这个会话" : {
+      "comment" : "schedule confirm bar: the task sends to the asking session",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To this session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发给这个会话"
+          }
+        }
+      }
+    },
+    "每次开一个 %@ 会话" : {
+      "comment" : "schedule confirm bar: agent name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A new %@ session each time"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次开一个 %@ 会话"
+          }
+        }
+      }
+    },
+    "等你点开始" : {
+      "comment" : "dispatch graph node state",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for Start"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等你点开始"
+          }
+        }
+      }
+    },
+    "没有开 %lld 个会话" : {
+      "comment" : "dispatch graph head: every request declined",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Didn’t open %lld sessions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有开 %lld 个会话"
+          }
+        }
+      }
+    },
+    "派出 %lld 个会话" : {
+      "comment" : "dispatch graph / members strip head",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispatched %lld sessions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "派出 %lld 个会话"
+          }
+        }
+      }
+    },
+    "%lld 等你" : {
+      "comment" : "dispatch graph counts",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld need you"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 等你"
+          }
+        }
+      }
+    },
+    "%lld 出错" : {
+      "comment" : "dispatch graph counts",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld error"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 出错"
+          }
+        }
+      }
+    },
+    "%lld 运行中" : {
+      "comment" : "dispatch graph counts",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld running"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 运行中"
+          }
+        }
+      }
+    },
+    "%lld 完成" : {
+      "comment" : "dispatch graph counts",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld done"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 完成"
+          }
+        }
+      }
+    },
+    "开始 %lld 个 · 接管 %lld 个" : {
+      "comment" : "dispatch graph button: starts and adopts",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start %lld · Adopt %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始 %lld 个 · 接管 %lld 个"
+          }
+        }
+      }
+    },
+    "接管 %lld 个" : {
+      "comment" : "dispatch graph button: adopts only",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adopt %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接管 %lld 个"
+          }
+        }
+      }
+    },
+    "接管" : {
+      "comment" : "dispatch graph node tag: takes over an existing session",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adopt"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接管"
+          }
+        }
+      }
+    },
+    "新开" : {
+      "comment" : "dispatch graph node tag: a new session",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新开"
+          }
+        }
+      }
+    },
+    "已不在工作区的会话" : {
+      "comment" : "dispatch graph node",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session no longer in the workspace"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已不在工作区的会话"
+          }
+        }
+      }
+    },
+    "%@ · 已在运行 %@" : {
+      "comment" : "dispatch graph adopt node: agent, elapsed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · running for %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 已在运行 %@"
+          }
+        }
+      }
+    },
+    "你拒绝了" : {
+      "comment" : "dispatch graph node",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You declined"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你拒绝了"
+          }
+        }
+      }
+    },
+    "没有回答，没开" : {
+      "comment" : "dispatch graph node",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No answer, not opened"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有回答，没开"
+          }
+        }
+      }
+    },
+    "· 报告已送回" : {
+      "comment" : "dispatch graph node",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· Report sent back"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· 报告已送回"
+          }
+        }
+      }
+    },
+    "已开始 %lld 个会话：%@" : {
+      "comment" : "dispatch notice line",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Started %lld sessions: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已开始 %lld 个会话：%@"
+          }
+        }
+      }
+    },
+    "你拒绝了 %lld 个会话" : {
+      "comment" : "dispatch notice line",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You declined %lld sessions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你拒绝了 %lld 个会话"
+          }
+        }
+      }
+    },
+    "%lld 分钟没有回答，没有开 %lld 个会话" : {
+      "comment" : "dispatch notice line",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No answer for %lld min, didn’t open %lld sessions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 分钟没有回答，没有开 %lld 个会话"
+          }
+        }
+      }
+    },
+    "报告" : {
+      "comment" : "report card head",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "报告"
+          }
+        }
+      }
+    },
+    "发来报告" : {
+      "comment" : "report card event",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sent a report"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发来报告"
+          }
+        }
+      }
+    },
+    "一轮结束" : {
+      "comment" : "report card event",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "turn ended"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一轮结束"
+          }
+        }
+      }
+    },
+    "agent 已退出" : {
+      "comment" : "report card event",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "agent exited"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "agent 已退出"
+          }
+        }
+      }
+    },
+    "打开会话" : {
+      "comment" : "report card link",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开会话"
+          }
+        }
+      }
+    },
+    "看图" : {
+      "comment" : "members strip",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show graph"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看图"
+          }
+        }
+      }
+    },
+    "会话已结束" : {
+      "comment" : "members strip head, one session",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The session has ended"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会话已结束"
+          }
+        }
+      }
+    },
+    "%lld 个会话都结束了" : {
+      "comment" : "members strip head",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All %lld sessions have ended"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个会话都结束了"
+          }
+        }
+      }
+    },
+    "%lld 份报告" : {
+      "comment" : "members strip",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld reports"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 份报告"
+          }
+        }
+      }
+    },
+    "%lld 份派活报告还没送进去" : {
+      "comment" : "held bar in a GUI chat",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld dispatch reports not sent in yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 份派活报告还没送进去"
+          }
+        }
+      }
+    },
+    "%lld 条派活消息还没送进去" : {
+      "comment" : "held bar in a GUI chat",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld dispatch messages not sent in yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 条派活消息还没送进去"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

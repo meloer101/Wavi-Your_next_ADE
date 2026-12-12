@@ -222,14 +222,18 @@ public enum DispatchGui {
   /// Everything a dispatcher started, by when, then its requests still waiting for 开始 (the strip's sessions).
   public static func childIds(_ parentId: String, sessions: [DispatchChild], confirms: [PendingStart]) -> [String] {
     var ids = sessions.enumerated().filter { $0.element.dispatchedBy == parentId }
-      .sorted { $0.element.startedAt != $1.element.startedAt ? $0.element.startedAt < $1.element.startedAt : $0.offset < $1.offset }
+      .sorted {
+        $0.element.startedAt != $1.element.startedAt
+          ? $0.element.startedAt < $1.element.startedAt : $0.offset < $1.offset
+      }
       .map(\.element.id)
     for c in confirms where c.parentId == parentId && !ids.contains(c.childId) { ids.append(c.childId) }
     return ids
   }
 
   /// A dispatcher's requests waiting for 开始 that no graph in its chat draws: the strip asks for them instead.
-  public static func undrawnWaiting(_ parentId: String, confirms: [PendingStart], drawn: Set<String>) -> [PendingStart] {
+  public static func undrawnWaiting(_ parentId: String, confirms: [PendingStart], drawn: Set<String>) -> [PendingStart]
+  {
     confirms.filter { $0.parentId == parentId && !drawn.contains($0.childId) }
   }
 
@@ -387,6 +391,11 @@ public enum DispatchGui {
   /// The turn's `wavi run` calls (a shell call of the agent itself, not a subagent's) that named a session: the first
   /// is drawn as the graph of them all, the rest leave the feed. A call still running, or refused, stays a tool row.
   public static func rows(_ items: [ChatItem]) -> [String: DispatchRow] {
+    rows(items) { waviRunIds(plainOutput($0)) }
+  }
+
+  /// `rows` with the ids a call's output names read by `ids` (a caller that keeps them between draws).
+  public static func rows(_ items: [ChatItem], ids idsOf: (String) -> [String]) -> [String: DispatchRow] {
     var rows: [String: DispatchRow] = [:]
     var head: (id: String, ids: [String])?
     func close() {
@@ -398,7 +407,7 @@ public enum DispatchGui {
       guard case .tool(let tool) = item, tool.parent == nil, tool.name == "Bash", tool.state != .running,
         let output = tool.output, !output.isEmpty, isWaviRun(tool.input ?? tool.arg)
       else { continue }
-      let ids = waviRunIds(plainOutput(output))
+      let ids = idsOf(output)
       if ids.isEmpty { continue }
       if head != nil {
         head?.ids += ids

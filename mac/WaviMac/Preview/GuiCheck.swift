@@ -319,6 +319,8 @@
         case .thinking: "thinking"
         case .tool(let tool): "tool \(tool.name) \(tool.state)"
         case .system(_, let text): "system \(text.prefix(80))"
+        case .dispatch(_, let ids, _): "dispatch \(ids)"
+        case .wavi: "wavi"
         }
       }
       return "busy \(chat.busy), items \(items)"

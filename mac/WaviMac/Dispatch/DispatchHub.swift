@@ -17,11 +17,27 @@ enum DispatchOwner: Hashable, Sendable { case window }
 @Observable
 final class DispatchHub {
   /// `wavi run` / `wavi adopt` requests waiting for 开始, oldest first: the confirm bar under each dispatcher.
-  private(set) var confirms: [PendingStart] = []
+  private(set) var confirms: [PendingStart] = [] {
+    didSet { syncAsks() }
+  }
   /// Messages that wait under a session for the user's 送进去, by session.
   private(set) var held: [String: [HeldItem]] = [:]
   /// A leader's `wavi tell`, until its next turn.
-  private(set) var tells: [String: String] = [:]
+  private(set) var tells: [String: String] = [:] {
+    didSet { syncAsks() }
+  }
+  /// `wavi schedule` requests waiting for 开始 under the session that asked (PRD F24), oldest first.
+  var scheduleRequests: [ScheduleRequest] = [] {
+    didSet { syncAsks() }
+  }
+  /// Each child's changes as its last report counted them (`+84 −3 · 2 个文件`): the GUI graph's and strip's.
+  private(set) var childChanges: [String: String] = [:]
+  /// Bumped when a report queue changes: what reads `wokenThisHour` draws again.
+  private(set) var queueVersion = 0
+  /// The 定时任务 service `wavi schedule` makes tasks with (set by the app).
+  @ObservationIgnored weak var automation: Automation?
+  /// The sessions Wavi has a question open about in the status store.
+  @ObservationIgnored private var asked: Set<String> = []
 
   @ObservationIgnored private(set) var service: DispatchService<DispatchOwner>?
   /// The 任务看板 `wavi task-*` and `wavi run --task` change (the one the 任务 page draws).
@@ -32,8 +48,8 @@ final class DispatchHub {
   @ObservationIgnored var now: () -> Double = WallClock.milliseconds
   var lang: Lang { AppLang.lang }
 
-  @ObservationIgnored private let store: WorkspaceStore
-  @ObservationIgnored private let terminals: Terminals
+  @ObservationIgnored let store: WorkspaceStore
+  @ObservationIgnored let terminals: Terminals
   @ObservationIgnored private let guis: GuiSessions
   /// Starting a child without showing it and typing into a terminal (shared with 定时任务 and 自动领取).
   @ObservationIgnored private let driver: SessionDriver
@@ -107,6 +123,7 @@ final class DispatchHub {
     terminals.hooks.status?.onChange = { [weak self] id, previous, next, signal in
       self?.changed(id, previous, next, signal)
     }
+    syncAsks()
   }
 
   /// `node <repo>/out/main/wavi-cli.js`: `-WaviCliScript <path>`, else the checkout this app was built from (the
@@ -148,7 +165,31 @@ final class DispatchHub {
     for id in queues.keys where !(queues[id]?.pending.isEmpty ?? true) { schedule(id) }
   }
 
+  /// Wavi's own questions about sessions, as the status store shows them (status/bridge.ts `applyConfirms`): what a
+  /// dispatcher asked to start, then a 定时任务 to start, then a leader's `wavi tell`.
+  func syncAsks() {
+    var asks: [String: String] = [:]
+    var parents: [String] = []
+    for c in confirms where !parents.contains(c.parentId) { parents.append(c.parentId) }
+    for parent in parents {
+      let mine = confirms.filter { $0.parentId == parent }
+      let adopts = mine.filter(\.isAdopt).count
+      asks[parent] = Dispatch.confirmHead(starts: mine.count - adopts, adopts: adopts, lang: lang)
+    }
+    var counts: [String: Int] = [:]
+    for r in scheduleRequests { counts[r.sessionId, default: 0] += 1 }
+    for (id, n) in counts where asks[id] == nil { asks[id] = String(ui: "想建 \(n) 个定时任务") }
+    for (id, text) in tells where asks[id] == nil && !text.isEmpty { asks[id] = Dispatch.tellLabel(text) }
+    guard let status = terminals.hooks.status else { return }
+    for id in asked.union(asks.keys) { status.setWaviAsk(id, asks[id]) }
+    asked = Set(asks.keys)
+  }
+
+  /// A dispatcher's report queue as saved (`wokenThisHour`).
+  func reportQueue(_ id: String) -> ReportQueue { queues[id] ?? .empty }
+
   private func persist() {
+    queueVersion &+= 1
     var savedQueues = JSRecord<ReportQueue>()
     for (id, queue) in queues.sorted(by: { $0.key < $1.key }) where queue != .empty { savedQueues[id] = queue }
     var savedHeld = JSRecord<[HeldItem]>()
@@ -275,8 +316,12 @@ final class DispatchHub {
     case .stop(let id): return stop(caller, id)
     case .taskAdd, .taskUpdate, .taskLs, .taskShow:
       return await taskCommand(caller, request.command)
-    case .schedule, .schedules, .unschedule:
-      return .fail(.notAllowed, "Scheduled tasks are not available in this Wavi yet.")
+    case .schedule(let text, let when, let title, let agent):
+      return await scheduleRequest(caller, request, text: text, when: when, title: title, agent: agent)
+    case .schedules:
+      return await schedulesList(caller)
+    case .unschedule(let id):
+      return await unschedule(caller, id: id)
     case .browser(let op):
       // The page of the caller's own worktree, the one its right panel shows (PRD F17 v1.299).
       guard let worktree = store.worktree(of: caller.session.id)?.path else {
@@ -960,7 +1005,10 @@ final class DispatchHub {
     default: full.message = messages[report.childId] ?? state?.lastReply ?? child.session.lastReply ?? full.message
     }
     let found = await changes(child)
-    if found.text != "unknown" { full.changes = found.text }
+    if found.text != "unknown" {
+      full.changes = found.text
+      childChanges[report.childId] = found.text
+    }
     return full
   }
 
@@ -981,7 +1029,7 @@ final class DispatchHub {
 
   /// One message, delivered or held under that session for 送进去; true when it went in.
   @discardableResult
-  private func deliverMessage(_ id: String, _ text: String, key: String, title: String) async -> Bool {
+  func deliverMessage(_ id: String, _ text: String, key: String, title: String) async -> Bool {
     if await deliverTo(id, text) == .delivered { return true }
     addHeld(id, [.message(key: key, title: title, text: text)])
     return false

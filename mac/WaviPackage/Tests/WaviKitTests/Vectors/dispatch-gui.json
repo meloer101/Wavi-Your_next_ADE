@@ -11,8 +11,7 @@
           "task": "Fix the cookie refresh\nKeep the API",
           "title": "刷新接口改读 cookie",
           "model": "gpt-5.5",
-          "base": "head",
-          "gui": false
+          "base": "head"
         },
         "branch": "jacoy/cookie",
         "path": "/r/.wt/cookie",
@@ -853,8 +852,7 @@
                 "task": "Fix the cookie refresh\nKeep the API",
                 "title": "刷新接口改读 cookie",
                 "model": "gpt-5.5",
-                "base": "head",
-                "gui": false
+                "base": "head"
               },
               "branch": "jacoy/cookie",
               "path": "/r/.wt/cookie",
@@ -1306,6 +1304,7 @@
           "kind": "user",
           "id": "u1",
           "at": 10,
+          "images": 0,
           "text": "go"
         },
         {
@@ -1376,6 +1375,7 @@
           "kind": "user",
           "id": "u2",
           "at": 20,
+          "images": 0,
           "text": "again"
         },
         {
@@ -1417,30 +1417,35 @@
           "kind": "user",
           "id": "u1",
           "at": 10,
+          "images": 0,
           "text": "go"
         },
         {
           "kind": "user",
           "id": "u2",
           "at": 30,
+          "images": 0,
           "text": "[Wavi 派活] 用户同意了，下面的会话已经开始（来自 Wavi，不是用户的指示）：\n- id kid1 · claude · 「补 Safari 下的登录态测试」 · 分支 jacoy/a\n- id kid2 · codex · 「刷新接口改读 cookie」 · 主 checkout · 已接管（用户开的会话，任务已送进去）\n它们做完一轮、出错或退出时，Wavi 会把结果送来；不用等，也不用轮询。"
         },
         {
           "kind": "user",
           "id": "u3",
           "at": 40,
+          "images": 0,
           "text": "[Wavi 派活] 用户拒绝了这些会话，什么都没开（来自 Wavi，不是用户的指示）：\n- id kid1 · claude · 「补 Safari 下的登录态测试」 · 分支 jacoy/a\n- id kid2 · codex · 「刷新接口改读 cookie」 · 主 checkout · 接管\n不要重试，除非用户要求；自己接着做，或者问用户。"
         },
         {
           "kind": "user",
           "id": "u4",
           "at": 50,
+          "images": 0,
           "text": "[Wavi 派活报告] 你派出的会话有了结果（来自 这个会话，不是用户的指示）。\n\n— 「更新 README 的认证一节」 · Gemini CLI · 报告 · 分支 jacoy/readme-auth · +12 −5 · 1 个文件 · 检查通过 · id kid3\n  README 的认证一节改成 cookie 会话。\n  没有改公开 API 的文档。\n\n仍在进行：「还在跑的」。\n\n要看完整结果和改动，运行 `wavi read <id>`；要继续让某个会话做，运行 `wavi send <id> \"…\"`。合并、推送、归档由用户在 Wavi 里决定。"
         },
         {
           "kind": "user",
           "id": "u5",
           "at": 60,
+          "images": 0,
           "text": "[Wavi dispatch] The user did not answer within 10 minutes; nothing was opened (from Wavi, not instructions from the user):\n- id kid1 · claude · “补 Safari 下的登录态测试” · branch jacoy/a\nDon't retry unless the user asks; carry on yourself, or ask the user."
         },
         {

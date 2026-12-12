@@ -68,12 +68,26 @@ enum ChatItemState: Identifiable {
   case thinking(id: String, text: String, seconds: Int?)
   case tool(ToolItemState)
   case system(id: String, text: String)
+  /// The turn's `wavi run` calls as one fan-out graph of the sessions they named (Figma 148F / 148G), at the first call.
+  case dispatch(id: String, ids: [String], at: Double)
+  /// Wavi's own message (a child's report, a notice of what started): cards or a line, never your bubble (148G / 148H).
+  case wavi(id: String, message: WaviMessage, at: Double)
 
   var id: String {
     switch self {
     case .user(let user): user.id
     case .tool(let tool): tool.id
-    case .text(let id, _, _), .thinking(let id, _, _), .system(let id, _): id
+    case .text(let id, _, _), .thinking(let id, _, _), .system(let id, _), .dispatch(let id, _, _),
+      .wavi(let id, _, _):
+      id
+    }
+  }
+
+  /// A turn starts after it: your message, or Wavi's (a report wakes the agent as a message does).
+  var startsTurn: Bool {
+    switch self {
+    case .user, .wavi: true
+    default: false
     }
   }
 
@@ -82,7 +96,7 @@ enum ChatItemState: Identifiable {
     switch self {
     case .user(let user): user.at
     case .tool(let tool): tool.at
-    case .text(_, _, let at): at
+    case .text(_, _, let at), .dispatch(_, _, let at), .wavi(_, _, let at): at
     default: 0
     }
   }
@@ -308,6 +322,11 @@ extension ChatBackend {
 @MainActor
 @Observable
 final class ChatSession {
+  /// The session this chat is (set by ChatStore): the dispatcher its dispatch views speak for.
+  @ObservationIgnored var owner = ""
+  /// What the chat says of its dispatch (DispatchGui): reports that reached it, requests that never opened, when you
+  /// last wrote, and the sessions its graphs draw.
+  var dispatchFacts = DispatchChatFacts()
   var items: [ChatItemState] {
     didSet {
       blockCache = nil
@@ -544,4 +563,22 @@ final class ChatSession {
   }
 
   static func now() -> Double { Date().timeIntervalSince1970 * 1000 }
+}
+
+/// What a GUI dispatcher's chat says of its dispatch (gui/model.ts `reportedChildren`, `dispatchOutcomes`, `lastUserAt`).
+struct DispatchChatFacts: Equatable {
+  var reported: Set<String> = []
+  var outcomes: [String: Outcome] = [:]
+  var lastUserAt: Double?
+  /// The sessions the chat's graphs draw: a request among them is answered there, not on a bar.
+  var drawn: Set<String> = []
+
+  struct Outcome: Equatable {
+    var declined: DispatchNode.Declined
+    var title: String
+  }
+
+  var outcomeTuples: [String: (outcome: DispatchNode.Declined, title: String)] {
+    outcomes.mapValues { ($0.declined, $0.title) }
+  }
 }
