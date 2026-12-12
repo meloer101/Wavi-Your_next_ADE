@@ -26,6 +26,10 @@ struct BrowserPageState: Equatable {
   var loadError: String?
   /// The live view showing it, if any (a new one after a rescope).
   var live: ObjectIdentifier?
+  /// Errors and warnings since the page last loaded (the console row).
+  var console = BrowserAgent.ConsoleSummary()
+  /// Bumped on every new document: 标注 made on the old one are dropped.
+  var documents = 0
 }
 
 @MainActor
@@ -46,6 +50,19 @@ final class BrowserPages {
     let session: String?
   }
 
+  /// ⌘L or ⇧⌘E pressed while a page had the keyboard: the worktree's view answers (focus its address field, toggle
+  /// 标注).
+  private(set) var keyRequest: KeyRequest?
+
+  struct KeyRequest: Equatable {
+    let serial: Int
+    let worktree: String
+    let action: BrowserAgent.PageAction
+  }
+
+  /// Each worktree's 标注, kept until the page loads another document (PRD v1.301).
+  private(set) var annotations: [String: [BrowserAnnotate.Annotation]] = [:]
+
   /// The listening ports of the watched sessions.
   @ObservationIgnored let scanner: PortScanner
   @ObservationIgnored private var roots: [PortScanner.Root] = []
@@ -55,6 +72,9 @@ final class BrowserPages {
   @ObservationIgnored private var rememberedOrder: [String] = []
   @ObservationIgnored private var saveTask: Task<Void, Never>?
   @ObservationIgnored private var stores: [String: WKWebsiteDataStore] = [:]
+  @ObservationIgnored private var parkWindow: NSWindow?
+  @ObservationIgnored private var parkHolds: [ObjectIdentifier: Int] = [:]
+  @ObservationIgnored private var parkSize = NSSize(width: 1280, height: 800)
   /// A session's worktree folder; set by the window (BrowserRequests).
   @ObservationIgnored var worktreeOf: @MainActor (String) -> String? = { _ in nil }
   /// Where an address that is not the panel's goes (the system browser); the check notes them instead.
@@ -111,14 +131,40 @@ final class BrowserPages {
     if page.webView.canGoForward { page.webView.goForward() }
   }
 
-  func reload(_ worktree: String) {
+  /// `hard` (⇧⌘R): past the cache.
+  func reload(_ worktree: String, hard: Bool = false) {
     guard let page = pages[worktree] else {
       _ = reopen(worktree)
       return
     }
     let state = state(worktree)
     // After a failed load the view has no committed address to reload: load the address again.
-    if state.loadError != nil, !state.url.isEmpty { load(page, state.url) } else { page.webView.reload() }
+    if state.loadError != nil, !state.url.isEmpty {
+      load(page, state.url)
+    } else if hard {
+      page.webView.reloadFromOrigin()
+    } else {
+      page.webView.reload()
+    }
+  }
+
+  /// A ⌘ chord of the browser pressed while the page had the keyboard (`pageAction`).
+  func pageAction(_ worktree: String, _ action: BrowserAgent.PageAction) {
+    switch action {
+    case .focusAddress, .annotate:
+      keyRequest = KeyRequest(serial: (keyRequest?.serial ?? 0) + 1, worktree: worktree, action: action)
+    case .reload: reload(worktree)
+    case .hardReload: reload(worktree, hard: true)
+    case .back: back(worktree)
+    case .forward: forward(worktree)
+    case .nothing: break
+    }
+  }
+
+  // MARK: - 标注
+
+  func setAnnotations(_ worktree: String, _ list: [BrowserAnnotate.Annotation]) {
+    if annotations[worktree] ?? [] != list { annotations[worktree] = list.isEmpty ? nil : list }
   }
 
   func setMobile(_ worktree: String, _ mobile: Bool) {
@@ -229,6 +275,74 @@ final class BrowserPages {
     navigate(worktree, ListeningPorts.url(port))
   }
 
+  // MARK: - `wavi browser` (BrowserAgentRunner): the worktree's page, shown or not
+
+  /// The address the worktree's page is on or last had ("" when it never had one).
+  func currentUrl(_ worktree: String) -> String { state(worktree).url }
+
+  /// The worktree's page: live, else its remembered address opened again; nil when it has none. Never shown.
+  func agentPage(_ worktree: String) -> BrowserPage? { pages[worktree] ?? reopen(worktree) }
+
+  /// A page for `url` in the right data store (made if there is none); its load starts with `agentLoad`.
+  func agentPrepare(_ worktree: String, url: String) -> BrowserPage {
+    let scope = BrowserRules.pageScope(url)
+    guard let page = pages[worktree] else { return create(worktree, scope: scope) }
+    return page.scope == scope ? page : rescope(page, scope)
+  }
+
+  func agentLoad(_ page: BrowserPage, _ url: String) {
+    setNotice(page.worktree, nil)
+    load(page, url)
+  }
+
+  /// A page that is not in a window gets one for an agent command: input and screenshots need it laid out and drawn.
+  /// It sits in a window off every screen at the panel's last size (1280 × 800 before the panel ever showed one) and
+  /// leaves it `parkMs` after the last command; the panel showing it meanwhile takes it over.
+  func park(_ page: BrowserPage) async -> () -> Void {
+    let view = page.webView
+    let key = ObjectIdentifier(view)
+    if view.window != nil && parkHolds[key] == nil { return {} }
+    parkHolds[key, default: 0] += 1
+    if view.window == nil {
+      let window = parkWindow ?? Self.makeParkWindow()
+      parkWindow = window
+      let size = state(page.worktree).mobile ? NSSize(width: CGFloat(BrowserRules.mobileWidth), height: 800) : parkSize
+      view.frame = NSRect(origin: .zero, size: size)
+      view.autoresizingMask = []
+      window.contentView?.addSubview(view)
+      try? await Task.sleep(for: .milliseconds(150))
+    }
+    return { [weak self, weak page] in
+      guard let self else { return }
+      self.parkHolds[key, default: 1] -= 1
+      guard self.parkHolds[key] == 0 else { return }
+      Task { @MainActor [weak self, weak page] in
+        try? await Task.sleep(for: .milliseconds(Self.parkMs))
+        guard let self, self.parkHolds[key] == 0 else { return }
+        self.parkHolds[key] = nil
+        if let view = page?.webView, view.superview === self.parkWindow?.contentView { view.removeFromSuperview() }
+      }
+    }
+  }
+
+  /// The size the panel last showed a page at, for a parked one.
+  func pageShown(size: NSSize) {
+    if size.width >= 100 && size.height >= 100 { parkSize = size }
+  }
+
+  static let parkMs = 2000
+
+  private static func makeParkWindow() -> NSWindow {
+    let window = NSWindow(
+      contentRect: NSRect(x: -20000, y: -20000, width: 1280, height: 800), styleMask: [.borderless],
+      backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    window.ignoresMouseEvents = true
+    window.contentView = NSView(frame: NSRect(x: 0, y: 0, width: 1280, height: 800))
+    window.orderFrontRegardless()
+    return window
+  }
+
   // MARK: - From the pages
 
   func pageChanged(_ page: BrowserPage, loadError: String??) {
@@ -251,7 +365,10 @@ final class BrowserPages {
     if BrowserRules.isAllowedUrl(url) { state.url = url }
     state.loadError = text
     state.loading = false
+    state.console = BrowserAgent.ConsoleSummary()
+    state.documents += 1
     states[page.worktree] = state
+    setAnnotations(page.worktree, [])
     // The address is still what the user wants here: a server that is not up yet will be.
     remember(page)
   }
@@ -268,23 +385,45 @@ final class BrowserPages {
     }
   }
 
-  func popup(_ page: BrowserPage, url: String, sized: Bool) {
+  /// Where a `window.open` / `target=_blank` goes (`decidePopup`); `.window` is the page's to open (BrowserPopup).
+  func popup(_ page: BrowserPage, url: String, sized: Bool) -> BrowserRules.PopupDecision {
     let now = Date().timeIntervalSince1970 * 1000
     let decision = BrowserRules.decidePopup(
       url: url, pageUrl: page.webView.url?.absoluteString ?? "", disposition: sized ? "new-window" : "foreground-tab",
-      lastInputAt: now, lastExternalAt: lastExternalAt, now: now)
+      lastInputAt: page.lastInputAt, lastExternalAt: lastExternalAt, now: now)
     switch decision {
     case .sameView:
+      // Next turn: the load may swap (close) this very view.
       Task { @MainActor in
         if self.pages[page.worktree] === page { self.load(page, url) }
       }
-    case .window, .external:
-      // No in-app sign-in window yet: a sized pop-up goes to the system browser too.
+    case .window:
+      lastExternalAt = now
+    case .external:
       lastExternalAt = now
       if let link = URL(string: url) { openOutside(link) }
     case .blocked:
       setNotice(page.worktree, String(ui: "拦下了页面自己打开的新窗口"))
     }
+    return decision
+  }
+
+  /// A console entry of the page: errors and warnings count in the console row.
+  func consoleEntry(_ page: BrowserPage, _ entry: BrowserAgent.ConsoleEntry) {
+    guard pages[page.worktree] === page, entry.level == .error || entry.level == .warning else { return }
+    var state = state(page.worktree)
+    state.console = BrowserAgent.addConsoleEntry(state.console, entry)
+    states[page.worktree] = state
+  }
+
+  /// A new document: its console starts empty, and the 标注 of the old one go.
+  func documentChanged(_ page: BrowserPage) {
+    guard pages[page.worktree] === page else { return }
+    var state = state(page.worktree)
+    state.console = BrowserAgent.ConsoleSummary()
+    state.documents += 1
+    states[page.worktree] = state
+    setAnnotations(page.worktree, [])
   }
 
   func downloadRefused(_ worktree: String, file: String?) {

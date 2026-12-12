@@ -1,9 +1,12 @@
-// The right panel's 浏览器 view (PRD F17 · 浏览器, Figma 138J; src/renderer/panels/browser/BrowserView.tsx,
+// The right panel's 浏览器 view (PRD F17 · 浏览器, Figma 138J / 145A / 145C; src/renderer/panels/browser/BrowserView.tsx,
 // BrowserBar.tsx): the toolbar (back · forward · reload · the address field with the host in primary and the rest in
-// tertiary text · the 375 phone viewport · 用系统浏览器打开), under it the worktree's listening ports (a selected tag
-// for the port the page shows; a click opens it) or one notice line, then the worktree's page in a rounded well. With
-// nothing opened yet the well says so (13E); a failed load shows its reason. One page per worktree (BrowserPages): a
-// session switch shows the other worktree's page, and coming back finds the first one as it was.
+// tertiary text · 标注 · the 375 phone viewport · 用系统浏览器打开), under it the worktree's listening ports (a selected
+// tag for the port the page shows; a click opens it, ⌥-click in the system browser) or one notice line, then the
+// worktree's page in a rounded well, and at the bottom the console row (errors and warnings since the page loaded, and
+// 「发给 <agent>」 for the errors) or, while 标注 is on, its bar (BrowserAnnotateView). With nothing opened yet the well
+// says so (13E); a failed load shows its reason. One page per worktree (BrowserPages): a session switch shows the
+// other worktree's page, and coming back finds the first one as it was. ⇧⌘E toggles 标注, Esc leaves it; ⌘L in the
+// page focuses the address field.
 import AppKit
 import SwiftUI
 import WaviCore
@@ -18,9 +21,11 @@ struct BrowserView: View {
 
   var body: some View {
     if let worktree = context.worktreePath {
-      BrowserWorktreeView(worktree: worktree, sessions: sessions(worktree), preview: context.preview)
-        .id(worktree)
-        .task(id: worktree) { await watchPorts(worktree) }
+      BrowserWorktreeView(
+        worktree: worktree, session: context.sessionId, sessions: sessions(worktree), preview: context.preview
+      )
+      .id(worktree)
+      .task(id: worktree) { await watchPorts(worktree) }
     } else {
       Spacer(minLength: 0)
     }
@@ -49,17 +54,26 @@ struct BrowserView: View {
   }
 }
 
-private struct BrowserWorktreeView: View {
+struct BrowserWorktreeView: View {
   let worktree: String
+  let session: String
   let sessions: [String]
   let preview: Bool
   @Environment(BrowserPages.self) private var pages
+  @Environment(WorkspaceStore.self) private var store
+  @Environment(GitButtons.self) private var gitButtons
+  /// 标注 is on: the page frozen as this screenshot.
+  @State private var shot: PageShot?
+  @State private var tool = BrowserAnnotateTool.element
+  @State private var sending = false
 
   var body: some View {
     let state = pages.state(worktree)
     let ports = pages.ports(of: sessions)
+    let canAnnotate = !state.url.isEmpty && state.loadError == nil && !state.loading && pages.webView(worktree) != nil
     VStack(alignment: .leading, spacing: 12) {
-      BrowserBar(worktree: worktree, state: state)
+      BrowserBar(
+        worktree: worktree, state: state, annotating: shot != nil, canAnnotate: canAnnotate, toggleAnnotate: toggle)
       if let notice = pages.notice(worktree) {
         HStack(spacing: 6) {
           Image(systemName: "exclamationmark.circle")
@@ -72,16 +86,43 @@ private struct BrowserWorktreeView: View {
         .foregroundStyle(.secondary)
         .frame(height: 20)
       } else if !ports.isEmpty {
-        PortRow(ports: ports, pageUrl: state.url) { pages.openPort($0, worktree: worktree) }
+        PortRow(ports: ports, pageUrl: state.url) { port, outside in
+          if outside, let link = URL(string: ListeningPorts.url(port)) {
+            pages.openOutside(link)
+          } else {
+            pages.openPort(port, worktree: worktree)
+          }
+        }
       }
       well(state)
+      if let shot {
+        AnnotateBar(
+          tool: $tool, count: pages.annotations[worktree]?.count ?? 0, sendLabel: sendLabel, busy: sending,
+          clear: { pages.setAnnotations(worktree, []) }, send: { send(shot, url: state.url) })
+      } else if !state.url.isEmpty && state.loadError == nil {
+        ConsoleRow(worktree: worktree, session: session, state: state, sendLabel: sendLabel)
+      }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     .onAppear {
       #if DEBUG
         if preview { pages.showPreview(worktree) }
+        if BrowserAgentCheck.annotateOnAppear { toggle() }
       #endif
       pages.shown(worktree)
+    }
+    // A page that loads or moves is not the one that was marked.
+    .onChange(of: state.documents) { _, _ in shot = nil }
+    .onChange(of: state.loading) { _, loading in if loading { shot = nil } }
+    .onChange(of: pages.keyRequest) { _, request in
+      if let request, request.worktree == worktree, request.action == .annotate { toggle() }
+    }
+    .background {
+      if shot != nil {
+        Button("") { shot = nil }
+          .keyboardShortcut(.cancelAction)
+          .hidden()
+      }
     }
     #if DEBUG
       .onChange(of: drawn(state, ports), initial: true) { _, drawn in BrowserCheck.drawn = drawn }
@@ -109,12 +150,24 @@ private struct BrowserWorktreeView: View {
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       } else if let view = pages.webView(worktree), state.live == ObjectIdentifier(view) {
         // The phone viewport is 375 wide whatever the panel's width (Electron's device emulation), centered; a
-        // narrower panel cuts its sides.
-        PageHost(webView: view)
-          .frame(width: state.mobile ? CGFloat(BrowserRules.mobileWidth) : nil)
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
-          .padding(.vertical, state.mobile ? 12 : 0)
-          .accessibilityLabel(state.title.isEmpty ? Text("网页") : Text(verbatim: state.title))
+        // narrower panel cuts its sides. While 标注 is on the page is hidden under its screenshot (it is a native view:
+        // nothing can be drawn over it), and does not move.
+        ZStack(alignment: .topLeading) {
+          PageHost(webView: view, frozen: shot != nil)
+            .opacity(shot == nil ? 1 : 0)
+          #if DEBUG
+            if shot == nil, let still = BrowserAgentCheck.stills[worktree] {
+              Image(nsImage: still).resizable().frame(width: still.size.width, height: still.size.height)
+            }
+          #endif
+          if let shot {
+            AnnotateLayer(worktree: worktree, tool: tool, shot: shot, webView: view)
+          }
+        }
+        .frame(width: state.mobile ? CGFloat(BrowserRules.mobileWidth) : nil)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(.vertical, state.mobile ? 12 : 0)
+        .accessibilityLabel(state.title.isEmpty ? Text("网页") : Text(verbatim: state.title))
       } else {
         Color.clear
       }
@@ -122,6 +175,44 @@ private struct BrowserWorktreeView: View {
     .background(Color(nsColor: .textBackgroundColor), in: .rect(cornerRadius: 8))
     .clipShape(.rect(cornerRadius: 8))
     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator, lineWidth: 1))
+  }
+
+  private var sendLabel: String { BrowserSend.label(store.session(session)?.kind) }
+
+  /// ⇧⌘E or the toolbar's 标注: on with a screenshot of the page as it is now, off again (the annotations stay until
+  /// the page loads another document).
+  private func toggle() {
+    if shot != nil {
+      shot = nil
+      return
+    }
+    guard let view = pages.webView(worktree), !pages.state(worktree).loading else { return }
+    #if DEBUG
+      if let still = BrowserAgentCheck.stills[worktree] {
+        shot = PageShot(image: still, size: still.size)
+        return
+      }
+    #endif
+    Task { @MainActor in
+      guard let image = try? await view.takeSnapshot(configuration: nil) else { return }
+      shot = PageShot(image: image, size: view.bounds.size)
+    }
+  }
+
+  private func send(_ shot: PageShot, url: String) {
+    let items = pages.annotations[worktree] ?? []
+    guard !items.isEmpty, !sending else { return }
+    sending = true
+    Task { @MainActor in
+      defer { sending = false }
+      do {
+        try await BrowserSend.annotations(items, shot: shot, url: url, session: session, gitButtons: gitButtons)
+        pages.setAnnotations(worktree, [])
+        self.shot = nil
+      } catch {
+        pages.setNotice(worktree, String(describing: error))
+      }
+    }
   }
 
   #if DEBUG
@@ -143,6 +234,9 @@ private struct BrowserWorktreeView: View {
 private struct BrowserBar: View {
   let worktree: String
   let state: BrowserPageState
+  let annotating: Bool
+  let canAnnotate: Bool
+  let toggleAnnotate: () -> Void
   @Environment(BrowserPages.self) private var pages
   @State private var draft = ""
   @FocusState private var editing: Bool
@@ -154,11 +248,17 @@ private struct BrowserBar: View {
       BarButton(title: "刷新", symbol: "arrow.clockwise", disabled: state.url.isEmpty) { pages.reload(worktree) }
       address
         .padding(.leading, 6)
+        .padding(.trailing, 6)
+      BarButton(
+        title: annotating ? "退出标注 ⇧⌘E" : "标注 ⇧⌘E", symbol: "square.and.pencil",
+        disabled: !canAnnotate && !annotating, active: annotating, action: toggleAnnotate
+      )
+      .keyboardShortcut("e", modifiers: [.command, .shift])
       BarButton(
         title: state.mobile ? "退出手机视口" : "手机视口 375", symbol: "iphone", disabled: state.url.isEmpty,
         active: state.mobile
       ) { pages.setMobile(worktree, !state.mobile) }
-      BarButton(title: "用系统浏览器打开", symbol: "safari", disabled: state.url.isEmpty) {
+      BarButton(title: "用系统浏览器打开", symbol: "link", disabled: state.url.isEmpty) {
         pages.openExternal(worktree)
       }
     }
@@ -194,6 +294,13 @@ private struct BrowserBar: View {
       if !now { draft = state.url }
     }
     .onSubmit { submit() }
+    // ⌘L in the page: the app takes the keyboard back for the address field, its text selected.
+    .onChange(of: pages.keyRequest) { _, request in
+      if let request, request.worktree == worktree, request.action == .focusAddress {
+        draft = state.url
+        editing = true
+      }
+    }
     .onExitCommand {
       pages.setNotice(worktree, nil)
       editing = false
@@ -240,7 +347,8 @@ private struct BarButton: View {
 private struct PortRow: View {
   let ports: [ListeningPort]
   let pageUrl: String
-  let open: (ListeningPort) -> Void
+  /// `outside`: ⌥ was held (the system browser).
+  let open: (ListeningPort, Bool) -> Void
 
   var body: some View {
     HStack(spacing: 4) {
@@ -252,7 +360,7 @@ private struct PortRow: View {
           ForEach(ports, id: \.port) { port in
             let selected = BrowserRules.isOpenPort(port, pageUrl: pageUrl)
             Button {
-              open(port)
+              open(port, NSEvent.modifierFlags.contains(.option))
             } label: {
               Text(verbatim: BrowserRules.portText(port))
                 .monospacedDigit()
@@ -278,14 +386,21 @@ private struct PortRow: View {
 /// lets go of it when SwiftUI drops the container.
 private struct PageHost: NSViewRepresentable {
   let webView: WKWebView
+  /// 标注 is on: the page keeps its size, so the screenshot and the page agree.
+  var frozen = false
+  @Environment(BrowserPages.self) private var pages
 
   func makeNSView(context: Context) -> PageContainer {
     let container = PageContainer()
+    container.pages = pages
     container.show(webView)
     return container
   }
 
-  func updateNSView(_ container: PageContainer, context: Context) { container.show(webView) }
+  func updateNSView(_ container: PageContainer, context: Context) {
+    container.frozen = frozen
+    container.show(webView)
+  }
 
   static func dismantleNSView(_ container: PageContainer, coordinator: ()) {
     for view in container.subviews { view.removeFromSuperview() }
@@ -293,13 +408,86 @@ private struct PageHost: NSViewRepresentable {
 }
 
 final class PageContainer: NSView {
+  weak var pages: BrowserPages?
+  var frozen = false {
+    didSet {
+      for view in subviews { view.autoresizingMask = frozen ? [] : [.width, .height] }
+      if !frozen { for view in subviews { view.frame = bounds } }
+    }
+  }
+
   func show(_ webView: WKWebView) {
     guard webView.superview !== self else { return }
     for view in subviews { view.removeFromSuperview() }
     webView.removeFromSuperview()
     webView.frame = bounds
-    webView.autoresizingMask = [.width, .height]
+    webView.autoresizingMask = frozen ? [] : [.width, .height]
     addSubview(webView)
+  }
+
+  override func layout() {
+    super.layout()
+    // A parked page for an agent command takes the size the panel last showed.
+    pages?.pageShown(size: bounds.size)
+  }
+}
+
+/// The console row (Figma 145A; BrowserView.tsx ConsoleRow): "2 个错误" with the error glyph, "· 1 个警告" after it,
+/// "控制台没有错误" when quiet; with errors, 「发给 <agent>」 puts them, quoted, in the session's input line (the user
+/// reads them and presses Return).
+private struct ConsoleRow: View {
+  let worktree: String
+  let session: String
+  let state: BrowserPageState
+  let sendLabel: String
+  @Environment(BrowserPages.self) private var pages
+  @Environment(GitButtons.self) private var gitButtons
+  @State private var sent = false
+
+  var body: some View {
+    let line = BrowserAgent.consoleLine(state.console, loading: state.loading, lang: AppLang.lang)
+    HStack(spacing: 4) {
+      if let errors = line.errors {
+        StatusGlyph(status: .error, size: 11)
+        Text(verbatim: errors)
+      }
+      if !line.rest.isEmpty {
+        Text(verbatim: line.rest)
+          .foregroundStyle(.tertiary)
+      }
+      Spacer(minLength: 4)
+      if state.console.errors > 0 {
+        Button(action: send) {
+          Text(verbatim: sent ? String(ui: "已放进输入行") : sendLabel)
+            .padding(.horizontal, 8)
+            .frame(height: 22)
+            .background(.quaternary.opacity(0.6), in: .rect(cornerRadius: 6))
+        }
+        .buttonStyle(.plain)
+        .disabled(sent)
+        .help(Text("把错误放进终端的输入行，确认后按回车发送"))
+      }
+    }
+    .font(.callout)
+    .lineLimit(1)
+    .frame(height: 28)
+    .task(id: sent) {
+      guard sent else { return }
+      try? await Task.sleep(for: .seconds(2))
+      sent = false
+    }
+  }
+
+  private func send() {
+    Task { @MainActor in
+      do {
+        try await BrowserSend.consoleErrors(
+          worktree: worktree, session: session, pages: pages, gitButtons: gitButtons)
+        sent = true
+      } catch {
+        pages.setNotice(worktree, String(ui: "没有放进终端"))
+      }
+    }
   }
 }
 

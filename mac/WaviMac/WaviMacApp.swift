@@ -155,6 +155,7 @@ struct WaviMacApp: App {
       SplitCheck.scheduleIfRequested(store, terminals)
       WelcomeCheck.scheduleIfRequested(store)
       BrowserCheck.scheduleIfRequested(store, terminals)
+      BrowserAgentCheck.scheduleIfRequested(store, terminals, dispatch, gitButtons)
     #endif
   }
 

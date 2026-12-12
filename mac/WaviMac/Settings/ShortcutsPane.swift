@@ -14,11 +14,10 @@ struct ShortcutsPane: View {
   ]
 
   /// Rows whose keys the native app does not bind yet, with the unit that brings them (docs/ROADMAP.md N4): several
-  /// windows (P6), the terminal's line and word keys and pasted files (P8), the browser's keys (P10), multi-select
-  /// clicks in the sidebar (P5), 插入路径到终端 (P8).
+  /// windows (P6), the terminal's line and word keys and pasted files (P8), multi-select clicks in the sidebar (P5),
+  /// 插入路径到终端 (P8).
   static let unbound: Set<String> = [
-    "open-project-in-window", "delete-line", "line-ends", "word", "paste-file", "address", "reload", "history",
-    "annotate", "port-outside", "file-insert", "multi-pick",
+    "open-project-in-window", "delete-line", "line-ends", "word", "paste-file", "file-insert", "multi-pick",
   ]
 
   /// What the page lists.
