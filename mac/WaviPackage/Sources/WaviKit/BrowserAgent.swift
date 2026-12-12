@@ -51,20 +51,6 @@ public enum BrowserAgent {
     public var childIds: [String] = []
     public var backendDOMNodeId: Int?
 
-    public init(
-      nodeId: String, ignored: Bool = false, role: JSONValue? = nil, name: JSONValue? = nil, value: JSONValue? = nil,
-      properties: [(name: String, value: JSONValue?)] = [], childIds: [String] = [], backendDOMNodeId: Int? = nil
-    ) {
-      self.nodeId = nodeId
-      self.ignored = ignored
-      self.role = role
-      self.name = name
-      self.value = value
-      self.properties = properties
-      self.childIds = childIds
-      self.backendDOMNodeId = backendDOMNodeId
-    }
-
     /// The same shape as JSON (`role: {value}`, `properties: [{name, value: {value}}]`); nil without a `nodeId`.
     public init?(json: JSONValue) {
       guard let id = json["nodeId"]?.string else { return nil }
@@ -101,8 +87,7 @@ public enum BrowserAgent {
   /// The accessibility tree as an indented outline; every actionable node has `[eN]`, in the order printed
   /// (`renderAxTree`).
   public static func renderAxTree(_ nodes: [AxNode]) -> AxTree {
-    var byId: [String: AxNode] = [:]
-    for node in nodes { byId[node.nodeId] = node }
+    let byId = Dictionary(nodes.map { ($0.nodeId, $0) }, uniquingKeysWith: { _, last in last })
     var refs: [(ref: String, node: Int)] = []
     var lines: [String] = []
     func visit(_ node: AxNode, _ depth: Int, _ ancestorName: String) {

@@ -45,7 +45,7 @@
       }
       DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
         Task { @MainActor in
-          var results = await run(store, terminals, hub, gitButtons) { progress = $0 }
+          var results = await run(store, hub, gitButtons) { progress = $0 }
           if let shots { results += await shoot(shots, store, gitButtons) }
           server?.stop()
           if !base.isEmpty { try? FileManager.default.removeItem(atPath: base) }
@@ -93,7 +93,7 @@
     private static var base = ""
 
     private static func run(
-      _ store: WorkspaceStore, _ terminals: Terminals, _ hub: DispatchHub, _ gitButtons: GitButtons,
+      _ store: WorkspaceStore, _ hub: DispatchHub, _ gitButtons: GitButtons,
       progress: ([Result]) -> Void
     ) async -> [Result] {
       var results: [Result] = []

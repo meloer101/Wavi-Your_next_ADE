@@ -66,7 +66,6 @@ struct BrowserWorktreeView: View {
   @State private var shot: PageShot?
   @State private var tool = BrowserAnnotateTool.element
   @State private var sending = false
-  @State private var annotatedDocument = 0
 
   var body: some View {
     let state = pages.state(worktree)
