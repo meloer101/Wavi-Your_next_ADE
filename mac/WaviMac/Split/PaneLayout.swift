@@ -92,6 +92,8 @@ final class PaneLayout {
   @ObservationIgnored var moveOut: (String, WindowBounds?) -> Void = { _, _ in }
   /// The panes or the keyboard changed: the windows are saved.
   @ObservationIgnored var changed: () -> Void = {}
+  /// Another window can open (AppWindows.canOpen): only then is a drag past the window's edge a new window.
+  @ObservationIgnored var canMoveOut: () -> Bool = { true }
 
   /// The panes as a tree, a lone session included; nil when the window shows none.
   func root(_ active: String?) -> SplitNode? {
@@ -106,12 +108,6 @@ final class PaneLayout {
   /// The sessions on screen: every pane's, or the active one alone.
   func shown(_ active: String?) -> [String] {
     split?.sessions ?? active.flatMap { $0.isEmpty ? nil : [$0] } ?? []
-  }
-
-  /// A split read back from workspace.json (sanitized there), or none.
-  func restore(_ saved: SplitNode?) {
-    split = saved
-    picking = false
   }
 
   /// A resized split (a hairline dragged or double-clicked).
@@ -204,7 +200,7 @@ final class PaneLayout {
   func dragMoved(_ id: String, to location: CGPoint) {
     guard cancelled != id else { return }
     let outside =
-      windowSize != .zero && !CGRect(origin: .zero, size: windowSize).contains(location)
+      windowSize != .zero && !CGRect(origin: .zero, size: windowSize).contains(location) && canMoveOut()
     let (drop, local) = outside ? (nil, nil) : dropAt(location, dragged: id, active: active())
     if drag == nil { watchEscape() }
     drag = SessionDrag(id: id, location: location, drop: drop, local: local, outside: outside)

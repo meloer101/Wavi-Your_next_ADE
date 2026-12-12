@@ -248,7 +248,7 @@ struct Sidebar: View {
     Button("新建会话…") { newSession(in: group) }
       .keyboardShortcut("n")
     Button("在新窗口中打开") { windows?.openProject(group.id) }
-      .disabled(store.isPreview || windows == nil)
+      .disabled(store.isPreview || windows.map { $0.window(ofProject: group.id) == nil && !$0.canOpen } ?? true)
     Button("在 Finder 中显示") {
       if let folder = group.folder { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: folder)]) }
     }
@@ -284,7 +284,7 @@ struct Sidebar: View {
       }
       .disabled(store.isPreview)
       Button("移到新窗口") { windows?.moveToNewWindow(id) }
-        .disabled(store.isPreview || windows == nil)
+        .disabled(store.isPreview || windows?.canOpen != true)
       if let place = gitButtons.place(id), !place.isMain {
         Divider()
         Button("归档 worktree…") { Task { await gitButtons.archive(place) } }

@@ -4,11 +4,13 @@
 // - a project opens in a window of its own on its first session no window shows; asked again, that window comes back;
 // - each window has its own split and sidebar fold; a session put in one window's pane leaves the other window, and
 //   picking a session another window shows brings that window forward;
+// - a sheet stays in the window it opened in when another window takes the keyboard;
 // - 把这一格移到新窗口 and a session dragged past the window's edge open windows of their own; Esc during a drag leaves
-//   the panes as they were;
+//   the panes as they were; at 8 windows a drag past the edge offers no window and 移到新窗口 does nothing;
+// - a split hairline dragged saves the workspace once it stops, not on every move;
 // - closing a window keeps its sessions; ⌘Q keeps the window; the workspace saved and read by a fresh store brings the
-//   secondary windows back with their panes and folds, the main window emptied by a drag stays empty; a removed
-//   project's window closes.
+//   secondary windows back with their panes and folds and opens them, once (the main window opened again restores
+//   nothing), the main window emptied by a drag stays empty; a removed project's window closes.
 // `-WaviWindowsShots <dir>`: Figma 142A (a tab another window shows, outlined) and 142B (a tab dragged out of the
 // window, 松开在新窗口中打开) drawn off screen in both appearances.
 #if DEBUG
@@ -60,6 +62,10 @@
       var results: [Result] = []
       func check(_ name: String, _ pass: Bool, _ detail: String) {
         results.append(Result(check: name, pass: pass, detail: detail))
+      }
+      /// The window showing a session (window-layout.ts `windowShowing`).
+      func showing(_ id: String) -> String? {
+        windows.keys.first { key in windows.layout(key).map { $0.shown($0.active()).contains(id) } ?? false }
       }
       guard await wait(seconds: 10, { store.loaded }) else {
         check("the workspace loads", false, "")
@@ -130,7 +136,7 @@
       check(
         "a session put in a pane of another window leaves the window that showed it",
         betaPanes.split?.sessions.contains(a2) == true && main.split == nil && main.active() == a1
-          && windows.showing(a2) == projectWindow,
+          && showing(a2) == projectWindow,
         "project window \(text(betaPanes.view)), main \(text(main.view))")
       windows.keyWindow = AppWindows.main
       let revealed = windows.reveal(b2, from: AppWindows.main)
@@ -139,10 +145,23 @@
         revealed && windows.keyWindow == projectWindow && betaPanes.active() == b2 && main.active() == a1,
         "revealed \(revealed), key \(windows.keyWindow), project window \(text(betaPanes.view))")
 
+      // A sheet stays in the window it opened in.
+      let overlays = Overlays()
+      overlays.keyWindow = { windows.keyWindow }
+      overlays.newSession = true
+      let opened = overlays.sheetWindow
+      windows.keyWindow = AppWindows.main
+      let stayed = overlays.sheetWindow
+      overlays.newSession = false
+      check(
+        "a sheet opened in one window stays there when another window takes the keyboard, and lets go when it closes",
+        opened == projectWindow && stayed == projectWindow && overlays.sheetWindow == nil,
+        "opened in \(opened ?? "main"), then \(stayed ?? "main"), closed \(overlays.sheetWindow ?? "nil")")
+
       // 把这一格移到新窗口.
       betaPanes.setActive(a2)
       betaPanes.moveFocusedToNewWindow(from: NSRect(x: 200, y: 100, width: 1200, height: 800))
-      let moved = windows.showing(a2)
+      let moved = showing(a2)
       let movedRecord = moved.flatMap(windows.record)
       check(
         "把这一格移到新窗口: the pane's session in a window of its own, offset from its window, about its pane's size, "
@@ -173,7 +192,7 @@
         "Esc during a drag ends it where it started: over a pane nothing is dropped, past the window's edge no window "
           + "opens",
         wouldDrop && outside && main.view == before && main.drag == nil && windows.records.count == count
-          && windows.showing(b1) == projectWindow,
+          && showing(b1) == projectWindow,
         "would drop \(wouldDrop), outside \(outside), main \(text(main.view)), \(windows.records.count) windows")
 
       // Dragged out of the window.
@@ -181,7 +200,7 @@
       main.dragMoved(a1, to: CGPoint(x: 1300, y: 200))
       let hint = main.drag?.outside == true
       main.dragEnded(a1, at: CGPoint(x: 1300, y: 200), screen: CGPoint(x: 600, y: 600))
-      let dragged = windows.showing(a1)
+      let dragged = showing(a1)
       let draggedRecord = dragged.flatMap(windows.record)
       check(
         "a session dragged past the window's edge shows 松开在新窗口中打开 and opens in a new window there, sidebar "
@@ -190,15 +209,53 @@
           && draggedRecord?.bounds?.width == AppWindows.newSize.width && main.active() == nil,
         "hint \(hint), in \(dragged ?? "nil") \(draggedRecord.map { "\($0)" } ?? ""), main \(text(main.view))")
 
+      // At 8 windows: no hint past the edge, no new window.
+      var extra: [String] = []
+      while windows.canOpen, let key = windows.open(project: nil) { extra.append(key) }
+      main.load(PaneView(activeSessionId: a3))
+      main.dragMoved(a3, to: CGPoint(x: 1300, y: 200))
+      let hintAtCap = main.drag?.outside == true
+      main.dragEnded(a3, at: CGPoint(x: 1300, y: 200), screen: CGPoint(x: 600, y: 600))
+      let menuAtCap = windows.moveToNewWindow(a3)
+      let atCap = windows.records.count
+      check(
+        "at 8 windows a session dragged past the window's edge shows no 松开在新窗口中打开 and stays, and 移到新窗口 opens "
+          + "nothing",
+        !windows.canOpen && atCap == PersistedWindow.maxWindows && !hintAtCap && menuAtCap == nil
+          && main.active() == a3 && showing(a3) == AppWindows.main,
+        "\(atCap) windows, hint \(hintAtCap), menu \(menuAtCap ?? "nil"), main \(text(main.view))")
+      for key in extra { windows.close(key) }
+      main.load(.empty)
+
+      // A split hairline dragged: one save once it stops.
+      if let moved { windows.layout(moved)?.load(.empty) }
+      main.load(
+        PaneView(
+          split: .split(dir: .row, children: [.pane(id: a3), .pane(id: a2)], sizes: [0.5, 0.5]),
+          activeSessionId: a3))
+      windows.persist()
+      let savedBefore = store.file.split
+      for step in 1...5 {
+        let left = 0.5 + Double(step) * 0.02
+        main.set(.split(dir: .row, children: [.pane(id: a3), .pane(id: a2)], sizes: [left, 1 - left]))
+      }
+      let whileDragging = store.file.split
+      let settled = await wait(seconds: 2) { store.file.split == SplitNode.persisted(main.split) }
+      check(
+        "a split hairline dragged saves the workspace once it stops (300 ms), not on every move",
+        whileDragging == savedBefore && settled,
+        "while dragging \(whileDragging == savedBefore ? "unchanged" : "saved"), settled \(settled)")
+      main.load(.empty)
+
       // Closing a window.
       if let moved { windows.close(moved) }
       check(
         "closing a window keeps its sessions: still in the workspace and the sidebar, shown nowhere",
         moved.flatMap(windows.record) == nil && store.session(a2) != nil
-          && store.shell.worktrees.contains { $0.tabs.contains { $0.id == a2 } } && windows.showing(a2) == nil,
-        "records \(windows.records.map(\.key)), session \(store.session(a2) != nil), shown \(windows.showing(a2) ?? "nil")"
+          && store.shell.worktrees.contains { $0.tabs.contains { $0.id == a2 } } && showing(a2) == nil,
+        "records \(windows.records.map(\.key)), session \(store.session(a2) != nil), shown \(showing(a2) ?? "nil")"
       )
-      windows.quitting = true
+      windows.quit()
       windows.close(projectWindow)
       windows.quitting = false
       check(
@@ -211,7 +268,19 @@
       let fresh = WorkspaceStore(profile: AppProfile.dir)
       await fresh.load()
       let back = AppWindows(store: fresh)
-      back.restore(fresh.file, present: false)
+      var presented: [String] = []
+      back.present = { presented.append($0) }
+      back.restore(fresh.file)
+      let firstLayouts = back.keys.compactMap(back.layout).map(ObjectIdentifier.init)
+      let firstPresented = presented
+      // The main window closed and opened again asks again: nothing changes, nothing opens twice.
+      back.restore(fresh.file)
+      check(
+        "the restored secondary windows are opened as they come back, once per launch: restoring again (the main "
+          + "window opened again) keeps their panes and opens nothing",
+        firstPresented == back.records.map(\.key) && presented == firstPresented
+          && back.keys.compactMap(back.layout).map(ObjectIdentifier.init) == firstLayouts,
+        "opened \(firstPresented), after again \(presented)")
       let backBeta = back.layout(projectWindow)
       let backDragged = dragged.flatMap(back.layout)
       check(

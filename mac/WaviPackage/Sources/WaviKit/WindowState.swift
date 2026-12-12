@@ -77,6 +77,14 @@ public enum WindowState {
     )
   }
 
+  /// A window frame still on a display: at least `minVisible` of it (all of it when smaller) inside a work area.
+  public static func reachable(_ frame: WindowRect, workAreas: [WindowRect]) -> Bool {
+    workAreas.contains { area in
+      let o = overlap(frame, area)
+      return o.width >= min(minVisible.width, frame.width) && o.height >= min(minVisible.height, frame.height)
+    }
+  }
+
   /// `sanitizeWindowState`: a saved state checked against the displays' work areas now; nil when nothing usable was
   /// saved. The size is kept within the limits and the largest display; a window that no longer lands on any display
   /// (a monitor was unplugged) keeps its size but loses its position.
@@ -100,11 +108,7 @@ public enum WindowState {
 
     guard let x = JSCheck.finite(b["x"]), let y = JSCheck.finite(b["y"]) else { return sized }
     let placed = WindowRect(x: JSCheck.round(x), y: JSCheck.round(y), width: width, height: height)
-    let reachable = workAreas.contains { area in
-      let o = overlap(placed, area)
-      return o.width >= min(minVisible.width, width) && o.height >= min(minVisible.height, height)
-    }
-    guard reachable else { return sized }
+    guard reachable(placed, workAreas: workAreas) else { return sized }
     return RestoredWindowState(
       x: placed.x, y: placed.y, width: width, height: height, maximized: maximized, fullScreen: fullScreen)
   }

@@ -92,10 +92,20 @@ struct MainWindow: View {
   /// What the window lists: every project in the main window, its project in a secondary one.
   private var state: ShellState { isMain ? store.shell : store.shell.only(project: windows.record(key)?.projectId) }
 
-  /// A sheet's flag, shown only in the window with the keyboard.
-  private func inKeyWindow(_ flag: ReferenceWritableKeyPath<Overlays, Bool>) -> Binding<Bool> {
+  /// How AppWindows opens the secondary windows and brings the main one forward (SwiftUI's openWindow).
+  private func connectWindows() {
+    windows.present = { [openWindow] key in openWindow(id: SecondaryScene.id, value: key) }
+    windows.presentMain = { [openWindow] in
+      openWindow(id: "main")
+      NSApp.activate()
+    }
+  }
+
+  /// A sheet's flag, shown only in the window the sheet opened in.
+  private func inSheetWindow(_ flag: ReferenceWritableKeyPath<Overlays, Bool>) -> Binding<Bool> {
     Binding(
-      get: { [overlays] in overlays[keyPath: flag] && isKey }, set: { [overlays] in overlays[keyPath: flag] = $0 })
+      get: { [overlays, key] in overlays[keyPath: flag] && (overlays.sheetWindow ?? AppWindows.main) == key },
+      set: { [overlays] in overlays[keyPath: flag] = $0 })
   }
 
   /// The shown session's agent for the usage meter; the preview draws its meter for Claude (Figma 139J).
@@ -138,7 +148,7 @@ struct MainWindow: View {
       }
       // The worktree the right panel's + 新建会话 opened it on is preselected, and cleared when it closes.
       .sheet(
-        isPresented: inKeyWindow(\.newSession),
+        isPresented: inSheetWindow(\.newSession),
         onDismiss: {
           overlays.newSessionWorktree = nil
           overlays.newSessionHand = nil
@@ -156,7 +166,7 @@ struct MainWindow: View {
           }
         }
       }
-      .sheet(isPresented: inKeyWindow(\.schedules)) { SchedulesSheet() }
+      .sheet(isPresented: inSheetWindow(\.schedules)) { SchedulesSheet() }
   }
 
   var body: some View {
@@ -167,9 +177,13 @@ struct MainWindow: View {
         guard isMain, loaded, !store.isPreview, !restored else { return }
         restored = true
         sessionTabs.restore(store.savedSidebar) { store.noteSidebar(groupByStatus: $0, collapsed: $1) }
+        // The windows come back once per launch, not again when the main window is closed and opened; they are
+        // opened as they come back, so `present` is set first (this can run before `onAppear`).
+        let launching = !windows.restored
+        connectWindows()
         windows.restore(store.file)
         // A main window emptied by moving its last pane to another window stays empty.
-        let first = store.file.windows.isEmpty ? state.groups.lazy.flatMap(\.rows).first?.id : nil
+        let first = launching && store.file.windows.isEmpty ? state.groups.lazy.flatMap(\.rows).first?.id : nil
         guard let id = panes.active() ?? first else { return }
         selectedTab = id
         if launchScreen != .overview { selection = .session(id) }
@@ -195,11 +209,7 @@ struct MainWindow: View {
           if guis.isGui(id) { guis.close(id) } else { terminals.close(id) }
         }
         guard isMain else { return }
-        windows.present = { [openWindow] key in openWindow(id: SecondaryScene.id, value: key) }
-        windows.presentMain = { [openWindow] in
-          openWindow(id: "main")
-          NSApp.activate()
-        }
+        connectWindows()
         if store.isPreview, panes.current.isEmpty, let first = Self.firstSession(store, launch) {
           panes.current = first
         }
@@ -231,14 +241,16 @@ struct MainWindow: View {
           if launchSplit == "139K", let left = state.worktrees.first?.tabs.first?.id {
             // Figma 139K: the shown session, beside it a session above a new pane picking its session.
             let other = state.groups.lazy.flatMap(\.rows).map(\.id).first { $0 != left } ?? left
-            panes.restore(
-              .split(
-                dir: .row,
-                children: [
-                  .pane(id: left),
-                  .split(
-                    dir: .column, children: [.pane(id: other), .pane(id: SplitNode.pickerPane)], sizes: [0.5, 0.5]),
-                ], sizes: [0.5, 0.5]))
+            panes.load(
+              PaneView(
+                split: .split(
+                  dir: .row,
+                  children: [
+                    .pane(id: left),
+                    .split(
+                      dir: .column, children: [.pane(id: other), .pane(id: SplitNode.pickerPane)], sizes: [0.5, 0.5]),
+                  ], sizes: [0.5, 0.5]),
+                activeSessionId: panes.active()))
           }
         #endif
       }
@@ -371,7 +383,7 @@ struct MainWindow: View {
       toggleInspector: onSession ? panel : nil,
       zoom: terminal ? { TerminalZoom.step(id, $0) } : nil,
       schedules: { overlays.schedules = true },
-      moveToNewWindow: onSession && !store.isPreview ? { windows.moveToNewWindow(id) } : nil,
+      moveToNewWindow: onSession && !store.isPreview && windows.canOpen ? { windows.moveToNewWindow(id) } : nil,
       openProjectInWindow: store.isPreview ? nil : { windows.pickProjectForNewWindow() })
   }
 

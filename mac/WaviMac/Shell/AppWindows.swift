@@ -60,11 +60,14 @@ final class AppWindows {
   @ObservationIgnored var keyFrame: () -> WindowBounds? = {
     (NSApp.keyWindow ?? NSApp.mainWindow).map { WindowGeometry.electron($0.frame) }
   }
-  /// ⌘Q is quitting: windows closing now are kept for the next launch.
+  /// The app is quitting (AppDelegate's `applicationShouldTerminate`): windows closing now are kept for the next launch.
   @ObservationIgnored var quitting = false
   /// The windows have been restored from the workspace as read: only from then on is a change saved (before it, the
-  /// store holds no workspace yet).
+  /// store holds no workspace yet). Once per launch: a main window opened again does not restore them again.
   @ObservationIgnored private(set) var restored = false
+  /// A save of the panes waiting out `saveDelay` (a split hairline dragged changes them on every move).
+  @ObservationIgnored private var pendingSave: Task<Void, Never>?
+  static let saveDelay = Duration.milliseconds(300)
 
   init(store: WorkspaceStore) {
     self.store = store
@@ -81,15 +84,14 @@ final class AppWindows {
   /// Every window, the main one first.
   var keys: [String] { [Self.main] + records.map(\.key) }
 
-  /// The window showing a session, the main window first (window-layout.ts `windowShowing`).
-  func showing(_ id: String) -> String? {
-    keys.first { key in layout(key).map { $0.shown($0.active()).contains(id) } ?? false }
-  }
-
   /// Every session shown in some window (`shownAnywhere`).
   var shownAnywhere: Set<String> {
     Set(keys.flatMap { key in layout(key).map { $0.shown($0.active()) } ?? [] })
   }
+
+  /// Another secondary window can open (window-layout.ts `MAX_WINDOWS`): at 8, 移到新窗口 is off and a session dragged
+  /// past the window's edge does not offer a new window.
+  var canOpen: Bool { records.count < PersistedWindow.maxWindows }
 
   /// A secondary window's title: its project's name.
   func title(_ key: String) -> String {
@@ -142,7 +144,7 @@ final class AppWindows {
   func open(project: String?, session: String? = nil, bounds: WindowBounds? = nil, sidebarCollapsed: Bool = false)
     -> String?
   {
-    guard records.count < PersistedWindow.maxWindows else { return nil }
+    guard canOpen else { return nil }
     let shown = shownAnywhere
     let first =
       session
@@ -232,7 +234,8 @@ final class AppWindows {
   func noteFrame(_ key: String, bounds: WindowBounds?, fullScreen: Bool) {
     guard let at = records.firstIndex(where: { $0.key == key }) else { return }
     var record = records[at]
-    if let bounds { record.bounds = bounds }
+    // A window put back at its saved frame can come back a point off once rounded: that is no move to save.
+    if let bounds, !Self.near(bounds, record.bounds) { record.bounds = bounds }
     record.fullScreen = fullScreen
     guard record != records[at] else { return }
     records[at] = record
@@ -276,8 +279,10 @@ final class AppWindows {
   // MARK: - Saving and restoring
 
   /// Saves every window's panes with the workspace: the main window's as the file's `split` / `activeSessionId`, the
-  /// others as `windows` (`serializeWindows`).
+  /// others as `windows` (`serializeWindows`). A save still waiting (`persistSoon`) is done by this one.
   func persist() {
+    pendingSave?.cancel()
+    pendingSave = nil
     guard restored, store.loaded else { return }
     let windows = records.map { record in
       PersistedWindow.saving(
@@ -287,10 +292,27 @@ final class AppWindows {
     store.noteWindows(main: main.view, windows: windows)
   }
 
+  /// Saves the panes once they have stopped changing for `saveDelay`.
+  func persistSoon() {
+    pendingSave?.cancel()
+    pendingSave = Task { [weak self] in
+      try? await Task.sleep(for: Self.saveDelay)
+      guard !Task.isCancelled else { return }
+      self?.persist()
+    }
+  }
+
+  /// The app quits: windows closing from now on are kept, and a save still waiting is done now.
+  func quit() {
+    quitting = true
+    if pendingSave != nil { persist() }
+  }
+
   /// The windows a launch starts with, from the workspace as read (`restoreWindows`): the main window's panes, then
-  /// each secondary window's, the main window with the keyboard. `present` opens the secondary windows.
+  /// each secondary window's, the main window with the keyboard. `present` opens the secondary windows. Once per launch:
+  /// later calls (the main window closed and opened again) change nothing.
   func restore(_ file: WorkspaceFile, present presenting: Bool = true) {
-    restored = false
+    guard !restored else { return }
     defer { restored = true }
     main.load(PaneView(split: file.split, activeSessionId: file.activeSessionId))
     records = []
@@ -315,6 +337,14 @@ final class AppWindows {
   static let minSize = (width: 720.0, height: 480.0)
   static let newSize = (width: 1100.0, height: 760.0)
 
+  /// Two frames within a point of each other on every side, as rounded to whole points.
+  static func near(_ a: WindowBounds, _ b: WindowBounds?) -> Bool {
+    guard let b else { return false }
+    return [(a.x, b.x), (a.y, b.y), (a.width, b.width), (a.height, b.height)].allSatisfy {
+      abs($0.0.rounded() - $0.1.rounded()) <= 1
+    }
+  }
+
   /// The identifier of a secondary window's NSWindow, to find it again.
   static func identifier(_ key: String) -> String { "wavi-window:" + key }
 
@@ -326,7 +356,8 @@ final class AppWindows {
       guard let self else { return }
       moveToNewWindow(id, bounds: bounds)
     }
-    layout.changed = { [weak self] in self?.persist() }
+    layout.changed = { [weak self] in self?.persistSoon() }
+    layout.canMoveOut = { [weak self] in self?.canOpen ?? false }
   }
 
   /// A new window's frame offset 48 from the key window's (session-actions.ts), at the new window's size.

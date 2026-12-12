@@ -52,12 +52,15 @@ private final class TrackerView: NSView {
     }
   }
 
-  /// The saved frame back: where it was when that is still on a display, else its size, centred; full screen again.
+  /// The saved frame back: where it was when enough of it is still on a display (secondary-windows.ts runs it through
+  /// `sanitizeWindowState`), else its size, centred; full screen again.
   private func place(_ window: NSWindow) {
     guard let record = windows?.record(key) else { return }
     if let bounds = record.bounds {
       let frame = WindowGeometry.appKit(bounds)
-      if NSScreen.screens.contains(where: { $0.visibleFrame.intersects(frame) }) {
+      let saved = WindowRect(x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height)
+      let areas = NSScreen.screens.map { WindowCoordinates.electron($0.visibleFrame) }
+      if WindowState.reachable(saved, workAreas: areas) {
         window.setFrame(frame, display: true)
       } else {
         window.setFrame(NSRect(origin: window.frame.origin, size: frame.size), display: true)

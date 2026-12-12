@@ -43,7 +43,7 @@ struct SplitCommands: Commands {
       Button(String(ui: "移到下面的格")) { target?.focusToward(.down) }
         .keyboardShortcut(.downArrow, modifiers: [.command, .option])
       Button(String(ui: "把这一格移到新窗口")) { target?.moveFocusedToNewWindow(from: NSApp.keyWindow?.frame) }
-        .disabled(target?.active() == nil)
+        .disabled(target?.active() == nil || target?.canMoveOut() != true)
     }
   }
 }

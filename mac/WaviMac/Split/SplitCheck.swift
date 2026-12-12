@@ -294,14 +294,15 @@
       // A 2×2 split of the four sessions, the first one focused.
       let all = Array(store.file.sessions.map(\.id).prefix(4))
       guard all.count == 4 else { return }
-      layout.restore(
-        .split(
-          dir: .row,
-          children: [
-            .split(dir: .column, children: [.pane(id: all[0]), .pane(id: all[2])], sizes: [0.5, 0.5]),
-            .split(dir: .column, children: [.pane(id: all[1]), .pane(id: all[3])], sizes: [0.5, 0.5]),
-          ], sizes: [0.5, 0.5]))
-      layout.setActive(all[0])
+      layout.load(
+        PaneView(
+          split: .split(
+            dir: .row,
+            children: [
+              .split(dir: .column, children: [.pane(id: all[0]), .pane(id: all[2])], sizes: [0.5, 0.5]),
+              .split(dir: .column, children: [.pane(id: all[1]), .pane(id: all[3])], sizes: [0.5, 0.5]),
+            ], sizes: [0.5, 0.5]),
+          activeSessionId: all[0]))
       await settle(5)
       guard case .ready(let daemon) = terminals.phase else {
         check("input latency", false, "no daemon")

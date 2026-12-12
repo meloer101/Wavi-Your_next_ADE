@@ -95,13 +95,13 @@
       let keys = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, ShortcutsPane.keys($0)) })
       let leftover = rows.map(\.id).filter(ShortcutsPane.unbound.contains)
       check(
-        "设置 · 快捷键 lists only bound keys: ⌃⌘S for the sidebar, ⌃⌘W for a pane, ⇧⌘O for a project's window, none "
-          + "for the browser",
+        "设置 · 快捷键 lists only bound keys: ⌃⌘S for the sidebar, ⌃⌘W for a pane, ⇧⌘O for a project's window, ⌘L "
+          + "for the browser's address",
         leftover.isEmpty && keys["toggle-sidebar"] == "⌃⌘S" && keys["close-pane"] == "⌃⌘W"
-          && keys["open-project-in-window"] == "⇧⌘O" && keys["address"] == nil && keys["find"] == "⌘F"
+          && keys["open-project-in-window"] == "⇧⌘O" && keys["address"] == "⌘L" && keys["find"] == "⌘F"
           && keys["next-attention"] == "⌘J" && keys["new-tab"] == "⌘T",
         "\(rows.count) rows, sidebar \(keys["toggle-sidebar"] ?? "nil"), pane \(keys["close-pane"] ?? "nil"), window "
-          + (keys["open-project-in-window"] ?? "nil"))
+          + "\(keys["open-project-in-window"] ?? "nil"), address \(keys["address"] ?? "nil")")
 
       let context = PaletteContext(project: "acme-web", onBoard: true, inspectorOpen: true, git: nil)
       let actions = ShellState.preview.paletteEntries(without: [], context).filter { $0.section == .actions }

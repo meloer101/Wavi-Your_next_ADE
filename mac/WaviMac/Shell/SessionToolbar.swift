@@ -178,7 +178,7 @@ struct SessionTabBar: View {
       ForEach(open) { tab in
         SessionTab(
           tab: tab, selected: tab.id == selection, elsewhere: elsewhere.contains(tab.id), panes: panes,
-          moveOut: windows.map { windows in { windows.moveToNewWindow(tab.id) } }
+          moveOut: windows.flatMap { windows in windows.canOpen ? { windows.moveToNewWindow(tab.id) } : nil }
         ) {
           selection = tab.id
         } close: { ids in

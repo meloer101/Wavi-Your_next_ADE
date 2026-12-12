@@ -57,12 +57,6 @@ struct WaviMacApp: App {
     _store = State(initialValue: store)
     let windows = AppWindows(store: store)
     _windows = State(initialValue: windows)
-    // ⌘Q keeps the secondary windows for the next launch: windows closing as the app goes are not forgotten.
-    NotificationCenter.default.addObserver(
-      forName: NSApplication.willTerminateNotification, object: nil, queue: .main
-    ) { _ in
-      MainActor.assumeIsolated { windows.quitting = true }
-    }
     let terminals = Terminals()
     _terminals = State(initialValue: terminals)
     let ports = SessionPorts()
@@ -104,6 +98,7 @@ struct WaviMacApp: App {
     simulators.stopAllAtQuit()
     self.simulators = simulators
     let overlays = Overlays(launch: launch)
+    overlays.keyWindow = { [weak windows] in windows?.keyWindow }
     _overlays = State(initialValue: overlays)
     NSApplication.shared.appearance = AppTheme.atLaunch(override: launch.appearance)
     NotificationClicks.install(overlays)
@@ -129,6 +124,7 @@ struct WaviMacApp: App {
     ports.follow(store, terminals)
     delegate.terminals = terminals
     delegate.store = store
+    delegate.windows = windows
     #if DEBUG
       WindowSnapshot.scheduleIfRequested()
       KeyCheck.scheduleIfRequested(chats, session: launch.session ?? "cookie")

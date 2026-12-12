@@ -8,7 +8,9 @@ import SwiftUI
 @Observable
 final class Overlays {
   var palette = false
-  var newSession = false
+  var newSession = false {
+    didSet { noteSheet() }
+  }
   /// The worktree folder the new-session sheet preselects as its workdir when it opens (the right panel's
   /// + 新建会话); the sheet clears it.
   var newSessionWorktree: String?
@@ -16,13 +18,29 @@ final class Overlays {
   var newSessionHand: HandTask?
   var settings = false
   /// ⇧⌘T's 定时任务 sheet over the main window.
-  var schedules = false
+  var schedules = false {
+    didSet { noteSheet() }
+  }
+  /// The window a sheet opened in (AppWindows' key; nil: the main window): it stays there when another window takes
+  /// the keyboard, and only that window's sheet clears the new-session sheet's preselection.
+  private(set) var sheetWindow: String?
+  /// The window with the keyboard, asked as a sheet opens (AppWindows.keyWindow; set by the app).
+  @ObservationIgnored var keyWindow: () -> String? = { nil }
   /// A clicked system notification's tag (a session id, or StatusRules.overviewTag): the main window shows it, comes
   /// to the front and clears this.
   var notice: String?
 
   /// A sheet over the main window: the menus' window commands are off, as the Electron app's SHORTCUTS are.
   var sheetOpen: Bool { newSession || schedules }
+
+  /// A sheet opening takes the window with the keyboard; the last one closing lets it go.
+  private func noteSheet() {
+    if !sheetOpen {
+      sheetWindow = nil
+    } else if sheetWindow == nil {
+      sheetWindow = keyWindow()
+    }
+  }
 
   init(launch: LaunchPreview = LaunchPreview()) {
     palette = launch.overlay == .palette

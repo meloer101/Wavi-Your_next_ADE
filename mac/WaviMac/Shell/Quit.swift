@@ -12,6 +12,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// The app's terminals and workspace, handed over by WaviMacApp's init.
   var terminals: Terminals?
   var store: WorkspaceStore?
+  /// The windows: ⌘Q keeps the secondary ones for the next launch (AppWindows.quit).
+  var windows: AppWindows?
   /// ⌥⌘Q was confirmed: the quit ends the sessions.
   private var endingSessions = false
 
@@ -50,6 +52,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   }
 
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    // Both answers below go on to quit: windows closing from here on are not forgotten.
+    windows?.quit()
     guard endingSessions, let terminals else { return .terminateNow }
     Task { @MainActor in
       await terminals.endAll()
