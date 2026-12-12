@@ -86,11 +86,6 @@ final class AppWindows {
     keys.first { key in layout(key).map { $0.shown($0.active()).contains(id) } ?? false }
   }
 
-  /// The sessions shown in every window but `key` (its panes' own sessions left out).
-  func shown(except key: String) -> Set<String> {
-    Set(keys.filter { $0 != key }.flatMap { other in layout(other).map { $0.shown($0.active()) } ?? [] })
-  }
-
   /// Every session shown in some window (`shownAnywhere`).
   var shownAnywhere: Set<String> {
     Set(keys.flatMap { key in layout(key).map { $0.shown($0.active()) } ?? [] })
