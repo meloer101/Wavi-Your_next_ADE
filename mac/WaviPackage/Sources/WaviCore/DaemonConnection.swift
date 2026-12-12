@@ -197,7 +197,11 @@ public final class DaemonConnection {
   private func end() {
     flush()
     if !outgoing.isEmpty {
-      // A short blocking write for the rest: what is left is a few small frames.
+      // A short blocking write for the rest, at most 1 s a write as the daemon's flushBlocking: a stuck or suspended
+      // daemon with a full socket buffer must not hang the app on quit (a timed-out write fails with EAGAIN, which ends
+      // the flush).
+      var timeout = timeval(tv_sec: 1, tv_usec: 0)
+      _ = setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
       _ = fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) & ~O_NONBLOCK)
       flush()
     }

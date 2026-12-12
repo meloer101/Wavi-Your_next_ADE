@@ -17,6 +17,9 @@ public actor WorkspaceFileStore {
   /// Told the first failure of a run of failed writes, as SettingsStore does.
   private let onError: @Sendable (any Error) -> Void
   private var failing = false
+  /// The file is there but could not be read (permissions, I/O): nothing is saved over it this run, since what the
+  /// app holds then is an empty workspace, not the user's.
+  private var readFailed = false
   private var pending: WorkspaceFile?
   /// The last workspace loaded or accepted for saving.
   private var latest: WorkspaceFile?
@@ -48,8 +51,11 @@ public actor WorkspaceFileStore {
       guard let read = try AtomicFile.read(path) else { return nil }
       text = read
     } catch {
+      log("could not read workspace.json; it is left as it is and not saved over until the next launch", error)
+      readFailed = true
       return nil
     }
+    readFailed = false
     let file = WorkspaceFile.sanitize(OrderedJSON.parse(text) ?? .null, now: now())
     // Unreadable or from an unknown version: keep a copy before the next save replaces it.
     if file == nil { backup() }
@@ -105,6 +111,7 @@ public actor WorkspaceFileStore {
     timer = nil
     guard let file = pending else { return }
     pending = nil
+    guard !readFailed else { return }
     do {
       try AtomicFile.makeParent(of: path)
       try AtomicFile.write(file.fileText, to: path)

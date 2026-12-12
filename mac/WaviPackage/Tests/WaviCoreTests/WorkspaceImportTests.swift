@@ -123,13 +123,19 @@ private let electronSettings = """
   #expect(try WorkspaceImport.run(profile: dirs.native, sourceProfile: dirs.electron, now: now) == .alreadyThere)
 }
 
-@Test func importOfAnUnreadableSourceStartsEmpty() throws {
+@Test func importOfAnUnusableSourceWritesNothingAndTriesAgain() throws {
   let dirs = try Profiles()
   try dirs.write(dirs.electron, "workspace.json", "{ not json")
   try dirs.write(dirs.electron, "settings.json", "[1]")
-  #expect(try WorkspaceImport.run(profile: dirs.native, sourceProfile: dirs.electron, now: now) == .startedEmpty)
-  // Neither the source nor a backup of it was written.
+  #expect(try WorkspaceImport.run(profile: dirs.native, sourceProfile: dirs.electron, now: now) == .sourceUnusable)
+  // Neither the source nor a backup of it was written, and no marker in the native profile.
   #expect(
     try FileManager.default.contentsOfDirectory(atPath: dirs.electron).sorted() == ["settings.json", "workspace.json"])
   #expect(!FileManager.default.fileExists(atPath: dirs.path(dirs.native, "settings.json")))
+  #expect(!FileManager.default.fileExists(atPath: dirs.path(dirs.native, "workspace.json")))
+  // Once the Electron workspace is usable again, the next run imports it.
+  try dirs.write(dirs.electron, "workspace.json", electronWorkspace)
+  #expect(
+    try WorkspaceImport.run(profile: dirs.native, sourceProfile: dirs.electron, now: now)
+      == .imported(projects: 2, worktrees: 3))
 }

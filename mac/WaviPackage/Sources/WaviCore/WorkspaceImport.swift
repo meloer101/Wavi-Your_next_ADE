@@ -1,7 +1,9 @@
 // The native app's first run (PRD §6.21): its own profile starts as a copy of the installed Electron app's projects
 // and worktrees. The Electron profile's workspace.json and settings.json are only read; their sessions are dropped
 // (they live in the Electron app's pty daemon). The import runs once: once the native profile has a workspace.json,
-// written here even when there was nothing to copy, the Electron files are never read again.
+// written here also when there is no Electron workspace, the Electron files are never read again. An Electron
+// workspace that is there but cannot be used (unreadable, corrupt, a newer version) writes nothing, so a later launch
+// tries again.
 import Foundation
 import WaviKit
 
@@ -11,7 +13,9 @@ public enum WorkspaceImport {
     case alreadyThere
     /// Copied from the source (counts of what was kept).
     case imported(projects: Int, worktrees: Int)
-    /// No usable source workspace: the profile starts empty.
+    /// The source has a workspace that cannot be used: nothing was written, the next run tries again.
+    case sourceUnusable
+    /// No source workspace: the profile starts empty.
     case startedEmpty
   }
 
@@ -36,6 +40,7 @@ public enum WorkspaceImport {
       try AtomicFile.write(AppSettings.sanitize(raw).fileText, to: settingsTarget)
     }
     let imported = readOnly(source).flatMap { OrderedJSON.parse($0) }.flatMap { WorkspaceFile.sanitize($0, now: now) }
+    if imported == nil, FileManager.default.fileExists(atPath: source) { return .sourceUnusable }
     let file = imported.map(withoutSessions) ?? empty(now: now)
     try AtomicFile.makeParent(of: target)
     try AtomicFile.write(file.fileText, to: target)

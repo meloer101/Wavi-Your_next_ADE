@@ -118,6 +118,24 @@ private func workspaceBacksUpAnUnusableFile(_ text: String) async throws {
   #expect(try dir.read("workspace.json.bad-1765000000000") == text)
 }
 
+@Test func workspaceNeverSavesOverAFileItCouldNotRead() async throws {
+  let dir = try TempDir()
+  try dir.write("workspace.json", small)
+  let path = dir.file("workspace.json")
+  try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: path)
+  defer { try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: path) }
+  let logged = Logged()
+  let store = WorkspaceFileStore(path: path, now: fixedNow, log: logged.add)
+  #expect(await store.load() == nil)
+  // The app falls back to an empty workspace and saves it: that save must not replace the user's file.
+  await store.save(WorkspaceImport.empty(now: fixedNow()))
+  await store.flush()
+  try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: path)
+  #expect(try dir.read("workspace.json") == small)
+  #expect(try dir.list() == ["workspace.json"])
+  #expect(logged.messages.first?.hasPrefix("could not read workspace.json") == true)
+}
+
 @Test func workspaceBackupReplacesAnEarlierOne() async throws {
   let dir = try TempDir()
   try dir.write("workspace.json", "{ not json")
