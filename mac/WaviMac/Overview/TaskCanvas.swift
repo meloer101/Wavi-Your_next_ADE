@@ -56,8 +56,11 @@ struct TaskCanvas: View {
       ForEach(placed.filter { visible.intersects($0.1) }, id: \.0.id) { item in
         if let card = byId[item.0.id] {
           note(card, placed: item.0, rect: item.1, drawing: drawing, info: infos[card.id] ?? TaskNoteInfo())
+            .transition(.asymmetric(insertion: .identity, removal: .opacity.combined(with: .scale(scale: 0.96))))
         }
       }
+      // A card that goes fades out (200 ms) while the rest close the gap; pan, zoom and drags keep the same cards.
+      .animation(.easeOut(duration: reduceMotion ? 0.12 : 0.2), value: cards.map(\.id))
       if let box = model.marquee {
         let rect = CGRect(
           x: min(box.from.x, box.to.x), y: min(box.from.y, box.to.y), width: abs(box.from.x - box.to.x),
@@ -205,6 +208,7 @@ struct TaskCanvas: View {
       scale: TaskLayout.scale(model.view.zoom), selected: model.selected.contains(id),
       dimmed: model.matching.map { !$0.contains(id) } ?? false, dragging: dragging && !reduceMotion
     )
+    .modifier(TaskNoteMotion(cue: model.cues[id], reduce: reduceMotion))
     .contentShape(.rect(cornerRadius: TaskNoteStyle.radius))
     .onTapGesture(count: 2) { open(id) }
     .simultaneousGesture(

@@ -138,6 +138,7 @@ struct TaskNote: View {
   let selected: Bool
   let dimmed: Bool
   let dragging: Bool
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private var state: TaskState { card.state }
 
@@ -164,6 +165,8 @@ struct TaskNote: View {
       }
     }
     .opacity(dimmed ? 0.28 : state == .canceled ? 0.55 : 1)
+    // A new state's colour and a cancel's fade ease in (220 ms; 120 ms with 减少动态效果).
+    .animation(.easeOut(duration: reduceMotion ? 0.12 : 0.22), value: state)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(verbatim: "#\(Int(card.task.seq)) \(card.task.title)"))
     .accessibilityValue(Text(verbatim: state.word))
@@ -290,5 +293,82 @@ struct TaskNote: View {
   private var timeSince: Double? {
     if let session = card.session { return session.since }
     return state == .done ? card.task.updatedAt : nil
+  }
+}
+
+/// A card's motion (Note.module.css): a root lands (scale 1.06, −2°, 380 ms spring), a child slides down out of its
+/// parent (60 ms apart), the pin's drop gives the card (.96), a card that waits or finishes pops once. With 减少动态效果
+/// a new card only fades in (120 ms) and the rest stays still.
+struct TaskNoteMotion: ViewModifier {
+  let cue: TaskNoteCue?
+  let reduce: Bool
+
+  struct Pose {
+    var scale = 1.0
+    var angle = 0.0
+    var y = 0.0
+    var opacity = 1.0
+  }
+
+  /// Where the card starts, the peak it passes, how long it waits and how long it moves.
+  private struct Script {
+    var from = Pose()
+    var peak = 1.0
+    var delay = 0.0
+    var duration = 0.0
+  }
+
+  private var script: Script {
+    guard let cue else { return Script() }
+    let entering: Bool
+    var script = Script()
+    switch cue.kind {
+    case .land:
+      entering = true
+      script = Script(from: Pose(scale: 1.06, angle: -2, opacity: 0), peak: 1.06, duration: 0.38)
+    case .slide(let order):
+      entering = true
+      script = Script(from: Pose(y: -16, opacity: 0), delay: Double(order) * 0.06, duration: 0.32)
+    case .pin:
+      entering = false
+      script = Script(peak: 0.96, duration: 0.26)
+    case .attention:
+      entering = false
+      script = Script(peak: 1.03, duration: 0.3)
+    case .done:
+      entering = false
+      script = Script(peak: 1.04, duration: 0.3)
+    }
+    guard reduce else { return script }
+    return entering ? Script(from: Pose(opacity: 0), duration: 0.12) : Script()
+  }
+
+  func body(content: Content) -> some View {
+    let s = script
+    content.keyframeAnimator(initialValue: Pose(), trigger: cue?.count ?? 0) { view, pose in
+      view.scaleEffect(pose.scale).rotationEffect(.degrees(pose.angle)).offset(y: pose.y).opacity(pose.opacity)
+    } keyframes: { _ in
+      KeyframeTrack(\.scale) {
+        MoveKeyframe(s.from.scale)
+        LinearKeyframe(s.from.scale, duration: s.delay)
+        CubicKeyframe(s.peak, duration: s.duration * 0.35)
+        SpringKeyframe(1, duration: s.duration * 0.65, spring: .snappy)
+      }
+      KeyframeTrack(\.angle) {
+        MoveKeyframe(s.from.angle)
+        LinearKeyframe(s.from.angle, duration: s.delay)
+        SpringKeyframe(0, duration: s.duration, spring: .snappy)
+      }
+      KeyframeTrack(\.y) {
+        MoveKeyframe(s.from.y)
+        LinearKeyframe(s.from.y, duration: s.delay)
+        SpringKeyframe(0, duration: s.duration, spring: .snappy)
+      }
+      KeyframeTrack(\.opacity) {
+        MoveKeyframe(s.from.opacity)
+        LinearKeyframe(s.from.opacity, duration: s.delay)
+        LinearKeyframe(1, duration: min(s.duration, 0.2))
+      }
+    }
   }
 }
