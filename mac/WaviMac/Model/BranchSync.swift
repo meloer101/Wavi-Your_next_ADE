@@ -72,6 +72,8 @@ final class BranchSync {
         watcher?.stop()
         return
       }
+      // A root removed and added again while this was starting has an older watcher: stop it.
+      self.watchers[root]?.stop()
       self.watchers[root] = watcher
     }
   }

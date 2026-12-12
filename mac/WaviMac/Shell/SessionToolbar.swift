@@ -167,7 +167,7 @@ struct SessionTabBar: View {
         .simultaneousGesture(
           DragGesture(minimumDistance: 4, coordinateSpace: .named(Self.space))
             .onChanged { dragged(tab.id, at: $0.location, open: open) }
-            .onEnded { dropped(tab.id, at: $0.location, open: open) }
+            .onEnded { dropped(tab.id, at: $0.location) }
         )
       }
       newTabMenu
@@ -243,7 +243,7 @@ struct SessionTabBar: View {
     }
   }
 
-  private func dropped(_ id: String, at point: CGPoint, open: [SessionTabState]) {
+  private func dropped(_ id: String, at point: CGPoint) {
     let was = landing
     landing = nil
     if inBand(point) || panes == nil {

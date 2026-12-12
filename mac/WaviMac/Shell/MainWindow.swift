@@ -302,7 +302,6 @@ struct MainWindow: View {
     selection = .session(id)
   }
 
-  /// ⌘T: a tab of the same agent beside the session, CLI or GUI as it is.
   /// The tab strip's + menu: a new tab of `kind` in the worktree of `id`.
   private func startTab(like id: String, kind: AgentKind) {
     guard let request = store.newTabRequest(like: id, kind: kind) else { return }
@@ -310,6 +309,7 @@ struct MainWindow: View {
     show(created)
   }
 
+  /// ⌘T: a tab of the same agent beside the session, CLI or GUI as it is.
   private func newTab(like id: String) {
     guard let request = store.newTabRequest(like: id) else { return }
     guard let created = request.ui == .gui ? guis.create(request) : store.create(request) else { return }

@@ -45,6 +45,11 @@ struct Sidebar: View {
   /// The picks the sidebar still shows (a folded or closed row drops out).
   private var picks: [String] { sessions.visible.filter(picked.contains) }
 
+  /// The rows `sections` shows, top to bottom.
+  private func shown(_ sections: [SidebarSection]) -> [String] {
+    sections.filter { !sessions.collapsed.contains($0.id) }.flatMap { $0.rows.map(\.id) }
+  }
+
   var body: some View {
     #if DEBUG
       let _ = ModelCheck.noteSidebar(sessions.open(groups))
@@ -67,6 +72,7 @@ struct Sidebar: View {
 
   private var list: some View {
     let sections = sessions.sections(groups)
+    let picks = shown(sections).filter(picked.contains)
     return List {
       SidebarItem(selected: selection == .overview) {
         picked = []
@@ -103,7 +109,7 @@ struct Sidebar: View {
                 SessionRow(row: row)
               }
               .sessionDragSource(row.id, layout: panes)
-              .contextMenu { rowMenu(row.id) }
+              .contextMenu { rowMenu(row.id, picks: picks) }
               .id(SidebarSelection.session(row.id))
             }
           }
@@ -131,6 +137,7 @@ struct Sidebar: View {
       return .handled
     }
     .onKeyPress(keys: [.delete, .deleteForward]) { _ in
+      let picks = self.picks
       guard picks.count > 1 else { return .ignored }
       close(picks)
       return .handled
@@ -257,8 +264,7 @@ struct Sidebar: View {
   /// A row's context menu (141E; session-actions.ts `openSessionContextMenu`); on one of several picked rows, closing
   /// them all (141F, `openPickedSessionsMenu`). 移到新窗口 comes with P6.
   @ViewBuilder
-  private func rowMenu(_ id: String) -> some View {
-    let picks = picks
+  private func rowMenu(_ id: String, picks: [String]) -> some View {
     if picks.count > 1, picks.contains(id) {
       Button("关闭 \(picks.count) 个会话") { close(picks) }
     } else {
@@ -287,27 +293,35 @@ struct Sidebar: View {
       select(.session(id))
       return
     }
-    if picked.isEmpty, !current.isEmpty, sessions.visible.contains(current) { picked = [current] }
-    if flags.contains(.shift) {
-      let rows = sessions.visible
-      let start = anchor.flatMap(rows.firstIndex(of:)) ?? rows.firstIndex(of: current)
-      if let start, let end = rows.firstIndex(of: id) {
-        picked.formUnion(rows[min(start, end)...max(start, end)])
-      } else {
-        picked.insert(id)
-      }
-    } else if picked.contains(id) {
-      picked.remove(id)
-    } else {
-      picked.insert(id)
-    }
+    picked = Self.pick(
+      id, range: flags.contains(.shift), rows: sessions.visible, picked: picked, anchor: anchor, current: current)
     anchor = id
     focused = true
   }
 
-  /// Closes rows, asking first when that interrupts an agent or closes several (SessionTabs.request).
+  /// The picks after a ⇧ (`range`) or ⌘ click on `id` (sidebar/model.ts `pickSessions`): the shown row joins them when
+  /// picking starts on another row; ⇧ adds the rows from the last click (else the shown row) to `id`, ⌘ toggles `id`.
+  static func pick(
+    _ id: String, range: Bool, rows: [String], picked: Set<String>, anchor: String?, current: String
+  ) -> Set<String> {
+    var next = picked.filter(rows.contains)
+    if next.isEmpty, current != id, rows.contains(current) { next = [current] }
+    guard range else {
+      if next.contains(id) { next.remove(id) } else { next.insert(id) }
+      return next
+    }
+    let start = anchor.flatMap(rows.firstIndex(of:)) ?? rows.firstIndex(of: current)
+    if let start, let end = rows.firstIndex(of: id) {
+      next.formUnion(rows[min(start, end)...max(start, end)])
+    } else {
+      next.insert(id)
+    }
+    return next
+  }
+
+  /// Closes rows, asking first when that interrupts an agent or closes several (SessionTabs.request); the picks stay
+  /// for a cancelled confirmation, and closed rows leave them by themselves.
   private func close(_ ids: [String]) {
-    picked = []
     if let next = sessions.request(ids, selected: current), next != current, !next.isEmpty {
       selection = .session(next)
     }
@@ -480,23 +494,28 @@ private struct SectionHeader<Menu: View>: View {
           .foregroundStyle(Color(nsColor: SidebarPanelStyle.tertiary))
           .padding(.trailing, 4)
       }
-      if let add, hovering {
-        Button(action: add) {
-          Image(systemName: "plus").frame(width: 20, height: 20).contentShape(.rect)
+      if let add {
+        // Under the pointer only, but kept in the view tree: an open … menu stays when the pointer moves onto it.
+        HStack(spacing: 0) {
+          Button(action: add) {
+            Image(systemName: "plus").frame(width: 20, height: 20).contentShape(.rect)
+          }
+          .buttonStyle(.plain)
+          .help(Text("新建会话"))
+          .accessibilityLabel(Text("新建会话"))
+          SwiftUI.Menu {
+            menu
+          } label: {
+            Image(systemName: "ellipsis").frame(width: 20, height: 20).contentShape(.rect)
+          }
+          .menuStyle(.button)
+          .buttonStyle(.plain)
+          .menuIndicator(.hidden)
+          .fixedSize()
+          .accessibilityLabel(Text("更多"))
         }
-        .buttonStyle(.plain)
-        .help(Text("新建会话"))
-        .accessibilityLabel(Text("新建会话"))
-        SwiftUI.Menu {
-          menu
-        } label: {
-          Image(systemName: "ellipsis").frame(width: 20, height: 20).contentShape(.rect)
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .accessibilityLabel(Text("更多"))
+        .opacity(hovering ? 1 : 0)
+        .allowsHitTesting(hovering)
       }
       // 138A2 Disclosure: a 24 pt box at x 220–244 of the sidebar, in line with the rows' agent marks.
       Button(action: toggle) {

@@ -139,6 +139,17 @@
         "back to 项目 is saved too", !store.file.sidebarGroupByStatus && store.file.collapsedStatusGroups.isEmpty,
         "\(store.file.sidebarGroupByStatus)")
 
+      // Picking (pickSessions).
+      let rows = ["a", "b", "c", "d"]
+      let own = Sidebar.pick("b", range: false, rows: rows, picked: [], anchor: nil, current: "b")
+      let another = Sidebar.pick("c", range: false, rows: rows, picked: [], anchor: nil, current: "a")
+      let span = Sidebar.pick("d", range: true, rows: rows, picked: [], anchor: "b", current: "a")
+      let off = Sidebar.pick("a", range: false, rows: rows, picked: ["a", "c"], anchor: "c", current: "a")
+      check(
+        "⌘ on the shown row picks it, on another adds the shown one; ⇧ spans from the last click; ⌘ again unpicks",
+        own == ["b"] && another == ["a", "c"] && span == ["a", "b", "c", "d"] && off == ["c"],
+        "own \(own.sorted()), another \(another.sorted()), span \(span.sorted()), off \(off.sorted())")
+
       // 在右侧分屏.
       let layout = PaneLayout()
       layout.outer = CGRect(x: 0, y: 0, width: 1200, height: 800)
