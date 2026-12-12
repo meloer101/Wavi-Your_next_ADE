@@ -157,8 +157,9 @@ final class GuiSessions {
     var linked: (@MainActor () -> PipeLink)?
     if let link { linked = { link } }
     return GuiSessionDeps(
-      prepare: { [hooks = terminals.hooks] launch, resume in
-        try await GuiLaunchPrep.prepare(launch, resume: resume, hooks: hooks, durable: link != nil)
+      prepare: { [hooks = terminals.hooks, store] launch, resume in
+        try await GuiLaunchPrep.prepare(
+          launch, resume: resume, hooks: hooks, durable: link != nil, portEnv: await store.portEnv(launch.cwd))
       },
       makeDriver: { _, io, options, schedule in
         GuiDrivers.make(

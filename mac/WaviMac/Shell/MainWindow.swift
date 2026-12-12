@@ -559,6 +559,8 @@ struct MainWindow: View {
         }
         LaunchIssueBar(session: id)
           .id(id)
+        // The setup script failed or was not run (Figma 144C).
+        SetupStrip(session: id)
         // Dispatch's confirm bar and held messages (139M): 8 under the terminal surface, at its width.
         DispatchBars(session: id, agent: agent(id))
           .id(id)

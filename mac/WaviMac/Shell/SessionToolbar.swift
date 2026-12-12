@@ -87,10 +87,16 @@ struct SessionToolbar: ToolbarContent {
       }
       ToolbarSpacer(.fixed, placement: .primaryAction)
     }
-    // The paperclip (Figma 143A): the files' paths into the shown session. A group: a builder takes ten items.
+    // One group, since a builder takes ten items: the paperclip (Figma 143A, the files' paths into the shown session),
+    // then the worktree's `run` script (PRD F4, Figma 144D / 144E), only when its `.tr/settings.toml` has one.
     Group {
       ToolbarItem(placement: .primaryAction) { AttachFilesButton(session: selectedTab) }
       ToolbarSpacer(.fixed, placement: .primaryAction)
+      if let path, ScriptRuns.shared.info(path)?.scripts.run != nil {
+        ToolbarItem(placement: .primaryAction) {
+          RunScriptButton(session: selectedTab) { selectedTab = $0 }
+        }
+      }
     }
     ToolbarItem(placement: .primaryAction) {
       Menu {

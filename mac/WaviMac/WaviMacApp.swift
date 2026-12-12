@@ -73,6 +73,8 @@ struct WaviMacApp: App {
         lang: AppLang.lang)
     }
     terminals.panel.workspace = store
+    // The repository's setup and run scripts in terminals (PRD F4).
+    ScriptRuns.shared.connect(store, terminals)
     store.launchIssues = terminals.issues
     // A workspace's GUI sessions get their chats and prompts from their agents (GuiSessions); the preview's are drawn.
     let chats = store.isPreview ? ChatStore() : ChatStore(sessions: [:])
@@ -147,6 +149,7 @@ struct WaviMacApp: App {
       AppearanceCheck.scheduleIfRequested(store, terminals)
       SidebarCheck.scheduleIfRequested(store, worktreeServices, gitButtons, automation)
       AttachmentsCheck.scheduleIfRequested(store, chats)
+      RepoScriptsCheck.scheduleIfRequested(store, terminals)
       WindowsCheck.scheduleIfRequested(store, windows, worktreeServices, gitButtons, automation)
       GuiChatCheck.scheduleIfRequested()
       GitBoardsCheck.scheduleIfRequested(store, worktreeServices, gitButtons, automation, terminals, guis)

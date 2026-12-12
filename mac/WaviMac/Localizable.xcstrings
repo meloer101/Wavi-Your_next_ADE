@@ -2178,6 +2178,24 @@
         }
       }
     },
+    "setup 脚本失败（退出码 %@），输出留在终端里" : {
+      "comment" : "Repository scripts (PRD F4, Figma 144)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setup script failed (exit code %@); its output stays in the terminal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "setup 脚本失败（退出码 %@），输出留在终端里"
+          }
+        }
+      }
+    },
     "worktree 和分支都留着。" : {
       "comment" : "Close confirmation detail: closing keeps the worktrees.",
       "localizations" : {
@@ -3267,6 +3285,24 @@
         }
       }
     },
+    "仍然启动 %@" : {
+      "comment" : "Repository scripts (PRD F4, Figma 144)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start %@ anyway"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仍然启动 %@"
+          }
+        }
+      }
+    },
     "仍然归档" : {
       "comment" : "archive (PRD F15)",
       "extractionState" : "manual",
@@ -3641,6 +3677,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "停止 %lld 个"
+          }
+        }
+      }
+    },
+    "停止 run 脚本" : {
+      "comment" : "Repository scripts (PRD F4, Figma 144)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop the run script"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止 run 脚本"
           }
         }
       }
@@ -10624,6 +10678,24 @@
         }
       }
     },
+    "显示正在运行的 run" : {
+      "comment" : "Repository scripts (PRD F4, Figma 144)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the running run"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示正在运行的 run"
+          }
+        }
+      }
+    },
     "显示渲染结果" : {
       "comment" : "Markdown preview toggle while the source shows.",
       "extractionState" : "manual",
@@ -12594,6 +12666,24 @@
         }
       }
     },
+    "没有运行 setup 脚本：%@" : {
+      "comment" : "Repository scripts (PRD F4, Figma 144)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setup script not run: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有运行 setup 脚本：%@"
+          }
+        }
+      }
+    },
     "没能交给 %@" : {
       "comment" : "git split button in the toolbar",
       "extractionState" : "manual",
@@ -13584,6 +13674,24 @@
         }
       }
     },
+    "知道了" : {
+      "comment" : "Repository scripts (PRD F4, Figma 144)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Got it"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "知道了"
+          }
+        }
+      }
+    },
     "移到上面的格" : {
       "comment" : "View menu",
       "extractionState" : "manual",
@@ -14348,6 +14456,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Period"
+          }
+        }
+      }
+    },
+    "继续打开终端" : {
+      "comment" : "Repository scripts (PRD F4, Figma 144)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the terminal anyway"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续打开终端"
           }
         }
       }
@@ -15646,6 +15772,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "运行 archive：%@"
+          }
+        }
+      }
+    },
+    "运行 run 脚本" : {
+      "comment" : "Repository scripts (PRD F4, Figma 144)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run the run script"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行 run 脚本"
           }
         }
       }
