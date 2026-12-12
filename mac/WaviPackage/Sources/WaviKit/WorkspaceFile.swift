@@ -92,6 +92,12 @@ public struct ScheduledBy: Hashable, Sendable {
   /// No longer read, but versions before 2026-12-06 drop a schedule origin without it: keep writing it.
   public var planned: Double
 
+  public init(id: String, name: String, planned: Double) {
+    self.id = id
+    self.name = name
+    self.planned = planned
+  }
+
   static func sanitize(_ value: OrderedJSON?) -> ScheduledBy? {
     guard let o = value?.object, let id = o["id"]?.string, isScheduleId(id),
       let name = JSCheck.text(o["name"], max: 60),

@@ -65,7 +65,7 @@ final class OverviewModel {
 
   /// 并排 opens the picker's tile; 取消 takes it away (`setPicking`).
   func setPicking(_ on: Bool) {
-    guard let layout, on != picking else { return }
+    guard let layout, on != picking, !on || layout.canAdd else { return }
     picking = on
     self.layout = on ? layout.adding(OverlayLayout.pickerSlot) : layout.removing(OverlayLayout.pickerSlot)
   }

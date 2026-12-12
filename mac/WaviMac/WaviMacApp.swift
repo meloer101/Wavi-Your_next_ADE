@@ -148,6 +148,13 @@ struct WaviMacApp: App {
       MenuCheck.scheduleIfRequested(store, terminals, guis, gitButtons)
       AppearanceCheck.scheduleIfRequested(store, terminals)
       SidebarCheck.scheduleIfRequested(store, worktreeServices, gitButtons, automation)
+      SessionMetaCheck.scheduleIfRequested(store, worktreeServices) { view in
+        AnyView(
+          view.environment(terminals).environment(chats).environment(overlays).environment(prompts).environment(guis)
+            .environment(WorktreeWatches()).environment(gitGraphs).environment(worktreeServices).environment(gitButtons)
+            .environment(\.simulators, simulators).environment(store).environment(dispatch).environment(automation)
+            .environment(ports).environment(windows).environment(BrowserPages.shared))
+      }
       AttachmentsCheck.scheduleIfRequested(store, chats)
       RepoScriptsCheck.scheduleIfRequested(store, terminals)
       WindowsCheck.scheduleIfRequested(store, windows, worktreeServices, gitButtons, automation)
