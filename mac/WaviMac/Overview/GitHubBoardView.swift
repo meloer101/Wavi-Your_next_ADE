@@ -133,6 +133,22 @@ final class GitHubBoardModel {
   }
 }
 
+/// An issue row's 自动领取 words (GitHubBoard.tsx `ItemRow`, `LinkedSession`).
+enum GitHubRows {
+  /// The newest record for an issue (issue-watch/model.ts `recordFor`).
+  static func record(_ records: [IssueRecord], repo: String, number: Int) -> IssueRecord? {
+    records.first { $0.repo.lowercased() == repo.lowercased() && $0.number == number }
+  }
+
+  /// A claimed issue whose report waits says 待审阅 with 看板 · 进度's glyph for it, even once the session was looked at.
+  static func glyph(_ live: SessionStatus, awaiting: Bool) -> SessionStatus { awaiting ? .done : live }
+
+  /// `运行中 · 修 Safari 登录态`, `待审阅 · …`.
+  static func linkedText(_ glyph: SessionStatus, awaiting: Bool, title: String) -> String {
+    "\(awaiting ? String(ui: "待审阅") : glyph.word) · \(title)"
+  }
+}
+
 /// `matchesFilter`: every word is in the title, the author or a label; `#12` or `12` matches the number's start.
 enum GitHubFilter {
   static func matches(_ item: BoardItem, _ filter: String) -> Bool {
@@ -154,6 +170,13 @@ struct GitHubBoardPage: View {
   let filter: String
   let enterSession: (String) -> Void
   @Environment(WorktreeServices.self) private var services
+  @Environment(Automation.self) private var automation
+  @Environment(Overlays.self) private var overlays
+
+  /// 自动领取's records (PRD F26): a claimed issue says 排队, or 待审阅 once its report waits.
+  private var records: [IssueRecord] {
+    model.isPreview ? GitHubBoardPreview.records : automation.issueWatch?.issues ?? []
+  }
 
   private var projects: [(id: String, name: String, root: String)] {
     if model.isPreview { return GitHubBoardPreview.projects }
@@ -210,7 +233,13 @@ struct GitHubBoardPage: View {
     .task(id: projects.map(\.root).joined(separator: "\n")) { refresh(force: false) }
     .onChange(of: model.scope) { refresh(force: false) }
     .sheet(item: $model.open) { item in
-      GitHubDetailSheet(model: model, item: item)
+      GitHubDetailSheet(model: model, item: item) { task in
+        // 交给 agent: the board's detail closes and 新建会话 opens on the item's project with its task.
+        model.open = nil
+        overlays.newSessionHand = task
+        overlays.newSessionWorktree = nil
+        overlays.newSession = true
+      }
     }
   }
 
@@ -272,12 +301,16 @@ struct GitHubBoardPage: View {
       } else {
         let shownIssues = issues.filter { GitHubFilter.matches($0, filter) }
         let shownPrs = prs.filter { GitHubFilter.matches($0.item, filter) }
-        let linked = GitHubBoardModel.linkedSessions(store.file)
+        let linked = model.isPreview ? GitHubBoardPreview.linked : GitHubBoardModel.linkedSessions(store.file)
+        let records = records
         HStack(alignment: .top, spacing: BoardTileStyle.columnGap) {
           if !prsOnly {
-            column("Issue", project: project, repo: repo, items: shownIssues.map { ($0, nil) }, linked: linked)
+            column(
+              "Issue", project: project, repo: repo, items: shownIssues.map { ($0, nil) }, linked: linked,
+              records: records)
           }
-          column("PR", project: project, repo: repo, items: shownPrs.map { ($0.item, $0) }, linked: linked)
+          column(
+            "PR", project: project, repo: repo, items: shownPrs.map { ($0.item, $0) }, linked: linked, records: [])
         }
       }
     case .ready(.error(let message))?:
@@ -294,7 +327,7 @@ struct GitHubBoardPage: View {
 
   private func column(
     _ label: String, project: (id: String, name: String, root: String), repo: GitHubRepo,
-    items: [(BoardItem, BoardPr?)], linked: [String: PersistedSession]
+    items: [(BoardItem, BoardPr?)], linked: [String: PersistedSession], records: [IssueRecord]
   ) -> some View {
     VStack(alignment: .leading, spacing: 2) {
       HStack(spacing: 6) {
@@ -308,6 +341,7 @@ struct GitHubBoardPage: View {
         let key = "\(PullRequests.repoArg(repo).lowercased())#\(item.kind.rawValue)#\(item.number)"
         GitHubRow(
           item: item, pr: pr, linked: linked[key],
+          claimed: pr == nil ? GitHubRows.record(records, repo: PullRequests.repoArg(repo), number: item.number) : nil,
           selected: model.open == .init(root: project.root, kind: item.kind, number: item.number),
           open: {
             let gh = services.gh
@@ -329,6 +363,8 @@ private struct GitHubRow: View {
   let item: BoardItem
   let pr: BoardPr?
   let linked: PersistedSession?
+  /// 自动领取's record of this issue.
+  let claimed: IssueRecord?
   let selected: Bool
   let open: () -> Void
   let enter: (String) -> Void
@@ -350,7 +386,7 @@ private struct GitHubRow: View {
           }
           Spacer(minLength: 8)
           if let pr { checks(pr).frame(width: 64, alignment: .trailing) }
-          if linked == nil {
+          if linked == nil && claimed?.state != .queued {
             HStack(spacing: 3) {
               if item.comments > 0 {
                 Image(systemName: "bubble.left")
@@ -374,18 +410,27 @@ private struct GitHubRow: View {
       .buttonStyle(.plain)
       .help(Text(verbatim: item.title))
       if let linked {
-        let live = status.live(linked.id)
+        let awaiting = claimed?.state == .awaiting
+        let glyph = GitHubRows.glyph(status.live(linked.id).glyph, awaiting: awaiting)
         Button {
           enter(linked.id)
         } label: {
           HStack(spacing: 4) {
-            StatusGlyph(status: live.glyph)
-            Text(verbatim: "\(live.glyph.word) · \(linked.title)").lineLimit(1)
+            StatusGlyph(status: glyph)
+            Text(verbatim: GitHubRows.linkedText(glyph, awaiting: awaiting, title: linked.title)).lineLimit(1)
           }
           .frame(maxWidth: 160, alignment: .trailing)
         }
         .buttonStyle(.plain)
         .help(Text("进入会话"))
+      } else if claimed?.state == .queued {
+        // Claimed, waiting for a free slot (Figma 146C): a hollow glyph and 排队 where the session goes.
+        HStack(spacing: 4) {
+          Image(systemName: "circle").font(.system(size: 11)).foregroundStyle(.secondary)
+          Text("排队").foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: 160, alignment: .trailing)
+        .accessibilityElement(children: .combine)
       }
     }
     .font(.system(size: 13))
@@ -452,6 +497,8 @@ private struct GitHubRow: View {
 private struct GitHubDetailSheet: View {
   let model: GitHubBoardModel
   let item: GitHubBoardModel.OpenItem
+  /// 交给 agent: the 新建会话 sheet with the item's task.
+  let handOff: (HandTask) -> Void
   @Environment(\.dismiss) private var dismiss
   @Environment(\.openURL) private var openURL
 
@@ -467,6 +514,11 @@ private struct GitHubDetailSheet: View {
         Spacer(minLength: 12)
         if case .ok(let detail)? = model.detail, let url = URL(string: detail.url), url.scheme == "https" {
           Button("在 GitHub 打开") { openURL(url) }
+        }
+        if case .ok(let detail)? = model.detail, let task = HandTask.of(detail, lang: GitHubBoardModel.lang) {
+          Button("交给 agent") { handOff(task) }
+            .buttonStyle(.borderedProminent)
+            .keyboardShortcut(.defaultAction)
         }
         Button("关闭") { dismiss() }.keyboardShortcut(.cancelAction)
       }

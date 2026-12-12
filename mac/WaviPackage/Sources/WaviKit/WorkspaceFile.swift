@@ -118,6 +118,12 @@ public struct GitHubLink: Hashable, Sendable {
   public var kind: Kind
   public var number: Int
 
+  public init(repo: String, kind: Kind, number: Int) {
+    self.repo = repo
+    self.kind = kind
+    self.number = number
+  }
+
   static func parse(_ value: OrderedJSON?) -> GitHubLink? {
     guard let o = value?.object, let repo = o["repo"]?.string, isRepo(repo),
       let kind = o["kind"]?.string.flatMap(Kind.init(rawValue:)), let number = o["number"]?.number,

@@ -95,12 +95,17 @@ struct MainWindow: View {
         }
       }
       // The worktree the right panel's + 新建会话 opened it on is preselected, and cleared when it closes.
-      .sheet(isPresented: Bindable(overlays).newSession, onDismiss: { overlays.newSessionWorktree = nil }) {
+      .sheet(isPresented: Bindable(overlays).newSession, onDismiss: {
+        overlays.newSessionWorktree = nil
+        overlays.newSessionHand = nil
+      }) {
         if store.isPreview {
           NewSessionSheet(state: state, project: state.group(of: selectedTab)?.id)
         } else {
           NewSessionSheet(source: guiSource, project: store.project(of: selectedTab)?.id) { request in
-            guard let id = request.ui == .gui ? guis.create(request) : store.create(request) else { return }
+            let hand = overlays.newSessionHand
+            guard let id = HandOff.create(request, hand: hand, store: store, terminals: terminals, guis: guis)
+            else { return }
             selectedTab = id
             selection = .session(id)
           }
@@ -347,7 +352,20 @@ struct MainWindow: View {
   private var guiSource: NewSessionSource {
     var source = store.newSessionSource(worktree: overlays.newSessionWorktree)
     source.guiSessions = true
+    // 交给 agent (看板 · GitHub): the item's task fills 任务.
+    source.hand = overlays.newSessionHand
+    if source.hand != nil { source.firstMessage = true }
     return source
+  }
+
+  /// 自动领取 #N in the header: a click opens 看板 · GitHub on the issue's detail.
+  private var autoClaimed: AutoClaimed? {
+    AutoClaimed.of(session: selectedTab, records: gitButtons.issueRecords(), store: store) { root, number in
+      selection = .overview
+      overview.page = .github
+      let gh = worktreeServices.gh
+      Task { await overview.github.openItem(.init(root: root, kind: .issue, number: number), gh: gh) }
+    }
   }
 
   /// ⌘K 历史: the workspace's archived worktrees (the preview's drawn with `-WaviPaletteHistory`).
@@ -493,7 +511,7 @@ struct MainWindow: View {
       SessionToolbar(
         worktree: state.worktree(of: selectedTab), selectedTab: $selectedTab, kind: meterKind,
         live: status.live(selectedTab), inspector: $inspector, status: status, commands: menuCommands,
-        path: store.worktree(of: selectedTab)?.path
+        path: store.worktree(of: selectedTab)?.path, claimed: autoClaimed
       ) { kind in
         startTab(like: selectedTab, kind: kind)
       }
