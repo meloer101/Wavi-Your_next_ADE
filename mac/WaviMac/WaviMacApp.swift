@@ -28,6 +28,8 @@ struct WaviMacApp: App {
   private let simulators: Simulators
   /// Keeps the environment the app gives its children on the system proxy (PRD §6.18); nil in the preview.
   private let proxy: SystemProxyFollower?
+  /// The worktree records' branches follow git's HEAD.
+  private let branchSync: BranchSync
 
   init() {
     // First: everything below may write text (设置 · 外观 · 界面语言).
@@ -108,6 +110,8 @@ struct WaviMacApp: App {
       await dispatch.start()
     }
     Task { await worktreeServices.follow(store) }
+    branchSync = BranchSync(store: store)
+    branchSync.follow()
     Task { await automation.run(store, terminals) }
     Task { await gitButtons.autoArchiver?.follow() }
     ports.follow(store, terminals)
@@ -132,6 +136,7 @@ struct WaviMacApp: App {
       LifecycleCheck.scheduleIfRequested(store, terminals, guis)
       MenuCheck.scheduleIfRequested(store, terminals, guis, gitButtons)
       AppearanceCheck.scheduleIfRequested(store, terminals)
+      SidebarCheck.scheduleIfRequested(store, worktreeServices, gitButtons, automation)
       FilesPanelCheck.scheduleIfRequested(store, terminals)
       GitPanelCheck.scheduleIfRequested(store, terminals, gitGraphs)
       GitActionsCheck.scheduleIfRequested(store, terminals, gitGraphs)

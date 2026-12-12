@@ -10,8 +10,26 @@ import SwiftUI
 final class SessionTabs {
   /// Closed sessions: gone from the tabs, the sidebar and the badge.
   private(set) var closed: Set<String> = []
-  /// Projects folded in the sidebar; their sessions are not counted by ⌘1–⌘9.
-  var collapsed: Set<String> = []
+  /// Sidebar sections folded (a project's id, or a status group's `status:` id); their sessions are not counted by
+  /// ⌘1–⌘9. Saved in the workspace with `groupByStatus` (`save`).
+  var collapsed: Set<String> = [] {
+    didSet { if collapsed != oldValue { save(groupByStatus, collapsed) } }
+  }
+  /// The sidebar lists sessions by status (Figma 141H, PRD §3.3) instead of by project.
+  var groupByStatus = false {
+    didSet { if groupByStatus != oldValue { save(groupByStatus, collapsed) } }
+  }
+  @ObservationIgnored var save: (_ groupByStatus: Bool, _ collapsed: Set<String>) -> Void = { _, _ in }
+
+  /// The workspace's saved grouping and folds, once it has loaded; changes are saved from then on.
+  func restore(
+    _ saved: (groupByStatus: Bool, collapsed: Set<String>),
+    save: @escaping (_ groupByStatus: Bool, _ collapsed: Set<String>) -> Void
+  ) {
+    groupByStatus = saved.groupByStatus
+    collapsed = saved.collapsed
+    self.save = save
+  }
   /// Sessions whose close waits for the user to confirm it.
   var pendingClose: [String] = []
   /// The session whose tab is a field for its new name (重命名会话, a double click on the tab).
@@ -58,7 +76,19 @@ final class SessionTabs {
 
   /// The sessions the sidebar shows, top to bottom.
   var visible: [String] {
-    state.groups.filter { !collapsed.contains($0.id) }.flatMap { open($0.rows).map(\.id) }
+    sections(state.groups).filter { !collapsed.contains($0.id) }.flatMap { $0.rows.map(\.id) }
+  }
+
+  /// The sidebar's sections: a project each, or with `groupByStatus` one per status that has sessions, in the
+  /// overview's order (sidebar/model.ts `buildStatusGroups`). By status, a row moves when its session's status changes.
+  func sections(_ groups: [ProjectGroupState]) -> [SidebarSection] {
+    let groups = open(groups)
+    guard groupByStatus else { return groups.map { SidebarSection(kind: .project($0), rows: $0.rows) } }
+    let rows = groups.flatMap(\.rows)
+    return SessionStatus.boardOrder.compactMap { glyph in
+      let these = rows.filter { status.live($0.id).glyph == glyph }
+      return these.isEmpty ? nil : SidebarSection(kind: .status(glyph), rows: these)
+    }
   }
 
   /// The open tabs of the worktree `id` is a tab of; empty when it is no tab.
@@ -101,6 +131,27 @@ final class SessionTabs {
   }
 }
 
+/// One section of the sidebar: a project, or a status group.
+struct SidebarSection: Identifiable {
+  enum Kind {
+    case project(ProjectGroupState)
+    case status(SessionStatus)
+  }
+
+  let kind: Kind
+  let rows: [SessionRowState]
+
+  /// What `SessionTabs.collapsed` holds for it.
+  var id: String {
+    switch kind {
+    case .project(let group): group.id
+    case .status(let glyph): Self.statusId(glyph)
+    }
+  }
+
+  static func statusId(_ glyph: SessionStatus) -> String { "status:" + glyph.stored.rawValue }
+}
+
 /// The session keys and the close confirmation, on the main window; it also tells the status store which session is
 /// being looked at.
 struct SessionKeys: ViewModifier {
@@ -139,7 +190,7 @@ struct SessionKeys: ViewModifier {
           Button(role: .destructive) {
             show(tabs.close(tabs.pendingClose, selected: selectedTab))
           } label: {
-            Text(tabs.pendingClose.count > 1 ? "关闭 \(tabs.pendingClose.count) 个会话" : "关闭会话")
+            Text(tabs.pendingClose.count > 1 ? "关闭 \(tabs.pendingClose.count) 个" : "关闭会话")
           }
           Button("取消", role: .cancel) { tabs.pendingClose = [] }
         },

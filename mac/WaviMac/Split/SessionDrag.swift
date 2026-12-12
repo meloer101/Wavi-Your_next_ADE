@@ -28,6 +28,16 @@ private struct SessionDragSource: ViewModifier {
   }
 }
 
+extension NSWindow {
+  /// The pointer in SwiftUI's global space of the window's content (from its top-left): where a drag started outside
+  /// the content (a toolbar tab) is.
+  var pointerInContent: CGPoint? {
+    guard let content = contentView else { return nil }
+    let p = content.convert(mouseLocationOutsideOfEventStream, from: nil)
+    return CGPoint(x: p.x, y: content.isFlipped ? p.y : content.bounds.height - p.y)
+  }
+}
+
 /// Follows the pointer while a session is dragged (Figma 21D DragGhost); over the whole window.
 struct SessionDragGhost: View {
   let layout: PaneLayout

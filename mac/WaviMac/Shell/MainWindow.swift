@@ -38,6 +38,7 @@ struct MainWindow: View {
   @Environment(\.openWindow) private var openWindow
   @Environment(Overlays.self) private var overlays
   @Environment(GitButtons.self) private var gitButtons
+  @Environment(WorktreeServices.self) private var worktreeServices
 
   init(store: WorkspaceStore, launch: LaunchPreview) {
     self.store = store
@@ -109,6 +110,7 @@ struct MainWindow: View {
       .onChange(of: store.loaded, initial: true) { _, loaded in
         guard loaded, !store.isPreview, !restored else { return }
         restored = true
+        sessionTabs.restore(store.savedSidebar) { store.noteSidebar(groupByStatus: $0, collapsed: $1) }
         guard launchScreen != .overview, let id = store.activeSession ?? state.groups.lazy.flatMap(\.rows).first?.id
         else { return }
         panes.restore(store.file.split)
@@ -145,6 +147,7 @@ struct MainWindow: View {
           UsageModel.shared.start()
         } else {
           UsageModel.shared.showPreview()
+          worktreeServices.showPreview(PreviewData.prStatuses)
         }
         NotificationClicks.shared.openMain = { [openWindow] in openWindow(id: "main") }
         let tab = $selectedTab
@@ -191,7 +194,7 @@ struct MainWindow: View {
     NavigationSplitView(columnVisibility: $columns) {
       // The width has to sit on the column's own view: set inside Sidebar it was ignored and a fresh window opened
       // with a 148 pt sidebar.
-      Sidebar(groups: state.groups, selection: $selection, columns: $columns)
+      Sidebar(groups: state.groups, selection: $selection, columns: $columns) { opener.pick() }
         .navigationSplitViewColumnWidth(min: 220, ideal: 264, max: 360)
     } detail: {
       Group {
@@ -300,6 +303,13 @@ struct MainWindow: View {
   }
 
   /// ⌘T: a tab of the same agent beside the session, CLI or GUI as it is.
+  /// The tab strip's + menu: a new tab of `kind` in the worktree of `id`.
+  private func startTab(like id: String, kind: AgentKind) {
+    guard let request = store.newTabRequest(like: id, kind: kind) else { return }
+    guard let created = request.ui == .gui ? guis.create(request) : store.create(request) else { return }
+    show(created)
+  }
+
   private func newTab(like id: String) {
     guard let request = store.newTabRequest(like: id) else { return }
     guard let created = request.ui == .gui ? guis.create(request) : store.create(request) else { return }
@@ -483,7 +493,10 @@ struct MainWindow: View {
       SessionToolbar(
         worktree: state.worktree(of: selectedTab), selectedTab: $selectedTab, kind: meterKind,
         live: status.live(selectedTab), inspector: $inspector, status: status, commands: menuCommands,
-        path: store.worktree(of: selectedTab)?.path)
+        path: store.worktree(of: selectedTab)?.path
+      ) { kind in
+        startTab(like: selectedTab, kind: kind)
+      }
     }
     // The git button's result line under it, and the worktree's git state it follows.
     .modifier(

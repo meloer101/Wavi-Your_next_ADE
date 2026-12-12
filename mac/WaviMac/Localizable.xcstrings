@@ -1662,6 +1662,16 @@
         }
       }
     },
+    "PR #%@ · 查询失败：%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PR #%1$@ · lookup failed: %2$@"
+          }
+        }
+      }
+    },
     "PR 正文附上检查结果" : {
       "comment" : "Settings · Automation (Figma 139D)",
       "localizations" : {
@@ -2189,6 +2199,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「%@」含有子模块，git 不肯直接删除"
+          }
+        }
+      }
+    },
+    "「%@」有 %lld 个会话正在运行或等你处理，移除项目会中断它们。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld sessions in “%1$@” are running or waiting for you. Removing the project interrupts them."
           }
         }
       }
@@ -3098,6 +3118,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "会话"
+          }
+        }
+      }
+    },
+    "会话分组" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Group sessions by"
           }
         }
       }
@@ -5590,6 +5620,16 @@
         }
       }
     },
+    "在右侧分屏" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Split Right"
+          }
+        }
+      }
+    },
     "在新窗口打开项目…" : {
       "comment" : "Settings · Shortcuts (Figma 139G): row",
       "localizations" : {
@@ -6429,6 +6469,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "局域网 · 同一个 Wi-Fi"
+          }
+        }
+      }
+    },
+    "展开" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expand"
           }
         }
       }
@@ -7558,6 +7608,16 @@
         }
       }
     },
+    "归档 worktree…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archive Worktree…"
+          }
+        }
+      }
+    },
     "当前改动的快照" : {
       "comment" : "The dispatch confirm bar: a child on a snapshot",
       "extractionState" : "manual",
@@ -8193,6 +8253,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "把路径插入终端"
+          }
+        }
+      }
+    },
+    "折叠" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapse"
           }
         }
       }
@@ -10353,6 +10423,16 @@
         }
       }
     },
+    "查询失败" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lookup failed"
+          }
+        }
+      }
+    },
     "查询失败：%@" : {
       "comment" : "GitHub board: gh's error",
       "extractionState" : "manual",
@@ -11751,6 +11831,16 @@
         }
       }
     },
+    "状态" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status"
+          }
+        }
+      }
+    },
     "状态 估计" : {
       "comment" : "Settings · Agents (Figma 139A): Wavi estimates the CLI's state from the terminal title",
       "localizations" : {
@@ -12291,6 +12381,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移除 %@"
+          }
+        }
+      }
+    },
+    "移除项目" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove Project"
           }
         }
       }
@@ -15002,6 +15102,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "配对码输错太多次，已作废"
+          }
+        }
+      }
+    },
+    "重命名" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename"
           }
         }
       }

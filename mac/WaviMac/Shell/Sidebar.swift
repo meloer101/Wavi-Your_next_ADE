@@ -1,7 +1,11 @@
-// The sidebar (Figma 138A Sidebar): 总览, one section per project with its session rows, 设置 at the bottom.
-// A source list in NavigationSplitView's sidebar column, so the system draws the floating glass. The selection is the
-// Session Row component's grey pill, not the list's accent highlight, and each section's chevron always shows.
+// The sidebar (Figma 138A Sidebar, 141C–H): 总览 with the count of sessions waiting on you, 打开项目…, then a section per
+// project (or per status, 141H) with its session rows, and 额度 / 定时任务 / 设置 at the bottom. A source list in
+// NavigationSplitView's sidebar column, so the system draws the floating glass. The selection is the Session Row
+// component's grey pill, not the list's accent highlight, and each section's chevron always shows. A project's header
+// shows ＋ and … under the pointer (141C–D); a row's context menu has 重命名… / 归档 worktree… / 关闭会话 (141E); ⇧ and
+// ⌘ clicks pick several rows, Esc drops the picks and ⌫ closes them (141F–G, sidebar/Sidebar.tsx).
 import SwiftUI
+import WaviKit
 
 /// What the sidebar selects: the overview or one session row.
 enum SidebarSelection: Hashable {
@@ -13,20 +17,33 @@ struct Sidebar: View {
   let groups: [ProjectGroupState]
   @Binding var selection: SidebarSelection?
   @Binding var columns: NavigationSplitViewVisibility
+  /// 打开项目…: the folder panel, then that project.
+  let openProject: () -> Void
   @FocusState private var focused: Bool
+  /// Rows picked with ⇧ / ⌘ clicks, and where the last pick was (the start of a ⇧ range).
+  @State private var picked: Set<String> = []
+  @State private var anchor: String?
+  /// The project whose 移除项目 waits for the user to confirm it.
+  @State private var removing: ProjectGroupState?
   @Environment(Overlays.self) private var overlays
   @Environment(SessionTabs.self) private var sessions
+  @Environment(StatusStore.self) private var status
+  @Environment(WorkspaceStore.self) private var store
+  @Environment(GitButtons.self) private var gitButtons
+  @Environment(Automation.self) private var automation
   /// The window's panes: a row drags into them (PRD F20).
   @Environment(PaneLayout.self) private var panes: PaneLayout?
 
-  /// Folded projects live in SessionTabs, so ⌘1–⌘9 count the rows shown here.
-  private var collapsed: Set<String> {
-    get { sessions.collapsed }
-    nonmutating set { sessions.collapsed = newValue }
-  }
-
   /// The rows ↑ / ↓ step through: 总览, then every session the sidebar shows.
   private var order: [SidebarSelection] { [.overview] + sessions.visible.map { .session($0) } }
+
+  /// The shown session, "" on the overview.
+  private var current: String {
+    if case .session(let id)? = selection { id } else { "" }
+  }
+
+  /// The picks the sidebar still shows (a folded or closed row drops out).
+  private var picks: [String] { sessions.visible.filter(picked.contains) }
 
   var body: some View {
     #if DEBUG
@@ -38,18 +55,32 @@ struct Sidebar: View {
           if let row { scroll.scrollTo(row) }
         }
     }
+    .alert(
+      Text(verbatim: removeTitle), isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+      actions: {
+        Button("移除项目", role: .destructive) {
+          if let group = removing { remove(group) }
+        }
+        Button("取消", role: .cancel) { removing = nil }
+      })
   }
 
   private var list: some View {
-    let shown = sessions.open(groups)
+    let sections = sessions.sections(groups)
     return List {
       SidebarItem(selected: selection == .overview) {
+        picked = []
         select(.overview)
       } label: {
         // Selected, the symbol takes the accent, as the settings sections do (138G2).
-        SidebarNavLabel(title: "总览", symbol: "square.grid.2x2", tinted: selection == .overview)
+        SidebarNavLabel(title: "总览", symbol: "square.grid.2x2", tinted: selection == .overview, value: attention)
           .padding(.vertical, 8)
       }
+      SidebarItem(selected: false, action: openProject) {
+        SidebarNavLabel(title: "打开项目…", symbol: "folder", tinted: false)
+          .padding(.vertical, 8)
+      }
+      .disabled(store.isPreview)
       // Figma 139N: a workspace with no project yet says so under 总览 (the welcome page has the way to open one).
       if groups.isEmpty {
         Text("还没有项目")
@@ -58,25 +89,26 @@ struct Sidebar: View {
           .padding(.vertical, 8)
           .padding(.leading, 3)
       }
-      ForEach(shown) { group in
+      ForEach(sections) { section in
         Section {
-          if !collapsed.contains(group.id) {
-            ForEach(group.rows) { row in
-              // 138A2 leaves 4 more between two projects than the system does, whose header height is fixed.
-              let gap: CGFloat = row.id == group.rows.last?.id && group.id != shown.last?.id ? 4 : 0
-              SidebarItem(selected: selection == .session(row.id), gapAbove: 2, gapBelow: gap) {
-                select(.session(row.id))
+          if !sessions.collapsed.contains(section.id) {
+            ForEach(section.rows) { row in
+              // 138A2 leaves 4 more between two sections than the system does, whose header height is fixed.
+              let gap: CGFloat = row.id == section.rows.last?.id && section.id != sections.last?.id ? 4 : 0
+              SidebarItem(
+                selected: selection == .session(row.id) || picked.contains(row.id), gapAbove: 2, gapBelow: gap
+              ) {
+                click(row.id)
               } label: {
                 SessionRow(row: row)
               }
               .sessionDragSource(row.id, layout: panes)
+              .contextMenu { rowMenu(row.id) }
               .id(SidebarSelection.session(row.id))
             }
           }
         } header: {
-          SectionHeader(title: group.name, expanded: !collapsed.contains(group.id)) {
-            if collapsed.contains(group.id) { collapsed.remove(group.id) } else { collapsed.insert(group.id) }
-          }
+          header(section)
         }
       }
     }
@@ -93,22 +125,19 @@ struct Sidebar: View {
       step(press.key == .upArrow ? -1 : 1)
       return .handled
     }
-    .onAppear { focused = true }
-    .safeAreaInset(edge: .bottom) {
-      Button {
-        overlays.settings = true
-      } label: {
-        SidebarNavLabel(title: "设置", symbol: "gearshape", tinted: false)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .contentShape(.rect)
-      }
-      .buttonStyle(.plain)
-      // The 总览 row's icon column (138A2: the symbol's 20 pt box at x 27 of the sidebar, the 设置 item 32 high, 10 above
-      // the sidebar's bottom).
-      .padding(.leading, 26)
-      .padding(.trailing, 18)
-      .padding(.bottom, 15)
+    .onKeyPress(.escape) {
+      guard !picked.isEmpty else { return .ignored }
+      picked = []
+      return .handled
     }
+    .onKeyPress(keys: [.delete, .deleteForward]) { _ in
+      guard picks.count > 1 else { return .ignored }
+      close(picks)
+      return .handled
+    }
+    .onAppear { focused = true }
+    .contextMenu { groupingMenu }
+    .safeAreaInset(edge: .bottom) { footer }
     .toolbar(removing: .sidebarToggle)
     .toolbar {
       // Two separate capsules 4 pt apart at the sidebar's trailing edge (138A Window/Button), not one shared glass.
@@ -125,6 +154,193 @@ struct Sidebar: View {
     }
   }
 
+  /// 额度, 定时任务 and 设置 (141C), on the 总览 row's icon column (138A2: the symbol's 20 pt box at x 27 of the
+  /// sidebar, each item 32 high, the last 10 above the sidebar's bottom).
+  private var footer: some View {
+    VStack(spacing: 0) {
+      footerItem("额度", symbol: "gauge.with.needle", value: usage) {
+        UserDefaults.standard.set(SettingsSection.usage.rawValue, forKey: SettingsWindow.sectionKey)
+        overlays.settings = true
+      }
+      let scheduled = automation.schedules.count(where: \.enabled)
+      footerItem("定时任务", symbol: "clock", value: scheduled > 0 ? "\(scheduled)" : nil) { overlays.schedules = true }
+      footerItem("设置", symbol: "gearshape", value: nil) { overlays.settings = true }
+    }
+    .padding(.leading, 26)
+    .padding(.trailing, 18)
+    .padding(.bottom, 9)
+  }
+
+  private func footerItem(_ title: LocalizedStringKey, symbol: String, value: String?, action: @escaping () -> Void)
+    -> some View
+  {
+    Button(action: action) {
+      SidebarNavLabel(title: title, symbol: symbol, tinted: false, value: value)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(height: 32)
+        .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+  }
+
+  /// 总览's count: the sessions waiting on you (Sidebar.tsx's board badge).
+  private var attention: String? { status.attention > 0 ? "\(status.attention)" : nil }
+
+  /// 额度's value: the most used plan window's percent (the toolbar meter's face without a session).
+  private var usage: String? {
+    guard
+      case .window(let window, _)? = UsageMeter.face(session: "", kind: nil, now: Date().timeIntervalSince1970 * 1000)
+    else { return nil }
+    return UsageDisplay.percentText(window.percent)
+  }
+
+  // MARK: - Sections
+
+  @ViewBuilder
+  private func header(_ section: SidebarSection) -> some View {
+    let expanded = !sessions.collapsed.contains(section.id)
+    let toggle = {
+      if expanded { sessions.collapsed.insert(section.id) } else { sessions.collapsed.remove(section.id) }
+      picked.subtract(section.rows.map(\.id))
+    }
+    switch section.kind {
+    case .project(let group):
+      SectionHeader(title: group.name, count: nil, expanded: expanded, toggle: toggle) {
+        projectMenu(group)
+      } add: {
+        newSession(in: group)
+      }
+      .contextMenu { projectMenu(group) }
+    case .status(let glyph):
+      SectionHeader(title: glyph.word, count: section.rows.count, expanded: expanded, toggle: toggle)
+        .contextMenu { groupingMenu }
+    }
+  }
+
+  /// 会话分组 (Figma 141H): by project or by status, on the list's and the status headers' context menu.
+  @ViewBuilder
+  private var groupingMenu: some View {
+    Picker("会话分组", selection: Bindable(sessions).groupByStatus) {
+      Text("项目").tag(false)
+      Text("状态").tag(true)
+    }
+    .pickerStyle(.inline)
+  }
+
+  /// A project's … and context menu (141D; session-actions.ts `openProjectMenu`; 在新窗口中打开 comes with P6).
+  @ViewBuilder
+  private func projectMenu(_ group: ProjectGroupState) -> some View {
+    Button("新建会话…") { newSession(in: group) }
+      .keyboardShortcut("n")
+    Button("在 Finder 中显示") {
+      if let folder = group.folder { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: folder)]) }
+    }
+    .disabled(group.folder == nil)
+    Button("复制路径") {
+      guard let folder = group.folder else { return }
+      NSPasteboard.general.clearContents()
+      NSPasteboard.general.setString(folder, forType: .string)
+    }
+    .disabled(group.folder == nil)
+    Divider()
+    Button("移除项目") { askRemove(group) }
+      .disabled(store.isPreview)
+  }
+
+  private func newSession(in group: ProjectGroupState) {
+    overlays.newSessionWorktree = group.folder
+    overlays.newSession = true
+  }
+
+  // MARK: - Rows
+
+  /// A row's context menu (141E; session-actions.ts `openSessionContextMenu`); on one of several picked rows, closing
+  /// them all (141F, `openPickedSessionsMenu`). 移到新窗口 comes with P6.
+  @ViewBuilder
+  private func rowMenu(_ id: String) -> some View {
+    let picks = picks
+    if picks.count > 1, picks.contains(id) {
+      Button("关闭 \(picks.count) 个会话") { close(picks) }
+    } else {
+      Button("重命名…") {
+        select(.session(id))
+        sessions.renaming = id
+      }
+      .disabled(store.isPreview)
+      if let place = gitButtons.place(id), !place.isMain {
+        Divider()
+        Button("归档 worktree…") { Task { await gitButtons.archive(place) } }
+      }
+      Divider()
+      Button("关闭会话") { close([id]) }
+        .keyboardShortcut("w")
+    }
+  }
+
+  /// A click selects the row; with ⌘ it picks or unpicks it, with ⇧ it picks the rows from the last pick to it
+  /// (Sidebar.tsx `pickSessions`). The shown row counts as picked when picking starts.
+  private func click(_ id: String) {
+    let flags = NSEvent.modifierFlags
+    guard flags.contains(.shift) || flags.contains(.command) else {
+      picked = []
+      anchor = id
+      select(.session(id))
+      return
+    }
+    if picked.isEmpty, !current.isEmpty, sessions.visible.contains(current) { picked = [current] }
+    if flags.contains(.shift) {
+      let rows = sessions.visible
+      let start = anchor.flatMap(rows.firstIndex(of:)) ?? rows.firstIndex(of: current)
+      if let start, let end = rows.firstIndex(of: id) {
+        picked.formUnion(rows[min(start, end)...max(start, end)])
+      } else {
+        picked.insert(id)
+      }
+    } else if picked.contains(id) {
+      picked.remove(id)
+    } else {
+      picked.insert(id)
+    }
+    anchor = id
+    focused = true
+  }
+
+  /// Closes rows, asking first when that interrupts an agent or closes several (SessionTabs.request).
+  private func close(_ ids: [String]) {
+    picked = []
+    if let next = sessions.request(ids, selected: current), next != current, !next.isEmpty {
+      selection = .session(next)
+    }
+  }
+
+  // MARK: - 移除项目
+
+  /// Asks first only when the project has sessions running or waiting on you (lifecycle.ts `removeProjectConfirmation`).
+  private func askRemove(_ group: ProjectGroupState) {
+    let active = store.sessionIds(ofProject: group.id).count {
+      status.state($0).map { StatusRules.isActive($0.status) } ?? false
+    }
+    if active > 0 { removing = group } else { remove(group) }
+  }
+
+  private var removeTitle: String {
+    guard let group = removing else { return "" }
+    let active = store.sessionIds(ofProject: group.id).count {
+      status.state($0).map { StatusRules.isActive($0.status) } ?? false
+    }
+    return String(ui: "「\(group.name)」有 \(active) 个会话正在运行或等你处理，移除项目会中断它们。")
+  }
+
+  /// Ends the project's sessions, then drops it from the workspace (its folder stays on disk).
+  private func remove(_ group: ProjectGroupState) {
+    removing = nil
+    let ids = store.sessionIds(ofProject: group.id)
+    let next = sessions.close(ids, selected: current)
+    store.removeProject(group.id)
+    picked.subtract(ids)
+    if ids.contains(current) { selection = next.map { .session($0) } ?? (sessions.visible.first.map { .session($0) }) }
+  }
+
   private func select(_ row: SidebarSelection) {
     selection = row
     focused = true
@@ -136,8 +352,9 @@ struct Sidebar: View {
       selection = rows.first
       return
     }
-    // A session in a collapsed project is not in the order: the arrows leave it selected.
+    // A session in a collapsed section is not in the order: the arrows leave it selected.
     guard let index = rows.firstIndex(of: current) else { return }
+    picked = []
     selection = rows[min(max(index + offset, 0), rows.count - 1)]
   }
 }
@@ -212,6 +429,8 @@ private struct SidebarNavLabel: View {
   let title: LocalizedStringKey
   let symbol: String
   let tinted: Bool
+  /// A count or percent at the trailing edge (141C: 总览's waiting sessions, 额度, 定时任务).
+  var value: String?
 
   var body: some View {
     HStack(spacing: 6) {
@@ -222,37 +441,86 @@ private struct SidebarNavLabel: View {
       Text(title)
         .font(.system(size: 13, weight: .medium))
         .foregroundStyle(Color(nsColor: SidebarPanelStyle.label))
+      if let value {
+        Spacer(minLength: 4)
+        Text(verbatim: value)
+          .font(.system(size: 12))
+          .monospacedDigit()
+          .foregroundStyle(Color(nsColor: SidebarPanelStyle.tertiary))
+      }
     }
   }
 }
 
-/// A project's name with its chevron, which collapses or expands the project's rows.
-private struct SectionHeader: View {
+/// A section's name with its chevron, which folds or unfolds its rows. A project's shows ＋ (新建会话) and … (its menu)
+/// before the chevron under the pointer (141C); a status group's shows its count (141H).
+private struct SectionHeader<Menu: View>: View {
   let title: String
+  let count: Int?
   let expanded: Bool
   let toggle: () -> Void
+  @ViewBuilder let menu: Menu
+  var add: (() -> Void)?
+  @State private var hovering = false
 
   var body: some View {
-    Button(action: toggle) {
-      HStack {
+    HStack(spacing: 0) {
+      Button(action: toggle) {
         // In line with the rows' status glyphs (138A Section Header: x 34 in the window, the system puts it at 22).
         Text(verbatim: title)
           .foregroundStyle(Color(nsColor: SidebarPanelStyle.header))
           .padding(.leading, 12)
-        Spacer(minLength: 0)
-        // 138A2 Disclosure: a 24 pt box at x 220–244 of the sidebar, in line with the rows' agent marks.
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+          .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+      if let count {
+        Text(verbatim: "\(count)")
+          .monospacedDigit()
+          .foregroundStyle(Color(nsColor: SidebarPanelStyle.tertiary))
+          .padding(.trailing, 4)
+      }
+      if let add, hovering {
+        Button(action: add) {
+          Image(systemName: "plus").frame(width: 20, height: 20).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .help(Text("新建会话"))
+        .accessibilityLabel(Text("新建会话"))
+        SwiftUI.Menu {
+          menu
+        } label: {
+          Image(systemName: "ellipsis").frame(width: 20, height: 20).contentShape(.rect)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .accessibilityLabel(Text("更多"))
+      }
+      // 138A2 Disclosure: a 24 pt box at x 220–244 of the sidebar, in line with the rows' agent marks.
+      Button(action: toggle) {
         Image(systemName: "chevron.down")
           .foregroundStyle(Color(nsColor: SidebarPanelStyle.tertiary))
           .rotationEffect(.degrees(expanded ? 0 : -90))
-          .frame(width: 24)
-          .padding(.trailing, 16)
+          .frame(width: 24, height: 20)
+          .contentShape(.rect)
       }
-      .font(.system(size: 11, weight: .bold))
-      // The system's header row is taller than 138A2's 34 pt and puts the name 2 pt low.
-      .offset(y: -2)
-      .contentShape(.rect)
+      .buttonStyle(.plain)
+      .accessibilityLabel(Text(expanded ? "折叠" : "展开"))
+      .padding(.trailing, 16)
     }
-    .buttonStyle(.plain)
+    .foregroundStyle(Color(nsColor: SidebarPanelStyle.label))
+    .font(.system(size: 11, weight: .bold))
+    // The system's header row is taller than 138A2's 34 pt and puts the name 2 pt low.
+    .offset(y: -2)
+    .onHover { hovering = $0 }
+  }
+}
+
+extension SectionHeader where Menu == EmptyView {
+  init(title: String, count: Int?, expanded: Bool, toggle: @escaping () -> Void) {
+    self.init(title: title, count: count, expanded: expanded, toggle: toggle, menu: { EmptyView() }, add: nil)
   }
 }
 
@@ -261,6 +529,7 @@ private struct SectionHeader: View {
 struct SessionRow: View {
   let row: SessionRowState
   @Environment(StatusStore.self) private var status
+  @Environment(WorktreeServices.self) private var services
 
   var body: some View {
     #if DEBUG
@@ -278,24 +547,91 @@ struct SessionRow: View {
         AgentMark(agent: row.agent, size: 14)
       }
       .frame(height: 16)
-      HStack(spacing: 6) {
-        Text(verbatim: live.action)
-          .foregroundStyle(
-            live.glyph == .waiting
-              ? AnyShapeStyle(SessionStatus.waiting.tint) : AnyShapeStyle(Color(nsColor: SidebarPanelStyle.secondary))
-          )
-          .lineLimit(1)
-          .frame(maxWidth: .infinity, alignment: .leading)
-        if let since = live.since {
-          ElapsedText(since: since)
-            .foregroundStyle(Color(nsColor: SidebarPanelStyle.tertiary))
+      // A worktree with a PR shows its branch and the PR's tag in place of the action (141I), unless the session
+      // waits on you: then what it waits for comes first.
+      if let path = row.worktreePath, let poll = services.prStatus(path), let pr = poll.pr,
+        live.glyph != .waiting, live.glyph != .error
+      {
+        HStack(spacing: 6) {
+          Text(verbatim: row.branch)
+            .foregroundStyle(Color(nsColor: SidebarPanelStyle.secondary))
+            .lineLimit(1)
+            .truncationMode(.middle)
+          PrTag(pr: pr, error: poll.error?.message)
+          Spacer(minLength: 0)
         }
+        .font(.system(size: 11))
+        .frame(height: 14)
+        .padding(.leading, 22)
+      } else {
+        actionLine(live)
       }
-      .font(.system(size: 11))
-      .frame(height: 14)
-      .padding(.leading, 22)
     }
     // Lines of 16 and 14, 7 over and under: a 46 pill, and with the 2 over it one row every 48 (138A2 Session Row).
     .padding(.vertical, 7)
+  }
+
+  private func actionLine(_ live: SessionLive) -> some View {
+    HStack(spacing: 6) {
+      Text(verbatim: live.action)
+        .foregroundStyle(
+          live.glyph == .waiting
+            ? AnyShapeStyle(SessionStatus.waiting.tint) : AnyShapeStyle(Color(nsColor: SidebarPanelStyle.secondary))
+        )
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+      if let since = live.since {
+        ElapsedText(since: since)
+          .foregroundStyle(Color(nsColor: SidebarPanelStyle.tertiary))
+      }
+    }
+    .font(.system(size: 11))
+    .frame(height: 14)
+    .padding(.leading, 22)
+  }
+}
+
+/// `#128 ✓` (PRD F16, pull-requests/PrTag.tsx): a PR's number, a mark for its checks while it is open or a draft, and
+/// its state when it is not simply open; while the poll fails, `#128 ? 查询失败` in place of a state that may be stale.
+/// Colour only on the checks mark, whose shape carries the meaning too; the full description is its tooltip and
+/// accessible name.
+struct PrTag: View {
+  let pr: PullRequestInfo
+  let error: String?
+
+  var body: some View {
+    let live = pr.state == .open || pr.state == .draft
+    HStack(spacing: 3) {
+      Text(verbatim: "#\(pr.number)")
+        .monospacedDigit()
+      if error != nil {
+        Image(systemName: "questionmark.circle")
+        Text("查询失败")
+      } else {
+        if live, let mark = Self.mark(pr.checks.state) {
+          Image(systemName: mark.symbol).foregroundStyle(mark.tint)
+        }
+        if pr.state != .open { Text(verbatim: PullRequests.prStateLabel(pr.state, lang: AppLang.lang)) }
+      }
+    }
+    .foregroundStyle(Color(nsColor: SidebarPanelStyle.tertiary))
+    .fixedSize()
+    .help(Text(verbatim: description))
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text(verbatim: description))
+  }
+
+  private var description: String {
+    guard let error else { return PullRequests.prDescription(pr, lang: AppLang.lang) }
+    return String(ui: "PR #\(String(pr.number)) · 查询失败：\(error)")
+  }
+
+  private static func mark(_ state: ChecksState) -> (symbol: String, tint: Color)? {
+    switch state {
+    case .none: nil
+    case .passing: ("checkmark", .green)
+    case .failing: ("xmark", .red)
+    case .pending: ("circle.dashed", Color(nsColor: SidebarPanelStyle.tertiary))
+    }
   }
 }

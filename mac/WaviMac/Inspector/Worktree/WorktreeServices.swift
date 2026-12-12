@@ -92,6 +92,12 @@ final class WorktreeServices {
     return WorktreeServices()
   }
 
+  /// The preview's PRs (141I), as if gh had answered.
+  func showPreview(_ statuses: [PrStatus]) {
+    ghState = .ready
+    for status in statuses { prStatuses[status.worktree] = status }
+  }
+
   /// Whether gh is ready: statuses are shown only then (`usePrStatus`).
   func prStatus(_ worktree: String) -> PrStatus? { ghState == .ready ? prStatuses[worktree] : nil }
 

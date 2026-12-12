@@ -446,6 +446,62 @@ final class WorkspaceStore {
     set(clean)
   }
 
+  /// Records whose branch git now reports differently (workspace-model.ts `syncWorktreeBranches`), by worktree id.
+  func syncWorktreeBranches(_ branches: [String: String]) {
+    guard !isPreview,
+      file.worktrees.contains(where: { record in branches[record.id].map { $0 != record.branch } ?? false })
+    else { return }
+    var next = file
+    for index in next.worktrees.indices {
+      if let branch = branches[next.worktrees[index].id] { next.worktrees[index].branch = branch }
+    }
+    set(next)
+  }
+
+  /// The sidebar's grouping and its folded sections (workspace.ts `sidebarGroupBy`, `collapsedProjectIds`,
+  /// `collapsedStatusGroups`); section ids as SidebarSection's.
+  func noteSidebar(groupByStatus: Bool, collapsed: Set<String>) {
+    guard !isPreview else { return }
+    var next = file
+    next.sidebarGroupByStatus = groupByStatus
+    next.collapsedProjectIds = file.projects.map(\.id).filter(collapsed.contains)
+    next.collapsedStatusGroups = WaviKit.SessionStatus.allCases.filter { collapsed.contains("status:" + $0.rawValue) }
+    set(next)
+  }
+
+  /// The sidebar's saved grouping and folds, as section ids.
+  var savedSidebar: (groupByStatus: Bool, collapsed: Set<String>) {
+    (
+      file.sidebarGroupByStatus,
+      Set(file.collapsedProjectIds + file.collapsedStatusGroups.map { "status:" + $0.rawValue })
+    )
+  }
+
+  /// Every session of a project, in list order.
+  func sessionIds(ofProject id: String) -> [String] {
+    let worktrees = Set(file.worktrees.filter { $0.projectId == id }.map(\.id))
+    return file.sessions.filter { worktrees.contains($0.worktreeId) }.map(\.id)
+  }
+
+  /// Drops a project with its worktrees and sessions (workspace-model.ts `removeProject`); its sessions' processes are
+  /// the caller's to end first.
+  func removeProject(_ id: String) {
+    guard !isPreview, file.projects.contains(where: { $0.id == id }) else { return }
+    var next = file
+    let worktrees = Set(next.worktrees.filter { $0.projectId == id }.map(\.id))
+    let sessions = Set(next.sessions.filter { worktrees.contains($0.worktreeId) }.map(\.id))
+    next.projects.removeAll { $0.id == id }
+    next.worktrees.removeAll { worktrees.contains($0.id) }
+    next.sessions.removeAll { sessions.contains($0.id) }
+    guard let clean = WorkspaceFile.sanitize(next.json, now: now()) else { return }
+    for session in sessions {
+      requests[session] = nil
+      held.remove(session)
+      unmade[session] = nil
+    }
+    set(clean)
+  }
+
   /// The session shown: saved as the active one and as its worktree's tab, so its row stands for the worktree.
   func noteShown(_ id: String) {
     guard !isPreview, let session = session(id),
@@ -621,6 +677,30 @@ final class WorkspaceStore {
     return NewSessionRequest(project: worktree.projectId, plan: plan, agent: session.kind, ui: ui, task: nil)
   }
 
+  /// The tab strip's + (tab-actions.ts `openNewTabMenu`): a new session of `kind` in the worktree of `id`; the same agent
+  /// keeps the tab's 界面, another one starts as GuiAgents.startUi says.
+  func newTabRequest(like id: String, kind: AgentKind) -> NewSessionRequest? {
+    guard let like = newTabRequest(like: id) else { return nil }
+    guard kind != like.agent else { return like }
+    let ui: SessionUi? = kind == .shell ? nil : GuiAgents.startUi(kind, found: ProjectOpener.found(agents))
+    return NewSessionRequest(project: like.project, plan: like.plan, agent: kind, ui: ui, task: nil)
+  }
+
+  /// A tab dragged to `index` among its worktree's tabs (workspace-model.ts `moveTab`): the worktree's sessions trade
+  /// places in the session list, which is the tabs' saved order.
+  func moveTab(_ id: String, to index: Int) {
+    guard !isPreview, let session = session(id) else { return }
+    let slots = file.sessions.indices.filter { file.sessions[$0].worktreeId == session.worktreeId }
+    var order = slots.map { file.sessions[$0] }
+    guard let from = order.firstIndex(where: { $0.id == id }) else { return }
+    let moved = order.remove(at: from)
+    order.insert(moved, at: min(max(index > from ? index - 1 : index, 0), order.count))
+    guard order.map(\.id) != slots.map({ file.sessions[$0].id }) else { return }
+    var next = file
+    for (slot, session) in zip(slots, order) { next.sessions[slot] = session }
+    set(next)
+  }
+
   /// The sessions running or waiting for the user (lifecycle.ts `countActive`): what 退出并结束所有会话 would interrupt.
   func activeSessionCount() -> Int {
     file.sessions.filter { session in
@@ -752,7 +832,8 @@ final class WorkspaceStore {
         rows.append(
           SessionRowState(
             id: current.id, title: current.title, agent: AgentMarkKind(current.kind), status: .idle,
-            action: current.lastReply ?? "", time: "", cli: !current.gui))
+            action: current.lastReply ?? "", time: "", cli: !current.gui, worktreePath: worktree.path,
+            branch: worktree.branch))
         worktreeStates.append(
           WorktreeState(
             tabs: sessions.map { SessionTabState(id: $0.id, title: $0.title, status: .idle) }))

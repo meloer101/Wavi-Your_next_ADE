@@ -2,6 +2,7 @@
 // Titles, actions and times are session data, not interface text, so they stay as written. The two terminal-reborn
 // sessions are CLI sessions (138B): they run the user's login shell in this checkout.
 import Foundation
+import WaviKit
 
 extension ShellState {
   static let preview = ShellState(
@@ -12,10 +13,12 @@ extension ShellState {
         rows: [
           SessionRowState(
             id: "cookie", title: "Cookie 会话迁移", agent: .claude, status: .running,
-            action: "运行 pnpm vitest run server/auth", time: "4 分钟"),
+            action: "运行 pnpm vitest run server/auth", time: "4 分钟",
+            worktreePath: PreviewData.cookieWorktree, branch: "jacoy/cookie-auth"),
           SessionRowState(
             id: "login-tests", title: "登录接口测试", agent: .codex, status: .done,
-            action: "已完成 · 12 个文件", time: "18 分钟"),
+            action: "已完成 · 12 个文件", time: "18 分钟",
+            worktreePath: PreviewData.loginWorktree, branch: "jacoy/login-tests"),
           SessionRowState(
             id: "storage", title: "移除 localStorage 读写", agent: .claude, status: .waiting,
             action: "等你确认：运行 pnpm lint", time: "2 分钟"),
@@ -86,3 +89,22 @@ extension ShellState {
 #else
   private let checkout: String? = nil
 #endif
+
+/// The preview's PRs (Figma 141I): the worktrees two acme-web rows stand for, and what the PR poll says of them.
+enum PreviewData {
+  static let cookieWorktree = "/preview/acme-web/cookie-auth"
+  static let loginWorktree = "/preview/acme-web/login-tests"
+
+  static var prStatuses: [PrStatus] {
+    let passing = ChecksSummary(state: .passing, total: 4, passed: 4, pending: 0, failing: [])
+    return [
+      PrStatus(
+        worktree: cookieWorktree, branch: "jacoy/cookie-auth",
+        pr: PullRequestInfo(number: 128, state: .open, url: "https://github.com/acme/web/pull/128", checks: passing)),
+      PrStatus(
+        worktree: loginWorktree, branch: "jacoy/login-tests",
+        pr: PullRequestInfo(number: 131, state: .open, url: "https://github.com/acme/web/pull/131", checks: passing),
+        error: PrStatus.PollError(message: "gh: HTTP 502", since: 0)),
+    ]
+  }
+}

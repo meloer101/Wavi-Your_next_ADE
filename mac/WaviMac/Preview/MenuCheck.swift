@@ -271,7 +271,7 @@
       tabs.renaming = "cookie"
       let overlays = Overlays()
       shoot("140F-rename", size: NSSize(width: 520, height: 52)) {
-        SessionTabBar(tabs: shell.worktree(of: "cookie").tabs, selection: .constant("cookie"))
+        SessionTabBar(tabs: shell.worktree(of: "cookie").tabs, selection: .constant("cookie")) { _ in }
           .padding(8)
           .environment(overlays).environment(tabs).environment(status).environment(store)
       }

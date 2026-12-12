@@ -38,6 +38,18 @@ enum SessionStatus {
     }
   }
 
+  /// The status as the workspace file saves it (collapsedStatusGroups).
+  var stored: WaviKit.SessionStatus {
+    switch self {
+    case .waiting: .needsYou
+    case .running: .running
+    case .done: .doneUnread
+    case .idle: .idle
+    case .error: .error
+    case .exited: .exited
+    }
+  }
+
   /// The overview column title, and the glyph's accessibility label.
   var title: LocalizedStringKey { LocalizedStringKey(word) }
 
@@ -95,6 +107,9 @@ struct SessionRowState: Identifiable {
   let time: String
   /// A CLI session: a terminal in the session column (Figma 138B) instead of the transcript.
   var cli = false
+  /// Its worktree's folder and branch: the row's PR tag (Figma 141I) is the PR poll's for that folder.
+  var worktreePath: String?
+  var branch = ""
 }
 
 struct ProjectGroupState: Identifiable {

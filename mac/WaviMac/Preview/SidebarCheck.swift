@@ -1,0 +1,212 @@
+// Debug builds only: `-WaviSidebarCheck <out.json>` (with `-WaviProfile <dir>`) checks the sidebar's and the tab
+// strip's workspace side (ROADMAP N4 P5) on a git repository it makes, then quits (0 when every check passed):
+// - branches follow HEAD (a new project's main record, then `git checkout -b` in it), the rows carry worktree and branch;
+// - a tab dragged to another place reorders the worktree's sessions; + with another agent asks for that agent;
+// - 按状态分组 and a folded status group are saved in the workspace and leave ⌘1–⌘9's rows;
+// - 移除项目 drops the project with its sessions; 在右侧分屏 on a tab puts it right of the shown session.
+// `-WaviSidebarShots <dir>`: the sidebar drawn off screen by project (with the preview's PR tags, 141I) and by status
+// (141H), in both appearances.
+#if DEBUG
+  import AppKit
+  import SwiftUI
+  import WaviKit
+
+  @MainActor
+  enum SidebarCheck {
+    private struct Result: Encodable {
+      let check: String
+      let pass: Bool
+      let detail: String
+    }
+
+    static func scheduleIfRequested(
+      _ store: WorkspaceStore, _ services: WorktreeServices, _ gitButtons: GitButtons, _ automation: Automation,
+      _ defaults: UserDefaults = .standard
+    ) {
+      guard let path = defaults.string(forKey: "WaviSidebarCheck") else { return }
+      let shots = defaults.string(forKey: "WaviSidebarShots")
+      DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+        Task { @MainActor in
+          var results = await live(store)
+          if let shots { shoot(shots, services, gitButtons, automation) }
+          results.append(Result(check: "the check ran to its end", pass: true, detail: ""))
+          let encoder = JSONEncoder()
+          encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
+          try? encoder.encode(results).write(to: URL(fileURLWithPath: path))
+          exit(results.allSatisfy(\.pass) ? 0 : 1)
+        }
+      }
+    }
+
+    private static func wait(seconds: Double, _ done: () -> Bool) async -> Bool {
+      let end = Date().addingTimeInterval(seconds)
+      while Date() < end {
+        if done() { return true }
+        try? await Task.sleep(for: .milliseconds(100))
+      }
+      return done()
+    }
+
+    @discardableResult
+    private static func git(_ dir: String, _ args: [String]) -> Int32 {
+      let process = Process()
+      process.executableURL = URL(fileURLWithPath: "/usr/bin/git")
+      process.arguments = ["-C", dir] + args
+      process.standardOutput = FileHandle.nullDevice
+      process.standardError = FileHandle.nullDevice
+      try? process.run()
+      process.waitUntilExit()
+      return process.terminationStatus
+    }
+
+    private static func live(_ store: WorkspaceStore) async -> [Result] {
+      var results: [Result] = []
+      func check(_ name: String, _ pass: Bool, _ detail: String) {
+        results.append(Result(check: name, pass: pass, detail: detail))
+      }
+      guard await wait(seconds: 10, { store.loaded }) else {
+        check("the workspace loads", false, "")
+        return results
+      }
+      let base = URL(fileURLWithPath: NSTemporaryDirectory()).resolvingSymlinksInPath()
+        .appendingPathComponent("wavi-sidebar-\(UUID().uuidString.prefix(8))").path
+      let repo = base + "/repo"
+      let tree = base + "/feat"
+      try? FileManager.default.createDirectory(atPath: repo, withIntermediateDirectories: true)
+      git(repo, ["init", "-q", "-b", "main"])
+      git(repo, ["-c", "user.name=w", "-c", "user.email=w@w", "commit", "-q", "--allow-empty", "-m", "start"])
+      git(repo, ["worktree", "add", "-q", "-b", "feat", tree])
+      defer { try? FileManager.default.removeItem(atPath: base) }
+
+      // Branches follow git.
+      guard let project = store.addProject(repo) else {
+        check("a repository becomes a project", false, repo)
+        return results
+      }
+      func mainBranch() -> String? { store.file.worktrees.first { $0.projectId == project && $0.isMain }?.branch }
+      let first = await wait(seconds: 6) { mainBranch() == "main" }
+      check("a new project's main record gets git's branch", first, "branch \(mainBranch() ?? "none")")
+      func make(_ plan: CreatePlan) -> String? {
+        store.create(NewSessionRequest(project: project, plan: plan, agent: .shell, ui: nil, task: nil))
+      }
+      let ids = [make(.current), make(.current), make(.current)].compactMap { $0 }
+      let other = make(.existing(path: tree, branch: "feat"))
+      git(repo, ["checkout", "-q", "-b", "renamed"])
+      let followed = await wait(seconds: 6) { mainBranch() == "renamed" }
+      check("git checkout -b in the main checkout reaches its record", followed, "branch \(mainBranch() ?? "none")")
+      let row = store.shell.groups.first { $0.id == project }?.rows.first { $0.id == other }
+      check(
+        "a worktree's row carries its folder and branch", row?.worktreePath == tree && row?.branch == "feat",
+        "row \(String(describing: row?.worktreePath)) \(row?.branch ?? "none")")
+
+      // Tabs.
+      guard ids.count == 3, let other else {
+        check("sessions are made", false, "\(ids)")
+        return results
+      }
+      store.moveTab(ids[2], to: 0)
+      let tabs = store.shell.worktree(of: ids[0]).tabs.map(\.id)
+      check(
+        "a tab dragged to the front leads its worktree's tabs", tabs == [ids[2], ids[0], ids[1]], "\(tabs) of \(ids)")
+      store.moveTab(ids[2], to: 3)
+      let back = store.shell.worktree(of: ids[0]).tabs.map(\.id)
+      check("and dragged past the last tab ends them", back == [ids[0], ids[1], ids[2]], "\(back)")
+      let claude = store.newTabRequest(like: ids[0], kind: .agent(.claude))
+      let shell = store.newTabRequest(like: ids[0], kind: .shell)
+      check(
+        "+ with another agent asks for it in the same worktree",
+        claude?.agent == .agent(.claude) && claude?.ui != nil && claude?.plan == .current && shell?.agent == .shell
+          && shell?.ui == nil,
+        "claude \(String(describing: claude)), shell \(String(describing: shell))")
+
+      // Grouping, saved.
+      let sessions = SessionTabs(state: { store.shell }, status: store.makeStatus())
+      sessions.restore(store.savedSidebar) { store.noteSidebar(groupByStatus: $0, collapsed: $1) }
+      sessions.groupByStatus = true
+      let sections = sessions.sections(store.shell.groups)
+      let byStatus = sections.allSatisfy { if case .status = $0.kind { true } else { false } }
+      let idle = SidebarSection.statusId(.idle)
+      sessions.collapsed.insert(idle)
+      let saved = store.file.sidebarGroupByStatus && store.file.collapsedStatusGroups == [.idle]
+      let hidden = !sessions.visible.contains(ids[0])
+      check(
+        "按状态分组 and a folded status group are saved and leave ⌘1–⌘9's rows", byStatus && saved && hidden,
+        "sections \(sections.map(\.id)), saved \(store.file.sidebarGroupByStatus) \(store.file.collapsedStatusGroups), "
+          + "visible \(sessions.visible)")
+      sessions.collapsed.remove(idle)
+      sessions.groupByStatus = false
+      check(
+        "back to 项目 is saved too", !store.file.sidebarGroupByStatus && store.file.collapsedStatusGroups.isEmpty,
+        "\(store.file.sidebarGroupByStatus)")
+
+      // 在右侧分屏.
+      let layout = PaneLayout()
+      layout.outer = CGRect(x: 0, y: 0, width: 1200, height: 800)
+      var active = ids[0]
+      layout.active = { active }
+      layout.setActive = { active = $0 }
+      layout.splitTabRight(ids[1])
+      check(
+        "在右侧分屏 puts the tab right of the shown session", layout.split?.paneIds == [ids[0], ids[1]] && active == ids[1],
+        "panes \(String(describing: layout.split?.paneIds)), active \(active)")
+
+      // 移除项目.
+      let plain = base + "/plain"
+      try? FileManager.default.createDirectory(atPath: plain, withIntermediateDirectories: true)
+      if let second = store.addProject(plain),
+        let id = store.create(NewSessionRequest(project: second, plan: .current, agent: .shell, ui: nil, task: nil))
+      {
+        let listed = store.sessionIds(ofProject: second) == [id]
+        store.removeProject(second)
+        let gone =
+          !store.file.projects.contains { $0.id == second } && store.session(id) == nil
+          && !store.file.worktrees.contains { $0.projectId == second }
+        check("移除项目 drops the project, its worktree and its session", listed && gone, "listed \(listed), gone \(gone)")
+      } else {
+        check("移除项目 drops the project, its worktree and its session", false, "no second project")
+      }
+      store.removeProject(project)
+      return results
+    }
+
+    // MARK: Shots
+
+    private static func shoot(
+      _ dir: String, _ services: WorktreeServices, _ gitButtons: GitButtons, _ automation: Automation
+    ) {
+      let shell = ShellState.preview
+      let store = WorkspaceStore(preview: shell)
+      let status = StatusStore.preview(shell)
+      services.showPreview(PreviewData.prStatuses)
+      for byStatus in [false, true] {
+        let tabs = SessionTabs(state: { shell }, status: status)
+        tabs.groupByStatus = byStatus
+        let name = byStatus ? "141H-status" : "141I-project"
+        for (suffix, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+          let size = NSSize(width: 264, height: 884)
+          let view = Sidebar(
+            groups: shell.groups, selection: .constant(.session("cookie")), columns: .constant(.all), openProject: {}
+          )
+          .frame(width: size.width, height: size.height)
+          .environment(Overlays()).environment(tabs).environment(status).environment(store)
+          .environment(gitButtons).environment(automation).environment(services)
+          let host = NSHostingView(rootView: view)
+          let window = NSWindow(
+            contentRect: NSRect(origin: NSPoint(x: -4000, y: -4000), size: size), styleMask: [.borderless],
+            backing: .buffered, defer: false)
+          window.isReleasedWhenClosed = false
+          window.appearance = NSAppearance(named: appearance)
+          window.contentView = host
+          window.orderBack(nil)
+          host.layoutSubtreeIfNeeded()
+          RunLoop.main.run(until: Date().addingTimeInterval(0.8))
+          guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
+          host.cacheDisplay(in: host.bounds, to: rep)
+          try? rep.representation(using: .png, properties: [:])?.write(
+            to: URL(fileURLWithPath: (dir as NSString).appendingPathComponent("\(name)-\(suffix).png")))
+          window.close()
+        }
+      }
+    }
+  }
+#endif

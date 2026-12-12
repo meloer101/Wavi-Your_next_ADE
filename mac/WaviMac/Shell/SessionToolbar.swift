@@ -2,7 +2,8 @@
 // 恢复后发送“继续” and the usage meter (Usage/, Figma 139J), the git split button, the four panel buttons and … (Figma
 // 140E: 终端 / 模拟器, then 重命名… / 在 Finder 中显示 / 复制路径 / 关闭会话; 移到新窗口 comes with several windows, P6).
 // Toolbar items, so the system draws the glass and its shadows. A tab turns into a field for its name on a double click
-// or 重命名… (Figma 140F).
+// or 重命名… (Figma 140F); + opens the agent menu (141J), a tab's menu has 在右侧分屏 (141K) and a tab drags to reorder
+// or into the panes (141L).
 import SwiftUI
 import WaviKit
 
@@ -19,6 +20,8 @@ struct SessionToolbar: ToolbarContent {
   let commands: WindowCommands?
   /// The shown session's worktree folder, for 在 Finder 中显示 and 复制路径.
   let path: String?
+  /// The + menu's choice: a new tab of that agent in the shown session's worktree.
+  let startTab: (AgentKind) -> Void
 
   /// The shown agent is up and its status cannot follow its hooks (SessionHeader.tsx `agentUp && hooks === 'unavailable'`):
   /// the toolbar says the status follows the title only.
@@ -31,7 +34,7 @@ struct SessionToolbar: ToolbarContent {
 
   var body: some ToolbarContent {
     ToolbarItem(placement: .navigation) {
-      SessionTabBar(tabs: worktree.tabs, selection: $selectedTab)
+      SessionTabBar(tabs: worktree.tabs, selection: $selectedTab, start: startTab)
     }
     ToolbarSpacer(.flexible)
     let now = Date().timeIntervalSince1970 * 1000
@@ -130,34 +133,138 @@ private struct PanelToggle: View {
 }
 
 /// The worktree's open sessions as tabs in one glass capsule, the selected one on the segmented control's fill, then +
-/// (Figma 138A Tab Bar). Each tab's glyph is the session's live status.
+/// (Figma 138A Tab Bar). Each tab's glyph is the session's live status. + opens the agent menu (141J); a tab drags
+/// along the strip to reorder (a 2 pt line marks where it lands, Tabs.tsx) and off it into the panes (141L).
 struct SessionTabBar: View {
   let tabs: [SessionTabState]
   @Binding var selection: String
-  @Environment(Overlays.self) private var overlays
+  /// A new tab in this worktree with that agent.
+  let start: (AgentKind) -> Void
   @Environment(SessionTabs.self) private var sessions
+  @Environment(WorkspaceStore.self) private var store
+  @Environment(PaneLayout.self) private var panes: PaneLayout?
+  /// Each tab's place in the strip.
+  @State private var frames: [String: CGRect] = [:]
+  /// A tab being dragged along the strip: where it would land (an index among the tabs).
+  @State private var landing: (id: String, index: Int)?
+
+  private static let space = "tabStrip"
 
   var body: some View {
+    let open = sessions.open(tabs)
     HStack(spacing: 0) {
-      ForEach(sessions.open(tabs)) { tab in
-        SessionTab(tab: tab, selected: tab.id == selection) {
+      ForEach(open) { tab in
+        SessionTab(tab: tab, selected: tab.id == selection, panes: panes) {
           selection = tab.id
         } close: { ids in
           if let next = sessions.request(ids, selected: selection) { selection = next }
         }
+        .onGeometryChange(for: CGRect.self) {
+          $0.frame(in: .named(Self.space))
+        } action: {
+          frames[tab.id] = $0
+        }
+        .simultaneousGesture(
+          DragGesture(minimumDistance: 4, coordinateSpace: .named(Self.space))
+            .onChanged { dragged(tab.id, at: $0.location, open: open) }
+            .onEnded { dropped(tab.id, at: $0.location, open: open) }
+        )
       }
-      Button {
-        overlays.newSession = true
-      } label: {
-        Image(systemName: "plus")
-          .font(.system(size: 13, weight: .medium))
-          .frame(width: 32, height: 32)
-          .contentShape(.circle)
-      }
-      .buttonStyle(.plain)
-      .help(Text("新建会话"))
+      newTabMenu
     }
     .padding(.horizontal, 2)
+    .coordinateSpace(.named(Self.space))
+    .overlay(alignment: .topLeading) {
+      if let landing, let x = edge(landing.index, open: open) {
+        Capsule()
+          .fill(.tint)
+          .frame(width: 2, height: 20)
+          .offset(x: x - 1, y: 6)
+          .allowsHitTesting(false)
+      }
+    }
+  }
+
+  /// The current tab's agent first (⌘T), the other installed agents, the ones not installed greyed, then 终端
+  /// (new-session/model.ts `newTabMenu`).
+  private var newTabMenu: some View {
+    let current = store.isPreview ? AgentKind.agent(.claude) : (store.session(selection)?.kind ?? .shell)
+    let installed = store.agents.listed
+    let first: [AgentKind] = current == .shell || current.agent.map(installed.contains) == true ? [current] : []
+    let others = installed.map { AgentKind.agent($0) }.filter { $0 != current }
+    let missing = CliAgent.allCases.filter { !installed.contains($0) }
+    return Menu {
+      ForEach(first + others, id: \.self) { kind in
+        let button = Button(Self.name(kind)) { start(kind) }
+        if kind == current { button.keyboardShortcut("t") } else { button }
+      }
+      if !missing.isEmpty {
+        Divider()
+        ForEach(missing, id: \.self) { agent in
+          Button(agent.spec.label) {}.disabled(true)
+        }
+      }
+      if current != .shell {
+        Divider()
+        Button(Self.name(.shell)) { start(.shell) }
+      }
+    } label: {
+      Image(systemName: "plus")
+        .font(.system(size: 13, weight: .medium))
+        .frame(width: 32, height: 32)
+        .contentShape(.circle)
+    }
+    .menuStyle(.button)
+    .buttonStyle(.plain)
+    .menuIndicator(.hidden)
+    .fixedSize()
+    .disabled(store.newTabRequest(like: selection) == nil && !store.isPreview)
+    .help(Text("新建会话"))
+    .accessibilityLabel(Text("新建会话"))
+  }
+
+  private static func name(_ kind: AgentKind) -> String { kind.agent?.spec.label ?? String(ui: "终端") }
+
+  // MARK: - Dragging (Tabs.tsx, split/drag.ts)
+
+  /// Within 12 pt of the strip a drag reorders; past that it is a session dragged into the panes.
+  private func inBand(_ point: CGPoint) -> Bool {
+    let height = frames.values.map(\.maxY).max() ?? 32
+    return point.y >= -12 && point.y <= height + 12
+  }
+
+  private func dragged(_ id: String, at point: CGPoint, open: [SessionTabState]) {
+    if inBand(point) || panes == nil {
+      panes?.drag = nil
+      landing = (id, index(at: point.x, open: open))
+    } else if let window = NSApp.keyWindow, let pointer = window.pointerInContent {
+      landing = nil
+      panes?.dragMoved(id, to: pointer)
+    }
+  }
+
+  private func dropped(_ id: String, at point: CGPoint, open: [SessionTabState]) {
+    let was = landing
+    landing = nil
+    if inBand(point) || panes == nil {
+      panes?.drag = nil
+      if let was { store.moveTab(id, to: was.index) }
+    } else if let window = NSApp.keyWindow, let pointer = window.pointerInContent {
+      panes?.dragEnded(id, at: pointer)
+    } else {
+      panes?.drag = nil
+    }
+  }
+
+  /// The index a tab lands at for a pointer at `x`: before the first tab whose middle is right of it.
+  private func index(at x: CGFloat, open: [SessionTabState]) -> Int {
+    open.firstIndex { (frames[$0.id]?.midX ?? .infinity) > x } ?? open.count
+  }
+
+  /// Where the landing line goes for `index`.
+  private func edge(_ index: Int, open: [SessionTabState]) -> CGFloat? {
+    if index < open.count { return frames[open[index].id]?.minX }
+    return open.last.flatMap { frames[$0.id]?.maxX }
   }
 }
 
@@ -166,6 +273,7 @@ struct SessionTabBar: View {
 private struct SessionTab: View {
   let tab: SessionTabState
   let selected: Bool
+  let panes: PaneLayout?
   let select: () -> Void
   let close: ([String]) -> Void
   @State private var hovering = false
@@ -184,6 +292,8 @@ private struct SessionTab: View {
       }
     } else {
       button
+        // Dragged into the panes, the tab steps back while the chip follows the pointer (141L).
+        .opacity(panes?.drag?.id == tab.id ? 0.4 : 1)
     }
   }
 
@@ -229,11 +339,16 @@ private struct SessionTab: View {
         if !store.isPreview { sessions.renaming = tab.id }
       }
     )
+    // 141K (tab-actions.ts `openTabContextMenu`); 移到新窗口 comes with P6.
     .contextMenu {
-      Button("重命名…") { sessions.renaming = tab.id }
+      Button("重命名") { sessions.renaming = tab.id }
         .disabled(store.isPreview)
+      Button("在右侧分屏") { panes?.splitTabRight(tab.id) }
+        .keyboardShortcut("d")
+        .disabled(panes == nil)
       Divider()
       Button("关闭会话") { close([tab.id]) }
+        .keyboardShortcut("w")
       Button("关闭其他会话") { close(sessions.tabs(of: tab.id).filter { $0 != tab.id }) }
         .disabled(sessions.tabs(of: tab.id).count < 2)
     }

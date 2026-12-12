@@ -183,6 +183,18 @@ final class PaneLayout {
     _ = openPicker(side, active: active())
   }
 
+  /// 在右侧分屏 on a tab (split/commands.ts `splitTabRight`): the shown session's own tab opens the picker on the
+  /// right; another tab gets a pane right of the shown one, unless it is on screen already or there is no room.
+  func splitTabRight(_ tab: String) {
+    guard let active = active(), let tree = root(active) else { return }
+    if tab == active {
+      splitFocused(.right)
+      return
+    }
+    guard !tree.hasPane(tab), tree.canSplit(active, side: .right, area: area) else { return }
+    setActive(drop(tab, on: active, zone: .side(.right), active: active) ?? tab)
+  }
+
   /// ⌃⌘W: closes the pane the keyboard is in; its session keeps running.
   func closeFocused() {
     guard split != nil, let active = active() else { return }
