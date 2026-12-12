@@ -23,8 +23,8 @@ final class SessionFacts {
 
   func take(_ id: String, _ event: AgentEvent) {
     switch event {
-    case .checks(let json):
-      let view = TurnChecks(json: json)?.view
+    case .checks(let turn):
+      let view = turn.view
       if checks[id] != view { checks[id] = view }
     case .team(let team):
       if teams[id] != team { teams[id] = team }

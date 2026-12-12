@@ -254,7 +254,7 @@ extension AgentEvent {
               })
           )
         ])
-    case .checks(let checks): return event("checks", [("checks", checks)])
+    case .checks(let checks): return event("checks", [("checks", checks.jsonValue)])
     case .agentExit: return event("agent-exit")
     case .billing(let plan): return event("billing", [("plan", .bool(plan))])
     case .subagents(let items):
@@ -317,7 +317,9 @@ extension AgentEvent {
           else { return nil }
           return TodoItem(id: id, text: text, activeText: i["activeText"]?.string, status: status)
         })
-    case "checks": self = .checks(o["checks"] ?? .null)
+    case "checks":
+      guard let checks = TurnChecks(json: o["checks"] ?? .null) else { return nil }
+      self = .checks(checks)
     case "agent-exit": self = .agentExit
     case "billing": self = .billing(plan: o["plan"] == .bool(true))
     case "subagents":

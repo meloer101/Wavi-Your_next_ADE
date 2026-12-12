@@ -146,6 +146,17 @@ public struct TurnChecks: Hashable, Sendable {
   /// `emptyTurnChecks()`.
   public static let empty = TurnChecks(since: 0, edited: false, runs: [], known: [])
 
+  /// bridge.ts `hasChecks`: anything to show or replay (an edit, a run, a last turn, a kind seen before).
+  public var any: Bool { edited || !runs.isEmpty || previous != nil || !known.isEmpty }
+
+  /// ship-handoff.ts `isWaviPrompt`: a message Wavi itself submitted (it starts with the Wavi mark, in either
+  /// language) continues the user's turn instead of starting one.
+  public static func isWaviPrompt(_ prompt: String) -> Bool {
+    let units = ArraySlice(prompt.utf16)
+    let text = JSText.string(units[(units.firstIndex { !JSText.isWhitespace($0) } ?? units.endIndex)...])
+    return text.hasPrefix("（Wavi") || text.hasPrefix("(Wavi")
+  }
+
   var record: TurnRecord { TurnRecord(since: since, edited: edited, runs: runs) }
 
   /// A new prompt: a fresh turn. What the last one ran becomes known, and it is kept as 上一轮 if it did anything.

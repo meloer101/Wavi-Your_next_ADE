@@ -35,8 +35,8 @@ public enum AgentEvent: Hashable, Sendable {
   /// Nil after /clear.
   case context(ContextUsage?)
   case todos([TodoItem])
-  /// turn-checks.ts `TurnChecks`, carried as JSON until that module is ported.
-  case checks(JSONValue)
+  /// The turn's checks (turn-checks.ts `TurnChecks`, PRD F9 / F4 “这一轮跑过哪些检查”), as HookRelay follows them.
+  case checks(TurnChecks)
   case agentExit
   case billing(plan: Bool)
   case subagents([SubagentInfo])

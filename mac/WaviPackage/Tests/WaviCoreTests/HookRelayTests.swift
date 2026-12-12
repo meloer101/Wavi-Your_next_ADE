@@ -85,7 +85,7 @@ private final class Harness {
   let relay: HookRelay
   var signals: [HookSignal] = []
 
-  init(hold: Bool = true, relayMs: Int? = 125_000) {
+  init(hold: Bool = true, relayMs: Int? = 125_000, scripts: ScriptsLookup? = nil) {
     var ids = 0
     relay = HookRelay(
       endpoint: HookEndpointInfo(socketPath: "/tmp/h.sock", token: "t", permissionRelayMs: relayMs), lang: .zh,
@@ -93,7 +93,8 @@ private final class Harness {
       // The file watchers look only here, never in the real ~/.claude or ~/.codex.
       dataDirs: AgentDataDirs(
         claudeProjects: [NSTemporaryDirectory() + "wavi-no-agent/projects"],
-        codexHome: NSTemporaryDirectory() + "wavi-no-agent/codex"), scheduler: scheduler, now: { 1000 },
+        codexHome: NSTemporaryDirectory() + "wavi-no-agent/codex"), scheduler: scheduler, scripts: scripts,
+      now: { 1000 },
       newId: {
         ids += 1
         return "p\(ids)"
@@ -343,5 +344,78 @@ private func sameJSON(_ a: String?, _ b: String) -> Bool {
     h.relay.attach("s1", adopt: true)
     #expect(
       h.events == [.billing(plan: false), .agentSettings(model: nil, effort: nil, permission: "auto")])
+  }
+}
+
+/// The turn's checks (bridge.test.ts · turn checks, PRD F9 / F4): prompts start a turn, edits and Bash calls fill it.
+@MainActor
+@Suite struct HookRelayTurnCheckTests {
+  private func bash(_ command: String, _ extra: String = "") -> String {
+    #"{"tool_name":"Bash","tool_input":{"command":"\#(command)"},"cwd":"/repo"\#(extra)}"#
+  }
+
+  private func latest(_ h: Harness) -> TurnChecks? {
+    h.events.compactMap { if case .checks(let checks) = $0 { checks } else { nil } }.last
+  }
+
+  private func shown(_ h: Harness) -> String? {
+    latest(h)?.view.map { "\($0.turn.rawValue) \($0.text(.zh))" }
+  }
+
+  @Test func followsATurnThroughEditsATestAndAPackageScript() {
+    var record = JSRecord<String>()
+    record["check"] = "tsc --noEmit && eslint ."
+    let h = Harness(scripts: { $0 == "/repo" ? record : nil })
+    h.send("UserPromptSubmit", #"{"prompt":"fix login"}"#)
+    // Nothing edited or checked yet: no event.
+    #expect(latest(h) == nil)
+    h.send("PostToolUse", #"{"tool_name":"Edit","tool_input":{"file_path":"/repo/a.ts"}}"#)
+    #expect(shown(h) == "current 没跑检查")
+    h.send("PostToolUse", bash("npm test", #","tool_response":{"stdout":"Tests  3 passed (3)"}"#))
+    h.send("PostToolUseFailure", bash("npm run check", #","error":"Exit code 2\nsrc/a.ts(1,1): error TS2304""#))
+    #expect(shown(h) == "current 测试 ✓ · lint ✗ · 类型 ✗")
+    // The same check again replaces its result; a non-check command changes nothing.
+    let before = h.events.count
+    h.send("PostToolUse", bash("git status"))
+    #expect(h.events.count == before + 1)
+    h.send("PostToolUse", bash("npm run check"))
+    #expect(shown(h) == "current 测试 ✓ · lint ✓ · 类型 ✓")
+  }
+
+  @Test func keepsTheTurnWhenWaviItselfSubmitsAMessage() {
+    let h = Harness()
+    h.send("UserPromptSubmit", #"{"prompt":"fix login"}"#)
+    h.send("PostToolUse", bash("npx vitest run", #","tool_response":{"stdout":"Tests  3 passed (3)"}"#))
+    #expect(shown(h) == "current 测试 ✓")
+    h.send("UserPromptSubmit", #"{"prompt":"（Wavi 写 PR）\n请为分支 x 写 PR 的标题和说明"}"#)
+    #expect(shown(h) == "current 测试 ✓")
+    h.send("UserPromptSubmit", #"{"prompt":"and now the docs"}"#)
+    #expect(shown(h) == "previous 测试 ✓")
+  }
+
+  @Test func carriesTheLastTurnWhileTheNextOnlyTalksAndStartsOverOnClear() {
+    let h = Harness()
+    h.send("UserPromptSubmit", #"{"prompt":"a"}"#)
+    h.send("PostToolUseFailure", bash("npx vitest run", #","error":"Exit code 1""#))
+    h.send("UserPromptSubmit", #"{"prompt":"commit it"}"#)
+    #expect(shown(h) == "previous 测试 ✗")
+    // A background task waking Claude is not the user's turn.
+    h.send("PostToolUse", #"{"tool_name":"Edit","tool_input":{}}"#)
+    h.send("UserPromptSubmit", #"{"prompt":"","source":"system"}"#)
+    #expect(shown(h) == "current 测试 未跑")
+    h.send("SessionStart", #"{"source":"clear","session_id":"x"}"#)
+    #expect(latest(h)?.view == nil)
+    #expect(latest(h)?.known == [.test])
+  }
+
+  @Test func countsASubagentsChecksAndReplaysThemToAReattachedWindowAndAnExitEmptiesThem() {
+    let h = Harness()
+    h.send("UserPromptSubmit", #"{"prompt":"a"}"#)
+    h.send("PostToolUse", bash("cargo test", #","agent_id":"sub-1""#))
+    h.signals.removeAll()
+    h.relay.attach("s1", adopt: true)
+    #expect(shown(h) == "current 测试 ✓")
+    h.send("AgentExit", "{}")
+    #expect(latest(h) == .empty)
   }
 }
