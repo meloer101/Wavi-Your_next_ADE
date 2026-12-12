@@ -219,10 +219,13 @@ final class WorkspaceStore {
         id: id, cwd: worktree.path, agent: session.kind.rawValue, command: run.argv[0],
         args: Array(run.argv.dropFirst()),
         env: run.env.isEmpty ? nil : run.env, baseEnv: AppEnvironment.current(), cols: 80, rows: 24)
+      ScriptRuns.shared.runStarted(id)
       return
     }
-    // A new worktree's first launch runs the repository's setup script first (PRD F4).
-    if let before = await ScriptRuns.shared.setupBefore(id, cwd: worktree.path) { options.before = before }
+    // A new worktree's first launch runs the repository's setup script first (PRD F4); it counts as started once the
+    // request is made.
+    let setup = await ScriptRuns.shared.setupBefore(id, cwd: worktree.path)
+    if let setup { options.before = setup }
     let launch = await prepareLaunch(session.kind, id, worktree.path, options)
     let env = launch.env.merging(await portEnv(worktree.path)) { $1 }
     // Closed while it was being prepared.
@@ -230,6 +233,7 @@ final class WorkspaceStore {
     requests[id] = HostSpawnRequest(
       id: id, cwd: worktree.path, agent: session.kind.rawValue, command: program, args: Array(launch.argv.dropFirst()),
       env: env.isEmpty ? nil : env, baseEnv: AppEnvironment.current(), cols: 80, rows: 24)
+    if setup != nil { ScriptRuns.shared.setupStarted(id) }
   }
 
   /// What every terminal started in `cwd` gets on top of its launch (src/main/pty/index.ts `spawnSession`): TR_PORT,

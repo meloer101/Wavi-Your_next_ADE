@@ -41,7 +41,10 @@ final class ScriptRuns {
   private(set) var infos: [String: RepoScriptsInfo] = [:]
 
   @ObservationIgnored private var markers: [String: OscScanner] = [:]
-  /// Run sessions whose next launch is the run script (taken by `runLaunch`).
+  /// Sessions whose setup runs or waits for ↵ (`setups` is `.running` or `.failed`): every terminal's output is checked
+  /// against this first, without reading the observed dictionary.
+  @ObservationIgnored private var underWay: Set<String> = []
+  /// Run sessions whose next launch is the run script, until a launch request is made for it (`runStarted`).
   @ObservationIgnored private var pendingStarts: Set<String> = []
   @ObservationIgnored private var reading: Set<String> = []
   @ObservationIgnored private weak var store: WorkspaceStore?
@@ -87,36 +90,54 @@ final class ScriptRuns {
       let info = try await service.info(dir, portBase: await Self.portBase())
       infos[worktreePath] = info
       if let problem = info.problems.first, info.scripts.setup == nil {
-        setups[id] = .skipped(reason: problem)
+        setup(id, .skipped(reason: problem))
         return
       }
       guard info.scripts.setup != nil else { return }
       let confirm = self.confirm
       let answer = try await service.approve(dir, .setup) { prompt in await confirm(prompt) }
-      if answer == .approved { setups[id] = .queued }
+      if answer == .approved { setup(id, .queued) }
     } catch {
-      print("[setup] could not prepare the setup script", error)
+      // The file could not be read (or read again for the approval): said under the session like a broken file.
+      setup(id, .skipped(reason: (error as? ScriptNotRunnable)?.message ?? error.localizedDescription))
     }
   }
 
-  /// Right before the session's terminal launch is made (setup-runs.ts `takeSetup` + pty/index.ts `approvedScript`):
-  /// the command that runs the approved setup script first, or nil when this launch runs none.
+  /// Changes a session's setup state, keeping `underWay` in step.
+  private func setup(_ id: String, _ run: SetupRun?) {
+    if setups[id] != run { setups[id] = run }
+    switch run {
+    case .running, .failed: underWay.insert(id)
+    default:
+      underWay.remove(id)
+      markers[id] = nil
+    }
+  }
+
+  /// While the session's terminal launch is made (pty/index.ts `approvedScript`): the command that runs the approved
+  /// setup script first, or nil when this launch runs none. The setup stays queued until `setupStarted` (a launch that
+  /// is not made leaves it for the next one).
   func setupBefore(_ id: String, cwd: String) async -> String? {
     guard setups[id] == .queued, let service else { return nil }
-    setups[id] = .running
     do {
       let script = try await service.approvedScript(Self.real(cwd), .setup)
       return ScriptLaunch.setupCommand(script, lang: AppLang.lang)
     } catch {
+      // As a spawn the TS refuses (`forgetSetup`): the launch goes without it.
       print("[setup] \(id) starts without its setup script:", error)
-      setups[id] = nil
+      setup(id, nil)
       return nil
     }
   }
 
+  /// The launch request carrying the setup is made (setup-runs.ts `takeSetup`, at the spawn): it is under way.
+  func setupStarted(_ id: String) {
+    if setups[id] == .queued { setup(id, .running) }
+  }
+
   /// A session's output (Terminals routes every terminal's): the setup runner's markers, while a setup is under way.
   func output(_ id: String, _ text: String) {
-    guard let run = setups[id], run == .running || run.isFailed else { return }
+    guard underWay.contains(id) else { return }
     let payloads = markers[id, default: OscScanner(code: ScriptLaunch.markerOsc, maxPayload: Self.markerPayload)]
       .feed(text)
     for payload in payloads {
@@ -128,11 +149,10 @@ final class ScriptRuns {
   /// the agent's start countdown begins (pty/index.ts arms the watchdog on `setup-done`).
   func handle(_ id: String, _ marker: ScriptLaunch.Marker) {
     if case .setupExit(let code) = marker, code != 0 {
-      setups[id] = .failed(code: code)
+      setup(id, .failed(code: code))
       return
     }
-    setups[id] = nil
-    markers[id] = nil
+    setup(id, nil)
     if marker == .setupDone { terminals?.hooks.armStartWatchdog(id) }
   }
 
@@ -144,7 +164,7 @@ final class ScriptRuns {
   }
 
   /// 知道了 on a setup that was not run.
-  func dismissSetupNote(_ id: String) { setups[id] = nil }
+  func dismissSetupNote(_ id: String) { setup(id, nil) }
 
   // MARK: - Run
 
@@ -200,8 +220,13 @@ final class ScriptRuns {
       pendingStarts.insert(id)
       running[id] = true
       // A terminal that ran the script before keeps its scrollback and starts it again in place; a new one spawns when
-      // its pane mounts it.
+      // its pane mounts it. The pane's own prepare (a Task started by `show`) runs after this restart has marked the
+      // session as preparing, so it stops at that guard; a prepare already under way still sees the pending start,
+      // which stays until a launch request is made (`runStarted`), and ▶ waits for it.
       await store.restart(id)
+      for _ in 0..<50 where store.spawnRequest(id) == nil && pendingStarts.contains(id) {
+        try? await Task.sleep(for: .milliseconds(100))
+      }
       guard let request = store.spawnRequest(id) else {
         pendingStarts.remove(id)
         running[id] = false
@@ -217,14 +242,16 @@ final class ScriptRuns {
   /// and nothing after it, with the folder's TR_PORT and no agent shims. Nil while it waits for the Run button: only a
   /// start from it, or a process the daemon still holds (it attaches), gets a launch.
   func runLaunch(_ id: String, cwd: String) async -> (argv: [String], env: [String: String])? {
-    let start = pendingStarts.remove(id) != nil
-    guard start || terminals?.isHeld(id) == true, let service, let store else { return nil }
+    guard pendingStarts.contains(id) || terminals?.isHeld(id) == true, let service, let store else { return nil }
     guard let script = try? await service.approvedScript(Self.real(cwd), .run) else {
-      if start { running[id] = false }
+      if pendingStarts.remove(id) != nil { running[id] = false }
       return nil
     }
     return ([PlainLaunch.loginShell] + ScriptLaunch.runShellArgs(script), await store.portEnv(cwd))
   }
+
+  /// The run session's launch request is made: its start is no longer pending.
+  func runStarted(_ id: String) { pendingStarts.remove(id) }
 
   // MARK: - Processes
 
@@ -244,8 +271,7 @@ final class ScriptRuns {
 
   /// The process is gone: nothing waits for its setup any more (setup-runs.ts `forgetSetup`).
   private func forgetSetup(_ id: String) {
-    markers[id] = nil
-    if setups[id] != nil { setups[id] = nil }
+    if setups[id] != nil || underWay.contains(id) { setup(id, nil) }
   }
 
   /// The session was closed.
@@ -253,12 +279,5 @@ final class ScriptRuns {
     forgetSetup(id)
     pendingStarts.remove(id)
     running[id] = nil
-  }
-}
-
-extension ScriptRuns.SetupRun {
-  var isFailed: Bool {
-    if case .failed = self { return true }
-    return false
   }
 }

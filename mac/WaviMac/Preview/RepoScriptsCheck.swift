@@ -7,9 +7,13 @@
 //   script first (its line and its output there, the file it writes in the worktree), and the shell starts after it;
 // - a failing setup leaves the strip's state (退出码 3, the TS's text and 继续打开终端 / 仍然启动 <agent>), the runner
 //   waits in the terminal, and 继续 lets the shell start;
+// - a launch that is not made (a prepare that returns before its request) leaves the setup queued for the next one;
+// - a `.tr/settings.toml` that cannot be read (a symlink to a file without permissions) is said under the session and
+//   the terminal starts without setup;
 // - ▶ makes a `run` session (plain terminal, titled run) running the `run` script with the worktree's TR_PORT; the
 //   button shows / stops by where it is pressed; ■ ends the process (its pid is gone); ▶ again reruns it in the same
-//   session; a run session gets no launch by itself (after a relaunch it waits for ▶);
+//   session, also with the pane's prepare and a restart racing ▶; a run session gets no launch by itself (after a
+//   relaunch it waits for ▶);
 // - a GUI session's launch environment has the TR_PORT the CLI terminal of that worktree has.
 // `-WaviRepoScriptsShots <dir>`: 144C's strip and 144D / 144E's button drawn off screen, light and dark.
 #if DEBUG
@@ -147,6 +151,55 @@
         "继续 sends ↵ to the waiting runner: the strip goes and the shell starts", goneOn && badShell,
         "state \(String(describing: runs.setups[badSession])); shell \(badShell)")
 
+      // MARK: A launch that is not made keeps the setup for the next one
+      guard
+        let later = store.create(
+          NewSessionRequest(
+            project: store.worktree(of: okSession)?.projectId ?? "",
+            plan: .existing(path: okTree.path, branch: okTree.branch), agent: .shell, ui: nil, task: nil))
+      else {
+        check("a second terminal in acme-ok's worktree", false, "")
+        return results
+      }
+      await runs.prepareSetup(later, worktreePath: okTree.path)
+      let queued = runs.setups[later]
+      // What a prepare that returns before its request (session gone, no program, a restart) did with the setup.
+      let aborted = await runs.setupBefore(later, cwd: okTree.path)
+      let kept = runs.setups[later]
+      await store.prepare(later)
+      let laterRequest = store.spawnRequest(later)
+      let laterRuns =
+        (laterRequest?.args ?? []).joined(separator: " ").contains("tr-setup") && runs.setups[later] == .running
+      if let laterRequest { terminals.startHeadless(later, laterRequest) }
+      let laterDone = await wait(seconds: 30) {
+        (output[later] ?? "").contains("setup-out-42") && runs.setups[later] == nil
+      }
+      check(
+        "a launch that is not made leaves the setup queued; the next launch runs it (then it is under way, then done)",
+        queued == .queued && aborted != nil && kept == .queued && laterRuns && laterDone,
+        "queued \(String(describing: queued)), after an unmade launch \(String(describing: kept)), next launch runs "
+          + "it \(laterRuns), done \(laterDone)")
+
+      // MARK: A settings file that cannot be read
+      let lockedTarget = home + "/locked-settings.toml"
+      try? "[scripts]\nsetup = \"echo never\"\n".write(toFile: lockedTarget, atomically: true, encoding: .utf8)
+      let locked = makeRepo(home + "/repos/acme-locked", setup: "echo never", run: nil, settingsLink: lockedTarget)
+      chmod(lockedTarget, 0)
+      asked = []
+      let lockedSession = await newWorktreeSession(store, repo: locked, folder: "p9-locked", agent: .shell)
+      let lockedState = lockedSession.flatMap { runs.setups[$0] }
+      let lockedArgs = lockedSession.flatMap { store.spawnRequest($0)?.args } ?? []
+      var reason = ""
+      if case .skipped(let why) = lockedState { reason = why }
+      check(
+        "a .tr/settings.toml that cannot be read says why under the session (知道了) and the terminal starts without setup",
+        !reason.isEmpty && asked.isEmpty && !lockedArgs.isEmpty
+          && !lockedArgs.joined(separator: " ").contains("tr-setup"),
+        "state \(String(describing: lockedState)), asked \(asked), args \(lockedArgs.joined(separator: " ").prefix(80))"
+      )
+      chmod(lockedTarget, 0o644)
+      if let lockedSession { runs.dismissSetupNote(lockedSession) }
+
       // MARK: Run / stop
       runs.refresh(okTree.path)
       _ = await wait(seconds: 10) { runCommand(store, okSession) != nil }
@@ -159,7 +212,11 @@
       check(
         "before a run the button starts it", action(store, okSession) == .start,
         "\(action(store, okSession))")
-      await runs.press(worktree: okTree, .start) { shown.append($0) }
+      // The pane that `show` mounts prepares the session at the same time (MainWindow's `.task { prepare }`).
+      await runs.press(worktree: okTree, .start) { id in
+        shown.append(id)
+        Task { await store.prepare(id) }
+      }
       guard let runSession = runs.runSession(of: okTree.id), let runRequest = store.spawnRequest(runSession) else {
         check("▶ makes a run session with a launch", false, "shown \(shown)")
         return results
@@ -206,12 +263,15 @@
 
       // ▶ again: the same session runs it again.
       let before = (output[runSession] ?? "").count
-      await runs.press(worktree: okTree, .start) { _ in }
+      // With the pane's prepare and another restart racing it.
+      let racing = Task { await store.restart(runSession) }
+      await runs.press(worktree: okTree, .start) { id in Task { await store.prepare(id) } }
+      await racing.value
       if let again = store.spawnRequest(runSession) { terminals.startHeadless(runSession, again) }
       let rerun = await wait(seconds: 20) { pid(String((output[runSession] ?? "").dropFirst(before))) != nil }
       let rerunPid = pid(String((output[runSession] ?? "").dropFirst(before)))
       check(
-        "▶ again reruns the script in the same run session (no second one)",
+        "▶ again reruns the script in the same run session (no second one), with prepares racing it",
         rerun && store.file.sessions.filter { $0.runScript }.count == 1 && runs.isRunning(runSession),
         "rerun \(rerun), run sessions \(store.file.sessions.filter { $0.runScript }.count)")
       await runs.press(worktree: okTree, .stop) { _ in }
@@ -229,7 +289,7 @@
       terminals.hooks.closed("s-gui-port-check")
 
       // Leave nothing running.
-      for id in [okSession, badSession, runSession] { terminals.close(id) }
+      for id in [okSession, badSession, runSession, later] + (lockedSession.map { [$0] } ?? []) { terminals.close(id) }
       await daemon.connection.shutdown(killSessions: true)
       return results
     }
@@ -248,11 +308,17 @@
     }
 
     /// A git repository with one commit holding `.tr/settings.toml`.
-    private static func makeRepo(_ dir: String, setup: String, run: String?) -> String {
+    /// `settingsLink`: `.tr/settings.toml` is a symlink to that file instead.
+    private static func makeRepo(_ dir: String, setup: String, run: String?, settingsLink: String? = nil) -> String {
       try? FileManager.default.createDirectory(atPath: dir + "/.tr", withIntermediateDirectories: true)
       var toml = "[scripts]\nsetup = \(quote(setup))\n"
       if let run { toml += "run = \(quote(run))\n" }
-      try? toml.write(toFile: dir + "/.tr/settings.toml", atomically: true, encoding: .utf8)
+      if let settingsLink {
+        try? FileManager.default.createSymbolicLink(
+          atPath: dir + "/.tr/settings.toml", withDestinationPath: settingsLink)
+      } else {
+        try? toml.write(toFile: dir + "/.tr/settings.toml", atomically: true, encoding: .utf8)
+      }
       git(dir, ["init", "-q", "-b", "main"])
       git(dir, ["add", "-A"])
       git(dir, ["-c", "user.name=w", "-c", "user.email=w@w", "commit", "-q", "-m", "start"])
