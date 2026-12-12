@@ -1,0 +1,12 @@
+[
+  {
+    "family": "Cardo",
+    "id": "cardo",
+    "weight": 700,
+    "style": "normal",
+    "licence": "OFL-1.1",
+    "source": "https://github.com/google/fonts",
+    "ttf": "cardo-700.ttf",
+    "woff2": "cardo-700.woff2"
+  }
+]

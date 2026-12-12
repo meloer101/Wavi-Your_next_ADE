@@ -1,0 +1,12 @@
+[
+  {
+    "family": "Encode Sans Expanded",
+    "id": "encode-sans-expanded",
+    "weight": 700,
+    "style": "normal",
+    "licence": "OFL-1.1",
+    "source": "https://github.com/google/fonts",
+    "ttf": "encode-sans-expanded-700.ttf",
+    "woff2": "encode-sans-expanded-700.woff2"
+  }
+]

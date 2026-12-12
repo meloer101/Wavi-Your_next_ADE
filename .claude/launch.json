@@ -25,6 +25,20 @@
         "/private/tmp/claude-501/-Users-m------01-AI----terminal-reborn/a02762a6-c3cd-44fa-82dc-6d3c71498404/scratchpad/wavi-mood-lab"
       ],
       "port": 4399
+    },
+    {
+      "name": "typewriter-lab",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4411",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "/private/tmp/claude-501/-Users-m--claude-spares-spare-5KF5A3/d7e3488b-0a0d-494e-969c-6527b51ecbbf/scratchpad/typewriter"
+      ],
+      "port": 4411
     }
   ]
 }

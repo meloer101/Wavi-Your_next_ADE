@@ -1,0 +1,278 @@
+{
+ "brand": {
+  "hex": "#cfc6ff",
+  "hue": "violet",
+  "oklch": {
+   "L": 0.853,
+   "C": 0.079,
+   "h": 291.9
+  },
+  "text": "#0f0e17",
+  "contrastWithInk": 12.03,
+  "contrastWithGround": 1.47
+ },
+ "ink": "#0f0e17",
+ "ground": "#f6f5fa",
+ "groundWarm": "#f9ebf6",
+ "scale": [
+  {
+   "step": 50,
+   "hex": "#f7f5ff"
+  },
+  {
+   "step": 100,
+   "hex": "#ebe8ff"
+  },
+  {
+   "step": 200,
+   "hex": "#cfc6ff",
+   "brand": true
+  },
+  {
+   "step": 300,
+   "hex": "#beb7e2"
+  },
+  {
+   "step": 400,
+   "hex": "#a29acb"
+  },
+  {
+   "step": 500,
+   "hex": "#877eb1"
+  },
+  {
+   "step": 600,
+   "hex": "#6d6396"
+  },
+  {
+   "step": 700,
+   "hex": "#534a79"
+  },
+  {
+   "step": 800,
+   "hex": "#3b335b"
+  },
+  {
+   "step": 900,
+   "hex": "#272041"
+  },
+  {
+   "step": 950,
+   "hex": "#140f27"
+  }
+ ],
+ "companions": [
+  {
+   "name": "analogous-a",
+   "hue": "magenta",
+   "hex": "#eaabea",
+   "light": "#f8cef7",
+   "deep": "#4a1f4a",
+   "text": "#0f0e17",
+   "why": "next to the brand colour on the wheel: calm, reads as one family"
+  },
+  {
+   "name": "analogous-b",
+   "hue": "blue",
+   "hex": "#9ec7ff",
+   "light": "#cae0ff",
+   "deep": "#103260",
+   "text": "#0f0e17",
+   "why": "the other neighbour"
+  },
+  {
+   "name": "complement",
+   "hue": "lime",
+   "hex": "#c6cb75",
+   "light": "#dfe3ae",
+   "deep": "#343600",
+   "text": "#0f0e17",
+   "why": "opposite: the strongest contrast, use small"
+  },
+  {
+   "name": "split-a",
+   "hue": "amber",
+   "hex": "#e8bd6d",
+   "light": "#f6daaa",
+   "deep": "#442f00",
+   "text": "#0f0e17",
+   "why": "near-opposite, softer than the complement"
+  },
+  {
+   "name": "split-b",
+   "hue": "green",
+   "hex": "#9bd694",
+   "light": "#c5eac0",
+   "deep": "#123e0d",
+   "text": "#0f0e17",
+   "why": "the other near-opposite"
+  },
+  {
+   "name": "triad-a",
+   "hue": "orange",
+   "hex": "#fdb081",
+   "light": "#ffd4bb",
+   "deep": "#532300",
+   "text": "#0f0e17",
+   "why": "a third of the wheel away: lively, three equal voices"
+  },
+  {
+   "name": "triad-b",
+   "hue": "teal",
+   "hex": "#71dbbc",
+   "light": "#afeed9",
+   "deep": "#003d2f",
+   "text": "#0f0e17",
+   "why": "the other third"
+  }
+ ],
+ "ramps": [
+  {
+   "name": "dusk",
+   "feel": "brand colour falling into its deep neighbour",
+   "stops": [
+    "#ffcbf6",
+    "#cfc6ff",
+    "#32476e",
+    "#00182b"
+   ]
+  },
+  {
+   "name": "dawn",
+   "feel": "light warm top, brand colour, soft opposite at the foot",
+   "stops": [
+    "#ffddeb",
+    "#cfb2d9",
+    "#cfc6ff",
+    "#b9be71"
+   ]
+  },
+  {
+   "name": "heat",
+   "feel": "three neighbours at full strength, no dark",
+   "stops": [
+    "#44abff",
+    "#cfc6ff",
+    "#ff9ee6",
+    "#ffdadd"
+   ]
+  },
+  {
+   "name": "deep",
+   "feel": "almost black with the brand colour glowing through",
+   "stops": [
+    "#0f0e17",
+    "#2e2847",
+    "#cfc6ff",
+    "#f0bbf8"
+   ]
+  },
+  {
+   "name": "prism",
+   "feel": "brand colour between two distant hues, for iridescent surfaces",
+   "stops": [
+    "#1ec8b4",
+    "#49a2fe",
+    "#cfc6ff",
+    "#ffb6c9",
+    "#eab26b"
+   ]
+  },
+  {
+   "name": "mist",
+   "feel": "ground colour with a breath of the brand: for quiet backgrounds",
+   "stops": [
+    "#f6f5fa",
+    "#e4e0ff",
+    "#eec9f3",
+    "#f6f5fa"
+   ]
+  }
+ ],
+ "against": [
+  {
+   "colour": "#5ea1ff",
+   "hue": "blue",
+   "distance": 17.7
+  },
+  {
+   "colour": "#6193ff",
+   "hue": "blue",
+   "distance": 20.3
+  },
+  {
+   "colour": "#ff5fb0",
+   "hue": "pink",
+   "distance": 22.9
+  },
+  {
+   "colour": "#3dd68c",
+   "hue": "green",
+   "distance": 24
+  },
+  {
+   "colour": "#d97757",
+   "hue": "orange",
+   "distance": 24.9
+  },
+  {
+   "colour": "#ff5c5c",
+   "hue": "red",
+   "distance": 27
+  },
+  {
+   "colour": "#f54e00",
+   "hue": "orange",
+   "distance": 31.9
+  },
+  {
+   "colour": "#d25611",
+   "hue": "orange",
+   "distance": 32.7
+  },
+  {
+   "colour": "#20744a",
+   "hue": "green",
+   "distance": 39.3
+  },
+  {
+   "colour": "#2a1eff",
+   "hue": "violet",
+   "distance": 44.1
+  },
+  {
+   "colour": "#2c2826",
+   "hue": "grey",
+   "distance": 57.8
+  },
+  {
+   "colour": "#08090a",
+   "hue": "black",
+   "distance": 71.8
+  }
+ ],
+ "freeHues": [
+  {
+   "hue": 90,
+   "name": "yellow",
+   "example": "#af8a00"
+  },
+  {
+   "hue": 120,
+   "name": "lime",
+   "example": "#849c00"
+  },
+  {
+   "hue": 210,
+   "name": "cyan",
+   "example": "#00a1b5"
+  },
+  {
+   "hue": 300,
+   "name": "violet",
+   "example": "#a072e6"
+  }
+ ],
+ "note": "Distance under 8 is the same colour to a customer, under 16 is too close. Pick companions that have a job; four colours with shares beat eight without."
+}
+.work/colour.png  <- open it and look

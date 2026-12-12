@@ -1,0 +1,12 @@
+[
+  {
+    "family": "Iosevka Charon Mono",
+    "id": "iosevka-charon-mono",
+    "weight": 700,
+    "style": "normal",
+    "licence": "OFL-1.1",
+    "source": "https://github.com/google/fonts",
+    "ttf": "iosevka-charon-mono-700.ttf",
+    "woff2": "iosevka-charon-mono-700.woff2"
+  }
+]

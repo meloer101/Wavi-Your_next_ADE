@@ -1,0 +1,14 @@
+HTTP/1.1 200 Connection established
+
+HTTP/1.1 200 OK
+x-amz-id-2: 7+yqd7vSRwKtpeNXHEtyXf4kFv7vKcjZph9JpM/BHt8J3+FUKP96A/031k/8YIo8H0f29wrAG6xk8lqfNSzDEsYJdYqd0yeu
+x-amz-request-id: FK70V1R4YVCXEJMQ
+Server: AmazonS3
+Date: Wed, 09 Dec 2026 21:04:42 GMT
+x-amz-version-id: GiwWd3VEomVnedRXP6MdiI_v7xYkryEt
+x-amz-server-side-encryption: AES256
+ETag: "4ffaddd524d9eba1660a08e2e140b4f6"
+x-amz-checksum-crc64nvme: 4ZaZg4AmZs8=
+x-amz-checksum-type: FULL_OBJECT
+Content-Length: 0
+

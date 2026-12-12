@@ -1,0 +1,282 @@
+{
+  "tiles": [
+    {
+      "key": "lockup",
+      "kind": "made",
+      "flat": 0.985,
+      "grain": 0.41,
+      "light": 148.7,
+      "palette": null,
+      "mean": [
+        225,
+        224,
+        229
+      ],
+      "file": "board/lockup.png",
+      "verdict": []
+    },
+    {
+      "key": "symbol",
+      "kind": "made",
+      "flat": 0.89,
+      "grain": 0.48,
+      "light": 138.7,
+      "palette": 1,
+      "mean": [
+        191,
+        183,
+        235
+      ],
+      "file": "board/symbol.png",
+      "verdict": []
+    },
+    {
+      "key": "symbol3d",
+      "kind": "made",
+      "flat": 0.462,
+      "grain": 0.7,
+      "light": 115.3,
+      "palette": 1,
+      "mean": [
+        43,
+        37,
+        63
+      ],
+      "file": "board/symbol3d.png",
+      "verdict": []
+    },
+    {
+      "key": "silhouette",
+      "kind": "made",
+      "flat": 0.874,
+      "grain": 0.59,
+      "light": 187.3,
+      "palette": 1,
+      "mean": [
+        216,
+        215,
+        223
+      ],
+      "file": "board/silhouette.png",
+      "verdict": []
+    },
+    {
+      "key": "crop",
+      "kind": "made",
+      "flat": 0.669,
+      "grain": 0.84,
+      "light": 198,
+      "palette": 1,
+      "mean": [
+        84,
+        81,
+        102
+      ],
+      "file": "board/crop.png",
+      "verdict": []
+    },
+    {
+      "key": "palette",
+      "kind": "made",
+      "flat": 0.756,
+      "grain": 0.36,
+      "light": 230.7,
+      "palette": 1,
+      "mean": [
+        131,
+        127,
+        151
+      ],
+      "file": "board/palette.png",
+      "verdict": []
+    },
+    {
+      "key": "gradients",
+      "kind": "made",
+      "flat": 0.591,
+      "grain": 1,
+      "light": 195.7,
+      "palette": 1,
+      "mean": [
+        52,
+        49,
+        68
+      ],
+      "file": "board/gradients.png",
+      "verdict": []
+    },
+    {
+      "key": "type",
+      "kind": "made",
+      "flat": 0.94,
+      "grain": 0,
+      "light": 113.9,
+      "palette": null,
+      "mean": [
+        224,
+        223,
+        228
+      ],
+      "file": "board/type.png",
+      "verdict": []
+    },
+    {
+      "key": "visual0",
+      "kind": "tile",
+      "flat": 0.294,
+      "grain": 0.64,
+      "light": 144.5,
+      "palette": 1,
+      "mean": [
+        59,
+        56,
+        78
+      ],
+      "file": "tiles/key.png",
+      "verdict": []
+    },
+    {
+      "key": "visual1",
+      "kind": "tile",
+      "flat": 0.332,
+      "grain": 1.04,
+      "light": 183.9,
+      "palette": 1,
+      "mean": [
+        62,
+        57,
+        85
+      ],
+      "file": "tiles/lanes.png",
+      "verdict": []
+    },
+    {
+      "key": "app0",
+      "kind": "tile",
+      "flat": 0.285,
+      "grain": 0.87,
+      "light": 160.3,
+      "palette": 1,
+      "mean": [
+        184,
+        178,
+        216
+      ],
+      "file": "tiles/site.png",
+      "verdict": []
+    },
+    {
+      "key": "app1",
+      "kind": "tile",
+      "flat": 0.24,
+      "grain": 1.29,
+      "light": 149,
+      "palette": 1,
+      "mean": [
+        71,
+        66,
+        94
+      ],
+      "file": "tiles/dock.png",
+      "verdict": []
+    },
+    {
+      "key": "app2",
+      "kind": "tile",
+      "flat": 0.141,
+      "grain": 0.79,
+      "light": 151.9,
+      "palette": 1,
+      "mean": [
+        83,
+        79,
+        102
+      ],
+      "file": "tiles/posters.png",
+      "verdict": []
+    },
+    {
+      "key": "app3",
+      "kind": "tile",
+      "flat": 0.506,
+      "grain": 0.48,
+      "light": 219.3,
+      "palette": 1,
+      "mean": [
+        163,
+        160,
+        174
+      ],
+      "file": "tiles/phone.png",
+      "verdict": []
+    },
+    {
+      "key": "app4",
+      "kind": "tile",
+      "flat": 0.666,
+      "grain": 0.46,
+      "light": 206.6,
+      "palette": 1,
+      "mean": [
+        179,
+        173,
+        206
+      ],
+      "file": "tiles/profile.png",
+      "verdict": []
+    },
+    {
+      "key": "symbol3d",
+      "kind": "picture",
+      "flat": 0.462,
+      "grain": 0.7,
+      "light": 115.3,
+      "palette": 1,
+      "mean": [
+        43,
+        37,
+        63
+      ],
+      "file": "board/symbol3d.png",
+      "verdict": []
+    },
+    {
+      "key": "pool",
+      "kind": "picture",
+      "flat": 0.267,
+      "grain": 0.43,
+      "light": 129.5,
+      "palette": 0.981,
+      "mean": [
+        70,
+        66,
+        92
+      ],
+      "file": "imagery/pool.png",
+      "verdict": []
+    },
+    {
+      "key": "wall",
+      "kind": "picture",
+      "flat": 0.078,
+      "grain": 0.55,
+      "light": 197.6,
+      "palette": 1,
+      "mean": [
+        105,
+        101,
+        125
+      ],
+      "file": "imagery/wall.png",
+      "verdict": []
+    }
+  ],
+  "shape": {
+    "iou": 0.203,
+    "ratioSymbol": 1.18,
+    "ratioObject": 1.57
+  },
+  "notes": [
+    "app1 and app2 sit one above the other on almost the same ground."
+  ]
+}

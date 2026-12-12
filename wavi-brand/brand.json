@@ -1,0 +1,538 @@
+{
+ "name": "Wavi",
+ "descriptor": "Run many coding agents on your Mac",
+ "place": "macOS, online (overseas first, Chinese developers as first users)",
+ "lang": "en",
+ "strategy": {
+  "audience": "Developers on macOS who run three to ten CLI coding agents at once (Claude Code, Codex and others), each in its own git worktree, and lose track of which one is waiting for them",
+  "category": "agent terminal for Mac (parallel coding agents)",
+  "competitors": [
+   {
+    "name": "T3 Code",
+    "colour": "#6193ff",
+    "look": "pure black page, one blue-violet accent, T3 letterform mark, Inter",
+    "source": "https://t3.codes"
+   },
+   {
+    "name": "Orca",
+    "colour": "#08090a",
+    "look": "Linear-style near-black, white CTA, swoosh mark, Inter + JetBrains Mono",
+    "source": "https://orca.dev"
+   },
+   {
+    "name": "Paseo",
+    "colour": "#20744a",
+    "look": "white page, black headline, green brand, Plus Jakarta Sans",
+    "source": "https://paseo.sh"
+   },
+   {
+    "name": "Conductor",
+    "colour": "#2c2826",
+    "look": "light page, sky photo hero, pixel-block C mark, Geist",
+    "source": "https://conductor.build"
+   },
+   {
+    "name": "Paradev (formerly Superset)",
+    "colour": "#d25611",
+    "look": "black page, pixel uppercase wordmark, Geist",
+    "source": "https://paradev.com"
+   },
+   {
+    "name": "cmux",
+    "colour": "#0a0a0a",
+    "look": "dark text-heavy page, blue gradient chevron icon, Geist",
+    "source": "https://cmux.com"
+   },
+   {
+    "name": "Warp",
+    "colour": "#2a1eff",
+    "look": "light page, ultramarine accent, mono headings",
+    "source": "https://warp.dev"
+   },
+   {
+    "name": "Claude Code",
+    "colour": "#d97757",
+    "look": "cream page, clay orange, serif headlines",
+    "source": "https://claude.com/product/claude-code"
+   },
+   {
+    "name": "Cursor",
+    "colour": "#f54e00",
+    "look": "warm off-white, orange accent, own gothic face",
+    "source": "https://cursor.com"
+   }
+  ],
+  "onliness": "The only Mac app that keeps every coding agent in its own native terminal and worktree, and shows you which one is waiting for you.",
+  "idea": "One person, many threads.",
+  "personality": [
+   "calm, not sleepy",
+   "exact, not cold",
+   "native, not plain"
+  ],
+  "proof": [
+   "MIT licence, no telemetry (README.md, LICENSE)",
+   "20 CLI agents supported (src/shared/agents.ts)",
+   "Agents stay in their own TUI; Wavi adds status, worktrees, git graph and board around them (PRD §1.2)",
+   "Being rewritten as a native Swift app with Liquid Glass (PRD §6.21, v1.313)"
+  ],
+  "promise": "Every agent in its own lane, and you always know whose turn it is."
+ },
+ "imagery": {
+  "model": "tool:runway",
+  "idea": "Lanes at dusk: many parallel lanes, one person moving across them, and the mark itself as a bent tube of pale lilac glass.",
+  "rule": "Every picture holds parallel lines (lanes, ropes, rows, cables) and at most one person; the dusk grade is lilac and violet-black, except the desk at night, which keeps its natural colour with one lilac thing in it.",
+  "style": "Photograph with one soft key light from the upper left and a cool dusk fill, long soft shadows falling to the lower right, clean matte surfaces, fine film grain, slight halation on the brightest highlights, calm and exact.",
+  "shots": [
+   {
+    "id": "symbol3d",
+    "kind": "symbol3d",
+    "subject": "The attached shape as one continuous bent tube of thick clear glass tinted pale lilac, solid and rounded, standing upright on its lower curves in the centre with wide room around it, soft lilac light refracted onto the ground below it",
+    "ground": "violet-black #0F0E17",
+    "ratio": "16:9",
+    "ref": "logo/png/symbol.png"
+   },
+   {
+    "id": "pool",
+    "kind": "world",
+    "subject": "An outdoor swimming pool seen straight down from high above at dusk, lane ropes running vertically through the whole frame, the water still, one single swimmer in one lane slightly right of centre, the left half of the frame calm empty lanes",
+    "ratio": "16:9",
+    "straight": true
+   },
+   {
+    "id": "desk",
+    "kind": "scene",
+    "subject": "A plain wooden desk by a tall window at night, seen exactly front-on, a laptop open in the centre with a blank pale screen facing the camera, a small lilac glass on the desk, nothing else",
+    "ratio": "16:9"
+   },
+   {
+    "id": "hands",
+    "kind": "scene",
+    "subject": "Two hands resting on a laptop keyboard, seen close from the side, lit only by the soft light of the screen out of frame, no screen visible",
+    "ratio": "1:1"
+   },
+   {
+    "id": "team",
+    "kind": "world",
+    "subject": "Two people seen from behind sitting side by side at a long desk facing a wide window at dusk, several laptops open before them, small in a wide frame, the upper third of the frame the evening sky",
+    "ratio": "16:9",
+    "straight": true
+   },
+   {
+    "id": "wall",
+    "kind": "scene",
+    "subject": "Two blank white paper posters pasted side by side on a smooth grey concrete wall, seen exactly front-on, the paper slightly wrinkled, a pavement edge at the bottom",
+    "ratio": "16:9"
+   },
+   {
+    "id": "tote",
+    "kind": "object",
+    "subject": "One plain undyed canvas tote bag hanging flat from a hook, seen exactly from the front, centred, blank",
+    "ground": "pale paper #F6F5FA",
+    "ratio": "4:5"
+   },
+   {
+    "id": "tee",
+    "kind": "object",
+    "subject": "One plain violet-black cotton t-shirt on a wooden hanger, seen exactly from the back, centred, blank",
+    "ground": "pale lilac #CFC6FF",
+    "ratio": "4:5"
+   },
+   {
+    "id": "lid",
+    "kind": "object",
+    "subject": "The closed lid of a dark grey laptop seen straight from above lying on a pale desk, centred, blank, no logo",
+    "ground": "pale paper #F6F5FA",
+    "ratio": "3:2"
+   },
+   {
+    "id": "phone",
+    "kind": "scene",
+    "subject": "One hand holding a smartphone upright, seen exactly front-on, the phone screen blank and pale, the background a dim evening street out of focus",
+    "ratio": "4:5"
+   },
+   {
+    "id": "badge",
+    "kind": "object",
+    "subject": "One blank white conference badge card hanging on a violet-black lanyard, seen exactly front-on, centred",
+    "ground": "violet-black #0F0E17",
+    "ratio": "4:5"
+   }
+  ],
+  "generated": [
+   {
+    "id": "symbol3d",
+    "kind": "symbol3d",
+    "file": "imagery/symbol3d.png",
+    "prompt": "The attached shape as one continuous bent tube of thick clear glass tinted pale lilac, solid and rounded, standing upright on its lower curves in the centre with wide room around it, soft lilac light refracted onto the ground below it. Background: one plain field of violet-black #0F0E17, lit softly, nothing else in it. Style: Photograph with one soft key light from the upper left and a cool dusk fill, long soft shadows falling to the lower right, clean matte surfaces, fine film grain, slight halation on the brightest highlights, calm and exact. Colours: only these, and their lighter and darker shades: Lane #CFC6FF, Night #0F0E17, Paper #F6F5FA, Deep #272041, Iris #6D6396. Keep the silhouette of the reference shape exactly: same parts, same proportions, same gaps, nothing added, nothing removed. One object, centred, filling about half the height. Camera exactly front-on and level: the subject is upright and square to the frame, not rotated, not tilted, not in perspective, no dutch angle. No text, no letters, no numbers, no logos, no watermark, no border, no frame. Aspect ratio 16:9.",
+    "model": "tool:runway",
+    "ref": "logo/png/symbol.png",
+    "made": "2026-12-09"
+   },
+   {
+    "id": "pool",
+    "kind": "world",
+    "file": "imagery/pool.png",
+    "prompt": "An outdoor swimming pool seen straight down from high above at dusk, lane ropes running vertically through the whole frame, the water still, one single swimmer in one lane slightly right of centre, the left half of the frame calm empty lanes. Style: Photograph with one soft key light from the upper left and a cool dusk fill, long soft shadows falling to the lower right, clean matte surfaces, fine film grain, slight halation on the brightest highlights, calm and exact. Colours: only these, and their lighter and darker shades: Lane #CFC6FF, Night #0F0E17, Paper #F6F5FA, Deep #272041, Iris #6D6396. Camera exactly front-on and level: the subject is upright and square to the frame, not rotated, not tilted, not in perspective, no dutch angle. No text, no letters, no numbers, no logos, no watermark, no border, no frame. Aspect ratio 16:9.",
+    "model": "tool:runway",
+    "made": "2026-12-09"
+   },
+   {
+    "id": "wall",
+    "kind": "scene",
+    "file": "imagery/wall.png",
+    "prompt": "Two blank white paper posters pasted side by side on a smooth grey concrete wall, seen exactly front-on, the paper slightly wrinkled, a pavement edge at the bottom. Style: Photograph with one soft key light from the upper left and a cool dusk fill, long soft shadows falling to the lower right, clean matte surfaces, fine film grain, slight halation on the brightest highlights, calm and exact. Colours: only these, and their lighter and darker shades: Lane #CFC6FF, Night #0F0E17, Paper #F6F5FA, Deep #272041, Iris #6D6396. Camera exactly front-on and level: the subject is upright and square to the frame, not rotated, not tilted, not in perspective, no dutch angle. No text, no letters, no numbers, no logos, no watermark, no border, no frame. Aspect ratio 16:9.",
+    "model": "tool:runway",
+    "made": "2026-12-09"
+   }
+  ]
+ },
+ "assumed": [
+  "The brand colour stays outside the app UI (icon, site, posters, launch screen); the UI keeps neutrals plus the four status colours (user, 2026-12-09).",
+  "A new symbol may replace the chrome W (user, 2026-12-09).",
+  "Brand colour must stay 16+ from the app's status colours (#5ea1ff run, #ff5fb0 needs you, #3dd68c done, #ff5c5c error) as well as the competitors."
+ ],
+ "seed": 2209,
+ "logo": {
+  "type": "symbol+wordmark",
+  "idea": "One line that runs through every lane: the person moving across many agents, each in its own lane.",
+  "symbolIdea": "A single continuous stroke that drops down four parallel lanes, turning at the foot, the crest and the foot again: a W made of one line. Built on a 64 grid from four bars and three half-rings, stroke 11, turns with a 3.33 inner radius.",
+  "custom": "The W of the wordmark is the symbol itself, drawn at cap height with its stroke matched to the stem of Encode Sans Expanded Bold; 'avi' set 10% of the cap height after it. The wordmark therefore never repeats a typed W beside the mark.",
+  "files": {
+   "primary": "logo/primary.svg",
+   "mono": "logo/mono.svg",
+   "reversed": "logo/reversed.svg",
+   "favicon": "logo/favicon.svg",
+   "symbol": "logo/symbol.svg"
+  },
+  "clearspace": "the width of one lane (one stroke plus one gap) on every side",
+  "minSize": 64,
+  "never": [
+   "stretch it",
+   "set the W in the typeface instead of the mark",
+   "fill the mark with a gradient",
+   "outline it",
+   "put it on a photograph without a plate or a quiet area"
+  ]
+ },
+ "colour": {
+  "palette": [
+   {
+    "name": "Lane",
+    "hex": "#CFC6FF",
+    "role": "brand",
+    "share": 22,
+    "use": "the icon tile, plates, posters, the glass"
+   },
+   {
+    "name": "Night",
+    "hex": "#0F0E17",
+    "role": "ink",
+    "share": 34,
+    "use": "text, the dark site, the favicon plate"
+   },
+   {
+    "name": "Paper",
+    "hex": "#F6F5FA",
+    "role": "ground",
+    "share": 30,
+    "use": "light pages, print"
+   },
+   {
+    "name": "Deep",
+    "hex": "#272041",
+    "role": "support",
+    "share": 9,
+    "use": "dark plates and the middle of the night gradient"
+   },
+   {
+    "name": "Iris",
+    "hex": "#6D6396",
+    "role": "support",
+    "share": 5,
+    "use": "secondary text on Paper and Lane, rules"
+   }
+  ],
+  "pairs": [
+   {
+    "fg": "#0F0E17",
+    "bg": "#F6F5FA",
+    "use": "text"
+   },
+   {
+    "fg": "#0F0E17",
+    "bg": "#CFC6FF",
+    "use": "text"
+   },
+   {
+    "fg": "#F6F5FA",
+    "bg": "#0F0E17",
+    "use": "text"
+   },
+   {
+    "fg": "#CFC6FF",
+    "bg": "#0F0E17",
+    "use": "text"
+   },
+   {
+    "fg": "#CFC6FF",
+    "bg": "#272041",
+    "use": "text"
+   },
+   {
+    "fg": "#F6F5FA",
+    "bg": "#272041",
+    "use": "text"
+   },
+   {
+    "fg": "#6D6396",
+    "bg": "#F6F5FA",
+    "use": "text"
+   },
+   {
+    "fg": "#272041",
+    "bg": "#CFC6FF",
+    "use": "text"
+   }
+  ]
+ },
+ "gradients": [
+  {
+   "name": "Lane glass",
+   "type": "linear",
+   "angle": 170,
+   "stops": [
+    {
+     "hex": "#F7F5FF",
+     "at": 0
+    },
+    {
+     "hex": "#CFC6FF",
+     "at": 55
+    },
+    {
+     "hex": "#A29ACB",
+     "at": 100
+    }
+   ],
+   "grain": 0.26,
+   "use": "the cover, the icon tile, light posters"
+  },
+  {
+   "name": "Night lane",
+   "type": "radial",
+   "centre": [
+    28,
+    16
+   ],
+   "stops": [
+    {
+     "hex": "#3B335B",
+     "at": 0
+    },
+    {
+     "hex": "#272041",
+     "at": 34
+    },
+    {
+     "hex": "#0F0E17",
+     "at": 82
+    }
+   ],
+   "grain": 0.32,
+   "use": "every dark plate, the site hero"
+  },
+  {
+   "name": "Dusk water",
+   "type": "mesh",
+   "base": "#0F0E17",
+   "points": [
+    {
+     "hex": "#CFC6FF",
+     "x": 74,
+     "y": 26,
+     "size": 48
+    },
+    {
+     "hex": "#534A79",
+     "x": 22,
+     "y": 78,
+     "size": 62
+    },
+    {
+     "hex": "#272041",
+     "x": 50,
+     "y": 50,
+     "size": 70
+    }
+   ],
+   "grain": 0.3,
+   "use": "the launch screen, the social header, the poster"
+  }
+ ],
+ "type": {
+  "display": {
+   "family": "Encode Sans Expanded",
+   "weight": 700,
+   "licence": "OFL-1.1",
+   "files": [
+    "fonts/encode-sans-expanded-700.ttf"
+   ],
+   "tracking": "-0.02em",
+   "chosenFrom": [
+    "Encode Sans Expanded",
+    "Lexend Giga",
+    "Sansation",
+    "Share",
+    "Parkinsans",
+    "Rethink Sans",
+    "Cardo",
+    "Iosevka Charon Mono",
+    "Eudoxus Sans",
+    "Afacad"
+   ],
+   "why": "Wide, even, flat-ended strokes with open counters: it reads like a calm macOS label at any size, its stem matches the mark's stroke, and its wide v and a sit naturally after the mark's wide W. Lexend Giga was too spaced, Sansation too techno, Share too square."
+  },
+  "text": {
+   "family": "Encode Sans",
+   "weight": 400,
+   "licence": "OFL-1.1",
+   "files": [
+    "fonts/encode-sans-400.ttf",
+    "fonts/encode-sans-500.ttf"
+   ]
+  },
+  "cjk": "Noto Sans SC (OFL-1.1) for Chinese, always in the stack"
+ },
+ "element": {
+  "name": "The lane",
+  "what": "Hairline lanes in Lane at 22% opacity, one stroke of the mark apart, always vertical; exactly one lane is filled, and it holds whatever is waiting for you.",
+  "rule": "Vertical only, equal pitch, at most one filled lane per surface; the filled lane always holds the one thing that needs the reader (the waiting agent, the button, the date), never decoration.",
+  "file": "element/lanes.png"
+ },
+ "voice": {
+  "tagline": "Every agent in its own lane.",
+  "principles": [
+   {
+    "we": "Exact",
+    "not": "Hype",
+    "example": "Three agents running. Codex is waiting for you."
+   },
+   {
+    "we": "Plain",
+    "not": "Clever",
+    "example": "Each agent works in its own worktree, so their changes never collide."
+   },
+   {
+    "we": "Calm",
+    "not": "Urgent",
+    "example": "Nothing needs you right now."
+   }
+  ],
+  "lines": {
+   "headline": "Every agent in its own lane.",
+   "about": "Wavi is a Mac app for running many CLI coding agents at once. Each one keeps its own terminal and its own worktree, and Wavi tells you whose turn it is.",
+   "button": "Download for Mac",
+   "error": "Codex stopped. Its worktree is kept, so you can see what it changed.",
+   "status": "Codex is waiting for you"
+  },
+  "words": {
+   "use": [
+    "lane",
+    "worktree",
+    "waiting for you",
+    "your turn",
+    "on your Mac"
+   ],
+   "never": [
+    "army",
+    "10x",
+    "supercharge",
+    "revolutionary",
+    "AI-powered"
+   ]
+  }
+ },
+ "visuals": [
+  {
+   "name": "Key picture",
+   "file": "tiles/key.html"
+  },
+  {
+   "name": "The lane",
+   "file": "tiles/lanes.html"
+  }
+ ],
+ "applications": [
+  {
+   "name": "wavi.autos hero",
+   "file": "tiles/site.html"
+  },
+  {
+   "name": "Dock icon",
+   "file": "tiles/dock.html"
+  },
+  {
+   "name": "Launch posters on a wall",
+   "file": "tiles/posters.html"
+  },
+  {
+   "name": "Live Activity on the iPhone",
+   "file": "tiles/phone.html",
+   "size": [
+    720,
+    900
+   ]
+  },
+  {
+   "name": "Social profile",
+   "file": "tiles/profile.html"
+  }
+ ],
+ "board": {
+  "layout": "bento",
+  "mat": "#E9E7EF",
+  "tiles": [
+   "visual0",
+   "lockup",
+   "symbol3d",
+   "app3",
+   "app1",
+   "app0",
+   "app4",
+   "app2",
+   "visual1",
+   "construction",
+   "type",
+   "palette"
+  ],
+  "rows": [
+   [
+    "visual0",
+    "lockup"
+   ],
+   [
+    "symbol3d",
+    "app3"
+   ],
+   [
+    "app1",
+    "app0"
+   ],
+   [
+    "app4",
+    "app2"
+   ],
+   [
+    "visual1",
+    "construction",
+    "type"
+   ]
+  ]
+ },
+ "review": {
+  "accepted": [
+   "No silhouette tile: the symbol alone already appears twice beside the lockup (the glass object and its construction); a third appearance would break the board's own rule.",
+   "app3, app1, app0, app4 are screens (iPhone lock screen, Dock, wavi.autos, a social profile), not printed matter: they stand on a ground as screens do; the printed matter (the posters) is pasted on the photographed wall."
+  ]
+ }
+}
