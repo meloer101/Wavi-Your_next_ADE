@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 import { claudeOrCodex, CLI_AGENTS } from '@shared/agents'
 import { inputLineText, normalizeSendText } from '@shared/send-protocol'
 import { attachmentInput, imageExtension, insertablePath, isDragTempPath, shellEscapePath } from './attachments'
-import { cellText, findPathCandidates, pathLabel, resolvedCandidates } from './file-links'
+import { cellText, findPathCandidates, resolvedCandidates } from './file-links'
 import { openableUrl, URL_PATTERN } from './links'
 
 const FILE = join(__dirname, '../../../mac/WaviPackage/Tests/WaviKitTests/Vectors/terminal-links.json')
@@ -150,12 +150,6 @@ function compute() {
         taken: resolvedCandidates(findPathCandidates(text), resolved).map(({ candidate, path }) => ({ start: candidate.start, end: candidate.end, path }))
       }
     }),
-    labels: [
-      ['src/a.ts', null, null],
-      ['src/a.ts', 19, null],
-      ['src/a.ts', 19, 5],
-      ['src/a.ts', null, 5]
-    ].map(([path, line, column]) => ({ path, line, column, out: pathLabel(path as string, line as number | null, column as number | null) })),
     cells: CELL_ROWS.map((cells) => ({ cells, out: cellText(cells) }))
   }
 }

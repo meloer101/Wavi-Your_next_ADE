@@ -269,17 +269,20 @@ enum TerminalInput {
   }
 
   /// What the pointer over a check terminal shows: the hovered link's text, its underline (in cells: row, first
-  /// column, count) and how many times a line was read from the buffer.
+  /// column, count), how many times a line was read from the buffer, and the hint.
   struct CheckHover: Equatable {
     var link: String?
     var underline: [[Int]]
     var reads: Int
+    var hint: String?
   }
 
   /// Moves the pointer over cell (`row`, `col`) of a check terminal (`col` nil: off the view), or feeds it `output`
   /// (each as the live view does), then says what it shows.
   @MainActor
-  func terminalHover(_ id: String, row: Int? = nil, col: Int? = nil, output: String? = nil) -> CheckHover? {
+  func terminalHover(
+    _ id: String, row: Int? = nil, col: Int? = nil, output: String? = nil, command: Bool = false
+  ) -> CheckHover? {
     guard let view = checkTerminals[id] else { return nil }
     let hover = checkHovers[id] ?? TerminalLinkHover(view: view, terminal: id)
     checkHovers[id] = hover
@@ -288,9 +291,11 @@ enum TerminalInput {
       view.feed(text: output)
       hover.outputFed()
     }
+    hover.commandChanged(command)
     if let row, let col {
       hover.moved(
-        to: NSPoint(x: (CGFloat(col) + 0.5) * size.width, y: view.bounds.height - (CGFloat(row) + 0.5) * size.height))
+        to: NSPoint(x: (CGFloat(col) + 0.5) * size.width, y: view.bounds.height - (CGFloat(row) + 0.5) * size.height),
+        command: command)
     }
     let text = hover.hovered.map { hovered in
       (hovered.line.text as NSString).substring(
@@ -302,7 +307,7 @@ enum TerminalInput {
         Int((segment.minX / size.width).rounded()), Int((segment.width / size.width).rounded()),
       ]
     }
-    return CheckHover(link: text, underline: underline, reads: hover.reads)
+    return CheckHover(link: text, underline: underline, reads: hover.reads, hint: view.toolTip)
   }
 
   /// A terminal's selected text and font size (what ⌘F found, what ⌘+ made it), for the menu check.
@@ -625,6 +630,8 @@ private final class EngineView: TerminalView {
   // MARK: - Links (PRD F17)
 
   private var pressedCell: (row: Int, col: Int)?
+  /// A ⌘-press on a link with mouse reporting on: the click is the link's, not the program's.
+  private var pressedLink = false
   /// SwiftTerm opened an OSC 8 link during this mouse-up.
   fileprivate var openedOsc8 = false
   private lazy var linkHover = TerminalLinkHover(view: self, terminal: session.id)
@@ -641,7 +648,12 @@ private final class EngineView: TerminalView {
 
   override func mouseMoved(with event: NSEvent) {
     super.mouseMoved(with: event)
-    linkHover.moved(to: convert(event.locationInWindow, from: nil))
+    linkHover.moved(to: convert(event.locationInWindow, from: nil), command: event.modifierFlags.contains(.command))
+  }
+
+  override func flagsChanged(with event: NSEvent) {
+    super.flagsChanged(with: event)
+    linkHover.commandChanged(event.modifierFlags.contains(.command))
   }
 
   override func mouseExited(with event: NSEvent) {
@@ -651,24 +663,33 @@ private final class EngineView: TerminalView {
 
   override func mouseDown(with event: NSEvent) {
     let point = convert(event.locationInWindow, from: nil)
-    pressedCell = event.clickCount == 1 ? linkHover.cellAt(point) : nil
+    let cell = linkHover.cellAt(point)
+    pressedCell = event.clickCount == 1 ? cell : nil
+    pressedLink =
+      event.clickCount == 1 && getTerminal().mouseMode != .off && event.modifierFlags.contains(.command)
+      && cell.flatMap(linkHover.link(at:)) != nil
+    if pressedLink { return }
     super.mouseDown(with: event)
   }
 
-  /// A click on a link (the pointer still on the cell it was pressed on, nothing selected) opens it: plain in the app,
-  /// ⌘ outside it.
+  /// A click on a link (the pointer still on the cell it was pressed on, nothing selected) opens it
+  /// (`TerminalLinkActions.click`): plain in the app, ⌘ outside it; with mouse reporting on only ⌘, in the app.
   override func mouseUp(with event: NSEvent) {
     let pressed = pressedCell
+    let ownClick = pressedLink
     pressedCell = nil
+    pressedLink = false
     openedOsc8 = false
-    super.mouseUp(with: event)
+    if !ownClick { super.mouseUp(with: event) }
     // ⌘ on an OSC 8 link: SwiftTerm opened it (`requestOpenLink`).
     if openedOsc8 { return }
     let point = convert(event.locationInWindow, from: nil)
     guard let pressed, let cell = linkHover.cellAt(point), cell == pressed, !selectionActive,
-      let link = linkHover.link(at: cell)
+      let link = linkHover.link(at: cell),
+      let external = TerminalLinkActions.click(
+        mouseReporting: getTerminal().mouseMode != .off, command: event.modifierFlags.contains(.command))
     else { return }
-    TerminalLinkActions.open(link.target, terminal: session.id, external: event.modifierFlags.contains(.command))
+    TerminalLinkActions.open(link.target, terminal: session.id, external: external)
   }
 
   override func menu(for event: NSEvent) -> NSMenu? {
@@ -767,6 +788,8 @@ private final class TerminalLinkHover {
   private var shown = 0
   /// Where the pointer is over the view; nil once it left. A link found later is looked for here.
   private var hoverPoint: NSPoint?
+  /// ⌘ is held: with mouse reporting on, only then are links shown.
+  private var command = false
   /// The link under the pointer and the line it is in.
   private(set) var hovered: (line: LineLinks, link: TerminalLink)?
   /// The line read last and its links found so far.
@@ -788,10 +811,21 @@ private final class TerminalLinkHover {
     self.terminal = terminal
   }
 
-  func moved(to point: NSPoint) {
+  func moved(to point: NSPoint, command: Bool) {
     hoverPoint = point
+    self.command = command
     hover(at: point)
   }
+
+  /// ⌘ went down or up with the pointer still: with mouse reporting on, the link under it shows or goes.
+  func commandChanged(_ command: Bool) {
+    guard command != self.command else { return }
+    self.command = command
+    if let hoverPoint { hover(at: hoverPoint) }
+  }
+
+  /// A TUI took the mouse: plain clicks and moves are its own.
+  private var mouseReporting: Bool { view.map { $0.getTerminal().mouseMode != .off } ?? false }
 
   func exited() {
     hoverPoint = nil
@@ -869,12 +903,13 @@ private final class TerminalLinkHover {
   }
 
   private func hover(at point: NSPoint) {
+    if mouseReporting && !command { return clearHover() }
     guard let cell = cellAt(point), let line = links(at: cell.row) else { return clearHover() }
     guard let link = link(in: line, at: cell) else { return clearHover() }
     if let hovered, hovered.link == link, hovered.line.rows == line.rows { return }
     hovered = (line, link)
     showUnderline(line, link)
-    view?.toolTip = TerminalLinkActions.hint(link.target)
+    view?.toolTip = TerminalLinkActions.hint(link.target, mouseReporting: mouseReporting)
     NSCursor.pointingHand.set()
   }
 
@@ -1048,7 +1083,8 @@ extension EngineView: @preconcurrency TerminalViewDelegate {
   /// that click is the one that reaches the built-in browser here.
   func requestOpenLink(source: TerminalView, link: String, params: [String: String]) {
     openedOsc8 = true
-    BrowserPages.shared.terminalLink(session: session.id, link: link, external: false)
+    // SwiftTerm opens an OSC 8 link on a ⌘-click: outside Wavi, as a ⌘-click on a plain-text link (the TS).
+    BrowserPages.shared.terminalLink(session: session.id, link: link, external: true)
   }
 
   func bell(source: TerminalView) { NSSound.beep() }

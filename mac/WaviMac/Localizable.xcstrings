@@ -5209,6 +5209,42 @@
         }
       }
     },
+    "⌘ 单击在内置浏览器打开" : {
+      "comment" : "terminal link hint with mouse reporting on",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘-click to open in the built-in browser"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘ 单击在内置浏览器打开"
+          }
+        }
+      }
+    },
+    "⌘ 单击预览" : {
+      "comment" : "terminal link hint with mouse reporting on",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘-click to preview"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘ 单击预览"
+          }
+        }
+      }
+    },
     "单击在内置浏览器打开 · ⌘ 单击用系统浏览器打开" : {
       "comment" : "terminal link hint",
       "extractionState" : "manual",

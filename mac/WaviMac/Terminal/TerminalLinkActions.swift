@@ -72,17 +72,27 @@ enum TerminalLinkActions {
     }
   }
 
-  /// The hover hint (`linkHint`): the address or the path with its line, then what a click does.
-  static func hint(_ target: TerminalLink.Target) -> String {
+  /// The hover hint: what a click does, one line (Figma 143C; the TS's `linkHint` puts the address above it). With
+  /// mouse reporting on (a TUI that takes the mouse) only a ⌘-click opens a link, in the app.
+  static func hint(_ target: TerminalLink.Target, mouseReporting: Bool = false) -> String {
+    let browser: Bool
     switch target {
-    case .url(let url):
-      return (TerminalLinks.openableUrl(url) ?? url) + "\n" + String(ui: "单击在内置浏览器打开 · ⌘ 单击用系统浏览器打开")
-    case .file(let path, let line, let column):
-      let label = TerminalLinks.pathLabel(path, line: line, column: column)
-      return label + "\n"
-        + (BrowserRules.isHtmlFile(path)
-          ? String(ui: "单击在内置浏览器打开 · ⌘ 单击用默认编辑器打开") : String(ui: "单击预览 · ⌘ 单击用默认编辑器打开"))
+    case .url: browser = true
+    case .file(let path, _, _): browser = BrowserRules.isHtmlFile(path)
     }
+    if mouseReporting { return browser ? String(ui: "⌘ 单击在内置浏览器打开") : String(ui: "⌘ 单击预览") }
+    switch target {
+    case .url: return String(ui: "单击在内置浏览器打开 · ⌘ 单击用系统浏览器打开")
+    case .file:
+      return browser ? String(ui: "单击在内置浏览器打开 · ⌘ 单击用默认编辑器打开") : String(ui: "单击预览 · ⌘ 单击用默认编辑器打开")
+    }
+  }
+
+  /// What a click on a link does: nil, nothing (the click is the program's); otherwise whether it opens outside Wavi.
+  /// Plain in the app and ⌘ outside it; with mouse reporting on, plain clicks are the program's and ⌘ opens in the app
+  /// (as iTerm2 and Ghostty; the TS opens on a plain click there too).
+  static func click(mouseReporting: Bool, command: Bool) -> Bool? {
+    mouseReporting ? (command ? false : nil) : command
   }
 
   /// Whether the terminal is a session shown in a secondary window (`inSecondaryWindow`).

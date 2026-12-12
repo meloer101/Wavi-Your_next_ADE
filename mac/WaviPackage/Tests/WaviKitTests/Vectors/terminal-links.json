@@ -3515,32 +3515,6 @@
       "taken": []
     }
   ],
-  "labels": [
-    {
-      "path": "src/a.ts",
-      "line": null,
-      "column": null,
-      "out": "src/a.ts"
-    },
-    {
-      "path": "src/a.ts",
-      "line": 19,
-      "column": null,
-      "out": "src/a.ts:19"
-    },
-    {
-      "path": "src/a.ts",
-      "line": 19,
-      "column": 5,
-      "out": "src/a.ts:19:5"
-    },
-    {
-      "path": "src/a.ts",
-      "line": null,
-      "column": 5,
-      "out": "src/a.ts"
-    }
-  ],
   "cells": [
     {
       "cells": [

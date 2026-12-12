@@ -410,6 +410,20 @@
         "output that rewrites the hovered line takes its underline away",
         rewritten?.link == nil && rewritten?.underline.isEmpty == true, "\(String(describing: rewritten))")
 
+      _ = makeCheckTerminal(
+        claude, columns: 60, rows: 6, text: "\u{1b}[?1000h\u{1b}[?1006hsee src/renderer/tabs.ts and docs/说明.md")
+      let plain = terminalHover(claude, row: 0, col: 31)
+      _ = terminalHover(claude, row: 0, col: 31, command: true)
+      _ = await wait(seconds: 5) { terminalHover(claude, command: true)?.link != nil }
+      let held = terminalHover(claude, command: true)
+      let released = terminalHover(claude)
+      check(
+        "with mouse reporting on (a TUI took the mouse) a link shows only while ⌘ is held, with the ⌘-click hint",
+        plain?.link == nil && plain?.reads == 0 && held?.link == "docs/说明.md" && held?.hint == "⌘ 单击预览"
+          && held?.underline == [[0, 29, 12]] && released?.link == nil && released?.underline.isEmpty == true,
+        "plain \(String(describing: plain)), held \(String(describing: held)), released \(String(describing: released))"
+      )
+
       let panel = PanelTerminalId.make(worktreeId, 1)
       _ = makeCheckTerminal(panel, columns: 80, rows: 4, text: "$ npx eslint\r\n" + sample[2])
       let panelLinks = await linksAt(panel, 1)
@@ -466,9 +480,24 @@
         fileMenu == ["预览", "用默认编辑器打开", "在 Finder 中显示", "", "复制路径"]
           && urlMenu == ["在内置浏览器打开", "用系统浏览器打开", "复制链接"],
         "\(fileMenu) / \(urlMenu)")
-      let hint = TerminalLinkActions.hint(url)
+      let hints = [
+        TerminalLinkActions.hint(url), TerminalLinkActions.hint(tabsLink), TerminalLinkActions.hint(html),
+        TerminalLinkActions.hint(url, mouseReporting: true), TerminalLinkActions.hint(tabsLink, mouseReporting: true),
+      ]
       check(
-        "a URL's hover hint (143C)", hint == "http://localhost:5173/\n单击在内置浏览器打开 · ⌘ 单击用系统浏览器打开", hint)
+        "the hover hint is one line of what a click does (143C); with mouse reporting on it names the ⌘-click",
+        hints == [
+          "单击在内置浏览器打开 · ⌘ 单击用系统浏览器打开", "单击预览 · ⌘ 单击用默认编辑器打开", "单击在内置浏览器打开 · ⌘ 单击用默认编辑器打开",
+          "⌘ 单击在内置浏览器打开", "⌘ 单击预览",
+        ],
+        "\(hints)")
+      let clicks = [(false, false), (false, true), (true, false), (true, true)].map {
+        TerminalLinkActions.click(mouseReporting: $0.0, command: $0.1)
+      }
+      check(
+        "a click opens in the app, ⌘ outside it; with mouse reporting on a plain click is the program's and ⌘ opens in "
+          + "the app",
+        clicks == [false, true, nil, false], "\(clicks)")
 
       // MARK: The 文件 view's double-click
 

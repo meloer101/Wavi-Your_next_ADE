@@ -82,11 +82,7 @@ private func int(_ value: JSONValue?) -> Int? { value?.number.map { Int($0) } }
   }
 }
 
-@Test func pathLabelsAndCellTextMatchTheTS() {
-  for item in vectors["labels"]?.array ?? [] {
-    let out = TerminalLinks.pathLabel(item["path"]?.string ?? "", line: int(item["line"]), column: int(item["column"]))
-    #expect(out == item["out"]?.string)
-  }
+@Test func cellTextMatchesTheTS() {
   for item in vectors["cells"]?.array ?? [] {
     let cells = (item["cells"]?.array ?? []).map {
       TerminalLinks.Cell(chars: $0["chars"]?.string ?? "", width: int($0["width"]) ?? 0)

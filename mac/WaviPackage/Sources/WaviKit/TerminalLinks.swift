@@ -139,12 +139,6 @@ public enum TerminalLinks {
     return out
   }
 
-  /// The hover hint's first line for a path link: `path`, `path:line`, `path:line:column` (`pathLabel`).
-  public static func pathLabel(_ path: String, line: Int?, column: Int?) -> String {
-    guard let line else { return path }
-    return "\(path):\(line)" + (column.map { ":\($0)" } ?? "")
-  }
-
   private static func parseRun(_ run: String, _ index: Int) -> PathCandidate? {
     var start = index
     var body = run
