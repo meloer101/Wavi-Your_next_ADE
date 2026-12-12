@@ -127,7 +127,8 @@ final class AgentHooks {
         sessionId: id, shell: PlainLaunch.loginShell, base: AppEnvironment.current(), cwd: realCwd)
       return (plain.argv, env ?? [:])
     }
-    switch await launcher.prepareAgent(kind, sessionId: id, cwd: realCwd) {
+    // An agent that starts after the repository's setup script waits for its end to count down (`armStartWatchdog`).
+    switch await launcher.prepareAgent(kind, sessionId: id, cwd: realCwd, deferStartWatchdog: options.before != nil) {
     case .ready(let hooks):
       let argv = PlainLaunch.prepare(kind, id, cwd, options: withDispatch(hooks.applied(to: options))).argv
       return (argv, hooks.env.merging(dispatchEnv) { $1 })
@@ -139,6 +140,9 @@ final class AgentHooks {
       return (plain.argv, plain.env.merging(dispatchEnv) { $1 })
     }
   }
+
+  /// The setup script before the agent ended: the agent's SessionStart countdown starts now.
+  func armStartWatchdog(_ id: String) { launcher?.armStartWatchdog(id) }
 
   /// What became of a session's process.
   func lifecycle(_ id: String, _ event: DaemonTerminals.Lifecycle) {

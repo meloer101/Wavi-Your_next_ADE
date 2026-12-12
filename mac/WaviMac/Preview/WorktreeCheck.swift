@@ -7,7 +7,8 @@
 // controls and ⌘⏎ (keys sent to the window, nothing system-wide): the repository offers 新 worktree and preselects it,
 // the other folder has it off with the reason; ⌘⏎ makes the worktree (`git worktree list`, `branch.<b>.base`), the
 // workspace saves it with the session, which is shown and whose terminal runs in it; 当前目录 is then remembered for
-// the project on the next opening and in workspace.json. The repository's `.tr/settings.toml` has a setup script, so
+// the project on the next opening and in workspace.json. The repository's `.tr/settings.toml` has a setup script (its
+// approval sheet answered by `GitAlerts.answer`), so
 // 准备 names it (RepoScriptsService.hasSetupScript). The right panel's + 新建会话 (`Overlays.newSessionWorktree` on the
 // new worktree) opens the sheet on that worktree: 当前目录 there, and 创建 adds the session to it; the preset is cleared
 // when the sheet closes. Launch issues (launch-issues.ts, SessionErrorBar.tsx): a worktree git refuses (its branch made
@@ -51,6 +52,8 @@
         return [Result(check: "worktrees", pass: false, detail: "launch with -WaviProfile")]
       }
       _ = await wait(seconds: 10) { store.loaded }
+      // 准备 runs the repository's setup script, approved once first (P9): the check answers the sheet.
+      GitAlerts.answer = { _ in true }
       var daemon: DaemonTerminals?
       for _ in 0..<50 where daemon == nil {
         if case .ready(let ready) = terminals.phase { daemon = ready } else { await settle() }

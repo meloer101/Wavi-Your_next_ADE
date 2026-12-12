@@ -72,13 +72,18 @@ final class Terminals {
         hooks.lifecycle(id, event)
         panel.lifecycle(id, event)
         issues.lifecycle(id, event)
+        ScriptRuns.shared.lifecycle(id, event)
         switch event {
         case .exited, .failed: self?.ended(id)
         case .spawned: self?.signals.forget(id)
         default: break
         }
       }
-      terminals.onText = { [signals] id, text in signals.output(id, text) }
+      terminals.onText = { [signals] id, text in
+        signals.output(id, text)
+        // The repository's setup runner reports through its own marker (PRD F4).
+        ScriptRuns.shared.output(id, text)
+      }
       TerminalTitles.changed = { [panel, signals] id, title in
         if PanelTerminalId.isPanel(id) { panel.setTitle(id, title) } else { signals.title(id, title) }
       }

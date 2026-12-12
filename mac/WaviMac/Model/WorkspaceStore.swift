@@ -212,6 +212,17 @@ final class WorkspaceStore {
     if case .agent(let agent) = session.kind, agent.spec.status != .hooks, agent.spec.continueLatest != nil {
       updateSession(id) { $0.agentSessionId = AgentLaunch.continueLatest }
     }
+    // The Run button's terminal runs the worktree's `run` script, only when started from it (ScriptRuns).
+    if session.runScript {
+      guard let run = await ScriptRuns.shared.runLaunch(id, cwd: worktree.path), self.session(id) != nil else { return }
+      requests[id] = HostSpawnRequest(
+        id: id, cwd: worktree.path, agent: session.kind.rawValue, command: run.argv[0],
+        args: Array(run.argv.dropFirst()),
+        env: run.env.isEmpty ? nil : run.env, baseEnv: AppEnvironment.current(), cols: 80, rows: 24)
+      return
+    }
+    // A new worktree's first launch runs the repository's setup script first (PRD F4).
+    if let before = await ScriptRuns.shared.setupBefore(id, cwd: worktree.path) { options.before = before }
     let launch = await prepareLaunch(session.kind, id, worktree.path, options)
     let env = launch.env.merging(await portEnv(worktree.path)) { $1 }
     // Closed while it was being prepared.
@@ -372,6 +383,32 @@ final class WorkspaceStore {
     return id
   }
 
+  /// The Run button's terminal for a worktree (workspace-model.ts `addRunSession`): a plain terminal session titled
+  /// `run`, shown; nil when the worktree is gone. Its script starts only from the Run button (ScriptRuns).
+  func addRunSession(_ worktreeId: String) -> String? {
+    guard !isPreview, file.worktrees.contains(where: { $0.id == worktreeId }) else { return nil }
+    var json = file.json.object ?? JSONObject()
+    let id = Self.makeId("s")
+    let now = now()
+    json["sessions"] = .array(
+      (json["sessions"]?.array ?? []) + [
+        Self.object([
+          ("id", .string(id)), ("worktreeId", .string(worktreeId)), ("kind", .string(AgentKind.shell.rawValue)),
+          ("title", .string("run")), ("startedAt", .number(now)), ("lastActivityAt", .number(now)),
+          ("script", .string("run")),
+        ])
+      ])
+    json["activeSessionId"] = .string(id)
+    var tabs = json["worktreeTabs"]?.object ?? JSONObject()
+    tabs[worktreeId] = .string(id)
+    json["worktreeTabs"] = .object(tabs)
+    guard let next = WorkspaceFile.sanitize(.object(json), now: now), next.sessions.contains(where: { $0.id == id })
+    else { return nil }
+    set(next)
+    if let session = session(id) { track(session) }
+    return id
+  }
+
   /// Makes the worktree `create(…, holdWorktree: true)` left unmade; nothing for any other session.
   func makeHeldWorktree(_ id: String) {
     guard let make = unmade.removeValue(forKey: id) else { return }
@@ -396,6 +433,15 @@ final class WorkspaceStore {
       return
     }
     guard let failure else {
+      // 准备 covers the setup script too (creation.ts `createWorktreeFor`): approved before the terminal starts. The
+      // folder's scripts are read again either way, now that it exists (the Run button).
+      if let path = worktree(of: id)?.path {
+        if case .object(let make) = raw, make["prepare"] == .bool(true) {
+          await ScriptRuns.shared.prepareSetup(id, worktreePath: path)
+        } else {
+          ScriptRuns.shared.refresh(path)
+        }
+      }
       held.remove(id)
       await prepare(id)
       return
@@ -424,6 +470,7 @@ final class WorkspaceStore {
       held.remove(id)
       unmade[id] = nil
       launchIssues?.clear(id)
+      ScriptRuns.shared.closed(id)
     }
     set(clean)
   }

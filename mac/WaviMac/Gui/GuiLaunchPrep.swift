@@ -2,8 +2,8 @@
 // `readImage` of src/main/gui/index.ts. The argument vector and environment are WaviKit's GuiLaunchCommand; Claude gets
 // its per-launch hooks (AgentHooks) and CLAUDE_CODE_ENTRYPOINT=wavi. In the pty daemon the agent runs inside the login
 // shell, which finds it on its PATH; as the app's child (no daemon) it is looked up on that PATH first.
-// Dispatch (`wavi` on PATH, the system prompt, PRD F21) comes from DispatchHub through `hooks.dispatch`.
-// Not ported yet: the worktree's TR_PORT.
+// Dispatch (`wavi` on PATH, the system prompt, PRD F21) comes from DispatchHub through `hooks.dispatch`. The worktree's
+// TR_PORT (PRD F4) is the caller's `portEnv` (WorkspaceStore.portEnv, what every terminal of the folder gets).
 import Foundation
 import WaviCore
 import WaviKit
@@ -13,10 +13,11 @@ enum GuiLaunchPrep {
   /// Claude's API takes pictures up to 5 MB; a bigger one goes as its path instead.
   nonisolated static let maxImageBytes = 5 * 1024 * 1024
 
-  /// The process for a launch. `durable`: the agent runs in the pty daemon, whose hooks reach this app.
-  static func prepare(_ launch: GuiLaunch, resume: String?, hooks: AgentHooks, durable: Bool) async throws
-    -> PreparedLaunch
-  {
+  /// The process for a launch. `durable`: the agent runs in the pty daemon, whose hooks reach this app. `portEnv`: the
+  /// folder's TR_PORT, set after the hooks' and dispatch's variables (src/main/gui/index.ts `prepare`).
+  static func prepare(
+    _ launch: GuiLaunch, resume: String?, hooks: AgentHooks, durable: Bool, portEnv: [String: String] = [:]
+  ) async throws -> PreparedLaunch {
     let agent = launch.agent
     guard let driver = agent.gui else {
       throw GuiLaunchFailure(
@@ -49,6 +50,7 @@ enum GuiLaunchPrep {
     for variable in GuiLaunchCommand.env(agent, permission: launch.permission) { env[variable.name] = variable.value }
     for (name, value) in hookSet?.env ?? [:] { env[name] = value }
     for (name, value) in dispatch?.env ?? [:] { env[name] = value }
+    for (name, value) in portEnv { env[name] = value }
     // Mandatory (PRD F23 / §6.17): the GUI's own label, not the `sdk-cli` one -p would otherwise report.
     if claude { env["CLAUDE_CODE_ENTRYPOINT"] = "wavi" }
     let home = AgentsInstalled.home(base)
