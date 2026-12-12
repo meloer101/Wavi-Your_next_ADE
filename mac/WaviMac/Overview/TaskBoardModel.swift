@@ -29,12 +29,12 @@ struct TaskCardState: Identifiable {
 }
 
 /// A card's motion (motion.ts / Note.module.css): it lands (a root), slides out of its parent (a child, staggered), its
-/// pin drops, it begins waiting on the user, it finishes.
+/// pin drops, it finishes, it is canceled.
 struct TaskNoteCue: Equatable {
   enum Kind: Equatable {
     case land
     case slide(Int)
-    case pin, attention, done
+    case pin, done, cancel
   }
 
   let kind: Kind
@@ -179,6 +179,8 @@ final class TaskBoardModel {
     case .parent: String(ui: "上级卡片已经不在了")
     case .depth: String(ui: "子任务最多两层")
     case .limit: String(ui: "这个项目的卡片已经满了")
+    // The rules admit it: what is left to fail is copying its files, or writing the board.
+    case nil where !(draft.attachments ?? []).isEmpty: String(ui: "附件没能复制，卡片没有贴上")
     case nil: String(ui: "没能贴上这张卡片")
     }
   }
@@ -276,8 +278,8 @@ final class TaskBoardModel {
     // A card made with its session lands or slides; its pin is not dropped a second time.
     let entering = Set(moved.land + moved.slide.map(\.id))
     for id in moved.pin where !entering.contains(id) { play(id, .pin) }
-    for id in moved.attention { play(id, .attention) }
     for id in moved.done { play(id, .done) }
+    for id in moved.cancel { play(id, .cancel) }
     for id in moved.land { play(id, .land) }
     for slide in moved.slide { play(slide.id, .slide(slide.order)) }
     for id in moved.removed { next[id] = nil }

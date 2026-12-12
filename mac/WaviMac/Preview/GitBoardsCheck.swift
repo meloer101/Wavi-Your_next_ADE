@@ -2,14 +2,16 @@
 // GitHub and the task board, Figma section 146) on a git repository it makes with a bare origin, then quits (0 when
 // every check passed):
 // - the commit card's data (body, co-author's agent, files) from `git show` of a commit with a Co-Authored-By trailer;
-//   the worktree card's text for the preview's rows;
+//   an unreadable sha is not cached; which card a graph pill opens (a checked-out branch's or a worktree pill's is the
+//   worktree's) and the worktree row the graph reads for it; the worktree card's text for the preview's rows;
 // - 交给 agent: an issue's task (title, prompt, branch, link), the session HandOff makes records the issue, and the
 //   header's 自动领取 #N finds it; a PR has no task;
 // - 待审阅 / 排队 on the GitHub page's rows;
-// - 批准 #N: the git button's primary while the session's claimed issue waits, then its chain: the squash on main ends
-//   with `Closes #N`, main reaches the origin, the watcher hears `approved` then `merged`;
+// - 批准 #N: the git button's primary while the session's claimed issue waits; while another step runs on the
+//   worktree it says 正在合并或推送 and merges nothing; then its chain: the squash on main ends with `Closes #N`, main
+//   reaches the origin, the watcher hears `approved` then `merged`;
 // - the task board: an agent session gets its own card, `wavi run` puts the child's under it, closing the session takes
-//   its card off the board, a card's files are copied with it.
+//   its card off the board, a card's files are copied with it, one whose files cannot be copied is refused with why.
 // `-WaviGitBoardsShots <dir>`: the 146 frames drawn off screen (commit card, worktree card, the GitHub page, an issue's
 // detail, the header's chip, the new-card box, a card's detail) in both appearances.
 #if DEBUG
@@ -77,6 +79,8 @@
     private static func live(
       _ store: WorkspaceStore, _ buttons: GitButtons, _ terminals: Terminals, _ guis: GuiSessions
     ) async -> [Result] {
+      // The window's status store; the main window does not open when the app is started from the command line.
+      let status = buttons.status ?? StatusStore.preview(ShellState.preview)
       var results: [Result] = []
       func check(_ name: String, _ pass: Bool, _ detail: String) {
         results.append(Result(check: name, pass: pass, detail: detail))
@@ -121,6 +125,38 @@
         detail?.body == "Keep the cookie." && agent == .claude && detail?.fileCount == 1
           && detail?.files.first?.path == "login.ts" && detail?.parents.count == 1,
         "body \(detail?.body ?? "-"), agent \(agent?.rawValue ?? "-"), files \(detail?.files.map(\.path) ?? [])")
+      let missing = String(repeating: "d", count: 40)
+      let unreadable = await CommitDetails.read(repo, missing)
+      let afterMiss = CommitDetails.kept(repo, missing)
+      let afterHit = CommitDetails.kept(repo, hash)
+      check(
+        "an unreadable commit is not cached (the next hover asks git again); a read one is, under the cap",
+        unreadable == nil && !afterMiss.has && afterHit.has && afterHit.count <= CommitDetails.cacheMax,
+        "missing kept \(afterMiss.has), read kept \(afterHit.has), \(afterHit.count) kept")
+      // The graph's worktrees are git's paths, symlinks resolved (/private/var, where Foundation says /var).
+      let realRepo = await git(repo, ["rev-parse", "--show-toplevel"])
+      let realTree = await git(tree, ["rev-parse", "--show-toplevel"])
+      let worktrees = [
+        GitWorktreeEntry(path: realRepo, head: nil, branch: "main"),
+        GitWorktreeEntry(path: realTree, head: hash, branch: "fix"),
+      ]
+      let keys = [
+        GraphPill.cardKey(GraphPill(kind: .local, name: "main"), worktrees: worktrees),
+        GraphPill.cardKey(GraphPill(kind: .local, name: "fix"), worktrees: worktrees),
+        GraphPill.cardKey(GraphPill(kind: .local, name: "spare"), worktrees: worktrees),
+        GraphPill.cardKey(GraphPill(kind: .worktree, name: "fix", path: realTree), worktrees: worktrees),
+        GraphPill.cardKey(GraphPill(kind: .remote, name: "origin/main"), worktrees: worktrees),
+      ]
+      check(
+        "a pill of a checked-out branch or a worktree opens the worktree's card; another branch its own; remote none",
+        keys == ["worktree:\(realRepo)", "worktree:\(realTree)", "branch:spare", "worktree:\(realTree)", nil],
+        "\(keys)")
+      let graphRow = await GraphWorktreeCard.row(root: repo, path: realTree, store: store, status: status)
+      let graphMain = await GraphWorktreeCard.row(root: repo, path: realRepo, store: store, status: status)
+      check(
+        "the graph's worktree card reads the worktree's row from git",
+        graphRow?.name == "fix" && graphRow?.info.isMain == false && graphMain?.info.isMain == true,
+        "fix \(graphRow?.name ?? "none"), main \(graphMain.map { "\($0.name) main \($0.info.isMain)" } ?? "none")")
       if let detail {
         let commit = GitCommit(
           hash: hash, parents: detail.parents, time: Int(Date().timeIntervalSince1970) - 3600, author: "jacoy",
@@ -217,6 +253,15 @@
           "a worktree whose claimed issue waits shows 批准 #N",
           state?.primary.id == .approve && state?.primary.label == "批准 #7",
           "primary \(state.map { "\($0.primary.id) \($0.primary.label)" } ?? "none")")
+        let held = buttons.start(place.path, .commit)
+        await buttons.approve(place)
+        let busyLine = buttons.result(place)?.text
+        if held { buttons.end(place.path) }
+        let untouched = await git(repo, ["log", "-1", "--format=%s", "main"])
+        check(
+          "批准 while another step runs on the worktree says so and merges nothing",
+          held && busyLine == "正在合并或推送" && untouched == "start" && reported.isEmpty,
+          "line \(busyLine ?? "none"), main \(untouched), reported \(reported)")
         await buttons.approve(place)
         let message = await git(repo, ["log", "-1", "--format=%B", "main"])
         let pushed = await git(origin, ["log", "-1", "--format=%B", "main"])
@@ -277,6 +322,12 @@
           && Set(kept.map { ($0 as NSString).lastPathComponent }) == ["shot.png", "refresh-401.har"],
         "\(kept)")
       if let made { await board.remove([made.id]) }
+      let refused = await board.create(
+        TaskDraft(projectId: project, title: "附件不在了", attachments: [base + "/gone/missing.png"]))
+      check(
+        "a card whose files cannot be copied is not pasted, and the board says why",
+        refused == nil && board.problem == "附件没能复制，卡片没有贴上", board.problem ?? "no problem line")
+      board.problem = nil
 
       for id in [handed, fixSession].compactMap({ $0 }) { store.remove([id]) }
       store.removeProject(project)

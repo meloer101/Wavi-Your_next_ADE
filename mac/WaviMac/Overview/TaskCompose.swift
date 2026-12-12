@@ -218,7 +218,11 @@ struct TaskComposeBox: View {
   private func paste() {
     guard !busy, let split = TaskCardText.split(text) else { return }
     let projectId = state.parentId.flatMap { id in model.tasks.first { $0.id == id }?.projectId } ?? project
-    guard !projectId.isEmpty else { return }
+    // The box keeps what was typed; the board's problem line says why nothing was pasted.
+    guard !projectId.isEmpty else {
+      model.problem = String(ui: "先添加一个项目，再贴卡片")
+      return
+    }
     busy = true
     let draft = TaskDraft(
       projectId: projectId, title: split.title, parentId: state.parentId,

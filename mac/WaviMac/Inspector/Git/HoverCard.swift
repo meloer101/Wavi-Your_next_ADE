@@ -24,6 +24,9 @@ final class HoverCards {
   @ObservationIgnored private var timer: Task<Void, Never>?
   @ObservationIgnored private var panel: HoverCardPanel?
   @ObservationIgnored private var resign: (any NSObjectProtocol)?
+  /// The row and the side the shown card is placed by, for `refit`.
+  @ObservationIgnored private weak var anchor: NSView?
+  @ObservationIgnored private weak var side: NSView?
 
   /// The pointer rests on a row: its card opens after the delay, or at once while another card is open.
   func enter(_ key: String, anchor: NSView?, side: NSView?, content: @escaping () -> AnyView) {
@@ -55,10 +58,25 @@ final class HoverCards {
     if inside { timer?.cancel() } else { leave() }
   }
 
+  /// Takes the card away with its panel and the app observer: nothing stays on the window once the card is gone
+  /// (each list owns its own HoverCards, and the inspector rebuilds its lists).
   func close() {
     timer?.cancel()
     shown = nil
-    panel?.orderOut(nil)
+    if let panel {
+      panel.parent?.removeChildWindow(panel)
+      panel.orderOut(nil)
+    }
+    panel = nil
+    if let resign { NotificationCenter.default.removeObserver(resign) }
+    resign = nil
+  }
+
+  /// The shown card's content changed size (it read what it shows after it opened): measured and placed again.
+  func refit() {
+    guard shown != nil, let panel, let anchor else { return }
+    panel.fit()
+    place(panel, anchor: anchor, side: side)
   }
 
   /// Closes the card of `key` (its row left the list).
@@ -79,6 +97,15 @@ final class HoverCards {
     }
     let card = content.onHover { [weak self] inside in self?.cardHover(inside) }
     panel.show(AnyView(card), parent: window)
+    self.anchor = anchor
+    self.side = side
+    place(panel, anchor: anchor, side: side)
+    panel.orderFront(nil)
+    shown = key
+  }
+
+  private func place(_ panel: HoverCardPanel, anchor: NSView, side: NSView?) {
+    guard let window = anchor.window else { return }
     let size = panel.contentSize
     let row = window.convertToScreen(anchor.convert(anchor.bounds, to: nil))
     let screen = (window.screen ?? NSScreen.main)?.visibleFrame ?? window.frame
@@ -94,8 +121,6 @@ final class HoverCards {
     origin.x = min(max(origin.x, screen.minX + Self.edge), screen.maxX - Self.edge - size.width)
     origin.y = min(max(origin.y, screen.minY + Self.edge), screen.maxY - Self.edge - size.height)
     panel.setFrameOrigin(origin)
-    panel.orderFront(nil)
-    shown = key
   }
 }
 
@@ -122,10 +147,14 @@ private final class HoverCardPanel: NSPanel {
 
   var contentSize: CGSize { frame.size }
 
-  func show(_ view: AnyView, parent: NSWindow) {
-    host.rootView = view
+  func fit() {
     host.layoutSubtreeIfNeeded()
     setContentSize(host.fittingSize)
+  }
+
+  func show(_ view: AnyView, parent: NSWindow) {
+    host.rootView = view
+    fit()
     appearance = parent.effectiveAppearance
     if self.parent !== parent {
       self.parent?.removeChildWindow(self)

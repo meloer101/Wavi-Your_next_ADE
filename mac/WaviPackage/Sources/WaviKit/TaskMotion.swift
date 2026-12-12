@@ -1,7 +1,8 @@
 // What moved on the task board since the last look, for its motion (PRD F9 v1.250 动效; src/renderer/tasks/motion.ts
-// `diffMotion`): a card that appeared, a session that was bound (the pin), a card that began waiting on the user or
-// finished, one canceled, one that is gone. Pure: it compares two snapshots, so nothing plays on the first load, on a
-// tab switch, or on pan and zoom.
+// `diffMotion`): a card that appeared, a session that was bound (the pin), a card that finished, one canceled, one that
+// is gone. Pure: it compares two snapshots, so nothing plays on the first load, on a tab switch, or on pan and zoom.
+// The TS also lists cards that began waiting on the user, for the dot field's ripple, which the native board does
+// not draw.
 
 public enum TaskMotion {
   public struct Slide: Hashable, Sendable {
@@ -22,7 +23,6 @@ public enum TaskMotion {
     public var slide: [Slide] = []
     /// Cards that just got a session, or were made with one (the pin drops).
     public var pin: [String] = []
-    public var attention: [String] = []
     public var done: [String] = []
     public var cancel: [String] = []
     /// Cards that are gone (deleted, with what hung below them).
@@ -31,7 +31,7 @@ public enum TaskMotion {
     public init() {}
 
     public var isEmpty: Bool {
-      land.isEmpty && slide.isEmpty && pin.isEmpty && attention.isEmpty && done.isEmpty && cancel.isEmpty
+      land.isEmpty && slide.isEmpty && pin.isEmpty && done.isEmpty && cancel.isEmpty
         && removed.isEmpty
     }
   }
@@ -56,7 +56,6 @@ public enum TaskMotion {
       if seen.sessionId != nil, was.sessionId == nil { out.pin.append(id) }
       guard seen.state != was.state else { continue }
       switch seen.state {
-      case .attention: out.attention.append(id)
       case .done: out.done.append(id)
       case .canceled: out.cancel.append(id)
       default: break

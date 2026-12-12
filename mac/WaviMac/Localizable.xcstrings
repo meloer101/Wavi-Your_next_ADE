@@ -3617,6 +3617,24 @@
         }
       }
     },
+    "先添加一个项目，再贴卡片" : {
+      "comment" : "Task board: the new-card box with no project",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a project first, then paste a card"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先添加一个项目，再贴卡片"
+          }
+        }
+      }
+    },
     "先让它跑起来，再让它跑对，最后让它跑快" : {
       "comment" : "Welcome quote",
       "extractionState" : "manual",
@@ -9682,6 +9700,24 @@
         }
       }
     },
+    "无法读取这个 worktree" : {
+      "comment" : "Git graph: a worktree pill's hover card when git cannot list it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't read this worktree"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取这个 worktree"
+          }
+        }
+      }
+    },
     "无法读取这个文件" : {
       "comment" : "File preview of a file that cannot be read.",
       "localizations" : {
@@ -11175,6 +11211,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在读取 worktree…"
+          }
+        }
+      }
+    },
+    "正在读取…" : {
+      "comment" : "Git graph: a worktree pill's hover card while git lists it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取…"
           }
         }
       }
@@ -15861,6 +15915,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "附件"
+          }
+        }
+      }
+    },
+    "附件没能复制，卡片没有贴上" : {
+      "comment" : "Task board: a new card whose files could not be copied",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The attachments could not be copied; the card was not pasted"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "附件没能复制，卡片没有贴上"
           }
         }
       }

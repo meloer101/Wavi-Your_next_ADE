@@ -114,9 +114,6 @@ extension GitButtons {
     return outcome.ok
   }
 
-  /// One of the button's own steps, run for 批准; true when it went through.
-  func runStep(_ id: GitStepId, _ place: GitPlace) async -> Bool { await run(id, place) }
-
   // MARK: - the steps
 
   private func failed(_ c: StepContext, _ message: String, _ failure: GitFailure? = nil) -> Outcome {

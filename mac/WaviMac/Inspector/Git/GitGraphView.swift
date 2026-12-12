@@ -170,7 +170,7 @@ struct GraphList: View {
               commit: commit, prev: i > 0 ? data.rows[i - 1] : nil, row: data.rows[i],
               next: i + 1 < data.rows.count ? data.rows[i + 1] : nil,
               textLeft: max(textLeft, GraphLines.textLeft(data.rows[i].width)), width: width,
-              pills: data.pills[commit.hash] ?? [],
+              pills: data.pills[commit.hash] ?? [], worktrees: data.worktrees,
               age: GraphAge.text(now - Double(commit.time)), root: root
             )
             .onAppear {
@@ -227,14 +227,20 @@ private struct CommitRow: View {
   /// The list's width; the pills take at most half of the text's (GitView.module.css `.pills`).
   let width: CGFloat
   let pills: [GraphPill]
+  /// The repository's worktrees: a branch checked out in one opens the worktree's card.
+  let worktrees: [GitWorktreeEntry]
   let age: String
   let root: String?
 
   @Environment(StatusStore.self) private var status
+  @Environment(WorkspaceStore.self) private var store
+  @Environment(WorktreeServices.self) private var services
   @Environment(\.inspectorActions) private var actions
   @Environment(HoverCards.self) private var cards
   @Environment(\.cardSide) private var side
   @State private var anchor = MenuAnchor.Box()
+  /// The pointer is on the row (a pill counts): leaving a pill goes back to the commit's card only then.
+  @State private var rowHovered = false
 
   var body: some View {
     HStack(spacing: 6) {
@@ -245,14 +251,14 @@ private struct CommitRow: View {
           ForEach(pills, id: \.self) { pill in
             RefPill(pill: pill)
               .onHover { inside in
-                // A local branch's pill shows the branch's card in place of the commit's (GraphView.tsx).
-                guard pill.kind == .local, let root else { return }
+                // A worktree's or a local branch's pill shows its card in place of the commit's (GraphView.tsx).
+                guard let root, let key = GraphPill.cardKey(pill, worktrees: worktrees) else { return }
                 if inside {
-                  cards.enter("branch:\(pill.name)", anchor: anchor.view, side: side?.view) {
-                    AnyView(BranchCard(branch: pill.name, root: root))
-                  }
-                } else {
+                  cards.enter(key, anchor: anchor.view, side: side?.view) { pillCard(key, pill: pill, root: root) }
+                } else if rowHovered {
                   hoverCommit(true)
+                } else {
+                  cards.leave()
                 }
               }
           }
@@ -278,7 +284,10 @@ private struct CommitRow: View {
     }
     .background(MenuAnchor(box: anchor))
     .contentShape(.rect)
-    .onHover(perform: hoverCommit)
+    .onHover { inside in
+      rowHovered = inside
+      hoverCommit(inside)
+    }
     .onDisappear { cards.close("commit:\(commit.hash)") }
     .contextMenu {
       ForEach(GraphMenu.items(pills: pills, status: status)) { item in
@@ -286,6 +295,15 @@ private struct CommitRow: View {
       }
     }
     .accessibilityElement(children: .combine)
+  }
+
+  /// A pill's card: the worktree's (read from git's listing of that worktree) or the branch's.
+  private func pillCard(_ key: String, pill: GraphPill, root: String) -> AnyView {
+    guard key.hasPrefix("worktree:") else { return AnyView(BranchCard(branch: pill.name, root: root)) }
+    return AnyView(
+      GraphWorktreeCard(
+        root: root, path: String(key.dropFirst("worktree:".count)), store: store, status: status, services: services,
+        open: actions.select, refit: { [cards] in cards.refit() }))
   }
 
   private func hoverCommit(_ inside: Bool) {

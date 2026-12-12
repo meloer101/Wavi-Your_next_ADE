@@ -26,8 +26,9 @@ extension GitButtons {
     guard let waiting = waitingIssue(place) else { return }
     let path = place.path
     func fail(_ text: String) { show(path, ok: false, text: text) }
-    // One chain at a time: a second click while it runs says so and starts nothing.
-    guard approving[path] == nil else { return fail(String(ui: "正在合并或推送")) }
+    // One run at a time on a worktree: a second click while the chain runs, or while another step (提交, 推送) still
+    // does, says so and starts nothing (the merge inside would be refused by `start` with nothing said).
+    guard approving[path] == nil, running[path] == nil else { return fail(String(ui: "正在合并或推送")) }
     approving[path] = waiting.record.number
     defer { approving[path] = nil }
     await reload(place, force: true)
@@ -38,7 +39,7 @@ extension GitButtons {
     }
     let commits = ready.ahead
     closing[path] = waiting.record.number
-    let merged = await runStep(.merge, place)
+    let merged = await run(.merge, place)
     closing[path] = nil
     guard merged else { return }
     approvedIssues.insert(waiting.record.key)
@@ -52,7 +53,7 @@ extension GitButtons {
             ("commits", .number(Double(commits))),
           ])))
     }
-    guard await runStep(.pushBase, place) else { return }
+    guard await run(.pushBase, place) else { return }
     await reportIssue(.object(JSONObject([("key", .string(waiting.record.key)), ("type", .string("merged"))])))
   }
 }

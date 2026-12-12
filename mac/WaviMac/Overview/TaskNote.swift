@@ -296,9 +296,10 @@ struct TaskNote: View {
   }
 }
 
-/// A card's motion (Note.module.css): a root lands (scale 1.06, −2°, 380 ms spring), a child slides down out of its
-/// parent (60 ms apart), the pin's drop gives the card (.96), a card that waits or finishes pops once. With 减少动态效果
-/// a new card only fades in (120 ms) and the rest stays still.
+/// A card's motion (Note.module.css): a root lands (scale 1.06, −2°, 380 ms), a child slides down out of its parent
+/// (60 ms apart), the pin's drop presses the card 1 pt (160 ms, half a slide in), a cancel gives it (.96, 200 ms), a
+/// card that finishes pops once (the TS pops its status glyph). With 减少动态效果 a new card only fades in (120 ms) and
+/// the rest stays still.
 struct TaskNoteMotion: ViewModifier {
   let cue: TaskNoteCue?
   let reduce: Bool
@@ -310,10 +311,11 @@ struct TaskNoteMotion: ViewModifier {
     var opacity = 1.0
   }
 
-  /// Where the card starts, the peak it passes, how long it waits and how long it moves.
+  /// Where the card starts, what it passes on the way back (nil: a third of the way), how long it waits and moves.
   private struct Script {
     var from = Pose()
-    var peak = 1.0
+    var peak: Double?
+    var peakY: Double?
     var delay = 0.0
     var duration = 0.0
   }
@@ -325,19 +327,19 @@ struct TaskNoteMotion: ViewModifier {
     switch cue.kind {
     case .land:
       entering = true
-      script = Script(from: Pose(scale: 1.06, angle: -2, opacity: 0), peak: 1.06, duration: 0.38)
+      script = Script(from: Pose(scale: 1.06, angle: -2, opacity: 0), duration: 0.38)
     case .slide(let order):
       entering = true
       script = Script(from: Pose(y: -16, opacity: 0), delay: Double(order) * 0.06, duration: 0.32)
     case .pin:
       entering = false
-      script = Script(peak: 0.96, duration: 0.26)
-    case .attention:
-      entering = false
-      script = Script(peak: 1.03, duration: 0.3)
+      script = Script(peakY: 1, delay: 0.19, duration: 0.16)
     case .done:
       entering = false
       script = Script(peak: 1.04, duration: 0.3)
+    case .cancel:
+      entering = false
+      script = Script(peak: 0.96, duration: 0.2)
     }
     guard reduce else { return script }
     return entering ? Script(from: Pose(opacity: 0), duration: 0.12) : Script()
@@ -345,14 +347,16 @@ struct TaskNoteMotion: ViewModifier {
 
   func body(content: Content) -> some View {
     let s = script
+    let peak = s.peak ?? (s.from.scale + (1 - s.from.scale) / 3)
+    let peakY = s.peakY ?? (s.from.y * 2 / 3)
     content.keyframeAnimator(initialValue: Pose(), trigger: cue?.count ?? 0) { view, pose in
       view.scaleEffect(pose.scale).rotationEffect(.degrees(pose.angle)).offset(y: pose.y).opacity(pose.opacity)
     } keyframes: { _ in
       KeyframeTrack(\.scale) {
         MoveKeyframe(s.from.scale)
         LinearKeyframe(s.from.scale, duration: s.delay)
-        CubicKeyframe(s.peak, duration: s.duration * 0.35)
-        SpringKeyframe(1, duration: s.duration * 0.65, spring: .snappy)
+        CubicKeyframe(peak, duration: s.duration * 0.4)
+        SpringKeyframe(1, duration: s.duration * 0.6, spring: .snappy)
       }
       KeyframeTrack(\.angle) {
         MoveKeyframe(s.from.angle)
@@ -362,7 +366,8 @@ struct TaskNoteMotion: ViewModifier {
       KeyframeTrack(\.y) {
         MoveKeyframe(s.from.y)
         LinearKeyframe(s.from.y, duration: s.delay)
-        SpringKeyframe(0, duration: s.duration, spring: .snappy)
+        CubicKeyframe(peakY, duration: s.duration * 0.4)
+        SpringKeyframe(0, duration: s.duration * 0.6, spring: .snappy)
       }
       KeyframeTrack(\.opacity) {
         MoveKeyframe(s.from.opacity)

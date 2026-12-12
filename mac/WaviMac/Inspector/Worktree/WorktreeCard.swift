@@ -3,6 +3,7 @@
 // (a click switches to it), what is uncommitted, the conflict lines, the PR and the path with a copy button. Sections
 // without content are not drawn.
 import SwiftUI
+import WaviCore
 import WaviKit
 
 /// The card's words (model.ts `worktreeCard`); the conflict lines and the PR come from their own services.
@@ -217,5 +218,77 @@ struct WorktreeCard: View {
     if pr.state == .open || pr.state == .draft { parts.append(PullRequests.checksLabel(pr.checks, lang: AppLang.lang)) }
     if pr.state != .open { parts.append(PullRequests.prStateLabel(pr.state, lang: AppLang.lang)) }
     return parts.joined(separator: " · ")
+  }
+}
+
+extension WorktreeCard {
+  /// A row's card with what the sessions say now, its conflict lines and its PR (the Worktree view's rows and the
+  /// Git graph's worktree pills).
+  @MainActor
+  static func live(
+    _ row: WorktreeRow, root: String, status: StatusStore, services: WorktreeServices, open: @escaping (String) -> Void
+  ) -> WorktreeCard {
+    let text = WorktreeCardText.of(
+      row,
+      said: { id in
+        let state = status.state(id)
+        return state?.currentAction ?? state?.lastReply ?? ""
+      }, now: Date().timeIntervalSince1970)
+    let mark = row.recordPath.flatMap { services.radarMark(root: root, worktree: $0) }
+    return WorktreeCard(
+      card: text, radar: mark.map(RadarDetailLine.lines) ?? [], radarTone: mark?.tone,
+      pr: row.recordPath.flatMap { services.prStatus($0)?.pr }, open: open)
+  }
+}
+
+/// A worktree's card opened from the Git graph (a worktree pill, or a branch checked out in a worktree;
+/// graph-model.ts `pillCardKey`): the row is read with git's listing of that worktree, then drawn as the Worktree view
+/// draws it; the card is measured again once it is read.
+struct GraphWorktreeCard: View {
+  let root: String
+  /// The worktree's folder as git lists it (symlinks resolved).
+  let path: String
+  let store: WorkspaceStore
+  let status: StatusStore
+  let services: WorktreeServices
+  let open: (String) -> Void
+  let refit: () -> Void
+
+  @State private var row: WorktreeRow?
+  @State private var read = false
+
+  var body: some View {
+    Group {
+      if let row {
+        WorktreeCard.live(row, root: root, status: status, services: services, open: open)
+      } else {
+        HoverCardFrame {
+          (read ? Text("无法读取这个 worktree") : Text("正在读取…")).foregroundStyle(.secondary)
+        }
+      }
+    }
+    .task(id: path) {
+      row = await Self.row(root: root, path: path, store: store, status: status)
+      read = true
+      // After the update that draws it, so the panel measures the card as drawn.
+      DispatchQueue.main.async(execute: refit)
+    }
+  }
+
+  /// The row of the worktree at `path`: git's listing (details for that worktree only) joined with the project's
+  /// records and sessions; nil when git cannot list it or it is not among the worktrees.
+  @MainActor
+  static func row(root: String, path: String, store: WorkspaceStore, status: StatusStore) async -> WorktreeRow? {
+    let project = store.file.projects.first { $0.rootPath == root }?.id
+    let records = WorktreeRowInputs.records(store, projectId: project)
+    let known = records.map(\.path)
+    let listing = await Task.detached {
+      try? await GitWorktreeService(runner: WorktreeGit.runner).listWorktrees(root, knownPaths: known, only: [path])
+    }.value
+    guard let listing = listing ?? nil else { return nil }
+    let groups = WorktreeRows.build(
+      listing, records: records.map { WorktreeRecord(id: $0.id, path: $0.path) },
+      sessions: WorktreeRowInputs.sessions(store, status, records: records), root: root)
+    return groups.all.first { $0.key == path || $0.info.path == path }
   }
 }

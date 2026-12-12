@@ -1,4 +1,5 @@
-// The cases of src/renderer/tasks/motion.test.ts.
+// The cases of src/renderer/tasks/motion.test.ts (a card that begins waiting moves nothing here: the TS lists it
+// only for the dot field's ripple).
 import Testing
 import WaviKit
 
@@ -42,13 +43,13 @@ private func c(
     #expect(out.pin.sorted() == ["k", "r"])
   }
 
-  @Test func namesWaitingFinishedAndCanceled() {
+  @Test func namesFinishedAndCanceledButNotWaiting() {
     let prev = snap([("a", c(1, state: .working)), ("b", c(2, state: .working)), ("d", c(3))])
     let out = TaskMotion.diff(
       prev, snap([("a", c(1, state: .attention)), ("b", c(2, state: .done)), ("d", c(3, state: .canceled))]))
-    #expect(out.attention == ["a"])
     #expect(out.done == ["b"])
     #expect(out.cancel == ["d"])
+    #expect(out.pin.isEmpty && out.land.isEmpty && out.slide.isEmpty && out.removed.isEmpty)
   }
 
   @Test func listsTheCardsThatAreGone() {

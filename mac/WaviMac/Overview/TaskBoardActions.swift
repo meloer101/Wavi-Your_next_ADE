@@ -241,6 +241,7 @@ extension TaskBoardModel {
       await Self.leaderProbe?(.bind, id)
     #endif
     guard await update(card.id, TaskPatch(sessionId: .set(id))) != nil else {
+      SessionCardsWatch.forgetOwnCard(id)
       if let worktree = store.worktree(of: id) { store.forgetWorktrees([worktree.id]) }
       return .unbound
     }

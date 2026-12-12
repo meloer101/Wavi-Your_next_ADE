@@ -7,20 +7,32 @@ import SwiftUI
 import WaviCore
 import WaviKit
 
-/// `git show` answers by root and sha, kept while the app runs (store.ts `readCommitDetail`); nil = unreadable.
+/// `git show` answers by root and sha (store.ts `readCommitDetail` / `cachedRead`): the newest `cacheMax` are kept,
+/// the oldest dropped first; an unreadable answer (nil) is not kept, so the next hover asks git again.
 @MainActor
 enum CommitDetails {
-  private static var cache: [String: GitCommitDetail?] = [:]
+  static let cacheMax = 200
+  private static var cache: [String: GitCommitDetail] = [:]
+  /// The cache's keys, oldest first.
+  private static var order: [String] = []
   private static let service = GitGraphService(runner: WorktreeGit.runner)
 
   static func read(_ root: String, _ hash: String) async -> GitCommitDetail? {
     let key = "\(root)\u{0}\(hash)"
     if let kept = cache[key] { return kept }
-    let read = await Task.detached { try? await service.commitDetail(root, hash: hash) }.value
-    let value = read ?? nil
-    cache[key] = .some(value)
+    guard let value = await Task.detached(operation: { try? await service.commitDetail(root, hash: hash) }).value ?? nil
+    else { return nil }
+    if cache.updateValue(value, forKey: key) == nil { order.append(key) }
+    while order.count > cacheMax { cache[order.removeFirst()] = nil }
     return value
   }
+
+  #if DEBUG
+    /// How many answers are kept, and whether one for `hash` is (GitBoardsCheck).
+    static func kept(_ root: String, _ hash: String) -> (count: Int, has: Bool) {
+      (cache.count, cache["\(root)\u{0}\(hash)"] != nil)
+    }
+  #endif
 
   static func branch(_ root: String, _ name: String) async -> GitBranchDetail? {
     await Task.detached { try? await service.branchDetail(root, branch: name) }.value ?? nil

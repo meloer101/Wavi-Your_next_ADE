@@ -91,22 +91,11 @@ private struct LiveWorktrees: View {
   /// The project's workspace worktrees (not archived).
   private var records: [PersistedWorktree] {
     _ = store.shell
-    guard let project else { return [] }
-    return store.file.worktrees.filter { $0.projectId == project.id && $0.archived == nil }
+    return WorktreeRowInputs.records(store, projectId: project?.id)
   }
 
   /// Per worktree id, its sessions with their live status.
-  private var sessions: [String: [WorktreeSession]] {
-    let ids = Set(records.map(\.id))
-    var map: [String: [WorktreeSession]] = [:]
-    for session in store.file.sessions where ids.contains(session.worktreeId) {
-      map[session.worktreeId, default: []].append(
-        WorktreeSession(
-          id: session.id, title: session.title, kind: session.kind, status: status.live(session.id).glyph,
-          lastActivityAt: session.lastActivityAt))
-    }
-    return map
-  }
+  private var sessions: [String: [WorktreeSession]] { WorktreeRowInputs.sessions(store, status, records: records) }
 
   var body: some View {
     let records = records
@@ -234,19 +223,8 @@ private struct LiveWorktrees: View {
       copy: { model.copyPath($0) },
       delete: { row in Task { await model.delete(row) } },
       card: picked.isEmpty
-        ? { [status, actions] row in
-          let now = Date().timeIntervalSince1970
-          let text = WorktreeCardText.of(
-            row,
-            said: { id in
-              let state = status.state(id)
-              return state?.currentAction ?? state?.lastReply ?? ""
-            }, now: now)
-          let mark = row.recordPath.flatMap { services.radarMark(root: root, worktree: $0) }
-          return AnyView(
-            WorktreeCard(
-              card: text, radar: mark.map(RadarDetailLine.lines) ?? [], radarTone: mark?.tone,
-              pr: row.recordPath.flatMap { services.prStatus($0)?.pr }, open: { actions.select($0) }))
+        ? { [status, services, actions] row in
+          AnyView(WorktreeCard.live(row, root: root, status: status, services: services, open: actions.select))
         } : nil,
       pickedCount: WorktreeDeleteRules.cleanupPlan(pickedRows).remove.count,
       deletePicked: { Task { await model.deletePicked() } },
@@ -541,5 +519,30 @@ private struct FileLine: View {
           .foregroundStyle(.secondary)
       }
     }
+  }
+}
+
+/// What a project's worktree rows are built from beside git's listing: its workspace worktrees (not archived) and,
+/// per worktree id, its sessions with their live status. The Worktree view and the Git graph's worktree cards read
+/// the same.
+@MainActor
+enum WorktreeRowInputs {
+  static func records(_ store: WorkspaceStore, projectId: String?) -> [PersistedWorktree] {
+    guard let projectId else { return [] }
+    return store.file.worktrees.filter { $0.projectId == projectId && $0.archived == nil }
+  }
+
+  static func sessions(
+    _ store: WorkspaceStore, _ status: StatusStore, records: [PersistedWorktree]
+  ) -> [String: [WorktreeSession]] {
+    let ids = Set(records.map(\.id))
+    var map: [String: [WorktreeSession]] = [:]
+    for session in store.file.sessions where ids.contains(session.worktreeId) {
+      map[session.worktreeId, default: []].append(
+        WorktreeSession(
+          id: session.id, title: session.title, kind: session.kind, status: status.live(session.id).glyph,
+          lastActivityAt: session.lastActivityAt))
+    }
+    return map
   }
 }
