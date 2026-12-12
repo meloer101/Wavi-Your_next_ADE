@@ -646,7 +646,8 @@ describe.skipIf(!enabled)('Swift pty daemon against the TS daemon', () => {
       const handlers = { onEvent: () => undefined, onHook: () => Promise.resolve({ status: 200, body: '' }), onLost: () => undefined }
       // The Node script does not exist: only the native daemon can answer.
       const connection = await openDaemon({ userData, script: join(userData, 'missing.js'), handlers, log: () => undefined })
-      const [ppid, program] = execFileSync('ps', ['-o', 'ppid=,comm=', '-p', String(connection.pid)], { encoding: 'utf8' }).trim().split(/\s+/)
+      // A UTF-8 locale, or ps escapes the checkout path's non-ASCII bytes (M-e…) when the shell sets none.
+      const [ppid, program] = execFileSync('ps', ['-o', 'ppid=,comm=', '-p', String(connection.pid)], { encoding: 'utf8', env: { ...process.env, LC_ALL: 'en_US.UTF-8' } }).trim().split(/\s+/)
       expect({ ppid, program }).toEqual({ ppid: '1', program: swiftBin })
       expect({ hooks: connection.hooks?.socketPath, pipes: connection.pipes, spawnHelper: connection.spawnHelper, kind: connection.kind }).toEqual({
         hooks: expect.stringMatching(/\/hook\.sock$/),

@@ -18,7 +18,7 @@ const split = (dir: 'row' | 'column', children: SplitNode[], sizes?: number[]): 
   sizes: sizes ?? children.map(() => 1 / children.length)
 })
 
-const VIEWS: Record<string, PaneView> = {
+const VIEWS = {
   empty: { split: null, activeSessionId: null },
   alone: { split: null, activeSessionId: 'a' },
   two: { split: split('row', [pane('a'), pane('b')]), activeSessionId: 'a' },
@@ -28,7 +28,7 @@ const VIEWS: Record<string, PaneView> = {
   picker: { split: split('row', [pane('a'), pane(PICKER_PANE)]), activeSessionId: 'a' },
   pickerOnly: { split: split('row', [pane('a'), split('column', [pane('b'), pane(PICKER_PANE)])]), activeSessionId: PICKER_PANE },
   pickerActive: { split: split('row', [pane('a'), pane(PICKER_PANE)]), activeSessionId: PICKER_PANE }
-}
+} satisfies Record<string, PaneView>
 
 const IDS = ['a', 'b', 'c', 'd', 'x']
 
