@@ -1,6 +1,7 @@
 // A sign-in pop-up of a built-in browser page (PRD F17, Figma 145D; host.ts `popupOptions` / `adoptPopup`): the
-// WKWebView WebKit asked for in `createWebViewWith`, in a small titled window over the app (a child of the window in
-// front), so the page that opened it keeps it as `window.opener` and gets the sign-in result. The pop-up runs in the
+// WKWebView WebKit asked for in `createWebViewWith`, in a small titled window over the app (a child of the page's
+// window when that is on a screen, else of the app's main window, else centred; never of the off-screen window a page
+// is parked in for an agent's command), so the page that opened it keeps it as `window.opener` and gets the sign-in result. The pop-up runs in the
 // page's data store with the page's rules: only http(s) loads, never a `wavi-file:` page; a pop-up the pop-up opens
 // loads in this same window; `window.close()` closes it. Closing the page closes its pop-ups.
 import AppKit
@@ -38,8 +39,11 @@ final class BrowserPopup: NSObject {
       let host = view.url.flatMap { WebURL.parse($0.absoluteString)?.hostAndPort } ?? ""
       MainActor.assumeIsolated { self?.window.title = host }
     }
-    let parent = page.webView.window ?? NSApp.keyWindow ?? NSApp.mainWindow
-    if let parent, parent.isVisible {
+    // A window off every screen (BrowserPages.park) is no parent: the pop-up would open off screen with it.
+    let parent = [page.webView.window, NSApp.mainWindow, NSApp.keyWindow].compactMap { $0 }.first {
+      $0.isVisible && $0.screen != nil
+    }
+    if let parent {
       let frame = parent.frame
       window.setFrameOrigin(
         NSPoint(x: frame.midX - window.frame.width / 2, y: frame.midY - window.frame.height / 2))

@@ -267,7 +267,38 @@ enum BrowserScripts {
       el.scrollIntoView({ block: 'center', inline: 'center' })
       r = el.getBoundingClientRect()
     }
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2, width: r.width, height: r.height }
+    const x = r.left + r.width / 2, y = r.top + r.height / 2
+    const frameOf = (f) => {
+      if (!f || (f.tagName !== 'IFRAME' && f.tagName !== 'FRAME')) return null
+      let inner = null
+      try { inner = f.contentDocument } catch (e) {}
+      let same = !f.src || f.src === 'about:blank'
+      try { same = same || new URL(f.src, location.href).origin === location.origin } catch (e) {}
+      return { src: f.src || '', inner: same ? inner : null }
+    }
+    const hit = frameOf(document.elementFromPoint(x, y))
+    return { x, y, width: r.width, height: r.height, frame: hit && !hit.inner ? hit.src : null }
+    """#
+
+  /// The address of the frame of another origin the keyboard is in (the focused element, followed through
+  /// same-origin frames), or null when it is in this page's own documents.
+  static let focusedFrame = #"""
+    const frameOf = (f) => {
+      if (!f || (f.tagName !== 'IFRAME' && f.tagName !== 'FRAME')) return null
+      let inner = null
+      try { inner = f.contentDocument } catch (e) {}
+      let same = !f.src || f.src === 'about:blank'
+      try { same = same || new URL(f.src, location.href).origin === location.origin } catch (e) {}
+      return { src: f.src || '', inner: same ? inner : null }
+    }
+    let doc = document
+    for (let depth = 0; depth < 20; depth++) {
+      const frame = frameOf(doc.activeElement)
+      if (!frame) return null
+      if (!frame.inner) return frame.src
+      doc = frame.inner
+    }
+    return null
     """#
 
   /// Focuses the element of a ref and inserts the text at its caret, as typing does (`execCommand('insertText')`
@@ -349,4 +380,64 @@ enum BrowserScripts {
     }
     try { return { value: show(await value) } } catch (e) { return { threw: describe(e) } }
     """#
+}
+
+/// A page call's answer, kept on the main actor (WebKit's values are not Sendable).
+struct PageValue: @unchecked Sendable {
+  let value: Any?
+}
+
+/// Page calls that answer in time or not at all: a page whose script thread is stuck never answers WebKit's calls, and
+/// a command waiting on one would hold its worktree's queue and never reply.
+@MainActor
+enum PageCall {
+  struct TimedOut: Error {
+    let ms: Int
+  }
+
+  /// `work`'s answer, or `TimedOut` after `ms`, whichever comes first; the other is dropped (a script WebKit is still
+  /// running cannot be stopped, its answer is ignored).
+  static func bounded<T: Sendable>(_ ms: Int, _ work: @escaping @MainActor @Sendable () async throws -> T)
+    async throws -> T
+  {
+    let once = Once<T>()
+    return try await withCheckedThrowingContinuation { continuation in
+      MainActor.assumeIsolated {
+        once.continuation = continuation
+        once.timer = Task { @MainActor in
+          try? await Task.sleep(for: .milliseconds(ms))
+          once.finish(.failure(TimedOut(ms: ms)))
+        }
+        once.work = Task { @MainActor in
+          do { once.finish(.success(try await work())) } catch { once.finish(.failure(error)) }
+        }
+      }
+    }
+  }
+
+  /// A script in a frame of the page, bounded by `ms`.
+  static func script(
+    _ view: WKWebView, _ source: String, _ arguments: [String: Any] = [:], world: WKContentWorld, ms: Int
+  ) async throws -> PageValue {
+    let args = PageValue(value: arguments)
+    return try await bounded(ms) {
+      PageValue(
+        value: try await view.callAsyncJavaScript(
+          source, arguments: args.value as? [String: Any] ?? [:], in: nil, contentWorld: world))
+    }
+  }
+
+  @MainActor private final class Once<T: Sendable> {
+    var continuation: CheckedContinuation<T, any Error>?
+    var timer: Task<Void, Never>?
+    var work: Task<Void, Never>?
+
+    func finish(_ result: Result<T, any Error>) {
+      guard let continuation else { return }
+      self.continuation = nil
+      timer?.cancel()
+      if case .failure(let error) = result, error is TimedOut { work?.cancel() }
+      continuation.resume(with: result)
+    }
+  }
 }

@@ -59,8 +59,11 @@ final class BrowserPage: NSObject {
     configuration.applicationNameForUserAgent = Self.applicationName
     // Every `window.open` reaches `decidePopup`, which wants a recent key or mouse press for anything leaving the view.
     configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
-    // 检查元素 in the page's menu is WebKit's Web Inspector.
-    configuration.preferences.setValue(true, forKey: "developerExtrasEnabled")
+    // 检查元素 in the page's menu is WebKit's Web Inspector, behind a private preference; a WebKit without it keeps
+    // `isInspectable` (Safari's Develop menu) and the menu item stays disabled, never an exception.
+    if configuration.preferences.responds(to: NSSelectorFromString("_setDeveloperExtrasEnabled:")) {
+      configuration.preferences.setValue(true, forKey: "developerExtrasEnabled")
+    }
     // Only this worktree's own local view serves its files; the web view has no handler for the scheme.
     if scope == .local {
       configuration.setURLSchemeHandler(WorktreeFileScheme(worktree: worktree), forURLScheme: BrowserRules.fileScheme)
@@ -73,6 +76,7 @@ final class BrowserPage: NSObject {
     webView = BrowserWebView(frame: .zero, configuration: configuration)
     super.init()
     relay.page = self
+    relay.view = webView
     webView.page = self
     webView.navigationDelegate = self
     webView.uiDelegate = self
@@ -201,6 +205,8 @@ final class BrowserPage: NSObject {
       requests.removeFirst()
       requestsDropped += 1
     }
+    // Requests that never answer leave their id behind; one whose line is gone can no longer be updated.
+    if requestIndex.count > Self.maxRequests { requestIndex = requestIndex.filter { $0.value >= requestsDropped } }
   }
 
   private func updateRequest(_ id: String, _ change: (inout BrowserAgent.RequestLine) -> Void) {
@@ -215,6 +221,7 @@ final class BrowserPage: NSObject {
   private func newDocument() {
     console = []
     refs = [:]
+    requestIndex = [:]
     documents += 1
     owner?.documentChanged(self)
   }
@@ -414,8 +421,15 @@ final class BrowserWebView: WKWebView {
     page?.contextMenu(menu)
   }
 
+  /// AppKit offers a key equivalent to every view of the key window: the chords are the page's only while the window's
+  /// first responder is this view or inside it (not the terminal or the composer next to it).
+  var hasKeyboard: Bool {
+    guard let responder = window?.firstResponder as? NSView else { return false }
+    return responder === self || responder.isDescendant(of: self)
+  }
+
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
-    if let taken = page?.chord(event) { return taken }
+    if hasKeyboard, let taken = page?.chord(event) { return taken }
     return super.performKeyEquivalent(with: event)
   }
 
@@ -430,13 +444,16 @@ final class BrowserWebView: WKWebView {
   }
 }
 
-/// The script message handler, held by WebKit; the page is held weakly so closing it frees it.
+/// The script message handler, held by WebKit; the page is held weakly so closing it frees it. A pop-up the page opened
+/// shares its scripts and this handler: only the page's own view counts. (A page can post made-up entries to its own
+/// record from its world; they only add to that page's console and requests, which are page text.)
 private final class MessageRelay: NSObject, WKScriptMessageHandler {
   weak var page: BrowserPage?
+  weak var view: WKWebView?
 
   func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
     // Only the main frame's document (the recorder runs there); a frame's messages are not the page's console.
-    guard message.frameInfo.isMainFrame else { return }
+    guard message.frameInfo.isMainFrame, let view, message.webView === view else { return }
     let body = message.body
     MainActor.assumeIsolated { page?.received(body) }
   }

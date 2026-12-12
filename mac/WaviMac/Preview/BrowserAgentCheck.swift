@@ -39,7 +39,7 @@
       guard let path = defaults.string(forKey: "WaviBrowserAgentCheck") else { return }
       let shots = defaults.string(forKey: "WaviBrowserAgentShots")
       var progress: [Result] = []
-      DispatchQueue.main.asyncAfter(deadline: .now() + 240) {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 300) {
         write(progress + [Result(check: "browser agent", pass: false, detail: "the check stopped answering")], to: path)
         exit(1)
       }
@@ -47,6 +47,8 @@
         Task { @MainActor in
           var results = await run(store, hub, gitButtons) { progress = $0 }
           if let shots { results += await shoot(shots, store, gitButtons) }
+          // Last: it leaves the page's script thread spinning.
+          results += await stuckPage()
           server?.stop()
           if !base.isEmpty { try? FileManager.default.removeItem(atPath: base) }
           results.append(Result(check: "the check ran to its end", pass: true, detail: ""))
@@ -252,8 +254,21 @@
           && network.contains("1 failed or with an error status."),
         network)
 
-      // eval.
+      // eval: answers as soon as the script does; one that never settles is given up at the limit, and the
+      // worktree's queue goes on. (The promise is kept reachable: WebKit fails a call whose promise it collects.)
+      let sumStart = ContinuousClock.now
       let sum = await wavi(["eval", "1 + 1"])
+      let sumTime = ContinuousClock.now - sumStart
+      let neverStart = ContinuousClock.now
+      let never = await wavi(["eval", "await new Promise((r) => { window.__never = r })"])
+      let neverTime = ContinuousClock.now - neverStart
+      let next = await wavi(["eval", "2 + 3"])
+      check(
+        "eval answers when the script does (1 + 1 in under 3 s); a script that never settles is given up after about"
+          + " 10 s and the next command runs",
+        sum.contains("\n2") && sumTime < .seconds(3) && never.contains("did not finish in 11 s")
+          && neverTime > .seconds(9) && neverTime < .seconds(16) && next.contains("\n5"),
+        "1+1 \(sumTime), never \(neverTime) \(never) / \(next)")
       let awaited = await wavi(["eval", "await Promise.resolve(41 + 1)"])
       let threw = await wavi(["eval", "throw new Error('nope')"])
       check(
@@ -334,6 +349,9 @@
           windowNumber: 0, context: nil, characters: chars, charactersIgnoringModifiers: chars, isARepeat: false,
           keyCode: code)
       }
+      // The chords are the page's while it has the keyboard (its window's first responder).
+      let keysHold = await pages.park(page)
+      page.webView.window?.makeFirstResponder(page.webView)
       let before = pages.state(tree).documents
       let reloadTaken = chord(15, "r", .command).map { page.webView.performKeyEquivalent(with: $0) } ?? false
       let reloaded = await wait(seconds: 8) { pages.state(tree).documents > before && !page.webView.isLoading }
@@ -349,6 +367,22 @@
           && annotateTaken && annotate?.action == .annotate && !paletteTaken,
         "⌘R \(reloadTaken) reloaded \(reloaded), ⌘L \(focusTaken) \(String(describing: focus)), ⇧⌘E \(annotateTaken), ⌘K \(paletteTaken)"
       )
+      // Another view of the window has the keyboard (the terminal, the composer): the chords are not the page's.
+      let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 80, height: 22))
+      page.webView.window?.contentView?.addSubview(field)
+      let fieldFocused = page.webView.window?.makeFirstResponder(field) ?? false
+      let requestBefore = pages.keyRequest
+      let documentsBefore = pages.state(tree).documents
+      let otherL = chord(37, "l", .command).map { page.webView.performKeyEquivalent(with: $0) } ?? true
+      let otherR = chord(15, "r", .command).map { page.webView.performKeyEquivalent(with: $0) } ?? true
+      try? await Task.sleep(for: .milliseconds(800))
+      check(
+        "⌘L and ⌘R are left alone while another view has the keyboard",
+        fieldFocused && !page.webView.hasKeyboard && !otherL && !otherR && pages.keyRequest == requestBefore
+          && pages.state(tree).documents == documentsBefore,
+        "field focused \(fieldFocused), ⌘L \(otherL), ⌘R \(otherR), request \(String(describing: pages.keyRequest))")
+      field.removeFromSuperview()
+      keysHold()
 
       // reload through wavi: the console starts again.
       let reload = await wavi(["reload"])
@@ -393,6 +427,28 @@
           && stale.contains("\(go) is not on the page any more"),
         "\(web) / \(stale)")
 
+      // A local page that redirects to a web site: refused once the load ends there, nothing of it reported.
+      let away = await wavi(["open", "\(port)/away"])
+      check(
+        "a local page that redirects to a web site is refused after the load, with no URL or title of it",
+        away.contains("a web site") && away.contains("192.0.2.1") && !away.contains("Title:") && away.contains("[exit"),
+        away)
+
+      // Frames: no click or key into a web site embedded in a local page; a frame of another local origin is fine.
+      _ = await wavi(["open", "\(port)/frames"])
+      let framesSnapshot = await wavi(["snapshot"])
+      let under = ref(framesSnapshot, "button \"Under\"")
+      let underClick = await wavi(["click", under])
+      _ = await wavi(["eval", "document.querySelector('#web').focus(); document.activeElement.id"])
+      let webKey = await wavi(["press", "Tab"])
+      _ = await wavi(["eval", "document.querySelector('#local').focus(); document.activeElement.id"])
+      let localKey = await wavi(["press", "Tab"])
+      check(
+        "click and press refuse a frame from a web site on a local page, and allow a frame of another local origin",
+        underClick.contains("covered by a frame from another site") && webKey.contains("frame from another site")
+          && localKey.contains("Pressed Tab."),
+        "\(underClick) / \(webKey) / \(localKey)")
+
       // A sign-in pop-up: an in-app window, `window.opener` set.
       _ = await wavi(["open", "\(port)/popup"])
       let popupSnapshot = await wavi(["snapshot"])
@@ -408,6 +464,18 @@
           && popup?.window.isVisible == true && outside.isEmpty,
         "popups \(live?.popups.count ?? -1) title \(pages.state(tree).title) window \(popup?.window.title ?? "-") outside \(outside)"
       )
+      // The page was parked off screen for the click: the pop-up is still on a screen, not a child of that window.
+      try? await Task.sleep(for: .milliseconds(600))
+      let openerConsole = await wavi(["console"])
+      let openerNetwork = await wavi(["network"])
+      check(
+        "the pop-up opens on a screen (the off-screen park window is no parent), and its console and requests are not"
+          + " the page's",
+        popup?.window.screen != nil && (popup?.window.parent.map { $0.screen != nil } ?? true)
+          && !openerConsole.contains("popup noise") && !openerNetwork.contains("popup=1")
+          && (live.map { !$0.console.contains { $0.text.contains("popup noise") } } ?? false),
+        "screen \(String(describing: popup?.window.screen?.localizedName)) parent \(String(describing: popup?.window.parent?.frame)) "
+          + "\(openerConsole) / \(openerNetwork)")
       popup?.close()
       try? await Task.sleep(for: .milliseconds(1300))
       pages.setNotice(tree, nil)
@@ -441,6 +509,36 @@
       let px = Int(x * Double(rep.pixelsWide))
       let py = Int(y * Double(rep.pixelsHigh))
       return Double(rep.colorAt(x: px, y: py)?.brightnessComponent ?? 1)
+    }
+
+    // MARK: - A stuck page
+
+    /// A script that never yields (`while (true) {}`) leaves the page unable to answer anything: each command fails by
+    /// its deadline instead of waiting for ever, a command queued behind it gives up at its own deadline, and one that
+    /// needs no page call still answers. Run through the runner with short deadlines (a `wavi` deadline is 30 s).
+    private static func stuckPage() async -> [Result] {
+      let runner = BrowserAgentRunner.shared
+      func deadline(_ ms: Double) -> Double { WallClock.milliseconds() + ms }
+      let start = ContinuousClock.now
+      let spin = await runner.run(
+        .eval(js: "while (true) {}"), session: session, worktree: worktree, deadline: deadline(3000))
+      let spinTime = ContinuousClock.now - start
+      async let snapshot = runner.run(.snapshot, session: session, worktree: worktree, deadline: deadline(3000))
+      async let queued = runner.run(.console, session: session, worktree: worktree, deadline: deadline(1500))
+      let (shot, behind) = await (snapshot, queued)
+      let pairTime = ContinuousClock.now - start - spinTime
+      let console = await runner.run(.console, session: session, worktree: worktree, deadline: deadline(3000))
+      func text(_ result: WaviResult) -> String { "\(result)" }
+      return [
+        Result(
+          check: "a page stuck in a script fails eval and snapshot by their deadline, a command queued behind gives up"
+            + " at its own, and the queue goes on",
+          pass: text(spin).contains("did not finish") && spinTime < .seconds(4)
+            && text(shot).contains("did not answer within") && text(behind).contains("took too long")
+            && pairTime < .seconds(4) && text(console).contains(BrowserAgent.pageNote),
+          detail: "eval \(spinTime) \(text(spin)) / snapshot \(text(shot)) / queued \(text(behind)) (\(pairTime)) / "
+            + "console \(text(console).prefix(120))")
+      ]
     }
 
     // MARK: - Shots
@@ -575,7 +673,20 @@
       <!doctype html><html><head><meta charset="utf-8"><title>Continue to Acme</title></head>
       <body style="font:13px -apple-system;display:flex;align-items:center;justify-content:center;height:100vh;margin:0">
       <h2>Continue to Acme</h2>
-      <script>if (window.opener) window.opener.postMessage('signed-in', '*')</script></body></html>
+      <script>console.error('popup noise'); fetch('/api/data?popup=1')
+      if (window.opener) window.opener.postMessage('signed-in', '*')</script></body></html>
+      """
+
+    /// A button under a frame from a web site (its load is refused by the page's CSP, so nothing leaves this Mac) and a
+    /// frame of another local origin (127.0.0.1 for a page on localhost).
+    nonisolated static let frames = """
+      <!doctype html><html><head><meta charset="utf-8"><title>Frames</title></head><body style="margin:0">
+      <div style="position:relative;width:300px;height:120px">
+      <button style="position:absolute;left:10px;top:10px;width:200px;height:40px">Under</button>
+      <iframe id="web" src="http://192.0.2.1/" style="position:absolute;left:0;top:0;width:300px;height:120px;border:0"></iframe>
+      </div><iframe id="local" style="width:300px;height:80px"></iframe>
+      <script>document.querySelector('#local').src = 'http://127.0.0.1:' + location.port + '/b'</script>
+      </body></html>
       """
 
     private init(listener: NWListener) { self.listener = listener }
@@ -613,20 +724,28 @@
       connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, _, _ in
         let request = data.map { String(decoding: $0, as: UTF8.self) } ?? ""
         let path = request.split(separator: " ").dropFirst().first.map(String.init) ?? "/"
+        let extra =
+          switch path {
+          case "/away": "Location: http://192.0.2.1/\r\n"
+          case "/frames": "Content-Security-Policy: frame-src http://localhost:* http://127.0.0.1:*\r\n"
+          default: ""
+          }
         let (status, type, body): (String, String, String) =
           switch path {
           case "/": ("200 OK", "text/html", home)
+          case "/away": ("302 Found", "text/plain", "")
+          case "/frames": ("200 OK", "text/html", frames)
           case "/app.js": ("200 OK", "text/javascript", app)
           case "/b": ("200 OK", "text/html", "<!doctype html><title>Page B</title><h1>b</h1>")
           case "/popup": ("200 OK", "text/html", popup)
           case "/signin": ("200 OK", "text/html", signin)
-          case "/api/data": ("200 OK", "application/json", "{\"ok\":true}")
+          case "/api/data", "/api/data?popup=1": ("200 OK", "application/json", "{\"ok\":true}")
           case "/api/save": ("201 Created", "application/json", "{}")
           default: ("404 Not Found", "text/plain", "not found")
           }
         let head =
           "HTTP/1.1 \(status)\r\nContent-Type: \(type); charset=utf-8\r\nContent-Length: \(body.utf8.count)\r\n"
-          + "Cache-Control: no-store\r\nConnection: close\r\n\r\n"
+          + extra + "Cache-Control: no-store\r\nConnection: close\r\n\r\n"
         connection.send(content: Data((head + body).utf8), completion: .contentProcessed { _ in connection.cancel() })
       }
     }

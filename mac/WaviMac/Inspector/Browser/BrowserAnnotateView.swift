@@ -22,10 +22,14 @@ enum BrowserAnnotateTool { case element, region }
 /// The element under a point of the page (`elementAt`, annotate.ts): nil when there is none.
 @MainActor
 enum BrowserAnnotateQuery {
+  /// How long a hover question may take; a page that does not answer (its script is stuck) gives no element.
+  static let answerMs = 2000
+
   static func element(_ view: WKWebView, at point: CGPoint, worktree: String) async -> BrowserAnnotate.Element? {
     guard
-      let raw = try? await view.callAsyncJavaScript(
-        BrowserScripts.elementAt, arguments: ["x": point.x, "y": point.y], in: nil, contentWorld: .page),
+      let raw = try? await PageCall.script(
+        view, BrowserScripts.elementAt, ["x": point.x, "y": point.y], world: .page, ms: answerMs
+      ).value,
       let facts = raw as? [String: Any], let chainRaw = facts["chain"] as? [[String: Any]], !chainRaw.isEmpty,
       let boxRaw = facts["box"] as? [String: Any]
     else { return nil }
@@ -449,9 +453,21 @@ enum BrowserSend {
         if errno == EEXIST { continue }
         break
       }
-      let written = png.withUnsafeBytes { write(fd, $0.baseAddress, png.count) }
+      // `write` may take part of the buffer at a time.
+      var offset = 0
+      png.withUnsafeBytes { bytes in
+        while offset < bytes.count {
+          let written = write(fd, bytes.baseAddress! + offset, bytes.count - offset)
+          if written < 0 && errno == EINTR { continue }
+          if written <= 0 { break }
+          offset += written
+        }
+      }
       close(fd)
-      guard written == png.count else { break }
+      guard offset == png.count else {
+        unlink(path)
+        break
+      }
       prune(dir)
       return path
     }

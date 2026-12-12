@@ -4,8 +4,10 @@
 // with scripts (BrowserScripts: the snapshot and its refs live in Wavi's own content world) and driven with real
 // AppKit events sent to its view (a click is a mouse down and up at the element's centre, a key press a key down and
 // up), so the page sees trusted input; `type` inserts text at the focused element as typing does. Only pages on this
-// machine or the LAN; page text is marked as page content and cut (WaviKit BrowserAgent). One command at a time per
-// worktree; nothing starts after the deadline `wavi` was given.
+// machine or the LAN, checked again after every load (a local page may redirect to a web site), and never input into a
+// frame of another origin; page text is marked as page content and cut (WaviKit BrowserAgent). One command at a time per
+// worktree; every page call is bounded by the deadline `wavi` was given (PageCall), so a page whose script is stuck
+// fails the command instead of holding the worktree's queue; nothing starts after the deadline.
 import AppKit
 import WaviCore
 import WaviKit
@@ -16,7 +18,8 @@ final class BrowserAgentRunner {
   static let shared = BrowserAgentRunner()
 
   private let pages: BrowserPages
-  private var chains: [String: Task<WaviResult, Never>] = [:]
+  /// Per worktree, the end of its queue: done when every command queued so far has finished.
+  private var chains: [String: Task<Void, Never>] = [:]
   var now: () -> Double = WallClock.milliseconds
 
   static let loadMs = 30_000
@@ -41,23 +44,38 @@ final class BrowserAgentRunner {
   /// Runs one command for `session` on `worktree`'s page; a refusal or a failure comes back as the result.
   func run(_ op: WaviBrowserOp, session: String, worktree: String, deadline: Double) async -> WaviResult {
     let previous = chains[worktree]
+    let wait = max(0, Int(deadline - now()))
     let task = Task { @MainActor [weak self] () -> WaviResult in
-      _ = await previous?.value
+      // A command whose turn did not come before the deadline was told Wavi did not answer: the agent may retry it.
+      if let previous, (try? await PageCall.bounded(wait, { await previous.value })) == nil { return Self.tooLate }
       guard let self else { return Self.tooLate }
-      // A command that waited its turn past the deadline was told Wavi did not answer: the agent may retry it.
       if self.now() > deadline { return Self.tooLate }
       do {
         return try await self.execute(op, session: session, worktree: worktree, deadline: deadline)
       } catch let refusal as Refusal {
         return .fail(refusal.failure, refusal.message)
+      } catch let late as PageCall.TimedOut {
+        return .fail(.failed, Self.stuck(late.ms))
       } catch {
         return .fail(.failed, "The browser command failed: \(error.localizedDescription)")
       }
     }
-    chains[worktree] = task
-    let result = await task.value
-    if chains[worktree] == task { chains[worktree] = nil }
-    return result
+    // The next command waits for this one and for the one before it (which may outlast this one's give-up).
+    let tail = Task { @MainActor in
+      await previous?.value
+      _ = await task.value
+    }
+    chains[worktree] = tail
+    Task { @MainActor [weak self] in
+      await tail.value
+      if self?.chains[worktree] == tail { self?.chains[worktree] = nil }
+    }
+    return await task.value
+  }
+
+  static func stuck(_ ms: Int) -> String {
+    "The page did not answer within \(max(1, Int((Double(ms) / 1000).rounded()))) s (a script on it may be stuck); "
+      + "nothing more was done."
   }
 
   /// What is left before the deadline, less a margin to answer in.
@@ -66,18 +84,18 @@ final class BrowserAgentRunner {
   private func execute(_ op: WaviBrowserOp, session: String, worktree: String, deadline: Double) async throws
     -> WaviResult
   {
-    if case .open(let address) = op { return await open(address, worktree: worktree, deadline: deadline) }
+    if case .open(let address) = op { return try await open(address, worktree: worktree, deadline: deadline) }
     let page = try await pageFor(worktree, deadline: deadline)
     switch op {
     case .open: return .fail(.failed, "unreachable")
     case .reload:
       pages.reload(worktree)
-      return loaded(page, await page.waitLoaded(ms: min(Self.loadMs, left(deadline)), expectStart: true))
-    case .snapshot: return try await snapshot(page)
+      return try loaded(page, await page.waitLoaded(ms: min(Self.loadMs, left(deadline)), expectStart: true))
+    case .snapshot: return try await snapshot(page, deadline: deadline)
     case .click(let ref): return try await click(page, ref, deadline: deadline)
-    case .type(let ref, let text): return try await type(page, ref, text)
+    case .type(let ref, let text): return try await type(page, ref, text, deadline: deadline)
     case .press(let key): return try await press(page, key, deadline: deadline)
-    case .screenshot: return try await screenshot(page, session: session)
+    case .screenshot: return try await screenshot(page, session: session, deadline: deadline)
     case .console: return .ok(BrowserAgent.withNote(BrowserAgent.formatConsole(page.console)))
     case .network: return .ok(BrowserAgent.withNote(BrowserAgent.formatNetwork(page.requests)))
     case .eval(let js): return await evaluate(page, js, deadline: deadline)
@@ -86,7 +104,7 @@ final class BrowserAgentRunner {
 
   // MARK: - Pages
 
-  private func open(_ address: String, worktree: String, deadline: Double) async -> WaviResult {
+  private func open(_ address: String, worktree: String, deadline: Double) async throws -> WaviResult {
     let url: String
     switch BrowserRules.parseAddress(address, lang: AppLang.lang) {
     case .error(let reason): return .fail(.invalidRequest, reason)
@@ -97,7 +115,7 @@ final class BrowserAgentRunner {
     pages.agentLoad(page, url)
     // The load may swap the page for one in the other data store: wait on the one that loads.
     let live = pages.agentPage(worktree) ?? page
-    return loaded(live, await live.waitLoaded(ms: min(Self.loadMs, left(deadline)), expectStart: true))
+    return try loaded(live, await live.waitLoaded(ms: min(Self.loadMs, left(deadline)), expectStart: true))
   }
 
   /// The worktree's page, once it passes the scope rule and has finished loading what it was loading.
@@ -110,14 +128,26 @@ final class BrowserAgentRunner {
       throw Refusal(webSite(now), .notAllowed)
     }
     if page.webView.isLoading { _ = await page.waitLoaded(ms: min(Self.loadMs, left(deadline))) }
-    return page
+    return try stillLocal(page)
+  }
+
+  /// The worktree's live page after a wait, refused when the load ended on a web site (a redirect from a local page
+  /// moves to the shared data store's view, `cross`): nothing of that page goes back to the agent.
+  private func stillLocal(_ page: BrowserPage) throws -> BrowserPage {
+    let live = pages.agentPage(page.worktree) ?? page
+    for url in [pages.currentUrl(page.worktree), live.webView.url?.absoluteString ?? ""]
+    where !url.isEmpty && BrowserRules.pageScope(url) != .local {
+      throw Refusal(webSite(url), .notAllowed)
+    }
+    return live
   }
 
   private func webSite(_ url: String) -> String {
     "The page is on \(WebURL.parse(url)?.hostAndPort ?? url), a web site. \(BrowserAgent.webRefused)"
   }
 
-  private func loaded(_ page: BrowserPage, _ error: String?) -> WaviResult {
+  private func loaded(_ page: BrowserPage, _ error: String?) throws -> WaviResult {
+    let page = try stillLocal(page)
     let url = page.webView.url?.absoluteString ?? pages.currentUrl(page.worktree)
     if let error { return .fail(.failed, BrowserAgent.withNote("\(error)\nURL: \(url)")) }
     return .ok(BrowserAgent.withNote("URL: \(url)\nTitle: \(page.webView.title ?? "")"))
@@ -131,9 +161,11 @@ final class BrowserAgentRunner {
 
   // MARK: - snapshot
 
-  private func snapshot(_ page: BrowserPage) async throws -> WaviResult {
-    let raw = try await page.webView.callAsyncJavaScript(
-      BrowserScripts.snapshot, arguments: [:], in: nil, contentWorld: BrowserScripts.world)
+  private func snapshot(_ page: BrowserPage, deadline: Double) async throws -> WaviResult {
+    let raw = try await PageCall.script(
+      page.webView, BrowserScripts.snapshot, world: BrowserScripts.world, ms: left(deadline)
+    ).value
+    _ = try stillLocal(page)
     let json = (raw as? String).flatMap { try? JSONDecoder().decode(JSONValue.self, from: Data($0.utf8)) }
     var items: [JSONValue] = []
     if case .array(let list)? = json { items = list }
@@ -159,10 +191,12 @@ final class BrowserAgentRunner {
     let id = try node(page, ref)
     let release = await pages.park(page)
     defer { release() }
-    let raw = try await page.webView.callAsyncJavaScript(
-      BrowserScripts.box, arguments: ["id": id], in: nil, contentWorld: BrowserScripts.world)
+    let raw = try await PageCall.script(
+      page.webView, BrowserScripts.box, ["id": id], world: BrowserScripts.world, ms: left(deadline)
+    ).value
     let box = raw as? [String: Any] ?? [:]
     if box["missing"] != nil { throw Refusal(BrowserAgent.stale(ref), .notFound) }
+    if Self.foreign(box["frame"]) { throw Refusal(Self.foreignFrame(ref), .notAllowed) }
     let number = { (key: String) in (box[key] as? NSNumber)?.doubleValue ?? 0 }
     if number("width") <= 0 || number("height") <= 0 {
       throw Refusal("\(ref) has no size on the page (hidden or collapsed).")
@@ -172,12 +206,14 @@ final class BrowserAgentRunner {
     return .ok("Clicked \(ref).")
   }
 
-  private func type(_ page: BrowserPage, _ ref: String, _ text: String) async throws -> WaviResult {
+  private func type(_ page: BrowserPage, _ ref: String, _ text: String, deadline: Double) async throws -> WaviResult {
     let id = try node(page, ref)
     let release = await pages.park(page)
     defer { release() }
-    let raw = try await page.webView.callAsyncJavaScript(
-      BrowserScripts.focusAndType, arguments: ["id": id, "value": text], in: nil, contentWorld: BrowserScripts.world)
+    let raw = try await PageCall.script(
+      page.webView, BrowserScripts.focusAndType, ["id": id, "value": text], world: BrowserScripts.world,
+      ms: left(deadline)
+    ).value
     let answer = raw as? [String: Any] ?? [:]
     if answer["missing"] != nil { throw Refusal(BrowserAgent.stale(ref), .notFound) }
     if answer["typed"] as? Bool != true {
@@ -192,9 +228,27 @@ final class BrowserAgentRunner {
     }
     let release = await pages.park(page)
     defer { release() }
+    let frame = try await PageCall.script(
+      page.webView, BrowserScripts.focusedFrame, world: BrowserScripts.world, ms: left(deadline)
+    ).value
+    if Self.foreign(frame) {
+      throw Refusal(
+        "The keyboard is in a frame from another site; Wavi only presses keys on pages of this machine.", .notAllowed)
+    }
     Self.press(page.webView, key)
     await settle(page, deadline: deadline)
     return .ok("Pressed \(input).")
+  }
+
+  /// A frame of another origin whose address is not on this machine or the LAN (an embedded web site; an address the
+  /// page cannot tell counts as one). A frame of another local origin (a dev server on another port) is fine.
+  private static func foreign(_ frame: Any?) -> Bool {
+    guard let src = frame as? String else { return false }
+    return src.isEmpty || BrowserRules.pageScope(src) != .local
+  }
+
+  static func foreignFrame(_ ref: String) -> String {
+    "\(ref) is covered by a frame from another site; Wavi only clicks pages of this machine."
   }
 
   /// A mouse click at a point of the viewport (CSS px; the page is at zoom 1): moved, down, up, as AppKit events.
@@ -264,17 +318,23 @@ final class BrowserAgentRunner {
 
   // MARK: - screenshot
 
-  private func screenshot(_ page: BrowserPage, session: String) async throws -> WaviResult {
+  private func screenshot(_ page: BrowserPage, session: String, deadline: Double) async throws -> WaviResult {
     let release = await pages.park(page)
-    let image: NSImage
+    defer { release() }
+    let view = page.webView
+    let shot: PageValue
     do {
-      image = try await page.webView.takeSnapshot(configuration: nil)
+      shot = try await PageCall.bounded(left(deadline)) {
+        PageValue(value: try await view.takeSnapshot(configuration: nil))
+      }
+    } catch let late as PageCall.TimedOut {
+      throw late
     } catch {
-      release()
       throw Refusal("The page gave no screenshot: \(error.localizedDescription)")
     }
-    release()
-    guard let png = Self.png(image) else { throw Refusal("The page gave an empty screenshot.") }
+    guard let image = shot.value as? NSImage, let png = Self.png(image) else {
+      throw Refusal("The page gave an empty screenshot.")
+    }
     let dir = try Self.sessionShots(session)
     let path = (dir as NSString).appendingPathComponent("\(Self.stamp(Date())).png")
     guard FileManager.default.createFile(atPath: path, contents: png.data, attributes: [.posixPermissions: 0o600])
@@ -331,34 +391,29 @@ final class BrowserAgentRunner {
   private func evaluate(_ page: BrowserPage, _ js: String, deadline: Double) async -> WaviResult {
     let limit = min(Self.evalMs + 500, left(deadline))
     let view = page.webView
-    let run = Task { @MainActor () -> Outcome in
-      do {
-        let raw = try await view.callAsyncJavaScript(
-          BrowserScripts.evaluate, arguments: ["js": js], in: nil, contentWorld: .page)
-        let answer = raw as? [String: Any] ?? [:]
-        if let shown = answer["value"] as? String { return .value(shown) }
-        if let threw = answer["threw"] as? String { return .threw(threw) }
-        return answer["blocked"] != nil ? .blocked : .value("undefined")
-      } catch {
-        return .threw(Self.message(error))
+    // Whichever comes first: the script's answer or the limit. A late script keeps running in the page; its answer is
+    // dropped.
+    let outcome: Outcome
+    do {
+      outcome = try await PageCall.bounded(limit) { () -> Outcome in
+        do {
+          let raw = try await view.callAsyncJavaScript(
+            BrowserScripts.evaluate, arguments: ["js": js], in: nil, contentWorld: .page)
+          let answer = raw as? [String: Any] ?? [:]
+          if let shown = answer["value"] as? String { return .value(shown) }
+          if let threw = answer["threw"] as? String { return .threw(threw) }
+          return answer["blocked"] != nil ? .blocked : .value("undefined")
+        } catch {
+          return .threw(Self.message(error))
+        }
       }
+    } catch {
+      outcome = .late
     }
-    let timer = Task { @MainActor () -> Outcome in
-      try? await Task.sleep(for: .milliseconds(limit))
-      return .late
-    }
-    let outcome = await withTaskGroup(of: Outcome.self) { group in
-      group.addTask { await run.value }
-      group.addTask { await timer.value }
-      let first = await group.next() ?? .late
-      group.cancelAll()
-      return first
-    }
-    timer.cancel()
     switch outcome {
     case .value(let shown): return .ok(BrowserAgent.withNote(shown))
     case .threw(let threw): return .fail(.failed, BrowserAgent.withNote("The script threw: \(threw)"))
-    case .blocked: return await evaluateDirectly(view, js)
+    case .blocked: return await evaluateDirectly(view, js, ms: max(0, limit - 200))
     case .late:
       let seconds = Int((Double(limit) / 1000).rounded())
       return .fail(.failed, "The script did not finish in \(seconds) s; Wavi stopped waiting for it.")
@@ -367,10 +422,14 @@ final class BrowserAgentRunner {
 
   /// The page's Content-Security-Policy refuses `eval` (nothing ran): the script as WebKit runs an app's script, its
   /// completion value without awaiting it.
-  private func evaluateDirectly(_ view: WKWebView, _ js: String) async -> WaviResult {
+  private func evaluateDirectly(_ view: WKWebView, _ js: String, ms: Int) async -> WaviResult {
     do {
-      let value = try await view.evaluateJavaScript(js, in: nil, contentWorld: .page)
-      return .ok(BrowserAgent.withNote(Self.show(value)))
+      let shown = try await PageCall.bounded(ms) {
+        Self.show(try await view.evaluateJavaScript(js, in: nil, contentWorld: .page))
+      }
+      return .ok(BrowserAgent.withNote(shown))
+    } catch let late as PageCall.TimedOut {
+      return .fail(.failed, Self.stuck(late.ms))
     } catch {
       return .fail(.failed, BrowserAgent.withNote("The script threw: \(Self.message(error))"))
     }
