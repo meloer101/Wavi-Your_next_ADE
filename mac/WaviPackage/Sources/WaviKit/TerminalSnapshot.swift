@@ -22,8 +22,6 @@ extension TerminalSnapshot {
   public static let maxChars = 2 * 1024 * 1024
   /// Snapshots of sessions that were not opened for this long are deleted at startup.
   public static let maxAgeMs: Double = 30 * 24 * 60 * 60 * 1000
-  /// The longest a quit waits for snapshot writes still in flight (terminal-snapshots.ts `QUIT_WAIT_MS`).
-  public static let quitWaitMs = 2000
   /// pty/validate.ts `MAX_DIMENSION`.
   static let maxDimension = 1000
 

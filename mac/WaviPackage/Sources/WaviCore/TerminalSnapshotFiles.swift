@@ -3,8 +3,8 @@
 // the newest; every write goes through `<file>.tmp` and a rename, so a quit mid-write never leaves a torn file. The
 // writes run off the actor: saves of other sessions, and newer saves of the same one, queue meanwhile.
 //
-// What stays in the app (terminal-snapshots.ts): pruning at startup (`pruneOlderThan(TerminalSnapshot.maxAgeMs)`) and
-// holding the quit for `writing` writes, at most `TerminalSnapshot.quitWaitMs` from the first try (`idle()`).
+// What stays in the app (terminal-snapshots.ts): pruning at startup (`pruneOlderThan(TerminalSnapshot.maxAgeMs)`). The
+// native app does not hold its quit for writes: the screens it shows are written by the pty daemon (N4 P2).
 import Foundation
 import WaviKit
 
