@@ -134,7 +134,7 @@ struct Sidebar: View {
               ForEach(row.after, id: \.id) { line in
                 SidebarItem(selected: false, gapAbove: 2, gapBelow: line.id == row.after.last?.id ? gap : 0) {
                   picked = []
-                  select(.session(row.id))
+                  select(.session(line.sessionId))
                 } label: {
                   SideLineRow(line: line)
                 }

@@ -12,10 +12,19 @@ struct UsagePane: View {
     case loading
     case failed
     case ok(UsageDataset)
+
+    var loaded: Bool { if case .ok = self { true } else { false } }
+  }
+
+  private struct HeatKey: Equatable {
+    let day: Date
+    let loaded: Bool
   }
 
   @State private var period = StatsPeriod.month
   @State private var stats = Stats.loading
+  /// The past year's heatmap: made once the logs are read and again each new day, not on every 15 s tick.
+  @State private var heat: Heatmap?
   @State private var installed: Set<CliAgent> = []
   @Bindable private var settings = SettingsFile.shared
 
@@ -46,14 +55,17 @@ struct UsagePane: View {
           vendorGroup(vendor, view: view, now: now)
         }
         // The token statistics of every agent's logs (Figma 142J).
-        if let view, case .ok(let data) = stats {
-          UsageStatsSection(view: view, heat: UsageStats.heatmap(data, now: now), lang: model.lang)
+        if let view, let heat {
+          UsageStatsSection(view: view, heat: heat, lang: model.lang)
         }
         SettingsGroup(title: "提醒") {
           SettingsRow(label: Self.alertLabel) {
             Toggle(Self.alertLabel, isOn: alerts).toggleStyle(.switch)
           }
         }
+      }
+      .task(id: HeatKey(day: Calendar.current.startOfDay(for: timeline.date), loaded: stats.loaded)) {
+        if case .ok(let data) = stats { heat = UsageStats.heatmap(data, now: now) }
       }
     }
     #if DEBUG
