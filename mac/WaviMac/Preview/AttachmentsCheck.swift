@@ -26,7 +26,7 @@
     }
 
     static func scheduleIfRequested(
-      _ store: WorkspaceStore, _ terminals: Terminals, _ chats: ChatStore, _ defaults: UserDefaults = .standard
+      _ store: WorkspaceStore, _ chats: ChatStore, _ defaults: UserDefaults = .standard
     ) {
       guard let path = defaults.string(forKey: "WaviAttachmentsCheck") else { return }
       let shots = defaults.string(forKey: "WaviAttachmentsShots")

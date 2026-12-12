@@ -156,6 +156,8 @@ enum TerminalFileInput {
     let terminal = daemon.terminal(session)
     guard case .running = terminal.state else { return false }
     terminal.write(data)
+    // Something is in the input line now, as if typed (typing.ts `noteInserted`): Wavi's own sends hold off.
+    TerminalInput.typed?(session, data)
     return true
   }
 }
