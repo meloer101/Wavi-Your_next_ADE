@@ -221,7 +221,11 @@ final class GuiSessions {
   private func apply(_ entry: GuiEntry) {
     guard let session = entry.session, let chat = entry.chat else { return }
     let state = session.state
-    entry.map.apply(state, context: session.context, failure: entry.failure, catalog: entry.catalog, to: chat)
+    let canEdit = GuiChat.guiCanEdit(entry.agent.rawValue)
+    entry.map.apply(
+      state, context: session.context, failure: entry.failure, catalog: entry.catalog, branches: entry.branches,
+      canEdit: canEdit, to: chat)
+    readBranches(entry, state, canEdit: canEdit)
     // Saved on the session, so a restarted agent resumes its conversation with them (store.ts `rememberPicks`).
     guard let seen = entry.config, seen != state.config else {
       store.noteGui(entry.id, agentSessionId: session.agentSessionId, permission: nil, plan: nil)
@@ -233,6 +237,27 @@ final class GuiSessions {
     // Figma 65: what the user just chose is what the agent's next new session starts with.
     if let at = entry.pickedAt, Date().timeIntervalSince(at) < 10, !state.config.isEmpty {
       store.noteGuiPicks(entry.agent, picks)
+    }
+  }
+
+  /// Figma 147A (ChatPane.tsx): edited messages' earlier versions, read from the agent's transcript once the chat has
+  /// messages; after an edit or a rewind here, again at the end of each turn (the new version is written as it runs).
+  private func readBranches(_ entry: GuiEntry, _ state: GuiState, canEdit: Bool) {
+    let hasMessages = state.items.contains { if case .user = $0 { true } else { false } }
+    guard canEdit, !state.busy, hasMessages, !entry.readingBranches, let session = entry.session else { return }
+    let mark = state.items.count
+    guard !entry.branchesRead || (entry.branchesStale && entry.branchesAt != mark) else { return }
+    entry.readingBranches = true
+    Task { [weak self, weak entry] in
+      let found = await session.branches()
+      guard let self, let entry else { return }
+      entry.readingBranches = false
+      entry.branchesRead = true
+      entry.branchesAt = mark
+      if entry.branches != found {
+        entry.branches = found
+        self.apply(entry)
+      }
     }
   }
 
@@ -274,6 +299,9 @@ final class GuiSessions {
       }
     }
   }
+
+  /// The chosen versions changed: the chat is drawn again.
+  fileprivate func redraw(_ entry: GuiEntry) { apply(entry) }
 
   private func answer(_ id: String, _ answer: PromptAnswer) {
     guard let entry = entries[id], let session = entry.session,
@@ -335,6 +363,14 @@ final class GuiEntry: ChatBackend {
   var failure: String?
   /// The catalog's models, before the agent lists its own.
   var catalog: GuiModelCatalog?
+  /// Figma 147A: the conversation's edited messages with their earlier versions.
+  var branches: [GuiBranch] = []
+  var branchesRead = false
+  /// An edit or a rewind happened here: the versions are read again at the end of each turn.
+  var branchesStale = false
+  /// The item count the versions were last read at.
+  var branchesAt = -1
+  var readingBranches = false
   /// When the user last changed a picker.
   var pickedAt: Date?
   /// The agent's options last saved on the session; nil until it has opened.
@@ -352,4 +388,36 @@ final class GuiEntry: ChatBackend {
   func choose(model: String) { owner?.set(self, .model, model) }
   func choose(effort: String) { owner?.set(self, .thoughtLevel, effort) }
   func choose(mode: ModeChoice) { owner?.choose(self, mode: mode) }
+
+  func edit(_ id: String, text: String) async -> String? {
+    guard let session else { return GuiHostTextUnavailable.reason }
+    branchesStale = true
+    if case .failed(let reason) = await session.edit(id, text: text) { return reason }
+    return nil
+  }
+
+  func rewindChoices(_ id: String) async -> [RewindChoice] {
+    guard let session else { return [] }
+    let info = await session.rewindInfo(id)
+    let files = info.files ?? 0
+    var choices: [RewindChoice] = []
+    if info.conversation, files > 0 { choices.append(.both(files: files)) }
+    if info.conversation { choices.append(.conversation) }
+    if files > 0 { choices.append(.code(files: files)) }
+    return choices
+  }
+
+  func rewind(_ id: String, scope: GuiRewindScope) async -> String? {
+    guard let session else { return GuiHostTextUnavailable.reason }
+    if scope != .code { branchesStale = true }
+    if case .failed(let reason) = await session.rewind(id, scope: scope) { return reason }
+    return nil
+  }
+
+  func redraw() { owner?.redraw(self) }
+}
+
+/// Why an action found no agent (the session closed under it).
+private enum GuiHostTextUnavailable {
+  static var reason: String { String(ui: "会话已关闭") }
 }

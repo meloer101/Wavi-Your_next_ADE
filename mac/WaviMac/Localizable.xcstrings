@@ -1160,6 +1160,24 @@
         }
       }
     },
+    "%lld 分 %lld 秒" : {
+      "comment" : "GUI chat: how long a sub-agent ran",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldm %llds"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 分 %lld 秒"
+          }
+        }
+      }
+    },
     "%lld 分钟" : {
       "comment" : "Sidebar row time column: minutes since the status changed.",
       "localizations" : {
@@ -1276,6 +1294,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 小时"
+          }
+        }
+      }
+    },
+    "%lld 小时 %lld 分" : {
+      "comment" : "GUI chat: how long a sub-agent ran",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldh %lldm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 小时 %lld 分"
           }
         }
       }
@@ -2352,6 +2388,24 @@
         }
       }
     },
+    "上一个版本" : {
+      "comment" : "GUI chat: ‹ of the version switch under an edited message",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous Version"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一个版本"
+          }
+        }
+      }
+    },
     "上一次删除还没结束" : {
       "comment" : "Worktree view (right panel)",
       "extractionState" : "manual",
@@ -2477,6 +2531,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下一个标签"
+          }
+        }
+      }
+    },
+    "下一个版本" : {
+      "comment" : "GUI chat: › of the version switch under an edited message",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next Version"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一个版本"
           }
         }
       }
@@ -3145,6 +3217,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "会话头 git 按钮的下一步（提交、推送、创建 PR…）"
+          }
+        }
+      }
+    },
+    "会话已关闭" : {
+      "comment" : "GUI chat: an action on a session whose agent has gone",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session closed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会话已关闭"
           }
         }
       }
@@ -5118,6 +5208,42 @@
         }
       }
     },
+    "只回退代码" : {
+      "comment" : "GUI chat: rewind menu (Figma 147B)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rewind Code Only"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只回退代码"
+          }
+        }
+      }
+    },
+    "只回退对话" : {
+      "comment" : "GUI chat: rewind menu (Figma 147B)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rewind Conversation Only"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只回退对话"
+          }
+        }
+      }
+    },
     "只显示前 %lld 行，用默认编辑器打开查看全部（⌘↩）" : {
       "comment" : "Under a file preview cut at its line limit.",
       "localizations" : {
@@ -5515,6 +5641,24 @@
         }
       }
     },
+    "回到最新" : {
+      "comment" : "GUI chat: button above the composer when scrolled up (Figma 147F)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jump to Latest"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回到最新"
+          }
+        }
+      }
+    },
     "回复" : {
       "comment" : "composer placeholder",
       "localizations" : {
@@ -5528,6 +5672,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "回复"
+          }
+        }
+      }
+    },
+    "回退" : {
+      "comment" : "GUI chat: message action (Figma 147A)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rewind"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回退"
+          }
+        }
+      }
+    },
+    "回退对话和代码" : {
+      "comment" : "GUI chat: rewind menu (Figma 147B)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rewind Conversation and Code"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回退对话和代码"
           }
         }
       }
@@ -5966,6 +6146,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "复制一份"
+          }
+        }
+      }
+    },
+    "复制图片" : {
+      "comment" : "Image preview toolbar (Figma 147E)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Image"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制图片"
           }
         }
       }
@@ -7723,6 +7921,24 @@
         }
       }
     },
+    "思考中" : {
+      "comment" : "GUI chat: the running row while the agent thinks (Figma 147F)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thinking"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "思考中"
+          }
+        }
+      }
+    },
     "思考了" : {
       "comment" : "A step summary: the agent thought, no duration given.",
       "localizations" : {
@@ -8925,6 +9141,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "放大"
+          }
+        }
+      }
+    },
+    "放大 ⌘+" : {
+      "comment" : "Image preview toolbar (Figma 147E)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom In ⌘+"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放大 ⌘+"
           }
         }
       }
@@ -13017,6 +13251,24 @@
         }
       }
     },
+    "编辑消息" : {
+      "comment" : "GUI chat: placeholder of the inline message editor (Figma 147C)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit message"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑消息"
+          }
+        }
+      }
+    },
     "缩小" : {
       "comment" : "task board zoom control",
       "extractionState" : "manual",
@@ -13031,6 +13283,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "缩小"
+          }
+        }
+      }
+    },
+    "缩小 ⌘−" : {
+      "comment" : "Image preview toolbar (Figma 147E)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom Out ⌘−"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缩小 ⌘−"
           }
         }
       }
@@ -14590,6 +14860,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这是项目主目录，没有要合并到的分支"
+          }
+        }
+      }
+    },
+    "这条消息之后没有可以回退的" : {
+      "comment" : "GUI chat: rewind with no choices",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to rewind after this message"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这条消息之后没有可以回退的"
           }
         }
       }

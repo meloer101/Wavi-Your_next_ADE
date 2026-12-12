@@ -1,8 +1,10 @@
-// View state of a GUI session (PRD F23, Figma 138A): the transcript items and the composer's draft. Plain values shaped
-// after src/shared/transcript-chat.ts (`ChatItem`) and src/shared/gui-chat.ts (`GuiState`): a workspace's GUI session
-// gets them from its GuiSession (Gui/GuiChatMap.swift) and sends through it; the preview's come from PreviewData.
+// View state of a GUI session (PRD F23 / F25, Figma 138A, 147): the transcript items and the composer's draft. Plain
+// values shaped after src/shared/transcript-chat.ts (`ChatItem`) and src/shared/gui-chat.ts (`GuiState`): a workspace's
+// GUI session gets them from its GuiSession (Gui/GuiChatMap.swift) and acts through it; the preview's come from
+// PreviewData.
 import Foundation
 import Observation
+import WaviKit
 
 /// A tool call's state (`ToolState`).
 enum ToolCallState {
@@ -19,7 +21,7 @@ struct TodoState: Hashable {
     case completed
   }
 
-  let text: String
+  var text: String
   let status: Status
 }
 
@@ -31,36 +33,113 @@ struct FileDiffState: Hashable {
   let removed: Int
 }
 
+/// Your message: its words, the files sent with it (pictures drawn as thumbnails, the rest as chips) and when.
+struct UserItemState {
+  let id: String
+  var text: String
+  var files: [String] = []
+  /// Epoch ms; 0 when not known.
+  var at: Double = 0
+}
+
+/// A tool call: `name` is the agent's tool name, `arg` the one thing worth showing after the verb; a subagent's call
+/// carries what it did (`children`, Figma 147H).
+struct ToolItemState {
+  let id: String
+  let name: String
+  var arg: String = ""
+  var state: ToolCallState = .ok
+  var diff: FileDiffState?
+  var todos: [TodoState]?
+  var children: [ChatItemState] = []
+  /// Epoch ms it started; 0 when not known.
+  var at: Double = 0
+  /// How long it ran, once done.
+  var ms: Double?
+  /// Pictures it made or read (a screenshot), drawn as thumbnails.
+  var images: [String] = []
+}
+
 /// One transcript item (`ChatItem`, the kinds the GUI session draws).
 enum ChatItemState: Identifiable {
-  /// Your message; `files` are the files sent with it, shown as chips over the bubble.
-  case user(id: String, text: String, files: [String])
-  /// The agent's words (Markdown).
-  case text(id: String, text: AgentText)
+  case user(UserItemState)
+  /// The agent's words (Markdown); `at` epoch ms.
+  case text(id: String, text: AgentText, at: Double = 0)
   case thinking(id: String, text: String, seconds: Int?)
-  /// A tool call: `name` is the agent's tool name, `arg` the one thing worth showing after the verb.
-  case tool(
-    id: String, name: String, arg: String, state: ToolCallState, diff: FileDiffState? = nil, todos: [TodoState]? = nil)
+  case tool(ToolItemState)
   case system(id: String, text: String)
 
   var id: String {
     switch self {
-    case .user(let id, _, _), .text(let id, _), .thinking(let id, _, _), .tool(let id, _, _, _, _, _),
-      .system(let id, _):
-      id
+    case .user(let user): user.id
+    case .tool(let tool): tool.id
+    case .text(let id, _, _), .thinking(let id, _, _), .system(let id, _): id
+    }
+  }
+
+  /// When it came, epoch ms; 0 when not known.
+  var at: Double {
+    switch self {
+    case .user(let user): user.at
+    case .tool(let tool): tool.at
+    case .text(_, _, let at): at
+    default: 0
     }
   }
 }
 
-/// The agent's words, parsed once when the item is made: Markdown's inline styles (emphasis, `code`, links).
+/// The agent's words, parsed once when the item is made: its Markdown blocks (WaviKit's ChatMarkdown), each block's
+/// inline styles (emphasis, `code`, links) parsed too.
 struct AgentText {
   let markdown: String
-  let attributed: AttributedString
+  let blocks: [RenderedBlock]
 
   init(_ markdown: String) {
     self.markdown = markdown
+    blocks = ChatMarkdown.blocks(markdown).map { RenderedBlock($0) }
+  }
+
+  static func inline(_ text: String) -> AttributedString {
     let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-    attributed = (try? AttributedString(markdown: markdown, options: options)) ?? AttributedString(markdown)
+    return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
+  }
+}
+
+/// A Markdown block ready to draw: inline Markdown already parsed.
+indirect enum RenderedBlock {
+  struct Item {
+    /// `•`, `◦` or `3.`.
+    let marker: String
+    let checked: Bool?
+    let text: AttributedString
+    let depth: Int
+  }
+
+  case heading(level: Int, text: AttributedString)
+  case paragraph(AttributedString)
+  case code(language: String?, code: String)
+  case list(items: [Item])
+  case quote([RenderedBlock])
+  case table(header: [AttributedString], alignments: [ChatMarkdownAlignment], rows: [[AttributedString]])
+  case rule
+
+  init(_ block: ChatMarkdownBlock) {
+    switch block {
+    case .heading(let level, let text): self = .heading(level: level, text: AgentText.inline(text))
+    case .paragraph(let text): self = .paragraph(AgentText.inline(text))
+    case .code(let language, let code): self = .code(language: language, code: code)
+    case .list(let ordered, let items):
+      self = .list(
+        items: items.map { item in
+          let marker = ordered && item.depth == 0 ? "\(item.number ?? 1)." : item.depth == 0 ? "•" : "◦"
+          return Item(marker: marker, checked: item.checked, text: AgentText.inline(item.text), depth: item.depth)
+        })
+    case .quote(let blocks): self = .quote(blocks.map { RenderedBlock($0) })
+    case .table(let header, let alignments, let rows):
+      self = .table(
+        header: header.map(AgentText.inline), alignments: alignments, rows: rows.map { $0.map(AgentText.inline) })
+    case .rule: self = .rule
+    }
   }
 }
 
@@ -72,9 +151,13 @@ struct AttachmentState: Identifiable, Hashable {
   /// A picture pasted as data: its file is Wavi's, removed when you take it out before sending.
   var pasted = false
   /// A picture, drawn as a thumbnail; told by the file's extension, as src/shared/transcript-chat.ts `IMAGE_FILE`.
-  var image: Bool { Self.imageExtensions.contains((path as NSString).pathExtension.lowercased()) }
+  var image: Bool { Self.isImage(path) }
 
   var name: String { (path as NSString).lastPathComponent }
+
+  static func isImage(_ path: String) -> Bool {
+    imageExtensions.contains((path as NSString).pathExtension.lowercased())
+  }
 
   private static let imageExtensions: Set<String> = ["png", "jpg", "jpeg", "gif", "webp"]
 }
@@ -87,11 +170,14 @@ struct DraftState {
   var isEmpty: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && attachments.isEmpty }
 }
 
-/// The composer's pickers (`GuiPicks`): model, reasoning effort and mode (a permission level or plan).
+/// The composer's pickers (`GuiPicks`): model, reasoning effort and mode (a permission level or plan), and the two
+/// switches under the mode (快速, Ultracode; nil when the agent has none).
 struct PicksState: Equatable {
   var model: String
   var effort: String
   var mode: ModeChoice
+  var fast: Bool? = nil
+  var ultracode: Bool? = nil
 }
 
 /// The 模式 picker's choices (`GUI_PERMISSIONS` and plan).
@@ -114,14 +200,14 @@ enum ModeChoice: String, CaseIterable, Identifiable {
     }
   }
 
-  /// Figma 65: each mode's mark, on the button and in its list.
+  /// Figma 65 / 147J: each mode's mark, on the button and in its list.
   var symbol: String {
     switch self {
-    case .ask: "shield"
+    case .ask: "hand.raised"
     case .acceptEdits: "pencil"
     case .auto: "checkmark.shield"
-    case .fullAccess: "exclamationmark.shield"
-    case .plan: "checklist"
+    case .fullAccess: "lock"
+    case .plan: "folder"
     }
   }
 }
@@ -134,7 +220,41 @@ struct PickOption: Identifiable, Hashable {
   var id: String { value }
 }
 
-/// What a chat's composer reaches: the session's agent (GuiSessions' GuiSession).
+/// Figma 91 / 147F: the row at the end of a running turn — the call running now (nil: 思考中) and since when.
+struct RunRowState: Equatable {
+  var verb: String?
+  var name: String?
+  var arg: String?
+  /// Epoch ms the turn started.
+  var since: Double
+}
+
+/// Figma 147L: a workflow run waiting for 运行 (its permission prompt).
+struct WorkflowAskState: Equatable {
+  let id: String
+  let name: String
+  let phases: [WorkflowPhase]
+  /// An answer is on its way: the buttons wait.
+  var pending = false
+}
+
+/// Figma 90G: what 回退 can take back before a message.
+enum RewindChoice: Equatable {
+  case both(files: Int)
+  case conversation
+  case code(files: Int)
+
+  var scope: GuiRewindScope {
+    switch self {
+    case .both: .both
+    case .conversation: .conversation
+    case .code: .code
+    }
+  }
+}
+
+/// What a chat reaches: the session's agent (GuiSessions' GuiSession). Every action but the pickers has a default, so a
+/// backend that does not offer it (the preview's) needs nothing.
 @MainActor
 protocol ChatBackend: AnyObject {
   func send(_ text: String, attachments: [String])
@@ -143,6 +263,32 @@ protocol ChatBackend: AnyObject {
   func choose(model: String)
   func choose(effort: String)
   func choose(mode: ModeChoice)
+  /// 快速 / Ultracode on or off (Figma 147J).
+  func choose(fast: Bool)
+  func choose(ultracode: Bool)
+  /// Figma 147C: asks again from the message `id` with `text`; nil when it went, else why not.
+  func edit(_ id: String, text: String) async -> String?
+  /// Figma 147B: what 回退 to before the message `id` can take back.
+  func rewindChoices(_ id: String) async -> [RewindChoice]
+  /// Back to before the message `id`; nil when it went, else why not.
+  func rewind(_ id: String, scope: GuiRewindScope) async -> String?
+  /// The chosen versions changed (`ChatSession.viewing`): the transcript is drawn again.
+  func redraw()
+  /// Figma 147L: 运行 or 拒绝 on a workflow's ask.
+  func answerWorkflow(_ id: String, allow: Bool)
+  /// Figma 147M: 停止 on a running workflow.
+  func stopWorkflow(_ taskId: String)
+}
+
+extension ChatBackend {
+  func choose(fast: Bool) {}
+  func choose(ultracode: Bool) {}
+  func edit(_ id: String, text: String) async -> String? { nil }
+  func rewindChoices(_ id: String) async -> [RewindChoice] { [] }
+  func rewind(_ id: String, scope: GuiRewindScope) async -> String? { nil }
+  func redraw() {}
+  func answerWorkflow(_ id: String, allow: Bool) {}
+  func stopWorkflow(_ taskId: String) {}
 }
 
 /// One GUI session's chat. Observed property by property, so typing (the draft) redraws the composer only, not the
@@ -157,8 +303,8 @@ final class ChatSession {
   var busy: Bool {
     didSet { if busy != oldValue { blockCache = nil } }
   }
-  /// The transcript's blocks, worked out once per change of the items or of `busy`, not on every draw.
-  @ObservationIgnored private var blockCache: [TranscriptBlock]?
+  /// The transcript's blocks and turn ends, worked out once per change of the items or of `busy`, not on every draw.
+  @ObservationIgnored private var blockCache: TranscriptLayout?
   var picks: PicksState
   /// The models the agent offers (its `model` config option).
   var models: [PickOption]
@@ -171,6 +317,34 @@ final class ChatSession {
   /// What the composer holds: kept while you switch sessions (src/renderer/composer/drafts.ts; in memory until the
   /// workspace file is wired).
   var draft = DraftState()
+  /// The agent's `/` commands and skills (Figma 147D).
+  var commands: [GuiCommand] = []
+  /// Figma 147A: the ‹ 2 / 2 › switch under each edited message, by message id (the earlier version's own id while
+  /// one is shown).
+  var versions: [String: BranchSwitch] = [:]
+  /// Items of an earlier version being shown: they cannot be edited or rewound.
+  var readOnly: Set<String> = []
+  /// The version chosen per edited message (absent = the current one); back to the current ones when a message is
+  /// added.
+  @ObservationIgnored private(set) var viewing: [String: Int] = [:]
+  @ObservationIgnored private var viewingUsers = 0
+  /// The agent can ask again from an earlier message (Claude, `GuiChat.guiCanEdit`).
+  var canEdit = false
+  /// Figma 147C: the message being edited in place.
+  var editing: String?
+  /// Figma 147F: long messages of yours opened past their fold, by id.
+  var expanded: Set<String> = []
+  /// Figma 147F: the row at the end of a running turn.
+  var run: RunRowState?
+  /// Figma 147M: Claude's workflow runs, by their Workflow call's id.
+  var workflows: [String: WorkflowRun] = [:]
+  /// Figma 147L: the workflow run waiting for 运行.
+  var workflowAsk: WorkflowAskState?
+  /// Why an edit, a rewind or a send did not go; shown at the end of the transcript.
+  var notice: String?
+  /// Figma 98: the message just sent, for its bubble to fly in from the composer: its text and where its first line
+  /// was (screen points, y up).
+  @ObservationIgnored var launch: (text: String, from: CGPoint, at: Date)?
   /// The session's agent (Gui/GuiSessions): sends, stops and picks go to it; without one (the preview) they only
   /// change this view state.
   @ObservationIgnored weak var backend: (any ChatBackend)?
@@ -186,27 +360,34 @@ final class ChatSession {
     self.contextUsed = contextUsed
   }
 
-  /// The transcript's blocks (model.ts `buildFeed`); reading it observes `items` and `busy`.
-  var blocks: [TranscriptBlock] {
+  /// The transcript's blocks (model.ts `buildFeed`) and the finished turns' ends; reading it observes `items` and
+  /// `busy`.
+  var layout: TranscriptLayout {
     let items = items
     let busy = busy
     if let blockCache { return blockCache }
     let blocks = TranscriptBlock.blocks(of: items, busy: busy)
-    blockCache = blocks
-    return blocks
+    let layout = TranscriptLayout(blocks: blocks, ends: TranscriptBlock.turnEnds(blocks, ongoing: busy))
+    blockCache = layout
+    return layout
   }
+
+  /// Figma 147K: nothing said, running or waiting yet.
+  var isEmpty: Bool { items.isEmpty && !busy }
 
   /// Sends the draft and empties the composer; nothing when there is nothing to send. To the agent when there is one
   /// (its echo puts the message in the transcript; while a turn runs it waits in the queue, ChatPane `willQueue`);
   /// the preview appends it at once.
-  func send() {
+  func send(from: CGPoint? = nil) {
     guard !draft.isEmpty else { return }
     let text = draft.text.trimmingCharacters(in: .whitespacesAndNewlines)
     let files = draft.attachments.map(\.path)
+    if let from { launch = (text, from, Date()) }
+    notice = nil
     if let backend {
       backend.send(text, attachments: files)
     } else {
-      items.append(.user(id: UUID().uuidString, text: text, files: files))
+      items.append(.user(UserItemState(id: UUID().uuidString, text: text, files: files, at: Self.now())))
     }
     draft = DraftState()
   }
@@ -232,6 +413,16 @@ final class ChatSession {
     backend?.choose(mode: mode)
   }
 
+  func choose(fast: Bool) {
+    picks.fast = fast
+    backend?.choose(fast: fast)
+  }
+
+  func choose(ultracode: Bool) {
+    picks.ultracode = ultracode
+    backend?.choose(ultracode: ultracode)
+  }
+
   /// Adds files to the draft, each path once.
   func attach(_ attachments: [AttachmentState]) {
     for attachment in attachments where !draft.attachments.contains(where: { $0.path == attachment.path }) {
@@ -244,4 +435,60 @@ final class ChatSession {
     draft.attachments.removeAll { $0.id == attachment.id }
     if attachment.pasted { PastedImages.remove(attachment.path) }
   }
+
+  // MARK: - Versions, edit, rewind (Figma 147A–C)
+
+  /// The number of your messages, for a chosen version to last only until the next one is added.
+  var userCount: Int { items.reduce(0) { if case .user = $1 { $0 + 1 } else { $0 } } }
+
+  /// The chosen versions, as long as no message was added since they were chosen.
+  func currentViewing(users: Int) -> [String: Int] {
+    if users != viewingUsers { viewing = [:] }
+    return viewing
+  }
+
+  /// ‹ / ›: shows version `index` of the message `messageId`.
+  func view(_ messageId: String, _ index: Int, users: Int) {
+    if users != viewingUsers { viewing = [:] }
+    viewingUsers = users
+    viewing[messageId] = index
+    backend?.redraw()
+  }
+
+  /// 编辑 sent: the agent asks again from the message; the box closes once it went.
+  func saveEdit(_ id: String, text: String) async -> String? {
+    notice = nil
+    guard let backend else {
+      // The preview: the message changes and what came after it goes.
+      if let at = items.firstIndex(where: { $0.id == id }), case .user(var user) = items[at] {
+        user.text = text
+        items = Array(items[..<at]) + [.user(user)]
+      }
+      editing = nil
+      return nil
+    }
+    let reason = await backend.edit(id, text: text)
+    if let reason { notice = reason } else { editing = nil }
+    return reason
+  }
+
+  /// 回退 chosen: back to before the message; it goes back into the composer (as Claude Code does), unless only the
+  /// code went back.
+  func rewind(_ id: String, scope: GuiRewindScope) async {
+    notice = nil
+    guard let at = items.firstIndex(where: { $0.id == id }), case .user(let user) = items[at] else { return }
+    if let backend {
+      if let reason = await backend.rewind(id, scope: scope) {
+        notice = reason
+        return
+      }
+    } else if scope != .code {
+      items = Array(items[..<at])
+    }
+    guard scope != .code else { return }
+    if !user.text.isEmpty { draft.text = draft.text.isEmpty ? user.text : "\(draft.text) \(user.text)" }
+    attach(user.files.map { AttachmentState(path: $0) })
+  }
+
+  static func now() -> Double { Date().timeIntervalSince1970 * 1000 }
 }

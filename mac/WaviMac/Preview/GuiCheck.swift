@@ -145,7 +145,7 @@
         let went = await wait(seconds: 20) {
           c.prompts.prompt(id) == nil && !chat.busy
             && chat.items.contains { item in
-              if case .tool(_, "Edit", _, .ok, _, _) = item { true } else { false }
+              if case .tool(let tool) = item, tool.name == "Edit", tool.state == .ok { true } else { false }
             }
         }
         c.check("allowed in the prompt bar, the call runs and the turn ends", went, describe(chat))
@@ -300,13 +300,13 @@
     }
 
     private static func hasUser(_ chat: ChatSession, _ text: String) -> Bool {
-      chat.items.contains { if case .user(_, let said, _) = $0 { said == text } else { false } }
+      chat.items.contains { if case .user(let user) = $0 { user.text == text } else { false } }
     }
 
     /// The agent's words after your message `text`.
     private static func reply(after text: String, _ chat: ChatSession) -> Bool {
       guard
-        let at = chat.items.firstIndex(where: { if case .user(_, let said, _) = $0 { said == text } else { false } })
+        let at = chat.items.firstIndex(where: { if case .user(let user) = $0 { user.text == text } else { false } })
       else { return false }
       return chat.items[(at + 1)...].contains { if case .text = $0 { true } else { false } }
     }
@@ -314,10 +314,10 @@
     private static func describe(_ chat: ChatSession) -> String {
       let items = chat.items.map { item -> String in
         switch item {
-        case .user(_, let text, _): "user \(text)"
-        case .text(_, let text): "text \(text.markdown.prefix(40))"
+        case .user(let user): "user \(user.text)"
+        case .text(_, let text, _): "text \(text.markdown.prefix(40))"
         case .thinking: "thinking"
-        case .tool(_, let name, _, let state, _, _): "tool \(name) \(state)"
+        case .tool(let tool): "tool \(tool.name) \(tool.state)"
         case .system(_, let text): "system \(text.prefix(80))"
         }
       }

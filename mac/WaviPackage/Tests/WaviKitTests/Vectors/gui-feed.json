@@ -1,0 +1,1767 @@
+{
+  "feeds": [
+    {
+      "items": [],
+      "blocks": []
+    },
+    {
+      "items": [
+        {
+          "kind": "user",
+          "id": "u1",
+          "at": 1,
+          "text": "u1",
+          "images": 0
+        },
+        {
+          "kind": "tool",
+          "id": "r1",
+          "at": 2,
+          "name": "Read",
+          "arg": "a r1",
+          "state": "ok"
+        },
+        {
+          "kind": "tool",
+          "id": "r2",
+          "at": 3,
+          "name": "Grep",
+          "arg": "a r2",
+          "state": "ok"
+        },
+        {
+          "kind": "text",
+          "id": "x1",
+          "at": 4,
+          "text": "t x1"
+        },
+        {
+          "kind": "user",
+          "id": "u2",
+          "at": 5,
+          "text": "u2",
+          "images": 0
+        },
+        {
+          "kind": "thinking",
+          "id": "k1",
+          "at": 6,
+          "text": "hm"
+        },
+        {
+          "kind": "tool",
+          "id": "b1",
+          "at": 7,
+          "name": "Bash",
+          "arg": "a b1",
+          "state": "running"
+        }
+      ],
+      "blocks": [
+        {
+          "kind": "item",
+          "key": "u1"
+        },
+        {
+          "kind": "steps",
+          "key": "r1",
+          "items": [
+            "r1",
+            "r2"
+          ],
+          "nested": []
+        },
+        {
+          "kind": "item",
+          "key": "x1"
+        },
+        {
+          "kind": "item",
+          "key": "u2"
+        },
+        {
+          "kind": "steps",
+          "key": "k1",
+          "items": [
+            "k1",
+            "b1"
+          ],
+          "nested": []
+        }
+      ]
+    },
+    {
+      "items": [
+        {
+          "kind": "user",
+          "id": "u1",
+          "at": 1,
+          "text": "u1",
+          "images": 0
+        },
+        {
+          "kind": "tool",
+          "id": "c0",
+          "at": 2,
+          "name": "Read",
+          "arg": "a c0",
+          "state": "ok",
+          "parent": "ag"
+        },
+        {
+          "kind": "tool",
+          "id": "ag",
+          "at": 3,
+          "name": "Agent",
+          "arg": "a ag",
+          "state": "running"
+        },
+        {
+          "kind": "tool",
+          "id": "c1",
+          "at": 4,
+          "name": "Grep",
+          "arg": "a c1",
+          "state": "ok",
+          "parent": "ag"
+        },
+        {
+          "kind": "text",
+          "id": "c2",
+          "at": 5,
+          "text": "t c2",
+          "parent": "ag"
+        },
+        {
+          "kind": "tool",
+          "id": "ag2",
+          "at": 6,
+          "name": "Task",
+          "arg": "a ag2",
+          "state": "ok",
+          "parent": "ag"
+        },
+        {
+          "kind": "thinking",
+          "id": "c3",
+          "at": 7,
+          "text": "hm",
+          "parent": "ag2"
+        },
+        {
+          "kind": "text",
+          "id": "x",
+          "at": 8,
+          "text": "t x"
+        }
+      ],
+      "blocks": [
+        {
+          "kind": "item",
+          "key": "u1"
+        },
+        {
+          "kind": "steps",
+          "key": "ag",
+          "items": [
+            "ag"
+          ],
+          "nested": [
+            [
+              "ag",
+              [
+                "c0",
+                "c1",
+                "c2",
+                "ag2"
+              ]
+            ],
+            [
+              "ag2",
+              [
+                "c3"
+              ]
+            ]
+          ]
+        },
+        {
+          "kind": "item",
+          "key": "x"
+        }
+      ]
+    },
+    {
+      "items": [
+        {
+          "kind": "tool",
+          "id": "o1",
+          "at": 1,
+          "name": "Read",
+          "arg": "a o1",
+          "state": "ok",
+          "parent": "gone"
+        },
+        {
+          "kind": "tool",
+          "id": "self",
+          "at": 2,
+          "name": "Read",
+          "arg": "a self",
+          "state": "ok",
+          "parent": "self"
+        },
+        {
+          "kind": "system",
+          "id": "s1",
+          "at": 3,
+          "text": "sys"
+        },
+        {
+          "kind": "unknown",
+          "id": "q",
+          "at": 4
+        },
+        {
+          "kind": "tool",
+          "id": "t",
+          "at": 5,
+          "name": "Edit",
+          "arg": "a t",
+          "state": "ok"
+        }
+      ],
+      "blocks": [
+        {
+          "kind": "steps",
+          "key": "o1",
+          "items": [
+            "o1",
+            "self"
+          ],
+          "nested": []
+        },
+        {
+          "kind": "item",
+          "key": "s1"
+        },
+        {
+          "kind": "steps",
+          "key": "t",
+          "items": [
+            "t"
+          ],
+          "nested": []
+        }
+      ]
+    }
+  ],
+  "branches": {
+    "items": [
+      {
+        "kind": "user",
+        "id": "m1",
+        "at": 1,
+        "text": "m1",
+        "images": 0
+      },
+      {
+        "kind": "text",
+        "id": "a1",
+        "at": 2,
+        "text": "t a1"
+      },
+      {
+        "kind": "user",
+        "id": "m2",
+        "at": 3,
+        "text": "m2",
+        "images": 0
+      },
+      {
+        "kind": "text",
+        "id": "a2",
+        "at": 4,
+        "text": "t a2"
+      },
+      {
+        "kind": "user",
+        "id": "m3",
+        "at": 5,
+        "text": "m3",
+        "images": 0
+      },
+      {
+        "kind": "text",
+        "id": "a3",
+        "at": 6,
+        "text": "t a3"
+      }
+    ],
+    "branches": [
+      {
+        "messageId": "m2",
+        "older": [
+          [
+            {
+              "kind": "user",
+              "id": "old1",
+              "at": 10,
+              "text": "first try",
+              "images": 0
+            },
+            {
+              "kind": "text",
+              "id": "oa",
+              "at": 11,
+              "text": "t oa"
+            }
+          ],
+          [
+            {
+              "kind": "user",
+              "id": "old2",
+              "at": 20,
+              "text": "second try",
+              "images": 0
+            },
+            {
+              "kind": "tool",
+              "id": "ob",
+              "at": 21,
+              "name": "Read",
+              "arg": "a ob",
+              "state": "ok"
+            },
+            {
+              "kind": "text",
+              "id": "oc",
+              "at": 22,
+              "text": "t oc"
+            }
+          ]
+        ]
+      },
+      {
+        "messageId": "m3",
+        "older": [
+          [
+            {
+              "kind": "user",
+              "id": "old3",
+              "at": 30,
+              "text": "old3",
+              "images": 0
+            },
+            {
+              "kind": "text",
+              "id": "od",
+              "at": 31,
+              "text": "t od"
+            }
+          ]
+        ]
+      }
+    ],
+    "cases": [
+      {
+        "viewing": [],
+        "items": [
+          "m1",
+          "a1",
+          "m2",
+          "a2",
+          "m3",
+          "a3"
+        ],
+        "switches": [
+          [
+            "m2",
+            {
+              "messageId": "m2",
+              "index": 2,
+              "count": 3
+            }
+          ],
+          [
+            "m3",
+            {
+              "messageId": "m3",
+              "index": 1,
+              "count": 2
+            }
+          ]
+        ],
+        "readOnlyFrom": null
+      },
+      {
+        "viewing": [
+          [
+            "m2",
+            0
+          ]
+        ],
+        "items": [
+          "m1",
+          "a1",
+          "old1",
+          "oa"
+        ],
+        "switches": [
+          [
+            "old1",
+            {
+              "messageId": "m2",
+              "index": 0,
+              "count": 3
+            }
+          ]
+        ],
+        "readOnlyFrom": 2
+      },
+      {
+        "viewing": [
+          [
+            "m2",
+            1
+          ]
+        ],
+        "items": [
+          "m1",
+          "a1",
+          "old2",
+          "ob",
+          "oc"
+        ],
+        "switches": [
+          [
+            "old2",
+            {
+              "messageId": "m2",
+              "index": 1,
+              "count": 3
+            }
+          ]
+        ],
+        "readOnlyFrom": 2
+      },
+      {
+        "viewing": [
+          [
+            "m2",
+            2
+          ]
+        ],
+        "items": [
+          "m1",
+          "a1",
+          "m2",
+          "a2",
+          "m3",
+          "a3"
+        ],
+        "switches": [
+          [
+            "m2",
+            {
+              "messageId": "m2",
+              "index": 2,
+              "count": 3
+            }
+          ],
+          [
+            "m3",
+            {
+              "messageId": "m3",
+              "index": 1,
+              "count": 2
+            }
+          ]
+        ],
+        "readOnlyFrom": null
+      },
+      {
+        "viewing": [
+          [
+            "m2",
+            9
+          ]
+        ],
+        "items": [
+          "m1",
+          "a1",
+          "m2",
+          "a2",
+          "m3",
+          "a3"
+        ],
+        "switches": [
+          [
+            "m2",
+            {
+              "messageId": "m2",
+              "index": 2,
+              "count": 3
+            }
+          ],
+          [
+            "m3",
+            {
+              "messageId": "m3",
+              "index": 1,
+              "count": 2
+            }
+          ]
+        ],
+        "readOnlyFrom": null
+      },
+      {
+        "viewing": [
+          [
+            "m2",
+            -3
+          ]
+        ],
+        "items": [
+          "m1",
+          "a1",
+          "old1",
+          "oa"
+        ],
+        "switches": [
+          [
+            "old1",
+            {
+              "messageId": "m2",
+              "index": 0,
+              "count": 3
+            }
+          ]
+        ],
+        "readOnlyFrom": 2
+      },
+      {
+        "viewing": [
+          [
+            "m3",
+            0
+          ]
+        ],
+        "items": [
+          "m1",
+          "a1",
+          "m2",
+          "a2",
+          "old3",
+          "od"
+        ],
+        "switches": [
+          [
+            "m2",
+            {
+              "messageId": "m2",
+              "index": 2,
+              "count": 3
+            }
+          ],
+          [
+            "old3",
+            {
+              "messageId": "m3",
+              "index": 0,
+              "count": 2
+            }
+          ]
+        ],
+        "readOnlyFrom": 4
+      },
+      {
+        "viewing": [
+          [
+            "m3",
+            0
+          ],
+          [
+            "m2",
+            0
+          ]
+        ],
+        "items": [
+          "m1",
+          "a1",
+          "old1",
+          "oa"
+        ],
+        "switches": [
+          [
+            "old1",
+            {
+              "messageId": "m2",
+              "index": 0,
+              "count": 3
+            }
+          ]
+        ],
+        "readOnlyFrom": 2
+      },
+      {
+        "viewing": [
+          [
+            "zz",
+            0
+          ]
+        ],
+        "items": [
+          "m1",
+          "a1",
+          "m2",
+          "a2",
+          "m3",
+          "a3"
+        ],
+        "switches": [
+          [
+            "m2",
+            {
+              "messageId": "m2",
+              "index": 2,
+              "count": 3
+            }
+          ],
+          [
+            "m3",
+            {
+              "messageId": "m3",
+              "index": 1,
+              "count": 2
+            }
+          ]
+        ],
+        "readOnlyFrom": null
+      }
+    ]
+  },
+  "runs": [
+    {
+      "items": [
+        {
+          "kind": "user",
+          "id": "u",
+          "at": 5,
+          "text": "u",
+          "images": 0
+        },
+        {
+          "kind": "tool",
+          "id": "b",
+          "at": 6,
+          "name": "Bash",
+          "arg": "a b",
+          "state": "running"
+        }
+      ],
+      "live": null,
+      "busy": true,
+      "prompts": [],
+      "out": {
+        "tool": "b",
+        "since": 5
+      }
+    },
+    {
+      "items": [
+        {
+          "kind": "user",
+          "id": "u",
+          "at": 5,
+          "text": "u",
+          "images": 0
+        },
+        {
+          "kind": "tool",
+          "id": "b",
+          "at": 6,
+          "name": "Bash",
+          "arg": "a b",
+          "state": "running"
+        }
+      ],
+      "live": null,
+      "busy": true,
+      "busySince": 3,
+      "prompts": [],
+      "out": {
+        "tool": "b",
+        "since": 3
+      }
+    },
+    {
+      "items": [
+        {
+          "kind": "user",
+          "id": "u",
+          "at": 5,
+          "text": "u",
+          "images": 0
+        },
+        {
+          "kind": "tool",
+          "id": "b",
+          "at": 6,
+          "name": "Bash",
+          "arg": "a b",
+          "state": "ok"
+        }
+      ],
+      "live": null,
+      "busy": true,
+      "prompts": [],
+      "out": {
+        "tool": null,
+        "since": 5
+      }
+    },
+    {
+      "items": [
+        {
+          "kind": "user",
+          "id": "u",
+          "at": 5,
+          "text": "u",
+          "images": 0
+        },
+        {
+          "kind": "tool",
+          "id": "ag",
+          "at": 6,
+          "name": "Agent",
+          "arg": "a ag",
+          "state": "running"
+        }
+      ],
+      "live": null,
+      "busy": true,
+      "prompts": [],
+      "out": {
+        "tool": null,
+        "since": 5
+      }
+    },
+    {
+      "items": [
+        {
+          "kind": "user",
+          "id": "u",
+          "at": 5,
+          "text": "u",
+          "images": 0
+        },
+        {
+          "kind": "tool",
+          "id": "wf",
+          "at": 6,
+          "name": "Workflow",
+          "arg": "a wf",
+          "state": "running"
+        }
+      ],
+      "live": null,
+      "busy": true,
+      "prompts": [],
+      "out": {
+        "tool": null,
+        "since": 5
+      }
+    },
+    {
+      "items": [
+        {
+          "kind": "user",
+          "id": "u",
+          "at": 5,
+          "text": "u",
+          "images": 0
+        },
+        {
+          "kind": "tool",
+          "id": "b",
+          "at": 6,
+          "name": "Bash",
+          "arg": "a b",
+          "state": "running"
+        },
+        {
+          "kind": "tool",
+          "id": "c",
+          "at": 7,
+          "name": "Read",
+          "arg": "a c",
+          "state": "running",
+          "parent": "b"
+        }
+      ],
+      "live": null,
+      "busy": true,
+      "prompts": [],
+      "out": {
+        "tool": "b",
+        "since": 5
+      }
+    },
+    {
+      "items": [
+        {
+          "kind": "user",
+          "id": "u",
+          "at": 5,
+          "text": "u",
+          "images": 0
+        },
+        {
+          "kind": "tool",
+          "id": "b",
+          "at": 6,
+          "name": "Bash",
+          "arg": "a b",
+          "state": "running"
+        }
+      ],
+      "live": {
+        "kind": "text",
+        "text": "wri"
+      },
+      "busy": true,
+      "prompts": [],
+      "out": null
+    },
+    {
+      "items": [
+        {
+          "kind": "user",
+          "id": "u",
+          "at": 5,
+          "text": "u",
+          "images": 0
+        },
+        {
+          "kind": "tool",
+          "id": "b",
+          "at": 6,
+          "name": "Bash",
+          "arg": "a b",
+          "state": "running"
+        }
+      ],
+      "live": {
+        "kind": "thinking",
+        "text": "hm"
+      },
+      "busy": true,
+      "prompts": [],
+      "out": {
+        "tool": "b",
+        "since": 5
+      }
+    },
+    {
+      "items": [
+        {
+          "kind": "user",
+          "id": "u",
+          "at": 5,
+          "text": "u",
+          "images": 0
+        },
+        {
+          "kind": "tool",
+          "id": "b",
+          "at": 6,
+          "name": "Bash",
+          "arg": "a b",
+          "state": "running"
+        }
+      ],
+      "live": null,
+      "busy": true,
+      "prompts": [
+        {
+          "kind": "permission",
+          "id": "p",
+          "tool": "Bash",
+          "detail": "ls",
+          "options": []
+        }
+      ],
+      "out": null
+    },
+    {
+      "items": [
+        {
+          "kind": "user",
+          "id": "u",
+          "at": 5,
+          "text": "u",
+          "images": 0
+        }
+      ],
+      "live": null,
+      "busy": false,
+      "prompts": [],
+      "out": null
+    },
+    {
+      "items": [],
+      "live": null,
+      "busy": true,
+      "prompts": [],
+      "out": {
+        "tool": null,
+        "since": 0
+      }
+    }
+  ],
+  "clocks": [
+    {
+      "ms": -5,
+      "run": "0.0s"
+    },
+    {
+      "ms": 0,
+      "run": "0.0s"
+    },
+    {
+      "ms": 99,
+      "run": "0.0s"
+    },
+    {
+      "ms": 100,
+      "run": "0.1s"
+    },
+    {
+      "ms": 4321,
+      "run": "4.3s"
+    },
+    {
+      "ms": 59999,
+      "run": "59.9s"
+    },
+    {
+      "ms": 60000,
+      "run": "1m 00s"
+    },
+    {
+      "ms": 65000,
+      "run": "1m 05s"
+    },
+    {
+      "ms": 3599999,
+      "run": "59m 59s"
+    },
+    {
+      "ms": 3600000,
+      "run": "1h 00m"
+    },
+    {
+      "ms": 3725000,
+      "run": "1h 02m"
+    },
+    {
+      "ms": 90061000,
+      "run": "25h 01m"
+    }
+  ],
+  "folds": [
+    {
+      "height": 0,
+      "line": 19,
+      "rows": 10,
+      "out": false
+    },
+    {
+      "height": 400,
+      "line": 0,
+      "rows": 10,
+      "out": false
+    },
+    {
+      "height": 228,
+      "line": 19,
+      "rows": 10,
+      "out": false
+    },
+    {
+      "height": 246,
+      "line": 19,
+      "rows": 10,
+      "out": true
+    },
+    {
+      "height": 245,
+      "line": 19,
+      "rows": 10,
+      "out": false
+    },
+    {
+      "height": 380,
+      "line": 19,
+      "rows": 10,
+      "out": true
+    },
+    {
+      "height": 100,
+      "line": 20,
+      "rows": 2,
+      "out": true
+    }
+  ],
+  "flights": [
+    {
+      "from": {
+        "x": 10,
+        "y": 800
+      },
+      "to": {
+        "x": 600,
+        "y": 300
+      },
+      "height": 19,
+      "line": 19,
+      "reduced": false,
+      "out": {
+        "kind": "fly",
+        "dx": -590,
+        "dy": 500
+      }
+    },
+    {
+      "from": {
+        "x": 10,
+        "y": 800
+      },
+      "to": {
+        "x": 600,
+        "y": 300
+      },
+      "height": 115,
+      "line": 19,
+      "reduced": false,
+      "out": {
+        "kind": "fly",
+        "dx": -590,
+        "dy": 500
+      }
+    },
+    {
+      "from": {
+        "x": 10,
+        "y": 800
+      },
+      "to": {
+        "x": 600,
+        "y": 300
+      },
+      "height": 116,
+      "line": 19,
+      "reduced": false,
+      "out": {
+        "kind": "fade"
+      }
+    },
+    {
+      "from": {
+        "x": 10,
+        "y": 800
+      },
+      "to": {
+        "x": 600,
+        "y": 300
+      },
+      "height": 19,
+      "line": 19,
+      "reduced": true,
+      "out": {
+        "kind": "fade"
+      }
+    },
+    {
+      "from": {
+        "x": 10,
+        "y": 800
+      },
+      "to": {
+        "x": 600,
+        "y": 300
+      },
+      "height": 0,
+      "line": 19,
+      "reduced": false,
+      "out": {
+        "kind": "fade"
+      }
+    },
+    {
+      "from": {
+        "x": 10,
+        "y": 800
+      },
+      "to": {
+        "x": 600,
+        "y": 300
+      },
+      "height": 19,
+      "line": 0,
+      "reduced": false,
+      "out": {
+        "kind": "fade"
+      }
+    }
+  ],
+  "slash": [
+    {
+      "draft": "",
+      "out": null
+    },
+    {
+      "draft": "/",
+      "out": ""
+    },
+    {
+      "draft": "/re",
+      "out": "re"
+    },
+    {
+      "draft": "/re view",
+      "out": null
+    },
+    {
+      "draft": " /re",
+      "out": null
+    },
+    {
+      "draft": "/re\n",
+      "out": null
+    },
+    {
+      "draft": "hello",
+      "out": null
+    },
+    {
+      "draft": "//x",
+      "out": "/x"
+    },
+    {
+      "draft": "/über",
+      "out": "über"
+    }
+  ],
+  "groups": [
+    {
+      "commands": [],
+      "out": []
+    },
+    {
+      "commands": [
+        {
+          "name": "review",
+          "description": "审查",
+          "argumentHint": "[PR 号]"
+        },
+        {
+          "name": "refactor-plan",
+          "description": "拆分",
+          "kind": "skill"
+        },
+        {
+          "name": "resume",
+          "description": "接着",
+          "kind": "command"
+        },
+        {
+          "name": "release-notes",
+          "description": "更新说明",
+          "argumentHint": "[版本]"
+        }
+      ],
+      "out": [
+        {
+          "skills": false,
+          "names": [
+            "review",
+            "resume",
+            "release-notes"
+          ],
+          "start": 0
+        },
+        {
+          "skills": true,
+          "names": [
+            "refactor-plan"
+          ],
+          "start": 3
+        }
+      ]
+    },
+    {
+      "commands": [
+        {
+          "name": "refactor-plan",
+          "description": "拆分",
+          "kind": "skill"
+        }
+      ],
+      "out": [
+        {
+          "skills": true,
+          "names": [
+            "refactor-plan"
+          ],
+          "start": 0
+        }
+      ]
+    },
+    {
+      "commands": [
+        {
+          "name": "review",
+          "description": "审查",
+          "argumentHint": "[PR 号]"
+        },
+        {
+          "name": "resume",
+          "description": "接着",
+          "kind": "command"
+        },
+        {
+          "name": "release-notes",
+          "description": "更新说明",
+          "argumentHint": "[版本]"
+        }
+      ],
+      "out": [
+        {
+          "skills": false,
+          "names": [
+            "review",
+            "resume",
+            "release-notes"
+          ],
+          "start": 0
+        }
+      ]
+    }
+  ],
+  "families": [
+    {
+      "values": [],
+      "out": []
+    },
+    {
+      "values": [
+        {
+          "value": "default",
+          "label": "默认"
+        },
+        {
+          "value": "opus",
+          "label": "Opus 4.7"
+        },
+        {
+          "value": "claude-opus-5-5",
+          "label": "Opus 5.5"
+        },
+        {
+          "value": "sonnet",
+          "label": "Sonnet 5.5"
+        },
+        {
+          "value": "claude-opus-5",
+          "label": "Opus 5"
+        },
+        {
+          "value": "haiku",
+          "label": "Haiku 5.5"
+        }
+      ],
+      "out": [
+        {
+          "key": "默认",
+          "name": "默认",
+          "versions": [
+            {
+              "value": "default",
+              "label": "默认",
+              "version": []
+            }
+          ]
+        },
+        {
+          "key": "opus",
+          "name": "Opus",
+          "versions": [
+            {
+              "value": "claude-opus-5-5",
+              "label": "Opus 5.5",
+              "version": [
+                5,
+                5
+              ]
+            },
+            {
+              "value": "claude-opus-5",
+              "label": "Opus 5",
+              "version": [
+                5
+              ]
+            },
+            {
+              "value": "opus",
+              "label": "Opus 4.7",
+              "version": [
+                4,
+                7
+              ]
+            }
+          ]
+        },
+        {
+          "key": "sonnet",
+          "name": "Sonnet",
+          "versions": [
+            {
+              "value": "sonnet",
+              "label": "Sonnet 5.5",
+              "version": [
+                5,
+                5
+              ]
+            }
+          ]
+        },
+        {
+          "key": "haiku",
+          "name": "Haiku",
+          "versions": [
+            {
+              "value": "haiku",
+              "label": "Haiku 5.5",
+              "version": [
+                5,
+                5
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "values": [
+        {
+          "value": "gpt-5.5-codex",
+          "label": "GPT-5.5-Codex"
+        },
+        {
+          "value": "gpt-5-codex",
+          "label": "GPT-5-Codex"
+        },
+        {
+          "value": "gpt-5.5",
+          "label": "GPT-5.5"
+        },
+        {
+          "value": "o3-mini",
+          "label": "o3-mini"
+        },
+        {
+          "value": "ds",
+          "label": "DeepSeek V4 Pro"
+        },
+        {
+          "value": "ds3",
+          "label": "deepseek v3 pro"
+        },
+        {
+          "value": "a",
+          "label": "  Model__ 2 -- x "
+        },
+        {
+          "value": "b",
+          "label": "Opus 4.10"
+        },
+        {
+          "value": "c",
+          "label": "Opus 4.9"
+        },
+        {
+          "value": "d",
+          "label": "Opus"
+        }
+      ],
+      "out": [
+        {
+          "key": "gpt-codex",
+          "name": "GPT-Codex",
+          "versions": [
+            {
+              "value": "gpt-5.5-codex",
+              "label": "GPT-5.5-Codex",
+              "version": [
+                5,
+                5
+              ]
+            },
+            {
+              "value": "gpt-5-codex",
+              "label": "GPT-5-Codex",
+              "version": [
+                5
+              ]
+            }
+          ]
+        },
+        {
+          "key": "gpt",
+          "name": "GPT",
+          "versions": [
+            {
+              "value": "gpt-5.5",
+              "label": "GPT-5.5",
+              "version": [
+                5,
+                5
+              ]
+            }
+          ]
+        },
+        {
+          "key": "o3-mini",
+          "name": "o3-mini",
+          "versions": [
+            {
+              "value": "o3-mini",
+              "label": "o3-mini",
+              "version": []
+            }
+          ]
+        },
+        {
+          "key": "deepseek pro",
+          "name": "DeepSeek Pro",
+          "versions": [
+            {
+              "value": "ds",
+              "label": "DeepSeek V4 Pro",
+              "version": [
+                4
+              ]
+            },
+            {
+              "value": "ds3",
+              "label": "deepseek v3 pro",
+              "version": [
+                3
+              ]
+            }
+          ]
+        },
+        {
+          "key": "model_x",
+          "name": "Model_x",
+          "versions": [
+            {
+              "value": "a",
+              "label": "  Model__ 2 -- x ",
+              "version": [
+                2
+              ]
+            }
+          ]
+        },
+        {
+          "key": "opus",
+          "name": "Opus",
+          "versions": [
+            {
+              "value": "b",
+              "label": "Opus 4.10",
+              "version": [
+                4,
+                10
+              ]
+            },
+            {
+              "value": "c",
+              "label": "Opus 4.9",
+              "version": [
+                4,
+                9
+              ]
+            },
+            {
+              "value": "d",
+              "label": "Opus",
+              "version": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "index": -1,
+      "delta": 1,
+      "length": 0,
+      "out": -1
+    },
+    {
+      "index": -1,
+      "delta": 1,
+      "length": 3,
+      "out": 0
+    },
+    {
+      "index": -1,
+      "delta": -1,
+      "length": 3,
+      "out": 2
+    },
+    {
+      "index": 0,
+      "delta": -1,
+      "length": 3,
+      "out": 2
+    },
+    {
+      "index": 2,
+      "delta": 1,
+      "length": 3,
+      "out": 0
+    },
+    {
+      "index": 1,
+      "delta": 1,
+      "length": 3,
+      "out": 2
+    },
+    {
+      "index": 0,
+      "delta": 5,
+      "length": 3,
+      "out": 2
+    }
+  ],
+  "empty": [
+    {
+      "items": [],
+      "live": null,
+      "busy": false,
+      "queued": [],
+      "out": true
+    },
+    {
+      "items": [
+        {
+          "kind": "user",
+          "id": "u",
+          "at": 1,
+          "text": "u",
+          "images": 0
+        }
+      ],
+      "live": null,
+      "busy": false,
+      "queued": [],
+      "out": false
+    },
+    {
+      "items": [],
+      "live": {
+        "kind": "text",
+        "text": "x"
+      },
+      "busy": false,
+      "queued": [],
+      "out": false
+    },
+    {
+      "items": [],
+      "live": null,
+      "busy": true,
+      "queued": [],
+      "out": false
+    },
+    {
+      "items": [],
+      "live": null,
+      "busy": false,
+      "queued": [
+        {
+          "id": "q",
+          "text": "x"
+        }
+      ],
+      "out": false
+    }
+  ],
+  "zoom": [
+    {
+      "image": {
+        "w": 800,
+        "h": 600
+      },
+      "stage": {
+        "w": 1160,
+        "h": 760
+      },
+      "fit": 1,
+      "clamped": [
+        0.05,
+        0.5,
+        16
+      ],
+      "offset": {
+        "x": -80,
+        "y": -90
+      },
+      "limit": {
+        "x": 220,
+        "y": -220
+      },
+      "pan": [
+        false,
+        true
+      ],
+      "ratio": [
+        "100%",
+        "125%"
+      ]
+    },
+    {
+      "image": {
+        "w": 3000,
+        "h": 2000
+      },
+      "stage": {
+        "w": 1160,
+        "h": 760
+      },
+      "fit": 0.33866666666666667,
+      "clamped": [
+        0.05,
+        0.5,
+        16
+      ],
+      "offset": {
+        "x": -80,
+        "y": -90
+      },
+      "limit": {
+        "x": 2420,
+        "y": -1620
+      },
+      "pan": [
+        false,
+        true
+      ],
+      "ratio": [
+        "34%",
+        "125%"
+      ]
+    },
+    {
+      "image": {
+        "w": 400,
+        "h": 2400
+      },
+      "stage": {
+        "w": 1160,
+        "h": 760
+      },
+      "fit": 0.29,
+      "clamped": [
+        0.05,
+        0.5,
+        16
+      ],
+      "offset": {
+        "x": -80,
+        "y": -90
+      },
+      "limit": {
+        "x": 0,
+        "y": -2020
+      },
+      "pan": [
+        false,
+        true
+      ],
+      "ratio": [
+        "29%",
+        "125%"
+      ]
+    },
+    {
+      "image": {
+        "w": 0,
+        "h": 10
+      },
+      "stage": {
+        "w": 1160,
+        "h": 760
+      },
+      "fit": 1,
+      "clamped": [
+        0.05,
+        0.5,
+        16
+      ],
+      "offset": {
+        "x": -80,
+        "y": -90
+      },
+      "limit": {
+        "x": 0,
+        "y": 0
+      },
+      "pan": [
+        false,
+        false
+      ],
+      "ratio": [
+        "100%",
+        "125%"
+      ]
+    },
+    {
+      "image": {
+        "w": 10,
+        "h": 10
+      },
+      "stage": {
+        "w": 100,
+        "h": 50
+      },
+      "fit": 1,
+      "clamped": [
+        0.05,
+        0.5,
+        16
+      ],
+      "offset": {
+        "x": -80,
+        "y": -90
+      },
+      "limit": {
+        "x": 0,
+        "y": 0
+      },
+      "pan": [
+        false,
+        false
+      ],
+      "ratio": [
+        "100%",
+        "125%"
+      ]
+    }
+  ]
+}

@@ -79,8 +79,9 @@ extension PromptStore {
       // 138D: the test run has finished; the agent asks before going on.
       let session = chats.session(PromptPreview.session)
       session.items = session.items.map { item in
-        guard case .tool("b1", let name, let arg, _, let diff, let todos) = item else { return item }
-        return .tool(id: "b1", name: name, arg: arg, state: .ok, diff: diff, todos: todos)
+        guard case .tool(var tool) = item, tool.id == "b1" else { return item }
+        tool.state = .ok
+        return .tool(tool)
       }
     case nil:
       break

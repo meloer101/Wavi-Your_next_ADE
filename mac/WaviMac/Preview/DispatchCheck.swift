@@ -209,7 +209,7 @@
         let out = await wavi(guiChild, child: true, ["report", "Health endpoint added at /healthz."])
         let inChat = await wait(seconds: 40) {
           chats.session("s-gui").items.contains {
-            if case .user(_, let text, _) = $0 { text.contains("Health endpoint added at /healthz.") } else { false }
+            if case .user(let user) = $0 { user.text.contains("Health endpoint added at /healthz.") } else { false }
           }
         }
         check(

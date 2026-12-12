@@ -129,10 +129,7 @@ private struct PlanCard: View {
     PromptFrame(title: parts.title, label: "等你确认计划") {
       if !parts.body.isEmpty {
         ScrollView {
-          Text(AgentText(parts.body).attributed)
-            .chatBodyFont()
-            .textSelection(.enabled)
-            .frame(maxWidth: .infinity, alignment: .leading)
+          AgentTextView(text: AgentText(parts.body))
         }
         .scrollBounceBehavior(.basedOnSize)
         .frame(maxHeight: 240)

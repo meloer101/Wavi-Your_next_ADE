@@ -1,8 +1,11 @@
-// The transcript of a GUI session (src/renderer/gui/Feed.tsx, model.ts; Figma 138A): the agent's words, your messages,
-// and its tool calls. A run of calls between two of the agent's words is one block. Once the agent has moved on, the
-// run folds into one summary row (「读取了 6 个文件，搜索了 3 次」, model.ts `groupView`) that opens to its rows; the run
-// of the turn in progress shows its rows, an edit with its diff and the task list as its card (138A).
+// The transcript of a GUI session (src/renderer/gui/Feed.tsx, model.ts; Figma 138A, 147): the agent's words, your
+// messages, and its tool calls. A run of calls between two of the agent's words is one block. Once the agent has moved
+// on, the run folds into one summary row (「读取了 6 个文件，搜索了 3 次」, model.ts `groupView`) that opens to its rows; the
+// run of the turn in progress shows its rows, an edit with its diff, the task list as its card, a subagent with what
+// it does under it (147H). A finished turn ends in copy · time (147A); a running one in its run row (147F, 思考中).
+import AppKit
 import SwiftUI
+import WaviKit
 
 struct TranscriptView: View {
   let sessionID: String
@@ -24,17 +27,23 @@ struct TranscriptView: View {
     #endif
     // Scans back to the last call only while a permission waits in this session.
     let waiting = prompts.waitingToolID(sessionID, session.items)
+    let layout = session.layout
+    let editingAt = session.editing.flatMap { id in layout.blocks.firstIndex { $0.id == id } }
     LazyVStack(alignment: .leading, spacing: 14) {
-      ForEach(session.blocks) { block in
-        switch block {
-        case .steps(_, let calls, let open):
-          if open {
-            OpenSteps(calls: calls, waiting: waiting)
-          } else {
-            StepSummaryView(calls: calls)
-          }
-        case .item(let item):
-          ItemView(item: item)
+      ForEach(Array(layout.blocks.enumerated()), id: \.element.id) { index, block in
+        BlockView(
+          block: block, session: session, waiting: waiting, end: layout.ends[block.id]
+        )
+        // Figma 147C: what an edit would drop is faded while the message is edited.
+        .opacity(editingAt.map { index > $0 } == true ? 0.35 : 1)
+      }
+      if let run = session.run {
+        RunRowView(run: run)
+      }
+      if let notice = session.notice {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+          StatusGlyph(status: .error)
+          Text(verbatim: notice).chatBodyFont().foregroundStyle(.secondary)
         }
       }
     }
@@ -54,27 +63,97 @@ enum TranscriptBlock: Identifiable {
     }
   }
 
+  /// The runs of the turn in progress (after your last message) stay open while it runs (Figma 147A / 147H); a
+  /// finished turn's fold into their summaries.
   static func blocks(of items: [ChatItemState], busy: Bool) -> [TranscriptBlock] {
+    let lastUser = items.lastIndex { if case .user = $0 { true } else { false } } ?? -1
     var blocks: [TranscriptBlock] = []
     var run: [ChatItemState] = []
+    var runStart = 0
     func closeRun() {
       guard let first = run.first else { return }
-      blocks.append(.steps(id: first.id, calls: run, open: false))
+      blocks.append(.steps(id: first.id, calls: run, open: busy && runStart > lastUser))
       run = []
     }
-    for item in items {
+    for (index, item) in items.enumerated() {
       switch item {
-      case .tool, .thinking: run.append(item)
+      case .tool, .thinking:
+        if run.isEmpty { runStart = index }
+        run.append(item)
       default:
         closeRun()
         blocks.append(.item(item))
       }
     }
-    if let first = run.first {
-      // The turn is still on this run: its calls stay in view.
-      blocks.append(.steps(id: first.id, calls: run, open: busy))
-    }
+    closeRun()
     return blocks
+  }
+
+  /// Figma 147A (model.ts `turnEnds`): the last block of each finished agent turn that has words, with the turn's words
+  /// (its text blocks, a blank line apart) and when its last block came. The turn going on (`ongoing`) has none yet.
+  static func turnEnds(_ blocks: [TranscriptBlock], ongoing: Bool) -> [String: TurnEnd] {
+    var ends: [String: TurnEnd] = [:]
+    var texts: [String] = []
+    var last: (id: String, at: Double)?
+    func close() {
+      if let last, !texts.isEmpty { ends[last.id] = TurnEnd(text: texts.joined(separator: "\n\n"), at: last.at) }
+      texts = []
+      last = nil
+    }
+    for block in blocks {
+      if case .item(.user) = block {
+        close()
+        continue
+      }
+      if case .item(.text(_, let text, _)) = block { texts.append(text.markdown) }
+      last = (block.id, block.at)
+    }
+    if !ongoing { close() }
+    return ends
+  }
+
+  var at: Double {
+    switch self {
+    case .steps(_, let calls, _): calls.last?.at ?? 0
+    case .item(let item): item.at
+    }
+  }
+}
+
+/// The end of a finished turn: its words to copy and when it ended.
+struct TurnEnd: Equatable {
+  let text: String
+  let at: Double
+}
+
+/// The transcript's blocks with the turns' ends, worked out once per change.
+struct TranscriptLayout {
+  let blocks: [TranscriptBlock]
+  let ends: [String: TurnEnd]
+}
+
+private struct BlockView: View {
+  let block: TranscriptBlock
+  let session: ChatSession
+  let waiting: String?
+  let end: TurnEnd?
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      switch block {
+      case .steps(_, let calls, let open):
+        if open {
+          OpenSteps(calls: calls, waiting: waiting)
+        } else {
+          StepSummaryView(calls: calls)
+        }
+      case .item(.user(let user)):
+        UserMessageView(user: user, session: session)
+      case .item(let item):
+        ItemView(item: item)
+      }
+      if let end { TurnActions(end: end) }
+    }
   }
 }
 
@@ -83,29 +162,79 @@ private struct ItemView: View {
 
   var body: some View {
     switch item {
-    case .user(_, let text, let files):
-      UserMessageView(text: text, files: files)
-    case .text(_, let text):
+    case .text(_, let text, _):
       AgentTextView(text: text)
     case .system(_, let text):
       Text(verbatim: text).chatBodyFont().foregroundStyle(.secondary)
-    case .tool, .thinking:
+    case .user, .tool, .thinking:
       EmptyView()
     }
   }
 }
 
-/// The agent's words, parsed when the item was made (`AgentText`), at the transcript's reading size.
-struct AgentTextView: View {
-  let text: AgentText
+/// Figma 147A: under a finished turn, copy and the time it ended — shown while the pointer is over the turn.
+private struct TurnActions: View {
+  let end: TurnEnd
+  @State private var hovering = false
 
   var body: some View {
-    Text(text.attributed)
-      .chatBodyFont()
-      .lineSpacing(ChatFont.bodySpacing)
-      .textSelection(.enabled)
-      .frame(maxWidth: .infinity, alignment: .leading)
+    HStack(spacing: 8) {
+      CopyButton(text: end.text)
+      if end.at > 0 { Text(verbatim: ChatTime.clock(end.at)).font(.system(size: 11)).foregroundStyle(.tertiary) }
+    }
+    .frame(minHeight: 18)
+    .opacity(hovering || ChatActions.shown ? 1 : 0)
+    .onHover { hovering = $0 }
   }
+}
+
+/// Copies `text`; its glyph turns to a check for a moment.
+struct CopyButton: View {
+  let text: String
+  @State private var copied = false
+
+  var body: some View {
+    Button {
+      NSPasteboard.general.clearContents()
+      NSPasteboard.general.setString(text, forType: .string)
+      copied = true
+      Task {
+        try? await Task.sleep(for: .seconds(1.2))
+        copied = false
+      }
+    } label: {
+      Image(systemName: copied ? "checkmark" : "doc.on.doc")
+        .font(.system(size: 12))
+        .frame(width: 18, height: 18)
+        .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .foregroundStyle(.secondary)
+    .help(Text("复制"))
+    .accessibilityLabel(Text("复制"))
+  }
+}
+
+/// Times as the transcript writes them (14:20).
+enum ChatTime {
+  static func clock(_ ms: Double) -> String {
+    let parts = Calendar.current.dateComponents([.hour, .minute], from: Date(timeIntervalSince1970: ms / 1000))
+    return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
+  }
+
+  /// Figma 147H / 147M: 「1 分 12 秒」, 「40 秒」, 「1 小时 2 分」.
+  static func duration(_ ms: Double) -> String {
+    let total = max(0, Int(ms / 1000))
+    if total < 60 { return String(ui: "\(total) 秒") }
+    if total < 3600 { return String(ui: "\(total / 60) 分 \(total % 60) 秒") }
+    return String(ui: "\(total / 3600) 小时 \((total / 60) % 60) 分")
+  }
+}
+
+/// Hover actions are shown without the pointer (the checks' off-screen pictures of Figma 147A).
+@MainActor
+enum ChatActions {
+  static var shown = false
 }
 
 // MARK: - Steps
@@ -128,10 +257,12 @@ private struct OpenSteps: View {
     }
   }
 
-  /// Rows split after each call drawn with a card (a diff, a task list), so the card keeps the blocks' 14 apart.
+  /// Rows split after each call drawn with a card (a diff, a task list, a subagent), so the card keeps the blocks' 14
+  /// apart.
   private var sections: [[ChatItemState]] {
     var sections: [[ChatItemState]] = [[]]
     for call in calls {
+      if call.isSubagent, !(sections.last?.isEmpty ?? true) { sections.append([]) }
       sections[sections.count - 1].append(call)
       if call.hasCard { sections.append([]) }
     }
@@ -147,15 +278,169 @@ private struct CallView: View {
 
   var body: some View {
     switch call {
-    case .tool(_, _, _, _, _, let todos?):
-      TaskListView(todos: todos)
-    case .tool(_, _, _, _, let diff?, _):
+    case .tool(let tool) where tool.todos != nil:
+      TaskListView(todos: tool.todos ?? [])
+    case .tool(let tool) where GuiFeed.isSubagentTool(tool.name):
+      SubagentView(tool: tool, waiting: waiting)
+    case .tool(let tool) where tool.diff != nil:
       VStack(alignment: .leading, spacing: 14) {
         ToolRowView(call: call, open: $open, waiting: waiting)
-        if open { DiffBlockView(diff: diff) }
+        if open, let diff = tool.diff { DiffBlockView(diff: diff) }
       }
+    case .tool(let tool) where !tool.images.isEmpty:
+      VStack(alignment: .leading, spacing: 6) {
+        ToolRowView(call: call, open: nil, waiting: waiting)
+        ImageRow(paths: tool.images).padding(.leading, 24)
+      }
+    case .thinking(_, let text, let seconds):
+      ThinkingRow(text: text, seconds: seconds)
     default:
       ToolRowView(call: call, open: nil, waiting: waiting)
+    }
+  }
+}
+
+/// Figma 147H: 「✦ 思考了 8s ›」, opening to what the agent thought.
+private struct ThinkingRow: View {
+  let text: String
+  let seconds: Int?
+  @State private var open = false
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Button {
+        open.toggle()
+      } label: {
+        HStack(spacing: 8) {
+          Image(systemName: "sparkle").font(.system(size: 11)).frame(width: 16, height: 16)
+          Text(verbatim: StepSummary.thought(seconds))
+          if !text.isEmpty {
+            Image(systemName: "chevron.right")
+              .font(.system(size: 9, weight: .semibold))
+              .rotationEffect(.degrees(open ? 90 : 0))
+          }
+        }
+        .chatBodyFont()
+        .foregroundStyle(.tertiary)
+        .frame(minHeight: 18)
+        .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+      .disabled(text.isEmpty)
+      if open {
+        Text(verbatim: text)
+          .chatBodyFont()
+          .foregroundStyle(.secondary)
+          .textSelection(.enabled)
+          .padding(.leading, 24)
+      }
+    }
+  }
+}
+
+/// Figma 147H: a subagent's call — 「子 agent」 and its task, how long it ran, and under a hairline what it does (its
+/// calls, thoughts and words), open while it runs.
+private struct SubagentView: View {
+  let tool: ToolItemState
+  let waiting: Bool
+  @State private var open: Bool?
+
+  private var shown: Bool { open ?? (tool.state == .running) }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Button {
+        open = !shown
+      } label: {
+        HStack(spacing: 8) {
+          mark.frame(width: 16, height: 16)
+          Text("子 agent").foregroundStyle(.secondary)
+          Text(verbatim: tool.arg).foregroundStyle(.primary).lineLimit(1)
+          if !tool.children.isEmpty {
+            Image(systemName: "chevron.down")
+              .font(.system(size: 9, weight: .semibold))
+              .foregroundStyle(.secondary)
+              .rotationEffect(.degrees(shown ? 0 : -90))
+          }
+          Spacer(minLength: 8)
+          SubagentClock(tool: tool)
+        }
+        .chatBodyFont()
+        .frame(minHeight: 18)
+        .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+      if shown, !tool.children.isEmpty {
+        VStack(alignment: .leading, spacing: 4) {
+          ForEach(tool.children) { child in NestedRow(item: child) }
+        }
+        .padding(.leading, 12)
+        .overlay(alignment: .leading) {
+          Rectangle().fill(.separator).frame(width: 1).padding(.leading, 7)
+        }
+      }
+    }
+  }
+
+  @ViewBuilder private var mark: some View {
+    if waiting {
+      StatusGlyph(status: .waiting)
+    } else if tool.state == .error {
+      Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 12)).foregroundStyle(.red)
+    } else {
+      Image(systemName: "person").font(.system(size: 12)).foregroundStyle(.secondary)
+    }
+  }
+}
+
+/// A subagent's time: since it started while it runs (counting up), its own once done.
+private struct SubagentClock: View {
+  let tool: ToolItemState
+
+  var body: some View {
+    Group {
+      if tool.state == .running, tool.at > 0 {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+          Text(verbatim: ChatTime.duration(context.date.timeIntervalSince1970 * 1000 - tool.at))
+        }
+      } else if let ms = tool.ms {
+        Text(verbatim: ChatTime.duration(ms))
+      }
+    }
+    .font(.system(size: 11))
+    .foregroundStyle(.tertiary)
+    .monospacedDigit()
+  }
+}
+
+/// One thing a subagent did, in the smaller type under its row (Figma 147H).
+private struct NestedRow: View {
+  let item: ChatItemState
+
+  var body: some View {
+    switch item {
+    case .text(_, let text, _):
+      Text(verbatim: text.markdown).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(3)
+    case .thinking(_, _, let seconds):
+      HStack(spacing: 6) {
+        Image(systemName: "sparkle").font(.system(size: 10)).frame(width: 14)
+        Text(verbatim: StepSummary.thought(seconds))
+      }
+      .font(.system(size: 12))
+      .foregroundStyle(.tertiary)
+    case .tool(let tool):
+      HStack(spacing: 6) {
+        Image(systemName: item.symbol).font(.system(size: 10)).frame(width: 14)
+        Text(item.verb)
+        Text(verbatim: tool.arg).font(.system(size: 11, design: .monospaced)).lineLimit(1).truncationMode(.middle)
+        if tool.state == .running { StatusGlyph(status: .running, size: 10) }
+        if tool.state == .error { StatusGlyph(status: .error, size: 10) }
+      }
+      .font(.system(size: 12))
+      .foregroundStyle(.secondary)
+      .frame(minHeight: 16)
+    default:
+      EmptyView()
     }
   }
 }
@@ -196,11 +481,11 @@ struct ToolRowView: View {
 
   @ViewBuilder private var mark: some View {
     switch call {
-    case .tool(_, _, _, .running, _, _) where waiting:
+    case .tool(let tool) where tool.state == .running && waiting:
       StatusGlyph(status: .waiting)
-    case .tool(_, _, _, .running, _, _):
+    case .tool(let tool) where tool.state == .running:
       StatusGlyph(status: .running)
-    case .tool(_, _, _, .error, _, _):
+    case .tool(let tool) where tool.state == .error:
       Image(systemName: "exclamationmark.triangle.fill")
         .font(.system(size: 12, weight: .medium))
         .foregroundStyle(.red)
@@ -238,9 +523,81 @@ private struct StepSummaryView: View {
       .buttonStyle(.plain)
       if open {
         VStack(alignment: .leading, spacing: 4) {
-          ForEach(calls) { call in ToolRowView(call: call, open: nil) }
+          ForEach(calls) { call in
+            if case .tool(let tool) = call, GuiFeed.isSubagentTool(tool.name) {
+              SubagentView(tool: tool, waiting: false)
+            } else {
+              ToolRowView(call: call, open: nil)
+            }
+          }
         }
         .padding(.leading, 24)
+      }
+    }
+  }
+}
+
+/// Figma 147F: the row at the end of a running turn — the call running now with its words swept by light, or 思考中,
+/// and how long the turn has run (model.ts `runClock`).
+private struct RunRowView: View {
+  let run: RunRowState
+
+  var body: some View {
+    HStack(spacing: 8) {
+      StatusGlyph(status: .running).frame(width: 16, height: 16)
+      Group {
+        if let verb = run.verb {
+          HStack(spacing: 8) {
+            Text(verbatim: verb).chatBodyFont().help(Text(verbatim: run.name ?? ""))
+            if let arg = run.arg, !arg.isEmpty {
+              Text(verbatim: arg).font(ChatFont.code).lineLimit(1).truncationMode(.middle)
+            }
+          }
+        } else {
+          Text("思考中").chatBodyFont()
+        }
+      }
+      .foregroundStyle(.secondary)
+      .shimmer()
+      TimelineView(.periodic(from: .now, by: 0.1)) { context in
+        Text(verbatim: GuiFeed.runClock(context.date.timeIntervalSince1970 * 1000 - run.since))
+          .font(.system(size: 11))
+          .monospacedDigit()
+          .foregroundStyle(.tertiary)
+      }
+    }
+    .frame(minHeight: 18)
+    .accessibilityElement(children: .combine)
+  }
+}
+
+extension View {
+  /// Figma 94′: a band of light sweeping the words left to right, every row in step (its phase is the wall clock); none
+  /// when motion is reduced.
+  func shimmer() -> some View { modifier(Shimmer()) }
+}
+
+private struct Shimmer: ViewModifier {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  func body(content: Content) -> some View {
+    if reduceMotion {
+      content
+    } else {
+      TimelineView(.animation) { context in
+        let phase = context.date.timeIntervalSince1970.truncatingRemainder(dividingBy: 2) / 2
+        content.overlay {
+          LinearGradient(
+            stops: [
+              .init(color: .clear, location: phase * 1.6 - 0.4),
+              .init(color: .white.opacity(0.55), location: phase * 1.6 - 0.2),
+              .init(color: .clear, location: phase * 1.6),
+            ], startPoint: .leading, endPoint: .trailing
+          )
+          .blendMode(.plusLighter)
+          .mask(content)
+          .allowsHitTesting(false)
+        }
       }
     }
   }
@@ -250,13 +607,18 @@ private struct StepSummaryView: View {
 
 extension ChatItemState {
   fileprivate var hasCard: Bool {
-    if case .tool(_, _, _, _, let diff, let todos) = self { return diff != nil || todos != nil }
+    if case .tool(let tool) = self { return tool.diff != nil || tool.todos != nil || GuiFeed.isSubagentTool(tool.name) }
+    return false
+  }
+
+  fileprivate var isSubagent: Bool {
+    if case .tool(let tool) = self { return GuiFeed.isSubagentTool(tool.name) }
     return false
   }
 
   var toolName: String {
     switch self {
-    case .tool(_, let name, _, _, _, _): name
+    case .tool(let tool): tool.name
     case .thinking: "Think"
     default: ""
     }
@@ -264,15 +626,18 @@ extension ChatItemState {
 
   fileprivate var argument: String {
     switch self {
-    case .tool(_, _, let arg, _, _, let todos?): arg.isEmpty ? String(ui: "\(todos.count) 项") : arg
-    case .tool(_, _, let arg, _, _, _): arg
-    case .thinking(_, let text, _): text
-    default: ""
+    case .tool(let tool):
+      if let todos = tool.todos, tool.arg.isEmpty { return String(ui: "\(todos.count) 项") }
+      return tool.arg
+    case .thinking(_, let text, _): return text
+    default: return ""
     }
   }
 
   /// The verb before the argument (model.ts `toolView`); an unknown tool shows its own name.
-  fileprivate var verb: LocalizedStringResource {
+  var verb: LocalizedStringResource { Self.verb(toolName) }
+
+  static func verb(_ toolName: String) -> LocalizedStringResource {
     switch toolName {
     case "Read", "WebFetch", "Fetch": "读取"
     case "Edit", "MultiEdit", "NotebookEdit": "编辑"
@@ -309,13 +674,13 @@ extension ChatItemState {
     case "Grep", "Search": "magnifyingglass"
     case "Glob": "folder"
     case "WebFetch", "WebSearch", "Fetch": "globe"
-    case "Agent", "Task", "Subagent": "person.2"
+    case "Agent", "Task", "Subagent": "person"
     case "TodoWrite", "Plan": "checklist"
     case "Skill": "sparkles"
     case "ExitPlanMode": "list.clipboard"
     case "Delete": "trash"
     case "Move": "arrow.right"
-    case "Think": "brain"
+    case "Think": "sparkle"
     case "Mode": "switch.2"
     case "ViewImage", "ImageGeneration": "photo"
     default: "wrench.adjustable"
@@ -362,26 +727,32 @@ enum StepSummary {
     }
   }
 
+  /// 「思考了 8s」 (model.ts `thinkingLabel`), or 「思考了」 without a duration.
+  static func thought(_ seconds: Int?) -> String {
+    guard let seconds, seconds > 0 else { return String(ui: "思考了") }
+    return String(ui: "思考了 \(duration(seconds))")
+  }
+
   static func words(_ calls: [ChatItemState]) -> String {
-    let tools = calls.filter { if case .tool = $0 { true } else { false } }
+    let tools = calls.compactMap { if case .tool(let tool) = $0 { tool } else { nil } }
     if tools.isEmpty {
       let seconds = calls.reduce(0) { sum, call in
         if case .thinking(_, _, let s?) = call { sum + s } else { sum }
       }
-      return seconds > 0 ? String(ui: "思考了 \(duration(seconds))") : String(ui: "思考了")
+      return thought(seconds)
     }
-    if tools.count == 1, let call = tools.first {
-      return [String(ui: call.verb), call.argument].filter { !$0.isEmpty }.joined(separator: " ")
+    if tools.count == 1, let tool = tools.first {
+      return [String(ui: ChatItemState.verb(tool.name)), ChatItemState.tool(tool).argument].filter { !$0.isEmpty }
+        .joined(separator: " ")
     }
     var order: [Kind] = []
     var counts: [Kind: Int] = [:]
     var seen: [Kind: Set<String>] = [:]
-    for call in tools {
-      guard case .tool(_, let name, let arg, _, _, _) = call else { continue }
-      let kind = Kind(name)
+    for tool in tools {
+      let kind = Kind(tool.name)
       if counts[kind] == nil { order.append(kind) }
       if kind.distinct {
-        seen[kind, default: []].insert(arg)
+        seen[kind, default: []].insert(tool.arg)
         counts[kind] = seen[kind]?.count
       } else {
         counts[kind, default: 0] += 1

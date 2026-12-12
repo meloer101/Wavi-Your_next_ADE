@@ -1,36 +1,7 @@
-// The transcript's fixed-shape parts (Figma 「macos设计体系」 3 · Wavi 组件, as 138A uses them): your message with its
-// file chips, a file's diff, the agent's task list (src/renderer/gui/DiffBlock.tsx, Todos.tsx).
+// The transcript's fixed-shape parts (Figma 「macos设计体系」 3 · Wavi 组件, as 138A uses them): a file chip, a file's
+// diff, the agent's task list (src/renderer/gui/DiffBlock.tsx, Todos.tsx).
 import AppKit
 import SwiftUI
-
-/// Your message: a bubble on the right, at most 83 % of the column, with the files you sent as chips over it.
-struct UserMessageView: View {
-  let text: String
-  let files: [String]
-
-  var body: some View {
-    HStack(spacing: 0) {
-      // The bubble keeps at most 83 % of the 680 pt column (Figma 138A); the rest stays empty on its leading side.
-      Spacer(minLength: 116)
-      VStack(alignment: .trailing, spacing: 6) {
-        if !files.isEmpty {
-          HStack(spacing: 6) {
-            ForEach(files, id: \.self) { FileChip(path: $0) }
-          }
-        }
-        if !text.isEmpty {
-          Text(verbatim: text)
-            .chatBodyFont()
-            .lineSpacing(ChatFont.bodySpacing)
-            .textSelection(.enabled)
-            .padding(.vertical, 8)
-            .padding(.horizontal, 12)
-            .background(.fill.quinary, in: .rect(cornerRadius: 16))
-        }
-      }
-    }
-  }
-}
 
 /// A file named in the conversation: opens it, and shows it in Finder from its menu.
 struct FileChip: View {

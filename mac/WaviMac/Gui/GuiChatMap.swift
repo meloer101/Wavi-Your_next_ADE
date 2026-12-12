@@ -1,16 +1,17 @@
-// A GUI session's GuiState as the chat draws it (PRD F23; src/renderer/gui/model.ts, Composer.tsx, Cards.tsx): the
-// transcript items, what streams in now, the messages waiting in the queue and why the agent stopped, in the existing
-// chat view state (ChatSession); the composer's pickers from the agent's config (the catalog's models until it lists
-// its own); its prompts as the prompt bar's, and the prompt bar's answers back as the agent's.
-// Not drawn yet: a subagent's own items (`parent`, shown inside its call in the reference), the agent's own mode list
-// (`mode`), 快速 and Ultracode.
+// A GUI session's GuiState as the chat draws it (PRD F23 / F25; src/renderer/gui/model.ts, Feed.tsx, Composer.tsx,
+// Cards.tsx): the transcript items — an edited message's chosen version in place of the current one (147A), a
+// subagent's items under its call (147H), the running call in the run row rather than its own row (147F) —, what
+// streams in now, the messages waiting in the queue and why the agent stopped, in the existing chat view state
+// (ChatSession); the composer's pickers from the agent's config (the catalog's models until it lists its own) and its
+// `/` commands; its prompts as the prompt bar's, and the prompt bar's answers back as the agent's.
+// Not drawn yet: the agent's own mode list (`mode`).
 import Foundation
 import WaviKit
 
 @MainActor
 final class GuiChatMap {
-  /// Each item made once per change of its source (the Markdown of an agent's words is parsed when it is made).
-  private var made: [String: (source: ChatItem, item: ChatItemState)] = [:]
+  /// The agent's words parsed once per change of their text (their Markdown is parsed when made), by item id.
+  private var texts: [String: (text: String, parsed: AgentText)] = [:]
   private var drawn: Drawn?
 
   /// What the transcript was last made from.
@@ -19,64 +20,103 @@ final class GuiChatMap {
     var live: GuiLive?
     var queued: [GuiQueued]
     var failure: String?
+    var busy: Bool
+    var busySince: Double?
+    var waiting: Bool
+    var branches: [GuiBranch]
+    var viewing: [String: Int]
   }
 
   /// Puts the state into the chat, setting only what changed (an equal value set again still redraws its readers).
   func apply(
-    _ state: GuiState, context: ContextUsage?, failure: String?, catalog: GuiModelCatalog?, to chat: ChatSession
+    _ state: GuiState, context: ContextUsage?, failure: String?, catalog: GuiModelCatalog?, branches: [GuiBranch] = [],
+    canEdit: Bool = false, to chat: ChatSession
   ) {
     if chat.busy != state.busy { chat.busy = state.busy }
     let used = min(max((context?.percent ?? 0) / 100, 0), 1)
     if chat.contextUsed != used { chat.contextUsed = used }
-    let next = Drawn(items: state.items, live: state.live, queued: state.queued, failure: state.failure ?? failure)
+    if chat.canEdit != canEdit { chat.canEdit = canEdit }
+    if chat.commands != state.commands { chat.commands = state.commands }
+    let users = state.items.reduce(0) { if case .user = $1 { $0 + 1 } else { $0 } }
+    let next = Drawn(
+      items: state.items, live: state.live, queued: state.queued, failure: state.failure ?? failure,
+      busy: state.busy, busySince: state.busySince, waiting: !state.prompts.isEmpty, branches: branches,
+      viewing: chat.currentViewing(users: users))
     if next != drawn {
       drawn = next
-      chat.items = items(next)
+      draw(next, chat)
     }
     pickers(state.config, catalog: catalog, chat)
   }
 
-  private func items(_ drawn: Drawn) -> [ChatItemState] {
-    var out: [ChatItemState] = []
+  private func draw(_ drawn: Drawn, _ chat: ChatSession) {
+    let branched = GuiFeed.branchedChat(drawn.items, branches: drawn.branches, viewing: drawn.viewing)
+    // An earlier version is drawn as it was: the streamed reply and the run row belong to the current one.
+    let current = branched.readOnlyFrom == nil
+    let row =
+      current
+      ? GuiFeed.runRow(
+        items: drawn.items, live: drawn.live, busy: drawn.busy, busySince: drawn.busySince, waiting: drawn.waiting)
+      : nil
+    var items = branched.items
+    // The step the run row carries is not drawn twice; it becomes a row when it is done.
+    if let running = row?.tool { items.removeAll { $0.id == running.id } }
+    let (top, children) = GuiFeed.split(items)
     var seen: Set<String> = []
-    for source in drawn.items {
-      seen.insert(source.id)
-      if let kept = made[source.id], kept.source == source {
-        out.append(kept.item)
-        continue
-      }
-      guard let item = Self.item(source) else {
-        made[source.id] = nil
-        continue
-      }
-      made[source.id] = (source, item)
-      out.append(item)
-    }
-    for id in made.keys where !seen.contains(id) { made[id] = nil }
-    if let live = drawn.live, !live.text.isEmpty {
+    var out = top.compactMap { item(of: $0, children: children, seen: &seen) }
+    for id in texts.keys where !seen.contains(id) { texts[id] = nil }
+    if current, let live = drawn.live, !live.text.isEmpty {
       switch live.kind {
       case .text: out.append(.text(id: "gui-live", text: AgentText(live.text)))
       case .thinking: out.append(.thinking(id: "gui-live", text: live.text, seconds: nil))
       }
     }
     // Sent while a turn runs: they go once it is over (ChatPane's queue).
-    out += drawn.queued.map { .user(id: "gui-queued-\($0.id)", text: $0.text, files: []) }
+    out += drawn.queued.map { .user(UserItemState(id: "gui-queued-\($0.id)", text: $0.text)) }
     if let failure = drawn.failure, !failure.isEmpty { out.append(.system(id: "gui-failure", text: failure)) }
-    return out
+    chat.items = out
+    var switches: [String: BranchSwitch] = [:]
+    for (id, at) in branched.switches { switches[id] = at }
+    if chat.versions != switches { chat.versions = switches }
+    let readOnly = Set(branched.readOnlyFrom.map { branched.items[$0...].map(\.id) } ?? [])
+    if chat.readOnly != readOnly { chat.readOnly = readOnly }
+    let run = row.map { row in
+      RunRowState(
+        verb: row.tool.map { String(ui: ChatItemState.verb($0.name)) }, name: row.tool?.name, arg: row.tool?.arg,
+        since: row.since)
+    }
+    if chat.run != run { chat.run = run }
   }
 
-  /// One transcript item; nil for what the chat does not draw on its own (a subagent's items, an unknown line).
+  /// One transcript item, a tool's own items under it; nil for what the chat does not draw (an unknown line).
+  private func item(of source: ChatItem, children: [String: [ChatItem]], seen: inout Set<String>) -> ChatItemState? {
+    switch source {
+    case .text(let text):
+      seen.insert(text.id)
+      if let kept = texts[text.id], kept.text == text.text { return .text(id: text.id, text: kept.parsed, at: text.at) }
+      let parsed = AgentText(text.text)
+      texts[text.id] = (text.text, parsed)
+      return .text(id: text.id, text: parsed, at: text.at)
+    case .tool(var tool):
+      tool.parent = nil
+      guard case .tool(var mapped)? = Self.item(.tool(tool)) else { return nil }
+      mapped.children = (children[tool.id] ?? []).compactMap { item(of: $0, children: children, seen: &seen) }
+      return .tool(mapped)
+    default:
+      return Self.item(source)
+    }
+  }
+
+  /// One transcript item on its own (no subagent items under it).
   static func item(_ item: ChatItem) -> ChatItemState? {
     switch item {
     case .user(let user):
-      return .user(id: user.id, text: user.text, files: user.attachments ?? [])
+      return .user(UserItemState(id: user.id, text: user.text, files: user.attachments ?? [], at: user.at))
     case .text(let text):
-      return text.parent == nil ? .text(id: text.id, text: AgentText(text.text)) : nil
+      return .text(id: text.id, text: AgentText(text.text), at: text.at)
     case .thinking(let thinking):
-      guard thinking.parent == nil else { return nil }
       return .thinking(id: thinking.id, text: thinking.text, seconds: thinking.ms.map { Int(($0 / 1000).rounded()) })
     case .tool(let tool):
-      guard tool.parent == nil else { return nil }
       let state: ToolCallState =
         switch tool.state {
         case .running: .running
@@ -84,8 +124,9 @@ final class GuiChatMap {
         case .error: .error
         }
       return .tool(
-        id: tool.id, name: tool.name, arg: tool.arg, state: state, diff: (tool.diff ?? tool.files?.first).map(diff),
-        todos: tool.todos?.map(todo))
+        ToolItemState(
+          id: tool.id, name: tool.name, arg: tool.arg, state: state, diff: (tool.diff ?? tool.files?.first).map(diff),
+          todos: tool.todos?.map(todo), at: tool.at, ms: tool.ms, images: tool.images ?? []))
     case .system(let system):
       return .system(id: system.id, text: system.text)
     case .unknown:

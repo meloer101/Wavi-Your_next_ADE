@@ -300,7 +300,7 @@
     }
 
     private static func lastUser(_ session: ChatSession) -> String? {
-      for case .user(_, let text, _) in session.items.reversed() { return text }
+      for case .user(let user) in session.items.reversed() { return user.text }
       return nil
     }
 

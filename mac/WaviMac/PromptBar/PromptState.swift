@@ -88,7 +88,7 @@ final class PromptStore {
   /// The last call that is not a task list, when it still runs.
   static func lastRunningCall(_ items: [ChatItemState]) -> String? {
     for item in items.reversed() {
-      if case .tool(let id, _, _, let state, _, nil) = item { return state == .running ? id : nil }
+      if case .tool(let tool) = item, tool.todos == nil { return tool.state == .running ? tool.id : nil }
     }
     return nil
   }

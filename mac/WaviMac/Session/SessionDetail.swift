@@ -1,6 +1,7 @@
-// The GUI session screen (Figma 138A): the transcript column, centred, as wide as 设置 · 外观 · 对话宽度 sets (窄: 680, 600
-// with the right panel open; 铺满 with a 24 margin each side), and
-// the composer floating over its bottom, or the prompt bar while the agent waits on you (138C / 138D). A workspace
+// The GUI session screen (Figma 138A, 147): the transcript column, centred, as wide as 设置 · 外观 · 对话宽度 sets (窄:
+// 680, 600 with the right panel open; 铺满 with a 24 margin each side), and the composer floating over its bottom, or
+// the prompt bar while the agent waits on you (138C / 138D). Scrolled up while something new came below, 「↓ 回到最新」
+// floats over the composer (147F); a picture of the session opens in the image preview over it all (147E). A workspace
 // session's chat comes from its agent (GuiSessions).
 import SwiftUI
 
@@ -12,14 +13,21 @@ struct SessionDetail: View {
   @Environment(PromptStore.self) private var prompts
   @Environment(GuiSessions.self) private var guis
   @Environment(\.chatWidth) private var chatWidth
+  @State private var position = ScrollPosition(edge: .bottom)
+  /// The transcript's foot is in view (within 48 pt, Feed.tsx `STICK_PX`).
+  @State private var atBottom = true
+  /// Scrolled up while something new came below (Figma 147F).
+  @State private var behind = false
+  @State private var image: ImagePreviewState?
 
   private var columnWidth: CGFloat { ChatColumn.width(chatWidth, inspectorOpen: inspectorOpen) }
   private var margin: CGFloat { chatWidth == .full ? 24 : 0 }
 
   var body: some View {
+    let session = chats.session(sessionID)
     ScrollView {
       // One view per session (`id`): view state such as an open step summary stays with its session.
-      TranscriptView(sessionID: sessionID, session: chats.session(sessionID))
+      TranscriptView(sessionID: sessionID, session: session)
         .id(sessionID)
         .frame(maxWidth: columnWidth)
         .padding(.horizontal, margin)
@@ -27,9 +35,27 @@ struct SessionDetail: View {
         .padding(.bottom, 120)
         .frame(maxWidth: .infinity)
     }
+    .scrollPosition($position)
     .defaultScrollAnchor(.bottom, for: .sizeChanges)
+    .onScrollGeometryChange(for: Bool.self) { geo in
+      geo.contentSize.height - geo.contentOffset.y - geo.containerSize.height <= 48 + geo.contentInsets.bottom
+    } action: { _, bottom in
+      atBottom = bottom
+      if bottom { behind = false }
+    }
+    .onChange(of: session.items.count) { if !atBottom { behind = true } }
+    .environment(\.showImage) { path in
+      let paths = session.gallery
+      image = ImagePreviewState(paths: paths.contains(path) ? paths : [path], index: paths.firstIndex(of: path) ?? 0)
+    }
     .safeAreaInset(edge: .bottom) {
       VStack(spacing: 8) {
+        if behind {
+          JumpToLatest {
+            behind = false
+            withAnimation(.smooth) { position.scrollTo(edge: .bottom) }
+          }
+        }
         // Dispatch's confirm bar and held messages (PRD F21), over the composer.
         DispatchBars(session: sessionID, agent: agent)
           .id(sessionID)
@@ -49,6 +75,11 @@ struct SessionDetail: View {
       .padding(.bottom, 16)
       .frame(maxWidth: .infinity)
     }
+    .overlay { ImagePreviewView(state: $image) }
+    .onChange(of: sessionID) {
+      image = nil
+      behind = false
+    }
     // A workspace session's agent starts (or is reattached) when the session is shown, as GuiPane opens it.
     .task(id: sessionID) { await guis.open(sessionID) }
     // The transcript scrolls under the toolbar's glass with the soft edge a macOS 26 window gives a scroll view, which
@@ -57,5 +88,26 @@ struct SessionDetail: View {
     // Without an explicit zero minimum the split view sized this column past the window once a panel took part of it,
     // clipping the sidebar by about 17 pt (measured with the system inspector; a List-backed detail did not do it).
     .frame(minWidth: 0, maxWidth: .infinity)
+  }
+}
+
+/// Figma 147F: 「↓ 回到最新」, a glass capsule over the composer; it never takes the composer's focus.
+struct JumpToLatest: View {
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      HStack(spacing: 4) {
+        Image(systemName: "arrow.down").font(.system(size: 11, weight: .semibold))
+        Text("回到最新")
+      }
+      .font(.system(size: 12))
+      .padding(.horizontal, 12)
+      .padding(.vertical, 6)
+      .contentShape(.capsule)
+    }
+    .buttonStyle(.plain)
+    .glassEffect(.regular, in: .capsule)
+    .focusable(false)
   }
 }
