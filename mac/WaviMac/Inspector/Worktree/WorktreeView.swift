@@ -16,7 +16,9 @@ struct WorktreeView: View {
     if context.preview {
       WorktreeList(
         groups: WorktreePreviewData.groups, selected: WorktreePreviewData.selectedKey,
-        changes: WorktreePreviewData.changes, picked: [], env: WorktreeRowEnv())
+        changes: WorktreePreviewData.changes, picked: [], env: WorktreeRowEnv()
+      )
+      .environment(HoverCards())
     } else if let root = context.projectRoot {
       LiveWorktrees(context: context, root: root).id(root)
     } else {
@@ -57,6 +59,8 @@ struct WorktreeRowEnv {
   var copy: (WorktreeRow) -> Void = { _ in }
   var delete: (WorktreeRow) -> Void = { _ in }
   /// What the picked rows' 删除 would remove.
+  /// The row's hover card (Figma 146B); nil while rows are picked.
+  var card: ((WorktreeRow) -> AnyView)?
   var pickedCount = 0
   var deletePicked: () -> Void = {}
   var cleanAll: ([WorktreeRow]) -> Void = { _ in }
@@ -74,6 +78,8 @@ private struct LiveWorktrees: View {
   @Environment(Terminals.self) private var terminals
   @Environment(\.inspectorActions) private var actions
   @FocusState private var focused: Bool
+  @State private var cards = HoverCards()
+  @State private var side = MenuAnchor.Box()
 
   init(context: InspectorContext, root: String) {
     self.context = context
@@ -152,6 +158,11 @@ private struct LiveWorktrees: View {
         }
       }
     }
+    .background(MenuAnchor(box: side))
+    .environment(cards)
+    .environment(\.cardSide, side)
+    .onDisappear { cards.close() }
+    .onChange(of: picked.isEmpty) { _, empty in if !empty { cards.close() } }
     .task {
       model.host = WorktreeHost(
         store: store, tabs: tabs, terminals: terminals, status: status, services: services,
@@ -222,6 +233,21 @@ private struct LiveWorktrees: View {
       start: { row, kind in model.startSession(row, kind: kind) },
       copy: { model.copyPath($0) },
       delete: { row in Task { await model.delete(row) } },
+      card: picked.isEmpty
+        ? { [status, actions] row in
+          let now = Date().timeIntervalSince1970
+          let text = WorktreeCardText.of(
+            row,
+            said: { id in
+              let state = status.state(id)
+              return state?.currentAction ?? state?.lastReply ?? ""
+            }, now: now)
+          let mark = row.recordPath.flatMap { services.radarMark(root: root, worktree: $0) }
+          return AnyView(
+            WorktreeCard(
+              card: text, radar: mark.map(RadarDetailLine.lines) ?? [], radarTone: mark?.tone,
+              pr: row.recordPath.flatMap { services.prStatus($0)?.pr }, open: { actions.select($0) }))
+        } : nil,
       pickedCount: WorktreeDeleteRules.cleanupPlan(pickedRows).remove.count,
       deletePicked: { Task { await model.deletePicked() } },
       cleanAll: { rows in Task { await model.cleanUp(rows) } })
@@ -298,6 +324,9 @@ private struct WorktreeRowView: View {
   let picked: Bool
   let changes: WorktreePanelModel.Changes?
   let env: WorktreeRowEnv
+  @Environment(HoverCards.self) private var cards
+  @Environment(\.cardSide) private var side
+  @State private var anchor = MenuAnchor.Box()
 
   var body: some View {
     let radar = env.radar(row)
@@ -335,6 +364,12 @@ private struct WorktreeRowView: View {
         .contentShape(.rect)
       }
       .buttonStyle(.plain)
+      .background(MenuAnchor(box: anchor))
+      .onHover { inside in
+        guard inside, let card = env.card else { return cards.leave() }
+        cards.enter("worktree:\(row.key)", anchor: anchor.view, side: side?.view) { card(row) }
+      }
+      .onDisappear { cards.close("worktree:\(row.key)") }
       .accessibilityAddTraits(selected || picked ? .isSelected : [])
       .contextMenu {
         // A row that is not picked has no menu here; a picked one offers only 删除 (PRD v1.216 ③).

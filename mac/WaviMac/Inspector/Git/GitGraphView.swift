@@ -12,6 +12,8 @@ struct GitGraphView: View {
   @Environment(WorktreeWatches.self) private var watches
   @Environment(GitGraphStore.self) private var store
   @State private var watch: WorktreeWatches.Token?
+  @State private var cards = HoverCards()
+  @State private var side = MenuAnchor.Box()
   #if DEBUG
     @Environment(StatusStore.self) private var status
     @Environment(\.inspectorActions) private var actions
@@ -26,12 +28,15 @@ struct GitGraphView: View {
         if let root { store.setScope(root, scope) }
       }
       if context.preview {
-        GraphList(data: GitGraphPreview.data, loadingMore: false) { _ in }
+        GraphList(data: GitGraphPreview.data, loadingMore: false, root: nil) { _ in }
       } else {
         content(state)
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    .background(MenuAnchor(box: side))
+    .environment(cards)
+    .environment(\.cardSide, side)
     // A worktree path new to the project reloads, so git resolves it (GitView.tsx reloads on `knownKey`).
     .task(id: [root ?? ""] + known) { await follow() }
     .onChange(of: context.worktrees) {
@@ -40,6 +45,7 @@ struct GitGraphView: View {
     .onDisappear {
       watch?.stop()
       watch = nil
+      cards.close()
     }
     #if DEBUG
       .onAppear { GitActionsCheck.attach(status: status, select: actions.select) }
@@ -55,7 +61,7 @@ struct GitGraphView: View {
     case .failed(let error): Notice(text: "无法读取 git 历史：\(error)")
     case .loaded(let data) where data.commits.isEmpty: Notice(text: "还没有提交")
     case .loaded(let data):
-      GraphList(data: data, loadingMore: state.loadingMore) { _ in
+      GraphList(data: data, loadingMore: state.loadingMore, root: root) { _ in
         if let root { Task { await store.loadMore(root) } }
       }
       .id(root)
@@ -140,6 +146,8 @@ private struct Notice: View {
 struct GraphList: View {
   let data: GraphData
   let loadingMore: Bool
+  /// The repository the cards read; nil draws none (the preview).
+  let root: String?
   let loadMore: (Int) -> Void
 
   /// Ask for the next page this many rows before the end (GraphView.tsx PREFETCH_ROWS).
@@ -163,7 +171,7 @@ struct GraphList: View {
               next: i + 1 < data.rows.count ? data.rows[i + 1] : nil,
               textLeft: max(textLeft, GraphLines.textLeft(data.rows[i].width)), width: width,
               pills: data.pills[commit.hash] ?? [],
-              age: GraphAge.text(now - Double(commit.time))
+              age: GraphAge.text(now - Double(commit.time)), root: root
             )
             .onAppear {
               if data.hasMore && i >= data.commits.count - Self.prefetchRows { loadMore(i) }
@@ -220,9 +228,13 @@ private struct CommitRow: View {
   let width: CGFloat
   let pills: [GraphPill]
   let age: String
+  let root: String?
 
   @Environment(StatusStore.self) private var status
   @Environment(\.inspectorActions) private var actions
+  @Environment(HoverCards.self) private var cards
+  @Environment(\.cardSide) private var side
+  @State private var anchor = MenuAnchor.Box()
 
   var body: some View {
     HStack(spacing: 6) {
@@ -230,7 +242,20 @@ private struct CommitRow: View {
         // The cap is the layout's own: a frame(maxWidth:) around it took the whole half and left a gap before the
         // subject (138H: 6 between the last pill and the subject).
         PillsLayout(spacing: 6, maxWidth: max(0, (width - textLeft) / 2)) {
-          ForEach(pills, id: \.self) { RefPill(pill: $0) }
+          ForEach(pills, id: \.self) { pill in
+            RefPill(pill: pill)
+              .onHover { inside in
+                // A local branch's pill shows the branch's card in place of the commit's (GraphView.tsx).
+                guard pill.kind == .local, let root else { return }
+                if inside {
+                  cards.enter("branch:\(pill.name)", anchor: anchor.view, side: side?.view) {
+                    AnyView(BranchCard(branch: pill.name, root: root))
+                  }
+                } else {
+                  hoverCommit(true)
+                }
+              }
+          }
         }
         .layoutPriority(1)
       }
@@ -251,7 +276,10 @@ private struct CommitRow: View {
     .background(alignment: .topLeading) {
       GraphLanes(prev: prev, row: row, next: next, width: max(0, textLeft - 4))
     }
+    .background(MenuAnchor(box: anchor))
     .contentShape(.rect)
+    .onHover(perform: hoverCommit)
+    .onDisappear { cards.close("commit:\(commit.hash)") }
     .contextMenu {
       ForEach(GraphMenu.items(pills: pills, status: status)) { item in
         Button(item.title) { GraphMenu.perform(item.action, commit: commit, select: actions.select) }
@@ -259,6 +287,22 @@ private struct CommitRow: View {
     }
     .accessibilityElement(children: .combine)
   }
+
+  private func hoverCommit(_ inside: Bool) {
+    guard let root else { return }
+    if inside {
+      cards.enter("commit:\(commit.hash)", anchor: anchor.view, side: side?.view) { [commit] in
+        AnyView(CommitCard(commit: commit, root: root))
+      }
+    } else {
+      cards.leave()
+    }
+  }
+}
+
+extension EnvironmentValues {
+  /// The view the right panel's cards sit beside (its leading edge).
+  @Entry var cardSide: MenuAnchor.Box? = nil
 }
 
 /// Pills left to right while they fit; one that does not fit is left out whole, and a pill alone on the line
