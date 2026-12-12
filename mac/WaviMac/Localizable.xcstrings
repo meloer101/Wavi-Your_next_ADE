@@ -269,6 +269,24 @@
         }
       }
     },
+    "%@ · 没有记录" : {
+      "comment" : "settings · usage: statistics (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · no record"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 没有记录"
+          }
+        }
+      }
+    },
     "%@ 不是本地分支" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: merge blocker; the base branch",
       "localizations" : {
@@ -4459,6 +4477,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其他"
+          }
+        }
+      }
+    },
+    "其他 %@ 个" : {
+      "comment" : "settings · usage: statistics (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ others"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他 %@ 个"
           }
         }
       }
@@ -9686,6 +9722,24 @@
         }
       }
     },
+    "按项目" : {
+      "comment" : "settings · usage: statistics (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By project"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按项目"
+          }
+        }
+      }
+    },
     "换一个" : {
       "comment" : "Settings · Phone (Figma 139F)",
       "localizations" : {
@@ -12507,6 +12561,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每天"
+          }
+        }
+      }
+    },
+    "每天 · token" : {
+      "comment" : "settings · usage: statistics (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per day · tokens"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天 · token"
+          }
+        }
+      }
+    },
+    "每月 · token" : {
+      "comment" : "settings · usage: statistics (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per month · tokens"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每月 · token"
           }
         }
       }
@@ -16116,6 +16206,24 @@
         }
       }
     },
+    "过去一年" : {
+      "comment" : "settings · usage: statistics (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Past year"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过去一年"
+          }
+        }
+      }
+    },
     "过早优化是万恶之源" : {
       "comment" : "Welcome quote",
       "extractionState" : "manual",
@@ -16505,6 +16613,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "还没有装任何 agent，选一个装上："
+          }
+        }
+      }
+    },
+    "还没有记录" : {
+      "comment" : "settings · usage: statistics (P7)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No records yet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有记录"
           }
         }
       }

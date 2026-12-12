@@ -1,7 +1,8 @@
-// 设置 · 额度 (Figma 139B; src/renderer/settings/UsagePane.tsx, PRD F11 · 额度页): the period, then a group per plan
-// vendor (Claude Code, Codex) — its windows with their reset and used %, and the tokens the agent's own logs on this Mac
-// record for the period — and 提醒 (settings.json `alerts.usage`). Opening the page asks every account once (the
-// service keeps its own limits) and scans the logs.
+// 设置 · 额度 (Figma 139B / 142J; src/renderer/settings/UsagePane.tsx, PRD F11 · 额度页): the period, then a group per
+// plan vendor (Claude Code, Codex) — its windows with their reset and used %, and the tokens the agent's own logs on this
+// Mac record for the period — then the statistics of every agent's logs (UsageStatsViews.swift) and 提醒
+// (settings.json `alerts.usage`). Opening the page asks every account once (the service keeps its own limits) and scans
+// the logs.
 import SwiftUI
 import WaviCore
 import WaviKit
@@ -43,6 +44,10 @@ struct UsagePane: View {
           if case .ok(let data) = stats { UsageStats.usageView(data, period: period, now: now) } else { nil }
         ForEach(vendors(now), id: \.self) { vendor in
           vendorGroup(vendor, view: view, now: now)
+        }
+        // The token statistics of every agent's logs (Figma 142J).
+        if let view, case .ok(let data) = stats {
+          UsageStatsSection(view: view, heat: UsageStats.heatmap(data, now: now), lang: model.lang)
         }
         SettingsGroup(title: "提醒") {
           SettingsRow(label: Self.alertLabel) {
